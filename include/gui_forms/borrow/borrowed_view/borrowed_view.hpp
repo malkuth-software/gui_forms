@@ -181,14 +181,20 @@ struct GUI_FORMS_API BorrowStamp final {
 // Checks that the view stamped `stamp` is still valid here; reports through
 // fail_borrow otherwise.
 inline void require_current(const BorrowStamp& stamp) noexcept {
-    if (!stamp.owner) return;
+    if (!stamp.owner) {
+        return;
+    }
     const BorrowOwnerState& state = *stamp.owner;
-    if (!state.alive.load(std::memory_order_relaxed)) fail_borrow(stamp, BorrowFault::owner_destroyed);
+    if (!state.alive.load(std::memory_order_relaxed)) {
+        fail_borrow(stamp, BorrowFault::owner_destroyed);
+    }
     if (state.generation.load(std::memory_order_relaxed) != stamp.generation) {
         fail_borrow(stamp, BorrowFault::structurally_invalidated);
     }
     const bool any_thread = stamp.thread == ThreadId();
-    if (!any_thread && stxlib::current_thread() != stamp.thread) fail_borrow(stamp, BorrowFault::wrong_thread);
+    if (!any_thread && stxlib::current_thread() != stamp.thread) {
+        fail_borrow(stamp, BorrowFault::wrong_thread);
+    }
 }
 
 // The owner-state of one lending storage (ruling 5: a shared record). An
@@ -370,7 +376,9 @@ public:
     }
     [[nodiscard]] Element& operator[](std::size_t index) const noexcept {
         detail::require_current(stamp_);
-        if (index >= size_) detail::fail_borrow(stamp_, detail::BorrowFault::out_of_range);
+        if (index >= size_) {
+            detail::fail_borrow(stamp_, detail::BorrowFault::out_of_range);
+        }
         return data_[index];
     }
     [[nodiscard]] Element& front() const noexcept {
@@ -379,7 +387,9 @@ public:
     }
     [[nodiscard]] Element& back() const noexcept {
         detail::require_current(stamp_);
-        if (size_ == 0U) detail::fail_borrow(stamp_, detail::BorrowFault::out_of_range);
+        if (size_ == 0U) {
+            detail::fail_borrow(stamp_, detail::BorrowFault::out_of_range);
+        }
         return data_[size_ - 1U];
     }
     [[nodiscard]] iterator begin() const noexcept {
@@ -396,7 +406,9 @@ public:
     [[nodiscard]] BasicBorrowedSpan subspan(std::size_t offset,
                                             std::size_t count = std::dynamic_extent) const noexcept {
         detail::require_current(stamp_);
-        if (offset > size_) detail::fail_borrow(stamp_, detail::BorrowFault::out_of_range);
+        if (offset > size_) {
+            detail::fail_borrow(stamp_, detail::BorrowFault::out_of_range);
+        }
         const std::size_t available = size_ - offset;
         if (count != std::dynamic_extent && count > available) {
             detail::fail_borrow(stamp_, detail::BorrowFault::out_of_range);
@@ -411,7 +423,9 @@ public:
     }
     [[nodiscard]] BasicBorrowedSpan last(std::size_t count) const noexcept {
         detail::require_current(stamp_);
-        if (count > size_) detail::fail_borrow(stamp_, detail::BorrowFault::out_of_range);
+        if (count > size_) {
+            detail::fail_borrow(stamp_, detail::BorrowFault::out_of_range);
+        }
         BasicBorrowedSpan part(data_ + (size_ - count), count, stamp_);
         return part;
     }
@@ -464,7 +478,9 @@ public:
     }
     [[nodiscard]] char operator[](std::size_t index) const noexcept {
         detail::require_current(stamp_);
-        if (index >= size_) detail::fail_borrow(stamp_, detail::BorrowFault::out_of_range);
+        if (index >= size_) {
+            detail::fail_borrow(stamp_, detail::BorrowFault::out_of_range);
+        }
         return data_[index];
     }
     [[nodiscard]] iterator begin() const noexcept {
@@ -478,7 +494,9 @@ public:
     // The `count` bytes from `offset` (to the end with npos).
     [[nodiscard]] BorrowedText substr(std::size_t offset, std::size_t count = std::string_view::npos) const noexcept {
         detail::require_current(stamp_);
-        if (offset > size_) detail::fail_borrow(stamp_, detail::BorrowFault::out_of_range);
+        if (offset > size_) {
+            detail::fail_borrow(stamp_, detail::BorrowFault::out_of_range);
+        }
         const std::size_t available = size_ - offset;
         const std::size_t length = count < available ? count : available;
         BorrowedText part(data_ + offset, length, stamp_);
@@ -534,7 +552,9 @@ public:
     }
     [[nodiscard]] Target& operator*() const noexcept {
         detail::require_current(stamp_);
-        if (pointer_ == nullptr) detail::fail_borrow(stamp_, detail::BorrowFault::null_dereference);
+        if (pointer_ == nullptr) {
+            detail::fail_borrow(stamp_, detail::BorrowFault::null_dereference);
+        }
         return *pointer_;
     }
 

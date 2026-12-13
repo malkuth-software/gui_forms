@@ -33,13 +33,17 @@ constexpr Color track_color = Color::rgba(255, 255, 255, 64);
 constexpr Color bar_color = Color::rgba(255, 255, 255);
 
 bool text_valid(const std::string_view text) noexcept {
-    if (text.size() > SplashscreenOptions::maximum_text_bytes) return false;
+    if (text.size() > SplashscreenOptions::maximum_text_bytes) {
+        return false;
+    }
     const Utf8ValidationResult validation = validate_utf8(text);
     return validation.valid();
 }
 
 bool progress_valid(const stxlib::Optional<double> progress) noexcept {
-    if (progress.absent()) return true;
+    if (progress.absent()) {
+        return true;
+    }
     const bool valid = std::isfinite((*progress.value())) && (*progress.value()) >= 0.0 && (*progress.value()) <= 1.0;
     return valid;
 }
@@ -57,9 +61,13 @@ namespace detail {
 std::optional<Size> splashscreen_size(const SplashscreenOptions& options) noexcept {
     const std::span<const std::byte> encoded(options.artwork.data(), options.artwork.size());
     const PngValidationResult validation = validate_png(encoded);
-    if (!validation) return std::nullopt;
+    if (!validation) {
+        return std::nullopt;
+    }
     const PngMetadata metadata = validation.metadata;
-    if (!extent_valid(metadata.width) || !extent_valid(metadata.height)) return std::nullopt;
+    if (!extent_valid(metadata.width) || !extent_valid(metadata.height)) {
+        return std::nullopt;
+    }
     const Size size{static_cast<double>(metadata.width), static_cast<double>(metadata.height)};
     return size;
 }
@@ -85,12 +93,16 @@ void paint_splashscreen(Painter& painter, const SplashscreenFrame& frame) {
         const Rect track{status_margin, bar_top, inner_width, bar_height};
         painter.fill_rect(track, track_color);
         const double filled = track.width * std::clamp((*frame.progress.value()), 0.0, 1.0);
-        if (filled > 0.0) painter.fill_rect(Rect{track.x, track.y, filled, track.height}, bar_color);
+        if (filled > 0.0) {
+            painter.fill_rect(Rect{track.x, track.y, filled, track.height}, bar_color);
+        }
     }
 }
 
 void hand_over_splashscreen() noexcept {
-    if (current_splashscreen != nullptr) (*current_splashscreen).close();
+    if (current_splashscreen != nullptr) {
+        (*current_splashscreen).close();
+    }
 }
 
 } // namespace detail
@@ -141,7 +153,9 @@ SplashscreenResult Splashscreen::show_on(SplashscreenOptions options,
 }
 
 bool Splashscreen::present() noexcept {
-    if (!surface_) return false;
+    if (!surface_) {
+        return false;
+    }
     bool presented = false;
     try {
         detail::SplashscreenFrame frame{};
@@ -154,26 +168,38 @@ bool Splashscreen::present() noexcept {
     } catch (...) {
         presented = false;
     }
-    if (presented) frames_ = frames_ + 1U;
+    if (presented) {
+        frames_ = frames_ + 1U;
+    }
     return presented;
 }
 
 SplashscreenError Splashscreen::set_status(const std::string_view status) {
-    if (!text_valid(status)) return SplashscreenError::invalid_argument;
+    if (!text_valid(status)) {
+        return SplashscreenError::invalid_argument;
+    }
     options_.status.assign(status);
-    if (surface_ && !present()) return SplashscreenError::unsupported;
+    if (surface_ && !present()) {
+        return SplashscreenError::unsupported;
+    }
     return SplashscreenError::none;
 }
 
 SplashscreenError Splashscreen::set_progress(const stxlib::Optional<double> progress) {
-    if (!progress_valid(progress)) return SplashscreenError::invalid_argument;
+    if (!progress_valid(progress)) {
+        return SplashscreenError::invalid_argument;
+    }
     options_.progress = progress;
-    if (surface_ && !present()) return SplashscreenError::unsupported;
+    if (surface_ && !present()) {
+        return SplashscreenError::unsupported;
+    }
     return SplashscreenError::none;
 }
 
 void Splashscreen::close() noexcept {
-    if (current_splashscreen == this) current_splashscreen = nullptr;
+    if (current_splashscreen == this) {
+        current_splashscreen = nullptr;
+    }
     // The surface's destructor closes the window.
     surface_.reset();
 }

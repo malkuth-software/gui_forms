@@ -120,7 +120,9 @@ std::string blend_frame_counters_json(const BlendFrameCounters& counters) {
     json += ",\"overdraw_writes\":" + std::to_string(counters.overdraw_writes);
     json += ",\"depth_histogram\":[";
     for (std::size_t bin = 0U; bin < blend_depth_bins; ++bin) {
-        if (bin != 0U) json += ",";
+        if (bin != 0U) {
+            json += ",";
+        }
         json += std::to_string(counters.depth_histogram[bin]);
     }
     json += "],\"opaque_fills_blended\":" + std::to_string(counters.opaque_fills_blended);
@@ -137,11 +139,19 @@ std::string blend_frame_counters_json(const BlendFrameCounters& counters) {
 
 BlendStudyMode blend_study_requested_by_environment() noexcept {
     const char* const value = std::getenv("GUI_FORMS_DEBUG_BLEND");
-    if (value == nullptr) return BlendStudyMode::off;
+    if (value == nullptr) {
+        return BlendStudyMode::off;
+    }
     const std::string_view text(value);
-    if (text.empty() || text == "0") return BlendStudyMode::off;
-    if (text == "depth") return BlendStudyMode::overdraw_heat_map;
-    if (text == "blend") return BlendStudyMode::blend_heat_map;
+    if (text.empty() || text == "0") {
+        return BlendStudyMode::off;
+    }
+    if (text == "depth") {
+        return BlendStudyMode::overdraw_heat_map;
+    }
+    if (text == "blend") {
+        return BlendStudyMode::blend_heat_map;
+    }
     return BlendStudyMode::counters;
 }
 
@@ -191,8 +201,12 @@ std::string json_quoted(const std::string_view text) {
     std::string quoted = "\"";
     for (const char character : text) {
         const bool control = static_cast<unsigned char>(character) < 0x20U;
-        if (control) continue;
-        if (character == '"' || character == '\\') quoted += '\\';
+        if (control) {
+            continue;
+        }
+        if (character == '"' || character == '\\') {
+            quoted += '\\';
+        }
         quoted += character;
     }
     quoted += '"';
@@ -219,7 +233,9 @@ void append_blend_study_log(const std::string_view window, const std::uint64_t f
                 }
             }
         }
-        if (!log.file.is_open()) return;
+        if (!log.file.is_open()) {
+            return;
+        }
         // Each line goes to the host whole, unbuffered, as the flushed line
         // did; a failed write is dropped.
         const stxlib::View<stxlib::Byte> bytes(stxlib::byte_view<const stxlib::Byte>(line.data()),
@@ -238,20 +254,28 @@ void compose_blend_heat_map(const InvalidationOverlayTarget& target, const Blend
                             const DevicePixelRect clip) noexcept {
     const bool depth_mode = map.mode == BlendStudyMode::overdraw_heat_map;
     const bool class_mode = map.mode == BlendStudyMode::blend_heat_map;
-    if (!depth_mode && !class_mode) return;
+    if (!depth_mode && !class_mode) {
+        return;
+    }
     const std::uint64_t live = static_cast<std::uint64_t>(map.width) * map.height;
-    if (map.depth.size() < live || map.classes.size() < live) return;
+    if (map.depth.size() < live || map.classes.size() < live) {
+        return;
+    }
     const std::int32_t width = static_cast<std::int32_t>(std::min(target.width, map.width));
     const std::int32_t height = static_cast<std::int32_t>(std::min(target.height, map.height));
     const std::int32_t left = std::clamp<std::int32_t>(clip.left, 0, width);
     const std::int32_t right = std::clamp<std::int32_t>(clip.right, left, width);
     const std::int32_t top = std::clamp<std::int32_t>(clip.top, 0, height);
     const std::int32_t bottom = std::clamp<std::int32_t>(clip.bottom, top, height);
-    if (left == right || top == bottom) return;
+    if (left == right || top == bottom) {
+        return;
+    }
     // Every row the loops reach lies inside the target's bytes.
     const std::size_t last_row_end =
         static_cast<std::size_t>(bottom - 1) * target.row_bytes + static_cast<std::size_t>(right) * 4U;
-    if (target.row_bytes < static_cast<std::size_t>(width) * 4U || last_row_end > target.pixels.size()) return;
+    if (target.row_bytes < static_cast<std::size_t>(width) * 4U || last_row_end > target.pixels.size()) {
+        return;
+    }
     // The mode is chosen before the loops: one loop each.
     if (depth_mode) {
         for (std::int32_t y = top; y < bottom; ++y) {
@@ -281,12 +305,18 @@ bool BlendStudyPlanes::begin_frame(const std::uint32_t width, const std::uint32_
     counters_ = BlendFrameCounters{};
     active_ = false;
     const std::uint64_t pixels = static_cast<std::uint64_t>(width) * height;
-    if (pixels == 0U || pixels > maximum_blend_study_pixels) return false;
+    if (pixels == 0U || pixels > maximum_blend_study_pixels) {
+        return false;
+    }
     const std::size_t live = static_cast<std::size_t>(pixels);
     const bool resized = width != width_ || height != height_;
     try {
-        if (depth_.size() < live) depth_.resize(live, 0U);
-        if (classes_.size() < live) classes_.resize(live, 0U);
+        if (depth_.size() < live) {
+            depth_.resize(live, 0U);
+        }
+        if (classes_.size() < live) {
+            classes_.resize(live, 0U);
+        }
     } catch (const std::bad_alloc&) {
         release();
         return false;
@@ -329,7 +359,9 @@ DevicePixelRect BlendStudyPlanes::clip_to_planes(const DevicePixelRect area) con
 // summed (overdraw_writes) and counted once if any (overdraw_pixels, a
 // comparison turned into 0 or 1), then it is set to one copied write.
 void BlendStudyPlanes::replace(const DevicePixelRect area) noexcept {
-    if (!active_ || area.right <= area.left || area.bottom <= area.top) return;
+    if (!active_ || area.right <= area.left || area.bottom <= area.top) {
+        return;
+    }
     const std::size_t span = static_cast<std::size_t>(area.right - area.left);
     std::uint64_t writes = 0U;
     std::uint64_t pixels = 0U;
@@ -357,7 +389,9 @@ void BlendStudyPlanes::replace(const DevicePixelRect area) noexcept {
 // The layer kernel: the write and its bit are chosen before the loop; the
 // depth saturates at 255 by adding the comparison's 0 or 1.
 void BlendStudyPlanes::layer(const DevicePixelRect area, const BlendWrite write) noexcept {
-    if (!active_ || area.right <= area.left || area.bottom <= area.top) return;
+    if (!active_ || area.right <= area.left || area.bottom <= area.top) {
+        return;
+    }
     const std::size_t span = static_cast<std::size_t>(area.right - area.left);
     const std::uint8_t bit = write == BlendWrite::copied ? blend_class_copied : blend_class_blended;
     for (std::int32_t y = area.top; y < area.bottom; ++y) {
@@ -406,7 +440,9 @@ BlendFrameCounters BlendStudyPlanes::end_frame(const std::span<const DevicePixel
 BlendHeatMapView BlendStudyPlanes::heat_map(const BlendStudyMode mode) const& noexcept {
     BlendHeatMapView view{};
     const std::size_t live = static_cast<std::size_t>(width_) * height_;
-    if (depth_.size() < live || classes_.size() < live || live == 0U) return view;
+    if (depth_.size() < live || classes_.size() < live || live == 0U) {
+        return view;
+    }
     view.mode = mode;
     view.depth = std::span<const std::uint8_t>(depth_.data(), live);
     view.classes = std::span<const std::uint8_t>(classes_.data(), live);

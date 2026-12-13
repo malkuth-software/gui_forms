@@ -89,14 +89,18 @@ const BasicControlStyle& EasingPreview::style() const noexcept {
 
 void EasingPreview::set_style(BasicControlStyle style) {
     require_mutable();
-    if (style_override_ && *style_override_ == style) return;
+    if (style_override_ && *style_override_ == style) {
+        return;
+    }
     style_override_ = style;
     invalidate(Dirty::paint);
 }
 
 void EasingPreview::clear_style() {
     require_mutable();
-    if (!style_override_) return;
+    if (!style_override_) {
+        return;
+    }
     style_override_.reset();
     invalidate(Dirty::paint);
 }
@@ -107,11 +111,15 @@ void EasingPreview::write_view(const decltype(specification)&, AnimationSpec inc
     if (timeline_started_) {
         const FrameTime now = FrameClock::now();
         timeline_.start(now);
-        if (!motion_policy_.active()) timeline_.pause(now);
+        if (!motion_policy_.active()) {
+            timeline_.pause(now);
+        }
         phase_ = timeline_.sample(now).progress;
     }
     frames_.stop();
-    if (motion_policy_.active()) register_frames();
+    if (motion_policy_.active()) {
+        register_frames();
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -131,14 +139,18 @@ void EasingPreview::set_tracks(std::vector<EasingPreviewTrack> tracks) {
             throw std::invalid_argument("easing preview track label may not be empty");
         }
     }
-    if (tracks_ == tracks) return;
+    if (tracks_ == tracks) {
+        return;
+    }
     tracks_ = std::move(tracks);
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
 void EasingPreview::write_view(const decltype(motion_policy)&, MotionPolicy incoming) {
     require_mutable();
-    if (motion_policy_ == incoming) return;
+    if (motion_policy_ == incoming) {
+        return;
+    }
     const bool was_live = motion_policy_.active();
     const bool becomes_live = incoming.active();
     frames_.stop();
@@ -152,7 +164,9 @@ void EasingPreview::write_view(const decltype(motion_policy)&, MotionPolicy inco
         }
     }
     motion_policy_ = incoming;
-    if (becomes_live) register_frames();
+    if (becomes_live) {
+        register_frames();
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -170,10 +184,14 @@ MotionPolicy EasingPreview::effective_motion_policy() const noexcept {
 }
 
 void EasingPreview::advance_animation(FrameTime now) {
-    if (!effective_motion_policy().active()) return;
+    if (!effective_motion_policy().active()) {
+        return;
+    }
     const AnimationSample sample = timeline_.sample(now);
     phase_ = sample.progress;
-    if (sample.finished) frames_.stop();
+    if (sample.finished) {
+        frames_.stop();
+    }
 }
 
 std::string EasingPreview::motion_readout(double presented_phase) const {
@@ -300,7 +318,9 @@ SemanticDescriptor EasingPreview::semantic_descriptor() const {
     descriptor.numeric_value.set(presented);
     descriptor.minimum_value.set(0.0);
     descriptor.maximum_value.set(1.0);
-    if (policy.active()) descriptor.states |= SemanticState::busy;
+    if (policy.active()) {
+        descriptor.states |= SemanticState::busy;
+    }
     descriptor.exposed = true;
     return descriptor;
 }
@@ -320,14 +340,19 @@ void EasingPreview::on_attached_to_window() {
     } else if (motion_policy_.active()) {
         timeline_.resume(attached);
     }
-    if (!motion_policy_.active()) timeline_.pause(attached);
-    else register_frames();
+    if (!motion_policy_.active()) {
+        timeline_.pause(attached);
+    } else {
+        register_frames();
+    }
 }
 
 void EasingPreview::on_presentation_changed(
     const PresentationSettings&) {
     frames_.stop();
-    if (effective_motion_policy().active()) register_frames();
+    if (effective_motion_policy().active()) {
+        register_frames();
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -367,7 +392,9 @@ AnimationTickResult EasingPreview::on_frame_tick(FrameTime now) {
     const double before = policy.presentation_phase(phase_);
     advance_animation(now);
     const double after = policy.presentation_phase(phase_);
-    if (after == before) return AnimationTickResult::unchanged;
+    if (after == before) {
+        return AnimationTickResult::unchanged;
+    }
     // The preview publishes its phase as its accessible value.
     invalidate(Dirty::semantics);
     invalidate(readout_bounds());
@@ -489,7 +516,9 @@ void EasingPreview::written(const decltype(title)&) {
 
 void EasingPreview::prepare_write(const decltype(marker_size)&, double& incoming) {
     require_mutable();
-    if (!ic::admits_marker_size(incoming)) throw std::invalid_argument("easing marker size must be within [4, 48]");
+    if (!ic::admits_marker_size(incoming)) {
+        throw std::invalid_argument("easing marker size must be within [4, 48]");
+    }
 }
 
 void EasingPreview::written(const decltype(marker_size)&) {

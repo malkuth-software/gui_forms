@@ -31,13 +31,21 @@ namespace gui_forms {
 
 void Window::set_model_veil(bool shown) {
     require_root_thread("model veil");
-    if (!shown && !owned_model_sign()) return;
+    if (!shown && !owned_model_sign()) {
+        return;
+    }
     detail::ModelSignState& sign = model_sign_state();
-    if (sign.veil_shown == shown) return;
+    if (sign.veil_shown == shown) {
+        return;
+    }
     sign.veil_shown = shown;
-    if (shown) gather_veil_surfaces(sign);
+    if (shown) {
+        gather_veil_surfaces(sign);
+    }
     damage_veil(sign);
-    if (!shown) sign.veil_rects.clear();
+    if (!shown) {
+        sign.veil_rects.clear();
+    }
 }
 
 bool Window::model_veil() const noexcept {

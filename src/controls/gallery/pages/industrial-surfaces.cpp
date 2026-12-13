@@ -1,4 +1,5 @@
 #include "pages.hpp"
+#include "../../../core/collections/array.hpp"
 
 #include "gost_paints_theme_package.hpp"
 #include "industrial-surfaces_form.hpp"
@@ -133,28 +134,26 @@ void IndustrialSurfacesPage::mount_document(const std::shared_ptr<Surface>& body
     // size. The copy of the child list keeps the iteration valid while the
     // root shrinks.
     Control& root = *document_.gallery_industrial_surfaces_document;
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
-        Control::Ptr moved = root.remove_child((*child).runtime_id());
-        (*body).add_child(std::move(moved));
-    }
+    mount_form_children(root, *body);
 }
 
 // Each dialog lamp names its bake and takes its colour; the bakes ship
 // with the library, so nothing is looked for on disk.
 void IndustrialSurfacesPage::light_dialog() {
-    const std::array<std::shared_ptr<IndicatorLamp>, 3> lamps{document_.gallery_industrial_status_pump_ready,
+    const stx::Array<std::shared_ptr<IndicatorLamp>, 3> lamps{{document_.gallery_industrial_status_pump_ready,
                                                               document_.gallery_industrial_status_heating,
-                                                              document_.gallery_industrial_status_fault};
-    constexpr std::array<DialogLamp, 3> choices{{
+                                                              document_.gallery_industrial_status_fault}};
+    constexpr stx::Array<DialogLamp, 3> choices{{
         {.bake = "indicator_backed_up", .colour = lamp_green_srgb},
         {.bake = "indicator_backed_up", .colour = lamp_amber_srgb},
         {.bake = "indicator_backed_up", .colour = lamp_red_srgb},
     }};
-    for (std::size_t index = 0U; index < lamps.size(); ++index) {
-        IndicatorLamp& lamp = *lamps[index];
-        lamp.light_planes = std::string(choices[index].bake);
-        lamp.lamp_color = stxlib::Optional<Color>::of(choices[index].colour);
+    stx::Array<DialogLamp, 3>::const_iterator choice = choices.begin();
+    for (const std::shared_ptr<IndicatorLamp>& control : lamps.view()) {
+        IndicatorLamp& lamp = *control;
+        lamp.light_planes = std::string((*choice).bake);
+        lamp.lamp_color = stxlib::Optional<Color>::of((*choice).colour);
+        ++choice;
     }
 }
 
@@ -178,7 +177,9 @@ void IndustrialSurfacesPage::dress_keys(const bool lamps_on) {
     const InlineStyleResult ok =
         (*document_.gallery_industrial_key_ok).set_inline_style(lamps_on ? ok_key_lit_style : ok_key_out_style);
     const InlineStyleResult* const refused = !cancel.succeeded() ? &cancel : (!ok.succeeded() ? &ok : nullptr);
-    if (refused == nullptr) return;
+    if (refused == nullptr) {
+        return;
+    }
     std::string text = "A dialog key's own look was refused";
     if (!(*refused).diagnostics().empty()) {
         const ThemeCompileDiagnostic& first = (*refused).diagnostics().front();
@@ -188,7 +189,9 @@ void IndustrialSurfacesPage::dress_keys(const bool lamps_on) {
 }
 
 std::shared_ptr<const Theme> IndustrialSurfacesPage::build_industrial_theme(Window& window) {
-    if (industrial_) return industrial_;
+    if (industrial_) {
+        return industrial_;
+    }
     ThemeLibrary library{};
     const std::vector<ThemeCompileDiagnostic> installed = library.install(gost_paints_theme_package());
     if (!installed.empty()) {
@@ -223,9 +226,13 @@ void IndustrialSurfacesPage::on_theme_changed(bool on) {
         return;
     }
     Window* const window = preview.attached_window();
-    if (window == nullptr) return;
+    if (window == nullptr) {
+        return;
+    }
     std::shared_ptr<const Theme> theme = build_industrial_theme(*window);
-    if (!theme) return;
+    if (!theme) {
+        return;
+    }
     preview.set_theme_override(std::move(theme));
     (*document_.gallery_industrial_preview_state).text =
         "Pale mint keys in orange peel over gray-green, blue-green hammertone wells: GOST 319, 365 and 397.";

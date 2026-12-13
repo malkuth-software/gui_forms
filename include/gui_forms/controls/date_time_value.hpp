@@ -25,15 +25,25 @@ struct GUI_FORMS_API DateTimeValue final {
     friend constexpr std::strong_ordering operator<=>(
         const DateTimeValue& left, const DateTimeValue& right) noexcept {
         std::strong_ordering order = left.year <=> right.year;
-        if (order != 0) return order;
+        if (order != 0) {
+            return order;
+        }
         order = left.month <=> right.month;
-        if (order != 0) return order;
+        if (order != 0) {
+            return order;
+        }
         order = left.day <=> right.day;
-        if (order != 0) return order;
+        if (order != 0) {
+            return order;
+        }
         order = left.hour <=> right.hour;
-        if (order != 0) return order;
+        if (order != 0) {
+            return order;
+        }
         order = left.minute <=> right.minute;
-        if (order != 0) return order;
+        if (order != 0) {
+            return order;
+        }
         order = left.second <=> right.second;
         return order != 0 ? order : left.millisecond <=> right.millisecond;
     }

@@ -1,3 +1,5 @@
+#include "../../collections/vector.hpp"
+#include "../../collections/array.hpp"
 #include "gui_forms/binding.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -88,13 +90,17 @@ bool BindingContext::contains(const BindingSource& source) const noexcept {
 }
 
 bool BindingContext::remove(const BindingSource& source) {
-    if (Window* owner = bound_window()) (*owner).verify_access("BindingContext removal");
+    if (Window* owner = bound_window()) {
+        (*owner).verify_access("BindingContext removal");
+    }
     return remove_entry(const_cast<BindingSource*>(&source), true);
 }
 
 bool BindingContext::remove_entry(BindingSource* source, bool publish) {
     const SourceMap::iterator found = sources_.find(source);
-    if (found == sources_.end()) return false;
+    if (found == sources_.end()) {
+        return false;
+    }
     SourceEntry removed = std::move((*found).second);
     sources_.erase(found);
     removed.disposed.disconnect();
@@ -106,25 +112,33 @@ bool BindingContext::remove_entry(BindingSource* source, bool publish) {
 }
 
 void BindingContext::clear() {
-    if (Window* owner = bound_window()) (*owner).verify_access("BindingContext clear");
-    std::vector<BindingSource*> removed;
-    removed.reserve(sources_.size());
+    if (Window* owner = bound_window()) {
+        (*owner).verify_access("BindingContext clear");
+    }
+    stx::Vector<BindingSource*> removed;
+    removed.reserve_or_throw(sources_.size());
     for (const std::pair<BindingSource* const, SourceEntry>& source_entry :
          sources_) {
         BindingSource* const source = source_entry.first;
         const SourceEntry& entry = source_entry.second;
-        if (!entry.source.expired()) removed.push_back(source);
+        if (!entry.source.expired()) {
+            removed.append_or_throw(source);
+        }
     }
     sources_.clear();
-    for (BindingSource* source : removed) {
+    for (BindingSource* source : removed.view()) {
         BindingContextChange change{source, false};
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         collection_changed_, change)) return;
+                                         collection_changed_, change)) {
+            return;
+        }
     }
 }
 
 void BindingContext::verify_dispose_thread() {
-    if (Window* owner = bound_window()) (*owner).verify_access("BindingContext disposal");
+    if (Window* owner = bound_window()) {
+        (*owner).verify_access("BindingContext disposal");
+    }
 }
 
 void BindingContext::on_dispose() noexcept {
@@ -136,7 +150,7 @@ void BindingContext::on_dispose() noexcept {
 namespace {
 
 // The events BindingContext adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> binding_context_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> binding_context_interactions{{
     {.name = "collection_changed", .payload = "BindingContextChange", .mutable_payload = false},
 }};
 

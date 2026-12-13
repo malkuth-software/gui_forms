@@ -16,7 +16,9 @@ gui_forms::HostServiceStatus paste_pixels(gui_forms::HostServices& services,
     changed = false;
     gui_forms::HostClipboardImageResult result = services.read_clipboard_image();
     const gui_forms::HostServiceStatus status = result.status();
-    if (!status.accepted() || result.image() == nullptr) return status;
+    if (!status.accepted() || result.image() == nullptr) {
+        return status;
+    }
     document = *std::move(result).release_image();
     changed = true;
     return status;

@@ -17,9 +17,15 @@ namespace gui_forms::host::macos {
 // changed... and ended or cancelled; may-begin and stationary (not sent for
 // these gestures, but defined for NSEvent.phase) continue one.
 inline gui_forms::GesturePhase gesture_phase_for(const NSEventPhase phase) noexcept {
-    if ((phase & NSEventPhaseBegan) != 0) return gui_forms::GesturePhase::began;
-    if ((phase & NSEventPhaseEnded) != 0) return gui_forms::GesturePhase::ended;
-    if ((phase & NSEventPhaseCancelled) != 0) return gui_forms::GesturePhase::cancelled;
+    if ((phase & NSEventPhaseBegan) != 0) {
+        return gui_forms::GesturePhase::began;
+    }
+    if ((phase & NSEventPhaseEnded) != 0) {
+        return gui_forms::GesturePhase::ended;
+    }
+    if ((phase & NSEventPhaseCancelled) != 0) {
+        return gui_forms::GesturePhase::cancelled;
+    }
     return gui_forms::GesturePhase::changed;
 }
 
@@ -28,7 +34,9 @@ inline gui_forms::GesturePhase gesture_phase_for(const NSEventPhase phase) noexc
 // value at or below -1 (or not finite), which no trackpad reports, would
 // make the scale zero or negative: it is taken as no change.
 inline double magnify_scale_for(const double magnification) noexcept {
-    if (!std::isfinite(magnification) || magnification <= -1.0) return 1.0;
+    if (!std::isfinite(magnification) || magnification <= -1.0) {
+        return 1.0;
+    }
     const double scale = 1.0 + magnification;
     return scale;
 }

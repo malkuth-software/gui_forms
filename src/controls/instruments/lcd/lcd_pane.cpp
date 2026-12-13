@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/lcd_pane.hpp"
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
@@ -33,7 +35,7 @@ constexpr double natural_columns = 16.0;
 // A Portsmouth Mono cell is this share of its font size wide.
 constexpr double glyph_advance_share = 0.6;
 
-constexpr std::array<PartField<LcdPane::Parts>, 4> lcd_pane_part_fields{{
+constexpr stx::Array<PartField<LcdPane::Parts>, 4> lcd_pane_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &LcdPane::Parts::region},
     {.declaration = {.name = "backing", .role = PartRole::plot, .composed_from = {}, .states = {}},
@@ -44,9 +46,9 @@ constexpr std::array<PartField<LcdPane::Parts>, 4> lcd_pane_part_fields{{
      .member = &LcdPane::Parts::glass},
 }};
 
-constexpr std::array<PartDeclaration, 4> lcd_pane_parts = part_declarations(lcd_pane_part_fields);
+constexpr stx::Array<PartDeclaration, 4> lcd_pane_parts = part_declarations(lcd_pane_part_fields);
 
-constexpr std::array<AnatomyState, 3> lcd_pane_states{
+constexpr stx::Array<AnatomyState, 3> lcd_pane_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
 };
 
@@ -67,7 +69,9 @@ std::size_t longest_line(std::string_view text) noexcept {
         const std::size_t end = text.find('\n', start);
         const std::size_t stop = end == std::string_view::npos ? text.size() : end;
         longest = std::max(longest, stop - start);
-        if (end == std::string_view::npos) break;
+        if (end == std::string_view::npos) {
+            break;
+        }
         start = end + 1U;
     }
     return longest;
@@ -123,13 +127,17 @@ bool LcdPane::animating() const noexcept {
 
 void LcdPane::set_icon_dots(engine_lcd::DotBuffer dots) {
     require_mutable();
-    if (dots == icon_dots_) return;
+    if (dots == icon_dots_) {
+        return;
+    }
     icon_dots_ = std::move(dots);
     invalidate(Dirty::paint);
 }
 
 void LcdPane::note_activity() {
-    if (backlight.read() != LcdBacklight::timed) return;
+    if (backlight.read() != LcdBacklight::timed) {
+        return;
+    }
     restart_lamp();
 }
 
@@ -145,13 +153,19 @@ void LcdPane::restart_lamp() {
     lamp_moving_ = runs && detail::lcd_lamp_moving(mode, 0.0, reduced, timing_);
     if (runs) {
         const std::shared_ptr<LcdPane> self = std::dynamic_pointer_cast<LcdPane>(shared_from_this());
-        if (self) lamp_timer_.start(*this, lamp_interval, LampTick{self});
+        if (self) {
+            lamp_timer_.start(*this, lamp_interval, LampTick{self});
+        }
     }
-    if (level_ != was || lamp_moving_ != was_moving) invalidate(Dirty::paint);
+    if (level_ != was || lamp_moving_ != was_moving) {
+        invalidate(Dirty::paint);
+    }
 }
 
 AnimationTickResult LcdPane::advance(FrameTime now) {
-    if (lamp_since_.absent()) lamp_since_.set(now);
+    if (lamp_since_.absent()) {
+        lamp_since_.set(now);
+    }
     const FrameTime started = lamp_since_.value_or(now);
     const double seconds = std::chrono::duration<double>(now - started).count();
     const LcdBacklight mode = backlight.read();
@@ -160,13 +174,17 @@ AnimationTickResult LcdPane::advance(FrameTime now) {
     // The frames stop once the level holds (a timed lamp gone dark, or
     // reduced motion turned on mid-blink).
     const bool runs = lcd_lamp_changes(mode, seconds, reduced, timing_);
-    if (!runs) lamp_timer_.stop();
+    if (!runs) {
+        lamp_timer_.stop();
+    }
     // A lamp that stops stepping (a fade's end) is painted once more at
     // rest, so its face is kept and shared and its memo let go.
     const bool moving = runs && detail::lcd_lamp_moving(mode, seconds, reduced, timing_);
     const bool settled = moving != lamp_moving_;
     lamp_moving_ = moving;
-    if (level == level_ && !settled) return AnimationTickResult::unchanged;
+    if (level == level_ && !settled) {
+        return AnimationTickResult::unchanged;
+    }
     level_ = level;
     invalidate(Dirty::paint);
     return AnimationTickResult::damaged;
@@ -174,7 +192,9 @@ AnimationTickResult LcdPane::advance(FrameTime now) {
 
 AnimationTickResult LcdPane::LampTick::operator()(FrameTime now) const {
     const std::shared_ptr<LcdPane> live = pane.lock();
-    if (!live) return AnimationTickResult::unchanged;
+    if (!live) {
+        return AnimationTickResult::unchanged;
+    }
     const AnimationTickResult result = (*live).advance(now);
     return result;
 }
@@ -191,7 +211,9 @@ bool LcdPane::refresh_dots(const engine_lcd::LcdInkSettings& ink, Rect client) {
     const std::string& shown = text.read();
     const bool current = dots_content_ && dots_key_.text == shown && dots_key_.icons == icon_dots_ &&
                          dots_key_.ink == ink && dots_key_.columns == shape.columns && dots_key_.rows == shape.rows;
-    if (current) return true;
+    if (current) {
+        return true;
+    }
     try {
         engine_lcd::DotBuffer dots(shape.columns, shape.rows);
         const bool drawn = shape.columns == 0U || shape.rows == 0U ||
@@ -225,7 +247,9 @@ void LcdPane::paint_plain(Painter& painter, Rect client) {
     plot.key.set(PartKey{"backing", {}, {}});
     paint_part(painter, *this, plot);
     const std::string& shown = text.read();
-    if (shown.empty()) return;
+    if (shown.empty()) {
+        return;
+    }
     PartPaint label{.role = PartRole::label, .bounds = client, .states = states, .family = ControlVisualRole::editor};
     label.text = lend_paint_text(shown);
     FontSpec font{};
@@ -260,9 +284,13 @@ Size LcdPane::measure(Size available) {
 void LcdPane::on_paint(Painter& painter, Rect) {
     lamp_timer_.note_painted();
     const Rect client = client_rectangle();
-    if (client.empty()) return;
+    if (client.empty()) {
+        return;
+    }
     const SurfaceRoot* const root = attached_surface_root();
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     if (part_visual_context(*this, base_anatomy_states()).high_contrast) {
         paint_plain(painter, client);
         return;
@@ -273,7 +301,9 @@ void LcdPane::on_paint(Painter& painter, Rect) {
     // off) starts them again; a timed lamp waits for activity.
     const LcdBacklight mode = backlight.read();
     const bool steady_now = !lamp_timer_.started() && mode != LcdBacklight::timed;
-    if (steady_now && lcd_lamp_changes(mode, 0.0, detail::lcd_reduced_motion(*this), timing_)) restart_lamp();
+    if (steady_now && lcd_lamp_changes(mode, 0.0, detail::lcd_reduced_motion(*this), timing_)) {
+        restart_lamp();
+    }
     if (!settings.themed || !refresh_dots(settings.ink, client)) {
         paint_plain(painter, client);
         return;
@@ -352,7 +382,9 @@ void LcdPane::on_detached_from_window() noexcept {
 
 void LcdPane::prepare_write(const decltype(text)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("LcdPane text must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("LcdPane text must be valid UTF-8");
+    }
 }
 
 void LcdPane::written(const decltype(text)&) {
@@ -363,7 +395,9 @@ void LcdPane::written(const decltype(text)&) {
 
 void LcdPane::prepare_write(const decltype(backlight)&, LcdBacklight& incoming) {
     require_mutable();
-    if (!lcd_detail::lcd_backlight_known(incoming)) throw std::invalid_argument("LcdPane backlight is outside LcdBacklight");
+    if (!lcd_detail::lcd_backlight_known(incoming)) {
+        throw std::invalid_argument("LcdPane backlight is outside LcdBacklight");
+    }
 }
 
 void LcdPane::written(const decltype(backlight)&) {
@@ -374,7 +408,7 @@ void LcdPane::written(const decltype(backlight)&) {
 namespace {
 
 // The events LcdPane adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> lcd_pane_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> lcd_pane_interactions{{
     {.name = "text_changed", .payload = "std::string", .mutable_payload = false},
 }};
 
@@ -448,7 +482,7 @@ const PropertyDescriptor& describe_lcd_pane_lamp_color() {
 } // namespace
 
 const std::array<PropertyEntry, LcdPane::lcd_pane_property_count>& LcdPane::lcd_pane_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"text", &describe_lcd_pane_text,
          &read_cell_entry<LcdPane, decltype(&LcdPane::text), &LcdPane::text>,
          &write_cell_entry<LcdPane, decltype(&LcdPane::text), &LcdPane::text>,

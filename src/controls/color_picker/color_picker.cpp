@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/color_picker.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -52,8 +54,12 @@ double clamp_unit(double value) noexcept {
 // A hue in [0, 360): 360 is 0, and steps past either end wrap.
 double wrap_hue(double hue) noexcept {
     double wrapped = std::fmod(hue, 360.0);
-    if (wrapped < 0.0) wrapped += 360.0;
-    if (wrapped >= 360.0) wrapped = 0.0;
+    if (wrapped < 0.0) {
+        wrapped += 360.0;
+    }
+    if (wrapped >= 360.0) {
+        wrapped = 0.0;
+    }
     return wrapped;
 }
 
@@ -72,7 +78,9 @@ DeviceExtent device_extent_of(Rect area, double scale) noexcept {
 std::shared_ptr<PartRaster> writable_raster(const std::shared_ptr<PartRaster>& kept, DeviceExtent extent,
                                             DeviceScale scale) {
     const bool reusable = kept && kept.use_count() == 1 && (*kept).extent() == extent && (*kept).scale() == scale;
-    if (reusable) return kept;
+    if (reusable) {
+        return kept;
+    }
     std::shared_ptr<PartRaster> made = PartRaster::create(extent, scale);
     return made;
 }
@@ -91,10 +99,10 @@ std::uint8_t channel(double unit) noexcept {
     return result;
 }
 
-constexpr std::array<AnatomyState, 2> color_picker_thumb_states{{
+constexpr stx::Array<AnatomyState, 2> color_picker_thumb_states{{
     AnatomyState::pressed, AnatomyState::captured}};
 
-constexpr std::array<PartField<ColorPicker::Parts>, 9> color_picker_part_fields{{
+constexpr stx::Array<PartField<ColorPicker::Parts>, 9> color_picker_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ColorPicker::Parts::region},
     {.declaration = {.name = "field", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -118,7 +126,7 @@ constexpr std::array<PartField<ColorPicker::Parts>, 9> color_picker_part_fields{
      .member = &ColorPicker::Parts::focus},
 }};
 
-constexpr std::array<StateField<ColorPicker::States>, 7> color_picker_state_fields{{
+constexpr stx::Array<StateField<ColorPicker::States>, 7> color_picker_state_fields{{
     {.state = AnatomyState::normal, .member = &ColorPicker::States::normal},
     {.state = AnatomyState::pressed, .member = &ColorPicker::States::pressed},
     {.state = AnatomyState::captured, .member = &ColorPicker::States::captured},
@@ -128,8 +136,8 @@ constexpr std::array<StateField<ColorPicker::States>, 7> color_picker_state_fiel
     {.state = AnatomyState::focus_visible, .member = &ColorPicker::States::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 9> color_picker_parts = part_declarations(color_picker_part_fields);
-constexpr std::array<AnatomyState, 7> color_picker_states = state_declarations(color_picker_state_fields);
+constexpr stx::Array<PartDeclaration, 9> color_picker_parts = part_declarations(color_picker_part_fields);
+constexpr stx::Array<AnatomyState, 7> color_picker_states = state_declarations(color_picker_state_fields);
 
 constexpr ControlAnatomy color_picker_anatomy{
     .control_id = "color_picker",
@@ -140,7 +148,7 @@ constexpr ControlAnatomy color_picker_anatomy{
 };
 
 // The events ColorPicker adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> color_picker_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> color_picker_interactions{{
     {.name = "value_changed", .payload = "Color", .mutable_payload = false},
     {.name = "value_committed", .payload = "Color", .mutable_payload = false},
 }};
@@ -192,9 +200,13 @@ ColorPickerHsv ColorPicker::hsv_of(Color colour, ColorPickerHsv previous) noexce
     ColorPickerHsv result = previous;
     result.brightness = largest;
     // Black keeps the saturation and the hue; a grey keeps the hue.
-    if (largest <= 0.0) return result;
+    if (largest <= 0.0) {
+        return result;
+    }
     result.saturation = chroma / largest;
-    if (chroma <= 0.0) return result;
+    if (chroma <= 0.0) {
+        return result;
+    }
     double hue = 0.0;
     if (largest == red) {
         hue = 60.0 * std::fmod((green - blue) / chroma, 6.0);
@@ -234,7 +246,9 @@ void ColorPicker::apply(ColorPickerHsv next, std::uint8_t alpha) {
     picking_ = false;
     // An HSV move that lands on the same colour (a hue change of a grey)
     // still moves a thumb.
-    if (moved) invalidate(Dirty::paint | Dirty::semantics);
+    if (moved) {
+        invalidate(Dirty::paint | Dirty::semantics);
+    }
 }
 
 // -- layout ---------------------------------------------------------------------
@@ -281,7 +295,9 @@ Rect ColorPicker::hue_thumb_bounds(const Layout& layout) const noexcept {
 }
 
 Rect ColorPicker::alpha_thumb_bounds(const Layout& layout) const noexcept {
-    if (!alpha_enabled.read()) return {};
+    if (!alpha_enabled.read()) {
+        return {};
+    }
     const double opacity = static_cast<double>(value.read().alpha) / 255.0;
     const double y = layout.alpha_track.y + (1.0 - opacity) * layout.alpha_track.height;
     const Rect result{layout.alpha_track.x - track_thumb_overhang, y - track_thumb_height * 0.5,
@@ -290,9 +306,15 @@ Rect ColorPicker::alpha_thumb_bounds(const Layout& layout) const noexcept {
 }
 
 ColorPickerPart ColorPicker::part_at(const Layout& layout, Point local) const noexcept {
-    if (layout.field.contains(local)) return ColorPickerPart::field;
-    if (layout.hue_track.contains(local)) return ColorPickerPart::hue;
-    if (alpha_enabled.read() && layout.alpha_track.contains(local)) return ColorPickerPart::alpha;
+    if (layout.field.contains(local)) {
+        return ColorPickerPart::field;
+    }
+    if (layout.hue_track.contains(local)) {
+        return ColorPickerPart::hue;
+    }
+    if (alpha_enabled.read() && layout.alpha_track.contains(local)) {
+        return ColorPickerPart::alpha;
+    }
     return ColorPickerPart::none;
 }
 
@@ -360,14 +382,18 @@ void ColorPicker::on_mouse_up(MouseEventArgs& arguments) {
         invalidate(Dirty::paint);
         arguments.handled = true;
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         value_committed_, value.read())) return;
+                                         value_committed_, value.read())) {
+            return;
+        }
     }
     Control::on_mouse_up(arguments);
 }
 
 void ColorPicker::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled || !effectively_enabled()) return;
+    if (arguments.handled || !effectively_enabled()) {
+        return;
+    }
     const bool shift = has_modifier(arguments.modifiers, Modifier::shift);
     const double step = shift ? coarse_step : fine_step;
     ColorPickerHsv next = hsv_;
@@ -404,7 +430,9 @@ void ColorPicker::on_key_down(KeyEventArgs& arguments) {
         recognized = false;
         break;
     }
-    if (!recognized) return;
+    if (!recognized) {
+        return;
+    }
     apply(next, static_cast<std::uint8_t>(alpha));
     arguments.handled = true;
     gui_forms::detail::call_out_last(value_committed_, value.read());
@@ -412,7 +440,9 @@ void ColorPicker::on_key_down(KeyEventArgs& arguments) {
 
 void ColorPicker::on_focus_changed(bool focused) {
     focused_ = focused;
-    if (!focused) dragged_ = ColorPickerPart::none;
+    if (!focused) {
+        dragged_ = ColorPickerPart::none;
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -446,7 +476,9 @@ void ColorPicker::paint_hsv_areas(Painter& painter, const Layout& layout, const 
     // the well shows its transparent background until a later paint.
     if (hsv_pixels_.empty()) {
         stxlib::OperationResult<stxlib::Unique<HsvPixels>> made = stxlib::Unique<HsvPixels>::make();
-        if (made.failed()) return;
+        if (made.failed()) {
+            return;
+        }
         hsv_pixels_ = std::move(made).take_value();
     }
     HsvPixels& areas = *hsv_pixels_;
@@ -684,7 +716,9 @@ void ColorPicker::prepare_write(const decltype(value)&, Color&) {
 }
 
 void ColorPicker::written(const decltype(value)&) {
-    if (!picking_) hsv_ = hsv_of(value.read(), hsv_);
+    if (!picking_) {
+        hsv_ = hsv_of(value.read(), hsv_);
+    }
     invalidate(Dirty::paint | Dirty::semantics);
     publish_change(value_changed_, value.read());
 }
@@ -719,7 +753,7 @@ constexpr PropertySpec color_picker_alpha_enabled_spec{
 } // namespace
 
 const std::array<PropertyEntry, ColorPicker::color_picker_property_count>& ColorPicker::color_picker_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 2U> own{{
+    static constexpr stx::Array<PropertyEntry, 2U> own{{
         {"value", &describe_property<color_picker_value_spec>,
          &read_cell_entry<ColorPicker, decltype(&ColorPicker::value), &ColorPicker::value>,
          &write_cell_entry<ColorPicker, decltype(&ColorPicker::value), &ColorPicker::value>,

@@ -33,7 +33,9 @@ struct ResponsiveTrackAxisCapability {
     static void assign(ResponsiveTrackAxisCapability& capability, ResponsiveTrackOrientation incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.orientation), incoming);
-        if (!capability.orientation.replace(std::move(incoming))) return;
+        if (!capability.orientation.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.orientation));
     }
 };
@@ -46,7 +48,9 @@ struct ResponsiveTrackGapCapability {
     static void assign(ResponsiveTrackGapCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.track_gap), incoming);
-        if (!capability.track_gap.replace(std::move(incoming))) return;
+        if (!capability.track_gap.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.track_gap));
     }
 };

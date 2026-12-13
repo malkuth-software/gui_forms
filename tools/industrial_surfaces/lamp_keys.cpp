@@ -379,7 +379,9 @@ public:
     // one empty pixel borders the ink. False, leaving `mask` as it was,
     // when the face is not ready, the text is empty or draws no ink.
     bool draw(const std::string& text, double baseline, double height, LegendMask& mask) {
-        if (!ready_ || text.empty() || !(height > 0.0)) return false;
+        if (!ready_ || text.empty() || !(height > 0.0)) {
+            return false;
+        }
         constexpr double em = 160.0;
         const double width = em * (0.75 * static_cast<double>(text.size()) + 1.0);
         const std::uint32_t columns = static_cast<std::uint32_t>(std::ceil(width));
@@ -392,7 +394,9 @@ public:
         const gui_drawing::SolidBrush ink(gui_drawing::Color::from_argb(255U, 255U, 255U, 255U));
         recorder.draw_string(text, face, ink, gui_drawing::PointF{em * 0.5, em * 0.25}, gui_drawing::StringFormat());
         const gui_drawing::render::RasterResult drawn = executor_.execute(recorder, canvas);
-        if (!drawn) return false;
+        if (!drawn) {
+            return false;
+        }
         // The ink's bounds: the first and last rows and columns with any.
         std::uint32_t first_row = rows;
         std::uint32_t last_row = 0;
@@ -400,14 +404,18 @@ public:
         std::uint32_t last_column = 0;
         for (std::uint32_t y = 0; y < rows; ++y) {
             for (std::uint32_t x = 0; x < columns; ++x) {
-                if (canvas.get_pixel(x, y).alpha() == 0U) continue;
+                if (canvas.get_pixel(x, y).alpha() == 0U) {
+                    continue;
+                }
                 first_row = std::min(first_row, y);
                 last_row = std::max(last_row, y);
                 first_column = std::min(first_column, x);
                 last_column = std::max(last_column, x);
             }
         }
-        if (first_row > last_row || first_column > last_column) return false;
+        if (first_row > last_row || first_column > last_column) {
+            return false;
+        }
         if (first_row == 0U || first_column == 0U || last_row + 1U >= rows || last_column + 1U >= columns) {
             return false;  // the ink reached the canvas's edge: a line too long to measure
         }
@@ -443,15 +451,21 @@ private:
 // left out (the key bakes without it).
 void set_line(Scene& scene, LegendWriter& writer, const std::string& text, double baseline, double height) {
     LegendMask mask{};
-    if (writer.draw(text, baseline, height, mask)) scene.legends.push_back(std::move(mask));
+    if (writer.draw(text, baseline, height, mask)) {
+        scene.legends.push_back(std::move(mask));
+    }
 }
 
 // A mask's pixel, 0 outside it.
 double mask_pixel(const LegendMask& mask, double column, double row) {
-    if (column < 0.0 || row < 0.0) return 0.0;
+    if (column < 0.0 || row < 0.0) {
+        return 0.0;
+    }
     const std::size_t x = static_cast<std::size_t>(column);
     const std::size_t y = static_cast<std::size_t>(row);
-    if (x >= mask.columns || y >= mask.rows) return 0.0;
+    if (x >= mask.columns || y >= mask.rows) {
+        return 0.0;
+    }
     return static_cast<double>(mask.coverage[y * mask.columns + x]);
 }
 
@@ -461,7 +475,9 @@ double mask_coverage(const LegendMask& mask, double x, double y) {
     const double row = (mask.top - y) / mask.pitch - 0.5;
     const bool inside = column > -1.0 && row > -1.0 && column < static_cast<double>(mask.columns) &&
                         row < static_cast<double>(mask.rows);
-    if (!inside) return 0.0;
+    if (!inside) {
+        return 0.0;
+    }
     const double column0 = std::floor(column);
     const double row0 = std::floor(row);
     const double across = column - column0;
@@ -1005,7 +1021,9 @@ Vec3 loop_point(const Scene& scene, const Lamp& lamp, double u) {
     const std::array<double, 8> lengths = {2.0 * straight_x, arc, 2.0 * straight_y, arc,
                                            2.0 * straight_x, arc, 2.0 * straight_y, arc};
     double total = 0.0;
-    for (const double length_of : lengths) total += length_of;
+    for (const double length_of : lengths) {
+        total += length_of;
+    }
     double along = std::clamp(u, 0.0, 1.0) * total;
     std::size_t piece = 0U;
     while (piece + 1U < lengths.size() && along > lengths[piece]) {
@@ -1689,7 +1707,9 @@ std::array<double, 4> required_slices(const Scene& scene) {
     const double base_y = scene.half_base * scene.aspect;
     // x: the eye is over x = 0, so x projects as x · k.
     double inner_x = (top_x - margin) * k_top;
-    if (base_x * k_base > top_x * k_top) inner_x = std::min(inner_x, (base_x - margin) * k_base);
+    if (base_x * k_base > top_x * k_top) {
+        inner_x = std::min(inner_x, (base_x - margin) * k_base);
+    }
     // y: y projects as eye.y + (y − eye.y) · k; the far edge is +y (the
     // bake's top row), the near edge −y.
     double far_y = eye.y + (top_y - margin - eye.y) * k_top;
@@ -1775,7 +1795,9 @@ std::int32_t legend_test(LegendWriter& writer) {
         ++failures;
     }
     double inked = 0.0;
-    for (const float value : mask.coverage) inked = std::max(inked, static_cast<double>(value));
+    for (const float value : mask.coverage) {
+        inked = std::max(inked, static_cast<double>(value));
+    }
     if (!(inked > 0.9)) {
         static_cast<void>(std::fprintf(stderr, "FAIL: the legend's ink is faint (%g)\n", inked));
         ++failures;
@@ -1791,7 +1813,9 @@ std::int32_t legend_test(LegendWriter& writer) {
         static_cast<void>(std::fprintf(stderr, "FAIL: an empty line draws\n"));
         ++failures;
     }
-    if (failures == 0) std::printf("lamp_keys legend tests passed\n");
+    if (failures == 0) {
+        std::printf("lamp_keys legend tests passed\n");
+    }
     return failures == 0 ? 0 : 1;
 }
 
@@ -1807,7 +1831,9 @@ std::int32_t run_program(std::int32_t argc, char** argv) {
         static_cast<void>(std::fprintf(stderr, "lamps: the embedded font pack holds no Portsmouth Mono (PortsmouthMono.ttf)\n"));
         return 1;
     }
-    if (argc == 2 && std::string(argv[1]) == "--legend-test") return lamps::legend_test(writer);
+    if (argc == 2 && std::string(argv[1]) == "--legend-test") {
+        return lamps::legend_test(writer);
+    }
     if (argc < 4) {
         static_cast<void>(std::fprintf(stderr, "usage: gui_forms_lamp_keys <output directory> <size> <keycap|annunciator|dialog|indicator|lit>\n"
                                                "       gui_forms_lamp_keys --legend-test\n"));

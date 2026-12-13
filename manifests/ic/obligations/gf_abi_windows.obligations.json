@@ -15,7 +15,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.run.created"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the legal blocks drive run and observe the state after it through gf_windows_table.lifecycle"
+      }
     },
     {
       "id": "gf_abi.windows.run.outside.running",
@@ -24,7 +32,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.run.outside.running"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives run in running and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.run.outside.ended",
@@ -33,7 +49,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.run.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives run in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.request_close.outside.created",
@@ -42,7 +66,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.request_close.outside.created"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives request_close in created and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.request_close.outside.ended",
@@ -51,7 +83,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.request_close.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives request_close in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.interaction_count.requires.interaction_count_count",
@@ -79,7 +119,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.request_help.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives request_help in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.key_state.outside.ended",
@@ -88,7 +136,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.key_state.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives key_state in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.window_properties.outside.ended",
@@ -97,7 +153,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.window_properties.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives window_properties in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.focused_control.outside.ended",
@@ -106,7 +170,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.focused_control.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives focused_control in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.declare_band.outside.ended",
@@ -115,7 +187,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.declare_band.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives declare_band in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.undeclare_band.outside.ended",
@@ -124,7 +204,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.undeclare_band.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives undeclare_band in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.set_band_appearance.outside.ended",
@@ -133,7 +221,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.set_band_appearance.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives set_band_appearance in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.band_report.outside.ended",
@@ -142,7 +238,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.band_report.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives band_report in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.set_corner_preference.outside.ended",
@@ -151,7 +255,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.set_corner_preference.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives set_corner_preference in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.content_rect.outside.ended",
@@ -160,7 +272,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.content_rect.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives content_rect in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.shaping.outside.ended",
@@ -169,7 +289,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.shaping.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives shaping in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.pointer_location.outside.ended",
@@ -178,7 +306,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.pointer_location.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives pointer_location in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.show_business_card.outside.ended",
@@ -187,7 +323,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.show_business_card.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives show_business_card in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.set_mdi_container.outside.ended",
@@ -196,7 +340,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.set_mdi_container.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives set_mdi_container in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.mdi_container.requires.mdi_container_container",
@@ -233,7 +385,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.mdi_container.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives mdi_container in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.mdi_child_count.requires.mdi_child_count_count",
@@ -270,7 +430,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.mdi_child_count.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives mdi_child_count in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.mdi_child_at.outside.ended",
@@ -279,7 +447,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.mdi_child_at.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives mdi_child_at in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.active_mdi_child.outside.ended",
@@ -288,7 +464,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.active_mdi_child.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives active_mdi_child in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.activate_mdi_child.outside.ended",
@@ -297,7 +481,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.activate_mdi_child.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives activate_mdi_child in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.layout_mdi.outside.ended",
@@ -306,7 +498,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.layout_mdi.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives layout_mdi in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.set_mdi_children_minimized_anchor_bottom.outside.ended",
@@ -315,7 +515,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.set_mdi_children_minimized_anchor_bottom.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives set_mdi_children_minimized_anchor_bottom in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.mdi_children_minimized_anchor_bottom.requires.mdi_children_minimized_anchor_bottom_bottom",
@@ -352,7 +560,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.mdi_children_minimized_anchor_bottom.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives mdi_children_minimized_anchor_bottom in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.set_main_menu_strip.outside.ended",
@@ -361,7 +577,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.set_main_menu_strip.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives set_main_menu_strip in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.main_menu_strip.requires.main_menu_strip_strip",
@@ -398,7 +622,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gf_abi.windows.main_menu_strip.outside.ended"
+        ],
+        "file": "manifests/ic/blocks/gf_abi_windows.blocks.json",
+        "what": "the misuse block drives main_menu_strip in ended and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gf_abi.windows.lifecycle.requires.lifecycle_lifecycle",

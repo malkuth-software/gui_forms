@@ -79,7 +79,9 @@ public:
     void operator()(const BindingValue& value) const {
         const PropertyType target{kind_, false, nullptr};
         const std::optional<BindingValue> converted = as_type(value, target);
-        if (!converted) throw std::invalid_argument(error_);
+        if (!converted) {
+            throw std::invalid_argument(error_);
+        }
         ((*object_).*method_)(std::get<Value>(*converted));
     }
 
@@ -126,7 +128,9 @@ public:
         const std::int64_t value = static_cast<std::int64_t>(((*object_).*method_)());
         const std::optional<BindingValue> normalized =
             convert_property_value(BindingValue{value}, descriptor);
-        if (!normalized) detail::fail_retained_enumerator(descriptor);
+        if (!normalized) {
+            detail::fail_retained_enumerator(descriptor);
+        }
         return *normalized;
     }
 

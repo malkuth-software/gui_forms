@@ -2,7 +2,7 @@
 
 #include "page_context.hpp"
 
-#include <array>
+#include "../../../core/collections/array.hpp"
 #include <memory>
 #include <string_view>
 
@@ -177,7 +177,7 @@ struct PageBuilderEntry final {
 // (demo/gallery_page_specs.hpp, which places it in the navigation) and one
 // row here; the shell refuses a page with neither a form page nor a row
 // (std::logic_error at construction).
-inline constexpr std::array<PageBuilderEntry, 48> page_builders{{
+inline constexpr stx::Array<PageBuilderEntry, 48> page_builders{{
     {"control-spectrum", &add_control_spectrum},
     {"ranges-and-progress", &add_ranges},
     {"containers-and-focus", &add_containers},

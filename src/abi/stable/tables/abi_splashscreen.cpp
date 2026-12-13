@@ -70,7 +70,9 @@ gf_status splashscreen_status(const SplashscreenError error) noexcept {
 // The view's text, or none when its data is null with a non-zero size.
 std::optional<std::string_view> view_text(const gf_utf8_view view) noexcept {
     if (view.data == nullptr) {
-        if (view.size != 0U) return std::nullopt;
+        if (view.size != 0U) {
+            return std::nullopt;
+        }
         return std::string_view{};
     }
     const std::string_view text(view.data, static_cast<std::size_t>(view.size));
@@ -80,15 +82,21 @@ std::optional<std::string_view> view_text(const gf_utf8_view view) noexcept {
 // The progress a call asks for: none without show_progress; a progress out
 // of [0, 1] is passed on for Splashscreen to refuse.
 stxlib::Optional<double> requested_progress(const std::uint32_t show_progress, const double progress) noexcept {
-    if (show_progress == 0U) return stxlib::Optional<double>::none();
+    if (show_progress == 0U) {
+        return stxlib::Optional<double>::none();
+    }
     return stxlib::Optional<double>::of(progress);
 }
 
 // Checks that `handle` is the open splashscreen's and that this is its
 // thread. The caller holds the state's mutex.
 gf_status check_handle(const SplashscreenState& state, const gf_splashscreen handle) noexcept {
-    if (handle == 0U || handle != state.handle || !state.shown) return GF_STATUS_STALE_HANDLE;
-    if (stxlib::current_thread() != state.thread) return GF_STATUS_WRONG_THREAD;
+    if (handle == 0U || handle != state.handle || !state.shown) {
+        return GF_STATUS_STALE_HANDLE;
+    }
+    if (stxlib::current_thread() != state.thread) {
+        return GF_STATUS_WRONG_THREAD;
+    }
     return GF_STATUS_OK;
 }
 
@@ -103,7 +111,9 @@ gf_status GF_CALL runtime_splashscreen_show(const gf_splashscreen_options* optio
             return GF_STATUS_INVALID_ARGUMENT;
         }
         const std::optional<std::string_view> status = view_text((*options).status);
-        if (!status.has_value()) return GF_STATUS_INVALID_ARGUMENT;
+        if (!status.has_value()) {
+            return GF_STATUS_INVALID_ARGUMENT;
+        }
         SplashscreenOptions made{};
         const std::byte* artwork = reinterpret_cast<const std::byte*>((*options).artwork);
         made.artwork.assign(artwork, artwork + static_cast<std::size_t>((*options).artwork_size));
@@ -111,9 +121,13 @@ gf_status GF_CALL runtime_splashscreen_show(const gf_splashscreen_options* optio
         made.progress = requested_progress((*options).show_progress, (*options).progress);
         SplashscreenState& state = splashscreen_state();
         const stxlib::ScopedLock lock(state.mutex);
-        if (state.shown) return GF_STATUS_INVALID_STATE;
+        if (state.shown) {
+            return GF_STATUS_INVALID_STATE;
+        }
         SplashscreenResult result = Splashscreen::show(std::move(made));
-        if (!result) return splashscreen_status(result.error);
+        if (!result) {
+            return splashscreen_status(result.error);
+        }
         state.last_handle = state.last_handle + 1U;
         state.handle = state.last_handle;
         state.thread = stxlib::current_thread();
@@ -133,9 +147,13 @@ gf_status GF_CALL runtime_splashscreen_set_status(const gf_splashscreen splashsc
         SplashscreenState& state = splashscreen_state();
         const stxlib::ScopedLock lock(state.mutex);
         const gf_status checked = check_handle(state, splashscreen);
-        if (checked != GF_STATUS_OK) return checked;
+        if (checked != GF_STATUS_OK) {
+            return checked;
+        }
         const std::optional<std::string_view> text = view_text(status);
-        if (!text.has_value()) return GF_STATUS_INVALID_ARGUMENT;
+        if (!text.has_value()) {
+            return GF_STATUS_INVALID_ARGUMENT;
+        }
         const SplashscreenError error = (*state.shown).set_status(*text);
         return splashscreen_status(error);
     } catch (const std::bad_alloc&) {
@@ -152,7 +170,9 @@ gf_status GF_CALL runtime_splashscreen_set_progress(const gf_splashscreen splash
         SplashscreenState& state = splashscreen_state();
         const stxlib::ScopedLock lock(state.mutex);
         const gf_status checked = check_handle(state, splashscreen);
-        if (checked != GF_STATUS_OK) return checked;
+        if (checked != GF_STATUS_OK) {
+            return checked;
+        }
         const SplashscreenError error = (*state.shown).set_progress(requested_progress(show_progress, progress));
         return splashscreen_status(error);
     } catch (const std::bad_alloc&) {
@@ -169,7 +189,9 @@ gf_status GF_CALL runtime_splashscreen_close(const gf_splashscreen splashscreen)
             SplashscreenState& state = splashscreen_state();
             const stxlib::ScopedLock lock(state.mutex);
             const gf_status checked = check_handle(state, splashscreen);
-            if (checked != GF_STATUS_OK) return checked;
+            if (checked != GF_STATUS_OK) {
+                return checked;
+            }
             closing = std::move(state.shown);
             state.handle = 0U;
         }
@@ -186,11 +208,15 @@ gf_status GF_CALL runtime_splashscreen_close(const gf_splashscreen splashscreen)
 gf_status GF_CALL runtime_splashscreen_state(const gf_splashscreen splashscreen,
                                              gf_splashscreen_state* state) noexcept {
     try {
-        if (!ic_runtime::admits_splashscreen_state_state(state)) return GF_STATUS_INVALID_ARGUMENT;
+        if (!ic_runtime::admits_splashscreen_state_state(state)) {
+            return GF_STATUS_INVALID_ARGUMENT;
+        }
         SplashscreenState& held = splashscreen_state();
         const stxlib::ScopedLock lock(held.mutex);
         const gf_status checked = check_handle(held, splashscreen);
-        if (checked != GF_STATUS_OK) return checked;
+        if (checked != GF_STATUS_OK) {
+            return checked;
+        }
         *state = (*held.shown).shown() ? GF_SPLASHSCREEN_STATE_SHOWN : GF_SPLASHSCREEN_STATE_HANDED_OVER;
         return GF_STATUS_OK;
     } catch (...) {

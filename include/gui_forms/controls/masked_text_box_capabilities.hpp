@@ -83,7 +83,9 @@ struct MaskedTextBoxTextMaskFormatCapability {
     static void assign(MaskedTextBoxTextMaskFormatCapability& capability, MaskTextFormat incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.text_mask_format), incoming);
-        if (!capability.text_mask_format.replace(std::move(incoming))) return;
+        if (!capability.text_mask_format.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.text_mask_format));
     }
 };
@@ -198,7 +200,9 @@ struct MaskedTextBoxRejectInputOnFirstFailureCapability {
     static void assign(MaskedTextBoxRejectInputOnFirstFailureCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.reject_input_on_first_failure), incoming);
-        if (!capability.reject_input_on_first_failure.replace(std::move(incoming))) return;
+        if (!capability.reject_input_on_first_failure.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.reject_input_on_first_failure));
     }
 };
@@ -211,7 +215,9 @@ struct MaskedTextBoxOverwriteModeCapability {
     static void assign(MaskedTextBoxOverwriteModeCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.overwrite_mode), incoming);
-        if (!capability.overwrite_mode.replace(std::move(incoming))) return;
+        if (!capability.overwrite_mode.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.overwrite_mode));
     }
 };
@@ -224,7 +230,9 @@ struct MaskedTextBoxReadOnlyCapability {
     static void assign(MaskedTextBoxReadOnlyCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.read_only), incoming);
-        if (!capability.read_only.replace(std::move(incoming))) return;
+        if (!capability.read_only.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.read_only));
     }
 };

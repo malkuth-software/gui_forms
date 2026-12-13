@@ -52,8 +52,12 @@ public:
     // Counts the change of bytes_held since the last count.
     void account() noexcept {
         const std::size_t held = bytes_held();
-        if (held > counted_) detail::count_allocation(AllocationSubsystem::text_layout, held - counted_);
-        if (held < counted_) detail::count_release(AllocationSubsystem::text_layout, counted_ - held);
+        if (held > counted_) {
+            detail::count_allocation(AllocationSubsystem::text_layout, held - counted_);
+        }
+        if (held < counted_) {
+            detail::count_release(AllocationSubsystem::text_layout, counted_ - held);
+        }
         counted_ = held;
     }
 
@@ -83,14 +87,18 @@ private:
         text, offset, stxlib::textlayout::BaseDirection::automatic_left_to_right, analysis.paragraph);
     if (analysed.failed()) {
         analysis.account();
-        if ((*analysed.error()).kind() == stxlib::ErrorKind::out_of_memory) throw std::bad_alloc();
+        if ((*analysed.error()).kind() == stxlib::ErrorKind::out_of_memory) {
+            throw std::bad_alloc();
+        }
         throw std::runtime_error("Bidi paragraph analysis refused");
     }
     const std::size_t length = static_cast<std::size_t>(analysis.paragraph.length());
     const stxlib::OperationStatus lined = stxlib::textlayout::analyse_line(analysis.paragraph, offset, length, analysis.line);
     analysis.account();
     if (lined.failed()) {
-        if ((*lined.error()).kind() == stxlib::ErrorKind::out_of_memory) throw std::bad_alloc();
+        if ((*lined.error()).kind() == stxlib::ErrorKind::out_of_memory) {
+            throw std::bad_alloc();
+        }
         throw std::runtime_error("Bidi line analysis refused");
     }
     return length;

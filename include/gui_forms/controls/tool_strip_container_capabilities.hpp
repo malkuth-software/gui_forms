@@ -31,7 +31,9 @@ struct ToolStripContainerTopPanelVisibleCapability {
     static void assign(ToolStripContainerTopPanelVisibleCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.top_panel_visible), incoming);
-        if (!capability.top_panel_visible.replace(std::move(incoming))) return;
+        if (!capability.top_panel_visible.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.top_panel_visible));
     }
 };
@@ -44,7 +46,9 @@ struct ToolStripContainerBottomPanelVisibleCapability {
     static void assign(ToolStripContainerBottomPanelVisibleCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.bottom_panel_visible), incoming);
-        if (!capability.bottom_panel_visible.replace(std::move(incoming))) return;
+        if (!capability.bottom_panel_visible.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.bottom_panel_visible));
     }
 };
@@ -57,7 +61,9 @@ struct ToolStripContainerLeftPanelVisibleCapability {
     static void assign(ToolStripContainerLeftPanelVisibleCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.left_panel_visible), incoming);
-        if (!capability.left_panel_visible.replace(std::move(incoming))) return;
+        if (!capability.left_panel_visible.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.left_panel_visible));
     }
 };
@@ -70,7 +76,9 @@ struct ToolStripContainerRightPanelVisibleCapability {
     static void assign(ToolStripContainerRightPanelVisibleCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.right_panel_visible), incoming);
-        if (!capability.right_panel_visible.replace(std::move(incoming))) return;
+        if (!capability.right_panel_visible.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.right_panel_visible));
     }
 };
@@ -83,7 +91,9 @@ struct ToolStripContainerDragThresholdCapability {
     static void assign(ToolStripContainerDragThresholdCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.drag_threshold), incoming);
-        if (!capability.drag_threshold.replace(std::move(incoming))) return;
+        if (!capability.drag_threshold.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.drag_threshold));
     }
 };

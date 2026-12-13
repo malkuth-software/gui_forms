@@ -32,11 +32,15 @@ bool valid_live_surface_description(
 
 std::shared_ptr<LiveSurfaceBuffer> make_live_surface_buffer(
     LiveSurfaceDescription description) {
-    if (!valid_live_surface_description(description)) return {};
+    if (!valid_live_surface_description(description)) {
+        return {};
+    }
     const std::uint64_t row_bytes =
         static_cast<std::uint64_t>(description.width) * 4U;
     const std::uint64_t byte_count = row_bytes * description.height;
-    if (byte_count > std::numeric_limits<std::size_t>::max()) return {};
+    if (byte_count > std::numeric_limits<std::size_t>::max()) {
+        return {};
+    }
     try {
         std::shared_ptr<gui_forms::detail::LiveSurfaceBuffer> result = gui_forms::detail::make_library_shared<LiveSurfaceBuffer>();
         (*result).description = description;

@@ -33,7 +33,9 @@ struct FlowLayoutDirectionCapability {
     static void assign(FlowLayoutDirectionCapability& capability, FlowDirection incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.flow_direction), incoming);
-        if (!capability.flow_direction.replace(std::move(incoming))) return;
+        if (!capability.flow_direction.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.flow_direction));
     }
 };
@@ -46,7 +48,9 @@ struct FlowLayoutWrapContentsCapability {
     static void assign(FlowLayoutWrapContentsCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.wrap_contents), incoming);
-        if (!capability.wrap_contents.replace(std::move(incoming))) return;
+        if (!capability.wrap_contents.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.wrap_contents));
     }
 };
@@ -59,7 +63,9 @@ struct FlowLayoutItemSpacingCapability {
     static void assign(FlowLayoutItemSpacingCapability& capability, Size incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.item_spacing), incoming);
-        if (!capability.item_spacing.replace(std::move(incoming))) return;
+        if (!capability.item_spacing.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.item_spacing));
     }
 };
@@ -72,7 +78,9 @@ struct FlowLayoutMainAlignmentCapability {
     static void assign(FlowLayoutMainAlignmentCapability& capability, FlowMainAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.main_alignment), incoming);
-        if (!capability.main_alignment.replace(std::move(incoming))) return;
+        if (!capability.main_alignment.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.main_alignment));
     }
 };
@@ -85,7 +93,9 @@ struct FlowLayoutCrossAlignmentCapability {
     static void assign(FlowLayoutCrossAlignmentCapability& capability, FlowCrossAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.cross_alignment), incoming);
-        if (!capability.cross_alignment.replace(std::move(incoming))) return;
+        if (!capability.cross_alignment.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.cross_alignment));
     }
 };

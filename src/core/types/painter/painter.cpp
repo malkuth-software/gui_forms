@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/types.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
@@ -48,7 +49,9 @@ bool valid_gradient_stops(std::span<const GradientStop> stops) noexcept {
 }
 
 bool focus_inside_ellipse(Point center, Size radii, Point focus) noexcept {
-    if (!(radii.width > 0.0) || !(radii.height > 0.0)) return false;
+    if (!(radii.width > 0.0) || !(radii.height > 0.0)) {
+        return false;
+    }
     const double across = (focus.x - center.x) / radii.width;
     const double down = (focus.y - center.y) / radii.height;
     const double reach = across * across + down * down;
@@ -56,7 +59,9 @@ bool focus_inside_ellipse(Point center, Size radii, Point focus) noexcept {
 }
 
 bool focal_circle_inside_ellipse(Point center, Size radii, Point focus, double focus_radius) noexcept {
-    if (!(radii.width > 0.0) || !(radii.height > 0.0) || !(focus_radius >= 0.0) || !(focus_radius < 1.0)) return false;
+    if (!(radii.width > 0.0) || !(radii.height > 0.0) || !(focus_radius >= 0.0) || !(focus_radius < 1.0)) {
+        return false;
+    }
     const double across = (focus.x - center.x) / radii.width;
     const double down = (focus.y - center.y) / radii.height;
     const double room = 1.0 - focus_radius;
@@ -76,7 +81,9 @@ void Painter::clip_rounded_rect_corners(Rect rect, PaintCornerRadii radii) {
 }
 
 void Painter::fill_rounded_rect(Rect rect, double radius, Color color) {
-    if (rect.empty()) return;
+    if (rect.empty()) {
+        return;
+    }
     radius = clamped_radius(rect, radius);
     if (radius <= 0.0) {
         fill_rect(rect, color);
@@ -104,7 +111,9 @@ void Painter::stroke_rounded_rect(Rect rect, double, Color color, double width) 
 
 void Painter::fill_linear_gradient(Rect rect, Point start, Point end,
                                    std::span<const GradientStop> stops) {
-    if (rect.empty() || !valid_gradient_stops(stops)) return;
+    if (rect.empty() || !valid_gradient_stops(stops)) {
+        return;
+    }
     constexpr std::uint32_t slices = 48U;
     const bool horizontal = std::abs(end.x - start.x) >= std::abs(end.y - start.y);
     for (std::uint32_t slice = 0; slice < slices; ++slice) {
@@ -138,7 +147,9 @@ void Painter::fill_radial_gradient_spread(Rect rect, Point center, Size radii,
     // outside the enumeration draws nothing, as the production painters'.
     const bool known_spread = spread == GradientSpreadMode::pad || spread == GradientSpreadMode::repeat ||
                               spread == GradientSpreadMode::reflect;
-    if (!known_spread) return;
+    if (!known_spread) {
+        return;
+    }
     fill_radial_gradient(rect, center, radii, stops);
 }
 
@@ -344,7 +355,9 @@ void Painter::draw_glyph_runs(const Point origin, const GlyphRunsView& view, con
 
 void Painter::draw_rotated_text_utf8(const Point anchor, const std::string_view text, const FontSpec font,
                                      const Color color, const double degrees) {
-    if (!std::isfinite(degrees)) return;
+    if (!std::isfinite(degrees)) {
+        return;
+    }
     draw_text_utf8(anchor, text, font, color);
 }
 
@@ -385,16 +398,18 @@ struct TextTurn final {
 
 Rect rotated_text_bounds(const Point anchor, const RotatedTextBox& box) noexcept {
     const Rect empty{anchor.x, anchor.y, 0.0, 0.0};
-    if (!usable_box(box) || !std::isfinite(anchor.x) || !std::isfinite(anchor.y)) return empty;
+    if (!usable_box(box) || !std::isfinite(anchor.x) || !std::isfinite(anchor.y)) {
+        return empty;
+    }
     const TextTurn turn = text_turn(box.degrees);
-    const std::array<double, 2> along{0.0, box.width};
-    const std::array<double, 2> across{-box.ascent, box.descent};
+    const stx::Array<double, 2> along{0.0, box.width};
+    const stx::Array<double, 2> across{-box.ascent, box.descent};
     double left = anchor.x;
     double top = anchor.y;
     double right = anchor.x;
     double bottom = anchor.y;
-    for (const double s : along) {
-        for (const double t : across) {
+    for (const double s : along.view()) {
+        for (const double t : across.view()) {
             const double x = anchor.x + s * turn.along_x + t * turn.across_x;
             const double y = anchor.y + s * turn.along_y + t * turn.across_y;
             left = std::min(left, x);
@@ -408,7 +423,9 @@ Rect rotated_text_bounds(const Point anchor, const RotatedTextBox& box) noexcept
 }
 
 Point rotated_text_anchor(const Point centre, const RotatedTextBox& box) noexcept {
-    if (!usable_box(box) || !std::isfinite(centre.x) || !std::isfinite(centre.y)) return centre;
+    if (!usable_box(box) || !std::isfinite(centre.x) || !std::isfinite(centre.y)) {
+        return centre;
+    }
     const TextTurn turn = text_turn(box.degrees);
     // The box's middle in run coordinates: half the advance along, and
     // between the ascent and descent across.
@@ -425,14 +442,18 @@ void Painter::draw_turned_text_utf8(const Point origin, const std::string_view t
 }
 
 void Painter::draw_text_runs(const FontSpec font, const std::span<const TextRun> runs) {
-    for (const TextRun& run : runs) draw_text_utf8(run.origin, run.text, font, run.color);
+    for (const TextRun& run : runs) {
+        draw_text_utf8(run.origin, run.text, font, run.color);
+    }
 }
 
 namespace {
 
 // Whether byte `index` of `text` starts a code point (or is its end).
 bool code_point_boundary(const std::string_view text, const std::size_t index) noexcept {
-    if (index >= text.size()) return true;
+    if (index >= text.size()) {
+        return true;
+    }
     const unsigned char byte = static_cast<unsigned char>(text[index]);
     const bool result = (byte & 0xC0U) != 0x80U;
     return result;
@@ -443,19 +464,27 @@ constexpr std::string_view horizontal_ellipsis{"\xE2\x80\xA6"};
 } // namespace
 
 std::size_t Painter::fit_text_utf8(const std::string_view text, const FontSpec font, const double max_width) {
-    if (!std::isfinite(max_width) || max_width < 0.0 || text.empty()) return 0U;
+    if (!std::isfinite(max_width) || max_width < 0.0 || text.empty()) {
+        return 0U;
+    }
     std::size_t low = 0U;
     std::size_t high = text.size();
     while (low < high) {
         std::size_t middle = low + (high - low + 1U) / 2U;
-        while (middle > low && !code_point_boundary(text, middle)) --middle;
-        if (middle == low) break;
+        while (middle > low && !code_point_boundary(text, middle)) {
+            --middle;
+        }
+        if (middle == low) {
+            break;
+        }
         const Size measured = measure_text_utf8(text.substr(0U, middle), font);
         if (measured.width <= max_width) {
             low = middle;
         } else {
             high = middle - 1U;
-            while (high > low && !code_point_boundary(text, high)) --high;
+            while (high > low && !code_point_boundary(text, high)) {
+                --high;
+            }
         }
     }
     return low;
@@ -463,7 +492,9 @@ std::size_t Painter::fit_text_utf8(const std::string_view text, const FontSpec f
 
 double Painter::draw_text_utf8_fitted(const Point origin, const std::string_view text, const FontSpec font,
                                       const Color color, const double max_width, const TextTrim trim) {
-    if (text.empty() || !std::isfinite(max_width) || max_width <= 0.0) return 0.0;
+    if (text.empty() || !std::isfinite(max_width) || max_width <= 0.0) {
+        return 0.0;
+    }
     const Size whole = measure_text_utf8(text, font);
     if (whole.width <= max_width) {
         draw_text_utf8(origin, text, font, color);
@@ -471,16 +502,22 @@ double Painter::draw_text_utf8_fitted(const Point origin, const std::string_view
     }
     if (trim == TextTrim::cut) {
         const std::size_t kept = fit_text_utf8(text, font, max_width);
-        if (kept == 0U) return 0.0;
+        if (kept == 0U) {
+            return 0.0;
+        }
         const std::string_view prefix = text.substr(0U, kept);
         draw_text_utf8(origin, prefix, font, color);
         const double width = measure_text_utf8(prefix, font).width;
         return width;
     }
     const double ellipsis_width = measure_text_utf8(horizontal_ellipsis, font).width;
-    if (ellipsis_width > max_width) return 0.0;
+    if (ellipsis_width > max_width) {
+        return 0.0;
+    }
     std::size_t kept = fit_text_utf8(text, font, max_width - ellipsis_width);
-    while (kept > 0U && (text[kept - 1U] == ' ' || text[kept - 1U] == '\t')) --kept;
+    while (kept > 0U && (text[kept - 1U] == ' ' || text[kept - 1U] == '\t')) {
+        --kept;
+    }
     double prefix_width = 0.0;
     if (kept > 0U) {
         const std::string_view prefix = text.substr(0U, kept);
@@ -527,7 +564,9 @@ void Painter::draw_surface_material(Rect bounds, const SurfaceMaterial& material
 
 void Painter::draw_baked_surface_material(Rect bounds, const std::shared_ptr<const SurfaceMaterial>& material,
                                           const std::shared_ptr<const PartRaster>&, double) {
-    if (material) draw_surface_material(bounds, *material);
+    if (material) {
+        draw_surface_material(bounds, *material);
+    }
 }
 
 void Painter::begin_group(const PaintGroup& group) {
@@ -535,7 +574,9 @@ void Painter::begin_group(const PaintGroup& group) {
     // limited to its bounds, and a group at opacity 0 (or NaN) to nothing.
     save();
     clip_rect(group.bounds);
-    if (!(group.opacity > 0.0)) clip_rect(Rect{});
+    if (!(group.opacity > 0.0)) {
+        clip_rect(Rect{});
+    }
 }
 
 PaintGroupSupport Painter::group_support() const {
@@ -562,7 +603,9 @@ void Painter::end_transform() {
 bool valid_paint_transform(const PaintTransform& transform) noexcept {
     const bool finite = std::isfinite(transform.xx) && std::isfinite(transform.yx) && std::isfinite(transform.xy) &&
                         std::isfinite(transform.yy) && std::isfinite(transform.dx) && std::isfinite(transform.dy);
-    if (!finite) return false;
+    if (!finite) {
+        return false;
+    }
     const double determinant = transform.xx * transform.yy - transform.xy * transform.yx;
     const bool usable = std::isfinite(determinant) && std::fabs(determinant) >= minimum_paint_transform_determinant;
     return usable;
@@ -580,7 +623,9 @@ Point transform_paint_point(const PaintTransform& transform, const Point point) 
 }
 
 Rect transformed_paint_bounds(const PaintTransform& transform, const Rect rect) noexcept {
-    if (!valid_paint_transform(transform) || rect.empty() || !rect.finite()) return Rect{};
+    if (!valid_paint_transform(transform) || rect.empty() || !rect.finite()) {
+        return Rect{};
+    }
     const std::array<Point, 4> corners{{Point{rect.x, rect.y}, Point{rect.x + rect.width, rect.y},
                                         Point{rect.x, rect.y + rect.height},
                                         Point{rect.x + rect.width, rect.y + rect.height}}};
@@ -597,12 +642,16 @@ Rect transformed_paint_bounds(const PaintTransform& transform, const Rect rect) 
         bottom = std::max(bottom, mapped.y);
     }
     const Rect bounds{left, top, right - left, bottom - top};
-    if (!bounds.finite()) return Rect{};
+    if (!bounds.finite()) {
+        return Rect{};
+    }
     return bounds;
 }
 
 PaintTransform paint_rotation_about(const Point centre, const double degrees) noexcept {
-    if (!std::isfinite(degrees) || !std::isfinite(centre.x) || !std::isfinite(centre.y)) return PaintTransform{};
+    if (!std::isfinite(degrees) || !std::isfinite(centre.x) || !std::isfinite(centre.y)) {
+        return PaintTransform{};
+    }
     // STXlib's deterministic sine and cosine: the same bits on every
     // host, and quarter turns exact, so a turned rectangle keeps whole-pixel
     // edges.

@@ -4,6 +4,7 @@
 // pass verifies them through the entries in signal_entries below.
 
 #include "gui_forms/plots/signal_program/signal_program.hpp"
+#include "../../core/collections/array.hpp"
 
 // Built without the gui_forms plugin's effect pass (GUI_FORMS_EFFECT_VERIFY
 // OFF, or a toolchain that cannot load the plugin), CMake defines this, and
@@ -36,7 +37,7 @@ constexpr double two_pi = 6.283185307179586477;
 
 // The registered programs, in SignalKind order: one make_signal_entry
 // instantiation each, which the effect pass verifies.
-constexpr std::array<SignalEntry, 6> signal_entries{
+constexpr stx::Array<SignalEntry, 6> signal_entries{
     make_signal_entry<SineSignal>(),  make_signal_entry<SquareSignal>(), make_signal_entry<SawSignal>(),
     make_signal_entry<ChirpSignal>(), make_signal_entry<NoiseSignal>(),  make_signal_entry<OscillatorBank>(),
 };
@@ -80,7 +81,9 @@ bool usable(const SignalFrame& frame) noexcept {
 // count is reloaded by design (push writes it).
 
 void SineSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcept {
-    if (!usable(frame)) return;
+    if (!usable(frame)) {
+        return;
+    }
     const double cycle_frequency = frequency;
     const double scale = amplitude;
     const double start_phase = phase;
@@ -96,7 +99,9 @@ void SineSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcept 
 }
 
 void SquareSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcept {
-    if (!usable(frame)) return;
+    if (!usable(frame)) {
+        return;
+    }
     const double cycle_frequency = frequency;
     const double scale = amplitude;
     const double high_fraction = duty;
@@ -113,7 +118,9 @@ void SquareSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcep
 }
 
 void SawSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcept {
-    if (!usable(frame)) return;
+    if (!usable(frame)) {
+        return;
+    }
     const double cycle_frequency = frequency;
     const double scale = amplitude;
     const double level = offset;
@@ -129,7 +136,9 @@ void SawSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcept {
 }
 
 void ChirpSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcept {
-    if (!usable(frame) || !(sweep_seconds > 0.0)) return;
+    if (!usable(frame) || !(sweep_seconds > 0.0)) {
+        return;
+    }
     const double start_frequency = frequency;
     const double stop_frequency = end_frequency;
     const double sweep = sweep_seconds;
@@ -150,7 +159,9 @@ void ChirpSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcept
 }
 
 void NoiseSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcept {
-    if (!usable(frame)) return;
+    if (!usable(frame)) {
+        return;
+    }
     const double scale = amplitude;
     const double level = offset;
     const std::uint64_t key = seed;
@@ -166,7 +177,9 @@ void NoiseSignal::run(const SignalFrame& frame, SignalSink& sink) const noexcept
 }
 
 void OscillatorBank::run(const SignalFrame& frame, SignalSink& sink) const noexcept {
-    if (!usable(frame)) return;
+    if (!usable(frame)) {
+        return;
+    }
     const std::array<Oscillator, maximum_oscillators> bank = oscillators;
     const std::size_t partials = count;
     const double level = offset;
@@ -214,8 +227,11 @@ void run_signal(const SignalProgram& program, const SignalFrame& frame, SignalSi
 
 const SignalDeclaration& signal_declaration(SignalKind kind) noexcept {
     const std::size_t index = static_cast<std::size_t>(kind);
-    if (index >= signal_entries.size()) return SineSignal::declaration;
-    return *signal_entries[index].declaration;
+    if (index >= signal_entries.size()) {
+        return SineSignal::declaration;
+    }
+    const SignalEntry& entry = *(signal_entries.begin() + static_cast<std::ptrdiff_t>(index));
+    return *entry.declaration;
 }
 
 // -- SignalClock -------------------------------------------------------------------
@@ -231,11 +247,15 @@ SignalFrame SignalClock::advance(FrameTime now, std::uint32_t samples_per_tick) 
         started_ = true;
     }
     const std::chrono::duration<double> since = now - origin_;
-    if (since.count() < 0.0) return frame;
+    if (since.count() < 0.0) {
+        return frame;
+    }
     // Ticks whose time has come: those at or before now.
     const double due_ticks = std::floor(since.count() * signal_tick_rate) + 1.0;
     const std::uint64_t due = static_cast<std::uint64_t>(due_ticks);
-    if (due <= next_tick_) return frame;
+    if (due <= next_tick_) {
+        return frame;
+    }
     std::uint64_t pending = due - next_tick_;
     if (pending > maximum_ticks_per_frame) {
         // Skip the excess: run the newest ticks.
@@ -255,9 +275,13 @@ namespace {
 
 std::string_view trim(std::string_view text) noexcept {
     std::size_t first = 0U;
-    while (first < text.size() && (text[first] == ' ' || text[first] == '\t')) first = first + 1U;
+    while (first < text.size() && (text[first] == ' ' || text[first] == '\t')) {
+        first = first + 1U;
+    }
     std::size_t end = text.size();
-    while (end > first && (text[end - 1U] == ' ' || text[end - 1U] == '\t')) end = end - 1U;
+    while (end > first && (text[end - 1U] == ' ' || text[end - 1U] == '\t')) {
+        end = end - 1U;
+    }
     return text_slice(text, first, end - first);
 }
 
@@ -270,7 +294,9 @@ bool parse_value(std::string_view text, std::string_view unit, double& value) no
     }
     double parsed = 0.0;
     const std::from_chars_result read = std::from_chars(digits.data(), digits.data() + digits.size(), parsed);
-    if (read.ec != std::errc{} || read.ptr != digits.data() + digits.size() || !std::isfinite(parsed)) return false;
+    if (read.ec != std::errc{} || read.ptr != digits.data() + digits.size() || !std::isfinite(parsed)) {
+        return false;
+    }
     value = parsed;
     return true;
 }
@@ -279,16 +305,20 @@ bool parse_count(std::string_view text, std::uint64_t& value) noexcept {
     const std::string_view digits = trim(text);
     std::uint64_t parsed = 0U;
     const std::from_chars_result read = std::from_chars(digits.data(), digits.data() + digits.size(), parsed);
-    if (read.ec != std::errc{} || read.ptr != digits.data() + digits.size()) return false;
+    if (read.ec != std::errc{} || read.ptr != digits.data() + digits.size()) {
+        return false;
+    }
     value = parsed;
     return true;
 }
 
 bool kind_named(std::string_view name, SignalKind& kind) noexcept {
-    const std::array<SignalKind, 6> kinds{SignalKind::sine,  SignalKind::square, SignalKind::saw,
+    const stx::Array<SignalKind, 6> kinds{SignalKind::sine,  SignalKind::square, SignalKind::saw,
                                           SignalKind::chirp, SignalKind::noise,  SignalKind::oscillators};
     for (const SignalKind candidate : kinds) {
-        if (signal_declaration(candidate).name != name) continue;
+        if (signal_declaration(candidate).name != name) {
+            continue;
+        }
         kind = candidate;
         return true;
     }
@@ -304,12 +334,18 @@ SignalParseOutcome apply_parameter(std::string_view name, std::string_view value
                                                  "end-frequency", "sweep", "seed", "samples", ""};
     std::size_t bit = names.size();
     for (std::size_t index = 0U; index + 1U < names.size(); ++index) {
-        if (names[index] == name) bit = index;
+        if (names[index] == name) {
+            bit = index;
+        }
     }
-    if (bit == names.size()) return SignalParseOutcome::unknown_parameter;
+    if (bit == names.size()) {
+        return SignalParseOutcome::unknown_parameter;
+    }
     const bool repeatable = program.kind == SignalKind::oscillators && (bit == 0U || bit == 1U);
     const std::uint32_t mask = 1U << bit;
-    if (!repeatable && (seen & mask) != 0U) return SignalParseOutcome::unknown_parameter;
+    if (!repeatable && (seen & mask) != 0U) {
+        return SignalParseOutcome::unknown_parameter;
+    }
     seen = seen | mask;
     if (name == "samples") {
         std::uint64_t samples = 0U;
@@ -320,48 +356,81 @@ SignalParseOutcome apply_parameter(std::string_view name, std::string_view value
         return SignalParseOutcome::parsed;
     }
     if (name == "seed") {
-        if (program.kind != SignalKind::noise) return SignalParseOutcome::unknown_parameter;
+        if (program.kind != SignalKind::noise) {
+            return SignalParseOutcome::unknown_parameter;
+        }
         std::uint64_t seed = 0U;
-        if (!parse_count(value, seed)) return SignalParseOutcome::invalid_value;
+        if (!parse_count(value, seed)) {
+            return SignalParseOutcome::invalid_value;
+        }
         program.noise.seed = seed;
         return SignalParseOutcome::parsed;
     }
     const bool frequency_like = name == "frequency" || name == "end-frequency";
     const std::string_view unit = frequency_like ? std::string_view("Hz") : (name == "sweep" ? "s" : "");
     double number = 0.0;
-    if (!parse_value(value, unit, number)) return SignalParseOutcome::invalid_value;
+    if (!parse_value(value, unit, number)) {
+        return SignalParseOutcome::invalid_value;
+    }
     switch (program.kind) {
     case SignalKind::sine:
-        if (name == "frequency") program.sine.frequency = number;
-        else if (name == "amplitude") program.sine.amplitude = number;
-        else if (name == "phase") program.sine.phase = number;
-        else if (name == "offset") program.sine.offset = number;
-        else return SignalParseOutcome::unknown_parameter;
+        if (name == "frequency") {
+            program.sine.frequency = number;
+        } else if (name == "amplitude") {
+            program.sine.amplitude = number;
+        } else if (name == "phase") {
+            program.sine.phase = number;
+        } else if (name == "offset") {
+            program.sine.offset = number;
+        } else {
+            return SignalParseOutcome::unknown_parameter;
+        }
         return SignalParseOutcome::parsed;
     case SignalKind::square:
-        if (name == "frequency") program.square.frequency = number;
-        else if (name == "amplitude") program.square.amplitude = number;
-        else if (name == "duty") program.square.duty = number;
-        else if (name == "offset") program.square.offset = number;
-        else return SignalParseOutcome::unknown_parameter;
+        if (name == "frequency") {
+            program.square.frequency = number;
+        } else if (name == "amplitude") {
+            program.square.amplitude = number;
+        } else if (name == "duty") {
+            program.square.duty = number;
+        } else if (name == "offset") {
+            program.square.offset = number;
+        } else {
+            return SignalParseOutcome::unknown_parameter;
+        }
         return SignalParseOutcome::parsed;
     case SignalKind::saw:
-        if (name == "frequency") program.saw.frequency = number;
-        else if (name == "amplitude") program.saw.amplitude = number;
-        else if (name == "offset") program.saw.offset = number;
-        else return SignalParseOutcome::unknown_parameter;
+        if (name == "frequency") {
+            program.saw.frequency = number;
+        } else if (name == "amplitude") {
+            program.saw.amplitude = number;
+        } else if (name == "offset") {
+            program.saw.offset = number;
+        } else {
+            return SignalParseOutcome::unknown_parameter;
+        }
         return SignalParseOutcome::parsed;
     case SignalKind::chirp:
-        if (name == "frequency") program.chirp.frequency = number;
-        else if (name == "end-frequency") program.chirp.end_frequency = number;
-        else if (name == "sweep") program.chirp.sweep_seconds = number;
-        else if (name == "amplitude") program.chirp.amplitude = number;
-        else return SignalParseOutcome::unknown_parameter;
+        if (name == "frequency") {
+            program.chirp.frequency = number;
+        } else if (name == "end-frequency") {
+            program.chirp.end_frequency = number;
+        } else if (name == "sweep") {
+            program.chirp.sweep_seconds = number;
+        } else if (name == "amplitude") {
+            program.chirp.amplitude = number;
+        } else {
+            return SignalParseOutcome::unknown_parameter;
+        }
         return SignalParseOutcome::parsed;
     case SignalKind::noise:
-        if (name == "amplitude") program.noise.amplitude = number;
-        else if (name == "offset") program.noise.offset = number;
-        else return SignalParseOutcome::unknown_parameter;
+        if (name == "amplitude") {
+            program.noise.amplitude = number;
+        } else if (name == "offset") {
+            program.noise.offset = number;
+        } else {
+            return SignalParseOutcome::unknown_parameter;
+        }
         return SignalParseOutcome::parsed;
     case SignalKind::oscillators: {
         OscillatorBank& bank = program.oscillators;
@@ -370,7 +439,9 @@ SignalParseOutcome apply_parameter(std::string_view name, std::string_view value
             return SignalParseOutcome::parsed;
         }
         if (name == "frequency") {
-            if (bank.count == maximum_oscillators) return SignalParseOutcome::invalid_value;
+            if (bank.count == maximum_oscillators) {
+                return SignalParseOutcome::invalid_value;
+            }
             bank.oscillators[bank.count] = Oscillator{number, 1.0, 0.0};
             bank.count = bank.count + 1U;
             return SignalParseOutcome::parsed;
@@ -392,14 +463,20 @@ SignalParseOutcome parse_signal_source(std::string_view text, SignalProgram& pro
     std::string_view body = trim(text);
     constexpr std::string_view opening = "signal(";
     if (text_slice(body, 0U, opening.size()) == opening) {
-        if (body.empty() || body.back() != ')') return SignalParseOutcome::malformed;
+        if (body.empty() || body.back() != ')') {
+            return SignalParseOutcome::malformed;
+        }
         body = text_slice(body, opening.size(), body.size() - opening.size() - 1U);
     }
     SignalProgram parsed{};
     std::size_t comma = body.find(',');
     const std::string_view kind_name = trim(text_slice(body, 0U, comma));
-    if (kind_name.empty()) return SignalParseOutcome::malformed;
-    if (!kind_named(kind_name, parsed.kind)) return SignalParseOutcome::unknown_kind;
+    if (kind_name.empty()) {
+        return SignalParseOutcome::malformed;
+    }
+    if (!kind_named(kind_name, parsed.kind)) {
+        return SignalParseOutcome::unknown_kind;
+    }
     std::uint32_t seen = 0U;
     while (comma != std::string_view::npos) {
         const std::size_t start = comma + 1U;
@@ -407,10 +484,14 @@ SignalParseOutcome parse_signal_source(std::string_view text, SignalProgram& pro
         const std::string_view parameter =
             trim(text_slice(body, start, comma == std::string_view::npos ? std::string_view::npos : comma - start));
         const std::size_t space = parameter.find(' ');
-        if (space == std::string_view::npos) return SignalParseOutcome::malformed;
+        if (space == std::string_view::npos) {
+            return SignalParseOutcome::malformed;
+        }
         const SignalParseOutcome applied =
             apply_parameter(text_slice(parameter, 0U, space), text_slice(parameter, space + 1U), parsed, seen);
-        if (applied != SignalParseOutcome::parsed) return applied;
+        if (applied != SignalParseOutcome::parsed) {
+            return applied;
+        }
     }
     program = parsed;
     return SignalParseOutcome::parsed;

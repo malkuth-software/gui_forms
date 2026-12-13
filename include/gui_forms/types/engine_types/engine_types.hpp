@@ -25,7 +25,9 @@ struct GUI_FORMS_API EngineVersion final {
         return left.major == right.major && left.minor == right.minor;
     }
     friend constexpr bool operator<(EngineVersion left, EngineVersion right) noexcept {
-        if (left.major != right.major) return left.major < right.major;
+        if (left.major != right.major) {
+            return left.major < right.major;
+        }
         return left.minor < right.minor;
     }
 };

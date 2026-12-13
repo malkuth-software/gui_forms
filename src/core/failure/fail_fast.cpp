@@ -1,5 +1,6 @@
 // The fail-fast boundary's reporter and parts. See fail_fast.hpp.
 
+#include "../collections/array.hpp"
 #include "fail_fast.hpp"
 #include "failure_snapshot.hpp"
 
@@ -204,8 +205,8 @@ void append_code_address(ReportLine& line, const stxlib::uptr value, const CodeA
     if (kind == CodeAddressKind::return_address) {
         looked_up = value - 1U;
     }
-    std::array<char, image_name_capacity> image_room{};
-    std::array<char, symbol_name_capacity> symbol_room{};
+    stx::Array<char, image_name_capacity> image_room{};
+    stx::Array<char, symbol_name_capacity> symbol_room{};
     const stxlib::MutableView<char> image_view(image_room.data(), image_room.size());
     const stxlib::MutableView<char> symbol_view(symbol_room.data(), symbol_room.size());
     const stxlib::OperationResult<stxlib::AddressDescription> described =
@@ -311,8 +312,8 @@ void write_record_facts(const stxlib::ErrorRecord& record) noexcept {
     facts.append_number(record.sequence());
     facts.write();
 
-    std::array<char, stxlib::exception_type_display_capacity> type_storage{};
-    const stxlib::MutableView<char> type_output = platform::stxlib_mutable_view(type_storage);
+    stx::Array<char, stxlib::exception_type_display_capacity> type_storage{};
+    const stxlib::MutableView<char> type_output = platform::stxlib_mutable_view(std::span<char>(type_storage));
     const stxlib::TextView type = stxlib::exception_type_for_display(record, type_output);
     if (!type.empty()) {
         ReportLine line;

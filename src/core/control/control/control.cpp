@@ -1,3 +1,6 @@
+#include "../../collections/vector.hpp"
+#include "../../collections/array.hpp"
+#include "../../anatomy/field_tables.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/binding/property_spec/property_spec.hpp"
@@ -104,7 +107,9 @@ Dirty fold_subtree_regions(Control& control) noexcept {
     const Rect box = owner_decoration_box(decoration, owner);
     // An unrotated decoration is its box: no sine or cosine per decoration
     // on every damage computation (audit B9).
-    if (decoration.rotation_degrees == 0.0) return box;
+    if (decoration.rotation_degrees == 0.0) {
+        return box;
+    }
     const Point corners[]{
         rotate_owner_decoration_point({box.x, box.y}, box,
                                       decoration.rotation_degrees),
@@ -235,7 +240,7 @@ std::shared_ptr<const PropertyEnumDescriptor> right_to_left_property_enum_impl()
 // A container of the control's retained state whose size no write can make
 // (its header corrupted): the defect report, naming what was read.
 [[noreturn]] void fail_impossible_retained_size(std::string_view what) noexcept {
-    std::array<char, 192> text{};
+    stx::Array<char, 192> text{};
     constexpr std::string_view lead = "retained container size is impossible (corrupted storage): ";
     char* cursor = std::copy(lead.begin(), lead.end(), text.data());
     const std::size_t room = static_cast<std::size_t>(text.data() + text.size() - cursor);
@@ -250,7 +255,9 @@ BindingValue current_enum_property_value_impl(
     descriptor.kind = BindingValueKind::enumeration;
     descriptor.enumeration = std::move(enumeration);
     const std::optional<BindingValue> normalized = convert_property_value(BindingValue{value}, descriptor);
-    if (!normalized) detail::fail_retained_enumerator(descriptor);
+    if (!normalized) {
+        detail::fail_retained_enumerator(descriptor);
+    }
     return *normalized;
 }
 
@@ -261,8 +268,12 @@ BindingValue current_enum_property_value_impl(
             "GUI.Forms proposed size must be finite and nonnegative");
     }
     constexpr double practical_unbounded_extent = 1.0e9;
-    if (proposed.width == 0.0) proposed.width = practical_unbounded_extent;
-    if (proposed.height == 0.0) proposed.height = practical_unbounded_extent;
+    if (proposed.width == 0.0) {
+        proposed.width = practical_unbounded_extent;
+    }
+    if (proposed.height == 0.0) {
+        proposed.height = practical_unbounded_extent;
+    }
     return proposed;
 }
 
@@ -456,7 +467,9 @@ PropertyType PropertyValueTraits<stxlib::Optional<CursorKind>>::type() {
 BindingValue PropertyValueTraits<stxlib::Optional<CursorKind>>::to_binding(stxlib::Optional<CursorKind> value) {
     std::int64_t encoded = 0;
     const CursorKind* kind = value.value();
-    if (kind != nullptr) encoded = static_cast<std::int64_t>(*kind) + 1;
+    if (kind != nullptr) {
+        encoded = static_cast<std::int64_t>(*kind) + 1;
+    }
     const BindingValue general = current_enum_property_value_impl(cursor_kind_property_enum(), encoded);
     return general;
 }
@@ -483,7 +496,9 @@ LayoutDirection PropertyValueTraits<LayoutDirection>::from_binding(const Binding
 
 stxlib::Optional<CursorKind> PropertyValueTraits<stxlib::Optional<CursorKind>>::from_binding(const BindingValue& value) {
     const PropertyEnumValue& choice = std::get<PropertyEnumValue>(value);
-    if (choice.value == 0) return stxlib::Optional<CursorKind>::none();
+    if (choice.value == 0) {
+        return stxlib::Optional<CursorKind>::none();
+    }
     const stxlib::Optional<CursorKind> kind = stxlib::Optional<CursorKind>::of(static_cast<CursorKind>(choice.value - 1));
     return kind;
 }
@@ -491,7 +506,9 @@ stxlib::Optional<CursorKind> PropertyValueTraits<stxlib::Optional<CursorKind>>::
 BindingValue Control::cursor_property_value() const {
     std::int64_t value = 0;
     const CursorKind* own = cursor.read().value();
-    if (own != nullptr) value = static_cast<std::int64_t>(*own) + 1;
+    if (own != nullptr) {
+        value = static_cast<std::int64_t>(*own) + 1;
+    }
     const BindingValue current = current_enum_property_value(cursor_kind_property_enum(), value);
     return current;
 }
@@ -523,7 +540,9 @@ BindingValue Control::classes_property_value() const {
     std::vector<BindingValue> names{};
     const std::vector<std::string>& current = classes.read();
     names.reserve(current.size());
-    for (const std::string& name : current) names.emplace_back(name);
+    for (const std::string& name : current) {
+        names.emplace_back(name);
+    }
     BindingValue value{make_property_collection("String", BindingValueKind::text, std::move(names))};
     return value;
 }
@@ -536,13 +555,17 @@ void Control::set_classes_property_value(const BindingValue& value) {
     const std::span<const BindingValue> items = property_collection_items(*collection);
     std::vector<std::string> names{};
     names.reserve(items.size());
-    for (const BindingValue& item : items) names.push_back(std::get<std::string>(item));
+    for (const BindingValue& item : items) {
+        names.push_back(std::get<std::string>(item));
+    }
     classes = std::move(names);
 }
 
 BindingValue Control::back_color_property_value() const {
     const Color* own = back_color.read().value();
-    if (own == nullptr) return BindingValue{};
+    if (own == nullptr) {
+        return BindingValue{};
+    }
     return BindingValue{*own};
 }
 
@@ -566,10 +589,14 @@ BindingValue Control::active_border_property_value(RegisteredProperty property) 
     switch (property) {
     case RegisteredProperty::active_border: return BindingValue{current.present()};
     case RegisteredProperty::active_border_color:
-        if (border.colour.absent()) return BindingValue{};
+        if (border.colour.absent()) {
+            return BindingValue{};
+        }
         return BindingValue{*border.colour.value()};
     case RegisteredProperty::active_border_alternate_color:
-        if (border.alternate.absent()) return BindingValue{};
+        if (border.alternate.absent()) {
+            return BindingValue{};
+        }
         return BindingValue{*border.alternate.value()};
     case RegisteredProperty::active_border_width: return BindingValue{border.width};
     case RegisteredProperty::active_border_offset: return BindingValue{border.offset};
@@ -624,7 +651,9 @@ void Control::set_active_border_property_value(RegisteredProperty property, cons
 
 BindingValue Control::fore_color_property_value() const {
     const Color* own = fore_color.read().value();
-    if (own == nullptr) return BindingValue{};
+    if (own == nullptr) {
+        return BindingValue{};
+    }
     return BindingValue{*own};
 }
 
@@ -712,7 +741,9 @@ MnemonicText parse_mnemonic_text(std::string_view text) {
         const Utf8ScalarDecode decoded = decode_utf8_scalar(text, Utf8Offset(offset));
         const std::size_t length = decoded.length;
         const char32_t scalar = decoded.scalar;
-        if (result.mnemonic.absent() && mnemonic_target(scalar)) result.mnemonic.set(scalar);
+        if (result.mnemonic.absent() && mnemonic_target(scalar)) {
+            result.mnemonic.set(scalar);
+        }
         result.display_text.append(text.substr(offset, length));
         offset += length;
     }
@@ -731,7 +762,9 @@ std::string mnemonic_access_key(std::string_view text) {
             continue;
         }
         ++offset;
-        if (offset >= text.size()) break;
+        if (offset >= text.size()) {
+            break;
+        }
         const Utf8ScalarDecode decoded = decode_utf8_scalar(text, Utf8Offset(offset));
         const std::size_t length = decoded.length;
         if (!mnemonic_target(decoded.scalar)) {
@@ -745,7 +778,9 @@ std::string mnemonic_access_key(std::string_view text) {
 }
 
 bool is_mnemonic(char32_t character, std::string_view text) noexcept {
-    if (character == U'&') return false;
+    if (character == U'&') {
+        return false;
+    }
     for (std::size_t offset = 0U; offset < text.size();) {
         if (text[offset] != '&') {
             const std::size_t length = decode_utf8_scalar(text, Utf8Offset(offset)).length;
@@ -757,23 +792,31 @@ bool is_mnemonic(char32_t character, std::string_view text) noexcept {
             continue;
         }
         ++offset;
-        if (offset >= text.size()) return false;
+        if (offset >= text.size()) {
+            return false;
+        }
         const Utf8ScalarDecode decoded = decode_utf8_scalar(text, Utf8Offset(offset));
         const std::size_t length = decoded.length;
         const char32_t scalar = decoded.scalar;
-        if (mnemonic_target(scalar) && fold_mnemonic(character) == fold_mnemonic(scalar)) return true;
+        if (mnemonic_target(scalar) && fold_mnemonic(character) == fold_mnemonic(scalar)) {
+            return true;
+        }
         offset += std::max<std::size_t>(length, 1U);
     }
     return false;
 }
 
 bool is_first_letter(char32_t character, std::string_view text) noexcept {
-    if (character == U'&' || text.empty()) return false;
+    if (character == U'&' || text.empty()) {
+        return false;
+    }
     stxlib::Optional<char32_t> first{};
     for (std::size_t offset = 0U; offset < text.size();) {
         if (text[offset] == '&') {
             if (offset + 1U < text.size() && text[offset + 1U] == '&') {
-                if (first.absent()) first.set(U'&');
+                if (first.absent()) {
+                    first.set(U'&');
+                }
                 offset += 2U;
                 continue;
             }
@@ -787,7 +830,9 @@ bool is_first_letter(char32_t character, std::string_view text) noexcept {
             continue;
         }
         const Utf8ScalarDecode decoded = decode_utf8_scalar(text, Utf8Offset(offset));
-        if (first.absent()) first.set(decoded.scalar);
+        if (first.absent()) {
+            first.set(decoded.scalar);
+        }
         offset += std::max<std::size_t>(decoded.length, 1U);
     }
     const bool matches = first.present() && fold_mnemonic(*first.value()) == fold_mnemonic(character);
@@ -797,8 +842,12 @@ bool is_first_letter(char32_t character, std::string_view text) noexcept {
 void append_semantic_description(SemanticDescriptor& descriptor,
                                  std::string_view prefix,
                                  std::string_view value) {
-    if (value.empty()) return;
-    if (!descriptor.description.empty()) descriptor.description += "\n";
+    if (value.empty()) {
+        return;
+    }
+    if (!descriptor.description.empty()) {
+        descriptor.description += "\n";
+    }
     descriptor.description.append(prefix);
     descriptor.description.append(value);
 }
@@ -1410,7 +1459,9 @@ template <Control::RegisteredProperty Property>
 bool Control::active_border_serialized(const Component& owner) {
     const Control& control = static_cast<const Control&>(owner);
     const stxlib::Optional<ActiveBorder> border = control.active_border();
-    if (border.absent()) return false;
+    if (border.absent()) {
+        return false;
+    }
     const ActiveBorder defaults{};
     if constexpr (Property == RegisteredProperty::active_border) {
         return true;
@@ -1545,30 +1596,42 @@ Control::~Control() {
     // One destroyed while still attached is forgotten here, so no window
     // registry keeps its address (owner, 2026-11-05).
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::forget_destroyed_subtree(*owning_root, *this);
+    if (owning_root != nullptr) {
+        detail::SurfaceTreeAccess::forget_destroyed_subtree(*owning_root, *this);
+    }
     // The children go one level at a time, never through a destructor
     // call per level (the depth rule, maximum_control_tree_depth).
-    if (!children_.empty()) release_children_iteratively(children_);
+    if (!children_.empty()) {
+        release_children_iteratively(children_);
+    }
 }
 
 SurfaceRoot* Control::attached_root() const noexcept {
     const detail::tracker::Segment* const segment = detail::tracker::link_of(*this).segment;
-    if (segment == nullptr) return nullptr;
+    if (segment == nullptr) {
+        return nullptr;
+    }
     detail::tracker::SegmentOwner* const owner = (*segment).owner();
     // Every segment that indexes a control's record is a root's.
-    if (owner == nullptr) return nullptr;
+    if (owner == nullptr) {
+        return nullptr;
+    }
     SurfaceRoot& root = detail::SurfaceTreeAccess::root_of(*owner);
     return &root;
 }
 
 void Control::advance_style_generation() const noexcept {
     detail::tracker::Segment* const segment = detail::tracker::link_of(*this).segment;
-    if (segment != nullptr) (*segment).advance_style_generation();
+    if (segment != nullptr) {
+        (*segment).advance_style_generation();
+    }
 }
 
 const detail::tracker::SurfaceFacts* Control::surface_facts() const noexcept {
     const detail::tracker::Segment* const segment = detail::tracker::link_of(*this).segment;
-    if (segment == nullptr) return nullptr;
+    if (segment == nullptr) {
+        return nullptr;
+    }
     const detail::tracker::SurfaceFacts& facts = (*segment).surface_facts();
     return &facts;
 }
@@ -1605,7 +1668,9 @@ bool Control::focused_in_surface() const noexcept {
 
 PresentationSettings Control::surface_presentation() const noexcept {
     const detail::tracker::SurfaceFacts* const facts = surface_facts();
-    if (facts == nullptr) return PresentationSettings{};
+    if (facts == nullptr) {
+        return PresentationSettings{};
+    }
     const PresentationSettings settings = (*facts).presentation;
     return settings;
 }
@@ -1633,7 +1698,9 @@ detail::tracker::TypeConstants Control::asked_type_constants() const noexcept {
 
 void Control::sample_type_constants() noexcept {
     detail::tracker::Own& own = detail::tracker::writable_own_facts(*this);
-    if (own.sampled) return;
+    if (own.sampled) {
+        return;
+    }
     own.constants = asked_type_constants();
     own.sampled = true;
 }
@@ -1643,25 +1710,51 @@ namespace {
 // The first type question on which `sampled` and `asked` differ, or null.
 const char* differing_type_question(const detail::tracker::TypeConstants& sampled,
                                     const detail::tracker::TypeConstants& asked) noexcept {
-    if (sampled.paints_content != asked.paints_content) return "paints_content";
-    if (sampled.shows_media_content != asked.shows_media_content) return "shows_media_content";
-    if (sampled.size_depends_on_content != asked.size_depends_on_content) return "size_depends_on_content";
+    if (sampled.paints_content != asked.paints_content) {
+        return "paints_content";
+    }
+    if (sampled.shows_media_content != asked.shows_media_content) {
+        return "shows_media_content";
+    }
+    if (sampled.size_depends_on_content != asked.size_depends_on_content) {
+        return "size_depends_on_content";
+    }
     if (sampled.sizes_children_from_content != asked.sizes_children_from_content) {
         return "sizes_children_from_content";
     }
     if (sampled.measures_children_in_arrange != asked.measures_children_in_arrange) {
         return "measures_children_in_arrange";
     }
-    if (sampled.scales_design_space != asked.scales_design_space) return "scales_design_space";
-    if (sampled.clicks_primary_button_only != asked.clicks_primary_button_only) return "clicks_primary_button_only";
-    if (sampled.supports_dialog_command != asked.supports_dialog_command) return "supports_dialog_command";
-    if (sampled.focus_invalidation != asked.focus_invalidation) return "focus_invalidation";
-    if (sampled.child_touch_escalation != asked.child_touch_escalation) return "child_touch_escalation";
-    if (sampled.follows_framework_states != asked.follows_framework_states) return "follows_framework_states";
-    if (sampled.outsets_follow_window != asked.outsets_follow_window) return "outsets_follow_window";
-    if (sampled.follows_enablement != asked.follows_enablement) return "follows_enablement";
-    if (sampled.paints_declared_parts != asked.paints_declared_parts) return "paints_declared_parts";
-    if (sampled.anatomy != asked.anatomy) return "anatomy";
+    if (sampled.scales_design_space != asked.scales_design_space) {
+        return "scales_design_space";
+    }
+    if (sampled.clicks_primary_button_only != asked.clicks_primary_button_only) {
+        return "clicks_primary_button_only";
+    }
+    if (sampled.supports_dialog_command != asked.supports_dialog_command) {
+        return "supports_dialog_command";
+    }
+    if (sampled.focus_invalidation != asked.focus_invalidation) {
+        return "focus_invalidation";
+    }
+    if (sampled.child_touch_escalation != asked.child_touch_escalation) {
+        return "child_touch_escalation";
+    }
+    if (sampled.follows_framework_states != asked.follows_framework_states) {
+        return "follows_framework_states";
+    }
+    if (sampled.outsets_follow_window != asked.outsets_follow_window) {
+        return "outsets_follow_window";
+    }
+    if (sampled.follows_enablement != asked.follows_enablement) {
+        return "follows_enablement";
+    }
+    if (sampled.paints_declared_parts != asked.paints_declared_parts) {
+        return "paints_declared_parts";
+    }
+    if (sampled.anatomy != asked.anatomy) {
+        return "anatomy";
+    }
     return nullptr;
 }
 
@@ -1670,11 +1763,13 @@ const char* differing_type_question(const detail::tracker::TypeConstants& sample
 [[noreturn]] void fail_published_check(std::string_view control_id, std::string_view what) noexcept {
     std::array<char, 256> text{};
     std::size_t length = 0U;
-    const std::array<std::string_view, 3> pieces{std::string_view{"published checking: "}, control_id, what};
-    for (const std::string_view piece : pieces) {
+    const stx::Array<std::string_view, 3> pieces{std::string_view{"published checking: "}, control_id, what};
+    for (const std::string_view piece : pieces.view()) {
         const std::size_t room = text.size() - length;
         const std::size_t taken = piece.size() < room ? piece.size() : room;
-        for (std::size_t index = 0U; index < taken; ++index) text[length + index] = piece[index];
+        for (std::size_t index = 0U; index < taken; ++index) {
+            text[length + index] = piece[index];
+        }
         length += taken;
     }
     detail::fail_fast("control.published_checking", std::string_view{text.data(), length});
@@ -1748,7 +1843,9 @@ void Control::check_published_facts() const {
         fail_published_check(anatomy().control_id,
                              std::string_view{" states differ from its published states in the paint pass"});
     }
-    if (!own.reports_sampled) return;
+    if (!own.reports_sampled) {
+        return;
+    }
     if (!(effective_visual_outsets() == own.visual_outsets)) {
         fail_published_check(anatomy().control_id,
                              std::string_view{" visual outsets differ from its published outsets in the paint pass"});
@@ -1761,14 +1858,18 @@ void Control::check_published_facts() const {
 
 void Control::check_not_presenting(const std::string_view hook) const noexcept {
     const SurfaceRoot* const root = attached_root();
-    if (root == nullptr || !detail::SurfaceTreeAccess::presenting(*root)) return;
+    if (root == nullptr || !detail::SurfaceTreeAccess::presenting(*root)) {
+        return;
+    }
     fail_published_check(anatomy().control_id, hook);
 }
 
 Insets Control::published_visual_outsets() const noexcept {
     const detail::tracker::Own& own = detail::tracker::own_facts(*this);
     if (!reads_published_reports(attached_root(), own)) {
-        if (detail::published_checking()) check_not_presenting(" visual outsets asked while presenting");
+        if (detail::published_checking()) {
+            check_not_presenting(" visual outsets asked while presenting");
+        }
         const Insets asked = effective_visual_outsets();
         return asked;
     }
@@ -1785,7 +1886,9 @@ Insets Control::published_visual_outsets() const noexcept {
 Rect Control::published_child_viewport() const noexcept {
     const detail::tracker::Own& own = detail::tracker::own_facts(*this);
     if (!reads_published_reports(attached_root(), own)) {
-        if (detail::published_checking()) check_not_presenting(" child viewport asked while presenting");
+        if (detail::published_checking()) {
+            check_not_presenting(" child viewport asked while presenting");
+        }
         const Rect asked = child_viewport_rectangle();
         return asked;
     }
@@ -1817,13 +1920,15 @@ const detail::tracker::TypeConstants& Control::checked_type_constants() const no
             // virtual's. Named by the control's type and the question.
             std::array<char, 256> text{};
             std::size_t length = 0U;
-            const std::array<std::string_view, 4> pieces{
+            const stx::Array<std::string_view, 4> pieces{
                 std::string_view{"published checking: "}, anatomy().control_id,
                 std::string_view{" answers differently from its sampled answer: "}, std::string_view{question}};
-            for (const std::string_view piece : pieces) {
+            for (const std::string_view piece : pieces.view()) {
                 const std::size_t room = text.size() - length;
                 const std::size_t taken = piece.size() < room ? piece.size() : room;
-                for (std::size_t index = 0U; index < taken; ++index) text[length + index] = piece[index];
+                for (std::size_t index = 0U; index < taken; ++index) {
+                    text[length + index] = piece[index];
+                }
                 length += taken;
             }
             detail::fail_fast("control.published_checking", std::string_view{text.data(), length});
@@ -1902,7 +2007,9 @@ void Control::release_children_iteratively(ChildList& children) noexcept {
         }
         Ptr child = std::move(frame.children[frame.next_child]);
         ++frame.next_child;
-        if (!child) continue;
+        if (!child) {
+            continue;
+        }
         (*child).parent_link_ = nullptr;
         const bool last_owner = child.use_count() == 1;
         if (last_owner && !(*child).children_.empty() && depth < frames.size()) {
@@ -1911,7 +2018,9 @@ void Control::release_children_iteratively(ChildList& children) noexcept {
             (*child).children_.clear();
             below.next_child = 0U;
             for (const Ptr& grandchild : below.children) {
-                if (grandchild) (*grandchild).parent_link_ = nullptr;
+                if (grandchild) {
+                    (*grandchild).parent_link_ = nullptr;
+                }
             }
             ++depth;
         }
@@ -1931,9 +2040,13 @@ namespace {
 // carrying it are composite; a sub-surface's controls (a root that presents no Window) are the
 // program's content; everything else, stock controls and GUI.Forms' own interface, is interface.
 FontContext font_context_of(const Control& control) noexcept {
-    if (control.look_rules() != nullptr) return FontContext::composite;
+    if (control.look_rules() != nullptr) {
+        return FontContext::composite;
+    }
     const SurfaceRoot* const root = control.attached_surface_root();
-    if (root != nullptr && (*root).presenting_window() == nullptr) return FontContext::content;
+    if (root != nullptr && (*root).presenting_window() == nullptr) {
+        return FontContext::content;
+    }
     return FontContext::factory_bundle;
 }
 
@@ -1962,7 +2075,9 @@ ResolvedFont Control::resolved_text_font(FontSpec own) const noexcept {
     // With none from before it (a theme set before the first ask), this
     // answer stands: the settle compares the final state with what the
     // reader was given.
-    if (last_text_font_.settle_owed && last_text_font_.answered) return resolved;
+    if (last_text_font_.settle_owed && last_text_font_.answered) {
+        return resolved;
+    }
     last_text_font_.answered = true;
     last_text_font_.own = own;
     last_text_font_.resolved = resolved;
@@ -2002,17 +2117,23 @@ void Control::refresh_text_font() noexcept {
 }
 
 Dirty Control::settle_style_layout() noexcept {
-    if (!last_text_font_.settle_owed) return Dirty::none;
+    if (!last_text_font_.settle_owed) {
+        return Dirty::none;
+    }
     last_text_font_.settle_owed = false;
     // A registered arrangement property whose answer moved owes a layout as
     // a moved font does (product::part_value); one no one has asked for
     // owes nothing.
     const Dirty arrangement = detail::arrangement_answers_moved(*this) ? Dirty::layout : Dirty::none;
     // A font no one has asked the theme for owes nothing.
-    if (!last_text_font_.answered) return arrangement;
+    if (!last_text_font_.answered) {
+        return arrangement;
+    }
     const ResolvedFont before = last_text_font_.resolved;
     const ResolvedFont after = resolved_text_font(last_text_font_.own);
-    if (after.font == before.font) return arrangement;
+    if (after.font == before.font) {
+        return arrangement;
+    }
     return Dirty::layout;
 }
 
@@ -2026,14 +2147,18 @@ ResolvedTextLayout Control::resolve_text_layout_utf8(
 
 TextExtent Control::measure_text_extent_utf8(
     std::string_view utf8, FontSpec effective) const {
-    if (attached_root() == nullptr) return text_extent_of(estimate_text_layout_utf8(utf8, effective));
+    if (attached_root() == nullptr) {
+        return text_extent_of(estimate_text_layout_utf8(utf8, effective));
+    }
     const TextExtent extent = (*attached_root()).measure_text_extent_utf8(utf8, effective);
     return extent;
 }
 
 TextResolutionStatus Control::fill_line_break_opportunities_utf8(
     std::string_view utf8, std::span<LineBreakOpportunity> opportunities) const {
-    if (attached_root() == nullptr) return estimate_line_break_opportunities_utf8(utf8, opportunities);
+    if (attached_root() == nullptr) {
+        return estimate_line_break_opportunities_utf8(utf8, opportunities);
+    }
     const TextResolutionStatus status =
         (*attached_root()).fill_line_break_opportunities_utf8(utf8, opportunities);
     return status;
@@ -2060,11 +2185,15 @@ const Theme& Control::effective_theme() const noexcept {
 // ancestor shares this control's surface root.
 const Theme& Control::chosen_theme() const noexcept {
     const Theme* const nearest = inherited_values().theme_override;
-    if (nearest != nullptr) return *nearest;
+    if (nearest != nullptr) {
+        return *nearest;
+    }
     // The surface's theme choice, from the segment's header (stage C, 2.8):
     // the window's override, else its resources' application theme.
     const detail::tracker::SurfaceFacts* const facts = surface_facts();
-    if (facts != nullptr && (*facts).theme_override != nullptr) return *(*facts).theme_override;
+    if (facts != nullptr && (*facts).theme_override != nullptr) {
+        return *(*facts).theme_override;
+    }
     if (facts == nullptr || (*facts).resources == nullptr) {
         return *detail::call_failing_fast("control.default_theme", &default_theme);
     }
@@ -2074,7 +2203,9 @@ const Theme& Control::chosen_theme() const noexcept {
 
 bool Control::application_colours_suspended() const noexcept {
     const detail::tracker::SurfaceFacts* const facts = surface_facts();
-    if (facts == nullptr) return false;
+    if (facts == nullptr) {
+        return false;
+    }
     const bool suspended = !chosen_theme().supports((*facts).presentation.colour_scheme);
     return suspended;
 }
@@ -2082,12 +2213,18 @@ bool Control::application_colours_suspended() const noexcept {
 stxlib::Optional<ThemeRoleColours> Control::theme_role_colours(std::string_view name) const noexcept {
     MediaFacts facts{};
     const detail::tracker::SurfaceFacts* const surface = surface_facts();
-    if (surface != nullptr) facts = (*surface).media;
+    if (surface != nullptr) {
+        facts = (*surface).media;
+    }
     const Theme& effective = product::theme_of(*this);
     const stxlib::Optional<ThemeRoleColours> from_effective = product::application_role(*this, name, facts);
-    if (from_effective.present()) return from_effective;
+    if (from_effective.present()) {
+        return from_effective;
+    }
     const Theme& chosen = chosen_theme();
-    if (&chosen == &effective) return stxlib::Optional<ThemeRoleColours>::none();
+    if (&chosen == &effective) {
+        return stxlib::Optional<ThemeRoleColours>::none();
+    }
     const stxlib::Optional<ThemeRoleColours> from_chosen = chosen.application_role(name, facts);
     return from_chosen;
 }
@@ -2108,7 +2245,9 @@ const Theme& Control::inherited_theme() const noexcept {
         return (*visual_parent).effective_theme();
     }
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) return (*owning_root).theme();
+    if (owning_root != nullptr) {
+        return (*owning_root).theme();
+    }
     return *detail::call_failing_fast("control.default_theme", &default_theme);
 }
 
@@ -2118,7 +2257,9 @@ const KeyMap& Control::effective_key_map() const noexcept {
     static const KeyMap* const detached_key_map =
         detail::call_failing_fast("control.detached_key_map", &make_detached_key_map);
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) return (*owning_root).key_map();
+    if (owning_root != nullptr) {
+        return (*owning_root).key_map();
+    }
     return *detached_key_map;
 }
 
@@ -2127,18 +2268,26 @@ const HostLocale& Control::effective_locale() const noexcept {
     // Never destroyed (rule 1: process termination releases none of our state).
     static const HostLocale* const detached_locale =
         detail::call_failing_fast("control.detached_locale", &make_detached_locale);
-    if (attached_root() == nullptr) return *detached_locale;
+    if (attached_root() == nullptr) {
+        return *detached_locale;
+    }
     const std::shared_ptr<ApplicationResources> shared = (*attached_root()).resources();
     // The window holds its resources for as long as the control is
     // attached to it, so the reference outlives this local pointer.
-    if (shared) return (*shared).locale();
+    if (shared) {
+        return (*shared).locale();
+    }
     return *detached_locale;
 }
 
 std::uint64_t Control::effective_locale_generation() const noexcept {
-    if (attached_root() == nullptr) return 0U;
+    if (attached_root() == nullptr) {
+        return 0U;
+    }
     const std::shared_ptr<ApplicationResources> shared = (*attached_root()).resources();
-    if (!shared) return 0U;
+    if (!shared) {
+        return 0U;
+    }
     const std::uint64_t generation = (*shared).locale_generation();
     return generation;
 }
@@ -2151,7 +2300,9 @@ void Control::set_theme_override(std::shared_ptr<const Theme> theme) {
     if ((*theme).definition().rule_set != ThemeRuleSet::program) {
         throw std::invalid_argument("a user theme is not a control theme override");
     }
-    if (theme_override_ == theme) return;
+    if (theme_override_ == theme) {
+        return;
+    }
     std::vector<detail::InlineRestyle> restyles{};
     std::vector<ThemeCompileDiagnostic> diagnostics{};
     if (!collect_inline_restyles(*theme, restyles, diagnostics)) {
@@ -2166,7 +2317,9 @@ void Control::set_theme_override(std::shared_ptr<const Theme> theme) {
 
 void Control::clear_theme_override() {
     require_mutable();
-    if (!theme_override_) return;
+    if (!theme_override_) {
+        return;
+    }
     std::vector<detail::InlineRestyle> restyles{};
     std::vector<ThemeCompileDiagnostic> diagnostics{};
     if (!collect_inline_restyles(inherited_theme(), restyles, diagnostics)) {
@@ -2199,7 +2352,9 @@ bool Control::collect_inline_restyles(const Theme& theme, std::vector<detail::In
         const std::string file = "inline:" + std::string(control.stable_id().value());
         std::shared_ptr<const detail::ControlInlineStyle> compiled = detail::compile_inline_style(
             (*control.inline_style_).text, control.anatomy(), control.stable_id().value(), file, theme, diagnostics);
-        if (compiled == nullptr) return false;
+        if (compiled == nullptr) {
+            return false;
+        }
         restyles.push_back(detail::InlineRestyle{.control = current, .style = std::move(compiled)});
     }
     return true;
@@ -2216,10 +2371,14 @@ void Control::commit_inline_restyles(std::vector<detail::InlineRestyle>& restyle
 }
 
 void Control::refresh_inline_style() {
-    if (inline_style_ == nullptr || !(*inline_style_).theme_bound) return;
+    if (inline_style_ == nullptr || !(*inline_style_).theme_bound) {
+        return;
+    }
     // The theme the inline style compiles against (its own work, not a look).
     const Theme& theme = product::theme_of(*this);
-    if ((*inline_style_).rules.theme_serial() == theme.engine().rules().serial()) return;
+    if ((*inline_style_).rules.theme_serial() == theme.engine().rules().serial()) {
+        return;
+    }
     const std::string file = "inline:" + std::string(stable_id().value());
     std::vector<ThemeCompileDiagnostic> diagnostics{};
     std::shared_ptr<const detail::ControlInlineStyle> compiled =
@@ -2256,16 +2415,22 @@ struct ControlThemeSheet final {
 bool Control::set_theme_sheet(std::string_view text, std::string_view name) {
     require_mutable();
     if (text.empty()) {
-        if (theme_sheet_ == nullptr) return false;
+        if (theme_sheet_ == nullptr) {
+            return false;
+        }
         const bool sheet_override = (*theme_sheet_).theme != nullptr && theme_override_ == (*theme_sheet_).theme;
         (*theme_sheet_).text.clear();
         (*theme_sheet_).pending = false;
         (*theme_sheet_).theme.reset();
         (*theme_sheet_).compiled_for.reset();
-        if (sheet_override) clear_theme_override();
+        if (sheet_override) {
+            clear_theme_override();
+        }
         return false;
     }
-    if (theme_sheet_ == nullptr) theme_sheet_ = std::make_unique<detail::ControlThemeSheet>();
+    if (theme_sheet_ == nullptr) {
+        theme_sheet_ = std::make_unique<detail::ControlThemeSheet>();
+    }
     (*theme_sheet_).text.assign(text);
     (*theme_sheet_).name.assign(name);
     const bool applied = compile_theme_sheet();
@@ -2279,7 +2444,9 @@ bool Control::set_theme_overrides(const ThemeOverrides& overrides) {
 }
 
 std::string_view Control::theme_sheet() const noexcept {
-    if (theme_sheet_ == nullptr) return {};
+    if (theme_sheet_ == nullptr) {
+        return {};
+    }
     const std::string_view text((*theme_sheet_).text);
     return text;
 }
@@ -2290,15 +2457,23 @@ bool Control::theme_sheet_pending() const noexcept {
 }
 
 Event<const ThemeCompileResult&>& Control::theme_sheet_compiled() {
-    if (theme_sheet_ == nullptr) theme_sheet_ = std::make_unique<detail::ControlThemeSheet>();
+    if (theme_sheet_ == nullptr) {
+        theme_sheet_ = std::make_unique<detail::ControlThemeSheet>();
+    }
     return (*theme_sheet_).compiled;
 }
 
 bool Control::theme_sheet_due() const noexcept {
-    if (theme_sheet_ == nullptr || (*theme_sheet_).text.empty()) return false;
-    if ((*theme_sheet_).pending) return true;
+    if (theme_sheet_ == nullptr || (*theme_sheet_).text.empty()) {
+        return false;
+    }
+    if ((*theme_sheet_).pending) {
+        return true;
+    }
     const SurfaceRoot* const root = attached_surface_root();
-    if (root == nullptr) return false;
+    if (root == nullptr) {
+        return false;
+    }
     const std::shared_ptr<ApplicationResources> current = (*root).resources();
     const std::shared_ptr<ApplicationResources> compiled = (*theme_sheet_).compiled_for.lock();
     const bool other_resources = current != nullptr && current != compiled;
@@ -2335,9 +2510,13 @@ bool Control::compile_theme_sheet() {
     const ControlAnatomy& own = anatomy();
     bool listed = false;
     for (const ControlAnatomy& control : controls) {
-        if (control.control_id == own.control_id) listed = true;
+        if (control.control_id == own.control_id) {
+            listed = true;
+        }
     }
-    if (!listed) controls.push_back(own);
+    if (!listed) {
+        controls.push_back(own);
+    }
     ThemeCompileOptions options{};
     options.controls = controls;
     options.effects = installed_effect_registry();
@@ -2366,7 +2545,9 @@ bool Control::compile_theme_sheet() {
             result = ThemeCompileResult::refused(std::move(diagnostics));
         }
     }
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), sheet.compiled, result)) return false;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), sheet.compiled, result)) {
+        return false;
+    }
     return applied;
 }
 
@@ -2385,7 +2566,9 @@ void Control::set_authored_surface_material(SurfaceMaterial material) {
 
 void Control::clear_authored_surface_material() {
     require_mutable();
-    if (!authored_surface_material_) return;
+    if (!authored_surface_material_) {
+        return;
+    }
     authored_surface_material_.reset();
     invalidate(Dirty::paint);
 }
@@ -2457,7 +2640,9 @@ void Control::set_owned_decorations(
                 "control owned decoration recipe is outside bounded geometry");
         }
     }
-    if (owned_decorations_ == candidate) return;
+    if (owned_decorations_ == candidate) {
+        return;
+    }
     owned_decorations_ = std::move(candidate);
     invalidate(Dirty::paint);
 }
@@ -2468,9 +2653,13 @@ void Control::clear_owned_decorations() {
 
 void Control::validate_authored_surface_material_images(
     const SurfaceMaterial& material) const {
-    if (attached_root() == nullptr) return;
+    if (attached_root() == nullptr) {
+        return;
+    }
     for (const MaterialFillLayer& fill : material.fills) {
-        if (fill.kind != MaterialFillKind::image) continue;
+        if (fill.kind != MaterialFillKind::image) {
+            continue;
+        }
         const stxlib::Optional<ImageResourceView> resource =
             (*attached_root()).image_resources().find(fill.image);
         if (resource.absent() ||
@@ -2491,7 +2680,9 @@ void Control::set_visual_status(ControlVisualStatus status) {
         status != ControlVisualStatus::invalid) {
         throw std::invalid_argument("control visual status is invalid");
     }
-    if (visual_status_ == status) return;
+    if (visual_status_ == status) {
+        return;
+    }
     visual_status_ = status;
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -2500,7 +2691,9 @@ namespace {
 
 bool anatomy_declares(const ControlAnatomy& anatomy, AnatomyState state) noexcept {
     for (const AnatomyState declared : anatomy.states) {
-        if (declared == state) return true;
+        if (declared == state) {
+            return true;
+        }
     }
     return false;
 }
@@ -2518,7 +2711,9 @@ void Control::set_specimen_states(AnatomyStateSet shown) {
     const std::size_t standard_count = static_cast<std::size_t>(AnatomyState::count);
     for (std::size_t index = 0; index < standard_count; ++index) {
         const AnatomyState state = static_cast<AnatomyState>(index);
-        if (!shown.contains(state) || anatomy_declares(declared, state)) continue;
+        if (!shown.contains(state) || anatomy_declares(declared, state)) {
+            continue;
+        }
         std::string message = "specimen state is not declared by the control: ";
         message += anatomy_state_name(state);
         throw std::invalid_argument(message);
@@ -2530,7 +2725,9 @@ void Control::set_specimen_states(AnatomyStateSet shown) {
             throw std::invalid_argument("specimen custom state is not declared by the control");
         }
     }
-    if (specimen_states_ == shown) return;
+    if (specimen_states_ == shown) {
+        return;
+    }
     specimen_states_ = shown;
     invalidate(Dirty::paint);
 }
@@ -2584,14 +2781,20 @@ void Control::write_help_field(std::string detail::ControlHelpFields::* slot, Lo
                                     " refused: " + std::string(locale_refusal_name((*refusal.value()))));
     }
     if (help_fields_ == nullptr) {
-        if (incoming.empty()) return;
+        if (incoming.empty()) {
+            return;
+        }
         help_fields_ = std::make_unique<detail::ControlHelpFields>();
     }
     std::string& stored = (*help_fields_).*slot;
-    if (stored == incoming) return;
+    if (stored == incoming) {
+        return;
+    }
     stored = std::move(incoming);
     const detail::ControlHelpFields& fields = *help_fields_;
-    if (fields.help_line.empty() && fields.help.empty() && fields.keywords.empty()) help_fields_.reset();
+    if (fields.help_line.empty() && fields.help.empty() && fields.keywords.empty()) {
+        help_fields_.reset();
+    }
     invalidate(Dirty::semantics);
 }
 
@@ -2761,9 +2964,13 @@ const BindableProperty* Control::find_bindable_property(
 }
 
 bool Control::has_bindable_property(std::string_view name) const {
-    if (find_bindable_property(name) != nullptr) return true;
+    if (find_bindable_property(name) != nullptr) {
+        return true;
+    }
     const std::string canonical = registered_name(name);
-    if (bindable_properties_.find(canonical) != bindable_properties_.end()) return false;
+    if (bindable_properties_.find(canonical) != bindable_properties_.end()) {
+        return false;
+    }
     const PropertyEntry* const entry = gui_forms::find_property_entry(*this, canonical);
     const bool bindable = entry != nullptr && (*entry).describe().bindable;
     return bindable;
@@ -2785,9 +2992,13 @@ std::optional<PropertyDescriptor> Control::property_descriptor(
     std::string_view name) const {
     const std::string canonical = registered_name(name);
     const BindablePropertyMap::const_iterator found = bindable_properties_.find(canonical);
-    if (found != bindable_properties_.end()) return (*found).second.descriptor;
+    if (found != bindable_properties_.end()) {
+        return (*found).second.descriptor;
+    }
     const PropertyEntry* const entry = gui_forms::find_property_entry(*this, canonical);
-    if (entry == nullptr) return std::nullopt;
+    if (entry == nullptr) {
+        return std::nullopt;
+    }
     return (*entry).describe();
 }
 
@@ -2824,9 +3035,13 @@ std::vector<PropertyDescriptor> Control::collect_property_descriptors() const {
         const BindableProperty& property = property_entry.second;
         result.push_back(property.descriptor);
     }
-    if (table.empty()) return result;
+    if (table.empty()) {
+        return result;
+    }
     for (const PropertyEntry& entry : table) {
-        if (bindable_properties_.find(std::string(entry.name)) != bindable_properties_.end()) continue;
+        if (bindable_properties_.find(std::string(entry.name)) != bindable_properties_.end()) {
+            continue;
+        }
         result.push_back(entry.describe());
     }
     std::sort(result.begin(), result.end(), descriptor_name_less);
@@ -2841,7 +3056,9 @@ std::vector<PropertyDescriptor> Control::child_property_descriptors() const {
     const std::span<const ChildPropertyEntry> table = child_property_table();
     std::vector<PropertyDescriptor> descriptors{};
     descriptors.reserve(table.size());
-    for (const ChildPropertyEntry& entry : table) descriptors.push_back(entry.describe());
+    for (const ChildPropertyEntry& entry : table) {
+        descriptors.push_back(entry.describe());
+    }
     return descriptors;
 }
 
@@ -2852,7 +3069,9 @@ namespace {
                                                                   std::string_view name) {
     const std::string canonical = registered_name(name);
     for (const ChildPropertyEntry& entry : table) {
-        if (entry.name == canonical) return &entry;
+        if (entry.name == canonical) {
+            return &entry;
+        }
     }
     return nullptr;
 }
@@ -2875,7 +3094,9 @@ std::optional<BindingValue> Control::child_property_value(const Control& child, 
     }
     require_direct_child(child);
     const ChildPropertyEntry* const entry = find_child_property_entry(child_property_table(), name);
-    if (entry == nullptr) return std::nullopt;
+    if (entry == nullptr) {
+        return std::nullopt;
+    }
     std::optional<BindingValue> value = read_child_property_entry(*this, child, *entry);
     return value;
 }
@@ -2894,7 +3115,9 @@ bool Control::reset_child_property(const Control& child, std::string_view name) 
     require_mutable();
     require_direct_child(child);
     const ChildPropertyEntry* const entry = find_child_property_entry(child_property_table(), name);
-    if (entry == nullptr) return false;
+    if (entry == nullptr) {
+        return false;
+    }
     const bool reset = reset_child_property_entry(*this, child, *entry);
     return reset;
 }
@@ -2902,7 +3125,9 @@ bool Control::reset_child_property(const Control& child, std::string_view name) 
 bool Control::should_serialize_child_property(const Control& child, std::string_view name) const {
     require_direct_child(child);
     const ChildPropertyEntry* const entry = find_child_property_entry(child_property_table(), name);
-    if (entry == nullptr) return false;
+    if (entry == nullptr) {
+        return false;
+    }
     const bool serialized = child_property_entry_should_serialize(*this, child, *entry);
     return serialized;
 }
@@ -2918,7 +3143,9 @@ std::optional<BindingValue> Control::property_value(std::string_view name) const
     const BindablePropertyMap::const_iterator found = bindable_properties_.find(canonical);
     if (found == bindable_properties_.end()) {
         const PropertyEntry* const entry = gui_forms::find_property_entry(*this, canonical);
-        if (entry == nullptr) return std::nullopt;
+        if (entry == nullptr) {
+            return std::nullopt;
+        }
         // A table entry reads the library's own retained state. Its read
         // throws length_error only for a stored size no write can make (a
         // container header with a flipped bit): a defect, which fails fast
@@ -2930,7 +3157,9 @@ std::optional<BindingValue> Control::property_value(std::string_view name) const
             fail_impossible_retained_size(canonical);
         }
     }
-    if (!(*found).second.descriptor.readable || !(*found).second.get) return std::nullopt;
+    if (!(*found).second.descriptor.readable || !(*found).second.get) {
+        return std::nullopt;
+    }
     const PropertyRegistration::Getter getter = (*found).second.get;
     // The getter is application code: its std::exception reaches the caller
     // (the gate relays it); anything else fails fast.
@@ -3004,7 +3233,9 @@ SubscriptionToken Control::subscribe_property_changed(
     }
     const PropertyRegistration::ChangeConnector connector =
         (*found).second.connect_changed;
-    if (!connector || !changed) return SubscriptionToken{};
+    if (!connector || !changed) {
+        return SubscriptionToken{};
+    }
     // Application code: its std::exception reaches the caller (relayed).
     SubscriptionToken token = detail::call_out_last_relaying("control.property_connect", connector, owner, changed);
     return token;
@@ -3016,7 +3247,9 @@ bool Control::reset_property(std::string_view name) {
     const BindablePropertyMap::iterator found = bindable_properties_.find(canonical);
     if (found == bindable_properties_.end()) {
         const PropertyEntry* const entry = gui_forms::find_property_entry(*this, canonical);
-        if (entry == nullptr) return false;
+        if (entry == nullptr) {
+            return false;
+        }
         const bool reset = reset_property_entry(*this, *entry);
         return reset;
     }
@@ -3065,8 +3298,12 @@ bool Control::should_serialize_property(std::string_view name) const {
         const bool serialized = detail::call_out_last_relaying("control.property_should_serialize", decide);
         return serialized;
     }
-    if (!registration.descriptor.readable || !registration.get) return false;
-    if (!registration.descriptor.default_value) return true;
+    if (!registration.descriptor.readable || !registration.get) {
+        return false;
+    }
+    if (!registration.descriptor.default_value) {
+        return true;
+    }
     const BindingValue default_value = *registration.descriptor.default_value;
     const PropertyRegistration::Getter getter = registration.get;
     const bool serialized = detail::call_out_last_relaying("control.property_get", getter) != default_value;
@@ -3121,7 +3358,9 @@ ControlBindingsCollection& Control::data_bindings() {
 
 void Control::adopt_property_link(std::unique_ptr<PropertyLink> link) {
     require_mutable();
-    if (!link) throw std::invalid_argument("GUI.Forms cannot keep a null property link");
+    if (!link) {
+        throw std::invalid_argument("GUI.Forms cannot keep a null property link");
+    }
     property_links_.push_back(std::move(link));
 }
 
@@ -3129,7 +3368,9 @@ void Control::adopt_property_link(std::unique_ptr<PropertyLink> link) {
 // shared empty collection, which nothing adds to.
 const ControlBindingsCollection& Control::data_bindings() const {
     require_mutable();
-    if (data_bindings_) return *data_bindings_;
+    if (data_bindings_) {
+        return *data_bindings_;
+    }
     // Never destroyed (rule 1: process termination releases none of our state).
     static const ControlBindingsCollection* const empty = new const ControlBindingsCollection();
     return *empty;
@@ -3147,7 +3388,9 @@ void Control::set_style(ControlStyles style, bool enabled) {
     }
     const std::uint32_t current = static_cast<std::uint32_t>(styles_);
     const std::uint32_t updated = enabled ? current | requested : current & ~requested;
-    if (updated == current) return;
+    if (updated == current) {
+        return;
+    }
     styles_ = static_cast<ControlStyles>(updated);
 }
 
@@ -3322,7 +3565,9 @@ void Control::attach_child(Ptr child, std::size_t index) {
     // later in the attachment (an attachment hook that throws) returns it
     // to its previous parent at its previous index.
     SurfaceRoot* const root_now = attached_root();
-    if (root_now != nullptr) detail::SurfaceTreeAccess::validate_subtree_registration(*root_now, *child);
+    if (root_now != nullptr) {
+        detail::SurfaceTreeAccess::validate_subtree_registration(*root_now, *child);
+    }
     const Ptr previous_parent = (*child).parent();
     stxlib::Optional<std::size_t> previous_index{};
     if (previous_parent) {
@@ -3359,7 +3604,9 @@ void Control::attach_child(Ptr child, std::size_t index) {
     children_.insert(children_.end() - static_cast<std::ptrdiff_t>(from_top),
                      child);
     ++children_revision_;
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
+    if (attached_root() != nullptr) {
+        detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
+    }
     (*child).added_at_revision_ = children_revision_;
     // A rollback below leaves the raised bounds high, which they may be.
     raise_height_bounds((*child).subtree_height_bound_);
@@ -3378,7 +3625,9 @@ void Control::attach_child(Ptr child, std::size_t index) {
                 children_.erase(inserted);
             }
             ++children_revision_;
-            if (attached_root() != nullptr) detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
+            if (attached_root() != nullptr) {
+                detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
+            }
             (*child).parent_.reset();
             (*child).parent_link_ = nullptr;
             advance_inherited_generation();
@@ -3398,9 +3647,13 @@ void Control::require_nesting_room(Control& child, std::size_t depth) {
     // The child's levels start one below this control's. The kept bound
     // answers without a walk while it fits; otherwise the subtree is
     // measured, since the bound may be stale high after a removal.
-    if (depth + child.subtree_height_bound_ <= maximum_control_tree_depth) return;
+    if (depth + child.subtree_height_bound_ <= maximum_control_tree_depth) {
+        return;
+    }
     const std::size_t height = measure_subtree_height(child);
-    if (depth + height <= maximum_control_tree_depth) return;
+    if (depth + height <= maximum_control_tree_depth) {
+        return;
+    }
     throw ControlTreeDepthError("GUI.Forms control tree cannot nest deeper than " +
                                 std::to_string(maximum_control_tree_depth) + " levels");
 }
@@ -3424,7 +3677,9 @@ std::size_t Control::measure_subtree_height(Control& root) noexcept {
         if (frame.next_child < children.size()) {
             Control* const child = children[frame.next_child].get();
             ++frame.next_child;
-            if (child == nullptr) continue;
+            if (child == nullptr) {
+                continue;
+            }
             if ((*child).children_.empty()) {
                 (*child).subtree_height_bound_ = 1U;
                 frame.height = std::max(frame.height, std::size_t{2U});
@@ -3455,7 +3710,9 @@ void Control::raise_height_bounds(std::size_t child_height) noexcept {
     // callback. Bounded by the depth limit attach_child has just checked.
     std::size_t covered = child_height + 1U;
     for (Control* ancestor = this; ancestor != nullptr; ancestor = (*ancestor).parent_link_) {
-        if ((*ancestor).subtree_height_bound_ >= covered) return;
+        if ((*ancestor).subtree_height_bound_ >= covered) {
+            return;
+        }
         (*ancestor).subtree_height_bound_ = covered;
         ++covered;
     }
@@ -3509,7 +3766,9 @@ Control::Ptr Control::remove_child(RuntimeId child_id) {
     if (current != children_.end()) {
         children_.erase(current);
         ++children_revision_;
-        if (attached_root() != nullptr) detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
+        if (attached_root() != nullptr) {
+            detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
+        }
     }
     if ((*removed).parent_.lock().get() == this) {
         (*removed).parent_.reset();
@@ -3526,10 +3785,14 @@ Control::Ptr Control::remove_child(RuntimeId child_id) {
     // Only this control's ancestor chain loses the removed subtree's flags
     // (audit N77).
     SurfaceRoot* const root_now = attached_root();
-    if (root_now != nullptr) detail::SurfaceTreeAccess::refresh_ancestor_summaries(*root_now, *this);
+    if (root_now != nullptr) {
+        detail::SurfaceTreeAccess::refresh_ancestor_summaries(*root_now, *this);
+    }
     invalidate_declared(invalidation::visual_tree);
     // A reparenting (attach_child) announces the net change itself.
-    if (!(*removed).holds_direction_announcement_) announce_direction_changes(announcements);
+    if (!(*removed).holds_direction_announcement_) {
+        announce_direction_changes(announcements);
+    }
     return removed;
 }
 
@@ -3556,12 +3819,16 @@ bool Control::set_child_index_from_top(RuntimeId child_id, std::size_t index) {
     const std::size_t bounded = std::min(index, children_.size() - 1U);
     const std::size_t target_position = children_.size() - 1U - bounded;
     // Audit A12: a move to where the child already is changes nothing.
-    if (target_position == current_position) return true;
+    if (target_position == current_position) {
+        return true;
+    }
     Ptr child = *found;
     children_.erase(found);
     children_.insert(children_.begin() + static_cast<std::ptrdiff_t>(target_position), std::move(child));
     ++children_revision_;
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
+    if (attached_root() != nullptr) {
+        detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
+    }
     invalidate_declared(invalidation::visual_tree);
     return true;
 }
@@ -3572,7 +3839,9 @@ stxlib::Optional<std::size_t> Control::child_index_from_top(RuntimeId child_id) 
            (!*found || (*(*found)).runtime_id() != child_id)) {
         ++found;
     }
-    if (found == children_.end()) return stxlib::Optional<std::size_t>::none();
+    if (found == children_.end()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const std::size_t painter_index = static_cast<std::size_t>(
         std::distance(children_.begin(), found));
     return stxlib::Optional<std::size_t>::of(children_.size() - 1U - painter_index);
@@ -3585,7 +3854,9 @@ void Control::clear_children() {
         (owning_root != nullptr && detail::SurfaceTreeAccess::in_lifecycle_notification(*owning_root))) {
         throw std::logic_error("GUI.Forms cannot mutate the visual tree during lifecycle notification");
     }
-    if (children_.empty()) return;
+    if (children_.empty()) {
+        return;
+    }
     // Announced once every child has left.
     std::vector<Ptr> announcements{};
     // Each child leaves as remove_child takes it, last first, but without
@@ -3596,17 +3867,23 @@ void Control::clear_children() {
         Ptr removed = children_.back();
         child_leaving(*removed);
         SurfaceRoot* const root_now = attached_root();
-        if (root_now != nullptr) detail::SurfaceTreeAccess::detach_subtree(*root_now, removed);
+        if (root_now != nullptr) {
+            detail::SurfaceTreeAccess::detach_subtree(*root_now, removed);
+        }
         // Normally still the last; a hook that reordered the list is
         // followed.
         if (!children_.empty() && children_.back() == removed) {
             children_.pop_back();
         } else {
             const ChildList::iterator found = std::find(children_.begin(), children_.end(), removed);
-            if (found != children_.end()) children_.erase(found);
+            if (found != children_.end()) {
+                children_.erase(found);
+            }
         }
         ++children_revision_;
-        if (attached_root() != nullptr) detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
+        if (attached_root() != nullptr) {
+            detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
+        }
         if ((*removed).parent_.lock().get() == this) {
             (*removed).parent_.reset();
             (*removed).parent_link_ = nullptr;
@@ -3617,7 +3894,9 @@ void Control::clear_children() {
     }
     advance_inherited_generation();
     SurfaceRoot* const root_later = attached_root();
-    if (root_later != nullptr) detail::SurfaceTreeAccess::refresh_ancestor_summaries(*root_later, *this);
+    if (root_later != nullptr) {
+        detail::SurfaceTreeAccess::refresh_ancestor_summaries(*root_later, *this);
+    }
     invalidate_declared(invalidation::visual_tree);
     announce_direction_changes(announcements);
 }
@@ -3666,8 +3945,12 @@ void Control::set_bounds(Rect values, BoundsSpecified specified) {
             "GUI.Forms BoundsSpecified contains unknown flags");
     }
     Rect next = requested_bounds_;
-    if (has_bounds_specified(specified, BoundsSpecified::x)) next.x = values.x;
-    if (has_bounds_specified(specified, BoundsSpecified::y)) next.y = values.y;
+    if (has_bounds_specified(specified, BoundsSpecified::x)) {
+        next.x = values.x;
+    }
+    if (has_bounds_specified(specified, BoundsSpecified::y)) {
+        next.y = values.y;
+    }
     if (has_bounds_specified(specified, BoundsSpecified::width)) {
         next.width = values.width;
     }
@@ -3693,7 +3976,9 @@ void Control::set_child_layout(const Ptr& child, Rect bounds) {
         throw std::invalid_argument("GUI.Forms child layout bounds must have finite edges");
     }
     stxlib::Optional<Rect>& slot = detail::tracker::granted_by_tree(*child).layout_slot;
-    if (slot == stxlib::Optional<Rect>::of(bounds)) return;
+    if (slot == stxlib::Optional<Rect>::of(bounds)) {
+        return;
+    }
     // A slot of the same size is a move: the child's layout inputs are
     // unchanged, so the pass places it without arranging it again.
     const bool moved_only = slot.present() && (*slot.value()).width == bounds.width &&
@@ -3714,7 +3999,9 @@ void Control::set_child_layout(const Ptr& child, Rect bounds) {
 
 void Control::note_containing_block(const Control& child, const Control& ancestor) {
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::note_containing_block(*owning_root, child, ancestor);
+    if (owning_root != nullptr) {
+        detail::SurfaceTreeAccess::note_containing_block(*owning_root, child, ancestor);
+    }
 }
 
 void Control::set_containing_block_dependencies(std::span<const RuntimeId> watched) {
@@ -3724,14 +4011,18 @@ void Control::set_containing_block_dependencies(std::span<const RuntimeId> watch
 }
 
 void Control::notify_positioning_changed(const Control& child) {
-    if (attached_root() == nullptr) return;
+    if (attached_root() == nullptr) {
+        return;
+    }
     // The child places its own absolute children against a new box, and
     // the containers that resolved through it re-resolve. The window marks
     // below the child, which it needs mutable; the child is found among
     // this control's own children (a positioning change is rare, so the
     // search is not per pass).
     for (const Ptr& candidate : children_) {
-        if (candidate.get() != &child) continue;
+        if (candidate.get() != &child) {
+            continue;
+        }
         (*candidate).invalidate(Dirty::arrange);
         detail::SurfaceTreeAccess::mark_containing_block_dependents(*attached_root(), *candidate);
         return;
@@ -3774,7 +4065,9 @@ void Control::set_auto_scroll_offset(Point offset) {
         throw std::invalid_argument(
             "GUI.Forms AutoScrollOffset must be finite");
     }
-    if (same_value(auto_scroll_offset_, offset)) return;
+    if (same_value(auto_scroll_offset_, offset)) {
+        return;
+    }
     auto_scroll_offset_ = offset;
     invalidate(Dirty::semantics | Dirty::accessibility);
 }
@@ -3816,12 +4109,20 @@ void Control::written(const decltype(visible)&) {
     if ((attached_root() != nullptr) && !visible.read()) {
         detail::SurfaceTreeAccess::on_eligibility_changed(*attached_root(), shared_from_this());
     }
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     invalidate_subtree(shown_change);
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::publish_control_availability(*owning_root, *this);
-    if (!is_alive()) return;
-    if (!detail::call_out_to(detail::CallOutCaller::of(*this), &Control::on_visible_changed, *this)) return;
+    if (owning_root != nullptr) {
+        detail::SurfaceTreeAccess::publish_control_availability(*owning_root, *this);
+    }
+    if (!is_alive()) {
+        return;
+    }
+    if (!detail::call_out_to(detail::CallOutCaller::of(*this), &Control::on_visible_changed, *this)) {
+        return;
+    }
     if (is_alive() && (attached_root() != nullptr) && visible.read()) {
         detail::SurfaceTreeAccess::on_eligibility_restored(*attached_root(), shared_from_this());
     }
@@ -3845,7 +4146,9 @@ void Control::written(const decltype(enabled)&) {
     if ((attached_root() != nullptr) && !enabled.read()) {
         detail::SurfaceTreeAccess::on_enabled_withdrawn(*attached_root(), shared_from_this());
     }
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     // The control and every descendant: a descendant's effective
     // enablement changes with this control's (one subtree mark of the same
     // kinds; a descendant disabled by its own property repaints unchanged).
@@ -3853,9 +4156,15 @@ void Control::written(const decltype(enabled)&) {
     // present a remembered variant written under its new states.
     invalidate_subtree_marked(invalidation::enabled, detail::tracker::StateOnlyMark::enablement);
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::publish_control_availability(*owning_root, *this);
-    if (!is_alive()) return;
-    if (!detail::call_out_to(detail::CallOutCaller::of(*this), &Control::on_enabled_changed, *this)) return;
+    if (owning_root != nullptr) {
+        detail::SurfaceTreeAccess::publish_control_availability(*owning_root, *this);
+    }
+    if (!is_alive()) {
+        return;
+    }
+    if (!detail::call_out_to(detail::CallOutCaller::of(*this), &Control::on_enabled_changed, *this)) {
+        return;
+    }
     if (is_alive() && (attached_root() != nullptr) && enabled.read()) {
         detail::SurfaceTreeAccess::on_eligibility_restored(*attached_root(), shared_from_this());
     }
@@ -3907,19 +4216,25 @@ void Control::written(const decltype(tool_tip_text)&) {
     invalidate(effects);
     if (hinted) {
         for (const Ptr& child : children_) {
-            if ((*child).tool_tip_presentation_ == ToolTipPresentation::field_hint) (*child).invalidate(Dirty::paint);
+            if ((*child).tool_tip_presentation_ == ToolTipPresentation::field_hint) {
+                (*child).invalidate(Dirty::paint);
+            }
         }
     }
     publish_change(tool_tip_text_changed_, tool_tip_text.read());
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::tool_tip_text_changed(*owning_root, *this);
+    if (owning_root != nullptr) {
+        detail::SurfaceTreeAccess::tool_tip_text_changed(*owning_root, *this);
+    }
 }
 
 void Control::prepare_write(const decltype(cursor)&, stxlib::Optional<CursorKind>&) {
     require_mutable();
     // A stock cursor replaces a custom image even when the stock value is
     // unchanged; the compare after this hook then skips the rest.
-    if (!cursor_images_) return;
+    if (!cursor_images_) {
+        return;
+    }
     cursor_images_.reset();
     invalidate(Dirty::semantics);
 }
@@ -3934,7 +4249,9 @@ void Control::on_cursor_changed() {}
 
 void Control::prepare_write(const decltype(back_color)&, stxlib::Optional<Color>& value) {
     require_mutable();
-    if (value.absent() || value == back_color.read() || back_color_warned_) return;
+    if (value.absent() || value == back_color.read() || back_color_warned_) {
+        return;
+    }
     back_color_warned_ = true;
     warn_inline_colour("back_color");
 }
@@ -3949,7 +4266,9 @@ void Control::on_back_color_changed() {}
 
 void Control::prepare_write(const decltype(fore_color)&, stxlib::Optional<Color>& value) {
     require_mutable();
-    if (value.absent() || value == fore_color.read() || fore_color_warned_) return;
+    if (value.absent() || value == fore_color.read() || fore_color_warned_) {
+        return;
+    }
     fore_color_warned_ = true;
     warn_inline_colour("fore_color");
 }
@@ -3991,8 +4310,12 @@ void Control::prepare_write(const decltype(maximum_size)&, Size& value) {
 void Control::written(const decltype(maximum_size)&) {
     const Size size = maximum_size.read();
     Rect next = requested_bounds_;
-    if (size.width > 0.0) next.width = std::min(next.width, size.width);
-    if (size.height > 0.0) next.height = std::min(next.height, size.height);
+    if (size.width > 0.0) {
+        next.width = std::min(next.width, size.width);
+    }
+    if (size.height > 0.0) {
+        next.height = std::min(next.height, size.height);
+    }
     if (next != requested_bounds_) {
         set_requested_bounds(next);
     } else {
@@ -4111,7 +4434,9 @@ void Control::prepare_write(const decltype(auto_size_mode)&, AutoSizeMode& value
 }
 
 void Control::written(const decltype(auto_size_mode)&) {
-    if (!auto_size.read()) return;
+    if (!auto_size.read()) {
+        return;
+    }
     anchor_reference_.reset();
     invalidate(Dirty::measure | Dirty::arrange | Dirty::hit_test | Dirty::semantics | Dirty::accessibility);
 }
@@ -4134,7 +4459,9 @@ void Control::written(const decltype(layout_direction)&) {
     // An announced handler may destroy this control.
     const detail::CallOutCaller caller = detail::CallOutCaller::of(*this);
     announce_direction_changes(announcements);
-    if (!caller.survived()) return;
+    if (!caller.survived()) {
+        return;
+    }
     detail::call_out_last_to(&Control::on_layout_direction_changed, *this);
 }
 
@@ -4157,12 +4484,11 @@ void Control::refresh_resolved_direction(DirectionWalk walk, std::vector<Ptr>& a
     const Ptr visual_parent = parent_.lock();
     const LayoutDirection root_above = visual_parent ? (*visual_parent).resolved_direction_
                                                      : LayoutDirection::left_to_right;
-    std::vector<DirectionFrame> pending{};
-    pending.reserve(children_.size() + 1U);
-    pending.push_back(DirectionFrame{this, root_above});
+    stx::Vector<DirectionFrame> pending{};
+    pending.reserve_or_throw(children_.size() + 1U);
+    pending.append_or_throw(DirectionFrame{this, root_above});
     while (!pending.empty()) {
-        const DirectionFrame frame = pending.back();
-        pending.pop_back();
+        const DirectionFrame frame = pending.take_last();
         Control& current = *frame.control;
         const LayoutDirection own = current.layout_direction.read();
         const LayoutDirection resolved = own != LayoutDirection::inherit ? own : frame.above;
@@ -4172,15 +4498,22 @@ void Control::refresh_resolved_direction(DirectionWalk walk, std::vector<Ptr>& a
             const Ptr held = current.weak_from_this().lock();
             // A control not yet owned (inside its constructor) has no
             // subscriber and is not attached: it takes the value silently.
-            if (held) announcements.push_back(held);
-            else current.announced_direction_ = resolved;
+            if (held) {
+                announcements.push_back(held);
+            } else {
+                current.announced_direction_ = resolved;
+            }
         }
-        if (!changed && walk == DirectionWalk::changed_branches) continue;
+        if (!changed && walk == DirectionWalk::changed_branches) {
+            continue;
+        }
         // Pushed last to first, so the first child in painter order is
         // visited (and announced) first.
         for (std::size_t index = current.children_.size(); index > 0U; --index) {
             const Ptr& child = current.children_[index - 1U];
-            if (child) pending.push_back(DirectionFrame{child.get(), resolved});
+            if (child) {
+                pending.append_or_throw(DirectionFrame{child.get(), resolved});
+            }
         }
     }
 }
@@ -4194,8 +4527,12 @@ void Control::announce_direction_changes(const std::vector<Ptr>& announcements) 
         Control& control = *changed;
         // A handler earlier in the list may have disposed the control, or
         // announced it through a nested change.
-        if (!control.is_alive()) continue;
-        if (control.announced_direction_ == control.resolved_direction_) continue;
+        if (!control.is_alive()) {
+            continue;
+        }
+        if (control.announced_direction_ == control.resolved_direction_) {
+            continue;
+        }
         control.announced_direction_ = control.resolved_direction_;
         control.invalidate(effects);
         // Held: `announcements` holds each control; nothing of this one is
@@ -4234,7 +4571,9 @@ void Control::written(const decltype(allow_drop)&) {
     if ((attached_root() != nullptr) && !allow_drop.read()) {
         detail::SurfaceTreeAccess::on_eligibility_changed(*attached_root(), shared_from_this());
     }
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     invalidate(Dirty::semantics | Dirty::hit_test);
 }
 
@@ -4246,7 +4585,9 @@ void Control::written(const decltype(hit_test_transparent)&) {
     if ((attached_root() != nullptr) && hit_test_transparent.read()) {
         detail::SurfaceTreeAccess::on_hit_test_transparency_changed(*attached_root(), shared_from_this());
     }
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     invalidate(Dirty::hit_test | Dirty::semantics | Dirty::accessibility);
 }
 
@@ -4268,13 +4609,19 @@ void Control::written(const decltype(accessible_description)&) {
 
 void Control::recapture_anchor_reference() {
     anchor_reference_.reset();
-    if (dock.read() != DockStyle::none) return;
+    if (dock.read() != DockStyle::none) {
+        return;
+    }
     const Ptr owner = parent();
-    if (!owner || (*owner).attached_root() == nullptr) return;
+    if (!owner || (*owner).attached_root() == nullptr) {
+        return;
+    }
     const Rect& owner_bounds = (*owner).arranged_bounds_;
     const bool owner_arranged = owner_bounds.width > 0.0 || owner_bounds.height > 0.0;
     const bool arranged = arranged_bounds_.width > 0.0 || arranged_bounds_.height > 0.0;
-    if (!owner_arranged || !arranged) return;
+    if (!owner_arranged || !arranged) {
+        return;
+    }
     const Rect client = client_rect({owner_bounds.width, owner_bounds.height}, (*owner).padding.read());
     anchor_reference_.set(AnchorReference{arranged_bounds_, client});
 }
@@ -4297,12 +4644,16 @@ void Control::suspend_layout() {
     }
     // The subtree's layout flags are read; touches below settle first.
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
+    if (owning_root != nullptr) {
+        detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
+    }
     if (detail::ControlTreeAccess::root_layout_suspend_depth(*this) == 0U &&
         has_dirty(detail::ControlTreeAccess::root_subtree_dirty(*this), Dirty::layout)) {
         detail::ControlTreeAccess::root_layout_deferred(*this) = true;
         ++detail::ControlTreeAccess::root_layout_requested_revision(*this);
-        if (owning_root != nullptr) detail::SurfaceTreeAccess::list_layout_deferred(*owning_root, *this);
+        if (owning_root != nullptr) {
+            detail::SurfaceTreeAccess::list_layout_deferred(*owning_root, *this);
+        }
     }
     ++detail::ControlTreeAccess::root_layout_suspend_depth(*this);
 }
@@ -4311,11 +4662,15 @@ void Control::resume_layout(bool perform_pending_layout) {
     require_mutable();
     // WinForms tolerates an unmatched ResumeLayout. Keeping that behavior is
     // important for generated/designer code which may unwind conditionally.
-    if (detail::ControlTreeAccess::root_layout_suspend_depth(*this) == 0U) return;
+    if (detail::ControlTreeAccess::root_layout_suspend_depth(*this) == 0U) {
+        return;
+    }
     // The pending touches note their requests while this control is still
     // suspended, as they did at their writes.
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
+    if (owning_root != nullptr) {
+        detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
+    }
     --detail::ControlTreeAccess::root_layout_suspend_depth(*this);
     if (detail::ControlTreeAccess::root_layout_suspend_depth(*this) != 0U || !perform_pending_layout ||
         !detail::ControlTreeAccess::root_layout_deferred(*this)) {
@@ -4335,7 +4690,9 @@ void Control::perform_layout() {
     }
     detail::ControlTreeAccess::root_layout_deferred(*this) = true;
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::list_layout_deferred(*owning_root, *this);
+    if (owning_root != nullptr) {
+        detail::SurfaceTreeAccess::list_layout_deferred(*owning_root, *this);
+    }
     invalidate(Dirty::measure | Dirty::arrange | Dirty::hit_test |
                Dirty::semantics | Dirty::accessibility);
     if (attached_root() != nullptr && detail::ControlTreeAccess::root_layout_suspend_depth(*this) == 0U) {
@@ -4345,7 +4702,9 @@ void Control::perform_layout() {
 
 LayoutTransactionState Control::layout_transaction_state() const {
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
+    if (owning_root != nullptr) {
+        detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
+    }
     return {detail::ControlTreeAccess::root_layout_suspend_depth(*this), detail::ControlTreeAccess::root_layout_deferred(*this),
             detail::ControlTreeAccess::root_layout_requested_revision(*this),
             detail::ControlTreeAccess::root_layout_committed_revision(*this)};
@@ -4357,19 +4716,25 @@ Dirty Control::child_touch_escalation() const noexcept {
 
 Dirty Control::dirty() const {
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
+    if (owning_root != nullptr) {
+        detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
+    }
     return detail::ControlTreeAccess::root_dirty(*this);
 }
 
 std::uint64_t Control::measure_generation() const {
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
+    if (owning_root != nullptr) {
+        detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
+    }
     return detail::tracker::layout_generations(*this).measure_generation;
 }
 
 Dirty Control::subtree_dirty() const {
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
+    if (owning_root != nullptr) {
+        detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
+    }
     return detail::ControlTreeAccess::root_subtree_dirty(*this);
 }
 
@@ -4412,7 +4777,9 @@ PointerLocation Control::pointer_location() const {
     PointerLocation location{};
     // Detached, or in a window that has seen no pointer event: all zero.
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root == nullptr || !detail::SurfaceTreeAccess::pointer_seen(*owning_root)) return location;
+    if (owning_root == nullptr || !detail::SurfaceTreeAccess::pointer_seen(*owning_root)) {
+        return location;
+    }
     location = (*attached_root()).pointer_location();
     location.location = point_from_window(location.window_position);
     return location;
@@ -4498,7 +4865,9 @@ ScaleFrame Control::committed_window_frame() const noexcept {
 }
 
 stxlib::Optional<ScaleFrame> Control::hit_frame() const noexcept {
-    if (!is_alive()) return stxlib::Optional<ScaleFrame>::none();
+    if (!is_alive()) {
+        return stxlib::Optional<ScaleFrame>::none();
+    }
     const WindowFrameRead read{this};
     const ScaleFrame frame = detail::call_library_failing_fast("control.hit_frame", read);
     return stxlib::Optional<ScaleFrame>::of(frame);
@@ -4506,26 +4875,34 @@ stxlib::Optional<ScaleFrame> Control::hit_frame() const noexcept {
 
 stxlib::Optional<Rect> Control::hit_absolute_bounds() const noexcept {
     const stxlib::Optional<ScaleFrame> frame = hit_frame();
-    if (frame.absent()) return stxlib::Optional<Rect>::none();
+    if (frame.absent()) {
+        return stxlib::Optional<Rect>::none();
+    }
     const Rect local{0.0, 0.0, arranged_bounds_.width, arranged_bounds_.height};
     return stxlib::Optional<Rect>::of(frame_to_outer((*frame.value()), local));
 }
 
 stxlib::Optional<Point> Control::hit_point_from_window(Point window_point) const noexcept {
     const stxlib::Optional<ScaleFrame> frame = hit_frame();
-    if (frame.absent()) return stxlib::Optional<Point>::none();
+    if (frame.absent()) {
+        return stxlib::Optional<Point>::none();
+    }
     return stxlib::Optional<Point>::of(frame_to_inner((*frame.value()), window_point));
 }
 
 stxlib::Optional<Rect> Control::hit_rectangle_from_window(Rect window_rectangle) const noexcept {
     const stxlib::Optional<ScaleFrame> frame = hit_frame();
-    if (frame.absent()) return stxlib::Optional<Rect>::none();
+    if (frame.absent()) {
+        return stxlib::Optional<Rect>::none();
+    }
     return stxlib::Optional<Rect>::of(frame_to_inner((*frame.value()), window_rectangle));
 }
 
 bool Control::contains(const Control& candidate) const noexcept {
     for (const Control* current = candidate.parent_link_; current != nullptr; current = (*current).parent_link_) {
-        if (current == this) return true;
+        if (current == this) {
+            return true;
+        }
     }
     return false;
 }
@@ -4541,20 +4918,34 @@ Control::Ptr Control::get_child_at_point(
             "GUI.Forms GetChildAtPointSkip contains unknown flags");
     }
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::geometry);
-    if (!child_viewport_rectangle().contains(client_point)) return {};
+    if (owning_root != nullptr) {
+        detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::geometry);
+    }
+    if (!child_viewport_rectangle().contains(client_point)) {
+        return {};
+    }
     for (ChildList::const_reverse_iterator current = children_.rbegin();
          current != children_.rend();
          ++current) {
         const Ptr& child = *current;
-        if (!child || !(*child).is_alive()) continue;
+        if (!child || !(*child).is_alive()) {
+            continue;
+        }
         if (has_child_skip(skip, GetChildAtPointSkip::invisible) &&
-            !(*child).visible.read()) continue;
+            !(*child).visible.read()) {
+            continue;
+        }
         if (has_child_skip(skip, GetChildAtPointSkip::disabled) &&
-            !(*child).enabled.read()) continue;
+            !(*child).enabled.read()) {
+            continue;
+        }
         if (has_child_skip(skip, GetChildAtPointSkip::transparent) &&
-            (*child).hit_test_transparent.read()) continue;
-        if ((*child).arranged_bounds_.contains(client_point)) return child;
+            (*child).hit_test_transparent.read()) {
+            continue;
+        }
+        if ((*child).arranged_bounds_.contains(client_point)) {
+            return child;
+        }
     }
     return {};
 }
@@ -4563,13 +4954,17 @@ Control::Ptr Control::get_next_control(const Ptr& control,
                                        bool forward) const {
     std::vector<Ptr> ordered;
     collect_tab_order_controls(*this, ordered);
-    if (ordered.empty()) return {};
+    if (ordered.empty()) {
+        return {};
+    }
     if (!control || control.get() == this) {
         return forward ? ordered.front() : ordered.back();
     }
     const ChildList::iterator found =
         std::find(ordered.begin(), ordered.end(), control);
-    if (found == ordered.end()) return {};
+    if (found == ordered.end()) {
+        return {};
+    }
     if (forward) {
         const ChildList::iterator next = std::next(found);
         return next == ordered.end() ? Ptr{} : *next;
@@ -4578,8 +4973,12 @@ Control::Ptr Control::get_next_control(const Ptr& control,
 }
 
 bool Control::tab_order_less(const Ptr& left, const Ptr& right) noexcept {
-    if (!left) return false;
-    if (!right) return true;
+    if (!left) {
+        return false;
+    }
+    if (!right) {
+        return true;
+    }
     return (*left).tab_index.read() < (*right).tab_index.read();
 }
 
@@ -4588,9 +4987,12 @@ bool Control::tab_order_less(const Ptr& left, const Ptr& right) noexcept {
 // recursion-bound: maximum_control_tree_depth; stack 160 bytes per level
 void Control::collect_tab_order_controls(const Control& owner,
                                          std::vector<Ptr>& ordered) {
-    std::vector<Ptr> children(owner.children_.begin(), owner.children_.end());
-    std::stable_sort(children.begin(), children.end(), &Control::tab_order_less);
-    for (const Ptr& child : children) {
+    stx::Vector<Ptr> children = stx::Vector<Ptr>::snapshot(owner.children());
+    {
+        const stx::Vector<Ptr>::Write order = children.mutable_view();
+        std::stable_sort(order.begin(), order.end(), &Control::tab_order_less);
+    }
+    for (const Ptr& child : children.view()) {
         if (!child || !(*child).is_alive() ||
             (*child).parent().get() != &owner) {
             continue;
@@ -4632,10 +5034,16 @@ void Control::written(const decltype(focusable)&) {
 
 bool Control::perform_validation(Control* destination, bool bulk) {
     require_mutable();
-    if (!causes_validation.read()) return true;
+    if (!causes_validation.read()) {
+        return true;
+    }
     ControlValidationEvent event{this, destination, bulk, false};
-    if (!detail::call_out_to(detail::CallOutCaller::of(*this), &Control::on_validating, *this, event)) return !event.cancel;
-    if (!is_alive() || event.cancel) return !event.cancel;
+    if (!detail::call_out_to(detail::CallOutCaller::of(*this), &Control::on_validating, *this, event)) {
+        return !event.cancel;
+    }
+    if (!is_alive() || event.cancel) {
+        return !event.cancel;
+    }
     detail::call_out_last_to(&Control::on_validated, *this);
     return true;
 }
@@ -4649,7 +5057,9 @@ void Control::prepare_write(const decltype(classes)&, std::vector<std::string>& 
             throw std::invalid_argument("GUI.Forms style class names are lowercase letters, digits, '-' and '_'");
         }
         const bool repeated = std::find(unique.begin(), unique.end(), name) != unique.end();
-        if (!repeated) unique.push_back(std::move(name));
+        if (!repeated) {
+            unique.push_back(std::move(name));
+        }
     }
     value = std::move(unique);
 }
@@ -4659,13 +5069,19 @@ void Control::written(const decltype(classes)&) {
     invalidate(invalidation::content);
     // A rule with ancestor compounds reads these classes from every
     // descendant (selector step 4): they resolve again.
-    if (!children_.empty() && reads_ancestors()) restyle_descendants();
+    if (!children_.empty() && reads_ancestors()) {
+        restyle_descendants();
+    }
 }
 
 bool Control::reads_ancestors() const noexcept {
-    if (product::rules_use_ancestors(*this)) return true;
+    if (product::rules_use_ancestors(*this)) {
+        return true;
+    }
     const CompiledThemeRules* const look = look_rules();
-    if (look != nullptr && (*look).uses_ancestors()) return true;
+    if (look != nullptr && (*look).uses_ancestors()) {
+        return true;
+    }
     SurfaceRoot* const owning_root = attached_root();
     const CompiledThemeRules* const user = owning_root == nullptr ? nullptr : (*owning_root).user_theme_rules();
     return user != nullptr && (*user).uses_ancestors();
@@ -4676,7 +5092,9 @@ void Control::restyle_descendants() {
     // capability does for the control itself, in pre-order, walked in
     // fixed storage (the depth rule): marking changes no child list.
     for (const Ptr& child : children_) {
-        if (!child) continue;
+        if (!child) {
+            continue;
+        }
         detail::SubtreeWalk walk(*child);
         for (Control* current = walk.next(); current != nullptr; current = walk.next()) {
             (*current).refresh_text_font();
@@ -4705,7 +5123,9 @@ bool Control::add_class(std::string_view name) {
     if (!valid_style_class_name(name)) {
         throw std::invalid_argument("GUI.Forms style class names are lowercase letters, digits, '-' and '_'");
     }
-    if (has_class(name)) return false;
+    if (has_class(name)) {
+        return false;
+    }
     std::vector<std::string> next = classes.read();
     next.emplace_back(name);
     classes = std::move(next);
@@ -4716,7 +5136,9 @@ bool Control::remove_class(std::string_view name) {
     require_mutable();
     std::vector<std::string> next = classes.read();
     const std::vector<std::string>::iterator found = std::find(next.begin(), next.end(), name);
-    if (found == next.end()) return false;
+    if (found == next.end()) {
+        return false;
+    }
     next.erase(found);
     classes = std::move(next);
     return true;
@@ -4724,7 +5146,9 @@ bool Control::remove_class(std::string_view name) {
 
 bool Control::has_class(std::string_view name) const noexcept {
     for (const std::string& present : classes.read()) {
-        if (present == name) return true;
+        if (present == name) {
+            return true;
+        }
     }
     return false;
 }
@@ -4732,7 +5156,9 @@ bool Control::has_class(std::string_view name) const noexcept {
 InlineStyleResult Control::set_inline_style(std::string_view text) {
     require_mutable();
     if (text.empty()) {
-        if (inline_style_ == nullptr) return InlineStyleResult::applied({});
+        if (inline_style_ == nullptr) {
+            return InlineStyleResult::applied({});
+        }
         inline_style_.reset();
         inline_style_lender_.invalidate();
         // The caches keyed by the style's address are dropped: a later
@@ -4746,7 +5172,9 @@ InlineStyleResult Control::set_inline_style(std::string_view text) {
     std::shared_ptr<const detail::ControlInlineStyle> compiled =
         detail::compile_inline_style(text, anatomy(), stable_id().value(), file, product::theme_of(*this), diagnostics);
     // A refused style changes nothing (B2).
-    if (compiled == nullptr) return InlineStyleResult::refused(std::move(diagnostics));
+    if (compiled == nullptr) {
+        return InlineStyleResult::refused(std::move(diagnostics));
+    }
     inline_style_ = std::move(compiled);
     inline_style_lender_.invalidate();
     refresh_text_font();
@@ -4756,40 +5184,54 @@ InlineStyleResult Control::set_inline_style(std::string_view text) {
 
 BorrowedText Control::inline_style() const noexcept {
     std::string_view text{};
-    if (inline_style_ != nullptr) text = (*inline_style_).text;
+    if (inline_style_ != nullptr) {
+        text = (*inline_style_).text;
+    }
     return detail::lend_text(text, inline_style_lender_);
 }
 
 const CompiledThemeRules* Control::inline_style_rules() const noexcept {
-    if (inline_style_ == nullptr) return nullptr;
+    if (inline_style_ == nullptr) {
+        return nullptr;
+    }
     return &(*inline_style_).rules;
 }
 
 const CompiledThemeRules* Control::look_rules() const noexcept {
-    if (composite_look_ == nullptr) return nullptr;
+    if (composite_look_ == nullptr) {
+        return nullptr;
+    }
     const CompiledThemeRules* const rules = (*composite_look_).rules_for(product::theme_of(*this));
     return rules;
 }
 
 void Control::set_composite_look(std::shared_ptr<detail::CompositeLook> look) {
     require_mutable();
-    if (composite_look_ == look) return;
+    if (composite_look_ == look) {
+        return;
+    }
     release_composite_look();
     composite_look_ = std::move(look);
     // Attached, the theme in effect is known now: prepared before any
     // resolution reads the look. Detached, attachment prepares it.
-    if (attached_root() != nullptr) prepare_composite_look();
+    if (attached_root() != nullptr) {
+        prepare_composite_look();
+    }
     refresh_text_font();
     invalidate(invalidation::content);
 }
 
 void Control::prepare_composite_look() {
-    if (composite_look_ == nullptr) return;
+    if (composite_look_ == nullptr) {
+        return;
+    }
     (*composite_look_).prepare(product::theme_of(*this), composite_look_held_);
 }
 
 void Control::release_composite_look() noexcept {
-    if (composite_look_ == nullptr) return;
+    if (composite_look_ == nullptr) {
+        return;
+    }
     (*composite_look_).release(composite_look_held_);
 }
 
@@ -4804,7 +5246,9 @@ void Control::prepare_composite_looks() {
 
 void Control::set_custom_cursor(CursorImagesPtr images, CursorKind fallback) {
     require_mutable();
-    if (cursor_images_ == images && cursor.read() == stxlib::Optional<CursorKind>::of(fallback)) return;
+    if (cursor_images_ == images && cursor.read() == stxlib::Optional<CursorKind>::of(fallback)) {
+        return;
+    }
     // The stock write drops the old images first (its prepare hook).
     cursor = stxlib::Optional<CursorKind>::of(fallback);
     cursor_images_ = std::move(images);
@@ -4815,7 +5259,9 @@ CursorImagesPtr Control::effective_cursor_images() const noexcept {
     const Control* current = this;
     Ptr owner;
     while (current != nullptr) {
-        if ((*current).cursor.read().present()) return (*current).cursor_images_;
+        if ((*current).cursor.read().present()) {
+            return (*current).cursor_images_;
+        }
         owner = (*current).parent_.lock();
         current = owner.get();
     }
@@ -4826,7 +5272,9 @@ std::string Control::field_hint_text() const {
     const Control* current = this;
     Ptr owner;
     while (current != nullptr && (*current).tool_tip_presentation_ == ToolTipPresentation::field_hint) {
-        if (!(*current).tool_tip_text.read().empty()) return (*current).tool_tip_text.read();
+        if (!(*current).tool_tip_text.read().empty()) {
+            return (*current).tool_tip_text.read();
+        }
         owner = (*current).parent_.lock();
         current = owner.get();
     }
@@ -4847,7 +5295,9 @@ const Control::InheritedValues& Control::inherited_values() const noexcept {
     // visible or enabled with the control's own fact false is a stale or
     // corrupted copy, and the values are derived again (bit-flip run 7, F4).
     const bool claims_allowed = (!kept.visible || visible.read()) && (!kept.enabled || enabled.read());
-    if (kept.generation == now && claims_allowed) return kept;
+    if (kept.generation == now && claims_allowed) {
+        return kept;
+    }
     InheritedValues computed{};
     computed.theme_override = theme_override_.get();
     computed.back_color = back_color.read();
@@ -4859,9 +5309,15 @@ const Control::InheritedValues& Control::inherited_values() const noexcept {
     const Ptr visual_parent = parent_.lock();
     if (visual_parent) {
         const InheritedValues& above = (*visual_parent).inherited_values();
-        if (computed.theme_override == nullptr) computed.theme_override = above.theme_override;
-        if (computed.back_color.absent() && !stops_inherited_colours_) computed.back_color = above.back_color;
-        if (computed.fore_color.absent() && !stops_inherited_colours_) computed.fore_color = above.fore_color;
+        if (computed.theme_override == nullptr) {
+            computed.theme_override = above.theme_override;
+        }
+        if (computed.back_color.absent() && !stops_inherited_colours_) {
+            computed.back_color = above.back_color;
+        }
+        if (computed.fore_color.absent() && !stops_inherited_colours_) {
+            computed.fore_color = above.fore_color;
+        }
         computed.cursor = cursor.read().value_or(above.cursor);
         computed.visible = computed.visible && above.visible;
         computed.enabled = computed.enabled && above.enabled;
@@ -4875,7 +5331,9 @@ const Control::InheritedValues& Control::inherited_values() const noexcept {
 }
 
 void Control::stop_inherited_colours() {
-    if (stops_inherited_colours_) return;
+    if (stops_inherited_colours_) {
+        return;
+    }
     stops_inherited_colours_ = true;
     advance_inherited_generation();
     invalidate_subtree(invalidation::content);
@@ -4899,7 +5357,9 @@ bool Control::eligible_for_input() const noexcept {
 void Control::set_pointer_capture(bool captured) {
     require_mutable();
     if (attached_root() == nullptr) {
-        if (!captured) return;
+        if (!captured) {
+            return;
+        }
         throw std::logic_error(
             "GUI.Forms pointer capture requires an attached control");
     }
@@ -4928,7 +5388,9 @@ RelativePointerGrant Control::request_relative_pointer(RelativePointerRequest re
 
 bool Control::release_relative_pointer() {
     require_mutable();
-    if (!has_relative_pointer()) return false;
+    if (!has_relative_pointer()) {
+        return false;
+    }
     const bool ended = (*attached_root()).end_relative_pointer(RelativePointerEnd::released);
     return ended;
 }
@@ -4940,7 +5402,9 @@ bool Control::has_relative_pointer() const noexcept {
 
 bool Control::warp_pointer(Point position) {
     require_mutable();
-    if (!has_relative_pointer()) return false;
+    if (!has_relative_pointer()) {
+        return false;
+    }
     const Point in_window = point_to_window(position);
     const bool warped = (*attached_root()).warp_pointer(in_window);
     return warped;
@@ -4972,7 +5436,9 @@ void Control::set_content_effect(std::shared_ptr<const PaintGroupEffect> effect)
     if (effect && !valid_paint_group_effect(*effect)) {
         throw std::invalid_argument("invalid content effect");
     }
-    if (effect == content_effect_) return;
+    if (effect == content_effect_) {
+        return;
+    }
     content_effect_ = std::move(effect);
     if (attached_root() != nullptr) {
         detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
@@ -4989,12 +5455,16 @@ void Control::set_content_effect(std::shared_ptr<const PaintGroupEffect> effect)
 void Control::refresh_theme_content_effect() {
     std::shared_ptr<const PaintGroupEffect> resolved = product::content_effect(*this);
     const bool same = resolved && theme_content_effect_ && *resolved == *theme_content_effect_;
-    if (same || (!resolved && !theme_content_effect_)) return;
+    if (same || (!resolved && !theme_content_effect_)) {
+        return;
+    }
     theme_content_effect_ = std::move(resolved);
 }
 
 stxlib::Optional<DisplayChunkInfo> Control::display_chunk_info() const noexcept {
-    if (!detail::ControlTreeAccess::root_display_chunk(*this)) return stxlib::Optional<DisplayChunkInfo>::none();
+    if (!detail::ControlTreeAccess::root_display_chunk(*this)) {
+        return stxlib::Optional<DisplayChunkInfo>::none();
+    }
     return stxlib::Optional<DisplayChunkInfo>::of((*detail::ControlTreeAccess::root_display_chunk(*this)).info());
 }
 
@@ -5040,7 +5510,9 @@ void Control::invalidate(Dirty requested_dirty) {
 }
 
 void Control::invalidate_if_alive(Dirty requested_dirty) noexcept {
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     const InvalidationCall call{this, requested_dirty};
     detail::call_out_last_gated("control.invalidate", call);
 }
@@ -5072,7 +5544,9 @@ bool Control::scroll_content(Rect area, Point offset) {
         throw std::invalid_argument("scrolled content area and offset must be finite");
     }
     const Rect visible = Rect::intersection(area, client_rectangle());
-    if (visible.empty()) return false;
+    if (visible.empty()) {
+        return false;
+    }
     SurfaceRoot* const owning_root = attached_root();
     const bool copied = initialization_depth_ == 0 && owning_root != nullptr &&
         (*owning_root).request_content_scroll(*this, visible, offset);
@@ -5087,8 +5561,12 @@ bool Control::scroll_content(Rect area, Point offset) {
     const ScrollBands bands(*owning_root, *this);
     const double band_x = offset.x < 0.0 ? visible.right() + offset.x : visible.x;
     const double band_y = offset.y < 0.0 ? visible.bottom() + offset.y : visible.y;
-    if (offset.x != 0.0) invalidate(Rect{band_x, visible.y, std::abs(offset.x), visible.height});
-    if (offset.y != 0.0) invalidate(Rect{visible.x, band_y, visible.width, std::abs(offset.y)});
+    if (offset.x != 0.0) {
+        invalidate(Rect{band_x, visible.y, std::abs(offset.x), visible.height});
+    }
+    if (offset.y != 0.0) {
+        invalidate(Rect{visible.x, band_y, visible.width, std::abs(offset.y)});
+    }
     return true;
 }
 
@@ -5099,7 +5577,9 @@ void Control::invalidate(Rect local_damage) {
         throw std::invalid_argument("local paint damage must be finite");
     }
     local_damage = Rect::intersection(local_damage, client_rectangle());
-    if (local_damage.empty()) return;
+    if (local_damage.empty()) {
+        return;
+    }
     if (initialization_depth_ != 0) {
         pending_initialization_dirty_ |= Dirty::paint;
         return;
@@ -5129,7 +5609,9 @@ Dirty Control::fold_content_regions() noexcept {
 }
 
 bool Control::request_content_gather() {
-    if (attached_root() == nullptr || initialization_depth_ != 0) return false;
+    if (attached_root() == nullptr || initialization_depth_ != 0) {
+        return false;
+    }
     detail::SurfaceTreeAccess::note_content_gather(*attached_root(), *this);
     return true;
 }
@@ -5241,7 +5723,9 @@ void Control::begin_init() {
 
 void Control::publish_change(const void* event_key,
                              std::function<void()> publication) {
-    if (!publication) return;
+    if (!publication) {
+        return;
+    }
     if (initialization_depth_ == 0) {
         // A change publication emits an event; what it throws reaches the
         // caller as before (relayed), anything else fails fast.
@@ -5282,10 +5766,14 @@ void Control::end_init() {
         }
     }
     // A description deferred while it was initializing is owed again.
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::end_initialization(*attached_root(), *this);
+    if (attached_root() != nullptr) {
+        detail::SurfaceTreeAccess::end_initialization(*attached_root(), *this);
+    }
     std::vector<gui_forms::Control::DeferredInitializationChange> changes = std::exchange(pending_initialization_changes_, {});
     for (std::size_t index = 0; index < changes.size(); ++index) {
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
         if (!detail::call_out_relaying(detail::CallOutCaller::of(*this), "control.publish_change",
                                        changes[index].publication)) {
             return;
@@ -5301,7 +5789,9 @@ void Control::end_init() {
             return;
         }
     }
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     gui_forms::detail::call_out_last(initialization_completed_, pending, subtree);
 }
 
@@ -5315,10 +5805,16 @@ Size Control::measure(Size available) {
         double content_height = padding.read().top + padding.read().bottom;
         const std::vector<Ptr> retained = snapshot_layout_children();
         for (const Ptr& child : retained) {
-            if (!is_current_layout_child(child) || !(*child).visible.read()) continue;
+            if (!is_current_layout_child(child) || !(*child).visible.read()) {
+                continue;
+            }
             const Size child_desired = measure_child_cached(*child, unconstrained_if_zero(available));
-            if (!is_alive()) return {};
-            if (!is_current_layout_child(child) || !(*child).visible.read()) continue;
+            if (!is_alive()) {
+                return {};
+            }
+            if (!is_current_layout_child(child) || !(*child).visible.read()) {
+                continue;
+            }
             content_width = std::max(
                 content_width,
                 std::max(0.0, (*child).requested_bounds_.x) +
@@ -5340,8 +5836,12 @@ Size Control::measure(Size available) {
                 std::min(desired.height, available.height)};
     result.width = std::max(result.width, minimum_size.read().width);
     result.height = std::max(result.height, minimum_size.read().height);
-    if (maximum_size.read().width > 0.0) result.width = std::min(result.width, maximum_size.read().width);
-    if (maximum_size.read().height > 0.0) result.height = std::min(result.height, maximum_size.read().height);
+    if (maximum_size.read().width > 0.0) {
+        result.width = std::min(result.width, maximum_size.read().width);
+    }
+    if (maximum_size.read().height > 0.0) {
+        result.height = std::min(result.height, maximum_size.read().height);
+    }
     return result;
 }
 
@@ -5358,11 +5858,15 @@ Size Control::measure_for_layout(const LayoutConstraint& constraint) {
     // A descendant's pending touch advances this control's generation at
     // the settle (mark_layout_ancestors).
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
+    if (owning_root != nullptr) {
+        detail::SurfaceTreeAccess::settle_for_read(*owning_root, detail::ReadSettle::marks);
+    }
     const std::uint64_t generation = detail::tracker::layout_generations(*this).measure_generation;
     for (const MeasureCacheEntry& entry : measure_cache_) {
         if (entry.generation == generation && entry.constraint == constraint) {
-            if (owning_root != nullptr) (*owning_root).metrics().record_measure_cache_hit();
+            if (owning_root != nullptr) {
+                (*owning_root).metrics().record_measure_cache_hit();
+            }
             const Size cached = entry.result;
             return cached;
         }
@@ -5391,9 +5895,13 @@ Size Control::measure_for_layout(const LayoutConstraint& constraint) {
     }
     // Read again: measure_intrinsic runs the control's own code.
     SurfaceRoot* const measured_root = attached_root();
-    if (clamped && measured_root != nullptr) (*measured_root).metrics().record_layout_measure_clamp();
+    if (clamped && measured_root != nullptr) {
+        (*measured_root).metrics().record_layout_measure_clamp();
+    }
     // A callback that invalidated this control made its own answer stale.
-    if (detail::tracker::layout_generations(*this).measure_generation != generation || !is_alive()) return measured;
+    if (detail::tracker::layout_generations(*this).measure_generation != generation || !is_alive()) {
+        return measured;
+    }
     std::size_t slot = 0U;
     if (constraint.width.kind == AvailableExtentKind::min_content) {
         slot = 0U;
@@ -5477,7 +5985,9 @@ void Control::arrange(Rect final_bounds) {
     }
     detail::tracker::writable_own_facts(*this).dock_arrange_mark = detail::ControlTreeAccess::arrange_calls(*this);
     arrange_self(final_bounds);
-    if (children_.empty()) return;
+    if (children_.empty()) {
+        return;
+    }
 
     const std::vector<Ptr> retained = snapshot_layout_children();
 
@@ -5507,7 +6017,9 @@ void Control::arrange(Rect final_bounds) {
             continue;
         }
         const Size desired = measure_child_cached(*child, {remaining.width, remaining.height});
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
         if (!is_current_layout_child(child) || !(*child).visible.read() ||
             (*child).dock.read() == DockStyle::none) {
             continue;
@@ -5553,7 +6065,9 @@ void Control::arrange(Rect final_bounds) {
         Rect authored = (*child).requested_bounds_;
         if ((*child).auto_size.read()) {
             const Size preferred = measure_child_cached(*child, unconstrained_if_zero({client.width, client.height}));
-            if (!is_alive()) return;
+            if (!is_alive()) {
+                return;
+            }
             if (!is_current_layout_child(child) || !(*child).visible.read() ||
                 (*child).dock.read() != DockStyle::none) {
                 continue;
@@ -5576,13 +6090,19 @@ void Control::arrange(Rect final_bounds) {
         if (unrequested_extent) {
             const double width_limit = authored.width > 0.0 ? authored.width : client.width;
             const Size preferred = measure_child_cached(*child, unconstrained_if_zero({width_limit, client.height}));
-            if (!is_alive()) return;
+            if (!is_alive()) {
+                return;
+            }
             if (!is_current_layout_child(child) || !(*child).visible.read() ||
                 (*child).dock.read() != DockStyle::none) {
                 continue;
             }
-            if (authored.width <= 0.0) authored.width = preferred.width;
-            if (authored.height <= 0.0) authored.height = preferred.height;
+            if (authored.width <= 0.0) {
+                authored.width = preferred.width;
+            }
+            if (authored.height <= 0.0) {
+                authored.height = preferred.height;
+            }
         }
         if ((*child).auto_size.read() || unrequested_extent) {
             // The preferred size follows the content, so the reference is
@@ -5613,7 +6133,9 @@ void Control::set_child_layout_collapsed(const Ptr& child, bool collapsed) {
         throw std::invalid_argument(
             "layout collapse requires a live direct child");
     }
-    if (detail::tracker::granted_by_tree(*child).layout_collapsed == collapsed) return;
+    if (detail::tracker::granted_by_tree(*child).layout_collapsed == collapsed) {
+        return;
+    }
     detail::tracker::granted_by_tree(*child).layout_collapsed = collapsed;
     advance_inherited_generation();
     if (collapsed && (*child).attached_root() != nullptr) {
@@ -5632,14 +6154,18 @@ void Control::report_opaque_cover(const Painter& painter, const Rect local) cons
     // Through the presenting services of the root that indexes the control
     // (stage C, 2.7), which part painting reaches the same way.
     detail::RecordingServices* const services = detail::recording_services_of(*this);
-    if (services == nullptr) return;
+    if (services == nullptr) {
+        return;
+    }
     (*services).recording_report_cover(*this, painter, local);
 }
 
 detail::RecordingServices* detail::recording_services_of(const Control& control) noexcept {
     const detail::tracker::Segment* const segment =
         detail::tracker::link_of(detail::ControlTreeAccess::record(control)).segment;
-    if (segment == nullptr) return nullptr;
+    if (segment == nullptr) {
+        return nullptr;
+    }
     detail::RecordingServices* const services = (*segment).recording_services();
     return services;
 }
@@ -5663,10 +6189,14 @@ void Control::write_clear_face_warning() const noexcept {
 
 void Control::paint_back_color(Painter& painter, Rect bounds) const {
     const Color* own = back_color.read().value();
-    if (own == nullptr) return;
+    if (own == nullptr) {
+        return;
+    }
     const detail::tracker::SurfaceFacts* const facts = surface_facts();
     const bool high_contrast = facts != nullptr && (*facts).presentation.high_contrast;
-    if (high_contrast || application_colours_suspended()) return;
+    if (high_contrast || application_colours_suspended()) {
+        return;
+    }
     painter.fill_rect(bounds, *own);
 }
 
@@ -5679,7 +6209,9 @@ void Control::paint_authored_surface(Painter& painter, Rect bounds) const {
 void Control::paint_owned_decorations(
     Painter& painter, Rect bounds, OwnerDecorationLayer layer) const {
     for (const OwnerDecorationRecipe& decoration : owned_decorations_) {
-        if (decoration.layer != layer) continue;
+        if (decoration.layer != layer) {
+            continue;
+        }
         const Rect box = owner_decoration_box(decoration, bounds);
         const MaterialBorderEdges& edges = decoration.border_edges;
         if (edges.top.present()) {
@@ -5779,8 +6311,12 @@ ResizeAxes child_resize_demand(DockStyle dock, AnchorStyles anchor, bool mirrore
         const bool held_top = has_anchor(anchor, AnchorStyles::top);
         const bool held_bottom = has_anchor(anchor, AnchorStyles::bottom);
         ResizeAxes demand = ResizeAxes::none;
-        if (held_right || !held_left) demand |= ResizeAxes::horizontal;
-        if (held_bottom || !held_top) demand |= ResizeAxes::vertical;
+        if (held_right || !held_left) {
+            demand |= ResizeAxes::horizontal;
+        }
+        if (held_bottom || !held_top) {
+            demand |= ResizeAxes::vertical;
+        }
         return demand;
     }
     }
@@ -5791,15 +6327,23 @@ ResizeAxes child_resize_demand(DockStyle dock, AnchorStyles anchor, bool mirrore
 } // namespace
 
 ResizeAxes Control::layout_resize_response() const noexcept {
-    if (children_.empty()) return ResizeAxes::none;
-    if (!detail::ControlTreeAccess::arranged_by_dock_layout(*this)) return ResizeAxes::both;
+    if (children_.empty()) {
+        return ResizeAxes::none;
+    }
+    if (!detail::ControlTreeAccess::arranged_by_dock_layout(*this)) {
+        return ResizeAxes::both;
+    }
     // Mirrors Control::arrange's dock and anchor layout.
     const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
     ResizeAxes response = ResizeAxes::none;
     for (const Ptr& child : children_) {
-        if (!child || !(*child).visible.read()) continue;
+        if (!child || !(*child).visible.read()) {
+            continue;
+        }
         response |= child_resize_demand((*child).dock.read(), (*child).anchor.read(), mirrored);
-        if (response == ResizeAxes::both) break;
+        if (response == ResizeAxes::both) {
+            break;
+        }
     }
     return response;
 }
@@ -5847,11 +6391,12 @@ void Control::collect_mnemonic_candidates(const Ptr& control,
     if ((*control).mnemonic_matches(character)) {
         candidates.push_back(control);
     }
-    std::vector<Ptr> retained((*control).children_.begin(),
-                              (*control).children_.end());
-    std::stable_sort(retained.begin(), retained.end(),
-                     &Control::tab_order_less);
-    for (const Ptr& child : retained) {
+    stx::Vector<Ptr> retained = stx::Vector<Ptr>::snapshot((*control).children());
+    {
+        const stx::Vector<Ptr>::Write order = retained.mutable_view();
+        std::stable_sort(order.begin(), order.end(), &Control::tab_order_less);
+    }
+    for (const Ptr& child : retained.view()) {
         if (!child || (*child).parent().get() != control.get() ||
             (*child).attached_root() != (*control).attached_root()) {
             continue;
@@ -5964,85 +6509,127 @@ void Control::on_mouse_down(MouseEventArgs& arguments) {
     SurfaceRoot* const owning_root = attached_root();
     const bool consumed = owning_root != nullptr &&
         detail::SurfaceMouseRuleAccess::offer(*owning_root, detail::MouseRuleEvent::mouse_down, *this, arguments);
-    if (!consumed && mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_down, arguments);
+    if (!consumed && mouse_events_) {
+        gui_forms::detail::call_out_last((*mouse_events_).mouse_down, arguments);
+    }
 }
 
 void Control::on_mouse_up(MouseEventArgs& arguments) {
     SurfaceRoot* const owning_root = attached_root();
     const bool consumed = owning_root != nullptr &&
         detail::SurfaceMouseRuleAccess::offer(*owning_root, detail::MouseRuleEvent::mouse_up, *this, arguments);
-    if (!consumed && mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_up, arguments);
+    if (!consumed && mouse_events_) {
+        gui_forms::detail::call_out_last((*mouse_events_).mouse_up, arguments);
+    }
 }
 
 void Control::on_mouse_move(MouseEventArgs& arguments) {
-    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_move, arguments);
+    if (mouse_events_) {
+        gui_forms::detail::call_out_last((*mouse_events_).mouse_move, arguments);
+    }
 }
 
 void Control::on_mouse_wheel(MouseEventArgs& arguments) {
-    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_wheel, arguments);
+    if (mouse_events_) {
+        gui_forms::detail::call_out_last((*mouse_events_).mouse_wheel, arguments);
+    }
 }
 
 void Control::set_gesture_input(bool requested) noexcept {
-    if (gesture_input_ == requested) return;
+    if (gesture_input_ == requested) {
+        return;
+    }
     gesture_input_ = requested;
     SurfaceRoot* const owning_root = attached_root();
-    if (owning_root != nullptr) detail::SurfaceTreeAccess::note_gesture_input_change(*owning_root, *this);
+    if (owning_root != nullptr) {
+        detail::SurfaceTreeAccess::note_gesture_input_change(*owning_root, *this);
+    }
 }
 
 void Control::on_gesture(GestureEventArgs& arguments) {
-    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).gesture, arguments);
+    if (mouse_events_) {
+        gui_forms::detail::call_out_last((*mouse_events_).gesture, arguments);
+    }
 }
 
 void Control::on_mouse_enter() {
-    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_enter);
+    if (mouse_events_) {
+        gui_forms::detail::call_out_last((*mouse_events_).mouse_enter);
+    }
 }
 
 void Control::on_mouse_hover() {
-    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_hover);
+    if (mouse_events_) {
+        gui_forms::detail::call_out_last((*mouse_events_).mouse_hover);
+    }
 }
 
 void Control::on_mouse_leave() {
-    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_leave);
+    if (mouse_events_) {
+        gui_forms::detail::call_out_last((*mouse_events_).mouse_leave);
+    }
 }
 
 void Control::on_mouse_capture_changed() {
-    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_capture_changed);
+    if (mouse_events_) {
+        gui_forms::detail::call_out_last((*mouse_events_).mouse_capture_changed);
+    }
 }
 
 void Control::on_click() {
-    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).click);
+    if (mouse_events_) {
+        gui_forms::detail::call_out_last((*mouse_events_).click);
+    }
 }
 
 void Control::on_double_click() {
-    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).double_click);
+    if (mouse_events_) {
+        gui_forms::detail::call_out_last((*mouse_events_).double_click);
+    }
 }
 
 void Control::on_mouse_click(MouseEventArgs& arguments) {
-    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_click, arguments);
+    if (mouse_events_) {
+        gui_forms::detail::call_out_last((*mouse_events_).mouse_click, arguments);
+    }
 }
 
 void Control::on_mouse_double_click(MouseEventArgs& arguments) {
-    if (mouse_events_) gui_forms::detail::call_out_last((*mouse_events_).mouse_double_click, arguments);
+    if (mouse_events_) {
+        gui_forms::detail::call_out_last((*mouse_events_).mouse_double_click, arguments);
+    }
 }
 
 void Control::on_preview_key_down(PreviewKeyDownEventArgs& arguments) {
-    if (key_events_) gui_forms::detail::call_out_last((*key_events_).preview_key_down, arguments);
+    if (key_events_) {
+        gui_forms::detail::call_out_last((*key_events_).preview_key_down, arguments);
+    }
 }
 
 void Control::on_key_down(KeyEventArgs& arguments) {
     if (key_events_ && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                                    (*key_events_).key_down, arguments)) return;
-    if (arguments.suppress_key_press) arguments.handled = true;
+                                                    (*key_events_).key_down, arguments)) {
+        return;
+    }
+    if (arguments.suppress_key_press) {
+        arguments.handled = true;
+    }
 }
 
 void Control::on_key_press(KeyPressEventArgs& arguments) {
-    if (key_events_) gui_forms::detail::call_out_last((*key_events_).key_press, arguments);
+    if (key_events_) {
+        gui_forms::detail::call_out_last((*key_events_).key_press, arguments);
+    }
 }
 
 void Control::on_key_up(KeyEventArgs& arguments) {
     if (key_events_ && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                                    (*key_events_).key_up, arguments)) return;
-    if (arguments.suppress_key_press) arguments.handled = true;
+                                                    (*key_events_).key_up, arguments)) {
+        return;
+    }
+    if (arguments.suppress_key_press) {
+        arguments.handled = true;
+    }
 }
 
 void Control::on_enter() {}
@@ -6109,30 +6696,36 @@ bool Control::clicks_primary_button_only() const noexcept {
 }
 
 Control::MouseEvents& Control::mouse_events() {
-    if (!mouse_events_) mouse_events_ = std::make_unique<MouseEvents>();
+    if (!mouse_events_) {
+        mouse_events_ = std::make_unique<MouseEvents>();
+    }
     return *mouse_events_;
 }
 
 Control::KeyEvents& Control::key_events() {
-    if (!key_events_) key_events_ = std::make_unique<KeyEvents>();
+    if (!key_events_) {
+        key_events_ = std::make_unique<KeyEvents>();
+    }
     return *key_events_;
 }
 
 Control::RelativePointerEvents& Control::relative_pointer_events() {
-    if (!relative_pointer_events_) relative_pointer_events_ = std::make_unique<RelativePointerEvents>();
+    if (!relative_pointer_events_) {
+        relative_pointer_events_ = std::make_unique<RelativePointerEvents>();
+    }
     return *relative_pointer_events_;
 }
 
 namespace {
 
-constexpr std::array<PartField<Control::Parts>, 2> control_part_fields{{
+constexpr stx::Array<PartField<Control::Parts>, 2> control_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Control::Parts::region},
     {.declaration = {.name = "focus", .role = PartRole::focus, .composed_from = {}, .states = {}},
      .member = &Control::Parts::focus},
 }};
 
-constexpr std::array<StateField<Control::States>, 5> control_state_fields{{
+constexpr stx::Array<StateField<Control::States>, 5> control_state_fields{{
     {.state = AnatomyState::normal, .member = &Control::States::normal},
     {.state = AnatomyState::enabled, .member = &Control::States::enabled},
     {.state = AnatomyState::disabled, .member = &Control::States::disabled},
@@ -6140,8 +6733,8 @@ constexpr std::array<StateField<Control::States>, 5> control_state_fields{{
     {.state = AnatomyState::focus_visible, .member = &Control::States::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 2> control_parts = part_declarations(control_part_fields);
-constexpr std::array<AnatomyState, 5> control_states = state_declarations(control_state_fields);
+constexpr stx::Array<PartDeclaration, 2> control_parts = part_declarations(control_part_fields);
+constexpr stx::Array<AnatomyState, 5> control_states = state_declarations(control_state_fields);
 
 constexpr ControlAnatomy base_anatomy{
     .control_id = "control",
@@ -6290,26 +6883,40 @@ AnatomyStateSet Control::base_anatomy_states() const {
     } else {
         states.insert(AnatomyState::disabled);
     }
-    if (detail::ControlTreeAccess::root_pointer_over(*this)) states.insert(AnatomyState::hot);
+    if (detail::ControlTreeAccess::root_pointer_over(*this)) {
+        states.insert(AnatomyState::hot);
+    }
     if (focused_in_surface()) {
         states.insert(AnatomyState::focused);
-        if (surface_focus_cue_visible()) states.insert(AnatomyState::focus_visible);
+        if (surface_focus_cue_visible()) {
+            states.insert(AnatomyState::focus_visible);
+        }
     }
     // Specimen states (set_specimen_states), validated against the
     // declaration when they were set.
     const AnatomyStateSet empty_set{};
-    if (specimen_states_ == empty_set) return states;
+    if (specimen_states_ == empty_set) {
+        return states;
+    }
     const std::size_t standard_count = static_cast<std::size_t>(AnatomyState::count);
     for (std::size_t index = 0; index < standard_count; ++index) {
         const AnatomyState state = static_cast<AnatomyState>(index);
-        if (specimen_states_.contains(state)) states.insert(state);
+        if (specimen_states_.contains(state)) {
+            states.insert(state);
+        }
     }
     for (std::size_t index = 0; index < custom_state_capacity; ++index) {
         const CustomStateIndex state{static_cast<std::uint8_t>(index)};
-        if (specimen_states_.contains(state)) states.insert(state);
+        if (specimen_states_.contains(state)) {
+            states.insert(state);
+        }
     }
-    if (specimen_states_.contains(AnatomyState::disabled)) states.erase(AnatomyState::enabled);
-    if (specimen_states_.contains(AnatomyState::focus_visible)) states.insert(AnatomyState::focused);
+    if (specimen_states_.contains(AnatomyState::disabled)) {
+        states.erase(AnatomyState::enabled);
+    }
+    if (specimen_states_.contains(AnatomyState::focus_visible)) {
+        states.insert(AnatomyState::focused);
+    }
     return states;
 }
 
@@ -6320,7 +6927,9 @@ void Control::on_detached_from_window() noexcept {}
 
 void Control::clear_dirty(Dirty cleared) noexcept {
     // A style mark rides with paint: it is settled when paint is.
-    if (has_dirty(cleared, Dirty::paint)) cleared |= Dirty::style;
+    if (has_dirty(cleared, Dirty::paint)) {
+        cleared |= Dirty::style;
+    }
     detail::ControlTreeAccess::root_dirty(*this) = without_dirty(detail::ControlTreeAccess::root_dirty(*this), cleared);
 }
 
@@ -6334,7 +6943,9 @@ void Control::add_dirty(Dirty added) noexcept {
 }
 
 void Control::note_paint_and_content_marks(const Dirty added) noexcept {
-    if (has_dirty(added, Dirty::paint)) ++detail::tracker::style_marks(*this).paint_marks;
+    if (has_dirty(added, Dirty::paint)) {
+        ++detail::tracker::style_marks(*this).paint_marks;
+    }
     // Only what the parts are made of moves the kept resolutions' count and
     // the process's epoch (which a detached control's table stands on).
     if (has_dirty(added, Dirty::style)) {
@@ -6356,7 +6967,9 @@ void Control::set_provider_error(std::uint64_t provider_id, std::string error) {
         return;
     }
     const ProviderTextMap::iterator found = provider_errors_.find(provider_id);
-    if (found != provider_errors_.end() && (*found).second == error) return;
+    if (found != provider_errors_.end() && (*found).second == error) {
+        return;
+    }
     provider_errors_[provider_id] = std::move(error);
     invalidate(Dirty::semantics | Dirty::accessibility);
 }
@@ -6375,7 +6988,9 @@ void Control::set_provider_help(std::uint64_t provider_id, std::string descripti
         return;
     }
     const ProviderTextMap::iterator found = provider_help_.find(provider_id);
-    if (found != provider_help_.end() && (*found).second == description) return;
+    if (found != provider_help_.end() && (*found).second == description) {
+        return;
+    }
     provider_help_[provider_id] = std::move(description);
     invalidate(Dirty::semantics | Dirty::accessibility);
 }
@@ -6392,7 +7007,9 @@ std::uint64_t Control::subtree_size() const noexcept {
     // the walks only count.
     std::uint64_t result = 1U;
     for (const Ptr& child : children_) {
-        if (!child) continue;
+        if (!child) {
+            continue;
+        }
         detail::SubtreeWalk walk(*child);
         for (Control* current = walk.next(); current != nullptr; current = walk.next()) {
             ++result;
@@ -6405,7 +7022,9 @@ bool Control::initialization_blocked() const noexcept {
     const Control* current = this;
     Ptr retained;
     while (current != nullptr) {
-        if ((*current).initialization_depth_ != 0U) return true;
+        if ((*current).initialization_depth_ != 0U) {
+            return true;
+        }
         retained = (*current).parent_.lock();
         current = retained.get();
     }
@@ -6474,7 +7093,9 @@ void Control::on_dispose() noexcept {
     std::vector<Ptr> visual_children = std::move(children_);
     children_.clear();
     ++children_revision_;
-    if (attached_root() != nullptr) detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
+    if (attached_root() != nullptr) {
+        detail::SurfaceTreeAccess::draw_order_changed(*attached_root());
+    }
     detail::ControlTreeAccess::root_display_chunk(*this).reset();
     detail::advance_style_epoch();
     advance_style_generation();
@@ -6548,7 +7169,7 @@ void Control::disconnect_control_events() noexcept {
 namespace {
 
 // The events Control adds to those of Component, in declaration order.
-constexpr std::array<InteractionDeclaration, 36> control_interactions{{
+constexpr stx::Array<InteractionDeclaration, 36> control_interactions{{
     {.name = "name_changed", .payload = "std::string", .mutable_payload = false},
     {.name = "visible_changed", .payload = "bool", .mutable_payload = false},
     {.name = "enabled_changed", .payload = "bool", .mutable_payload = false},
@@ -6666,7 +7287,9 @@ std::uint64_t style_epoch() noexcept {
 void advance_style_epoch() noexcept {
     // 2^64 advances do not occur; zero is still skipped for the reason above.
     const std::uint64_t previous = style_epoch_counter.fetch_add(1U, std::memory_order_relaxed);
-    if (previous + 1U == 0U) style_epoch_counter.store(1U, std::memory_order_relaxed);
+    if (previous + 1U == 0U) {
+        style_epoch_counter.store(1U, std::memory_order_relaxed);
+    }
 }
 
 } // namespace detail

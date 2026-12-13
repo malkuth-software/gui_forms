@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/anatomy.hpp"
 #include "gui_forms/controls/scrollable_control.hpp"
 
@@ -10,15 +11,15 @@ namespace gui_forms::scrollable_detail {
 
 // The bars' arrows and track are hot under the pointer and pressed while
 // held; a thumb also captures the pointer while dragged (as ScrollBar's).
-inline constexpr std::array<AnatomyState, 2> pressable_part_states{{
+inline constexpr stx::Array<AnatomyState, 2> pressable_part_states{{
     AnatomyState::hot, AnatomyState::pressed}};
-inline constexpr std::array<AnatomyState, 3> thumb_part_states{{
+inline constexpr stx::Array<AnatomyState, 3> thumb_part_states{{
     AnatomyState::hot, AnatomyState::pressed, AnatomyState::captured}};
 
 // Parts every ScrollableControl publishes: its region, the viewport granted
 // to children, and the two scroll axes it paints itself. The axes reuse the
 // scroll bar's roles, so a cue on the thumb role reaches these thumbs too.
-inline constexpr std::array<PartField<ScrollableControl::Parts>, 12> part_fields{{
+inline constexpr stx::Array<PartField<ScrollableControl::Parts>, 12> part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ScrollableControl::Parts::region},
     {.declaration = {.name = "viewport", .role = PartRole::region, .composed_from = {}, .states = {}},
@@ -53,7 +54,7 @@ inline constexpr std::array<PartField<ScrollableControl::Parts>, 12> part_fields
      .member = &ScrollableControl::Parts::focus},
 }};
 
-inline constexpr std::array<StateField<ScrollableControl::States>, 7> state_fields{{
+inline constexpr stx::Array<StateField<ScrollableControl::States>, 7> state_fields{{
     {.state = AnatomyState::normal, .member = &ScrollableControl::States::normal},
     {.state = AnatomyState::pressed, .member = &ScrollableControl::States::pressed},
     {.state = AnatomyState::captured, .member = &ScrollableControl::States::captured},
@@ -64,7 +65,7 @@ inline constexpr std::array<StateField<ScrollableControl::States>, 7> state_fiel
 }};
 
 inline constexpr std::size_t part_count = 12;
-inline constexpr std::array<PartDeclaration, part_count> parts =
+inline constexpr stx::Array<PartDeclaration, part_count> parts =
     part_declarations(part_fields);
 
 // A container's ground (owner, 2026-11-08): the face over the whole box that
@@ -77,13 +78,13 @@ inline constexpr std::array<PartDeclaration, part_count> parts =
 struct GroundParts final {
     PartGeometry face;
 };
-inline constexpr std::array<PartField<GroundParts>, 1> ground_fields{{
+inline constexpr stx::Array<PartField<GroundParts>, 1> ground_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &GroundParts::face},
 }};
-inline constexpr std::array<PartDeclaration, part_count + 1> grounded_parts =
+inline constexpr stx::Array<PartDeclaration, part_count + 1> grounded_parts =
     joined_declarations(parts, part_declarations(ground_fields));
-inline constexpr std::array<AnatomyState, 7> states =
+inline constexpr stx::Array<AnatomyState, 7> states =
     state_declarations(state_fields);
 
 } // namespace gui_forms::scrollable_detail

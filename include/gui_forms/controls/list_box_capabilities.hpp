@@ -35,7 +35,9 @@ struct ListBoxSelectionModeCapability {
     static void assign(ListBoxSelectionModeCapability& capability, ListSelectionMode incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.selection_mode), incoming);
-        if (!capability.selection_mode.replace(std::move(incoming))) return;
+        if (!capability.selection_mode.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.selection_mode));
     }
 };
@@ -65,7 +67,9 @@ struct ListBoxItemHeightCapability {
     static void assign(ListBoxItemHeightCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.item_height), incoming);
-        if (!capability.item_height.replace(std::move(incoming))) return;
+        if (!capability.item_height.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.item_height));
     }
 };

@@ -51,7 +51,9 @@ bool SurfaceInputQueue::post(SurfaceInputRecord record) {
             // The newer level supersedes the oldest queued one of its kind;
             // with none queued, it goes past the bound (one per kind).
             std::deque<SurfaceInputRecord>::iterator older = records_.begin();
-            while (older != records_.end() && (*older).kind != record.kind) ++older;
+            while (older != records_.end() && (*older).kind != record.kind) {
+                ++older;
+            }
             if (older != records_.end()) {
                 records_.erase(older);
                 ++dropped_;
@@ -112,7 +114,9 @@ std::uint32_t next_surface_click_count(SurfaceClickHistory& history, PointerButt
     const bool near = std::abs(position.x - history.position.x) <= distance &&
                       std::abs(position.y - history.position.y) <= distance;
     std::uint32_t count = 1U;
-    if (same_button && soon && near && history.count < 3U) count = history.count + 1U;
+    if (same_button && soon && near && history.count < 3U) {
+        count = history.count + 1U;
+    }
     history.count = count;
     history.button = button;
     history.time = time;
@@ -145,7 +149,9 @@ SurfaceWheel surface_wheel(Point delta, SurfaceWheelUnit unit, double page_heigh
 }
 
 bool surface_requests_keyboard_context(std::uint32_t physical_key, Modifier modifiers) noexcept {
-    if (physical_key == PhysicalKey::context_menu) return modifiers == Modifier::none;
+    if (physical_key == PhysicalKey::context_menu) {
+        return modifiers == Modifier::none;
+    }
     const bool shift_f10 = physical_key == PhysicalKey::f10 && modifiers == Modifier::shift;
     return shift_f10;
 }

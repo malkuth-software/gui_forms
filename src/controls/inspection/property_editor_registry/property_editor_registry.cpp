@@ -30,7 +30,9 @@ struct NumericEditorSynchronizer final {
     void operator()(const BindingValue& value) const {
         const std::shared_ptr<NumericUpDown> retained = editor.lock();
         const std::optional<double> converted = as_type(value, types::float64);
-        if (!retained || !converted) return;
+        if (!retained || !converted) {
+            return;
+        }
         *synchronizing = true;
         (*retained).value = *converted;
         *synchronizing = false;
@@ -42,7 +44,9 @@ struct NumericEditorCommitRelay final {
     std::function<void(BindingValue)> committed;
 
     void operator()(double value) const {
-        if (*synchronizing) return;
+        if (*synchronizing) {
+            return;
+        }
         // The commit handler is the inspector's client: called behind the
         // fail-fast gate, as an event handler is.
         BindingValue committed_value{value};
@@ -73,7 +77,9 @@ struct FlagsEditorSynchronizer final {
     void operator()(const BindingValue& value) const {
         const std::shared_ptr<FlagsValueEditor> retained = editor.lock();
         const PropertyEnumValue* flags = std::get_if<PropertyEnumValue>(&value);
-        if (!retained || (flags == nullptr)) return;
+        if (!retained || (flags == nullptr)) {
+            return;
+        }
         *synchronizing = true;
         (*retained).value = *flags;
         *synchronizing = false;
@@ -85,7 +91,9 @@ struct FlagsEditorCommitRelay final {
     std::function<void(BindingValue)> committed;
 
     void operator()(const PropertyEnumValue& value) const {
-        if (*synchronizing) return;
+        if (*synchronizing) {
+            return;
+        }
         // The commit handler is the inspector's client: called behind the
         // fail-fast gate, as an event handler is.
         BindingValue committed_value{value};
@@ -116,7 +124,9 @@ struct ColorEditorSynchronizer final {
     void operator()(const BindingValue& value) const {
         const std::shared_ptr<ColorValueEditor> retained = editor.lock();
         const Color* color = std::get_if<Color>(&value);
-        if (!retained || (color == nullptr)) return;
+        if (!retained || (color == nullptr)) {
+            return;
+        }
         *synchronizing = true;
         (*retained).value = *color;
         *synchronizing = false;
@@ -128,7 +138,9 @@ struct ColorEditorCommitRelay final {
     std::function<void(BindingValue)> committed;
 
     void operator()(Color value) const {
-        if (*synchronizing) return;
+        if (*synchronizing) {
+            return;
+        }
         // The commit handler is the inspector's client: called behind the
         // fail-fast gate, as an event handler is.
         BindingValue committed_value{value};
@@ -168,7 +180,9 @@ struct ColorEditorFailureConnector final {
 std::optional<PropertyEditorBinding> create_numeric_editor(
     const PropertyEditorRequest& request) {
     const std::optional<double> number = as_type(request.value, types::float64);
-    if (!number) return {};
+    if (!number) {
+        return {};
+    }
     const std::shared_ptr<NumericUpDown> editor = make_control<NumericUpDown>(
         StableId(request.stable_id));
     (*editor).set_range(std::numeric_limits<double>::lowest(),
@@ -191,10 +205,14 @@ std::optional<PropertyEditorBinding> create_numeric_editor(
 std::optional<PropertyEditorBinding> create_flags_editor(
     const PropertyEditorRequest& request) {
     if (!request.descriptor.enumeration ||
-        !(*request.descriptor.enumeration).flags) return {};
+        !(*request.descriptor.enumeration).flags) {
+        return {};
+    }
     const PropertyEnumValue* value =
         std::get_if<PropertyEnumValue>(&request.value);
-    if (value == nullptr) return {};
+    if (value == nullptr) {
+        return {};
+    }
     bool has_bit = false;
     for (const PropertyEnumChoice& choice :
          (*request.descriptor.enumeration).choices) {
@@ -204,7 +222,9 @@ std::optional<PropertyEditorBinding> create_flags_editor(
             break;
         }
     }
-    if (!has_bit) return {};
+    if (!has_bit) {
+        return {};
+    }
     const std::shared_ptr<FlagsValueEditor> editor =
         make_control<FlagsValueEditor>(
             StableId(request.stable_id), *request.descriptor.enumeration,
@@ -224,7 +244,9 @@ std::optional<PropertyEditorBinding> create_flags_editor(
 std::optional<PropertyEditorBinding> create_color_editor(
     const PropertyEditorRequest& request) {
     const Color* value = std::get_if<Color>(&request.value);
-    if (value == nullptr) return {};
+    if (value == nullptr) {
+        return {};
+    }
     const std::shared_ptr<ColorValueEditor> editor =
         make_control<ColorValueEditor>(StableId(request.stable_id), *value);
     (*editor).enabled = request.writable;
@@ -296,16 +318,22 @@ stxlib::Optional<gui_forms::String> PropertyEditorRegistry::factory_for(
 
 std::optional<PropertyEditorBinding> PropertyEditorRegistry::create(
     const PropertyEditorRequest& request) const {
-    if (!request.writable) return {};
+    if (!request.writable) {
+        return {};
+    }
     const bool explicit_service = request.top_level &&
         !request.descriptor.editor_name.empty();
     std::string service = explicit_service
         ? request.descriptor.editor_name : std::string{};
     if (service.empty()) {
         const stxlib::Optional<gui_forms::String> mapped = factory_for(binding_value_kind(request.value));
-        if (mapped.present()) service = (*mapped.value());
+        if (mapped.present()) {
+            service = (*mapped.value());
+        }
     }
-    if (service.empty()) return {};
+    if (service.empty()) {
+        return {};
+    }
     const FactoryMap::const_iterator found =
         factories_.find(canonical_binding_name(service));
     if (found == factories_.end()) {
@@ -321,7 +349,9 @@ std::optional<PropertyEditorBinding> PropertyEditorRegistry::create(
     std::optional<gui_forms::PropertyEditorBinding> result =
         detail::call_out_held_relaying("property_editor.factory", (*found).second, request);
     // (The registry is a value its caller holds across the factory: held.)
-    if (!result) return {};
+    if (!result) {
+        return {};
+    }
     if (!(*result).control || !(*(*result).control).is_alive() ||
         (*(*result).control).parent() || ((*(*result).control).attached_window() != nullptr) ||
         !(*result).synchronize || !(*result).connect_committed) {

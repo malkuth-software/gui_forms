@@ -28,11 +28,21 @@ std::string format_theme_diagnostic(const ThemeCompileDiagnostic& diagnostic) {
     }
     line += diagnostic.severity == ThemeDiagnosticSeverity::error ? "error " : "warning ";
     line += diagnostic.code;
-    if (!diagnostic.name.empty()) line += ' ' + diagnostic.name;
-    if (!diagnostic.detail.empty()) line += ": " + diagnostic.detail;
-    if (!diagnostic.rule.empty()) line += " (in " + diagnostic.rule;
-    if (!diagnostic.rule.empty() && !diagnostic.property.empty()) line += ", " + diagnostic.property;
-    if (!diagnostic.rule.empty()) line += ')';
+    if (!diagnostic.name.empty()) {
+        line += ' ' + diagnostic.name;
+    }
+    if (!diagnostic.detail.empty()) {
+        line += ": " + diagnostic.detail;
+    }
+    if (!diagnostic.rule.empty()) {
+        line += " (in " + diagnostic.rule;
+    }
+    if (!diagnostic.rule.empty() && !diagnostic.property.empty()) {
+        line += ", " + diagnostic.property;
+    }
+    if (!diagnostic.rule.empty()) {
+        line += ')';
+    }
     return line;
 }
 
@@ -96,15 +106,21 @@ bool ThemeCompileResult::succeeded() const noexcept { return std::holds_alternat
 
 std::shared_ptr<const Theme> ThemeCompileResult::theme() const noexcept {
     const Compiled* const compiled = std::get_if<Compiled>(&state_);
-    if (compiled == nullptr) return nullptr;
+    if (compiled == nullptr) {
+        return nullptr;
+    }
     return (*compiled).theme;
 }
 
 std::span<const ThemeCompileDiagnostic> ThemeCompileResult::diagnostics() const noexcept {
     const Compiled* const compiled = std::get_if<Compiled>(&state_);
-    if (compiled != nullptr) return (*compiled).warnings;
+    if (compiled != nullptr) {
+        return (*compiled).warnings;
+    }
     const Refused* const refused = std::get_if<Refused>(&state_);
-    if (refused != nullptr) return (*refused).diagnostics;
+    if (refused != nullptr) {
+        return (*refused).diagnostics;
+    }
     return {};
 }
 
@@ -122,9 +138,13 @@ bool InlineStyleResult::succeeded() const noexcept { return std::holds_alternati
 
 std::span<const ThemeCompileDiagnostic> InlineStyleResult::diagnostics() const noexcept {
     const Applied* const applied = std::get_if<Applied>(&state_);
-    if (applied != nullptr) return (*applied).warnings;
+    if (applied != nullptr) {
+        return (*applied).warnings;
+    }
     const Refused* const refused = std::get_if<Refused>(&state_);
-    if (refused != nullptr) return (*refused).diagnostics;
+    if (refused != nullptr) {
+        return (*refused).diagnostics;
+    }
     return {};
 }
 

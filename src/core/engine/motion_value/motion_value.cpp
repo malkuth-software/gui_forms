@@ -45,16 +45,26 @@ double seconds_of(FrameInterval interval) noexcept {
 // A control point's coordinate clamped to [low, high]; `fallback` when it
 // is not finite.
 double clamped_point(double value, double low, double high, double fallback) noexcept {
-    if (!std::isfinite(value)) return fallback;
+    if (!std::isfinite(value)) {
+        return fallback;
+    }
     const double clamped = std::clamp(value, low, high);
     return clamped;
 }
 
 MotionCurve normalized(MotionCurve curve) noexcept {
-    if (curve.duration < FrameInterval::zero()) curve.duration = FrameInterval::zero();
-    if (curve.duration > motion_duration_ceiling) curve.duration = motion_duration_ceiling;
-    if (!(curve.overshoot > 0.0)) curve.overshoot = 0.0;
-    if (curve.overshoot > maximum_motion_overshoot) curve.overshoot = maximum_motion_overshoot;
+    if (curve.duration < FrameInterval::zero()) {
+        curve.duration = FrameInterval::zero();
+    }
+    if (curve.duration > motion_duration_ceiling) {
+        curve.duration = motion_duration_ceiling;
+    }
+    if (!(curve.overshoot > 0.0)) {
+        curve.overshoot = 0.0;
+    }
+    if (curve.overshoot > maximum_motion_overshoot) {
+        curve.overshoot = maximum_motion_overshoot;
+    }
     const double low = -maximum_motion_overshoot;
     const double high = 1.0 + maximum_motion_overshoot;
     curve.bezier[0] = clamped_point(curve.bezier[0], 0.0, 1.0, 0.0);
@@ -62,10 +72,16 @@ MotionCurve normalized(MotionCurve curve) noexcept {
     curve.bezier[2] = clamped_point(curve.bezier[2], 0.0, 1.0, 1.0);
     curve.bezier[3] = clamped_point(curve.bezier[3], low, high, 1.0);
     curve.steps = std::clamp(curve.steps, 1U, maximum_motion_steps);
-    if (curve.step_position != MotionStepPosition::start) curve.step_position = MotionStepPosition::end;
+    if (curve.step_position != MotionStepPosition::start) {
+        curve.step_position = MotionStepPosition::end;
+    }
     const FrameInterval room = motion_duration_ceiling - curve.duration;
-    if (curve.delay < FrameInterval::zero()) curve.delay = FrameInterval::zero();
-    if (curve.delay > room) curve.delay = room;
+    if (curve.delay < FrameInterval::zero()) {
+        curve.delay = FrameInterval::zero();
+    }
+    if (curve.delay > room) {
+        curve.delay = room;
+    }
     return curve;
 }
 
@@ -111,7 +127,9 @@ double bezier_easing(const std::array<double, 4>& points, double progress) noexc
 double steps_easing(std::uint32_t steps, MotionStepPosition position, double progress) noexcept {
     const double levels = static_cast<double>(steps);
     double level = std::floor(progress * levels);
-    if (position == MotionStepPosition::start) level = level + 1.0;
+    if (position == MotionStepPosition::start) {
+        level = level + 1.0;
+    }
     const double eased = std::min(level, levels) / levels;
     return eased;
 }
@@ -157,7 +175,9 @@ double easing_slope(const MotionCurve& curve, double p) noexcept {
         // the slope is reported as 0, so no velocity is infinite.
         const double t = bezier_parameter(curve.bezier, p);
         const double across = bezier_derivative(curve.bezier[0], curve.bezier[2], t);
-        if (!(across > 1e-12)) return 0.0;
+        if (!(across > 1e-12)) {
+            return 0.0;
+        }
         const double slope = bezier_derivative(curve.bezier[1], curve.bezier[3], t) / across;
         return slope;
     }
@@ -255,8 +275,12 @@ MotionCurve MotionCurve::decay(FrameInterval time_constant) noexcept {
 }
 
 double motion_easing(MotionEasing easing, double progress) noexcept {
-    if (!(progress > 0.0)) return 0.0;
-    if (progress >= 1.0) return 1.0;
+    if (!(progress > 0.0)) {
+        return 0.0;
+    }
+    if (progress >= 1.0) {
+        return 1.0;
+    }
     const double p = progress;
     switch (easing) {
     case MotionEasing::smoothstep: {
@@ -297,8 +321,12 @@ double motion_easing(MotionEasing easing, double progress) noexcept {
 }
 
 double motion_curve_easing(const MotionCurve& curve, double progress) noexcept {
-    if (!(progress > 0.0)) return 0.0;
-    if (progress >= 1.0) return 1.0;
+    if (!(progress > 0.0)) {
+        return 0.0;
+    }
+    if (progress >= 1.0) {
+        return 1.0;
+    }
     if (curve.easing == MotionEasing::cubic_bezier) {
         const double eased = bezier_easing(curve.bezier, progress);
         return eased;
@@ -324,8 +352,12 @@ MotionValue::Segment MotionValue::make_segment(const MotionCurve& curve, FrameTi
     segment.seconds = seconds_of(curve.duration);
     segment.delay = curve.delay;
     // A delayed move holds the value still, so it starts at no velocity.
-    if (segment.delay > FrameInterval::zero()) segment.origin_velocity = 0.0;
-    if (segment.seconds <= 0.0) return segment;
+    if (segment.delay > FrameInterval::zero()) {
+        segment.origin_velocity = 0.0;
+    }
+    if (segment.seconds <= 0.0) {
+        return segment;
+    }
     if (curve.kind == MotionKind::follow || curve.kind == MotionKind::decay) {
         segment.rate = 1.0 / segment.seconds;
     } else if (curve.kind == MotionKind::spring) {
@@ -404,7 +436,9 @@ MotionValue::Sample MotionValue::evaluate(const Segment& segment, double moved) 
     case MotionKind::spring: {
         const double envelope = stxlib::math::exp(-segment.rate * moved);
         // Beyond e^-745 the envelope is zero: the spring stands at its target.
-        if (envelope == 0.0) return sample;
+        if (envelope == 0.0) {
+            return sample;
+        }
         if (segment.damped == 0.0) {
             const double omega = segment.natural;
             const double b = segment.origin_velocity + omega * gap;
@@ -441,7 +475,9 @@ MotionValue::MotionValue(Control& owner, MotionCurve curve, double initial) noex
 }
 
 MotionValue::~MotionValue() {
-    if (clock_ != nullptr) (*clock_).release(*this);
+    if (clock_ != nullptr) {
+        (*clock_).release(*this);
+    }
 }
 
 void MotionValue::set_curve(MotionCurve curve) noexcept {
@@ -480,7 +516,9 @@ MotionValue::Sample MotionValue::state_at(FrameTime now) const noexcept {
 MotionStart MotionValue::begin(const Segment& next, double position, double velocity) {
     SurfaceRoot* const window = (*owner_).attached_surface_root();
     if (window == nullptr) {
-        if (clock_ != nullptr) (*clock_).release(*this);
+        if (clock_ != nullptr) {
+            (*clock_).release(*this);
+        }
         segment_ = next;
         moving_ = true;
         stop();
@@ -488,7 +526,9 @@ MotionStart MotionValue::begin(const Segment& next, double position, double velo
     }
     MotionClock& clock = (*window).motion_clock();
     if (clock.suppressed() || (next.seconds <= 0.0 && next.delay <= FrameInterval::zero())) {
-        if (clock_ != nullptr) (*clock_).release(*this);
+        if (clock_ != nullptr) {
+            (*clock_).release(*this);
+        }
         segment_ = next;
         moving_ = true;
         stop();
@@ -505,9 +545,15 @@ MotionStart MotionValue::begin(const Segment& next, double position, double velo
 }
 
 MotionStart MotionValue::animate_to(double target) {
-    if (!admissible(target)) return MotionStart::refused;
-    if (moving_ && segment_.target == target) return MotionStart::unchanged;
-    if (!moving_ && current_ == target) return MotionStart::unchanged;
+    if (!admissible(target)) {
+        return MotionStart::refused;
+    }
+    if (moving_ && segment_.target == target) {
+        return MotionStart::unchanged;
+    }
+    if (!moving_ && current_ == target) {
+        return MotionStart::unchanged;
+    }
     const SurfaceRoot* const window = (*owner_).attached_surface_root();
     const FrameTime now = window != nullptr ? (*window).motion_clock().now() : FrameTime{};
     const Sample here = state_at(now);
@@ -523,7 +569,9 @@ MotionStart MotionValue::animate_through(std::span<const MotionStop> stops, doub
     double previous = 0.0;
     for (const MotionStop& stop : stops) {
         const bool ordered = stop.offset > previous && stop.offset < 1.0;
-        if (!ordered || !admissible(stop.value)) return MotionStart::refused;
+        if (!ordered || !admissible(stop.value)) {
+            return MotionStart::refused;
+        }
         previous = stop.offset;
     }
     const SurfaceRoot* const window = (*owner_).attached_surface_root();
@@ -537,8 +585,12 @@ MotionStart MotionValue::animate_through(std::span<const MotionStop> stops, doub
 }
 
 MotionStart MotionValue::fling(double velocity) {
-    if (curve_.kind != MotionKind::decay || !admissible(velocity)) return MotionStart::refused;
-    if (!moving_ && velocity == 0.0) return MotionStart::unchanged;
+    if (curve_.kind != MotionKind::decay || !admissible(velocity)) {
+        return MotionStart::refused;
+    }
+    if (!moving_ && velocity == 0.0) {
+        return MotionStart::unchanged;
+    }
     const SurfaceRoot* const window = (*owner_).attached_surface_root();
     const FrameTime now = window != nullptr ? (*window).motion_clock().now() : FrameTime{};
     const Sample here = state_at(now);
@@ -552,7 +604,9 @@ MotionStart MotionValue::fling(double velocity) {
 }
 
 MotionStart MotionValue::adopt(const MotionValue& source) {
-    if (&source == this) return MotionStart::unchanged;
+    if (&source == this) {
+        return MotionStart::unchanged;
+    }
     if (!source.moving_) {
         jump_to(source.current_);
         return MotionStart::finished;
@@ -567,12 +621,16 @@ MotionStart MotionValue::adopt(const MotionValue& source) {
 }
 
 void MotionValue::finish() noexcept {
-    if (clock_ != nullptr) (*clock_).release(*this);
+    if (clock_ != nullptr) {
+        (*clock_).release(*this);
+    }
     stop();
 }
 
 void MotionValue::jump_to(double value) noexcept {
-    if (!admissible(value)) return;
+    if (!admissible(value)) {
+        return;
+    }
     finish();
     current_ = value;
     segment_.origin = value;
@@ -580,7 +638,9 @@ void MotionValue::jump_to(double value) noexcept {
 }
 
 bool MotionValue::advance(FrameTime now, double scale) noexcept {
-    if (!moving_) return true;
+    if (!moving_) {
+        return true;
+    }
     const Sample sample = state_at(now);
     // The tolerance in value units: half a device pixel over the extent at
     // the window's scale.
@@ -589,7 +649,9 @@ bool MotionValue::advance(FrameTime now, double scale) noexcept {
     const double gap = std::fabs(sample.position - segment_.target);
     bool settled = curve_settled(segment_.curve.kind, sample.elapsed_all, gap,
                                  sample.velocity, tolerance);
-    if (!std::isfinite(sample.position) || !std::isfinite(sample.velocity)) settled = true;
+    if (!std::isfinite(sample.position) || !std::isfinite(sample.velocity)) {
+        settled = true;
+    }
     if (settled) {
         stop();
         return true;
@@ -600,7 +662,9 @@ bool MotionValue::advance(FrameTime now, double scale) noexcept {
 }
 
 void MotionValue::stop() noexcept {
-    if (!moving_) return;
+    if (!moving_) {
+        return;
+    }
     moving_ = false;
     current_ = segment_.target;
     velocity_ = 0.0;

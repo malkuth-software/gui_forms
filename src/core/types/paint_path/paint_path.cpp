@@ -51,8 +51,12 @@ Point arc_point(Point center, Point radii, double degrees) noexcept {
 std::size_t bezier_chords(double degree, double second_difference, double tolerance) noexcept {
     const double factor = degree * (degree - 1.0) / 8.0;
     const double wanted = std::ceil(std::sqrt(factor * second_difference / tolerance));
-    if (!(wanted >= 1.0)) return 1U;
-    if (wanted >= static_cast<double>(maximum_curve_chords)) return maximum_curve_chords;
+    if (!(wanted >= 1.0)) {
+        return 1U;
+    }
+    if (wanted >= static_cast<double>(maximum_curve_chords)) {
+        return maximum_curve_chords;
+    }
     return gui_forms::detail::saturating_cast<std::size_t>(wanted);
 }
 
@@ -61,12 +65,20 @@ std::size_t bezier_chords(double degree, double second_difference, double tolera
 // tolerance.
 std::size_t arc_chords(double radius, double sweep_degrees, double tolerance) noexcept {
     const double sweep = std::fabs(sweep_degrees) * degrees_to_radians;
-    if (!(sweep > 0.0)) return 1U;
+    if (!(sweep > 0.0)) {
+        return 1U;
+    }
     double step = 3.14159265358979323846 * 0.5;
-    if (tolerance < radius) step = std::min(step, 2.0 * std::acos(1.0 - tolerance / radius));
+    if (tolerance < radius) {
+        step = std::min(step, 2.0 * std::acos(1.0 - tolerance / radius));
+    }
     const double wanted = std::ceil(sweep / step);
-    if (!(wanted >= 1.0)) return 1U;
-    if (wanted >= static_cast<double>(maximum_arc_chords)) return maximum_arc_chords;
+    if (!(wanted >= 1.0)) {
+        return 1U;
+    }
+    if (wanted >= static_cast<double>(maximum_arc_chords)) {
+        return maximum_arc_chords;
+    }
     return gui_forms::detail::saturating_cast<std::size_t>(wanted);
 }
 
@@ -82,7 +94,9 @@ public:
 
     // Appends `point` to the open contour (starting one when none is open).
     void add(Point point) noexcept {
-        if (result_.truncated) return;
+        if (result_.truncated) {
+            return;
+        }
         if (result_.point_count == points_.size()) {
             result_.truncated = true;
             return;
@@ -203,18 +217,30 @@ bool valid_paint_path(PaintPathView path) noexcept {
         const bool known = verb == PaintPathVerb::move_to || verb == PaintPathVerb::line_to ||
                            verb == PaintPathVerb::quad_to || verb == PaintPathVerb::cubic_to ||
                            verb == PaintPathVerb::arc_to || verb == PaintPathVerb::close;
-        if (!known) return false;
+        if (!known) {
+            return false;
+        }
         const std::size_t count = paint_path_points_for(verb);
-        if (count > path.points.size() - consumed) return false;
+        if (count > path.points.size() - consumed) {
+            return false;
+        }
         for (std::size_t index = consumed; index < consumed + count; ++index) {
-            if (!finite_point(path.points[index])) return false;
+            if (!finite_point(path.points[index])) {
+                return false;
+            }
         }
         const bool starts = verb == PaintPathVerb::move_to || verb == PaintPathVerb::arc_to;
-        if (!starts && verb != PaintPathVerb::close && !have_current) return false;
-        if (verb == PaintPathVerb::close && !have_current) return false;
+        if (!starts && verb != PaintPathVerb::close && !have_current) {
+            return false;
+        }
+        if (verb == PaintPathVerb::close && !have_current) {
+            return false;
+        }
         if (verb == PaintPathVerb::arc_to) {
             const Point radii = path.points[consumed + 1U];
-            if (!(radii.x > 0.0) || !(radii.y > 0.0)) return false;
+            if (!(radii.x > 0.0) || !(radii.y > 0.0)) {
+                return false;
+            }
         }
         have_current = true;
         consumed = consumed + count;
@@ -223,7 +249,9 @@ bool valid_paint_path(PaintPathView path) noexcept {
 }
 
 Rect paint_path_bounds(PaintPathView path) noexcept {
-    if (!valid_paint_path(path)) return Rect{};
+    if (!valid_paint_path(path)) {
+        return Rect{};
+    }
     Rect box{};
     bool any = false;
     std::size_t consumed = 0U;
@@ -253,21 +281,27 @@ double stroke_bounds_outset(double width, double miter_limit) noexcept {
 
 FlattenedPath flatten_paint_path(PaintPathView path, double tolerance, std::span<Point> points,
                                  std::span<FlattenedContour> contours) noexcept {
-    if (!(tolerance > 0.0) || !std::isfinite(tolerance) || !valid_paint_path(path)) return FlattenedPath{};
+    if (!(tolerance > 0.0) || !std::isfinite(tolerance) || !valid_paint_path(path)) {
+        return FlattenedPath{};
+    }
     FlattenWriter writer(points, contours);
     Point current{};
     Point contour_start{};
     bool have_current = false;
     std::size_t consumed = 0U;
     for (const PaintPathVerb verb : path.verbs) {
-        if (writer.full()) break;
+        if (writer.full()) {
+            break;
+        }
         const std::span<const Point> operands = path.points.subspan(consumed, paint_path_points_for(verb));
         consumed = consumed + operands.size();
         // After a close the current point is the closed contour's start,
         // and the next segment starts a new contour there (an arc with no
         // current point at all starts at its own start instead).
         const bool continues = verb != PaintPathVerb::move_to && verb != PaintPathVerb::close;
-        if (continues && have_current && !writer.in_contour()) writer.add(current);
+        if (continues && have_current && !writer.in_contour()) {
+            writer.add(current);
+        }
         have_current = true;
         switch (verb) {
         case PaintPathVerb::move_to:
@@ -296,7 +330,9 @@ FlattenedPath flatten_paint_path(PaintPathView path, double tolerance, std::span
             break;
         }
         case PaintPathVerb::close:
-            if (writer.in_contour()) writer.add(contour_start);
+            if (writer.in_contour()) {
+                writer.add(contour_start);
+            }
             writer.end_contour(true);
             current = contour_start;
             break;
@@ -478,8 +514,12 @@ std::size_t segment_chords(const PathSegment& segment, double tolerance) noexcep
     }
     default: return 1U;
     }
-    if (!(wanted >= 1.0)) return 1U;
-    if (wanted >= static_cast<double>(limit)) return limit;
+    if (!(wanted >= 1.0)) {
+        return 1U;
+    }
+    if (wanted >= static_cast<double>(limit)) {
+        return limit;
+    }
     return gui_forms::detail::saturating_cast<std::size_t>(wanted);
 }
 
@@ -572,8 +612,12 @@ Point cubic_blossom(const std::array<Point, 4>& p, double a, double b, double c)
 // The start of the segment's piece from `t0`: the curves' first blossom
 // control (so the piece's start and its first control agree in rounding).
 Point piece_start(const PathSegment& segment, double t0) noexcept {
-    if (segment.kind == SegmentKind::quadratic) return quadratic_blossom(segment.points, t0, t0);
-    if (segment.kind == SegmentKind::cubic) return cubic_blossom(segment.points, t0, t0, t0);
+    if (segment.kind == SegmentKind::quadratic) {
+        return quadratic_blossom(segment.points, t0, t0);
+    }
+    if (segment.kind == SegmentKind::cubic) {
+        return cubic_blossom(segment.points, t0, t0, t0);
+    }
     const Point start = segment_point(segment, t0);
     return start;
 }
@@ -582,7 +626,9 @@ Point piece_start(const PathSegment& segment, double t0) noexcept {
 // at its start when `starting`.
 void append_piece(const PathSegment& segment, double t0, double t1, bool starting, PaintPath& kept) {
     const std::array<Point, 4>& p = segment.points;
-    if (starting) kept.move_to(piece_start(segment, t0));
+    if (starting) {
+        kept.move_to(piece_start(segment, t0));
+    }
     switch (segment.kind) {
     case SegmentKind::line: kept.line_to(segment_point(segment, t1)); break;
     case SegmentKind::quadratic: kept.quad_to(quadratic_blossom(p, t0, t1), quadratic_blossom(p, t1, t1)); break;
@@ -617,7 +663,9 @@ PathMeasure measure_path(PaintPathView path, double tolerance) noexcept {
             measure.contour_count = measure.contour_count + 1U;
             measure.last_closed = false;
         }
-        if (segment.closes_contour) measure.last_closed = true;
+        if (segment.closes_contour) {
+            measure.last_closed = true;
+        }
         const double length = segment_length(segment, segment_chords(segment, tolerance));
         measure.length = measure.length + length;
     }
@@ -655,7 +703,9 @@ void append_range(PaintPathView path, double tolerance, KeptRange range, bool co
         if (length > 0.0 && overlaps) {
             const bool from_start = range.from <= before;
             const bool to_end = range.to >= after;
-            if (!to_end) contour_whole = false;
+            if (!to_end) {
+                contour_whole = false;
+            }
             if (segment.closes_contour && to_end && contour_whole && pen_down) {
                 kept.close();
             } else {
@@ -675,7 +725,9 @@ void append_range(PaintPathView path, double tolerance, KeptRange range, bool co
 } // namespace
 
 stxlib::Optional<double> paint_path_length(PaintPathView path, double tolerance) noexcept {
-    if (!(tolerance > 0.0) || !std::isfinite(tolerance) || !valid_paint_path(path)) return stxlib::Optional<double>::none();
+    if (!(tolerance > 0.0) || !std::isfinite(tolerance) || !valid_paint_path(path)) {
+        return stxlib::Optional<double>::none();
+    }
     const PathMeasure measure = measure_path(path, tolerance);
     const stxlib::Optional<double> result = stxlib::Optional<double>::of(measure.length);
     return result;
@@ -698,16 +750,22 @@ PaintPathTrimResult trim_paint_path(PaintPathView path, StrokeTrim trim, double 
         return PaintPathTrimResult::refused;
     }
     kept.clear();
-    if (stroke_trim_keeps_whole(trim)) return PaintPathTrimResult::whole;
+    if (stroke_trim_keeps_whole(trim)) {
+        return PaintPathTrimResult::whole;
+    }
     const double low = std::min(trim.start, trim.end);
     const double share = std::max(trim.start, trim.end) - low;
     const PathMeasure measure = measure_path(path, tolerance);
-    if (!(share > 0.0) || !(measure.length > 0.0)) return PaintPathTrimResult::empty;
+    if (!(share > 0.0) || !(measure.length > 0.0)) {
+        return PaintPathTrimResult::empty;
+    }
     // The kept part's start as a fraction in [0, 1); x - floor(x) can
     // round up to 1 for a tiny negative x, which is the path's start.
     double from_fraction = low + trim.offset;
     from_fraction = from_fraction - std::floor(from_fraction);
-    if (!(from_fraction < 1.0)) from_fraction = 0.0;
+    if (!(from_fraction < 1.0)) {
+        from_fraction = 0.0;
+    }
     const double to_fraction = from_fraction + share;
     const double from = from_fraction * measure.length;
     kept.reserve(path.verbs.size() * 2U + 8U, path.points.size() * 2U + 8U);
@@ -725,7 +783,9 @@ PaintPathTrimResult trim_paint_path(PaintPathView path, StrokeTrim trim, double 
             append_range(path, tolerance, KeptRange{from, measure.length}, false, kept);
         }
     }
-    if (kept.view().verbs.empty()) return PaintPathTrimResult::empty;
+    if (kept.view().verbs.empty()) {
+        return PaintPathTrimResult::empty;
+    }
     return PaintPathTrimResult::trimmed;
 }
 

@@ -1,5 +1,7 @@
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/raster_canvas.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
+#include "../../core/collections/vector.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
 #include "gui_forms/window.hpp"
@@ -15,7 +17,6 @@
 #include <limits>
 #include <span>
 #include <stdexcept>
-#include <vector>
 
 namespace gui_forms {
 namespace ic = detail::ic::raster_canvas;
@@ -45,13 +46,19 @@ bool RasterCanvas::shows_media_content() const noexcept { return true; }
 void RasterCanvas::write_view(const decltype(bitmap)&,
                               std::shared_ptr<gui_drawing::Bitmap> incoming) {
     require_mutable();
-    if (bitmap_ == incoming) return;
-    if (SurfaceRoot* owner = surface_root()) release_tiles(*owner);
+    if (bitmap_ == incoming) {
+        return;
+    }
+    if (SurfaceRoot* owner = surface_root()) {
+        release_tiles(*owner);
+    }
     bitmap_ = std::move(incoming);
     tiles_.clear();
     presented_generation_ = 0U;
     last_resource_error_ = ImageResourceError::none;
-    if (bitmap_ && (window() != nullptr)) static_cast<void>(publish_full_bitmap());
+    if (bitmap_ && (window() != nullptr)) {
+        static_cast<void>(publish_full_bitmap());
+    }
     invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
 }
 
@@ -87,7 +94,9 @@ void RasterCanvas::set_view(double zoom, gui_drawing::PointF origin) {
     if (!valid_origin(origin)) {
         throw std::invalid_argument("canvas view origin must be finite and bounded");
     }
-    if (same_value(zoom_, zoom) && view_origin_ == origin) return;
+    if (same_value(zoom_, zoom) && view_origin_ == origin) {
+        return;
+    }
     const bool pan = zoom_ == zoom;
     const Point previous = content_offset();
     zoom_ = zoom;
@@ -135,7 +144,9 @@ std::int32_t RasterCanvas::offset_reach_bits() const noexcept {
     // Twice the bitmap's extent in device pixels, at least 2^10.
     constexpr std::int32_t least = 10;
     constexpr std::int32_t most = 23;
-    if (!bitmap_) return least;
+    if (!bitmap_) {
+        return least;
+    }
     const BitmapExtent size = detail::call_failing_fast("raster_canvas.bitmap_size", &bitmap_extent, *bitmap_);
     const double extent = static_cast<double>(std::max(size.width, size.height)) * zoom_ * device_scale();
     const std::int32_t bits =
@@ -162,8 +173,12 @@ Point RasterCanvas::content_offset() const noexcept {
 bool RasterCanvas::pan_copies_exactly() const noexcept {
     // The renderer samples through the inverse of the bitmap's placement:
     // exact only when the device pixels per bitmap pixel are a power of two.
-    if (!binary_view()) return false;
-    if (!bitmap_) return true;
+    if (!binary_view()) {
+        return false;
+    }
+    if (!bitmap_) {
+        return true;
+    }
     const Point offset = content_offset();
     const BitmapExtent size = detail::call_failing_fast("raster_canvas.bitmap_size", &bitmap_extent, *bitmap_);
     const double extent = static_cast<double>(std::max(size.width, size.height)) * zoom_;
@@ -173,7 +188,9 @@ bool RasterCanvas::pan_copies_exactly() const noexcept {
 
 void RasterCanvas::set_transparency_colors(Color first, Color second) {
     require_mutable();
-    if (transparency_first_ == first && transparency_second_ == second) return;
+    if (transparency_first_ == first && transparency_second_ == second) {
+        return;
+    }
     transparency_first_ = first;
     transparency_second_ = second;
     invalidate(Dirty::paint);
@@ -181,7 +198,9 @@ void RasterCanvas::set_transparency_colors(Color first, Color second) {
 
 bool RasterCanvas::publish_full_bitmap() {
     Window* owner = window();
-    if (!bitmap_ || owner == nullptr) return false;
+    if (!bitmap_ || owner == nullptr) {
+        return false;
+    }
     const gui_drawing::ImageSnapshot snapshot = (*bitmap_).snapshot();
     // Tiles use the existing image resource/cache path. A one-pixel gutter
     // preserves bilinear samples across the 512-pixel content boundaries.
@@ -191,7 +210,7 @@ bool RasterCanvas::publish_full_bitmap() {
     const std::size_t count = static_cast<std::size_t>((width + side - 1) / side) *
                               static_cast<std::size_t>((height + side - 1) / side);
     tiles_.reserve(count);
-    std::vector<std::byte> packed;
+    stx::Vector<std::byte> packed;
     try {
         for (std::int32_t y = 0; y < height; y += side) {
             for (std::int32_t x = 0; x < width; x += side) {
@@ -210,12 +229,18 @@ bool RasterCanvas::publish_full_bitmap() {
                 // A load owns complete, tightly packed rows. The source is a
                 // subrectangle of the document with its larger stride.
                 const std::size_t tight_row = static_cast<std::size_t>(storage.width) * 4U;
-                packed.resize(tight_row * static_cast<std::size_t>(storage.height));
-                for (std::int32_t row = 0; row < storage.height; ++row) {
-                    std::copy_n(pixels.data() + static_cast<std::size_t>(row) * snapshot.row_bytes(),
-                                tight_row, packed.data() + static_cast<std::size_t>(row) * tight_row);
+                packed.resize_or_throw(tight_row * static_cast<std::size_t>(storage.height));
+                {
+                    const stx::Vector<std::byte>::Write packed_bytes = packed.mutable_view();
+                    for (std::int32_t row = 0; row < storage.height; ++row) {
+                        std::copy_n(
+                            pixels.data() + static_cast<std::size_t>(row) * snapshot.row_bytes(), tight_row,
+                            packed_bytes.begin() +
+                                static_cast<std::ptrdiff_t>(static_cast<std::size_t>(row) * tight_row));
+                    }
                 }
-                pixels = packed;
+                const stx::Vector<std::byte>::Read packed_loan = packed.view();
+                pixels = packed_loan.unchecked_span();
                 const std::uint64_t stride = static_cast<std::uint64_t>(storage.width) * 4U;
                 const ImageLoadResult loaded = (*owner).load_bgra32_premultiplied(
                     static_cast<std::uint32_t>(storage.width), static_cast<std::uint32_t>(storage.height),
@@ -247,9 +272,13 @@ void RasterCanvas::release_tiles(SurfaceRoot& owner) noexcept {
 
 bool RasterCanvas::synchronize_bitmap() {
     require_mutable();
-    if (!bitmap_) return true;
+    if (!bitmap_) {
+        return true;
+    }
     Window* owner = window();
-    if (owner == nullptr) return false;
+    if (owner == nullptr) {
+        return false;
+    }
     for (std::size_t index = 0; index < tiles_.size(); ++index) {
         if ((*owner).image_resources().find(tiles_[index].image).absent()) {
             release_tiles(*owner);
@@ -258,19 +287,25 @@ bool RasterCanvas::synchronize_bitmap() {
     }
     if (tiles_.empty()) {
         const bool published = publish_full_bitmap();
-        if (published) invalidate(Dirty::paint | Dirty::semantics);
+        if (published) {
+            invalidate(Dirty::paint | Dirty::semantics);
+        }
         return published;
     }
 
     const gui_drawing::BitmapDamageSnapshot changes = (*bitmap_).changes_since(presented_generation_);
-    if (changes.empty()) return true;
+    if (changes.empty()) {
+        return true;
+    }
     const gui_drawing::ImageSnapshot snapshot = (*bitmap_).snapshot();
     for (std::size_t change = 0; change < changes.rectangles.size(); ++change) {
         const gui_drawing::RectI dirty = changes.rectangles[change];
         for (std::size_t index = 0; index < tiles_.size(); ++index) {
             Tile& tile = tiles_[index];
             const gui_drawing::RectI rect = gui_drawing::RectI::intersection(dirty, tile.storage);
-            if (rect.empty()) continue;
+            if (rect.empty()) {
+                continue;
+            }
             const std::size_t source_offset = static_cast<std::size_t>(rect.y) * snapshot.row_bytes() +
                 static_cast<std::size_t>(rect.x) * 4U;
             const std::size_t required = static_cast<std::size_t>(rect.height - 1) * snapshot.row_bytes() +
@@ -283,7 +318,9 @@ bool RasterCanvas::synchronize_bitmap() {
                 static_cast<std::uint32_t>(rect.width), static_cast<std::uint32_t>(rect.height),
                 source_row_bytes, patch, *this, damage_to_client(dirty));
             last_resource_error_ = updated.error;
-            if (!updated) return false;
+            if (!updated) {
+                return false;
+            }
             tile.image = updated.image;
         }
     }
@@ -293,10 +330,14 @@ bool RasterCanvas::synchronize_bitmap() {
 
 void RasterCanvas::view_whole_bitmap() {
     require_mutable();
-    if (!bitmap_) return;
+    if (!bitmap_) {
+        return;
+    }
     const Rect client = client_rectangle();
     const Size extent{static_cast<double>((*bitmap_).width()), static_cast<double>((*bitmap_).height())};
-    if (client.empty() || !(extent.width > 0.0) || !(extent.height > 0.0)) return;
+    if (client.empty() || !(extent.width > 0.0) || !(extent.height > 0.0)) {
+        return;
+    }
     // The canvas's own zoom bounds within the fit's: a contain that falls
     // below 1/64 shows the bitmap at 1/64.
     ViewportFit fit = viewport_fit.read();
@@ -337,14 +378,18 @@ gui_drawing::PointF RasterCanvas::client_to_bitmap(Point client) const noexcept 
 }
 
 Rect RasterCanvas::visible_destination() const noexcept {
-    if (!bitmap_) return Rect{};
+    if (!bitmap_) {
+        return Rect{};
+    }
     const BitmapExtent size = detail::call_failing_fast("raster_canvas.bitmap_size", &bitmap_extent, *bitmap_);
     const gui_drawing::RectI whole{0, 0, static_cast<std::int32_t>(size.width), static_cast<std::int32_t>(size.height)};
     return Rect::intersection(bitmap_to_client(whole), client_rectangle());
 }
 
 gui_drawing::RectF RasterCanvas::visible_bitmap_bounds() const {
-    if (!bitmap_) return {};
+    if (!bitmap_) {
+        return {};
+    }
     const Rect client = client_rectangle();
     const double left = std::clamp(view_origin_.x, 0.0,
                                    static_cast<double>((*bitmap_).width()));
@@ -391,7 +436,9 @@ void RasterCanvas::paint_transparency_grid(Painter& painter, Rect bounds, Point 
             const Rect cell{anchor.x + static_cast<double>(column) * tile,
                             anchor.y + static_cast<double>(row) * tile, tile, tile};
             const Rect shown = Rect::intersection(cell, bounds);
-            if (!shown.empty()) painter.fill_rect(shown, transparency_second_);
+            if (!shown.empty()) {
+                painter.fill_rect(shown, transparency_second_);
+            }
         }
     }
 }
@@ -400,18 +447,28 @@ void RasterCanvas::on_paint(Painter& painter, Rect) {
     const Rect bounds = client_rectangle();
     const Color background = canvas_background.read();
     painter.fill_rect(bounds, background);
-    if (background.alpha == 255U && !declares_clarity()) report_opaque_cover(painter, bounds);
+    if (background.alpha == 255U && !declares_clarity()) {
+        report_opaque_cover(painter, bounds);
+    }
     // Everything below is placed by the view, except an automatic checker
     // cell size, which follows the visible area.
     paint_follows_view_ = !transparency_grid.read() || transparency_cell_size.read() != 0.0;
-    if (!bitmap_ || tiles_.empty()) return;
+    if (!bitmap_ || tiles_.empty()) {
+        return;
+    }
     const Rect destination = visible_destination();
-    if (destination.empty()) return;
-    if (transparency_grid.read()) paint_transparency_grid(painter, destination, content_offset());
+    if (destination.empty()) {
+        return;
+    }
+    if (transparency_grid.read()) {
+        paint_transparency_grid(painter, destination, content_offset());
+    }
     for (std::size_t index = 0; index < tiles_.size(); ++index) {
         const Tile& tile = tiles_[index];
         const Rect clip = Rect::intersection(bitmap_to_client(tile.content), destination);
-        if (clip.empty()) continue;
+        if (clip.empty()) {
+            continue;
+        }
         painter.save();
         painter.clip_rect(clip);
         painter.draw_image_region_sampled(tile.image,
@@ -458,7 +515,9 @@ void RasterCanvas::on_detached_from_window() noexcept {
 }
 
 void RasterCanvas::on_dispose() noexcept {
-    if (SurfaceRoot* owner = surface_root()) release_tiles(*owner);
+    if (SurfaceRoot* owner = surface_root()) {
+        release_tiles(*owner);
+    }
     bitmap_.reset();
     tiles_.clear();
     presented_generation_ = 0U;
@@ -467,7 +526,7 @@ void RasterCanvas::on_dispose() noexcept {
 
 namespace {
 
-constexpr std::array<PartField<RasterCanvas::Parts>, 4> raster_canvas_part_fields{{
+constexpr stx::Array<PartField<RasterCanvas::Parts>, 4> raster_canvas_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &RasterCanvas::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -478,7 +537,7 @@ constexpr std::array<PartField<RasterCanvas::Parts>, 4> raster_canvas_part_field
      .member = &RasterCanvas::Parts::focus},
 }};
 
-constexpr std::array<StateField<RasterCanvas::States>, 5> raster_canvas_state_fields{{
+constexpr stx::Array<StateField<RasterCanvas::States>, 5> raster_canvas_state_fields{{
     {.state = AnatomyState::normal, .member = &RasterCanvas::States::normal},
     {.state = AnatomyState::enabled, .member = &RasterCanvas::States::enabled},
     {.state = AnatomyState::disabled, .member = &RasterCanvas::States::disabled},
@@ -486,9 +545,9 @@ constexpr std::array<StateField<RasterCanvas::States>, 5> raster_canvas_state_fi
     {.state = AnatomyState::focus_visible, .member = &RasterCanvas::States::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 4> raster_canvas_parts =
+constexpr stx::Array<PartDeclaration, 4> raster_canvas_parts =
     part_declarations(raster_canvas_part_fields);
-constexpr std::array<AnatomyState, 5> raster_canvas_states =
+constexpr stx::Array<AnatomyState, 5> raster_canvas_states =
     state_declarations(raster_canvas_state_fields);
 
 constexpr ControlAnatomy raster_canvas_anatomy{
@@ -514,7 +573,9 @@ void RasterCanvas::publish_part_geometry(std::span<PartGeometry> geometry) const
     if (bitmap_ && !tiles_.empty()) {
         // The visible part of the bitmap, where on_paint draws its tiles.
         const Rect destination = visible_destination();
-        if (!destination.empty()) record.image = PartGeometry::from_bounds(destination);
+        if (!destination.empty()) {
+            record.image = PartGeometry::from_bounds(destination);
+        }
     }
     record.focus = PartGeometry::from_bounds(bounds);
     write_parts(anatomy(), raster_canvas_part_fields, record, geometry);

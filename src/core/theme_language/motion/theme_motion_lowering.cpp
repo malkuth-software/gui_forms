@@ -1,3 +1,5 @@
+#include "../../collections/vector.hpp"
+#include "../../collections/array.hpp"
 #include "theme_motion_lowering.hpp"
 
 #include "../source_text/theme_source_text.hpp"
@@ -34,7 +36,7 @@ struct NamedTransitionProperty final {
     TransitionProperty property{TransitionProperty::transition};
 };
 
-constexpr std::array<NamedTransitionProperty, 5> transition_properties{{
+constexpr stx::Array<NamedTransitionProperty, 5> transition_properties{{
     {.name = "transition", .property = TransitionProperty::transition},
     {.name = "transition-delay", .property = TransitionProperty::delay},
     {.name = "transition-duration", .property = TransitionProperty::duration},
@@ -47,7 +49,7 @@ struct NamedAnimationProperty final {
     AnimationProperty property{AnimationProperty::animation};
 };
 
-constexpr std::array<NamedAnimationProperty, 11> animation_properties{{
+constexpr stx::Array<NamedAnimationProperty, 11> animation_properties{{
     {.name = "animation", .property = AnimationProperty::animation},
     {.name = "animation-delay", .property = AnimationProperty::delay},
     {.name = "animation-direction", .property = AnimationProperty::direction},
@@ -71,7 +73,7 @@ struct AnimationKeyword final {
     bool initial{};
 };
 
-constexpr std::array<AnimationKeyword, 10> animation_keywords{{
+constexpr stx::Array<AnimationKeyword, 10> animation_keywords{{
     {.name = "normal", .group = AnimationKeywordGroup::direction, .initial = true},
     {.name = "reverse", .group = AnimationKeywordGroup::direction, .initial = false},
     {.name = "alternate", .group = AnimationKeywordGroup::direction, .initial = false},
@@ -85,8 +87,10 @@ constexpr std::array<AnimationKeyword, 10> animation_keywords{{
 }};
 
 [[nodiscard]] const AnimationKeyword* animation_keyword(std::string_view name) noexcept {
-    for (const AnimationKeyword& keyword : animation_keywords) {
-        if (equals_ascii_folded(name, keyword.name)) return &keyword;
+    for (const AnimationKeyword& keyword : animation_keywords.view()) {
+        if (equals_ascii_folded(name, keyword.name)) {
+            return &keyword;
+        }
     }
     return nullptr;
 }
@@ -105,7 +109,7 @@ struct TimingKeyword final {
     MotionStepPosition step_position{MotionStepPosition::end};
 };
 
-constexpr std::array<TimingKeyword, 7> timing_keywords{{
+constexpr stx::Array<TimingKeyword, 7> timing_keywords{{
     {.name = "linear", .easing = MotionEasing::linear, .bezier = {0.0, 0.0, 1.0, 1.0},
      .step_position = MotionStepPosition::end},
     {.name = "ease", .easing = MotionEasing::ease, .bezier = {0.0, 0.0, 1.0, 1.0},
@@ -123,8 +127,10 @@ constexpr std::array<TimingKeyword, 7> timing_keywords{{
 }};
 
 [[nodiscard]] const TimingKeyword* timing_keyword(std::string_view name) noexcept {
-    for (const TimingKeyword& keyword : timing_keywords) {
-        if (equals_ascii_folded(name, keyword.name)) return &keyword;
+    for (const TimingKeyword& keyword : timing_keywords.view()) {
+        if (equals_ascii_folded(name, keyword.name)) {
+            return &keyword;
+        }
     }
     return nullptr;
 }
@@ -137,7 +143,7 @@ struct NamedTimingFunction final {
     TimingFunctionName function{TimingFunctionName::cubic_bezier};
 };
 
-constexpr std::array<NamedTimingFunction, 5> timing_functions{{
+constexpr stx::Array<NamedTimingFunction, 5> timing_functions{{
     {.name = "cubic-bezier", .function = TimingFunctionName::cubic_bezier},
     {.name = "steps", .function = TimingFunctionName::steps},
     {.name = "follow", .function = TimingFunctionName::follow},
@@ -146,8 +152,10 @@ constexpr std::array<NamedTimingFunction, 5> timing_functions{{
 }};
 
 [[nodiscard]] const NamedTimingFunction* timing_function(std::string_view name) noexcept {
-    for (const NamedTimingFunction& function : timing_functions) {
-        if (equals_ascii_folded(name, function.name)) return &function;
+    for (const NamedTimingFunction& function : timing_functions.view()) {
+        if (equals_ascii_folded(name, function.name)) {
+            return &function;
+        }
     }
     return nullptr;
 }
@@ -164,7 +172,9 @@ constexpr std::array<NamedTimingFunction, 5> timing_functions{{
 // A spring's overshoot for the damping ratio `damping` (0 < damping <= 1;
 // owner decision, 2026-10-26): e^(-πζ / √(1 − ζ²)), none at 1.
 [[nodiscard]] double spring_overshoot(double damping) noexcept {
-    if (damping >= 1.0) return 0.0;
+    if (damping >= 1.0) {
+        return 0.0;
+    }
     const double pi = 3.14159265358979323846;
     const double exponent = -pi * damping / std::sqrt(1.0 - damping * damping);
     const double overshoot = std::exp(exponent);
@@ -289,7 +299,9 @@ void MotionReader::split(ComponentRange range, std::vector<ComponentRange>& part
     parts.clear();
     std::size_t first = range.first;
     for (std::size_t index = range.first; index < range.end; index = next(index)) {
-        if (value_.components[index].kind != ValueComponentKind::comma) continue;
+        if (value_.components[index].kind != ValueComponentKind::comma) {
+            continue;
+        }
         parts.push_back(ComponentRange{first, index});
         first = index + 1U;
     }
@@ -336,8 +348,12 @@ bool MotionReader::read_number(std::size_t index, double& number) {
 
 bool MotionReader::timing_component(std::size_t index) const noexcept {
     const ValueComponent& component = value_.components[index];
-    if (component.kind == ValueComponentKind::keyword) return timing_keyword(component.text) != nullptr;
-    if (component.kind == ValueComponentKind::function) return timing_function(component.text) != nullptr;
+    if (component.kind == ValueComponentKind::keyword) {
+        return timing_keyword(component.text) != nullptr;
+    }
+    if (component.kind == ValueComponentKind::function) {
+        return timing_function(component.text) != nullptr;
+    }
     return false;
 }
 
@@ -347,14 +363,18 @@ bool MotionReader::read_bezier(std::size_t function, TimingFunction& timing) {
     const ValueComponent& written = value_.components[function];
     std::vector<ComponentRange> arguments{};
     split(ComponentRange{function + 1U, written.subtree_end}, arguments);
-    if (arguments.size() != 4U) return fail(DiagnosticCode::value_syntax, written.token, "four numbers");
+    if (arguments.size() != 4U) {
+        return fail(DiagnosticCode::value_syntax, written.token, "four numbers");
+    }
     for (std::size_t position = 0U; position < 4U; ++position) {
         const ComponentRange argument = arguments[position];
         if (argument.first == argument.end || next(argument.first) != argument.end) {
             return fail(DiagnosticCode::value_syntax, written.token, "four numbers");
         }
         double number = 0.0;
-        if (!read_number(argument.first, number)) return false;
+        if (!read_number(argument.first, number)) {
+            return false;
+        }
         const bool across = position == 0U || position == 2U;
         if (across && !(number >= 0.0 && number <= 1.0)) {
             const ValueComponent& component = value_.components[argument.first];
@@ -373,14 +393,18 @@ bool MotionReader::read_steps(std::size_t function, TimingFunction& timing) {
     const ValueComponent& written = value_.components[function];
     std::vector<ComponentRange> arguments{};
     split(ComponentRange{function + 1U, written.subtree_end}, arguments);
-    if (arguments.size() > 2U) return fail(DiagnosticCode::value_syntax, written.token, "a count and a position");
+    if (arguments.size() > 2U) {
+        return fail(DiagnosticCode::value_syntax, written.token, "a count and a position");
+    }
     for (const ComponentRange argument : arguments) {
         if (argument.first == argument.end || next(argument.first) != argument.end) {
             return fail(DiagnosticCode::value_syntax, written.token, "a count and a position");
         }
     }
     double count = 0.0;
-    if (!read_number(arguments[0].first, count)) return false;
+    if (!read_number(arguments[0].first, count)) {
+        return false;
+    }
     const ValueComponent& counted = value_.components[arguments[0].first];
     const bool whole = std::floor(count) == count;
     if (!whole || count < 1.0 || count > static_cast<double>(maximum_motion_steps)) {
@@ -390,14 +414,18 @@ bool MotionReader::read_steps(std::size_t function, TimingFunction& timing) {
     timing.easing = MotionEasing::steps;
     timing.steps = static_cast<std::uint32_t>(count);
     timing.step_position = MotionStepPosition::end;
-    if (arguments.size() == 1U) return true;
+    if (arguments.size() == 1U) {
+        return true;
+    }
     const std::size_t position = arguments[1].first;
     const ValueComponent& placed = value_.components[position];
     if (keyword(position, "jump-start") || keyword(position, "start")) {
         timing.step_position = MotionStepPosition::start;
         return true;
     }
-    if (keyword(position, "jump-end") || keyword(position, "end")) return true;
+    if (keyword(position, "jump-end") || keyword(position, "end")) {
+        return true;
+    }
     if (keyword(position, "jump-none") || keyword(position, "jump-both")) {
         return fail(DiagnosticCode::value_form_not_admitted, placed.token, clipped_theme_detail(placed.text));
     }
@@ -414,14 +442,18 @@ bool MotionReader::read_physical(std::size_t function, TimingFunctionName name, 
     split(ComponentRange{function + 1U, written.subtree_end}, arguments);
     const std::size_t expected = name == TimingFunctionName::spring ? 2U : 1U;
     const std::string shape = name == TimingFunctionName::spring ? "a time and a damping ratio" : "a time";
-    if (arguments.size() != expected) return fail(DiagnosticCode::value_syntax, written.token, shape);
+    if (arguments.size() != expected) {
+        return fail(DiagnosticCode::value_syntax, written.token, shape);
+    }
     for (const ComponentRange argument : arguments) {
         if (argument.first == argument.end || next(argument.first) != argument.end) {
             return fail(DiagnosticCode::value_syntax, written.token, shape);
         }
     }
     double seconds = 0.0;
-    if (!read_time(arguments[0].first, false, seconds)) return false;
+    if (!read_time(arguments[0].first, false, seconds)) {
+        return false;
+    }
     timing.constant = interval_of(seconds);
     timing.easing = MotionEasing::linear;
     if (name == TimingFunctionName::follow) {
@@ -433,7 +465,9 @@ bool MotionReader::read_physical(std::size_t function, TimingFunctionName name, 
         return true;
     }
     double damping = 0.0;
-    if (!read_number(arguments[1].first, damping)) return false;
+    if (!read_number(arguments[1].first, damping)) {
+        return false;
+    }
     const double overshoot = damping > 0.0 ? spring_overshoot(damping) : 1.0;
     if (!(damping > 0.0 && damping <= 1.0) || overshoot > maximum_motion_overshoot) {
         const ValueComponent& component = value_.components[arguments[1].first];
@@ -507,7 +541,9 @@ bool MotionReader::read_target(std::size_t index, TransitionTarget& target) {
     }
     std::string folded(component.text);
     for (char& character : folded) {
-        if (character >= 'A' && character <= 'Z') character = static_cast<char>(character - 'A' + 'a');
+        if (character >= 'A' && character <= 'Z') {
+            character = static_cast<char>(character - 'A' + 'a');
+        }
     }
     // A custom property, written with its `--` as written: a registered
     // style property's transition, checked by the compiler per selector.
@@ -518,7 +554,9 @@ bool MotionReader::read_target(std::size_t index, TransitionTarget& target) {
     }
     target.kind = TransitionTargetKind::parameter;
     target.name = registered_name_from_kebab(folded);
-    if (target.name.empty()) target.name = folded;
+    if (target.name.empty()) {
+        target.name = folded;
+    }
     return true;
 }
 
@@ -535,9 +573,13 @@ bool MotionReader::read_single(ComponentRange range, SingleTransition& single) {
     for (std::size_t index = range.first; index < range.end; index = next(index)) {
         const ValueComponent& component = value_.components[index];
         if (component.kind == ValueComponentKind::number || component.kind == ValueComponentKind::expression) {
-            if (single.times == 2U) return fail(DiagnosticCode::value_syntax, component.token, "two times");
+            if (single.times == 2U) {
+                return fail(DiagnosticCode::value_syntax, component.token, "two times");
+            }
             double seconds = 0.0;
-            if (!read_time(index, single.times == 1U, seconds)) return false;
+            if (!read_time(index, single.times == 1U, seconds)) {
+                return false;
+            }
             if (single.times == 0U) {
                 single.duration = interval_of(seconds);
             } else {
@@ -547,18 +589,26 @@ bool MotionReader::read_single(ComponentRange range, SingleTransition& single) {
             continue;
         }
         if (timing_component(index) || (component.kind == ValueComponentKind::function)) {
-            if (single.timed) return fail(DiagnosticCode::value_syntax, component.token, "one timing function");
+            if (single.timed) {
+                return fail(DiagnosticCode::value_syntax, component.token, "one timing function");
+            }
             single.timed = true;
-            if (!read_timing(index, single.timing)) return false;
+            if (!read_timing(index, single.timing)) {
+                return false;
+            }
             continue;
         }
-        if (single.named) return fail(DiagnosticCode::value_syntax, component.token, "one property");
+        if (single.named) {
+            return fail(DiagnosticCode::value_syntax, component.token, "one property");
+        }
         single.named = true;
         if (keyword(index, "none")) {
             single.none = true;
             continue;
         }
-        if (!read_target(index, single.target)) return false;
+        if (!read_target(index, single.target)) {
+            return false;
+        }
     }
     if (!single.named) {
         const ValueComponent& first = value_.components[range.first];
@@ -572,7 +622,9 @@ bool MotionReader::lower_shorthand() {
     const std::vector<ComponentRange> parts = parts_;
     for (const ComponentRange part : parts) {
         SingleTransition single{};
-        if (!read_single(part, single)) return false;
+        if (!read_single(part, single)) {
+            return false;
+        }
         if (single.none) {
             if (parts.size() != 1U) {
                 return fail(DiagnosticCode::value_syntax, value_.components[part.first].token, "none alone");
@@ -583,7 +635,9 @@ bool MotionReader::lower_shorthand() {
         }
         durations_.push_back(single.duration);
         TimingFunction timing = single.timing;
-        if (!single.timed) timing = TimingFunction{};
+        if (!single.timed) {
+            timing = TimingFunction{};
+        }
         timings_.push_back(timing);
         delays_.push_back(single.delay);
     }
@@ -607,7 +661,9 @@ bool MotionReader::lower_properties() {
             continue;
         }
         TransitionTarget target{};
-        if (!read_target(part.first, target)) return false;
+        if (!read_target(part.first, target)) {
+            return false;
+        }
         properties_.push_back(std::move(target));
     }
     return true;
@@ -624,7 +680,9 @@ bool MotionReader::lower_times(bool delays) {
             return fail(DiagnosticCode::value_syntax, token, "one time");
         }
         double seconds = 0.0;
-        if (!read_time(part.first, delays, seconds)) return false;
+        if (!read_time(part.first, delays, seconds)) {
+            return false;
+        }
         times.push_back(interval_of(seconds));
     }
     return true;
@@ -640,7 +698,9 @@ bool MotionReader::lower_timings() {
             return fail(DiagnosticCode::value_syntax, token, "one timing function");
         }
         TimingFunction timing{};
-        if (!read_timing(part.first, timing)) return false;
+        if (!read_timing(part.first, timing)) {
+            return false;
+        }
         timings_.push_back(timing);
     }
     return true;
@@ -661,13 +721,17 @@ MotionLoweringOutcome MotionReader::lower(TransitionProperty property, WrittenTr
     // A value outside the enumeration reads nothing: `read` stays false.
     default: break;
     }
-    if (!read) return dropped_ ? MotionLoweringOutcome::dropped : MotionLoweringOutcome::refused;
+    if (!read) {
+        return dropped_ ? MotionLoweringOutcome::dropped : MotionLoweringOutcome::refused;
+    }
     written.token = start_;
     const bool shorthand = property == TransitionProperty::transition;
     if (shorthand || property == TransitionProperty::property) {
         written.properties_set = true;
         written.properties = std::move(properties_);
-        if (none_) written.properties.clear();
+        if (none_) {
+            written.properties.clear();
+        }
     }
     if (shorthand || property == TransitionProperty::duration) {
         written.durations_set = true;
@@ -691,13 +755,17 @@ MotionLoweringOutcome MotionReader::lower(TransitionProperty property, WrittenTr
 bool MotionReader::read_name(std::size_t index, AnimationName& name) {
     const ValueComponent& component = value_.components[index];
     const bool word = component.kind == ValueComponentKind::keyword || component.kind == ValueComponentKind::string;
-    if (!word || component.text.empty()) return fail(DiagnosticCode::value_wrong_kind, component.token, "a keyframes name");
+    if (!word || component.text.empty()) {
+        return fail(DiagnosticCode::value_wrong_kind, component.token, "a keyframes name");
+    }
     if (component.kind == ValueComponentKind::keyword) {
         const bool reserved = equals_ascii_folded(component.text, "initial") ||
                               equals_ascii_folded(component.text, "inherit") ||
                               equals_ascii_folded(component.text, "unset") ||
                               equals_ascii_folded(component.text, "default");
-        if (reserved) return fail(DiagnosticCode::value_syntax, component.token, clipped_theme_detail(component.text));
+        if (reserved) {
+            return fail(DiagnosticCode::value_syntax, component.token, clipped_theme_detail(component.text));
+        }
     }
     name.name = std::string(component.text);
     name.token = component.token;
@@ -713,7 +781,9 @@ bool MotionReader::read_runs(std::size_t index, AnimationRuns& runs) {
         return true;
     }
     double count = 0.0;
-    if (!read_number(index, count)) return false;
+    if (!read_number(index, count)) {
+        return false;
+    }
     if (count < 0.0) {
         return fail(DiagnosticCode::value_out_of_range, component.token, clipped_theme_detail(component.text));
     }
@@ -725,7 +795,9 @@ bool MotionReader::read_runs(std::size_t index, AnimationRuns& runs) {
 }
 
 bool MotionReader::admit_keyword(std::size_t index, const AnimationKeyword& keyword) {
-    if (keyword.initial) return true;
+    if (keyword.initial) {
+        return true;
+    }
     const ValueComponent& component = value_.components[index];
     return fail(DiagnosticCode::value_form_not_admitted, component.token, clipped_theme_detail(component.text));
 }
@@ -747,9 +819,13 @@ bool MotionReader::read_single_animation(ComponentRange range, SingleAnimation& 
         const bool time = (component.kind == ValueComponentKind::number && component.unit == ValueUnit::seconds) ||
                           component.kind == ValueComponentKind::expression;
         if (time) {
-            if (single.times == 2U) return fail(DiagnosticCode::value_syntax, component.token, "two times");
+            if (single.times == 2U) {
+                return fail(DiagnosticCode::value_syntax, component.token, "two times");
+            }
             double seconds = 0.0;
-            if (!read_time(index, single.times == 1U, seconds)) return false;
+            if (!read_time(index, single.times == 1U, seconds)) {
+                return false;
+            }
             if (single.times == 0U) {
                 single.duration = seconds;
             } else {
@@ -761,25 +837,37 @@ bool MotionReader::read_single_animation(ComponentRange range, SingleAnimation& 
         const bool count = component.kind == ValueComponentKind::number || keyword(index, "infinite");
         if (count && !single.counted) {
             single.counted = true;
-            if (!read_runs(index, single.runs)) return false;
+            if (!read_runs(index, single.runs)) {
+                return false;
+            }
             continue;
         }
         if ((timing_component(index) || component.kind == ValueComponentKind::function) && !single.timed) {
             single.timed = true;
-            if (!read_timing(index, single.timing)) return false;
+            if (!read_timing(index, single.timing)) {
+                return false;
+            }
             continue;
         }
         const AnimationKeyword* const grouped =
             component.kind == ValueComponentKind::keyword ? animation_keyword(component.text) : nullptr;
         if (grouped != nullptr && !single.grouped[static_cast<std::size_t>((*grouped).group)]) {
             single.grouped[static_cast<std::size_t>((*grouped).group)] = true;
-            if (!admit_keyword(index, *grouped)) return false;
+            if (!admit_keyword(index, *grouped)) {
+                return false;
+            }
             continue;
         }
-        if (single.named) return fail(DiagnosticCode::value_syntax, component.token, "one keyframes name");
+        if (single.named) {
+            return fail(DiagnosticCode::value_syntax, component.token, "one keyframes name");
+        }
         single.named = true;
-        if (keyword(index, "none")) continue;
-        if (!read_name(index, single.name)) return false;
+        if (keyword(index, "none")) {
+            continue;
+        }
+        if (!read_name(index, single.name)) {
+            return false;
+        }
     }
     return true;
 }
@@ -789,11 +877,15 @@ bool MotionReader::lower_animation_shorthand() {
     const std::vector<ComponentRange> parts = parts_;
     for (const ComponentRange part : parts) {
         SingleAnimation single{};
-        if (!read_single_animation(part, single)) return false;
+        if (!read_single_animation(part, single)) {
+            return false;
+        }
         names_.push_back(single.name);
         seconds_.push_back(single.duration);
         TimingFunction timing = single.timing;
-        if (!single.timed) timing = TimingFunction{};
+        if (!single.timed) {
+            timing = TimingFunction{};
+        }
         timings_.push_back(timing);
         delay_seconds_.push_back(single.delay);
         runs_.push_back(single.runs);
@@ -814,41 +906,55 @@ bool MotionReader::single_components(std::string_view shape, std::vector<Compone
 }
 
 bool MotionReader::lower_names() {
-    if (!single_components("one keyframes name", parts_)) return false;
+    if (!single_components("one keyframes name", parts_)) {
+        return false;
+    }
     const std::vector<ComponentRange> parts = parts_;
     for (const ComponentRange part : parts) {
         AnimationName name{};
-        if (!keyword(part.first, "none") && !read_name(part.first, name)) return false;
+        if (!keyword(part.first, "none") && !read_name(part.first, name)) {
+            return false;
+        }
         names_.push_back(std::move(name));
     }
     return true;
 }
 
 bool MotionReader::lower_seconds(bool delays) {
-    if (!single_components("one time", parts_)) return false;
+    if (!single_components("one time", parts_)) {
+        return false;
+    }
     const std::vector<ComponentRange> parts = parts_;
     std::vector<double>& times = delays ? delay_seconds_ : seconds_;
     for (const ComponentRange part : parts) {
         double seconds = 0.0;
-        if (!read_time(part.first, delays, seconds)) return false;
+        if (!read_time(part.first, delays, seconds)) {
+            return false;
+        }
         times.push_back(seconds);
     }
     return true;
 }
 
 bool MotionReader::lower_runs() {
-    if (!single_components("one iteration count", parts_)) return false;
+    if (!single_components("one iteration count", parts_)) {
+        return false;
+    }
     const std::vector<ComponentRange> parts = parts_;
     for (const ComponentRange part : parts) {
         AnimationRuns runs = AnimationRuns::once;
-        if (!read_runs(part.first, runs)) return false;
+        if (!read_runs(part.first, runs)) {
+            return false;
+        }
         runs_.push_back(runs);
     }
     return true;
 }
 
 bool MotionReader::lower_initial_only(AnimationKeywordGroup group) {
-    if (!single_components("one keyword", parts_)) return false;
+    if (!single_components("one keyword", parts_)) {
+        return false;
+    }
     const std::vector<ComponentRange> parts = parts_;
     for (const ComponentRange part : parts) {
         const ValueComponent& component = value_.components[part.first];
@@ -857,7 +963,9 @@ bool MotionReader::lower_initial_only(AnimationKeywordGroup group) {
         if (named == nullptr || (*named).group != group) {
             return fail(DiagnosticCode::keyword_unknown, component.token, clipped_theme_detail(component.text));
         }
-        if (!admit_keyword(part.first, *named)) return false;
+        if (!admit_keyword(part.first, *named)) {
+            return false;
+        }
     }
     return true;
 }
@@ -865,11 +973,15 @@ bool MotionReader::lower_initial_only(AnimationKeywordGroup group) {
 // animation-frame-rate: frames a second, above 0 and at most the ambient
 // cap.
 bool MotionReader::lower_frame_rates() {
-    if (!single_components("one frame rate", parts_)) return false;
+    if (!single_components("one frame rate", parts_)) {
+        return false;
+    }
     const std::vector<ComponentRange> parts = parts_;
     for (const ComponentRange part : parts) {
         double rate = 0.0;
-        if (!read_number(part.first, rate)) return false;
+        if (!read_number(part.first, rate)) {
+            return false;
+        }
         if (!(rate > 0.0 && rate <= maximum_ambient_frames_per_second)) {
             const ValueComponent& component = value_.components[part.first];
             return fail(DiagnosticCode::value_out_of_range, component.token, clipped_theme_detail(component.text));
@@ -882,11 +994,15 @@ bool MotionReader::lower_frame_rates() {
 // animation-rest-pose: a time within the loop's period (checked when the
 // animations are built).
 bool MotionReader::lower_poses() {
-    if (!single_components("one time", parts_)) return false;
+    if (!single_components("one time", parts_)) {
+        return false;
+    }
     const std::vector<ComponentRange> parts = parts_;
     for (const ComponentRange part : parts) {
         double seconds = 0.0;
-        if (!read_time(part.first, false, seconds)) return false;
+        if (!read_time(part.first, false, seconds)) {
+            return false;
+        }
         poses_.push_back(seconds);
     }
     return true;
@@ -913,7 +1029,9 @@ MotionLoweringOutcome MotionReader::lower_animation(AnimationProperty property, 
     // A value outside the enumeration reads nothing: `read` stays false.
     default: break;
     }
-    if (!read) return dropped_ ? MotionLoweringOutcome::dropped : MotionLoweringOutcome::refused;
+    if (!read) {
+        return dropped_ ? MotionLoweringOutcome::dropped : MotionLoweringOutcome::refused;
+    }
     written.token = start_;
     const bool shorthand = property == AnimationProperty::animation;
     if (shorthand || property == AnimationProperty::name) {
@@ -972,21 +1090,31 @@ bool curve_of(const TimingFunction& timing, FrameInterval duration, FrameInterva
             problem.detail = "a duration with follow(), spring() or decay(), whose own time sets the pace";
             return false;
         }
-        if (timing.kind == MotionKind::follow) curve = MotionCurve::follow(timing.constant);
-        if (timing.kind == MotionKind::decay) curve = MotionCurve::decay(timing.constant);
-        if (timing.kind == MotionKind::spring) curve = MotionCurve::spring(timing.constant, timing.overshoot);
+        if (timing.kind == MotionKind::follow) {
+            curve = MotionCurve::follow(timing.constant);
+        }
+        if (timing.kind == MotionKind::decay) {
+            curve = MotionCurve::decay(timing.constant);
+        }
+        if (timing.kind == MotionKind::spring) {
+            curve = MotionCurve::spring(timing.constant, timing.overshoot);
+        }
         break;
     // A value outside the enumeration keeps the caller's curve.
     default: break;
     }
-    if (delay != FrameInterval{}) curve = curve.delayed(delay);
+    if (delay != FrameInterval{}) {
+        curve = curve.delayed(delay);
+    }
     return true;
 }
 
 void declare(std::string_view property, const MotionCurve& curve, std::uint32_t token,
              std::vector<DeclaredTransition>& declared) {
     for (std::size_t index = 0U; index < declared.size(); ++index) {
-        if (declared[index].property != property) continue;
+        if (declared[index].property != property) {
+            continue;
+        }
         declared.erase(declared.begin() + static_cast<std::ptrdiff_t>(index));
         break;
     }
@@ -1004,8 +1132,12 @@ void declare(std::string_view property, const MotionCurve& curve, std::uint32_t 
 bool refines(const ThemeRule& refining, const ThemeRule& host) noexcept {
     const RuleSelector& left = refining.selector;
     const RuleSelector& right = host.selector;
-    if (refining.level != host.level || refining.specificity != host.specificity) return false;
-    if (!(refining.media == host.media)) return false;
+    if (refining.level != host.level || refining.specificity != host.specificity) {
+        return false;
+    }
+    if (!(refining.media == host.media)) {
+        return false;
+    }
     if (left.control_type != right.control_type || left.stable_id != right.stable_id ||
         left.classes != right.classes || left.part != right.part || left.role != right.role ||
         left.family != right.family || !(left.excluded == right.excluded)) {
@@ -1013,10 +1145,16 @@ bool refines(const ThemeRule& refining, const ThemeRule& host) noexcept {
     }
     // A refinement joins its host's machine as a state of standard states
     // alone, so it must name the host's custom states exactly (R2-13).
-    if (left.custom_states != right.custom_states) return false;
-    if (left.states.size() <= right.states.size()) return false;
+    if (left.custom_states != right.custom_states) {
+        return false;
+    }
+    if (left.states.size() <= right.states.size()) {
+        return false;
+    }
     for (const AnatomyState state : right.states) {
-        if (std::find(left.states.begin(), left.states.end(), state) == left.states.end()) return false;
+        if (std::find(left.states.begin(), left.states.end(), state) == left.states.end()) {
+            return false;
+        }
     }
     return true;
 }
@@ -1048,7 +1186,9 @@ struct DeclarationPosition final {
 // The later position first, so that removing one keeps the earlier ones'.
 struct LaterPosition final {
     bool operator()(DeclarationPosition left, DeclarationPosition right) const noexcept {
-        if (left.rule != right.rule) return left.rule > right.rule;
+        if (left.rule != right.rule) {
+            return left.rule > right.rule;
+        }
         return left.declaration > right.declaration;
     }
 };
@@ -1056,7 +1196,9 @@ struct LaterPosition final {
 // The primitive a rule selects by name, or empty when it selects none.
 std::string_view selected_primitive(const ThemeRule& rule) noexcept {
     for (const RuleDeclaration& declaration : rule.declarations) {
-        if (declaration.property == primitive_property) return declaration.name;
+        if (declaration.property == primitive_property) {
+            return declaration.name;
+        }
     }
     return {};
 }
@@ -1073,7 +1215,9 @@ bool engine_property(std::string_view property) noexcept {
 // later rule.
 struct MorePrecedent final {
     bool operator()(const Refinement& left, const Refinement& right) const noexcept {
-        if (!(left.specificity == right.specificity)) return right.specificity < left.specificity;
+        if (!(left.specificity == right.specificity)) {
+            return right.specificity < left.specificity;
+        }
         return left.rule > right.rule;
     }
 };
@@ -1128,12 +1272,16 @@ const PrimitiveParameterDeclaration* track_parameter(const KeyframeTrack& track,
 // animation of a property wins, as in CSS.
 void replace_animated(DeclaredAnimations& animations, std::string_view property) {
     for (std::size_t index = 0U; index < animations.moves.size(); ++index) {
-        if (animations.moves[index].property != property) continue;
+        if (animations.moves[index].property != property) {
+            continue;
+        }
         animations.moves.erase(animations.moves.begin() + static_cast<std::ptrdiff_t>(index));
         break;
     }
     for (std::size_t index = 0U; index < animations.loops.size(); ++index) {
-        if (animations.loops[index].parameter != property) continue;
+        if (animations.loops[index].parameter != property) {
+            continue;
+        }
         animations.loops.erase(animations.loops.begin() + static_cast<std::ptrdiff_t>(index));
         break;
     }
@@ -1149,7 +1297,9 @@ bool add_moves(const KeyframesDefinition& definition, const AnimationSettings& s
         return false;
     }
     for (const KeyframeTrack& track : definition.tracks) {
-        if (track.parameter && track_parameter(track, primitive, true, token, problem) == nullptr) return false;
+        if (track.parameter && track_parameter(track, primitive, true, token, problem) == nullptr) {
+            return false;
+        }
         DeclaredMove move{};
         move.property = track.property;
         move.parameter = track.parameter;
@@ -1211,7 +1361,9 @@ bool add_loops(const KeyframesDefinition& definition, const AnimationSettings& s
                     track.property + " in a looping animation, which moves the primitive's parameters");
             return false;
         }
-        if (track_parameter(track, primitive, false, token, problem) == nullptr) return false;
+        if (track_parameter(track, primitive, false, token, problem) == nullptr) {
+            return false;
+        }
         DeclaredLoop loop{};
         loop.parameter = track.property;
         loop.frames = track.frames;
@@ -1238,8 +1390,10 @@ bool rule_empty(const ThemeRule& rule) noexcept {
 } // namespace
 
 std::optional<TransitionProperty> transition_property(std::string_view name) noexcept {
-    for (const NamedTransitionProperty& named : transition_properties) {
-        if (named.name == name) return named.property;
+    for (const NamedTransitionProperty& named : transition_properties.view()) {
+        if (named.name == name) {
+            return named.property;
+        }
     }
     return std::nullopt;
 }
@@ -1289,8 +1443,10 @@ void reset_transition_lists(TransitionProperty property, WrittenTransitions& wri
 }
 
 std::optional<AnimationProperty> animation_property(std::string_view name) noexcept {
-    for (const NamedAnimationProperty& named : animation_properties) {
-        if (named.name == name) return named.property;
+    for (const NamedAnimationProperty& named : animation_properties.view()) {
+        if (named.name == name) {
+            return named.property;
+        }
     }
     return std::nullopt;
 }
@@ -1315,7 +1471,9 @@ void clear_written_animations(WrittenAnimations& written) noexcept {
 
 bool animations_written(const WrittenAnimations& written) noexcept {
     for (const AnimationName& name : written.names) {
-        if (!name.name.empty()) return true;
+        if (!name.name.empty()) {
+            return true;
+        }
     }
     return false;
 }
@@ -1363,7 +1521,9 @@ void add_keyframe(KeyframesDefinition& definition, std::string_view property, bo
                   double value, std::uint32_t token) {
     KeyframeTrack* track = nullptr;
     for (KeyframeTrack& existing : definition.tracks) {
-        if (existing.property == property && existing.parameter == parameter) track = &existing;
+        if (existing.property == property && existing.parameter == parameter) {
+            track = &existing;
+        }
     }
     if (track == nullptr) {
         KeyframeTrack made{};
@@ -1374,7 +1534,9 @@ void add_keyframe(KeyframesDefinition& definition, std::string_view property, bo
     }
     KeyframeTrack& kept = *track;
     std::size_t position = 0U;
-    while (position < kept.frames.size() && kept.frames[position].offset < offset) position = position + 1U;
+    while (position < kept.frames.size() && kept.frames[position].offset < offset) {
+        position = position + 1U;
+    }
     if (position < kept.frames.size() && kept.frames[position].offset == offset) {
         kept.frames[position].value = value;
         kept.tokens[position] = token;
@@ -1396,10 +1558,14 @@ MotionLoweringOutcome build_declared_animations(const WrittenAnimations& written
     animations.ambient.reset();
     for (std::size_t index = 0U; index < written.names.size(); ++index) {
         const AnimationName& name = written.names[index];
-        if (name.name.empty()) continue;
+        if (name.name.empty()) {
+            continue;
+        }
         const KeyframesDefinition* definition = nullptr;
         for (const KeyframesDefinition& candidate : keyframes) {
-            if (candidate.name == name.name) definition = &candidate;
+            if (candidate.name == name.name) {
+                definition = &candidate;
+            }
         }
         if (definition == nullptr) {
             problem.code = DiagnosticCode::keyframes_undefined;
@@ -1409,14 +1575,24 @@ MotionLoweringOutcome build_declared_animations(const WrittenAnimations& written
         }
         AnimationSettings settings{};
         settings.name = &name;
-        if (!written.durations.empty()) settings.duration = written.durations[index % written.durations.size()];
-        if (!written.timings.empty()) settings.timing = written.timings[index % written.timings.size()];
-        if (!written.delays.empty()) settings.delay = written.delays[index % written.delays.size()];
-        if (!written.runs.empty()) settings.runs = written.runs[index % written.runs.size()];
+        if (!written.durations.empty()) {
+            settings.duration = written.durations[index % written.durations.size()];
+        }
+        if (!written.timings.empty()) {
+            settings.timing = written.timings[index % written.timings.size()];
+        }
+        if (!written.delays.empty()) {
+            settings.delay = written.delays[index % written.delays.size()];
+        }
+        if (!written.runs.empty()) {
+            settings.runs = written.runs[index % written.runs.size()];
+        }
         if (!written.frame_rates.empty()) {
             settings.frame_rate = written.frame_rates[index % written.frame_rates.size()];
         }
-        if (!written.poses.empty()) settings.pose = written.poses[index % written.poses.size()];
+        if (!written.poses.empty()) {
+            settings.pose = written.poses[index % written.poses.size()];
+        }
         if (settings.timing.kind != MotionKind::timed) {
             problem.code = DiagnosticCode::value_form_not_admitted;
             problem.token = settings.timing.token;
@@ -1426,7 +1602,9 @@ MotionLoweringOutcome build_declared_animations(const WrittenAnimations& written
         const bool built = settings.runs == AnimationRuns::once
                                ? add_moves(*definition, settings, primitive, animations, problem)
                                : add_loops(*definition, settings, primitive, animations, problem);
-        if (!built) return MotionLoweringOutcome::refused;
+        if (!built) {
+            return MotionLoweringOutcome::refused;
+        }
     }
     return MotionLoweringOutcome::lowered;
 }
@@ -1448,9 +1626,15 @@ MotionLoweringOutcome loop_program(std::span<const MotionStop> frames, const Tim
     // a step; the first value 1.
     std::size_t cost = 1U;
     for (std::size_t interval = 0U; interval + 1U < frames.size(); ++interval) {
-        if (linear) cost += 11U;
-        if (smooth) cost += 7U;
-        if (stepped) cost += 6U * static_cast<std::size_t>(timing.steps);
+        if (linear) {
+            cost += 11U;
+        }
+        if (smooth) {
+            cost += 7U;
+        }
+        if (stepped) {
+            cost += 6U * static_cast<std::size_t>(timing.steps);
+        }
     }
     if (frames.size() < 2U || cost > maximum_expression_operations) {
         problem.code = DiagnosticCode::expression_over_budget;
@@ -1516,7 +1700,9 @@ MotionLoweringOutcome build_declared_transitions(const WrittenTransitions& writt
                                                  std::vector<DeclaredTransition>& declared,
                                                  MotionLoweringProblem& problem) {
     declared.clear();
-    if (!transitions_written(written)) return MotionLoweringOutcome::lowered;
+    if (!transitions_written(written)) {
+        return MotionLoweringOutcome::lowered;
+    }
     if (!written.properties_set) {
         // CSS's initial property is `all`, which the engine cannot move.
         problem.code = DiagnosticCode::value_form_not_admitted;
@@ -1527,11 +1713,17 @@ MotionLoweringOutcome build_declared_transitions(const WrittenTransitions& writt
     for (std::size_t index = 0U; index < written.properties.size(); ++index) {
         const TransitionTarget& target = written.properties[index];
         FrameInterval duration{};
-        if (!written.durations.empty()) duration = written.durations[index % written.durations.size()];
+        if (!written.durations.empty()) {
+            duration = written.durations[index % written.durations.size()];
+        }
         TimingFunction timing{};
-        if (!written.timings.empty()) timing = written.timings[index % written.timings.size()];
+        if (!written.timings.empty()) {
+            timing = written.timings[index % written.timings.size()];
+        }
         FrameInterval delay{};
-        if (!written.delays.empty()) delay = written.delays[index % written.delays.size()];
+        if (!written.delays.empty()) {
+            delay = written.delays[index % written.delays.size()];
+        }
         if (target.kind == TransitionTargetKind::parameter) {
             const stxlib::Optional<std::size_t> found =
                 primitive == nullptr ? stxlib::Optional<std::size_t>::none() : find_parameter(*primitive, target.name);
@@ -1551,7 +1743,9 @@ MotionLoweringOutcome build_declared_transitions(const WrittenTransitions& writt
             }
         }
         MotionCurve curve{};
-        if (!curve_of(timing, duration, delay, curve, problem)) return MotionLoweringOutcome::refused;
+        if (!curve_of(timing, duration, delay, curve, problem)) {
+            return MotionLoweringOutcome::refused;
+        }
         if (target.kind == TransitionTargetKind::translate) {
             declare(translate_x_property, curve, target.token, declared);
             declare(translate_y_property, curve, target.token, declared);
@@ -1566,21 +1760,29 @@ MotionLoweringOutcome group_transitions(ThemeRuleSheet& sheet, std::span<const M
                                         MotionLoweringProblem& problem) {
     std::vector<bool> absorbed(origins.size(), false);
     std::vector<DeclarationPosition> absorbed_declarations{};
-    std::vector<Refinement> refinements{};
+    stx::Vector<Refinement> refinements{};
     for (const MachineOrigin& host : origins) {
-        if (!host.curved) continue;
+        if (!host.curved) {
+            continue;
+        }
         const ThemeRule& host_rule = sheet.rules[host.rule];
         const std::string& property = host_rule.transitions[host.machine].property;
         const std::string_view primitive = selected_primitive(host_rule);
         refinements.clear();
         for (std::size_t index = 0U; index < origins.size(); ++index) {
             const MachineOrigin& candidate = origins[index];
-            if (candidate.curved || candidate.rule == host.rule) continue;
+            if (candidate.curved || candidate.rule == host.rule) {
+                continue;
+            }
             const ThemeRule& rule = sheet.rules[candidate.rule];
             const PropertyTransition& refining = rule.transitions[candidate.machine];
-            if (refining.property != property || !refines(rule, host_rule)) continue;
+            if (refining.property != property || !refines(rule, host_rule)) {
+                continue;
+            }
             // A parameter belongs to the primitive its rule selects.
-            if (!engine_property(property) && selected_primitive(rule) != primitive) continue;
+            if (!engine_property(property) && selected_primitive(rule) != primitive) {
+                continue;
+            }
             if (candidate.animated && !(refining.curve == host_rule.transitions[host.machine].curve)) {
                 // Owner decision, 2026-10-27: the machine runs one curve.
                 problem.code = DiagnosticCode::value_form_not_admitted;
@@ -1594,17 +1796,21 @@ MotionLoweringOutcome group_transitions(ThemeRuleSheet& sheet, std::span<const M
             refinement.rule = candidate.rule;
             refinement.origin = index;
             refinement.state = refining.states[0];
-            refinements.push_back(std::move(refinement));
+            refinements.append_or_throw(std::move(refinement));
         }
         // A parameter's static values are declarations of rules selecting
         // the same primitive.
         for (std::size_t index = 0U; index < sheet.rules.size() && !primitive.empty(); ++index) {
             const ThemeRule& rule = sheet.rules[index];
-            if (index == host.rule || selected_primitive(rule) != primitive || !refines(rule, host_rule)) continue;
+            if (index == host.rule || selected_primitive(rule) != primitive || !refines(rule, host_rule)) {
+                continue;
+            }
             const RuleSpecificity specificity = rule.specificity.value_or(rule_specificity(rule.selector));
             for (std::size_t position = 0U; position < rule.declarations.size(); ++position) {
                 const RuleDeclaration& declaration = rule.declarations[position];
-                if (declaration.property != property || declaration.kind != RuleValueKind::number) continue;
+                if (declaration.property != property || declaration.kind != RuleValueKind::number) {
+                    continue;
+                }
                 Refinement refinement{};
                 refinement.specificity = specificity;
                 refinement.rule = index;
@@ -1612,7 +1818,7 @@ MotionLoweringOutcome group_transitions(ThemeRuleSheet& sheet, std::span<const M
                 refinement.position = position;
                 refinement.state.target = declaration.number;
                 refinement.state.target_em = declaration.number_em;
-                refinements.push_back(std::move(refinement));
+                refinements.append_or_throw(std::move(refinement));
             }
         }
         PropertyTransition& machine = sheet.rules[host.rule].transitions[host.machine];
@@ -1622,10 +1828,10 @@ MotionLoweringOutcome group_transitions(ThemeRuleSheet& sheet, std::span<const M
             problem.detail = std::to_string(maximum_presentation_states) + " states of one transition";
             return MotionLoweringOutcome::refused;
         }
-        std::sort(refinements.begin(), refinements.end(), MorePrecedent{});
+        std::sort(refinements.mutable_view().begin(), refinements.mutable_view().end(), MorePrecedent{});
         std::vector<PresentationState> states{};
         states.reserve(refinements.size() + machine.states.size());
-        for (Refinement& refinement : refinements) {
+        for (Refinement& refinement : refinements.mutable_view()) {
             PresentationState state = std::move(refinement.state);
             state.when = sheet.rules[refinement.rule].selector.states;
             states.push_back(std::move(state));
@@ -1635,7 +1841,9 @@ MotionLoweringOutcome group_transitions(ThemeRuleSheet& sheet, std::span<const M
                 absorbed[refinement.origin] = true;
             }
         }
-        for (PresentationState& own : machine.states) states.push_back(std::move(own));
+        for (PresentationState& own : machine.states) {
+            states.push_back(std::move(own));
+        }
         machine.states = std::move(states);
     }
     // Remove the absorbed machines and the curved ones left with nothing to
@@ -1647,7 +1855,9 @@ MotionLoweringOutcome group_transitions(ThemeRuleSheet& sheet, std::span<const M
         std::vector<PropertyTransition>& machines = sheet.rules[origin.rule].transitions;
         const PropertyTransition& machine = machines[origin.machine];
         const bool idle = origin.curved && machine.states.empty() && machine.property != face_property;
-        if (!absorbed[index - 1U] && !idle) continue;
+        if (!absorbed[index - 1U] && !idle) {
+            continue;
+        }
         machines.erase(machines.begin() + static_cast<std::ptrdiff_t>(origin.machine));
     }
     std::sort(absorbed_declarations.begin(), absorbed_declarations.end(), LaterPosition{});
@@ -1661,7 +1871,9 @@ MotionLoweringOutcome group_transitions(ThemeRuleSheet& sheet, std::span<const M
     std::vector<ThemeRule> kept{};
     kept.reserve(sheet.rules.size());
     for (ThemeRule& rule : sheet.rules) {
-        if (!rule_empty(rule)) kept.push_back(std::move(rule));
+        if (!rule_empty(rule)) {
+            kept.push_back(std::move(rule));
+        }
     }
     sheet.rules = std::move(kept);
     return MotionLoweringOutcome::lowered;

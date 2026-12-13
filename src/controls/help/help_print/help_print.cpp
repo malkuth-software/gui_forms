@@ -36,7 +36,9 @@ void format_footer(std::string_view format, std::size_t number, std::size_t coun
 
 void paint_sheet_text(Painter& painter, const HelpBook& book, std::string_view text, Point baseline, double width,
                       std::string_view key) {
-    if (text.empty()) return;
+    if (text.empty()) {
+        return;
+    }
     PartPaint part{};
     part.family = ControlVisualRole::tool_tip;
     part.role = PartRole::label;
@@ -67,20 +69,28 @@ void plan_help_print(HelpBook& book, const HelpPrintOptions& options, HelpPrintP
         if (limit < plan.content_height) {
             double best = top;
             while (next < breaks.size() && breaks[next] <= limit) {
-                if (breaks[next] > top) best = breaks[next];
+                if (breaks[next] > top) {
+                    best = breaks[next];
+                }
                 ++next;
             }
-            if (best > top) end = best;
+            if (best > top) {
+                end = best;
+            }
         }
         plan.sheets.push_back(HelpPrintSheet{top, end - top});
         top = end;
     }
-    if (plan.sheets.empty()) plan.sheets.push_back(HelpPrintSheet{0.0, 0.0});
+    if (plan.sheets.empty()) {
+        plan.sheets.push_back(HelpPrintSheet{0.0, 0.0});
+    }
 }
 
 void paint_help_print_sheet(Painter& painter, const HelpBook& book, const HelpPrintPlan& plan, std::size_t sheet,
                             const HelpPrintOptions& options, Point origin) {
-    if (sheet >= plan.sheets.size()) return;
+    if (sheet >= plan.sheets.size()) {
+        return;
+    }
     const double left = origin.x + options.margin;
     const double width = plan.content_width;
     const double header_top = origin.y + options.margin;

@@ -33,7 +33,9 @@ ResolvedTextLayout estimate_text_layout_utf8(
     }
     std::size_t scalars{};
     for (const unsigned char byte : utf8) {
-        if ((byte & 0xc0U) != 0x80U) ++scalars;
+        if ((byte & 0xc0U) != 0x80U) {
+            ++scalars;
+        }
     }
     const double tracking = scalars > 1U
         ? static_cast<double>(scalars - 1U) * effective_font.letter_spacing
@@ -148,12 +150,18 @@ TextResolutionStatus TextMetricsProvider::fill_cluster_advances_utf8(
         const Utf8ScalarDecode decoded = decode_utf8_scalar(utf8, Utf8Offset(offset));
         const std::string_view scalar = utf8.substr(offset, decoded.length);
         const TextExtent extent = measure_text_extent_utf8(scalar, effective_font);
-        if (static_cast<std::uint8_t>(extent.status) > static_cast<std::uint8_t>(status)) status = extent.status;
+        if (static_cast<std::uint8_t>(extent.status) > static_cast<std::uint8_t>(status)) {
+            status = extent.status;
+        }
         const std::size_t next = offset + decoded.length;
         double advance = extent.logical_size.width;
-        if (next < utf8.size()) advance += effective_font.letter_spacing;
+        if (next < utf8.size()) {
+            advance += effective_font.letter_spacing;
+        }
         advances[offset] = advance;
-        for (std::size_t index = offset + 1U; index < next; ++index) advances[index] = 0.0;
+        for (std::size_t index = offset + 1U; index < next; ++index) {
+            advances[index] = 0.0;
+        }
         offset = next;
     }
     return status;
@@ -181,16 +189,22 @@ TextResolutionStatus estimate_cluster_advances_utf8(
     for (std::size_t index = 0U; index < utf8.size(); ++index) {
         const bool starts = (static_cast<unsigned char>(utf8[index]) & 0xc0U) != 0x80U;
         advances[index] = starts ? width + effective_font.letter_spacing : 0.0;
-        if (starts) last_start = index;
+        if (starts) {
+            last_start = index;
+        }
     }
-    if (!utf8.empty()) advances[last_start] = width;
+    if (!utf8.empty()) {
+        advances[last_start] = width;
+    }
     return TextResolutionStatus::estimated;
 }
 
 LineBoxMetrics line_box_metrics(const ResolvedTextLayout& primary,
                                 stxlib::Optional<double> used_line_height) noexcept {
     FontVerticalMetrics design{primary.ascent, primary.descent, primary.line_gap, 0.0};
-    if (primary.design_metrics.present()) design = (*primary.design_metrics.value());
+    if (primary.design_metrics.present()) {
+        design = (*primary.design_metrics.value());
+    }
     const double ascent = std::round(design.ascent);
     const double descent = std::round(design.descent);
     const double gap = std::round(design.line_gap);

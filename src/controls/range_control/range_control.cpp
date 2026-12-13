@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/range_control.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -65,13 +67,19 @@ double RangeControl::normalized_value() const noexcept {
 
 void RangeControl::require_sound_bounds() const noexcept {
     const bool sound = std::isfinite(minimum_) && std::isfinite(maximum_) && minimum_ < maximum_;
-    if (!sound) detail::fail_fast("range_control.bounds", "range bounds are not finite and ordered (corrupted storage)");
+    if (!sound) {
+        detail::fail_fast("range_control.bounds", "range bounds are not finite and ordered (corrupted storage)");
+    }
 }
 
 double RangeControl::checked_value() const noexcept {
     require_sound_bounds();
-    if (!(value_ >= minimum_)) return minimum_;
-    if (value_ > maximum_) return maximum_;
+    if (!(value_ >= minimum_)) {
+        return minimum_;
+    }
+    if (value_ > maximum_) {
+        return maximum_;
+    }
     return value_;
 }
 
@@ -97,8 +105,12 @@ void RangeControl::set_range(double minimum_value, double maximum_value) {
     // would keep it).
     const double held = std::isnan(value_) ? minimum_value : value_;
     const double next_value = std::clamp(held, minimum_value, maximum_value);
-    if (value_binding_) (*value_binding_).validate_update(next_value);
-    if (!is_alive()) return;
+    if (value_binding_) {
+        (*value_binding_).validate_update(next_value);
+    }
+    if (!is_alive()) {
+        return;
+    }
     minimum_ = minimum_value;
     maximum_ = maximum_value;
     value_ = next_value;
@@ -125,8 +137,12 @@ void RangeControl::write_view(const decltype(value)&, double incoming) {
     if (checked_value() == incoming && value_ == incoming) {
         return;
     }
-    if (value_binding_) (*value_binding_).validate_update(incoming);
-    if (!is_alive()) return;
+    if (value_binding_) {
+        (*value_binding_).validate_update(incoming);
+    }
+    if (!is_alive()) {
+        return;
+    }
     value_ = incoming;
     invalidate(Dirty::paint | Dirty::semantics);
     on_value_changed();
@@ -183,12 +199,18 @@ bool RangeControl::set_value_from_input(double requested, RangeAction action) {
     if (next == current && next == value_) {
         return false;
     }
-    if (value_binding_ && !bound_value_accepts(*value_binding_, next)) return false;
-    if (!is_alive()) return false;
+    if (value_binding_ && !bound_value_accepts(*value_binding_, next)) {
+        return false;
+    }
+    if (!is_alive()) {
+        return false;
+    }
     const RangeScrollEvent event{current, next, action};
     value_ = next;
     invalidate(Dirty::paint | Dirty::semantics);
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), scroll_, event)) return false;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), scroll_, event)) {
+        return false;
+    }
     if (is_alive()) {
         on_value_changed();
     }
@@ -197,14 +219,14 @@ bool RangeControl::set_value_from_input(double requested, RangeAction action) {
 
 namespace {
 
-constexpr std::array<PartField<RangeControl::Parts>, 2> range_control_part_fields{{
+constexpr stx::Array<PartField<RangeControl::Parts>, 2> range_control_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &RangeControl::Parts::region},
     {.declaration = {.name = "focus", .role = PartRole::focus, .composed_from = {}, .states = {}},
      .member = &RangeControl::Parts::focus},
 }};
 
-constexpr std::array<StateField<RangeControl::States>, 5> range_control_state_fields{{
+constexpr stx::Array<StateField<RangeControl::States>, 5> range_control_state_fields{{
     {.state = AnatomyState::normal, .member = &RangeControl::States::normal},
     {.state = AnatomyState::enabled, .member = &RangeControl::States::enabled},
     {.state = AnatomyState::disabled, .member = &RangeControl::States::disabled},
@@ -212,9 +234,9 @@ constexpr std::array<StateField<RangeControl::States>, 5> range_control_state_fi
     {.state = AnatomyState::focus_visible, .member = &RangeControl::States::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 2> range_control_parts =
+constexpr stx::Array<PartDeclaration, 2> range_control_parts =
     part_declarations(range_control_part_fields);
-constexpr std::array<AnatomyState, 5> range_control_states =
+constexpr stx::Array<AnatomyState, 5> range_control_states =
     state_declarations(range_control_state_fields);
 
 constexpr ControlAnatomy range_control_anatomy{
@@ -255,7 +277,7 @@ RangeControl::States RangeControl::states() const {
 namespace {
 
 // The events RangeControl adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> range_control_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> range_control_interactions{{
     {.name = "range_changed", .payload = "double, double", .mutable_payload = false},
     {.name = "value_changed", .payload = "double", .mutable_payload = false},
     {.name = "scroll", .payload = "RangeScrollEvent", .mutable_payload = false},
@@ -314,7 +336,7 @@ constexpr PropertySpec range_control_maximum_spec{
 } // namespace
 
 const std::array<PropertyEntry, RangeControl::range_control_property_count>& RangeControl::range_control_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"value", &describe_property<range_control_value_spec>,
          &read_cell_entry<RangeControl, decltype(&RangeControl::value), &RangeControl::value>,
          &write_cell_entry<RangeControl, decltype(&RangeControl::value), &RangeControl::value>,
@@ -349,7 +371,9 @@ void RangeControl::on_value_changed() {
 void RangeControl::prepare_write(const decltype(small_change)&, double& incoming) {
     require_mutable();
     require_finite(incoming, "small change must be finite");
-    if (!ic::admits_small_change(incoming)) throw std::invalid_argument("small change must be positive");
+    if (!ic::admits_small_change(incoming)) {
+        throw std::invalid_argument("small change must be positive");
+    }
 }
 
 void RangeControl::written(const decltype(small_change)&) {
@@ -359,7 +383,9 @@ void RangeControl::written(const decltype(small_change)&) {
 void RangeControl::prepare_write(const decltype(large_change)&, double& incoming) {
     require_mutable();
     require_finite(incoming, "large change must be finite");
-    if (!ic::admits_large_change(incoming)) throw std::invalid_argument("large change must be positive");
+    if (!ic::admits_large_change(incoming)) {
+        throw std::invalid_argument("large change must be positive");
+    }
 }
 
 void RangeControl::written(const decltype(large_change)&) {

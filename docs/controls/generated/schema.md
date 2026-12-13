@@ -556,6 +556,19 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 | `scroll` | `ScrollEvent`, by reference |
 | `image_changed` | `ImageId` |
 
+## `svg_item` (SvgItem, control)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `focus` | focus |  |  |
+
+States: `normal`, `enabled`, `disabled`, `focused`, `focus_visible`.
+
+Properties beyond every control's: none.
+
+Interactions beyond every control's: none.
+
 ## `progress_bar` (ProgressBar, control)
 
 | Part | Role | Reuses | Own states |

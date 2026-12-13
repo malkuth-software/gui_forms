@@ -67,12 +67,18 @@ void across_rows(const std::uint32_t* GUI_FORMS_RESTRICT source, std::uint32_t* 
         std::array<std::uint32_t, box_blur_lanes> sums{};
         for (std::size_t node = 0U; node < width; ++node) {
             const std::size_t at = first + node * lanes;
-            for (std::size_t lane = 0U; lane < lanes; ++lane) sums[lane] = sums[lane] + source[at + lane];
+            for (std::size_t lane = 0U; lane < lanes; ++lane) {
+                sums[lane] = sums[lane] + source[at + lane];
+            }
         }
         for (std::size_t output = 0U; output < outputs; ++output) {
             const std::size_t write = first + output * lanes;
-            for (std::size_t lane = 0U; lane < lanes; ++lane) target[write + lane] = averaged(sums[lane], average);
-            if (output + 1U == outputs) break;
+            for (std::size_t lane = 0U; lane < lanes; ++lane) {
+                target[write + lane] = averaged(sums[lane], average);
+            }
+            if (output + 1U == outputs) {
+                break;
+            }
             // Slide the window one pixel: add the next, drop the first.
             const std::size_t entering = first + (output + width) * lanes;
             const std::size_t leaving = first + output * lanes;
@@ -125,7 +131,9 @@ void down_rows(const std::uint32_t* GUI_FORMS_RESTRICT source, std::uint32_t* GU
         for (std::size_t element = 0U; element < elements; ++element) {
             target[write + element] = averaged(column_sums[element], average);
         }
-        if (output + 1U == outputs) break;
+        if (output + 1U == outputs) {
+            break;
+        }
         // Slide every column's window one row: add the next, drop the first.
         const std::size_t entering = (output + width) * pass.stride;
         const std::size_t leaving = output * pass.stride;
@@ -153,7 +161,9 @@ std::uint32_t box_blur_half(double blur, double scale) noexcept {
     const double sigma = blur * scale * 0.5;
     const double width = std::sqrt(4.0 * sigma * sigma + 1.0);
     const double half = std::round((width - 1.0) * 0.5);
-    if (!(half > 0.0)) return 0U;
+    if (!(half > 0.0)) {
+        return 0U;
+    }
     const std::uint32_t pixels = static_cast<std::uint32_t>(std::min(half, 1024.0));
     return pixels;
 }
@@ -167,7 +177,9 @@ void prepare_box_blur(BoxBlurWork& work, std::size_t columns, std::size_t rows, 
 
 void blur_three_boxes(BoxBlurWork& work, std::size_t columns, std::size_t rows, std::size_t lanes,
                       std::uint32_t half) noexcept {
-    if (half == 0U) return;
+    if (half == 0U) {
+        return;
+    }
     const BoxAverage average = box_average(half);
     const std::size_t stride = columns * lanes;
     const std::size_t step = static_cast<std::size_t>(half) * 2U;

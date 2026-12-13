@@ -49,7 +49,9 @@ ClipMaskStatus rasterize_clip_mask(const std::span<const Point> points, const st
         workspace.points[index] = blit::PolygonPoint{points[index].x, points[index].y};
     }
     workspace.contour_ends.resize(contours.size());
-    for (std::size_t index = 0U; index < contours.size(); ++index) workspace.contour_ends[index] = contours[index].end;
+    for (std::size_t index = 0U; index < contours.size(); ++index) {
+        workspace.contour_ends[index] = contours[index].end;
+    }
     workspace.polygon.reserve(points.size(), bounds.width);
     const blit::PolygonStatus status =
         blit::polygon_coverage(workspace.points, workspace.contour_ends, fill, coverage_bounds(bounds), workspace.polygon,

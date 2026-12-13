@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/step_indicator.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -37,7 +39,7 @@ constexpr double caption_gap = 4.0;
 constexpr double natural_step_width = 120.0;
 constexpr double check_side = 12.0;
 
-constexpr std::array<PartField<StepIndicator::Parts>, 5> step_indicator_part_fields{{
+constexpr stx::Array<PartField<StepIndicator::Parts>, 5> step_indicator_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &StepIndicator::Parts::region},
     {.declaration = {.name = "chip", .role = PartRole::chip, .composed_from = {}, .states = {}},
@@ -50,9 +52,9 @@ constexpr std::array<PartField<StepIndicator::Parts>, 5> step_indicator_part_fie
      .member = &StepIndicator::Parts::caption},
 }};
 
-constexpr std::array<PartDeclaration, 5> step_indicator_parts = part_declarations(step_indicator_part_fields);
+constexpr stx::Array<PartDeclaration, 5> step_indicator_parts = part_declarations(step_indicator_part_fields);
 
-constexpr std::array<AnatomyState, 5> step_indicator_states{
+constexpr stx::Array<AnatomyState, 5> step_indicator_states{
     AnatomyState::normal, AnatomyState::selected, AnatomyState::checked, AnatomyState::enabled,
     AnatomyState::disabled,
 };
@@ -66,8 +68,12 @@ constexpr ControlAnatomy step_indicator_anatomy{
 };
 
 Rect joined(Rect left, Rect right) noexcept {
-    if (left.empty()) return right;
-    if (right.empty()) return left;
+    if (left.empty()) {
+        return right;
+    }
+    if (right.empty()) {
+        return left;
+    }
     const double x = std::min(left.x, right.x);
     const double y = std::min(left.y, right.y);
     const double right_edge = std::max(left.x + left.width, right.x + right.width);
@@ -95,14 +101,18 @@ StepIndicator::StepIndicator(StableId stable_id) : Control(std::move(stable_id))
 void StepIndicator::set_steps(std::vector<std::string> steps) {
     require_mutable();
     for (const std::string& step : steps) {
-        if (!validate_utf8(step).valid()) throw std::invalid_argument("StepIndicator step names must be valid UTF-8");
+        if (!validate_utf8(step).valid()) {
+            throw std::invalid_argument("StepIndicator step names must be valid UTF-8");
+        }
     }
     // The current step comes down first, while the old names stand (state
     // hunt C43): a refused write (a bound value's validation) then leaves
     // both as they were, where before the list was already shorter than
     // the current step.
     const std::uint32_t last = steps.empty() ? 0U : static_cast<std::uint32_t>(steps.size() - 1U);
-    if (current_step.read() > last) current_step = last;
+    if (current_step.read() > last) {
+        current_step = last;
+    }
     steps_ = std::move(steps);
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
@@ -121,7 +131,9 @@ FontSpec StepIndicator::number_font() const noexcept {
 std::vector<StepIndicator::StepPlacement> StepIndicator::placements(double width) const {
     std::vector<StepPlacement> placed;
     const std::size_t count = steps_.size();
-    if (count == 0U || !(width > 0.0)) return placed;
+    if (count == 0U || !(width > 0.0)) {
+        return placed;
+    }
     placed.reserve(count);
     // Each step owns an equal column; its chip is centred in the column and
     // the connector runs from this chip to the next one's.
@@ -192,11 +204,17 @@ void StepIndicator::on_paint(Painter& painter, Rect) {
         const bool complete = index < current;
         const bool reached = index <= current;
         AnatomyStateSet chip_states = states;
-        if (reached) chip_states.insert(AnatomyState::selected);
-        if (complete) chip_states.insert(AnatomyState::checked);
+        if (reached) {
+            chip_states.insert(AnatomyState::selected);
+        }
+        if (complete) {
+            chip_states.insert(AnatomyState::checked);
+        }
         if (!step.connector.empty()) {
             AnatomyStateSet connector_states = states;
-            if (complete) connector_states.insert(AnatomyState::selected);
+            if (complete) {
+                connector_states.insert(AnatomyState::selected);
+            }
             PartPaint connector{.role = PartRole::divider, .bounds = step.connector, .states = connector_states,
                                 .family = ControlVisualRole::selection};
             connector.key.set(PartKey{"divider", {}, step_index});
@@ -244,8 +262,12 @@ void StepIndicator::on_mouse_down(MouseEventArgs& arguments) {
         if (pressed.present() && *pressed.value() < current_step.read()) {
             arguments.handled = true;
             if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                             step_clicked_, *pressed.value())) return;
-            if (!is_alive()) return;
+                                             step_clicked_, *pressed.value())) {
+                return;
+            }
+            if (!is_alive()) {
+                return;
+            }
         }
     }
     Control::on_mouse_down(arguments);
@@ -265,7 +287,9 @@ SemanticDescriptor StepIndicator::semantic_descriptor() const {
     if (!steps_.empty()) {
         const std::size_t current = current_step.read();
         std::string value = "Step " + decimal(current + 1U) + " of " + decimal(steps_.size());
-        if (current < steps_.size() && !steps_[current].empty()) value += ": " + steps_[current];
+        if (current < steps_.size() && !steps_[current].empty()) {
+            value += ": " + steps_[current];
+        }
         descriptor.value = value;
     }
     descriptor.states |= SemanticState::read_only;
@@ -288,7 +312,9 @@ void StepIndicator::publish_part_geometry(std::span<PartGeometry> geometry) cons
     Rect captions{};
     for (std::size_t index = 0U; index < placed.size(); ++index) {
         chips = joined(chips, placed[index].chip);
-        if (index < current_step.read()) checks = joined(checks, placed[index].chip);
+        if (index < current_step.read()) {
+            checks = joined(checks, placed[index].chip);
+        }
         connectors = joined(connectors, placed[index].connector);
         captions = joined(captions, placed[index].caption);
     }
@@ -325,7 +351,7 @@ constexpr PropertySpec step_indicator_current_step_spec{
 } // namespace
 
 const std::array<PropertyEntry, StepIndicator::step_indicator_property_count>& StepIndicator::step_indicator_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"current_step", &describe_property<step_indicator_current_step_spec>,
          &read_cell_entry<StepIndicator, decltype(&StepIndicator::current_step), &StepIndicator::current_step>,
          &write_cell_entry<StepIndicator, decltype(&StepIndicator::current_step), &StepIndicator::current_step>,
@@ -345,7 +371,9 @@ std::span<const PropertyEntry> StepIndicator::property_table() const noexcept {
 
 void StepIndicator::prepare_write(const decltype(current_step)&, std::uint32_t& incoming) {
     require_mutable();
-    if (!ic::admits_current_step(incoming, steps_.size())) throw std::invalid_argument("StepIndicator current step is past the last step");
+    if (!ic::admits_current_step(incoming, steps_.size())) {
+        throw std::invalid_argument("StepIndicator current step is past the last step");
+    }
 }
 
 void StepIndicator::written(const decltype(current_step)&) {
@@ -358,7 +386,7 @@ void StepIndicator::written(const decltype(current_step)&) {
 namespace {
 
 // The events StepIndicator adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> step_indicator_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> step_indicator_interactions{{
     {.name = "step_clicked", .payload = "std::size_t", .mutable_payload = false},
     {.name = "current_step_changed", .payload = "std::uint32_t", .mutable_payload = false},
 }};

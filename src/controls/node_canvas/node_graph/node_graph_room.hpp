@@ -25,7 +25,9 @@ namespace gui_forms::node_graph_room {
 // Checks that `extra` more entries fit `list` without reallocating.
 template <typename Entry>
 void require_room(const std::vector<Entry>& list, std::size_t extra, const stxlib::Operation site) noexcept {
-    if (list.capacity() - list.size() >= extra) return;
+    if (list.capacity() - list.size() >= extra) {
+        return;
+    }
     capacity_fault(site);
 }
 

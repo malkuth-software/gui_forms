@@ -38,8 +38,12 @@ constexpr std::size_t no_line = std::numeric_limits<std::size_t>::max();
         if (!range_in_text(line.range, size) || line.range.start < previous_end) {
             return ContentLayoutResult::refused_range;
         }
-        if (!range_on_boundaries(line.range, text)) return ContentLayoutResult::refused_boundary;
-        if (!valid_box(line.bounds)) return ContentLayoutResult::refused_geometry;
+        if (!range_on_boundaries(line.range, text)) {
+            return ContentLayoutResult::refused_boundary;
+        }
+        if (!valid_box(line.bounds)) {
+            return ContentLayoutResult::refused_geometry;
+        }
         previous_end = line.range.end;
     }
     return ContentLayoutResult::accepted;
@@ -61,26 +65,44 @@ constexpr std::size_t no_line = std::numeric_limits<std::size_t>::max();
         }
         if (line != open) {
             if (open != no_line) {
-                if (line < open) return ContentLayoutResult::refused_range;
-                if (cursor != layout.lines[open].range.end) return ContentLayoutResult::refused_cluster;
+                if (line < open) {
+                    return ContentLayoutResult::refused_range;
+                }
+                if (cursor != layout.lines[open].range.end) {
+                    return ContentLayoutResult::refused_cluster;
+                }
             }
             const std::size_t first_skipped = open == no_line ? 0U : open + 1U;
             for (std::size_t skipped = first_skipped; skipped < line; ++skipped) {
-                if (!layout.lines[skipped].range.empty()) return ContentLayoutResult::refused_cluster;
+                if (!layout.lines[skipped].range.empty()) {
+                    return ContentLayoutResult::refused_cluster;
+                }
             }
             open = line;
             cursor = layout.lines[open].range.start;
         }
-        if (cluster.range.start != cursor) return ContentLayoutResult::refused_cluster;
-        if (cluster.range.end > layout.lines[open].range.end) return ContentLayoutResult::refused_cluster;
-        if (!range_on_boundaries(cluster.range, text)) return ContentLayoutResult::refused_boundary;
-        if (!valid_box(cluster.bounds)) return ContentLayoutResult::refused_geometry;
+        if (cluster.range.start != cursor) {
+            return ContentLayoutResult::refused_cluster;
+        }
+        if (cluster.range.end > layout.lines[open].range.end) {
+            return ContentLayoutResult::refused_cluster;
+        }
+        if (!range_on_boundaries(cluster.range, text)) {
+            return ContentLayoutResult::refused_boundary;
+        }
+        if (!valid_box(cluster.bounds)) {
+            return ContentLayoutResult::refused_geometry;
+        }
         cursor = cluster.range.end;
     }
-    if (open != no_line && cursor != layout.lines[open].range.end) return ContentLayoutResult::refused_cluster;
+    if (open != no_line && cursor != layout.lines[open].range.end) {
+        return ContentLayoutResult::refused_cluster;
+    }
     const std::size_t first_trailing = open == no_line ? 0U : open + 1U;
     for (std::size_t trailing = first_trailing; trailing < line_count; ++trailing) {
-        if (!layout.lines[trailing].range.empty()) return ContentLayoutResult::refused_cluster;
+        if (!layout.lines[trailing].range.empty()) {
+            return ContentLayoutResult::refused_cluster;
+        }
     }
     return ContentLayoutResult::accepted;
 }
@@ -90,10 +112,18 @@ constexpr std::size_t no_line = std::numeric_limits<std::size_t>::max();
     bool first = true;
     Utf8Offset previous(0U);
     for (const ContentCaretStop& stop : layout.carets) {
-        if (stop.offset > size) return ContentLayoutResult::refused_range;
-        if (!first && stop.offset <= previous) return ContentLayoutResult::refused_caret;
-        if (!text.is_grapheme_boundary(stop.offset)) return ContentLayoutResult::refused_boundary;
-        if (!valid_box(stop.caret)) return ContentLayoutResult::refused_geometry;
+        if (stop.offset > size) {
+            return ContentLayoutResult::refused_range;
+        }
+        if (!first && stop.offset <= previous) {
+            return ContentLayoutResult::refused_caret;
+        }
+        if (!text.is_grapheme_boundary(stop.offset)) {
+            return ContentLayoutResult::refused_boundary;
+        }
+        if (!valid_box(stop.caret)) {
+            return ContentLayoutResult::refused_geometry;
+        }
         previous = stop.offset;
         first = false;
     }
@@ -105,7 +135,9 @@ constexpr std::size_t no_line = std::numeric_limits<std::size_t>::max();
 [[nodiscard]] bool valid_transform(const ContentLayoutTransform& transform) noexcept {
     const bool finite = std::isfinite(transform.xx) && std::isfinite(transform.xy) && std::isfinite(transform.yx) &&
                         std::isfinite(transform.yy) && std::isfinite(transform.dx) && std::isfinite(transform.dy);
-    if (!finite) return false;
+    if (!finite) {
+        return false;
+    }
     const double determinant = transform.determinant();
     const bool result = std::isfinite(determinant) && determinant != 0.0;
     return result;
@@ -176,13 +208,21 @@ ContentLayoutResult validate_content_text_layout(const ContentTextLayout& layout
         layout.carets.size() > maximum_content_layout_entries) {
         return ContentLayoutResult::refused_too_large;
     }
-    if (layout.text_revision != revision) return ContentLayoutResult::stale_revision;
+    if (layout.text_revision != revision) {
+        return ContentLayoutResult::stale_revision;
+    }
     const ContentLayoutTransform* const mapping = layout.transform.value();
-    if (mapping != nullptr && !valid_transform(*mapping)) return ContentLayoutResult::refused_geometry;
+    if (mapping != nullptr && !valid_transform(*mapping)) {
+        return ContentLayoutResult::refused_geometry;
+    }
     const ContentLayoutResult lines = validate_lines(layout, text);
-    if (lines != ContentLayoutResult::accepted) return lines;
+    if (lines != ContentLayoutResult::accepted) {
+        return lines;
+    }
     const ContentLayoutResult clusters = validate_clusters(layout, text);
-    if (clusters != ContentLayoutResult::accepted) return clusters;
+    if (clusters != ContentLayoutResult::accepted) {
+        return clusters;
+    }
     const ContentLayoutResult carets = validate_carets(layout, text);
     return carets;
 }

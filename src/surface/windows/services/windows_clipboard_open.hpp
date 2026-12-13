@@ -14,7 +14,9 @@ inline constexpr DWORD clipboard_open_retry_ms = 10;
 
 [[nodiscard]] inline bool open_clipboard_with_retry(HWND owner) noexcept {
     for (int attempt = 0; attempt < clipboard_open_attempts; ++attempt) {
-        if (OpenClipboard(owner) != FALSE) return true;
+        if (OpenClipboard(owner) != FALSE) {
+            return true;
+        }
         Sleep(clipboard_open_retry_ms);
     }
     return false;

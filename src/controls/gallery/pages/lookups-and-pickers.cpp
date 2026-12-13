@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "demo_parts.hpp"
 #include "gui_forms/controls/calendar_values.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
@@ -133,11 +134,21 @@ public:
 
     [[nodiscard]] BindingValue cell_value(const DataGridViewRowId& row, std::size_t column) const override {
         const Customer* const customer = find(row);
-        if (customer == nullptr) return BindingValue{};
-        if (column == 0U) return BindingValue{(*customer).name};
-        if (column == 1U) return BindingValue{(*customer).city};
-        if (column == 2U) return BindingValue{(*customer).segment};
-        if (column == 3U) return BindingValue{(*customer).orders};
+        if (customer == nullptr) {
+            return BindingValue{};
+        }
+        if (column == 0U) {
+            return BindingValue{(*customer).name};
+        }
+        if (column == 1U) {
+            return BindingValue{(*customer).city};
+        }
+        if (column == 2U) {
+            return BindingValue{(*customer).segment};
+        }
+        if (column == 3U) {
+            return BindingValue{(*customer).orders};
+        }
         return BindingValue{};
     }
 
@@ -174,7 +185,9 @@ public:
 
     [[nodiscard]] const Customer* find(const DataGridViewRowId& row) const {
         for (const Customer& customer : customers_) {
-            if (customer.id == row.value) return &customer;
+            if (customer.id == row.value) {
+                return &customer;
+            }
         }
         return nullptr;
     }
@@ -241,14 +254,20 @@ std::string folder_path(std::string_view id) {
     std::size_t wanted_depth = static_cast<std::size_t>(-1);
     std::size_t index = folders.size();
     for (std::size_t at = 0; at < folders.size(); ++at) {
-        if (folders[at].id == id) index = at;
+        if (folders[at].id == id) {
+            index = at;
+        }
     }
-    if (index == folders.size()) return {};
+    if (index == folders.size()) {
+        return {};
+    }
     wanted_depth = folders[index].depth + 1U;
     for (std::size_t at = index + 1U; at-- > 0U;) {
         if (folders[at].depth + 1U == wanted_depth) {
             parts.push_back(folders[at].text);
-            if (wanted_depth == 1U) break;
+            if (wanted_depth == 1U) {
+                break;
+            }
             --wanted_depth;
         }
     }
@@ -384,12 +403,16 @@ private:
     [[nodiscard]] static double next_zoom_stop(double percent, std::int32_t direction) {
         if (direction > 0) {
             for (const double stop : zoom_stops) {
-                if (stop > percent + 0.5) return stop;
+                if (stop > percent + 0.5) {
+                    return stop;
+                }
             }
             return zoom_stops.back();
         }
         for (std::size_t index = zoom_stops.size(); index-- > 0U;) {
-            if (zoom_stops[index] < percent - 0.5) return zoom_stops[index];
+            if (zoom_stops[index] < percent - 0.5) {
+                return zoom_stops[index];
+            }
         }
         return zoom_stops.front();
     }
@@ -409,17 +432,20 @@ private:
         const std::shared_ptr<LayoutGroup> duration =
             group("gallery.lookups.duration", "Duration box", {300.0, 170.0});
         body.add_at(duration, {340.0, 92.0, 300.0, 170.0});
-        constexpr std::array<std::string_view, 3> parts{"hours", "minutes", "seconds"};
+        constexpr stx::Array<std::string_view, 3> parts{"hours", "minutes", "seconds"};
         constexpr std::array<std::string_view, 3> units{"h", "min", "s"};
         // Minutes and seconds reach one past their range for a moment, so a
         // spin can carry; on_duration_part moves the carry on.
         constexpr std::array<double, 3> lowest{0.0, -1.0, -1.0};
         constexpr std::array<double, 3> highest{99.0, 60.0, 60.0};
         constexpr std::array<double, 3> initial{1.0, 2.0, 5.0};
-        for (std::size_t part = 0; part < parts.size(); ++part) {
-            const std::string id = "gallery.lookups.duration." + std::string(parts[part]);
+        std::size_t next_parts_position = 0;
+        for (const std::string_view& parts_item : parts.view()) {
+            const std::size_t part = next_parts_position;
+            ++next_parts_position;
+            const std::string id = "gallery.lookups.duration." + std::string(parts_item);
             std::shared_ptr<NumericUpDown> spin = make_control<NumericUpDown>(StableId(id));
-            (*spin).accessible_name = std::string(parts[part]);
+            (*spin).accessible_name = std::string(parts_item);
             (*spin).set_range(lowest[part], highest[part]);
             (*spin).value = initial[part];
             const double left = 12.0 + 94.0 * static_cast<double>(part);
@@ -450,11 +476,15 @@ private:
             const double top = part == 1U ? 99.0 : 59.0;
             const bool room = above.value.read() < top;
             spin.value = room ? 0.0 : 59.0;
-            if (room) above.value = above.value.read() + 1.0;
+            if (room) {
+                above.value = above.value.read() + 1.0;
+            }
         } else if (value < 0.0) {
             const bool owed = above.value.read() > 0.0;
             spin.value = owed ? 59.0 : 0.0;
-            if (owed) above.value = above.value.read() - 1.0;
+            if (owed) {
+                above.value = above.value.read() - 1.0;
+            }
         }
         show_duration();
     }
@@ -495,7 +525,9 @@ private:
 
     void on_rating_move(const MouseEventArgs& arguments) {
         const std::int32_t star = star_at(arguments);
-        if (star == (*rating_state_).hover) return;
+        if (star == (*rating_state_).hover) {
+            return;
+        }
         (*rating_state_).hover = star;
         (*rating_).invalidate(Dirty::paint);
     }
@@ -506,7 +538,9 @@ private:
     }
 
     void on_rating_down(const MouseEventArgs& arguments) {
-        if (arguments.button != PointerButton::primary) return;
+        if (arguments.button != PointerButton::primary) {
+            return;
+        }
         (*rating_state_).value = star_at(arguments);
         show_rating();
         report("Rated " + std::to_string((*rating_state_).value) + " of 5");
@@ -544,10 +578,13 @@ private:
         (*calendar_).set_selection_range(date_of_day(day_number(fixed_today) - 6), fixed_today);
         (*calendar_).set_requested_bounds({8.0, 8.0, 440.0, 200.0});
         (*content).add_child(calendar_);
-        constexpr std::array<std::string_view, 4> presets{"Today", "Last 7 days", "This month", "Last 30 days"};
-        for (std::size_t preset = 0; preset < presets.size(); ++preset) {
+        constexpr stx::Array<std::string_view, 4> presets{"Today", "Last 7 days", "This month", "Last 30 days"};
+        std::size_t next_presets_position = 0;
+        for (const std::string_view& presets_item : presets.view()) {
+            const std::size_t preset = next_presets_position;
+            ++next_presets_position;
             const std::string id = "gallery.lookups.range.preset." + std::to_string(preset);
-            std::shared_ptr<Button> button = make_control<Button>(StableId(id), std::string(presets[preset]));
+            std::shared_ptr<Button> button = make_control<Button>(StableId(id), std::string(presets_item));
             (*button).set_requested_bounds({456.0, 8.0 + 34.0 * static_cast<double>(preset), 112.0, 28.0});
             (*content).add_child(button);
             range_presets_[preset] = button;
@@ -565,9 +602,15 @@ private:
     void on_range_preset(std::size_t preset) {
         const std::int64_t today = day_number(fixed_today);
         DateTimeValue first = fixed_today;
-        if (preset == 1U) first = date_of_day(today - 6);
-        if (preset == 2U) first = DateTimeValue{fixed_today.year, fixed_today.month, 1U, 0U, 0U, 0U, 0U};
-        if (preset == 3U) first = date_of_day(today - 29);
+        if (preset == 1U) {
+            first = date_of_day(today - 6);
+        }
+        if (preset == 2U) {
+            first = DateTimeValue{fixed_today.year, fixed_today.month, 1U, 0U, 0U, 0U, 0U};
+        }
+        if (preset == 3U) {
+            first = date_of_day(today - 29);
+        }
         (*calendar_).set_selection_range(first, fixed_today);
     }
 
@@ -649,13 +692,17 @@ private:
 
     void on_customer_choose() {
         const stxlib::Optional<DataGridViewRowId> row = (*customer_grid_).current_row_id();
-        if (row.absent()) return;
+        if (row.absent()) {
+            return;
+        }
         choose_customer((*row.value()));
     }
 
     void choose_customer(const DataGridViewRowId& row) {
         const Customer* const customer = (*customer_rows_).find(row);
-        if (customer == nullptr) return;
+        if (customer == nullptr) {
+            return;
+        }
         (*customer_button_).text = "Customer: " + (*customer).name + " (" + (*customer).city + ")";
         (*customer_popup_).close();
         report("Chose " + (*customer).name);
@@ -703,7 +750,9 @@ private:
 
     void choose_folder(const std::string& id) {
         const std::string path = folder_path(id);
-        if (path.empty()) return;
+        if (path.empty()) {
+            return;
+        }
         (*folder_button_).text = "Folder: " + path;
         (*folder_popup_).close();
         report("Chose " + path);

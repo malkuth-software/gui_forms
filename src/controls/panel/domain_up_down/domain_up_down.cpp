@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/domain_up_down.hpp"
 
 #include "../up_down/spin_buttons.hpp"
@@ -26,7 +28,9 @@ unsigned char folded(unsigned char byte) noexcept {
 
 // Equal ignoring ASCII case: how typed text matches an item.
 bool equal_folded(std::string_view left, std::string_view right) noexcept {
-    if (left.size() != right.size()) return false;
+    if (left.size() != right.size()) {
+        return false;
+    }
     for (std::size_t index = 0; index < left.size(); ++index) {
         if (folded(static_cast<unsigned char>(left[index])) !=
             folded(static_cast<unsigned char>(right[index]))) {
@@ -40,9 +44,15 @@ bool equal_folded(std::string_view left, std::string_view right) noexcept {
 // A continuation or invalid lead counts as one byte, so a malformed
 // sequence is read one byte at a time.
 std::size_t utf8_sequence_length(unsigned char lead) noexcept {
-    if (lead >= 0xF0U) return 4U;
-    if (lead >= 0xE0U) return 3U;
-    if (lead >= 0xC0U) return 2U;
+    if (lead >= 0xF0U) {
+        return 4U;
+    }
+    if (lead >= 0xE0U) {
+        return 3U;
+    }
+    if (lead >= 0xC0U) {
+        return 2U;
+    }
     return 1U;
 }
 
@@ -54,9 +64,13 @@ struct SortedItemOrder final {
         for (std::size_t index = 0; index < shared; ++index) {
             const unsigned char a = folded(static_cast<unsigned char>(left[index]));
             const unsigned char b = folded(static_cast<unsigned char>(right[index]));
-            if (a != b) return a < b;
+            if (a != b) {
+                return a < b;
+            }
         }
-        if (left.size() != right.size()) return left.size() < right.size();
+        if (left.size() != right.size()) {
+            return left.size() < right.size();
+        }
         return left < right;
     }
 };
@@ -99,19 +113,29 @@ bool DomainUpDown::should_serialize_items_property() const noexcept {
 DomainUpDown::~DomainUpDown() {
     // The editor may outlive this control (anyone may hold editor()); its
     // filter must not call into a destroyed control.
-    if (editor_) (*editor_).set_edit_filter(Delegate<TextEdit&>{});
+    if (editor_) {
+        (*editor_).set_edit_filter(Delegate<TextEdit&>{});
+    }
 }
 
 void DomainUpDown::EditorChangeCallback::operator()(const std::string&) const {
     const std::shared_ptr<DomainUpDown> domain = target.lock();
-    if (!domain) return;
-    if (!(*domain).synchronizing_) (*domain).match_text();
-    if ((*domain).is_alive()) (*domain).on_text_changed();
+    if (!domain) {
+        return;
+    }
+    if (!(*domain).synchronizing_) {
+        (*domain).match_text();
+    }
+    if ((*domain).is_alive()) {
+        (*domain).on_text_changed();
+    }
 }
 
 void DomainUpDown::SpinnerStepCallback::operator()(std::int32_t direction) const {
     const std::shared_ptr<DomainUpDown> domain = target.lock();
-    if (!domain) return;
+    if (!domain) {
+        return;
+    }
     // The upper arrow moves up the list, to the previous item.
     if (direction > 0) {
         (*domain).up_button();
@@ -139,9 +163,13 @@ void DomainUpDown::initialize_control_tree() {
 }
 
 void DomainUpDown::filter_edit(TextEdit& edit) {
-    if (!read_only.read()) return;
+    if (!read_only.read()) {
+        return;
+    }
     edit.verdict = TextEditVerdict::refuse;
-    if (edit.kind != TextEditKind::typing || edit.replacement.empty()) return;
+    if (edit.kind != TextEditKind::typing || edit.replacement.empty()) {
+        return;
+    }
     // The first character typed, as its UTF-8 bytes (fewer when the
     // replacement ends inside the sequence).
     const unsigned char lead = static_cast<unsigned char>(edit.replacement[0]);
@@ -150,12 +178,16 @@ void DomainUpDown::filter_edit(TextEdit& edit) {
     const stxlib::Optional<std::size_t> found = next_item_starting_with(typed);
     // Showing the item changes the editor's text inside its filter call; the
     // refused edit is then abandoned, as TextBox's filter contract states.
-    if (found.present()) select(found, true);
+    if (found.present()) {
+        select(found, true);
+    }
 }
 
 stxlib::Optional<std::size_t> DomainUpDown::next_item_starting_with(std::string_view prefix) const {
     const std::size_t count = items.read().size();
-    if (count == 0U || prefix.empty()) return stxlib::Optional<std::size_t>::none();
+    if (count == 0U || prefix.empty()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const std::size_t start = selected_index_.present() ? *selected_index_.value() + 1U : 0U;
     for (std::size_t step = 0U; step < count; ++step) {
         const std::size_t index = (start + step) % count;
@@ -169,7 +201,9 @@ stxlib::Optional<std::size_t> DomainUpDown::next_item_starting_with(std::string_
 
 stxlib::Optional<std::size_t> DomainUpDown::matching_index(std::string_view candidate) const {
     for (std::size_t index = 0; index < items.read().size(); ++index) {
-        if (equal_folded(items[index], candidate)) return stxlib::Optional<std::size_t>::of(index);
+        if (equal_folded(items[index], candidate)) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -180,7 +214,9 @@ void DomainUpDown::select(stxlib::Optional<std::size_t> index, bool show_text) {
         (*editor_).text = items[*index.value()];
         synchronizing_ = false;
     }
-    if (selected_index_ == index) return;
+    if (selected_index_ == index) {
+        return;
+    }
     selected_index_ = index;
     invalidate(Dirty::paint | Dirty::semantics);
     publish_change(selected_index_changed_, selected_index_);
@@ -191,7 +227,9 @@ void DomainUpDown::match_text() {
 }
 
 void DomainUpDown::sort_items() {
-    if (!sorted.read()) return;
+    if (!sorted.read()) {
+        return;
+    }
     TextItemsCapability<DomainUpDown>::sort_items(*this, SortedItemOrder{});
 }
 
@@ -220,14 +258,18 @@ void DomainUpDown::write_view(const decltype(selected_index)&, stxlib::Optional<
 
 // A copy: the editor's text view reads the editing engine by value.
 std::string DomainUpDown::read_view(const decltype(text)&) const {
-    if (!editor_) return std::string{};
+    if (!editor_) {
+        return std::string{};
+    }
     std::string current = (*editor_).text.read();
     return current;
 }
 
 void DomainUpDown::write_view(const decltype(text)&, std::string incoming) {
     require_mutable();
-    if (!editor_) return;
+    if (!editor_) {
+        return;
+    }
     synchronizing_ = true;
     (*editor_).text = std::move(incoming);
     synchronizing_ = false;
@@ -241,7 +283,9 @@ void DomainUpDown::prepare_write(const decltype(read_only)&, bool&) {
 void DomainUpDown::written(const decltype(read_only)&) {
     // Undo and redo do not pass the edit filter; history from before the
     // field became read-only must not change it.
-    if (editor_) (*editor_).clear_undo_history();
+    if (editor_) {
+        (*editor_).clear_undo_history();
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -256,7 +300,9 @@ void DomainUpDown::written(const decltype(sorted)&) {
 }
 
 void DomainUpDown::step(std::ptrdiff_t offset) {
-    if (items.read().empty()) return;
+    if (items.read().empty()) {
+        return;
+    }
     const std::ptrdiff_t count = static_cast<std::ptrdiff_t>(items.read().size());
     std::ptrdiff_t next = 0;
     if (selected_index_.absent()) {
@@ -289,7 +335,9 @@ void DomainUpDown::down_button() {
 
 void DomainUpDown::on_paint_overlay(Painter& painter, Rect local_damage) {
     Panel::on_paint_overlay(painter, local_damage);
-    if (!spinner_) return;
+    if (!spinner_) {
+        return;
+    }
     // spinner_ is the SpinButtons initialize_control_tree made.
     const SpinPartNames names{"up_arrow", "down_arrow", "up_glyph", "down_glyph"};
     paint_spin_parts(painter, *this, static_cast<const SpinButtons&>(*spinner_), names);
@@ -315,12 +363,18 @@ void DomainUpDown::arrange(Rect final_bounds) {
         field = horizontally_mirrored(field, frame);
         column = horizontally_mirrored(column, frame);
     }
-    if (editor_) set_child_layout(editor_, field);
-    if (spinner_) set_child_layout(spinner_, column);
+    if (editor_) {
+        set_child_layout(editor_, field);
+    }
+    if (spinner_) {
+        set_child_layout(spinner_, column);
+    }
 }
 
 void DomainUpDown::on_key_preview(KeyEvent& event) {
-    if (!enabled.read() || event.action != KeyAction::down) return;
+    if (!enabled.read() || event.action != KeyAction::down) {
+        return;
+    }
     if (event.physical_key == PhysicalKey::up) {
         up_button();
         event.handled = true;
@@ -333,7 +387,9 @@ void DomainUpDown::on_key_preview(KeyEvent& event) {
 }
 
 void DomainUpDown::on_pointer_preview(PointerEvent& event) {
-    if (!enabled.read() || event.action != PointerAction::wheel || event.wheel_delta.y == 0.0) return;
+    if (!enabled.read() || event.action != PointerAction::wheel || event.wheel_delta.y == 0.0) {
+        return;
+    }
     // Wheel up moves up the list.
     if (event.wheel_delta.y > 0.0) {
         up_button();
@@ -351,7 +407,9 @@ SemanticDescriptor DomainUpDown::semantic_descriptor() const {
     descriptor.description = accessible_description.read();
     descriptor.actions = {SemanticAction::focus, SemanticAction::increment,
                           SemanticAction::decrement, SemanticAction::set_value};
-    if (read_only.read()) descriptor.states |= SemanticState::read_only;
+    if (read_only.read()) {
+        descriptor.states |= SemanticState::read_only;
+    }
     descriptor.exposed = true;
     descriptor.include_descendants = false;
     return descriptor;
@@ -373,7 +431,9 @@ bool DomainUpDown::on_semantic_action(SemanticAction action, std::string_view va
             selected_index = index;
             return true;
         }
-        if (read_only.read()) return false;
+        if (read_only.read()) {
+            return false;
+        }
         text = std::string(value_text);
         return true;
     }
@@ -388,9 +448,9 @@ bool DomainUpDown::on_semantic_action(SemanticAction action, std::string_view va
 namespace {
 
 // The spin arrows are hot under the pointer and pressed while held.
-constexpr std::array<AnatomyState, 2> spin_arrow_states{{AnatomyState::hot, AnatomyState::pressed}};
+constexpr stx::Array<AnatomyState, 2> spin_arrow_states{{AnatomyState::hot, AnatomyState::pressed}};
 
-constexpr std::array<PartField<DomainUpDown::Parts>, 7> domain_up_down_extra_part_fields{{
+constexpr stx::Array<PartField<DomainUpDown::Parts>, 7> domain_up_down_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &DomainUpDown::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
@@ -411,7 +471,7 @@ constexpr std::array<PartField<DomainUpDown::Parts>, 7> domain_up_down_extra_par
      .member = &DomainUpDown::Parts::down_glyph},
 }};
 
-constexpr std::array<StateField<DomainUpDown::States>, 10> domain_up_down_state_fields{{
+constexpr stx::Array<StateField<DomainUpDown::States>, 10> domain_up_down_state_fields{{
     {.state = AnatomyState::normal, .member = &DomainUpDown::States::normal},
     {.state = AnatomyState::pressed, .member = &DomainUpDown::States::pressed},
     {.state = AnatomyState::captured, .member = &DomainUpDown::States::captured},
@@ -424,9 +484,9 @@ constexpr std::array<StateField<DomainUpDown::States>, 10> domain_up_down_state_
     {.state = AnatomyState::pending, .member = &DomainUpDown::States::pending},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 7> domain_up_down_parts =
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 7> domain_up_down_parts =
     joined_declarations(scrollable_detail::parts, part_declarations(domain_up_down_extra_part_fields));
-constexpr std::array<AnatomyState, 10> domain_up_down_states =
+constexpr stx::Array<AnatomyState, 10> domain_up_down_states =
     state_declarations(domain_up_down_state_fields);
 
 constexpr ControlAnatomy domain_up_down_anatomy{
@@ -482,7 +542,9 @@ void DomainUpDown::publish_part_geometry(std::span<PartGeometry> geometry) const
 
 AnatomyStateSet DomainUpDown::anatomy_states() const {
     AnatomyStateSet states = ScrollableControl::anatomy_states();
-    if (read_only.read()) states.insert(AnatomyState::read_only);
+    if (read_only.read()) {
+        states.insert(AnatomyState::read_only);
+    }
     const ControlVisualStatus status = visual_status();
     if (status == ControlVisualStatus::invalid) {
         states.insert(AnatomyState::invalid);
@@ -497,7 +559,7 @@ AnatomyStateSet DomainUpDown::anatomy_states() const {
 namespace {
 
 // The events DomainUpDown adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> domain_up_down_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> domain_up_down_interactions{{
     {.name = "selected_index_changed", .payload = "stxlib::Optional<std::size_t>", .mutable_payload = false},
 }};
 
@@ -529,7 +591,7 @@ const PropertyDescriptor& describe_domain_up_down_items() {
 // property_codemod begin DomainUpDown (tools/property_families/domain_up_down.json; generated, do not edit)
 
 const std::array<PropertyEntry, DomainUpDown::domain_up_down_property_count>& DomainUpDown::domain_up_down_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"items", &describe_domain_up_down_items,
          &read_member_entry<DomainUpDown, decltype(&DomainUpDown::items_property_value), &DomainUpDown::items_property_value>,
          &write_member_entry<DomainUpDown, decltype(&DomainUpDown::set_items_property), &DomainUpDown::set_items_property>,

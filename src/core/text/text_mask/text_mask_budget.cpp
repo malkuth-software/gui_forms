@@ -19,12 +19,16 @@ MaskLedger::MaskLedger() {
     constexpr std::size_t mib = 1024U * 1024U;
     const std::array<std::size_t, 11> limits{2U*mib, 8U*mib, 32U*mib, 8U*mib,
         16U*mib, 8U*mib, 709, 718, 700, 9, 2};
-    for (std::size_t index = 0; index < usage.size(); ++index) usage[index].limit = limits[index];
+    for (std::size_t index = 0; index < usage.size(); ++index) {
+        usage[index].limit = limits[index];
+    }
 }
 void MaskLedger::reserve(const MaskResource resource, const std::size_t amount) {
     const stxlib::ScopedLock lock(mutex);
     MaskUsage& entry = usage[static_cast<std::size_t>(resource)];
-    if (amount > entry.limit - entry.live - entry.reserved) throw MaskBudgetFailure(resource);
+    if (amount > entry.limit - entry.live - entry.reserved) {
+        throw MaskBudgetFailure(resource);
+    }
     entry.reserved += amount;
     entry.peak = std::max(entry.peak, entry.live + entry.reserved);
 }
@@ -58,14 +62,18 @@ void MaskCharge::acquire(std::shared_ptr<MaskLedger> ledger,
 }
 void MaskCharge::reserve(std::shared_ptr<MaskLedger> ledger,
     const MaskResource resource, const std::size_t amount) {
-    if (ledger_) throw std::logic_error("Mask charge already owns a reservation");
+    if (ledger_) {
+        throw std::logic_error("Mask charge already owns a reservation");
+    }
     (*ledger).reserve(resource, amount);
     ledger_ = std::move(ledger);
     resource_ = resource;
     amount_ = amount;
 }
 void MaskCharge::commit() noexcept {
-    if (!ledger_ || committed_) return;
+    if (!ledger_ || committed_) {
+        return;
+    }
     (*ledger_).commit(resource_, amount_);
     committed_ = true;
 }
@@ -75,7 +83,9 @@ MaskCharge::MaskCharge(MaskCharge&& other) noexcept
     other.committed_ = false;
 }
 MaskCharge& MaskCharge::operator=(MaskCharge&& other) noexcept {
-    if (this == &other) return *this;
+    if (this == &other) {
+        return *this;
+    }
     reset();
     ledger_ = std::move(other.ledger_);
     resource_ = other.resource_;
@@ -86,9 +96,14 @@ MaskCharge& MaskCharge::operator=(MaskCharge&& other) noexcept {
     return *this;
 }
 void MaskCharge::reset() noexcept {
-    if (!ledger_) return;
-    if (committed_) (*ledger_).release(resource_, amount_);
-    else (*ledger_).abandon(resource_, amount_);
+    if (!ledger_) {
+        return;
+    }
+    if (committed_) {
+        (*ledger_).release(resource_, amount_);
+    } else {
+        (*ledger_).abandon(resource_, amount_);
+    }
     ledger_.reset();
     amount_ = 0;
     committed_ = false;

@@ -10,7 +10,9 @@ namespace gui_forms {
 void TextBox::on_auto_scroll_changed(const Point previous_position) {
     Panel::on_auto_scroll_changed(previous_position);
     multiline_client_size_ = {-1.0, -1.0};
-    if (!multiline.read() || auto_scroll.read()) return;
+    if (!multiline.read() || auto_scroll.read()) {
+        return;
+    }
     adjust_scrollbars(false);
     horizontal_offset_ = previous_position.x;
     vertical_offset_ = previous_position.y;
@@ -28,7 +30,9 @@ void TextBox::arrange(const Rect final_bounds) {
 }
 
 void TextBox::on_scroll_position_changed() {
-    if (!multiline.read() || !auto_scroll.read()) return;
+    if (!multiline.read() || !auto_scroll.read()) {
+        return;
+    }
     // Explicit scrolling must not snap back to an offscreen caret at the
     // next arrange.
     // Layout preserves a pending caret reveal around its own range updates.
@@ -45,7 +49,9 @@ Rect TextBox::multiline_text_rectangle() const noexcept {
 
 void TextBox::set_multiline_scroll(Point position) {
     if (auto_scroll.read()) {
-        if (word_wrap.read()) position.x = 0.0;
+        if (word_wrap.read()) {
+            position.x = 0.0;
+        }
         static_cast<void>(scroll_to(position));
         return;
     }
@@ -73,7 +79,9 @@ bool TextBox::multiline_layout_current() const {
 }
 
 void TextBox::ensure_multiline_layout() {
-    if (multiline_layout_current()) return;
+    if (multiline_layout_current()) {
+        return;
+    }
     const Rect bounds = local_bounds();
     const Size client{bounds.width, bounds.height};
 

@@ -387,7 +387,9 @@ void EventFields::end_publication() noexcept {
     while (*link != nullptr && *link != this) {
         link = &(**link).previous_frame_;
     }
-    if (*link == this) *link = previous_frame_;
+    if (*link == this) {
+        *link = previous_frame_;
+    }
     previous_frame_ = nullptr;
     event_ = nullptr;
 }
@@ -862,10 +864,16 @@ void read_field(EventFields& fields, std::string_view name, std::string& value) 
 
 void read_field(EventFields& fields, std::string_view name, String& value) {
     gf_value written{};
-    if (!fields.written(name, written)) return;
-    stxlib::OperationResult<String> copied = String::copy_of(view_of(written.text));
-    if (copied.failed()) return;
-    value = static_cast<stxlib::OperationResult<String>&&>(copied).take_value();
+    if (!fields.written(name, written)) {
+        return;
+    }
+    stxlib::OperationResult<String> copied =
+        String::copy_of(view_of(written.text));
+    if (copied.failed()) {
+        return;
+    }
+    value =
+        static_cast<stxlib::OperationResult<String> &&>(copied).take_value();
 }
 
 void read_field(EventFields& fields, std::string_view name, std::string_view& value) {

@@ -32,7 +32,9 @@ struct VisualInspectorViewTargetStableIdCapability {
     static void assign(VisualInspectorViewTargetStableIdCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.target_stable_id), incoming);
-        if (!capability.target_stable_id.replace(std::move(incoming))) return;
+        if (!capability.target_stable_id.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.target_stable_id));
     }
 };

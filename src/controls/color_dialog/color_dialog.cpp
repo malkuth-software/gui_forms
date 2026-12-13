@@ -45,9 +45,13 @@ void ColorDialog::reset() {
 }
 
 DialogResult ColorDialog::show_dialog(Window& owner) {
-    if (!is_alive()) throw std::logic_error("GUI.Forms cannot show a disposed ColorDialog");
+    if (!is_alive()) {
+        throw std::logic_error("GUI.Forms cannot show a disposed ColorDialog");
+    }
     owner.verify_access("ColorDialog::show_dialog");
-    if (showing_) throw std::logic_error("GUI.Forms cannot show a ColorDialog that is already showing");
+    if (showing_) {
+        throw std::logic_error("GUI.Forms cannot show a ColorDialog that is already showing");
+    }
     const std::weak_ptr<Presence> presence = presence_;
     const detail::ShowingScope showing(showing_, presence);
     HostServices* const services = owner.host_services();
@@ -62,17 +66,29 @@ DialogResult ColorDialog::show_dialog(Window& owner) {
     HostDialogRequest host_request;
     host_request.request_id = detail::take_dialog_request_id();
     const Control::Ptr root = owner.root();
-    if (root) host_request.owner_id.assign((*root).stable_id().value());
+    if (root) {
+        host_request.owner_id.assign((*root).stable_id().value());
+    }
     host_request.payload = std::move(payload);
     const HostDialogResult answer = (*services).show_dialog(host_request);
-    if (presence.expired()) return DialogResult::cancel;
+    if (presence.expired()) {
+        return DialogResult::cancel;
+    }
     status_ = answer.status;
-    if (!answer.status.accepted()) return DialogResult::none;
+    if (!answer.status.accepted()) {
+        return DialogResult::none;
+    }
     const HostColorDialogResult* const chosen = std::get_if<HostColorDialogResult>(&answer.payload);
-    if (chosen == nullptr || (*chosen).outcome != HostDialogOutcome::accepted) return DialogResult::cancel;
-    if (!is_alive()) return DialogResult::cancel;
+    if (chosen == nullptr || (*chosen).outcome != HostDialogOutcome::accepted) {
+        return DialogResult::cancel;
+    }
+    if (!is_alive()) {
+        return DialogResult::cancel;
+    }
     Color taken = unpacked_rgba((*chosen).rgba);
-    if (!allow_alpha.read()) taken.alpha = 255U;
+    if (!allow_alpha.read()) {
+        taken.alpha = 255U;
+    }
     color = taken;
     return DialogResult::ok;
 }

@@ -42,7 +42,9 @@ namespace {
 // presenter's timing the display time is now, and the wake is `display`.
 [[nodiscard]] FrameTime wake_for_display_time(FrameTime display, const LiveDisplayTiming& timing,
                                               LivePacing pacing) noexcept {
-    if (timing.source == LiveTimingSource::none || timing.refresh_period <= FrameInterval::zero()) return display;
+    if (timing.source == LiveTimingSource::none || timing.refresh_period <= FrameInterval::zero()) {
+        return display;
+    }
     const FrameInterval period = timing.refresh_period;
     const FrameInterval lead = pacing == LivePacing::inventory ? period : FrameInterval::zero();
     // The first vertical blank at or after the one the deadline asks for.
@@ -111,7 +113,9 @@ void SubSurface::apply_size(Size logical_size) {
     require_root_thread("sub-surface size");
     const bool was_empty = owned_client_extent().width() <= 0.0 || owned_client_extent().height() <= 0.0;
     const bool changed = resize_surface(logical_size);
-    if (!changed || !was_empty) return;
+    if (!changed || !was_empty) {
+        return;
+    }
     // From no size, everything is exposed.
     const Rect whole{0.0, 0.0, owned_client_extent().width(), owned_client_extent().height()};
     add_damage_all_planes(whole);
@@ -128,7 +132,9 @@ void SubSurface::enter_focus(SubSurfaceFocusEntry entry) {
     set_active(true);
     if (entry == SubSurfaceFocusEntry::restore) {
         const Control::Ptr current = owned_focused().lock();
-        if (!current || !eligible(current)) static_cast<void>(move_focus(true));
+        if (!current || !eligible(current)) {
+            static_cast<void>(move_focus(true));
+        }
     } else if (request_focus(Control::Ptr{})) {
         // Traversal from no focus starts at the first or the last stop. A
         // validation that refuses to let the current control go keeps it.
@@ -156,7 +162,9 @@ using detail::unite_pixels;
 [[nodiscard]] PixelRectangle device_pixels_of(Rect logical, double scale, std::uint32_t width,
                                               std::uint32_t height) noexcept {
     PixelRectangle result;
-    if (logical.empty() || !logical.finite()) return result;
+    if (logical.empty() || !logical.finite()) {
+        return result;
+    }
     const double left = std::clamp(std::floor(logical.x * scale), 0.0, static_cast<double>(width));
     const double top = std::clamp(std::floor(logical.y * scale), 0.0, static_cast<double>(height));
     const double right =
@@ -196,7 +204,9 @@ public:
         : target_(std::move(target)), event_(event), sequence_(sequence) {}
     void operator()() const {
         const std::shared_ptr<SubSurfaceKeyReturn> target = target_.lock();
-        if (!target) return;
+        if (!target) {
+            return;
+        }
         (*target).return_unhandled_key(event_, sequence_);
     }
 
@@ -215,7 +225,9 @@ public:
         : target_(std::move(target)) {}
     void operator()() const {
         const std::shared_ptr<SubSurfaceSemanticsListener> target = target_.lock();
-        if (!target) return;
+        if (!target) {
+            return;
+        }
         (*target).sub_surface_semantics_changed();
     }
 
@@ -231,7 +243,9 @@ public:
     explicit NoticeEnd(std::weak_ptr<SubSurfaceEndListener> target) noexcept : target_(std::move(target)) {}
     void operator()() const {
         const std::shared_ptr<SubSurfaceEndListener> target = target_.lock();
-        if (!target) return;
+        if (!target) {
+            return;
+        }
         (*target).sub_surface_ended();
     }
 
@@ -400,7 +414,9 @@ void SubSurfaceLoop::run(std::unique_ptr<SubSurfaceLoop> loop) noexcept {
             target = (*channel).end_listener;
         }
     }
-    if (target.expired()) return;
+    if (target.expired()) {
+        return;
+    }
     // Posted outside the channel's lock (lock order: the parent's dispatcher
     // is never taken under it). A parent that closed refuses the post, and a
     // post that cannot allocate is dropped: this thread has nowhere to
@@ -415,7 +431,9 @@ void SubSurfaceLoop::run(std::unique_ptr<SubSurfaceLoop> loop) noexcept {
 void SubSurfaceLoop::run_tree() {
     std::shared_ptr<ApplicationResources> resources = gui_forms::detail::make_library_shared<ApplicationResources>();
     // A user theme is chosen before the first root shares the resources.
-    if (user_theme_) (*resources).set_user_theme(user_theme_);
+    if (user_theme_) {
+        (*resources).set_user_theme(user_theme_);
+    }
     (*resources).set_theme(theme_);
     Control::Ptr built = (*content_).build_root();
     if (!built) {
@@ -423,7 +441,9 @@ void SubSurfaceLoop::run_tree() {
     }
     SubSurface root(std::move(built), std::move(resources));
     root.channel_ = channel_;
-    if (text_measure_) root.set_text_metrics_provider(&(*text_measure_).painter());
+    if (text_measure_) {
+        root.set_text_metrics_provider(&(*text_measure_).painter());
+    }
     root.set_dispatch_wake_handler(detail::SignalSubSurfaceChannel(channel_));
     root.set_paint_wake_handler(detail::SignalSubSurfaceChannel(channel_));
     // The window's presentation reports wake the loop for a paced frame;
@@ -460,12 +480,16 @@ void SubSurfaceLoop::run_tree() {
         // than the last one used (a host that re-arms its clock may move
         // the phase back).
         const FrameTime shown = pacer_.display_time(FrameClock::now());
-        if (shown > motion_time_) motion_time_ = shown;
+        if (shown > motion_time_) {
+            motion_time_ = shown;
+        }
         static_cast<void>(root.poll_frame_schedule(motion_time_));
         root.flush();
         // After the flush, so the things are measured in the new
         // configuration.
-        if (configured) (*root.requester_).content_epoch_changed();
+        if (configured) {
+            (*root.requester_).content_epoch_changed();
+        }
         produce(root);
         publish_caret(root);
         publish_semantics(root);
@@ -481,8 +505,12 @@ bool SubSurfaceLoop::wait(const SubSurface& root, std::optional<SubSurfaceConfig
     if (deadline.present()) {
         deadline.set(wake_for_display_time(*deadline.value(), (*surface_).presentation_record().timing, pacing_.pacing));
     }
-    if (retry_at_.present() && (deadline.absent() || *retry_at_.value() < *deadline.value())) deadline = retry_at_;
-    if (pacing_wake_.present() && (deadline.absent() || *pacing_wake_.value() < *deadline.value())) deadline = pacing_wake_;
+    if (retry_at_.present() && (deadline.absent() || *retry_at_.value() < *deadline.value())) {
+        deadline = retry_at_;
+    }
+    if (pacing_wake_.present() && (deadline.absent() || *pacing_wake_.value() < *deadline.value())) {
+        deadline = pacing_wake_;
+    }
     stxlib::ScopedLock lock((*channel_).mutex);
     detail::SubSurfaceChannel& channel = *channel_;
     if (deadline.absent()) {
@@ -495,10 +523,14 @@ bool SubSurfaceLoop::wait(const SubSurface& root, std::optional<SubSurfaceConfig
         static_cast<void>(
             channel.wake.wait_for(lock, &loop_has_work, &channel, stxlib::Duration::nanoseconds(nanoseconds)));
     }
-    if (channel.stop_requested) return false;
+    if (channel.stop_requested) {
+        return false;
+    }
     ++channel.statistics.loop_turns;
     configuration.swap(channel.pending);
-    if (configuration) ++channel.statistics.configurations_applied;
+    if (configuration) {
+        ++channel.statistics.configurations_applied;
+    }
     inputs_.swap(channel.inputs);
     outcomes_.swap(channel.outcomes);
     channel.signalled = false;
@@ -506,7 +538,9 @@ bool SubSurfaceLoop::wait(const SubSurface& root, std::optional<SubSurfaceConfig
 }
 
 void SubSurfaceLoop::dispatch_inputs(SubSurface& root) {
-    if (inputs_.empty()) return;
+    if (inputs_.empty()) {
+        return;
+    }
     WindowDispatcher parent;
     std::weak_ptr<SubSurfaceKeyReturn> target;
     {
@@ -572,12 +606,18 @@ void SubSurfaceLoop::dispatch_inputs(SubSurface& root) {
 }
 
 void SubSurfaceLoop::deliver_outcomes(SubSurface& root) {
-    if (outcomes_.empty()) return;
+    if (outcomes_.empty()) {
+        return;
+    }
     std::uint64_t stale = 0U;
     const std::uint64_t received = outcomes_.size();
     for (const SurfaceRequestOutcome& outcome : outcomes_) {
-        if ((*root.requester_).receive_outcome(outcome)) continue;
-        if (!(*root.alert_requester_).receive_outcome(outcome)) ++stale;
+        if ((*root.requester_).receive_outcome(outcome)) {
+            continue;
+        }
+        if (!(*root.alert_requester_).receive_outcome(outcome)) {
+            ++stale;
+        }
     }
     outcomes_.clear();
     const stxlib::ScopedLock lock((*channel_).mutex);
@@ -591,7 +631,9 @@ void SubSurfaceLoop::apply(SubSurface& root, SubSurfaceConfiguration& configurat
     if (configuration.theme && configuration.theme != (*resources).theme_ptr()) {
         (*resources).set_theme(configuration.theme);
     }
-    if (configuration.scale != root.scale()) root.apply_scale(configuration.scale);
+    if (configuration.scale != root.scale()) {
+        root.apply_scale(configuration.scale);
+    }
     root.apply_size(configuration.logical_size);
     content_epoch_ = configuration.content_epoch;
     root.content_epoch_ = configuration.content_epoch;
@@ -659,14 +701,18 @@ void SubSurfaceLoop::apply(SubSurface& root, SubSurfaceConfiguration& configurat
     // collects no region (structure refactor E-3), so the whole publication
     // is asked for here, over the framebuffer as the paint leaves it.
     const Control::Ptr top = root.root();
-    if (top) (*top).invalidate(Dirty::paint);
+    if (top) {
+        (*top).invalidate(Dirty::paint);
+    }
     publish_whole_ = true;
     configured_ = true;
     epoch_due_ = true;
 }
 
 void SubSurfaceLoop::produce(SubSurface& root) {
-    if (!configured_ || !framebuffer_) return;
+    if (!configured_ || !framebuffer_) {
+        return;
+    }
     if (pacing_.pacing == LivePacing::inventory) {
         produce_by_inventory(root);
         return;
@@ -674,7 +720,9 @@ void SubSurfaceLoop::produce(SubSurface& root) {
     // A pacing wake is for dirt that waits: once nothing does (the dirt was
     // painted or withdrawn), a wake left set would be in the past and turn
     // the loop without end.
-    if (!root.needs_frame()) pacing_wake_.reset();
+    if (!root.needs_frame()) {
+        pacing_wake_.reset();
+    }
     if (root.needs_frame()) {
         const LivePacingResult pace = pacer_.plan(FrameClock::now());
         // A new epoch's frame does not wait for pacing (pairing, design note
@@ -689,7 +737,9 @@ void SubSurfaceLoop::produce(SubSurface& root) {
             // that failed earlier). A frame of a new LiveSurface epoch waits
             // for its paint: published now it would carry the new content
             // tag over the pixels the resize exposed but nobody painted.
-            if (unpublished_.empty() || publish_whole_) return;
+            if (unpublished_.empty() || publish_whole_) {
+                return;
+            }
             publish();
             return;
         }
@@ -702,7 +752,9 @@ void SubSurfaceLoop::produce(SubSurface& root) {
         }
         paint_frame(root);
     }
-    if (unpublished_.empty() && !publish_whole_) return;
+    if (unpublished_.empty() && !publish_whole_) {
+        return;
+    }
     publish();
 }
 
@@ -727,13 +779,17 @@ void SubSurfaceLoop::produce_by_inventory(SubSurface& root) {
         epoch_due_ = false;
         paint_frame(root);
     }
-    if (unpublished_.empty() && !publish_whole_) return;
+    if (unpublished_.empty() && !publish_whole_) {
+        return;
+    }
     publish();
 }
 
 void SubSurfaceLoop::paint_frame(SubSurface& root) {
     const DamageRegion taken = root.take_damage();
-    if (taken.empty() || !(*framebuffer_).begin(root.image_resources(), taken.bounds())) return;
+    if (taken.empty() || !(*framebuffer_).begin(root.image_resources(), taken.bounds())) {
+        return;
+    }
     const stxlib::Optional<PaintReceipt> receipt = root.paint((*framebuffer_).painter(), taken.rectangles());
     (*framebuffer_).end();
     const PixelRectangle painted =
@@ -741,21 +797,29 @@ void SubSurfaceLoop::paint_frame(SubSurface& root) {
     unpublished_ = unite_pixels(unpublished_, painted);
     // The framebuffer is this root's screen: the paint is presented once it
     // is there, whether or not a LiveSurface buffer is free.
-    if (receipt.present()) static_cast<void>(root.notify_presented(*receipt.value()));
+    if (receipt.present()) {
+        static_cast<void>(root.notify_presented(*receipt.value()));
+    }
 }
 
 void SubSurfaceLoop::publish_caret(SubSurface& root) {
     const stxlib::Optional<Rect> caret = root.text_input_caret();
-    if (caret == published_caret_) return;
+    if (caret == published_caret_) {
+        return;
+    }
     published_caret_ = caret;
     const stxlib::ScopedLock lock((*channel_).mutex);
     (*channel_).text_input_caret = caret;
 }
 
 void SubSurfaceLoop::publish_semantics(SubSurface& root) {
-    if (!configured_) return;
+    if (!configured_) {
+        return;
+    }
     const std::uint64_t generation = root.semantic_generation();
-    if (generation == published_semantic_generation_) return;
+    if (generation == published_semantic_generation_) {
+        return;
+    }
     // A snapshot walks the whole tree and copies its strings, so it is
     // built only when one is wanted: the first, then one per snapshot taken
     // (or listener set). A change nobody asked for marks the published one
@@ -793,7 +857,9 @@ void SubSurfaceLoop::publish_semantics(SubSurface& root) {
     // Posted outside the channel's lock (lock order: the parent's dispatcher
     // is never taken under it). A parent that closed refuses the post; the
     // sub-surface is being stopped then.
-    if (notify) static_cast<void>(parent.begin_invoke(NoticeSemantics(std::move(target))));
+    if (notify) {
+        static_cast<void>(parent.begin_invoke(NoticeSemantics(std::move(target))));
+    }
 }
 
 void SubSurfaceLoop::publish() {
@@ -828,8 +894,12 @@ void SubSurfaceLoop::publish() {
     const std::uint64_t published = lease.publish(damage, content_epoch_);
     // A whole frame starts a LiveSurface epoch (or follows a refused
     // reconfigure): the changes kept from before name none of its frames.
-    if (publish_whole_) published_changes_.clear();
-    if (published != 0U) published_changes_.record(published, area);
+    if (publish_whole_) {
+        published_changes_.clear();
+    }
+    if (published != 0U) {
+        published_changes_.record(published, area);
+    }
     unpublished_ = PixelRectangle{};
     publish_whole_ = false;
     const stxlib::ScopedLock lock((*channel_).mutex);
@@ -887,7 +957,9 @@ void SubSurfaceThread::configure(SubSurfaceConfiguration configuration) {
     {
         const stxlib::ScopedLock lock((*channel_).mutex);
         detail::SubSurfaceChannel& channel = *channel_;
-        if (channel.stop_requested || channel.state == SubSurfaceState::failed) return;
+        if (channel.stop_requested || channel.state == SubSurfaceState::failed) {
+            return;
+        }
         ++channel.statistics.configurations_received;
         if (channel.pending) {
             ++channel.statistics.configurations_coalesced;
@@ -897,8 +969,12 @@ void SubSurfaceThread::configure(SubSurfaceConfiguration configuration) {
             // replaced one's, which is of that size. Without it a first
             // configuration replaced before the loop applied it would leave
             // the loop with no framebuffer, and nothing would be produced.
-            if (!configuration.framebuffer) configuration.framebuffer = std::move((*replaced).framebuffer);
-            if (!configuration.text_measure) configuration.text_measure = std::move((*replaced).text_measure);
+            if (!configuration.framebuffer) {
+                configuration.framebuffer = std::move((*replaced).framebuffer);
+            }
+            if (!configuration.text_measure) {
+                configuration.text_measure = std::move((*replaced).text_measure);
+            }
             // An update is complete: the newer one wins, and a configuration
             // without one keeps the replaced one's.
             if ((*replaced).update) {
@@ -917,7 +993,9 @@ void SubSurfaceThread::configure(SubSurfaceConfiguration configuration) {
 std::uint64_t SubSurfaceThread::post_input(const SubSurfaceInput& input) {
     const stxlib::ScopedLock lock((*channel_).mutex);
     detail::SubSurfaceChannel& channel = *channel_;
-    if (channel.stop_requested || channel.state == SubSurfaceState::failed) return 0U;
+    if (channel.stop_requested || channel.state == SubSurfaceState::failed) {
+        return 0U;
+    }
     // As the window's deferred input (SurfaceRoot): a pointer move replaces
     // a queued move of the same pointer at the back, taking a new sequence,
     // so a sub-surface stuck in a slow handler replays one move, not every
@@ -980,7 +1058,9 @@ void SubSurfaceThread::set_request_target(WindowDispatcher parent,
 void SubSurfaceThread::post_request_outcome(const SurfaceRequestOutcome& outcome) {
     const stxlib::ScopedLock lock((*channel_).mutex);
     detail::SubSurfaceChannel& channel = *channel_;
-    if (channel.stop_requested || channel.state == SubSurfaceState::failed) return;
+    if (channel.stop_requested || channel.state == SubSurfaceState::failed) {
+        return;
+    }
     channel.outcomes.push_back(outcome);
     channel.wake.notify_one();
 }
@@ -992,7 +1072,9 @@ namespace {
 // published one is already stale. Called under the channel's mutex.
 void want_semantics(detail::SubSurfaceChannel& channel) {
     channel.semantics_wanted = true;
-    if (!channel.semantics_stale) return;
+    if (!channel.semantics_stale) {
+        return;
+    }
     channel.signalled = true;
     channel.wake.notify_one();
 }
@@ -1012,7 +1094,9 @@ void SubSurfaceThread::set_semantics_listener(WindowDispatcher parent,
     std::swap((*channel_).semantics_listener, previous_target);
     // A notice owed to the previous target is owed to this one.
     (*channel_).semantics_notice_pending = false;
-    if (!(*channel_).semantics_listener.expired()) want_semantics(*channel_);
+    if (!(*channel_).semantics_listener.expired()) {
+        want_semantics(*channel_);
+    }
 }
 
 std::shared_ptr<const SemanticSnapshot> SubSurfaceThread::take_semantics() {

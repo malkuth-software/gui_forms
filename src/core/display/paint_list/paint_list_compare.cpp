@@ -17,8 +17,12 @@ namespace {
 
 [[nodiscard]] bool same_rasters(const std::shared_ptr<const PartRaster>& left,
                                 const std::shared_ptr<const PartRaster>& right) noexcept {
-    if (left.get() == right.get()) return true;
-    if (!left || !right) return false;
+    if (left.get() == right.get()) {
+        return true;
+    }
+    if (!left || !right) {
+        return false;
+    }
     const bool same = (*left).content_digest() == (*right).content_digest();
     return same;
 }
@@ -38,9 +42,15 @@ namespace {
 }
 
 [[nodiscard]] bool same_coverage_payload(const CoveragePayload& left, const CoveragePayload& right) noexcept {
-    if (!(left.origin == right.origin) || !(left.color == right.color)) return false;
-    if (left.mask.get() == right.mask.get()) return true;
-    if (!left.mask || !right.mask) return false;
+    if (!(left.origin == right.origin) || !(left.color == right.color)) {
+        return false;
+    }
+    if (left.mask.get() == right.mask.get()) {
+        return true;
+    }
+    if (!left.mask || !right.mask) {
+        return false;
+    }
     const bool same = same_coverage_mask(*left.mask, *right.mask);
     return same;
 }
@@ -94,8 +104,12 @@ namespace {
 
 // The same path: one shared path's same spans, or equal verbs and points.
 bool same_path(const PaintPathView left, const PaintPathView right) noexcept {
-    if (left.verbs.size() != right.verbs.size() || left.points.size() != right.points.size()) return false;
-    if (left.verbs.data() == right.verbs.data() && left.points.data() == right.points.data()) return true;
+    if (left.verbs.size() != right.verbs.size() || left.points.size() != right.points.size()) {
+        return false;
+    }
+    if (left.verbs.data() == right.verbs.data() && left.points.data() == right.points.data()) {
+        return true;
+    }
     const bool same = std::equal(left.verbs.begin(), left.verbs.end(), right.verbs.begin()) &&
                       std::equal(left.points.begin(), left.points.end(), right.points.begin());
     return same;
@@ -111,8 +125,12 @@ bool same_paint_geometry(const PaintGeometry& left, const PaintGeometry& right) 
 }
 
 bool same_shape_coverage(const ShapePayload& left, const ShapePayload& right) noexcept {
-    if (left.stroked != right.stroked || !same_paint_geometry(left.geometry, right.geometry)) return false;
-    if (!left.stroked) return true;
+    if (left.stroked != right.stroked || !same_paint_geometry(left.geometry, right.geometry)) {
+        return false;
+    }
+    if (!left.stroked) {
+        return true;
+    }
     // The stroke's geometry: its style with the colours set aside.
     StrokeStyle left_style = left.stroke;
     StrokeStyle right_style = right.stroke;
@@ -152,21 +170,33 @@ bool same_shadow_payload(const ShadowPayload& left, const ShadowPayload& right) 
 }
 
 bool same_coverage_mask(const CoverageMask& left, const CoverageMask& right) noexcept {
-    if (left.width != right.width || left.height != right.height || left.stride != right.stride) return false;
-    if (left.coverage.size() != right.coverage.size()) return false;
-    if (left.coverage.empty()) return true;
+    if (left.width != right.width || left.height != right.height || left.stride != right.stride) {
+        return false;
+    }
+    if (left.coverage.size() != right.coverage.size()) {
+        return false;
+    }
+    if (left.coverage.empty()) {
+        return true;
+    }
     const bool same = std::memcmp(left.coverage.data(), right.coverage.data(), left.coverage.size()) == 0;
     return same;
 }
 
 bool same_paint_lists(const PaintList& left, const PaintList& right) noexcept {
-    if (left.size() != right.size()) return false;
+    if (left.size() != right.size()) {
+        return false;
+    }
     const std::size_t count = left.size();
     for (std::size_t index = 0U; index < count; ++index) {
         const PaintItem& left_item = left.item(index);
         const PaintItem& right_item = right.item(index);
-        if (!same_items(left_item, right_item)) return false;
-        if (!same_payloads(left, left_item, right, right_item)) return false;
+        if (!same_items(left_item, right_item)) {
+            return false;
+        }
+        if (!same_payloads(left, left_item, right, right_item)) {
+            return false;
+        }
     }
     return true;
 }

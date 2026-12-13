@@ -15,7 +15,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.detail.livesurfaceslot.reserve.free"
+        ],
+        "file": "manifests/ic/blocks/live_surface_slots.blocks.json",
+        "what": "the legal blocks drive reserve and observe the state after it through state"
+      }
     },
     {
       "id": "gui_forms.detail.livesurfaceslot.reserve.outside.writing",
@@ -24,7 +32,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.detail.livesurfaceslot.reserve.outside.writing"
+        ],
+        "file": "manifests/ic/blocks/live_surface_slots.blocks.json",
+        "what": "the misuse block drives reserve in writing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.detail.livesurfaceslot.reserve.outside.granted",
@@ -33,7 +49,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.detail.livesurfaceslot.reserve.outside.granted"
+        ],
+        "file": "manifests/ic/blocks/live_surface_slots.blocks.json",
+        "what": "the misuse block drives reserve in granted and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.detail.livesurfaceslot.reserve.outside.presenting",
@@ -42,7 +66,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.detail.livesurfaceslot.reserve.outside.presenting"
+        ],
+        "file": "manifests/ic/blocks/live_surface_slots.blocks.json",
+        "what": "the misuse block drives reserve in presenting and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.detail.livesurfaceslot.abandon.moves",
@@ -51,7 +83,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.detail.livesurfaceslot.abandon.writing"
+        ],
+        "file": "manifests/ic/blocks/live_surface_slots.blocks.json",
+        "what": "the legal blocks drive abandon and observe the state after it through state"
+      }
     },
     {
       "id": "gui_forms.detail.livesurfaceslot.abandon.outside.free",
@@ -60,7 +100,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.detail.livesurfaceslot.abandon.outside.free"
+        ],
+        "file": "manifests/ic/blocks/live_surface_slots.blocks.json",
+        "what": "the misuse block drives abandon in free and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.detail.livesurfaceslot.abandon.outside.granted",
@@ -69,7 +117,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.detail.livesurfaceslot.abandon.outside.granted"
+        ],
+        "file": "manifests/ic/blocks/live_surface_slots.blocks.json",
+        "what": "the misuse block drives abandon in granted and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.detail.livesurfaceslot.abandon.outside.presenting",
@@ -78,7 +134,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.detail.livesurfaceslot.abandon.outside.presenting"
+        ],
+        "file": "manifests/ic/blocks/live_surface_slots.blocks.json",
+        "what": "the misuse block drives abandon in presenting and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.detail.livesurfaceslot.grant.moves",
@@ -87,7 +151,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.detail.livesurfaceslot.grant.writing"
+        ],
+        "file": "manifests/ic/blocks/live_surface_slots.blocks.json",
+        "what": "the legal blocks drive grant and observe the state after it through state"
+      }
     },
     {
       "id": "gui_forms.detail.livesurfaceslot.grant.outside.free",
@@ -96,7 +168,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.detail.livesurfaceslot.grant.outside.free"
+        ],
+        "file": "manifests/ic/blocks/live_surface_slots.blocks.json",
+        "what": "the misuse block drives grant in free and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.detail.livesurfaceslot.grant.outside.granted",
@@ -105,7 +185,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.detail.livesurfaceslot.grant.outside.granted"
+        ],
+        "file": "manifests/ic/blocks/live_surface_slots.blocks.json",
+        "what": "the misuse block drives grant in granted and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.detail.livesurfaceslot.grant.outside.presenting",
@@ -114,7 +202,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.detail.livesurfaceslot.grant.outside.presenting"
+        ],
+        "file": "manifests/ic/blocks/live_surface_slots.blocks.json",
+        "what": "the misuse block drives grant in presenting and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.detail.livesurfaceslot.take.moves",
@@ -123,7 +219,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.detail.livesurfaceslot.take.granted"
+        ],
+        "file": "manifests/ic/blocks/live_surface_slots.blocks.json",
+        "what": "the legal blocks drive take and observe the state after it through state"
+      }
     },
     {
       "id": "gui_forms.detail.livesurfaceslot.take.outside.free",
@@ -132,7 +236,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.detail.livesurfaceslot.take.outside.free"
+        ],
+        "file": "manifests/ic/blocks/live_surface_slots.blocks.json",
+        "what": "the misuse block drives take in free and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.detail.livesurfaceslot.take.outside.writing",
@@ -141,7 +253,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.detail.livesurfaceslot.take.outside.writing"
+        ],
+        "file": "manifests/ic/blocks/live_surface_slots.blocks.json",
+        "what": "the misuse block drives take in writing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.detail.livesurfaceslot.take.outside.presenting",
@@ -150,7 +270,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.detail.livesurfaceslot.take.outside.presenting"
+        ],
+        "file": "manifests/ic/blocks/live_surface_slots.blocks.json",
+        "what": "the misuse block drives take in presenting and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.detail.livesurfaceslot.retire.moves",
@@ -159,7 +287,16 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.detail.livesurfaceslot.retire.granted",
+          "gui_forms.detail.livesurfaceslot.retire.presenting"
+        ],
+        "file": "manifests/ic/blocks/live_surface_slots.blocks.json",
+        "what": "the legal blocks drive retire and observe the state after it through state"
+      }
     },
     {
       "id": "gui_forms.detail.livesurfaceslot.retire.outside.free",
@@ -168,7 +305,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.detail.livesurfaceslot.retire.outside.free"
+        ],
+        "file": "manifests/ic/blocks/live_surface_slots.blocks.json",
+        "what": "the misuse block drives retire in free and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.detail.livesurfaceslot.retire.outside.writing",
@@ -177,7 +322,15 @@
       "level": "none",
       "tool": null,
       "premises": [],
-      "status": "open"
+      "status": "open",
+      "covered_by": {
+        "mechanism": "engine blocks (stubs: the declaration has no [engine] table, so none runs)",
+        "blocks": [
+          "gui_forms.detail.livesurfaceslot.retire.outside.writing"
+        ],
+        "file": "manifests/ic/blocks/live_surface_slots.blocks.json",
+        "what": "the misuse block drives retire in writing and checks the refusal and that nothing changed"
+      }
     },
     {
       "id": "gui_forms.detail.livesurfaceslot.handoff_weak_memory",
@@ -193,41 +346,41 @@
       "status": "discharged",
       "method": "GenMC (RC11) over proofs/genmc/gui_forms_live_surface_slots.c: three scenarios pass, three broken variants fail.",
       "proved_against": {
-        "proofs/genmc/gui_forms_live_surface_slots.c": "2d2c295f02bcb6c0b7ce8d031846954436b18d28fb1cbc239110d7b9bb25c533",
-        "src/core/live_surface/slots/live_surface_slots.hpp": "73bced714a4adb0c67eaad9b5e2e899b795958ef506793747c1c824a59b8f4a8",
-        "src/core/live_surface/surface/live_surface.cpp": "d93ad1e009868e8c82c18c9941927e3a9d81afa1aa38921940a80952bb0bbeef",
-        "src/core/live_surface/write_lease/live_surface_write_lease.cpp": "bca0fddd939bdb661a554a80f7773a170fdaa44c5da209a9a5b91301aa7d17ae"
+        "proofs/genmc/gui_forms_live_surface_slots.c": "7860f35be24610d503b6361634aa6eeea41d1436f14746d57f6ba07d40224529",
+        "src/core/live_surface/slots/live_surface_slots.hpp": "5444653c91dd37060521b6c0a79a37fed67a46e5155f4bcceca2ebe8110d3323",
+        "src/core/live_surface/surface/live_surface.cpp": "ad01c34aa6adabf9bd59333fd4425313661db94273e9d7fe9dbe4318efed5ea8",
+        "src/core/live_surface/write_lease/live_surface_write_lease.cpp": "1af39f38b19f4fa8a64593f58484f74f48658ee973ac4682da824c4ff7233f40"
       },
       "runs": [
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=1 proofs/genmc/gui_forms_live_surface_slots.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 0.62s"
+          "last_line": "Total wall-clock time: 0.36s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=2 proofs/genmc/gui_forms_live_surface_slots.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 0.37s"
+          "last_line": "Total wall-clock time: 0.35s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=3 proofs/genmc/gui_forms_live_surface_slots.c",
           "expect": "pass",
           "ended": "pass",
-          "last_line": "Total wall-clock time: 1.58s"
+          "last_line": "Total wall-clock time: 0.57s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=2 -DBROKEN_RETIRE_LATEST proofs/genmc/gui_forms_live_surface_slots.c",
           "expect": "fail",
           "ended": "fail",
-          "last_line": "Total wall-clock time: 0.03s"
+          "last_line": "Total wall-clock time: 0.04s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=3 -DBROKEN_IGNORE_LEASE proofs/genmc/gui_forms_live_surface_slots.c",
           "expect": "fail",
           "ended": "fail",
-          "last_line": "Total wall-clock time: 0.02s"
+          "last_line": "Total wall-clock time: 0.03s"
         },
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=3 -DBROKEN_NO_FENCE proofs/genmc/gui_forms_live_surface_slots.c",

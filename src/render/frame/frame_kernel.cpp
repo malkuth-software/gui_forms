@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "frame_kernel.hpp"
 #include "stxlib/require.hpp"
 #include "frame_image_painter.hpp"
@@ -59,7 +60,9 @@ namespace {
 // are the map's along that axis.
 [[nodiscard]] std::int64_t nearest_device_pixel(const double own, const double scale, const double offset) noexcept {
     const float device = static_cast<float>(own) * static_cast<float>(scale) + static_cast<float>(offset);
-    if (!std::isfinite(device)) return 0;
+    if (!std::isfinite(device)) {
+        return 0;
+    }
     return std::llround(static_cast<double>(device));
 }
 
@@ -78,7 +81,9 @@ namespace {
     const double top = std::max(first.y, second.y);
     const double right = std::min(first.right(), second.right());
     const double bottom = std::min(first.bottom(), second.bottom());
-    if (!(right > left) || !(bottom > top)) return Rect{};
+    if (!(right > left) || !(bottom > top)) {
+        return Rect{};
+    }
     const Rect overlap{left, top, right - left, bottom - top};
     return overlap;
 }
@@ -139,7 +144,9 @@ namespace {
 // The item's shaped clip coverage as the blitters read it (present only
 // when frame_kernel_takes found it whole).
 [[nodiscard]] std::optional<stx_skia::blit::CoverageClipView> shaped_clip_view(const FrameKernelInput& input) noexcept {
-    if (input.clip_coverage.empty()) return std::nullopt;
+    if (input.clip_coverage.empty()) {
+        return std::nullopt;
+    }
     const stx_skia::blit::CoverageClipView view{input.clip_coverage, input.clip_width, input.clip_height,
                                                 input.clip_left, input.clip_top};
     return view;
@@ -149,7 +156,9 @@ namespace {
 [[nodiscard]] stx_skia::blit::BlitClip pixel_clip(const FrameKernelInput& input,
                                                   const stx_skia::blit::PixelRect& pixels) noexcept {
     const std::optional<stx_skia::blit::CoverageClipView> mask = shaped_clip_view(input);
-    if (mask) return stx_skia::blit::clip_of_coverage(pixels, *mask);
+    if (mask) {
+        return stx_skia::blit::clip_of_coverage(pixels, *mask);
+    }
     return stx_skia::blit::clip_of_pixels(pixels);
 }
 
@@ -162,7 +171,9 @@ namespace {
     const double right = std::min(snapped_clip_edge(input.clip.right()), static_cast<double>(target.width));
     const double bottom =
         std::min({snapped_clip_edge(input.clip.bottom()), band_bottom, static_cast<double>(target.height)});
-    if (!(right > left) || !(bottom > top)) return std::nullopt;
+    if (!(right > left) || !(bottom > top)) {
+        return std::nullopt;
+    }
     stx_skia::blit::ClipShape shape{};
     shape.rect = stx_skia::blit::ClipArea{left, top, right - left, bottom - top};
     shape.mask = shaped_clip_view(input);
@@ -183,7 +194,9 @@ namespace {
 [[nodiscard]] std::optional<stx_skia::blit::BlitClip> composite_clip(const FrameKernelInput& input,
                                                                     const FrameTarget& target, const double band_top,
                                                                     const double band_bottom) {
-    if (input.transformed || input.scaled_frame) return blit_clip(input, target, band_top, band_bottom);
+    if (input.transformed || input.scaled_frame) {
+        return blit_clip(input, target, band_top, band_bottom);
+    }
     double left = std::max(input.clip.x, 0.0);
     double top = std::max({input.clip.y, band_top, 0.0});
     double right = std::min(input.clip.right(), static_cast<double>(target.width));
@@ -213,7 +226,9 @@ namespace {
         right = std::min(right, static_cast<double>(device.right()));
         bottom = std::min(bottom, static_cast<double>(device.bottom()));
     }
-    if (!(right > left) || !(bottom > top)) return std::nullopt;
+    if (!(right > left) || !(bottom > top)) {
+        return std::nullopt;
+    }
     shape.rect = stx_skia::blit::ClipArea{left, top, right - left, bottom - top};
     return stx_skia::blit::clip_of_shape(shape);
 }
@@ -225,7 +240,9 @@ namespace {
     FramePixelRect area = frame_kernel_area(input, target);
     area.top = std::max(area.top, static_cast<std::int64_t>(std::floor(band_top)));
     area.bottom = std::min(area.bottom, static_cast<std::int64_t>(std::ceil(band_bottom)));
-    if (area.empty()) return std::nullopt;
+    if (area.empty()) {
+        return std::nullopt;
+    }
     const SkIRect rect = SkIRect::MakeLTRB(static_cast<std::int32_t>(area.left), static_cast<std::int32_t>(area.top),
                                            static_cast<std::int32_t>(area.right),
                                            static_cast<std::int32_t>(area.bottom));
@@ -266,7 +283,9 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
 [[nodiscard]] Generated device_rrect_coverage(const SkRRect& outer, const SkRRect* const inner,
                                               const stx_skia::kernels::Edges edges, const SkIRect& area,
                                               FrameKernelScratch& scratch) {
-    if (scratch.coverage.area_capacity() < area_pixels(area)) scratch.coverage.reserve(area_pixels(area), 0U);
+    if (scratch.coverage.area_capacity() < area_pixels(area)) {
+        scratch.coverage.reserve(area_pixels(area), 0U);
+    }
     const stx_skia::kernels::DeviceMap identity = stx_skia::kernels::identity_map();
     stx_skia::kernels::GeneratorStatus status = stx_skia::kernels::GeneratorStatus::invalid;
     if (inner != nullptr) {
@@ -300,11 +319,15 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
 // by the width's coverage, the mean of its mapped lengths, in float and
 // truncated to 1/256 as Skia scales it.
 [[nodiscard]] Color hairline_colour(const FrameKernelInput& input, const double width, Color colour) noexcept {
-    if (width == 0.0) return colour;
+    if (width == 0.0) {
+        return colour;
+    }
     const float across = std::fabs(static_cast<float>(width) * static_cast<float>(input.map_a));
     const float down = std::fabs(static_cast<float>(width) * static_cast<float>(input.map_d));
     const float coverage = (across + down) * 0.5F;
-    if (coverage == 1.0F) return colour;
+    if (coverage == 1.0F) {
+        return colour;
+    }
     const std::uint32_t scale = static_cast<std::uint32_t>(coverage * 256.0F);
     colour.alpha = static_cast<std::uint8_t>((static_cast<std::uint32_t>(colour.alpha) * scale) >> 8U);
     return colour;
@@ -332,7 +355,9 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     const float across = std::fabs(static_cast<float>(input.map_a));
     const float down = std::fabs(static_cast<float>(input.map_d));
     const float scale = std::max(across, down);
-    if (!std::isfinite(scale) || !(scale > 0.0F)) return 1.0F;
+    if (!std::isfinite(scale) || !(scale > 0.0F)) {
+        return 1.0F;
+    }
     return scale;
 }
 
@@ -395,7 +420,9 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     const double top = detail::snap_device_edge(box.y);
     const double right = detail::snap_device_edge(box.right());
     const double bottom = detail::snap_device_edge(box.bottom());
-    if (!(right > left) || !(bottom > top)) return true;
+    if (!(right > left) || !(bottom > top)) {
+        return true;
+    }
     stx_skia::blit::ScaledStoreRow row{};
     row.rect = stx_skia::blit::FixedRect{std::llround(left * 256.0), std::llround(top * 256.0),
                                          std::llround(right * 256.0), std::llround(bottom * 256.0)};
@@ -411,7 +438,9 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
 [[nodiscard]] bool draw_device_rect(const SkRect& device, const Color colour, const stx_skia::blit::BlitTarget& target,
                                     const stx_skia::blit::BlitClip& clip, const SkIRect& area,
                                     FrameKernelScratch& scratch) {
-    if (device.isEmpty()) return true;
+    if (device.isEmpty()) {
+        return true;
+    }
     if (colour.alpha == 255U) {
         stx_skia::blit::ScaledStoreRow row{};
         row.rect = stx_skia::blit::FixedRect{
@@ -426,8 +455,12 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     }
     const SkRRect shape = SkRRect::MakeRect(device);
     const Generated made = device_rrect_coverage(shape, nullptr, stx_skia::kernels::Edges::hard, area, scratch);
-    if (made == Generated::nothing) return true;
-    if (made == Generated::refused) return false;
+    if (made == Generated::nothing) {
+        return true;
+    }
+    if (made == Generated::refused) {
+        return false;
+    }
     return blend_scratch(target, clip, scratch, colour);
 }
 
@@ -461,7 +494,9 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
 [[nodiscard]] bool draw_pixels_scaled(const FrameKernelInput& input, const stx_skia::blit::BlitTarget& target,
                                       const stx_skia::blit::BlitClip& clip) {
     const FramePixelRect shown = shown_pixels(input);
-    if (shown.empty()) return true;
+    if (shown.empty()) {
+        return true;
+    }
     stx_skia::blit::ScaledPixelsRow row{};
     row.source = stx_skia::blit::PixelSource{input.source, input.source_width, input.source_height,
                                              input.source_row_bytes};
@@ -495,7 +530,9 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
 [[nodiscard]] bool draw_pixels(const FrameKernelInput& input, const stx_skia::blit::BlitTarget& target,
                                const stx_skia::blit::BlitClip& clip, FrameKernelScratch& scratch) {
     if (!input.image_plan.planned) {
-        if (input.one_to_one || input.transformed) return false;
+        if (input.one_to_one || input.transformed) {
+            return false;
+        }
         return draw_pixels_scaled(input, target, clip);
     }
     FrameImageView source{};
@@ -536,7 +573,9 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
 [[nodiscard]] bool draw_rect_fill(const FrameKernelInput& input, const stx_skia::blit::BlitTarget& target,
                                   const stx_skia::blit::BlitClip& clip, const SkIRect& area,
                                   FrameKernelScratch& scratch) {
-    if (!input.rect.finite()) return true;
+    if (!input.rect.finite()) {
+        return true;
+    }
     const SkRect device = snapped_device_rect(input, input.rect);
     return draw_device_rect(device, input.colour, target, clip, area, scratch);
 }
@@ -547,7 +586,9 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
                                           const stx_skia::blit::BlitClip& clip, const SkIRect& area,
                                           FrameKernelScratch& scratch) {
     const Rect rect = input.rect;
-    if (rect.empty() || !rect.finite()) return true;
+    if (rect.empty() || !rect.finite()) {
+        return true;
+    }
     const SkRect device = snapped_device_rect(input, rect);
     const double limit = std::max(0.0, std::min(rect.width, rect.height) * 0.5);
     const std::array<double, 4> written = corner_array(input.radii);
@@ -558,8 +599,12 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     SkRRect shape{};
     shape.setRectRadii(device, corners.data());
     const Generated made = device_rrect_coverage(shape, nullptr, stx_skia::kernels::Edges::antialiased, area, scratch);
-    if (made == Generated::nothing) return true;
-    if (made == Generated::refused) return false;
+    if (made == Generated::nothing) {
+        return true;
+    }
+    if (made == Generated::refused) {
+        return false;
+    }
     return blend_scratch(target, clip, scratch, input.colour);
 }
 
@@ -574,24 +619,36 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
                                     const stx_skia::blit::BlitClip& clip, const SkIRect& area,
                                     FrameKernelScratch& scratch) {
     const double half = input.stroke.width * 0.5;
-    if (!std::isfinite(half) || !(half > 0.0) || !input.rect.finite()) return true;
+    if (!std::isfinite(half) || !(half > 0.0) || !input.rect.finite()) {
+        return true;
+    }
     const SkRect outer = snapped_device_rect(input, outset_rect(input.rect, half));
     const SkRect inner = snapped_device_rect(input, outset_rect(input.rect, -half));
     const Color colour = input.stroke.color;
-    if (inner.isEmpty()) return draw_device_rect(outer, colour, target, clip, area, scratch);
-    if (outer.isEmpty()) return true;
-    const std::array<SkRect, 4> sides{
+    if (inner.isEmpty()) {
+        return draw_device_rect(outer, colour, target, clip, area, scratch);
+    }
+    if (outer.isEmpty()) {
+        return true;
+    }
+    const stx::Array<SkRect, 4> sides{
         SkRect::MakeLTRB(outer.left(), outer.top(), outer.right(), inner.top()),
         SkRect::MakeLTRB(outer.left(), inner.bottom(), outer.right(), outer.bottom()),
         SkRect::MakeLTRB(outer.left(), inner.top(), inner.left(), inner.bottom()),
         SkRect::MakeLTRB(inner.right(), inner.top(), outer.right(), inner.bottom()),
     };
-    for (const SkRect& side : sides) {
-        if (side.isEmpty()) continue;
+    for (const SkRect& side : sides.view()) {
+        if (side.isEmpty()) {
+            continue;
+        }
         // The side's own pixels within the item's area.
         SkIRect side_area = side.roundOut();
-        if (!side_area.intersect(area)) continue;
-        if (!draw_device_rect(side, colour, target, clip, side_area, scratch)) return false;
+        if (!side_area.intersect(area)) {
+            continue;
+        }
+        if (!draw_device_rect(side, colour, target, clip, side_area, scratch)) {
+            return false;
+        }
     }
     return true;
 }
@@ -605,7 +662,9 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
                                             FrameKernelScratch& scratch) {
     const Rect rect = input.rect;
     const double width = input.stroke.width;
-    if (rect.empty() || !rect.finite() || !std::isfinite(width) || !(width > 0.0)) return true;
+    if (rect.empty() || !rect.finite() || !std::isfinite(width) || !(width > 0.0)) {
+        return true;
+    }
     const double half = width * 0.5;
     const SkRect outer = snapped_device_rect(input, outset_rect(rect, half));
     const SkRect inner = snapped_device_rect(input, outset_rect(rect, -half));
@@ -629,8 +688,12 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
         inner_shape.setRectRadii(inner, inner_corners.data());
         made = device_rrect_coverage(outer_shape, &inner_shape, stx_skia::kernels::Edges::antialiased, area, scratch);
     }
-    if (made == Generated::nothing) return true;
-    if (made == Generated::refused) return false;
+    if (made == Generated::nothing) {
+        return true;
+    }
+    if (made == Generated::refused) {
+        return false;
+    }
     return blend_scratch(target, clip, scratch, input.stroke.color);
 }
 
@@ -672,9 +735,13 @@ struct HairlineSink final {
 template <bool clipped>
 void hair_pixel(const HairlineSink& sink, const std::int64_t x, const std::int64_t y, const std::uint32_t alpha) noexcept {
     if constexpr (clipped) {
-        if (x < sink.left || x >= sink.right || y < sink.top || y >= sink.bottom) return;
+        if (x < sink.left || x >= sink.right || y < sink.top || y >= sink.bottom) {
+            return;
+        }
     }
-    if (alpha == 0U) return;
+    if (alpha == 0U) {
+        return;
+    }
     blend_hairline_pixel(sink.pixels + static_cast<std::size_t>(y) * sink.row_bytes + static_cast<std::size_t>(x) * 4U,
                          sink.colour, alpha, sink.opaque);
 }
@@ -783,8 +850,12 @@ void walk_steps(const HairlineSink& sink, const HairAxis axis, std::int32_t firs
     position = hair_cap<clipped>(sink, axis, first, position, slope, start_coverage);
     first += 1;
     const std::int32_t whole_steps = stop - first - (stop_coverage > 0 ? 1 : 0);
-    if (whole_steps > 0) position = hair_run<clipped>(sink, axis, first, first + whole_steps, position, slope);
-    if (stop_coverage > 0) static_cast<void>(hair_cap<clipped>(sink, axis, stop - 1, position, slope, stop_coverage));
+    if (whole_steps > 0) {
+        position = hair_run<clipped>(sink, axis, first, first + whole_steps, position, slope);
+    }
+    if (stop_coverage > 0) {
+        static_cast<void>(hair_cap<clipped>(sink, axis, stop - 1, position, slope, stop_coverage));
+    }
 }
 
 // SkScan_Antihair.cpp do_anti_hairline for 26.6 ends under the sink's
@@ -810,7 +881,9 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
         std::swap(major0, major1);
         std::swap(minor0, minor1);
     }
-    if (!across && major0 == major1 && minor0 == minor1) return;
+    if (!across && major0 == major1 && minor0 == minor1) {
+        return;
+    }
     std::int32_t first = major0 >> 6;
     std::int32_t stop = (major1 + 63) >> 6;
     std::int32_t slope = 0;
@@ -845,7 +918,9 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
                            (std::min(minor0, minor1) >> 6) - 1 >= minor_low &&
                            ((std::max(minor0, minor1) + 63) >> 6) + 1 <= minor_high;
     if (!contained) {
-        if (first >= clip_stop || stop <= clip_first) return;
+        if (first >= clip_stop || stop <= clip_first) {
+            return;
+        }
         if (first < clip_first) {
             position = static_cast<std::int32_t>(position + static_cast<std::int64_t>(slope) * (clip_first - first));
             first = static_cast<std::int32_t>(clip_first);
@@ -859,7 +934,9 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
             stop = static_cast<std::int32_t>(clip_stop);
             stop_coverage = 0;
         }
-        if (first == stop) return;
+        if (first == stop) {
+            return;
+        }
     }
     if (contained) {
         walk_steps<false>(sink, axis, first, stop, position, slope, start_coverage, stop_coverage);
@@ -872,13 +949,17 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
 // in double, the result pinned to the line's span; a line nearly parallel
 // to the edge crosses it at its middle.
 [[nodiscard]] float pinned_between(const double value, double low, double high) noexcept {
-    if (high < low) std::swap(low, high);
+    if (high < low) {
+        std::swap(low, high);
+    }
     return static_cast<float>(std::clamp(value, low, high));
 }
 
 [[nodiscard]] float crossing_at_y(const std::array<SkPoint, 2>& line, const float y) noexcept {
     const float rise = line[1].fY - line[0].fY;
-    if (std::fabs(rise) <= 1.0F / 4096.0F) return (line[0].fX + line[1].fX) * 0.5F;
+    if (std::fabs(rise) <= 1.0F / 4096.0F) {
+        return (line[0].fX + line[1].fX) * 0.5F;
+    }
     const double x0 = static_cast<double>(line[0].fX);
     const double y0 = static_cast<double>(line[0].fY);
     const double x1 = static_cast<double>(line[1].fX);
@@ -888,7 +969,9 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
 
 [[nodiscard]] float crossing_at_x(const std::array<SkPoint, 2>& line, const float x) noexcept {
     const float run = line[1].fX - line[0].fX;
-    if (std::fabs(run) <= 1.0F / 4096.0F) return (line[0].fY + line[1].fY) * 0.5F;
+    if (std::fabs(run) <= 1.0F / 4096.0F) {
+        return (line[0].fY + line[1].fY) * 0.5F;
+    }
     const double x0 = static_cast<double>(line[0].fX);
     const double y0 = static_cast<double>(line[0].fY);
     const double x1 = static_cast<double>(line[1].fX);
@@ -919,15 +1002,25 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
     std::array<SkPoint, 2> cut = source;
     std::size_t low = source[0].fY < source[1].fY ? 0U : 1U;
     std::size_t high = 1U - low;
-    if (cut[low].fY < clip.fTop) cut[low].set(crossing_at_y(source, clip.fTop), clip.fTop);
-    if (cut[high].fY > clip.fBottom) cut[high].set(crossing_at_y(source, clip.fBottom), clip.fBottom);
+    if (cut[low].fY < clip.fTop) {
+        cut[low].set(crossing_at_y(source, clip.fTop), clip.fTop);
+    }
+    if (cut[high].fY > clip.fBottom) {
+        cut[high].set(crossing_at_y(source, clip.fBottom), clip.fBottom);
+    }
     low = cut[0].fX < cut[1].fX ? 0U : 1U;
     high = 1U - low;
     if (cut[high].fX <= clip.fLeft || cut[low].fX >= clip.fRight) {
-        if (cut[0].fX != cut[1].fX || cut[0].fX < clip.fLeft || cut[0].fX > clip.fRight) return false;
+        if (cut[0].fX != cut[1].fX || cut[0].fX < clip.fLeft || cut[0].fX > clip.fRight) {
+            return false;
+        }
     }
-    if (cut[low].fX < clip.fLeft) cut[low].set(clip.fLeft, crossing_at_x(source, clip.fLeft));
-    if (cut[high].fX > clip.fRight) cut[high].set(clip.fRight, crossing_at_x(source, clip.fRight));
+    if (cut[low].fX < clip.fLeft) {
+        cut[low].set(clip.fLeft, crossing_at_x(source, clip.fLeft));
+    }
+    if (cut[high].fX > clip.fRight) {
+        cut[high].set(clip.fRight, crossing_at_x(source, clip.fRight));
+    }
     line = cut;
     return true;
 }
@@ -939,10 +1032,16 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
 // otherwise: the caller makes its coverage and blends it.
 [[nodiscard]] bool walk_hairline(const stx_skia::blit::BlitTarget& target, const stx_skia::blit::BlitClip& clip,
                                  const SkIRect& area, const SkPoint from, const SkPoint to, const Color colour) {
-    if (clip.rounded.has_value() || clip.mask.has_value()) return false;
+    if (clip.rounded.has_value() || clip.mask.has_value()) {
+        return false;
+    }
     const stx_skia::blit::FixedRect& rect = clip.rect;
-    if (((rect.left | rect.top | rect.right | rect.bottom) & 255) != 0) return false;
-    if (!from.isFinite() || !to.isFinite()) return false;
+    if (((rect.left | rect.top | rect.right | rect.bottom) & 255) != 0) {
+        return false;
+    }
+    if (!from.isFinite() || !to.isFinite()) {
+        return false;
+    }
     HairlineSink sink{};
     sink.pixels = target.pixels;
     sink.row_bytes = target.row_bytes;
@@ -951,17 +1050,23 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
     sink.top = std::max<std::int64_t>({rect.top / 256, area.fTop, 0});
     sink.right = std::min<std::int64_t>({rect.right / 256, area.fRight, static_cast<std::int64_t>(target.width)});
     sink.bottom = std::min<std::int64_t>({rect.bottom / 256, area.fBottom, static_cast<std::int64_t>(target.height)});
-    if (sink.left >= sink.right || sink.top >= sink.bottom) return true;
+    if (sink.left >= sink.right || sink.top >= sink.bottom) {
+        return true;
+    }
     sink.colour = straight(colour);
     // AntiHairLineRgn's cuts: to fixed point's range, then to the clip's
     // bounds grown by a pixel.
     const float limit = 32767.0F;
     std::array<SkPoint, 2> line{from, to};
-    if (!intersect_line(line, SkRect::MakeLTRB(-limit, -limit, limit, limit))) return true;
+    if (!intersect_line(line, SkRect::MakeLTRB(-limit, -limit, limit, limit))) {
+        return true;
+    }
     const SkRect reach = SkRect::MakeLTRB(static_cast<float>(sink.left), static_cast<float>(sink.top),
                                           static_cast<float>(sink.right), static_cast<float>(sink.bottom))
                              .makeOutset(1.0F, 1.0F);
-    if (!intersect_line(line, reach)) return true;
+    if (!intersect_line(line, reach)) {
+        return true;
+    }
     // SkScalarToFDot6: the float times 64, truncated.
     anti_hairline(sink, static_cast<std::int32_t>(line[0].fX * 64.0F), static_cast<std::int32_t>(line[0].fY * 64.0F),
                   static_cast<std::int32_t>(line[1].fX * 64.0F), static_cast<std::int32_t>(line[1].fY * 64.0F));
@@ -985,18 +1090,24 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
     const float from_y = map.scale_y * from.fY + map.translate_y;
     const float to_x = map.scale_x * to.fX + map.translate_x;
     const float to_y = map.scale_y * to.fY + map.translate_y;
-    if (!std::isfinite(from_x) || !std::isfinite(from_y) || !std::isfinite(to_x) || !std::isfinite(to_y)) return area;
+    if (!std::isfinite(from_x) || !std::isfinite(from_y) || !std::isfinite(to_x) || !std::isfinite(to_y)) {
+        return area;
+    }
     const SkRect ends =
         SkRect::MakeLTRB(std::min(from_x, to_x), std::min(from_y, to_y), std::max(from_x, to_x), std::max(from_y, to_y));
     SkIRect reach = ends.roundOut().makeOutset(2, 2);
-    if (!reach.intersect(area)) return SkIRect::MakeEmpty();
+    if (!reach.intersect(area)) {
+        return SkIRect::MakeEmpty();
+    }
     return reach;
 }
 
 [[nodiscard]] bool draw_line(const FrameKernelInput& input, const stx_skia::blit::BlitTarget& target,
                              const stx_skia::blit::BlitClip& clip, const SkIRect& area, FrameKernelScratch& scratch) {
     const double width = input.stroke.width;
-    if (!std::isfinite(width) || width < 0.0) return true;
+    if (!std::isfinite(width) || width < 0.0) {
+        return true;
+    }
     const float drawn_width = hairline_stroke(input, width) ? 0.0F : static_cast<float>(width);
     const SkPoint from = SkPoint::Make(static_cast<SkScalar>(input.from.x), static_cast<SkScalar>(input.from.y));
     const SkPoint to = SkPoint::Make(static_cast<SkScalar>(input.to.x), static_cast<SkScalar>(input.to.y));
@@ -1006,13 +1117,19 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
         return true;
     }
     const SkIRect drawn = drawn_width == 0.0F ? hairline_reach(map, from, to, area) : area;
-    if (drawn.isEmpty()) return true;
+    if (drawn.isEmpty()) {
+        return true;
+    }
     scratch.coverage.reserve(area_pixels(drawn), 0U);
     const stx_skia::kernels::GeneratorStatus status = stx_skia::kernels::line_coverage(
         map, from, to, drawn_width, SkPaint::kButt_Cap, drawn, scratch.coverage);
     const Generated made = generated(status);
-    if (made == Generated::nothing) return true;
-    if (made == Generated::refused) return false;
+    if (made == Generated::nothing) {
+        return true;
+    }
+    if (made == Generated::refused) {
+        return false;
+    }
     const Color colour = drawn_width == 0.0F ? hairline_colour(input, width, input.stroke.color) : input.stroke.color;
     return blend_scratch(target, clip, scratch, colour);
 }
@@ -1025,7 +1142,9 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
                                       const stx_skia::blit::BlitClip& clip, const SkIRect& area,
                                       FrameKernelScratch& scratch) {
     const Color colour = hairline_colour(input, input.stroke.width, input.stroke.color);
-    if (colour.alpha == 0U) return true;
+    if (colour.alpha == 0U) {
+        return true;
+    }
     const stx_skia::kernels::DeviceMap map = device_map(input);
     std::size_t point = 0U;
     SkPoint start = SkPoint::Make(0.0F, 0.0F);
@@ -1035,7 +1154,9 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
         if (verb == PaintPathVerb::close) {
             to = start;
         } else {
-            if (point >= input.points.size()) return true;
+            if (point >= input.points.size()) {
+                return true;
+            }
             to = SkPoint::Make(static_cast<SkScalar>(input.points[point].x), static_cast<SkScalar>(input.points[point].y));
             ++point;
         }
@@ -1046,17 +1167,29 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
         }
         const SkPoint from = current;
         current = to;
-        if (from == to) continue;
-        if (walk_hairline(target, clip, area, hairline_device(map, from), hairline_device(map, to), colour)) continue;
+        if (from == to) {
+            continue;
+        }
+        if (walk_hairline(target, clip, area, hairline_device(map, from), hairline_device(map, to), colour)) {
+            continue;
+        }
         const SkIRect reach = hairline_reach(map, from, to, area);
-        if (reach.isEmpty()) continue;
+        if (reach.isEmpty()) {
+            continue;
+        }
         scratch.coverage.reserve(area_pixels(reach), 0U);
         const stx_skia::kernels::GeneratorStatus status =
             stx_skia::kernels::line_coverage(map, from, to, 0.0F, SkPaint::kButt_Cap, reach, scratch.coverage);
         const Generated made = generated(status);
-        if (made == Generated::nothing) continue;
-        if (made == Generated::refused) return false;
-        if (!blend_scratch(target, clip, scratch, colour)) return false;
+        if (made == Generated::nothing) {
+            continue;
+        }
+        if (made == Generated::refused) {
+            return false;
+        }
+        if (!blend_scratch(target, clip, scratch, colour)) {
+            return false;
+        }
     }
     return true;
 }
@@ -1066,13 +1199,19 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
                                   const stx_skia::blit::BlitClip& clip, const SkIRect& area,
                                   FrameKernelScratch& scratch) {
     const PaintPathView view = path_view(input);
-    if (!valid_paint_path(view)) return true;
+    if (!valid_paint_path(view)) {
+        return true;
+    }
     const SkPathFillType fill =
         input.fill_rule == PolygonFillRule::even_odd ? SkPathFillType::kEvenOdd : SkPathFillType::kWinding;
     const SkPath path = skia_paint_path::built_path(view, fill);
     const Generated made = mapped_path_coverage(device_map(input), path, area, scratch);
-    if (made == Generated::nothing) return true;
-    if (made == Generated::refused) return false;
+    if (made == Generated::nothing) {
+        return true;
+    }
+    if (made == Generated::refused) {
+        return false;
+    }
     return blend_scratch(target, clip, scratch, input.colour);
 }
 
@@ -1082,14 +1221,20 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
                                     const stx_skia::blit::BlitClip& clip, const SkIRect& area,
                                     FrameKernelScratch& scratch) {
     PaintPathView view = path_view(input);
-    if (!valid_paint_path(view) || !valid_stroke_style(input.stroke)) return true;
-    if (hairline_stroke(input, input.stroke.width)) return draw_hairline_path(input, target, clip, area, scratch);
+    if (!valid_paint_path(view) || !valid_stroke_style(input.stroke)) {
+        return true;
+    }
+    if (hairline_stroke(input, input.stroke.width)) {
+        return draw_hairline_path(input, target, clip, area, scratch);
+    }
     const StrokeStyle& style = input.stroke;
     // A trimmed stroke strokes the sub-path the core cuts, as every painter
     // does (SkiaRaster::stroke_path): nothing when it keeps nothing.
     if (!stroke_trim_keeps_whole(style.trim)) {
         const PaintPathTrimResult trimmed = trim_paint_path(view, style.trim, stroke_trim_tolerance, scratch.trimmed);
-        if (trimmed != PaintPathTrimResult::trimmed) return true;
+        if (trimmed != PaintPathTrimResult::trimmed) {
+            return true;
+        }
         view = scratch.trimmed.view();
     }
     std::array<float, maximum_dash_intervals> dashes{};
@@ -1104,13 +1249,21 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
                                          SkSpan<const float>(dashes.data(), style.dash_count),
                                          static_cast<float>(style.dash_phase));
     // A dash stx_skia refuses draws nothing, as the painter's does.
-    if (!prepared) return true;
+    if (!prepared) {
+        return true;
+    }
     const SkPath path = skia_paint_path::built_path(view, SkPathFillType::kWinding);
     stx_skia::kernels::PreparedStrokeOutline outline{};
-    if (!outline.prepare(path, stroke, stroke_resolution(input))) return false;
+    if (!outline.prepare(path, stroke, stroke_resolution(input))) {
+        return false;
+    }
     const Generated made = mapped_path_coverage(device_map(input), outline.outline(), area, scratch);
-    if (made == Generated::nothing) return true;
-    if (made == Generated::refused) return false;
+    if (made == Generated::nothing) {
+        return true;
+    }
+    if (made == Generated::refused) {
+        return false;
+    }
     return blend_scratch(target, clip, scratch, style.color);
 }
 
@@ -1131,7 +1284,9 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
     const float across = SkPoint::Length(matrix.getScaleX(), matrix.getSkewY());
     const float down = SkPoint::Length(matrix.getSkewX(), matrix.getScaleY());
     const float scale = std::max(across, down);
-    if (!std::isfinite(scale) || !(scale > 0.0F)) return 1.0F;
+    if (!std::isfinite(scale) || !(scale > 0.0F)) {
+        return 1.0F;
+    }
     return std::min(scale, 1.0e5F);
 }
 
@@ -1146,7 +1301,9 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
 // Whether Skia draws a stroke `width` wide under the whole map as a
 // hairline (both of its mapped widths at most a pixel).
 [[nodiscard]] bool turned_hairline(const FrameKernelInput& input, const double width) noexcept {
-    if (width == 0.0) return true;
+    if (width == 0.0) {
+        return true;
+    }
     const float across = fast_length(static_cast<float>(width * input.map_a), static_cast<float>(width * input.map_b));
     const float down = fast_length(static_cast<float>(width * input.map_c), static_cast<float>(width * input.map_d));
     return across <= 1.0F && down <= 1.0F;
@@ -1206,7 +1363,9 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
                               SkSpan<const float>(), 0.0F);
     }
     std::array<float, maximum_dash_intervals> dashes{};
-    for (std::size_t index = 0U; index < style.dash_count; ++index) dashes[index] = static_cast<float>(style.dashes[index]);
+    for (std::size_t index = 0U; index < style.dash_count; ++index) {
+        dashes[index] = static_cast<float>(style.dashes[index]);
+    }
     return stroke.prepare(colour, static_cast<float>(style.width), sk_join(style.join), sk_cap(style.cap),
                           static_cast<float>(style.miter_limit), SkSpan<const float>(dashes.data(), style.dash_count),
                           static_cast<float>(style.dash_phase));
@@ -1228,7 +1387,9 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
     case FrameRouteKind::rounded_rect_fill: own = SkPath::RRect(own_rrect(input.rect, input.radii)); break;
     case FrameRouteKind::path_fill: {
         const PaintPathView view = path_view(input);
-        if (!valid_paint_path(view)) return true;
+        if (!valid_paint_path(view)) {
+            return true;
+        }
         const SkPathFillType fill =
             input.fill_rule == PolygonFillRule::even_odd ? SkPathFillType::kEvenOdd : SkPathFillType::kWinding;
         own = skia_paint_path::built_path(view, fill);
@@ -1248,11 +1409,15 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
     }
     case FrameRouteKind::path_stroke: {
         PaintPathView view = path_view(input);
-        if (!valid_paint_path(view) || !valid_stroke_style(input.stroke)) return true;
+        if (!valid_paint_path(view) || !valid_stroke_style(input.stroke)) {
+            return true;
+        }
         if (!stroke_trim_keeps_whole(input.stroke.trim)) {
             const PaintPathTrimResult trimmed =
                 trim_paint_path(view, input.stroke.trim, stroke_trim_tolerance, scratch.trimmed);
-            if (trimmed != PaintPathTrimResult::trimmed) return true;
+            if (trimmed != PaintPathTrimResult::trimmed) {
+                return true;
+            }
             view = scratch.trimmed.view();
         }
         own = skia_paint_path::built_path(view, SkPathFillType::kWinding);
@@ -1267,15 +1432,23 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
     if (stroked) {
         colour = input.stroke.color;
         stx_skia::kernels::PreparedStroke stroke{};
-        if (!turned_stroke(input, stroke)) return true;
+        if (!turned_stroke(input, stroke)) {
+            return true;
+        }
         stx_skia::kernels::PreparedStrokeOutline outline{};
-        if (!outline.prepare(own, stroke, whole_stroke_resolution(matrix))) return false;
+        if (!outline.prepare(own, stroke, whole_stroke_resolution(matrix))) {
+            return false;
+        }
         filled = outline.outline();
     }
     const SkPath device = filled.makeTransform(matrix);
     const Generated made = mapped_path_coverage(stx_skia::kernels::identity_map(), device, area, scratch);
-    if (made == Generated::nothing) return true;
-    if (made == Generated::refused) return false;
+    if (made == Generated::nothing) {
+        return true;
+    }
+    if (made == Generated::refused) {
+        return false;
+    }
     return blend_scratch(target, clip, scratch, colour);
 }
 
@@ -1291,7 +1464,9 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
     const double right = std::min(snapped_clip_edge(input.clip.right()), static_cast<double>(target.width));
     const double bottom = std::floor(
         std::min({snapped_clip_edge(input.clip.bottom()), band_bottom, static_cast<double>(target.height)}));
-    if (!(right > left) || !(bottom > top)) return std::nullopt;
+    if (!(right > left) || !(bottom > top)) {
+        return std::nullopt;
+    }
     const stx_skia::blit::PixelRect pixels{static_cast<std::int64_t>(left), static_cast<std::int64_t>(top),
                                            static_cast<std::int64_t>(right), static_cast<std::int64_t>(bottom)};
     return pixels;
@@ -1405,7 +1580,9 @@ void anti_hairline(const HairlineSink& sink, std::int32_t x0, std::int32_t y0, s
     }
     case detail::PaintGradientKind::radial: return round;
     case detail::PaintGradientKind::focal: {
-        if (!round) return false;
+        if (!round) {
+            return false;
+        }
         const double u = (input.gradient_end.x - input.gradient_start.x) / radii.width;
         const double v = (input.gradient_end.y - input.gradient_start.y) / radii.height;
         return u * u + v * v < 1.0;
@@ -1436,7 +1613,9 @@ struct AntialiasedPlane final {
 void antialiased_put(const AntialiasedPlane& plane, const std::int32_t x, const std::int32_t y,
                      const std::int32_t height, const std::uint32_t alpha) noexcept {
     const SkIRect& area = plane.area;
-    if (x < area.left() || x >= area.right()) return;
+    if (x < area.left() || x >= area.right()) {
+        return;
+    }
     for (std::int32_t row = std::max(y, area.top()); row < std::min(y + height, area.bottom()); ++row) {
         plane.out[static_cast<std::size_t>(row - area.top()) * static_cast<std::size_t>(area.width()) +
                   static_cast<std::size_t>(x - area.left())] = static_cast<std::uint8_t>(std::min(alpha, 255U));
@@ -1460,8 +1639,12 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
         ++left;
     }
     const std::int32_t right = right_edge >> 8;
-    for (std::int32_t x = left; x < right; ++x) antialiased_put(plane, x, row, 1, alpha);
-    if ((right_edge & 0xFF) != 0) antialiased_put(plane, right, row, 1, antialiased_scale(alpha, right_edge & 0xFF));
+    for (std::int32_t x = left; x < right; ++x) {
+        antialiased_put(plane, x, row, 1, alpha);
+    }
+    if ((right_edge & 0xFF) != 0) {
+        antialiased_put(plane, right, row, 1, antialiased_scale(alpha, right_edge & 0xFF));
+    }
 }
 
 // Skia's antialiased rectangle (SkScan::AntiFillRect under a rectangular
@@ -1471,12 +1654,16 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
 // False when nothing is covered.
 [[nodiscard]] bool antialiased_rect_into(SkRect device, const SkIRect& area, std::vector<std::uint8_t>& plane) {
     plane.assign(area_pixels(area), 0U);
-    if (!device.intersect(SkRect::Make(area))) return false;
+    if (!device.intersect(SkRect::Make(area))) {
+        return false;
+    }
     const std::int32_t left_edge = antialiased_dot8(device.left());
     const std::int32_t top_edge = antialiased_dot8(device.top());
     const std::int32_t right_edge = antialiased_dot8(device.right());
     const std::int32_t bottom_edge = antialiased_dot8(device.bottom());
-    if (left_edge >= right_edge || top_edge >= bottom_edge) return false;
+    if (left_edge >= right_edge || top_edge >= bottom_edge) {
+        return false;
+    }
     const AntialiasedPlane out{area, plane.data()};
     std::int32_t top = top_edge >> 8;
     if (top == ((bottom_edge - 1) >> 8)) {
@@ -1499,7 +1686,9 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
                 ++left;
             }
             const std::int32_t right = right_edge >> 8;
-            for (std::int32_t x = left; x < right; ++x) antialiased_put(out, x, top, height, 255U);
+            for (std::int32_t x = left; x < right; ++x) {
+                antialiased_put(out, x, top, height, 255U);
+            }
             if ((right_edge & 0xFF) != 0) {
                 antialiased_put(out, right, top, height, static_cast<std::uint32_t>(right_edge & 0xFF));
             }
@@ -1514,7 +1703,9 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
 // A coverage view's byte at device (x, y); 0 outside it.
 [[nodiscard]] std::uint32_t coverage_at(const stx_skia::kernels::CoverageView& view, const std::int32_t x,
                                         const std::int32_t y) noexcept {
-    if (x < view.left || y < view.top || x >= view.left + view.width || y >= view.top + view.height) return 0U;
+    if (x < view.left || y < view.top || x >= view.left + view.width || y >= view.top + view.height) {
+        return 0U;
+    }
     return view.pixels[static_cast<std::size_t>(y - view.top) * view.row_bytes + static_cast<std::size_t>(x - view.left)];
 }
 
@@ -1530,15 +1721,21 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
     namespace blit = stx_skia::blit;
     namespace kernels = stx_skia::kernels;
     namespace gradient = stx_skia::gradient;
-    if (!gradient_takes(input)) return false;
+    if (!gradient_takes(input)) {
+        return false;
+    }
     const std::optional<blit::PixelRect> clip = clip_pixels(input, frame_target, band_top, band_bottom);
-    if (!clip) return true;
+    if (!clip) {
+        return true;
+    }
     const SkRect snapped = snapped_device_rect(input, input.rect);
     const blit::PixelRect area{std::max(static_cast<std::int64_t>(snapped.left()), (*clip).left),
                                std::max(static_cast<std::int64_t>(snapped.top()), (*clip).top),
                                std::min(static_cast<std::int64_t>(snapped.right()), (*clip).right),
                                std::min(static_cast<std::int64_t>(snapped.bottom()), (*clip).bottom)};
-    if (area.right <= area.left || area.bottom <= area.top) return true;
+    if (area.right <= area.left || area.bottom <= area.top) {
+        return true;
+    }
     const SkIRect sk_area = sk_pixels(area);
     const std::size_t pixels = area_pixels(sk_area);
     const Rect rect = input.rect;
@@ -1562,8 +1759,12 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
         scratch.coverage.reserve(pixels, 0U);
         const kernels::GeneratorStatus status =
             kernels::rrect_coverage(device_map(input), shape, kernels::Edges::antialiased, sk_area, scratch.coverage);
-        if (status == kernels::GeneratorStatus::nothing) return true;
-        if (status != kernels::GeneratorStatus::written) return false;
+        if (status == kernels::GeneratorStatus::nothing) {
+            return true;
+        }
+        if (status != kernels::GeneratorStatus::written) {
+            return false;
+        }
         outline = scratch.coverage.view();
     }
     // A radial or focal gradient's box, drawn in the ellipse's coordinates
@@ -1587,7 +1788,9 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
                                  device.right() == std::floor(device.right()) &&
                                  device.bottom() == std::floor(device.bottom());
         if (!whole_edges) {
-            if (!antialiased_rect_into(device, sk_area, scratch.box)) return true;
+            if (!antialiased_rect_into(device, sk_area, scratch.box)) {
+                return true;
+            }
             box = kernels::CoverageView{std::span<const std::uint8_t>(scratch.box.data(), scratch.box.size()),
                                         static_cast<std::size_t>(sk_area.width()), sk_area.width(), sk_area.height(),
                                         sk_area.left(), sk_area.top()};
@@ -1681,7 +1884,9 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
     const double spread = input.shadow_spread;
     const Rect shadow{input.rect.x + input.shadow_offset.x - spread, input.rect.y + input.shadow_offset.y - spread,
                       input.rect.width + spread * 2.0, input.rect.height + spread * 2.0};
-    if (shadow.empty() || !shadow.finite()) return true;
+    if (shadow.empty() || !shadow.finite()) {
+        return true;
+    }
     const double limit = std::max(0.0, std::min(shadow.width, shadow.height) * 0.5);
     const std::array<double, 4> written = corner_array(input.radii);
     std::array<SkVector, 4> corners{};
@@ -1694,10 +1899,16 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
                                       static_cast<float>(shadow.width), static_cast<float>(shadow.height)),
                      corners.data());
     SkRRect device{};
-    if (!own.transform(matrix, &device)) return false;
+    if (!own.transform(matrix, &device)) {
+        return false;
+    }
     const Generated made = device_rrect_coverage(device, nullptr, stx_skia::kernels::Edges::antialiased, area, scratch);
-    if (made == Generated::nothing) return true;
-    if (made == Generated::refused) return false;
+    if (made == Generated::nothing) {
+        return true;
+    }
+    if (made == Generated::refused) {
+        return false;
+    }
     return blend_scratch(target, clip, scratch, input.colour);
 }
 
@@ -1705,21 +1916,31 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
                                const stx_skia::blit::BlitTarget& target, const double band_top,
                                const double band_bottom, FrameKernelScratch& scratch) {
     namespace shadow = stx_skia::shadow;
-    if (!shadow_takes(input)) return false;
+    if (!shadow_takes(input)) {
+        return false;
+    }
     const std::optional<stx_skia::blit::PixelRect> pixels = clip_pixels(input, frame_target, band_top, band_bottom);
-    if (!pixels) return true;
+    if (!pixels) {
+        return true;
+    }
     const stx_skia::blit::BlitClip clip = pixel_clip(input, *pixels);
     const SkMatrix matrix = SkMatrix::MakeAll(static_cast<float>(input.map_a), 0.0F, static_cast<float>(input.map_e),
                                               0.0F, static_cast<float>(input.map_d), static_cast<float>(input.map_f),
                                               0.0F, 0.0F, 1.0F);
-    if (input.shadow_blur == 0.0) return draw_sharp_shadow(input, target, clip, sk_pixels(*pixels), matrix, scratch);
+    if (input.shadow_blur == 0.0) {
+        return draw_sharp_shadow(input, target, clip, sk_pixels(*pixels), matrix, scratch);
+    }
     // A call that needs more scratch says how much; the inset's second mask
     // may ask again.
     for (std::int32_t attempt = 0; attempt < 4; ++attempt) {
         const shadow::ShadowStatus status =
             shadow_call(input, target, clip, sk_pixels(*pixels), matrix, scratch.shadow);
-        if (status == shadow::ShadowStatus::drawn || status == shadow::ShadowStatus::nothing) return true;
-        if (status != shadow::ShadowStatus::scratch_too_small) return false;
+        if (status == shadow::ShadowStatus::drawn || status == shadow::ShadowStatus::nothing) {
+            return true;
+        }
+        if (status != shadow::ShadowStatus::scratch_too_small) {
+            return false;
+        }
         scratch.shadow.reserve(scratch.shadow.needed_pixels(), scratch.shadow.needed_side());
     }
     return false;
@@ -1747,7 +1968,9 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
             return shape.stroked ? FrameRouteKind::rounded_rect_stroke : FrameRouteKind::rounded_rect_fill;
         case detail::PaintOutline::line:
             // A filled line draws nothing (fill_geometry).
-            if (!shape.stroked) return std::nullopt;
+            if (!shape.stroked) {
+                return std::nullopt;
+            }
             return FrameRouteKind::line;
         case detail::PaintOutline::path: return shape.stroked ? FrameRouteKind::path_stroke : FrameRouteKind::path_fill;
         default: return std::nullopt;
@@ -1777,17 +2000,27 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
 // as it blends a horizontal run's.
 [[nodiscard]] FrameTextState kept_oriented_coverage(const detail::GlyphsPayload& glyphs,
                                                     FrameKernelInput& input) noexcept {
-    if (!glyphs.retained) return FrameTextState::not_kept;
+    if (!glyphs.retained) {
+        return FrameTextState::not_kept;
+    }
     const bool rotated = glyphs.degrees != 0.0;
-    if (rotated && !std::isfinite(glyphs.degrees)) return FrameTextState::turned;
+    if (rotated && !std::isfinite(glyphs.degrees)) {
+        return FrameTextState::turned;
+    }
     const OrientedTextMemo* const memo = oriented_text_memo(*glyphs.retained);
-    if (memo == nullptr) return FrameTextState::no_memo;
-    if ((*memo).engine.expired()) return FrameTextState::engine_gone;
+    if (memo == nullptr) {
+        return FrameTextState::no_memo;
+    }
+    if ((*memo).engine.expired()) {
+        return FrameTextState::engine_gone;
+    }
     const std::string_view text(glyphs.text);
     const bool same_text = (*memo).font == glyphs.font && (*memo).text_bytes == text.size() &&
                            (*memo).text_hash == std::hash<std::string_view>{}(text) &&
                            (*memo).orientation == glyphs.orientation && (*memo).degrees == glyphs.degrees;
-    if (!same_text) return FrameTextState::other_text;
+    if (!same_text) {
+        return FrameTextState::other_text;
+    }
     // The canvas matrix as Skia holds it (float): x' = a x + c y + e.
     const float a = static_cast<float>(input.map_a);
     const float b = static_cast<float>(input.map_b);
@@ -1831,7 +2064,9 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
         const float turned_yy = -(b * sine);
         // An even scale with no turn keeps no oriented coverage.
         const bool upright = turned_xy == 0.0F && turned_yx == 0.0F && turned_xx > 0.0F && turned_xx == turned_yy;
-        if (upright) return FrameTextState::turned;
+        if (upright) {
+            return FrameTextState::turned;
+        }
         key.xx = static_cast<double>(turned_xx);
         key.xy = static_cast<double>(turned_xy);
         key.yx = static_cast<double>(turned_yx);
@@ -1839,9 +2074,14 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
     }
     key.offset_x = sixty_fourths(static_cast<double>(device_x));
     key.offset_y = sixty_fourths(static_cast<double>(device_y));
-    if (!(*memo).has_coverage || !same_oriented_run((*memo).key, key)) return FrameTextState::other_turn;
-    const text::GlyphRunCoverage& coverage = (*memo).coverage;
-    if (coverage.pixels.empty()) return FrameTextState::blank;
+    const text::GlyphRunCoverage* const kept = kept_coverage(*memo, key);
+    if (kept == nullptr) {
+        return FrameTextState::other_turn;
+    }
+    const text::GlyphRunCoverage& coverage = *kept;
+    if (coverage.pixels.empty()) {
+        return FrameTextState::blank;
+    }
     input.source = std::span<const std::uint8_t>(coverage.pixels.data(), coverage.pixels.size());
     input.source_width = coverage.width;
     input.source_height = coverage.height;
@@ -1860,23 +2100,33 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
 // coverage's offset. The source stays empty otherwise, and the run is the
 // painter's; the state says why (FrameTextState, asked in its order).
 [[nodiscard]] FrameTextState kept_text_coverage(const detail::GlyphsPayload& glyphs, FrameKernelInput& input) noexcept {
-    if (glyphs.prepared) return FrameTextState::prepared;
+    if (glyphs.prepared) {
+        return FrameTextState::prepared;
+    }
     if (glyphs.degrees != 0.0 || glyphs.orientation != TextOrientation::horizontal) {
         return kept_oriented_coverage(glyphs, input);
     }
-    if (!glyphs.retained) return FrameTextState::not_kept;
+    if (!glyphs.retained) {
+        return FrameTextState::not_kept;
+    }
     if (!(input.map_a > 0.0) || input.map_a != input.map_d || input.map_b != 0.0 || input.map_c != 0.0 ||
         !std::isfinite(input.map_e) ||
         !std::isfinite(input.map_f)) {
         return FrameTextState::map;
     }
     const ShapedTextMemo* const memo = shaped_text_memo(*glyphs.retained);
-    if (memo == nullptr) return FrameTextState::no_memo;
-    if ((*memo).engine.expired()) return FrameTextState::engine_gone;
+    if (memo == nullptr) {
+        return FrameTextState::no_memo;
+    }
+    if ((*memo).engine.expired()) {
+        return FrameTextState::engine_gone;
+    }
     const std::string_view text(glyphs.text);
     const bool same_text = (*memo).font == glyphs.font && (*memo).text_bytes == text.size() &&
                            (*memo).text_hash == std::hash<std::string_view>{}(text);
-    if (!same_text) return FrameTextState::other_text;
+    if (!same_text) {
+        return FrameTextState::other_text;
+    }
     const float scale = static_cast<float>(input.map_a);
     const float device_x = static_cast<float>(glyphs.origin.x) * scale + static_cast<float>(input.map_e);
     const float device_y = static_cast<float>(glyphs.origin.y) * scale + static_cast<float>(input.map_f);
@@ -1889,8 +2139,12 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
                                coverage.profile_version == text::face_profile_version;
         return made_here ? FrameTextState::blank : FrameTextState::no_coverage;
     }
-    if ((*memo).coverage_scale != static_cast<double>(scale)) return FrameTextState::other_scale;
-    if ((*memo).coverage_phase != placement.phase_x) return FrameTextState::other_phase;
+    if ((*memo).coverage_scale != static_cast<double>(scale)) {
+        return FrameTextState::other_scale;
+    }
+    if ((*memo).coverage_phase != placement.phase_x) {
+        return FrameTextState::other_phase;
+    }
     if (!run_coverage_fits(coverage, (*memo).coverage_scale, (*memo).coverage_phase, static_cast<double>(scale),
                            placement.phase_x)) {
         return FrameTextState::partial_run;
@@ -1911,7 +2165,9 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
 // (draw_coverage).
 [[nodiscard]] bool drawn_in_transform_group(const FrameRouteKind kind, const detail::PaintMap& map,
                                             const double picture_scale) noexcept {
-    if (kind == FrameRouteKind::coverage_mask || !std::isfinite(picture_scale) || !(picture_scale > 0.0)) return false;
+    if (kind == FrameRouteKind::coverage_mask || !std::isfinite(picture_scale) || !(picture_scale > 0.0)) {
+        return false;
+    }
     const double inverse = 1.0 / picture_scale;
     const PaintTransform transform{map.a * inverse, map.b * inverse, map.c * inverse,
                                    map.d * inverse, map.e * inverse, map.f * inverse};
@@ -1923,9 +2179,13 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
 // whole pixel; none otherwise.
 void shaped_clip_coverage(const detail::PaintList& list, const detail::PaintItem& paint, const Point origin,
                           FrameKernelInput& input) noexcept {
-    if (paint.clip_shape >= list.size() || !whole_pixel(origin.x) || !whole_pixel(origin.y)) return;
+    if (paint.clip_shape >= list.size() || !whole_pixel(origin.x) || !whole_pixel(origin.y)) {
+        return;
+    }
     const detail::PaintItem& begin = list.item(paint.clip_shape);
-    if (begin.kind != detail::PaintItemKind::begin_clip_shape) return;
+    if (begin.kind != detail::PaintItemKind::begin_clip_shape) {
+        return;
+    }
     const detail::ClipShapePayload& shape = list.clip_shape(begin);
     // The outline, for Skia's antialiased clip of it.
     const detail::PaintGeometry& geometry = shape.geometry;
@@ -1941,10 +2201,14 @@ void shaped_clip_coverage(const detail::PaintList& list, const detail::PaintItem
     input.clip_map.e += origin.x;
     input.clip_map.f += origin.y;
     input.clip_identity = &shape;
-    if (!shape.coverage) return;
+    if (!shape.coverage) {
+        return;
+    }
     const detail::ClipShapeCoverage& coverage = *shape.coverage;
     const std::size_t entries = static_cast<std::size_t>(coverage.width) * static_cast<std::size_t>(coverage.height);
-    if (entries == 0U || coverage.coverage.size() < entries) return;
+    if (entries == 0U || coverage.coverage.size() < entries) {
+        return;
+    }
     input.clip_coverage = std::span<const std::uint16_t>(coverage.coverage.data(), entries);
     input.clip_left = coverage.left + static_cast<std::int64_t>(std::llround(origin.x));
     input.clip_top = coverage.top + static_cast<std::int64_t>(std::llround(origin.y));
@@ -1987,7 +2251,9 @@ void mapped_rect(const FrameKernelInput& input, const Rect rect, FrameImagePlan&
 [[nodiscard]] const MaterialBakeMemo* material_rebake(const detail::PixelsPayload& pixels,
                                                       const FrameKernelInput& input,
                                                       const double picture_scale) noexcept {
-    if (!pixels.material || !pixels.retained) return nullptr;
+    if (!pixels.material || !pixels.retained) {
+        return nullptr;
+    }
     if (pixels.part_raster && std::fabs((*pixels.part_raster).scale().value - picture_scale) <= 1.0e-9 &&
         !input.scaled_frame) {
         return nullptr;
@@ -1997,10 +2263,16 @@ void mapped_rect(const FrameKernelInput& input, const Rect rect, FrameImagePlan&
         return nullptr;
     }
     const MaterialBakeMemo* const memo = material_bake_memo(*pixels.retained);
-    if (memo == nullptr || !(*memo).raster) return nullptr;
+    if (memo == nullptr || !(*memo).raster) {
+        return nullptr;
+    }
     const Size box{pixels.material_box.width, pixels.material_box.height};
-    if (!material_bake_memo_matches(*memo, *pixels.material, box, canvas_value(input.map_a))) return nullptr;
-    if ((*(*memo).raster).scale().value != (*memo).scale) return nullptr;
+    if (!material_bake_memo_matches(*memo, *pixels.material, box, canvas_value(input.map_a))) {
+        return nullptr;
+    }
+    if ((*(*memo).raster).scale().value != (*memo).scale) {
+        return nullptr;
+    }
     return memo;
 }
 
@@ -2030,7 +2302,9 @@ void pattern_payload(const detail::PixelsPayload& pixels, FrameKernelInput& inpu
                         tile.height > 0.0 && source.width >= 1.0 && source.height >= 1.0 && source.width <= limit &&
                         source.height <= limit && source.width == std::floor(source.width) &&
                         source.height == std::floor(source.height);
-    if (!usable) return;
+    if (!usable) {
+        return;
+    }
     input.image = pixels.image;
     input.own_size = tile;
     input.shown_width = static_cast<std::uint32_t>(source.width);
@@ -2086,7 +2360,9 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
             input.image = pixels.image;
         }
         const PartRaster* const drawn = rebaked != nullptr ? (*rebaked).raster.get() : pixels.part_raster.get();
-        if (drawn == nullptr || pixels.tiled || !pixels.source_region.empty()) break;
+        if (drawn == nullptr || pixels.tiled || !pixels.source_region.empty()) {
+            break;
+        }
         const PartRaster& raster = *drawn;
         input.source = raster.pixels();
         input.source_width = raster.extent().width;
@@ -2155,7 +2431,9 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
             const SkPixmap& kept = *peeked;
             const std::uint32_t kept_width = static_cast<std::uint32_t>(kept.width());
             const std::uint32_t kept_height = static_cast<std::uint32_t>(kept.height());
-            if (!(*memo).reduced || (kept_width == input.source_width && kept_height == input.source_height)) break;
+            if (!(*memo).reduced || (kept_width == input.source_width && kept_height == input.source_height)) {
+                break;
+            }
             input.source = std::span<const std::uint8_t>(static_cast<const std::uint8_t*>(kept.addr()),
                                                          kept.computeByteSize());
             input.source_width = kept_width;
@@ -2170,7 +2448,9 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
         input.colour = coverage.color;
         input.left = std::llround(coverage.origin.x + paint.map.e + origin.x);
         input.top = std::llround(coverage.origin.y + paint.map.f + origin.y);
-        if (!coverage.mask) break;
+        if (!coverage.mask) {
+            break;
+        }
         const detail::CoverageMask& mask = *coverage.mask;
         input.source = std::span<const std::uint8_t>(mask.coverage.data(), mask.coverage.size());
         input.source_width = static_cast<std::uint32_t>(std::max(mask.width, 0));
@@ -2264,7 +2544,9 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
     case detail::PaintOutline::rounded_rect: return SkPath::RRect(own_rrect(input.clip_rect, input.clip_radii));
     case detail::PaintOutline::path: {
         const PaintPathView view{input.clip_verbs, input.clip_points};
-        if (!valid_paint_path(view)) return SkPath{};
+        if (!valid_paint_path(view)) {
+            return SkPath{};
+        }
         const SkPathFillType fill =
             input.clip_fill_rule == PolygonFillRule::even_odd ? SkPathFillType::kEvenOdd : SkPathFillType::kWinding;
         return skia_paint_path::built_path(view, fill);
@@ -2290,7 +2572,9 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
                                               0.0F, 1.0F);
     const SkPath device = clip_outline_path(input).makeTransform(matrix);
     const SkRect bounds = device.getBounds();
-    if (!bounds.isFinite()) return Generated::refused;
+    if (!bounds.isFinite()) {
+        return Generated::refused;
+    }
     const std::int64_t left = std::max<std::int64_t>(static_cast<std::int64_t>(std::floor(bounds.left())), 0);
     const std::int64_t top = std::max<std::int64_t>(
         {static_cast<std::int64_t>(std::floor(bounds.top())), static_cast<std::int64_t>(std::floor(band_top)), 0});
@@ -2304,9 +2588,13 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
     const bool same = input.clip_identity != nullptr && scratch.clip_identity == input.clip_identity &&
                       kept.a == map.a && kept.b == map.b && kept.c == map.c && kept.d == map.d && kept.e == map.e &&
                       kept.f == map.f && std::equal(area, area + 4, scratch.clip_area);
-    if (same) return scratch.clip_empty ? Generated::nothing : Generated::blend;
+    if (same) {
+        return scratch.clip_empty ? Generated::nothing : Generated::blend;
+    }
     scratch.clip_identity = nullptr;
-    if (right <= left || bottom <= top) return Generated::nothing;
+    if (right <= left || bottom <= top) {
+        return Generated::nothing;
+    }
     // The clip mask's cut to the target (frame_kernel_area's twin for clips).
     STXLIB_REQUIRE(left >= 0 && top >= 0 && right <= static_cast<std::int64_t>(target.width) &&
                        bottom <= static_cast<std::int64_t>(target.height),
@@ -2314,12 +2602,16 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
     const SkIRect pixels = SkIRect::MakeLTRB(static_cast<std::int32_t>(left), static_cast<std::int32_t>(top),
                                              static_cast<std::int32_t>(right), static_cast<std::int32_t>(bottom));
     const Generated made = mapped_path_coverage(stx_skia::kernels::identity_map(), device, pixels, scratch);
-    if (made == Generated::refused) return made;
+    if (made == Generated::refused) {
+        return made;
+    }
     scratch.clip_identity = input.clip_identity;
     scratch.clip_map = map;
     std::copy(area, area + 4, scratch.clip_area);
     scratch.clip_empty = made == Generated::nothing;
-    if (scratch.clip_empty) return made;
+    if (scratch.clip_empty) {
+        return made;
+    }
     // Skia's clip alpha a (0..255) as the blitters' 0..256: a whole pixel
     // whole, the product with an item's coverage within 1 of Skia's
     // SkMulDiv255Round.
@@ -2351,12 +2643,18 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
 } // namespace
 
 bool frame_kernel_input(const FrameBatchItem& item, const double batch_scale, FrameKernelInput& input) noexcept {
-    if (item.kind != FrameBatchItemKind::paint_item || item.chunk == nullptr) return false;
+    if (item.kind != FrameBatchItemKind::paint_item || item.chunk == nullptr) {
+        return false;
+    }
     const detail::PaintList& list = (*item.chunk).paint_list();
-    if (item.paint_index >= list.size()) return false;
+    if (item.paint_index >= list.size()) {
+        return false;
+    }
     const detail::PaintItem& paint = list.item(item.paint_index);
     const std::optional<FrameRouteKind> kind = route_kind(list, paint);
-    if (!kind) return false;
+    if (!kind) {
+        return false;
+    }
     input = FrameKernelInput{};
     input.kind = *kind;
     input.plane = paint.plane;
@@ -2376,7 +2674,9 @@ bool frame_kernel_input(const FrameBatchItem& item, const double batch_scale, Fr
                           item.clip.height * batch_scale};
     const Rect own_clip{paint.clip.x + origin.x, paint.clip.y + origin.y, paint.clip.width, paint.clip.height};
     input.clip = intersection(batch_clip, own_clip);
-    if (input.shaped_clip) shaped_clip_coverage(list, paint, origin, input);
+    if (input.shaped_clip) {
+        shaped_clip_coverage(list, paint, origin, input);
+    }
     fill_payload(list, paint, origin, batch_scale * item.frame.scale, input);
     plan_frame_image(input);
     return true;
@@ -2436,7 +2736,9 @@ void plan_frame_image(FrameKernelInput& input) noexcept {
         // draw_part_image: the raster (or its reduced copy) over its own
         // rectangle, linear, as an aliased rectangle.
         const Rect own{input.rect.x, input.rect.y, input.own_size.width, input.own_size.height};
-        if (!(own.width > 0.0) || !(own.height > 0.0) || !std::isfinite(own.width) || !std::isfinite(own.height)) return;
+        if (!(own.width > 0.0) || !(own.height > 0.0) || !std::isfinite(own.width) || !std::isfinite(own.height)) {
+            return;
+        }
         plan.scale_x = input.map_a * own.width / width;
         plan.scale_y = input.map_d * own.height / height;
         mapped_rect(input, own, plan);
@@ -2453,14 +2755,22 @@ bool frame_kernel_takes(const FrameKernelInput& input) noexcept {
     // Under a shaped clip: the composites' kinds with its coverage whole,
     // the others with its outline (Skia's clip of it), under no other.
     if (input.shaped_clip && !composite_kind(input.kind)) {
-        if (!input.clip_geometry || input.clip_nested) return false;
+        if (!input.clip_geometry || input.clip_nested) {
+            return false;
+        }
     } else if (input.shaped_clip) {
         const std::size_t entries =
             static_cast<std::size_t>(input.clip_width) * static_cast<std::size_t>(input.clip_height);
-        if (entries == 0U || input.clip_coverage.size() < entries) return false;
+        if (entries == 0U || input.clip_coverage.size() < entries) {
+            return false;
+        }
     }
-    if (!std::isfinite(input.map_e) || !std::isfinite(input.map_f)) return false;
-    if (!input.axis_aligned) return turned_shape_takes(input);
+    if (!std::isfinite(input.map_e) || !std::isfinite(input.map_f)) {
+        return false;
+    }
+    if (!input.axis_aligned) {
+        return turned_shape_takes(input);
+    }
     if (!std::isfinite(input.map_a) || !std::isfinite(input.map_d) || input.map_a == 0.0 || input.map_d == 0.0) {
         return false;
     }
@@ -2476,15 +2786,21 @@ bool frame_kernel_takes(const FrameKernelInput& input) noexcept {
         // group. Otherwise a part raster stretched outside one, sampled as
         // composite_part_scaled samples it; a material not drawn from a
         // bake for this scale is the painter's (drawn again).
-        if (input.source.empty() || input.unprepared) return false;
-        if (input.image_plan.planned) return true;
+        if (input.source.empty() || input.unprepared) {
+            return false;
+        }
+        if (input.image_plan.planned) {
+            return true;
+        }
         if (input.pixel_source != detail::PixelSource::part_raster || input.transformed || input.one_to_one) {
             return false;
         }
         return input.map_a > 0.0 && input.map_d > 0.0 && input.shown_width > 0U && input.shown_height > 0U;
     }
     case FrameRouteKind::coverage_mask: {
-        if (input.map_a != 1.0 || input.map_d != 1.0) return false;
+        if (input.map_a != 1.0 || input.map_d != 1.0) {
+            return false;
+        }
         if (input.source_width == 0U || input.source_height == 0U || input.source_row_bytes < input.source_width) {
             return false;
         }
@@ -2505,7 +2821,9 @@ bool frame_kernel_takes(const FrameKernelInput& input) noexcept {
     case FrameRouteKind::path_stroke:
         // A valid trim (cut in the core, as the painter cuts it); a hairline
         // only of straight edges (no generator draws a curved hairline).
-        if (!valid_stroke_trim(input.stroke.trim)) return false;
+        if (!valid_stroke_trim(input.stroke.trim)) {
+            return false;
+        }
         return !hairline_stroke(input, input.stroke.width) || straight_hairline_path(input);
     case FrameRouteKind::gradient:
         return gradient_takes(input);
@@ -2514,7 +2832,9 @@ bool frame_kernel_takes(const FrameKernelInput& input) noexcept {
     case FrameRouteKind::glyphs: {
         // Kept text whose coverage was found current (kept_text_coverage),
         // or blank (drawn as nothing); any other run is the painter's.
-        if (input.text_state == FrameTextState::blank) return true;
+        if (input.text_state == FrameTextState::blank) {
+            return true;
+        }
         if (input.source.empty() || input.source_width == 0U || input.source_height == 0U ||
             input.source_row_bytes < input.source_width) {
             return false;
@@ -2532,13 +2852,17 @@ FramePixelRect frame_kernel_area(const FrameKernelInput& input, const FrameTarge
     const Rect box = input.box;
     const Rect clip = input.clip;
     FramePixelRect area{};
-    if (!box.finite() || !clip.finite() || box.empty() || clip.empty()) return area;
+    if (!box.finite() || !clip.finite() || box.empty() || clip.empty()) {
+        return area;
+    }
     const double left = std::max({std::floor(box.x) - 1.0, std::floor(clip.x), 0.0});
     const double top = std::max({std::floor(box.y) - 1.0, std::floor(clip.y), 0.0});
     const double right = std::min({std::ceil(box.right()) + 1.0, std::ceil(clip.right()), static_cast<double>(target.width)});
     const double bottom =
         std::min({std::ceil(box.bottom()) + 1.0, std::ceil(clip.bottom()), static_cast<double>(target.height)});
-    if (!(right > left) || !(bottom > top)) return area;
+    if (!(right > left) || !(bottom > top)) {
+        return area;
+    }
     // The frame renderer's clip to its target: every kernel's pixel area
     // comes from here (and skia_clip_mask's from its own cut below), so an
     // item laid out at any size hands on only pixels inside the target.
@@ -2555,29 +2879,41 @@ FramePixelRect frame_kernel_area(const FrameKernelInput& input, const FrameTarge
 bool draw_frame_kernel_input(const FrameKernelInput& input, const FrameTarget& frame_target, const double band_top,
                              const double band_bottom, FrameKernelScratch& scratch) {
     const std::size_t index = static_cast<std::size_t>(input.kind);
-    if (index >= frame_route_kind_count || !frame_kernel_written[index]) return false;
+    if (index >= frame_route_kind_count || !frame_kernel_written[index]) {
+        return false;
+    }
     const stx_skia::blit::BlitTarget target{frame_target.pixels, frame_target.row_bytes, frame_target.width,
                                             frame_target.height, frame_target.opaque};
     // A blend in a colour of no alpha changes no pixel: drawn, as nothing
     // (the painter's canvas drops it too, SkPaint::nothingToDraw).
-    if (blends_nothing(input)) return true;
+    if (blends_nothing(input)) {
+        return true;
+    }
     // The kinds the painter's own composites draw, under their clip.
     if (input.kind == FrameRouteKind::pixels_in_place || input.kind == FrameRouteKind::pixels_other ||
         input.kind == FrameRouteKind::coverage_mask || input.kind == FrameRouteKind::glyphs) {
         const std::optional<stx_skia::blit::BlitClip> clip = composite_clip(input, frame_target, band_top, band_bottom);
         // Nothing of it within the target and its clip: drawn, as nothing.
-        if (!clip) return true;
+        if (!clip) {
+            return true;
+        }
         if (input.kind == FrameRouteKind::pixels_in_place || input.kind == FrameRouteKind::pixels_other) {
             return draw_pixels(input, target, *clip, scratch);
         }
-        if (input.kind == FrameRouteKind::coverage_mask) return draw_mask(input, target, *clip);
+        if (input.kind == FrameRouteKind::coverage_mask) {
+            return draw_mask(input, target, *clip);
+        }
         return draw_glyphs(input, target, *clip);
     }
     // The painter's own draws under a shaped clip: under Skia's clip of it.
     if (input.shaped_clip && input.clip_geometry) {
         const Generated mask = skia_clip_mask(input, frame_target, band_top, band_bottom, scratch);
-        if (mask == Generated::nothing) return true;
-        if (mask == Generated::refused) return false;
+        if (mask == Generated::nothing) {
+            return true;
+        }
+        if (mask == Generated::refused) {
+            return false;
+        }
         FrameKernelInput clipped = input;
         clipped.clip_coverage = std::span<const std::uint16_t>(scratch.clip_mask.data(), scratch.clip_mask.size());
         clipped.clip_left = scratch.clip_left;
@@ -2589,7 +2925,9 @@ bool draw_frame_kernel_input(const FrameKernelInput& input, const FrameTarget& f
     }
     const std::optional<stx_skia::blit::BlitClip> clip = blit_clip(input, frame_target, band_top, band_bottom);
     // Nothing of it within the target and its clip: drawn, as nothing.
-    if (!clip) return true;
+    if (!clip) {
+        return true;
+    }
     switch (input.kind) {
     case FrameRouteKind::fill_store: return draw_fill_store(input, target, *clip);
     case FrameRouteKind::gradient: return draw_gradient(input, frame_target, target, band_top, band_bottom, scratch);
@@ -2599,8 +2937,12 @@ bool draw_frame_kernel_input(const FrameKernelInput& input, const FrameTarget& f
     default: break;
     }
     const std::optional<SkIRect> area = coverage_area(input, frame_target, band_top, band_bottom);
-    if (!area) return true;
-    if (!input.axis_aligned) return draw_turned_shape(input, target, *clip, *area, scratch);
+    if (!area) {
+        return true;
+    }
+    if (!input.axis_aligned) {
+        return draw_turned_shape(input, target, *clip, *area, scratch);
+    }
     switch (input.kind) {
     case FrameRouteKind::fill_blend: return draw_fill_blend(input, target, *clip, *area, scratch);
     case FrameRouteKind::rect_fill: return draw_rect_fill(input, target, *clip, *area, scratch);

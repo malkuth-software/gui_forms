@@ -40,7 +40,9 @@ ArenaText SpecifiedParts::copy_text(std::string_view text) {
 }
 
 std::string_view SpecifiedParts::arena_view(ArenaText text) const noexcept {
-    if (text.length == 0U) return std::string_view{};
+    if (text.length == 0U) {
+        return std::string_view{};
+    }
     const std::string_view view{arena_.data() + text.offset, text.length};
     return view;
 }
@@ -110,12 +112,16 @@ bool SpecifiedParts::append_piece(const std::uint32_t piece, const Point origin,
 }
 
 void SpecifiedParts::begin_pieces() noexcept {
-    for (Piece& piece : pieces_) piece.used = false;
+    for (Piece& piece : pieces_) {
+        piece.used = false;
+    }
 }
 
 void SpecifiedParts::finish_pieces() noexcept {
     for (Piece& piece : pieces_) {
-        if (piece.used || !piece.live) continue;
+        if (piece.used || !piece.live) {
+            continue;
+        }
         // Released: its content ends, its storage stays for the next row.
         piece.live = false;
         (*piece.content).begin();
@@ -136,11 +142,15 @@ std::uint32_t SpecifiedParts::find_piece(const PartItemIdentity& identity) const
 std::uint32_t SpecifiedParts::claim_piece(const PartItemIdentity& identity) {
     std::uint32_t chosen = find_piece(identity);
     for (std::size_t index = 0U; chosen == no_piece && index < pieces_.size(); ++index) {
-        if (!pieces_[index].live) chosen = static_cast<std::uint32_t>(index);
+        if (!pieces_[index].live) {
+            chosen = static_cast<std::uint32_t>(index);
+        }
     }
     if (chosen == no_piece) {
         // The table's index type bounds it; past that a row is not a piece.
-        if (pieces_.size() >= static_cast<std::size_t>(no_piece)) return no_piece;
+        if (pieces_.size() >= static_cast<std::size_t>(no_piece)) {
+            return no_piece;
+        }
         Piece made{};
         made.content = std::make_unique<SpecifiedParts>();
         pieces_.push_back(std::move(made));
@@ -177,7 +187,9 @@ PartPaint SpecifiedParts::part_at(std::size_t index) const {
         key.item = arena_view(entry.key_item);
         part.key.set(key);
     }
-    if (entry.has_generator) part.generator = &entry.generator;
+    if (entry.has_generator) {
+        part.generator = &entry.generator;
+    }
     return part;
 }
 
@@ -202,15 +214,21 @@ void SpecifiedParts::swap_contents(SpecifiedParts& other) noexcept {
 std::size_t SpecifiedParts::find_variant(const std::uint8_t framework_key, const AnatomyStateSet states) const noexcept {
     for (std::size_t index = 0U; index < maximum_variants; ++index) {
         const RememberedVariant& held = variants_[index];
-        if (!held.held) continue;
+        if (!held.held) {
+            continue;
+        }
         const SpecifiedParts& parts = *held.parts;
-        if (parts.framework_key_ == framework_key && parts.written_states_ == states) return index;
+        if (parts.framework_key_ == framework_key && parts.written_states_ == states) {
+            return index;
+        }
     }
     return maximum_variants;
 }
 
 void SpecifiedParts::make_variant_current(const std::size_t index) noexcept {
-    if (index >= maximum_variants || !variants_[index].held) return;
+    if (index >= maximum_variants || !variants_[index].held) {
+        return;
+    }
     RememberedVariant& chosen = variants_[index];
     swap_contents(*chosen.parts);
     ++variant_clock_;
@@ -218,11 +236,17 @@ void SpecifiedParts::make_variant_current(const std::size_t index) noexcept {
 }
 
 void SpecifiedParts::remember_current(const std::size_t spared) {
-    if (!specified_) return;
+    if (!specified_) {
+        return;
+    }
     std::size_t target = find_variant(framework_key_, written_states_);
-    if (target == spared) target = maximum_variants;
+    if (target == spared) {
+        target = maximum_variants;
+    }
     for (std::size_t index = 0U; target == maximum_variants && index < maximum_variants; ++index) {
-        if (!variants_[index].held && index != spared) target = index;
+        if (!variants_[index].held && index != spared) {
+            target = index;
+        }
     }
     std::uint64_t oldest = ~std::uint64_t{0};
     for (std::size_t index = 0U; target == maximum_variants && index < maximum_variants; ++index) {
@@ -231,9 +255,13 @@ void SpecifiedParts::remember_current(const std::size_t spared) {
             target = index;
         }
     }
-    if (target == maximum_variants) return;
+    if (target == maximum_variants) {
+        return;
+    }
     RememberedVariant& slot = variants_[target];
-    if (!slot.parts) slot.parts = std::make_unique<SpecifiedParts>();
+    if (!slot.parts) {
+        slot.parts = std::make_unique<SpecifiedParts>();
+    }
     (*slot.parts).begin();
     swap_contents(*slot.parts);
     slot.held = true;
@@ -245,12 +273,16 @@ void SpecifiedParts::remember_current(const std::size_t spared) {
 void SpecifiedParts::drop_variants() noexcept {
     for (RememberedVariant& held : variants_) {
         held.held = false;
-        if (held.parts) (*held.parts).begin();
+        if (held.parts) {
+            (*held.parts).begin();
+        }
     }
 }
 
 const SpecifiedParts* SpecifiedParts::variant(const std::size_t index) const noexcept {
-    if (index >= maximum_variants || !variants_[index].held) return nullptr;
+    if (index >= maximum_variants || !variants_[index].held) {
+        return nullptr;
+    }
     return variants_[index].parts.get();
 }
 
@@ -271,9 +303,13 @@ bool same_command(const DisplayCommand& left, const DisplayCommand& right) noexc
 } // namespace
 
 bool SpecifiedParts::same_specification(const SpecifiedParts& other) const noexcept {
-    if (entries_.size() != other.entries_.size() || commands_.size() != other.commands_.size()) return false;
+    if (entries_.size() != other.entries_.size() || commands_.size() != other.commands_.size()) {
+        return false;
+    }
     for (std::size_t index = 0U; index < commands_.size(); ++index) {
-        if (!same_command(commands_[index], other.commands_[index])) return false;
+        if (!same_command(commands_[index], other.commands_[index])) {
+            return false;
+        }
     }
     for (std::size_t index = 0U; index < entries_.size(); ++index) {
         const SpecifiedEntry& left = entries_[index];
@@ -282,7 +318,9 @@ bool SpecifiedParts::same_specification(const SpecifiedParts& other) const noexc
             !(left.subject == right.subject)) {
             return false;
         }
-        if (left.piece != right.piece || !(left.piece_origin == right.piece_origin)) return false;
+        if (left.piece != right.piece || !(left.piece_origin == right.piece_origin)) {
+            return false;
+        }
         const PartPaint& a = left.part;
         const PartPaint& b = right.part;
         const bool same_fields = a.role == b.role && a.bounds == b.bounds && a.states == b.states &&
@@ -290,10 +328,18 @@ bool SpecifiedParts::same_specification(const SpecifiedParts& other) const noexc
                                  a.alignment == b.alignment && a.tone == b.tone && a.frame == b.frame &&
                                  a.text_angle == b.text_angle && a.raster == b.raster &&
                                  a.live_surface == b.live_surface;
-        if (!same_fields) return false;
-        if (arena_view(left.text) != other.arena_view(right.text)) return false;
-        if (arena_view(left.key_part) != other.arena_view(right.key_part)) return false;
-        if (arena_view(left.key_item) != other.arena_view(right.key_item)) return false;
+        if (!same_fields) {
+            return false;
+        }
+        if (arena_view(left.text) != other.arena_view(right.text)) {
+            return false;
+        }
+        if (arena_view(left.key_part) != other.arena_view(right.key_part)) {
+            return false;
+        }
+        if (arena_view(left.key_item) != other.arena_view(right.key_item)) {
+            return false;
+        }
     }
     return true;
 }
@@ -306,7 +352,9 @@ SpecifiedParts* specified_parts_of(const Record& record) noexcept {
 
 SpecifiedParts& ensure_specified_parts(const Record& record) {
     SpecifiedParts* const held = specified_parts_of(record);
-    if (held != nullptr) return *held;
+    if (held != nullptr) {
+        return *held;
+    }
     std::unique_ptr<SpecifiedParts> made = std::make_unique<SpecifiedParts>();
     SpecifiedParts& parts = *made;
     parts_slot(record).adopt(made.release(), &destroy_specified_parts);

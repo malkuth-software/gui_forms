@@ -106,8 +106,12 @@ gf_status read_column(const gf_data_grid_column* record, SlotIdentity slot, Data
     std::string_view header_text;
     std::string_view data_property_name;
     gf_status read = read_text((*record).name, slot, name);
-    if (read == GF_STATUS_OK) read = read_text((*record).header_text, slot, header_text);
-    if (read == GF_STATUS_OK) read = read_text((*record).data_property_name, slot, data_property_name);
+    if (read == GF_STATUS_OK) {
+        read = read_text((*record).header_text, slot, header_text);
+    }
+    if (read == GF_STATUS_OK) {
+        read = read_text((*record).data_property_name, slot, data_property_name);
+    }
     if (read != GF_STATUS_OK) {
         return read;
     }
@@ -152,7 +156,9 @@ gf_status read_row(const gf_data_grid_row& record, std::size_t column_count, Slo
     std::string_view stable_id;
     std::string_view header_text;
     gf_status read = read_text(record.stable_id, slot, stable_id);
-    if (read == GF_STATUS_OK) read = read_text(record.header_text, slot, header_text);
+    if (read == GF_STATUS_OK) {
+        read = read_text(record.header_text, slot, header_text);
+    }
     if (read != GF_STATUS_OK) {
         return read;
     }

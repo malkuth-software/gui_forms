@@ -31,7 +31,9 @@ struct StepIndicatorCurrentStepCapability {
     static void assign(StepIndicatorCurrentStepCapability& capability, std::uint32_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.current_step), incoming);
-        if (!capability.current_step.replace(std::move(incoming))) return;
+        if (!capability.current_step.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.current_step));
     }
 };

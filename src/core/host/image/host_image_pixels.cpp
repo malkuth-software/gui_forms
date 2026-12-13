@@ -10,7 +10,9 @@ std::uint8_t premultiplied_channel(const std::uint8_t straight, const std::uint8
 }
 
 std::uint8_t straight_channel(const std::uint8_t premultiplied, const std::uint8_t alpha) noexcept {
-    if (alpha == 0U) return 0U;
+    if (alpha == 0U) {
+        return 0U;
+    }
     return static_cast<std::uint8_t>(std::min(255U, (static_cast<std::uint32_t>(premultiplied) * 255U + alpha / 2U) / alpha));
 }
 

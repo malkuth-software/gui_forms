@@ -28,7 +28,9 @@ bool valid_live_pacing_policy(const LivePacingPolicy policy) noexcept {
 }
 
 std::size_t live_surface_buffers_for(const LivePacingPolicy policy) noexcept {
-    if (policy.pacing == LivePacing::display) return default_live_surface_buffer_count;
+    if (policy.pacing == LivePacing::display) {
+        return default_live_surface_buffer_count;
+    }
     const std::size_t buffers = static_cast<std::size_t>(policy.frames_in_flight) + 1U;
     return buffers;
 }
@@ -43,7 +45,9 @@ namespace {
 std::uint32_t leased_slots(const detail::LiveSurfaceState& state) noexcept {
     std::uint32_t leased = 0U;
     for (std::size_t slot = 0U; slot < state.buffers.size(); ++slot) {
-        if (state.buffers[slot].use_count() != 1) leased |= std::uint32_t{1} << slot;
+        if (state.buffers[slot].use_count() != 1) {
+            leased |= std::uint32_t{1} << slot;
+        }
     }
     return leased;
 }
@@ -58,7 +62,9 @@ LiveSurface::~LiveSurface() = default;
 
 std::shared_ptr<LiveSurface> LiveSurface::create(
     LiveSurfaceDescription description) {
-    if (!detail::valid_live_surface_description(description)) return {};
+    if (!detail::valid_live_surface_description(description)) {
+        return {};
+    }
     std::shared_ptr<gui_forms::detail::LiveSurfaceState> state = gui_forms::detail::make_library_shared<detail::LiveSurfaceState>();
     (*state).description = description;
     (*state).presentation_region = detail::full_live_surface_damage(description);
@@ -67,7 +73,9 @@ std::shared_ptr<LiveSurface> LiveSurface::create(
     (*state).slots.reset(description.buffer_count);
     for (std::shared_ptr<gui_forms::detail::LiveSurfaceBuffer>& buffer : (*state).buffers) {
         buffer = detail::make_live_surface_buffer(description);
-        if (!buffer) return {};
+        if (!buffer) {
+            return {};
+        }
     }
     return std::shared_ptr<LiveSurface>(new LiveSurface(std::move(state)));
 }
@@ -93,17 +101,23 @@ bool LiveSurface::reconfigure(LiveSurfaceDescription description) {
     // and no wake is called.
     {
         const stxlib::ScopedLock lock((*state_).mutex);
-        if (same_description((*state_).description, description)) return true;
+        if (same_description((*state_).description, description)) {
+            return true;
+        }
     }
     std::vector<std::shared_ptr<detail::LiveSurfaceBuffer>> replacement(
         description.buffer_count);
     for (std::shared_ptr<gui_forms::detail::LiveSurfaceBuffer>& buffer : replacement) {
         buffer = detail::make_live_surface_buffer(description);
-        if (!buffer) return false;
+        if (!buffer) {
+            return false;
+        }
     }
     {
         const stxlib::ScopedLock lock((*state_).mutex);
-        if ((*state_).slots.writing() != detail::LiveSurfaceSlots::none) return false;
+        if ((*state_).slots.writing() != detail::LiveSurfaceSlots::none) {
+            return false;
+        }
         const std::size_t latest = (*state_).slots.latest();
         if (latest != detail::LiveSurfaceSlots::none) {
             (*state_).carried = (*state_).buffers[latest];
@@ -134,7 +148,9 @@ bool LiveSurface::reconfigure(LiveSurfaceDescription description) {
 
 LiveSurfaceWriteLease LiveSurface::try_acquire_write(
     bool preserve_published_contents) noexcept {
-    if (!state_) return {};
+    if (!state_) {
+        return {};
+    }
     // The slot is reserved under the lock and the published pixels copied
     // after it (audit E1), so a reader's snapshot never waits behind a
     // whole-frame copy. Both buffers stay alive through the references held
@@ -190,11 +206,15 @@ LiveSurfaceWriteLease LiveSurface::try_acquire_write(
 }
 
 LiveSurfaceFrame LiveSurface::acquire_latest() const noexcept {
-    if (!state_) return {};
+    if (!state_) {
+        return {};
+    }
     const stxlib::ScopedLock lock((*state_).mutex);
     const std::size_t latest = (*state_).slots.latest();
     if (latest == detail::LiveSurfaceSlots::none) {
-        if (!(*state_).carried) return {};
+        if (!(*state_).carried) {
+            return {};
+        }
         ++(*state_).read_acquires;
         return {(*state_).carried, (*state_).carried_epoch, (*state_).carried_generation,
                 detail::full_live_surface_damage((*(*state_).carried).description),
@@ -209,7 +229,9 @@ LiveSurfaceFrame LiveSurface::acquire_latest() const noexcept {
 }
 
 LiveSurfaceFrame LiveSurface::acquire_for_presentation(const void* const presenter) noexcept {
-    if (!state_) return {};
+    if (!state_) {
+        return {};
+    }
     LiveSurfaceFrame frame;
     bool retired = false;
     {
@@ -217,7 +239,9 @@ LiveSurfaceFrame LiveSurface::acquire_for_presentation(const void* const present
         detail::LiveSurfaceState& state = *state_;
         const std::size_t latest = state.slots.latest();
         if (latest == detail::LiveSurfaceSlots::none) {
-            if (!state.carried) return {};
+            if (!state.carried) {
+                return {};
+            }
             // The carried frame is presented whole; the new epoch's region
             // stays pending for its first real frame.
             ++state.read_acquires;
@@ -248,7 +272,9 @@ LiveSurfaceFrame LiveSurface::acquire_for_presentation(const void* const present
             retired = true;
         }
     }
-    if (!retired) return frame;
+    if (!retired) {
+        return frame;
+    }
     (*state_).presented.notify_all();
     // As in notify_presented: application code behind the fail-fast gate
     // (STXC A5, class (b)).
@@ -259,19 +285,27 @@ LiveSurfaceFrame LiveSurface::acquire_for_presentation(const void* const present
 }
 
 Rect LiveSurface::pending_presentation_damage(const void* const presenter) const noexcept {
-    if (!state_) return {};
+    if (!state_) {
+        return {};
+    }
     const stxlib::ScopedLock lock((*state_).mutex);
     const detail::LiveSurfaceState& state = *state_;
     if (state.slots.latest() == detail::LiveSurfaceSlots::none) {
-        if (!state.carried) return {};
+        if (!state.carried) {
+            return {};
+        }
         return detail::full_live_surface_damage((*state.carried).description);
     }
-    if (presenter != state.presenter) return detail::full_live_surface_damage(state.description);
+    if (presenter != state.presenter) {
+        return detail::full_live_surface_damage(state.description);
+    }
     return state.presentation_region;
 }
 
 Rect LiveSurface::take_window_damage() noexcept {
-    if (!state_) return {};
+    if (!state_) {
+        return {};
+    }
     const stxlib::ScopedLock lock((*state_).mutex);
     const Rect region = (*state_).window_region;
     (*state_).window_region = {};
@@ -279,11 +313,15 @@ Rect LiveSurface::take_window_damage() noexcept {
 }
 
 void LiveSurface::decline_presentation(const void* const presenter, const LiveSurfaceFrame& frame) noexcept {
-    if (!state_ || !frame) return;
+    if (!state_ || !frame) {
+        return;
+    }
     const stxlib::ScopedLock lock((*state_).mutex);
     detail::LiveSurfaceState& state = *state_;
     // A carried frame took nothing (its epoch is the previous one).
-    if (presenter != state.presenter || frame.epoch() != state.epoch) return;
+    if (presenter != state.presenter || frame.epoch() != state.epoch) {
+        return;
+    }
     state.presentation_region = Rect::united(state.presentation_region, frame.damage());
 }
 
@@ -292,15 +330,21 @@ namespace {
 // The tag of the frame acquire_latest() would return: the published one, or
 // the carried one between reconfigure and the new epoch's first frame.
 std::uint64_t snapshot_content_tag(const detail::LiveSurfaceState& state) noexcept {
-    if (state.slots.latest() != detail::LiveSurfaceSlots::none) return state.content_tag;
-    if (state.carried) return state.carried_content_tag;
+    if (state.slots.latest() != detail::LiveSurfaceSlots::none) {
+        return state.content_tag;
+    }
+    if (state.carried) {
+        return state.carried_content_tag;
+    }
     return 0U;
 }
 
 } // namespace
 
 LiveSurfaceSnapshot LiveSurface::snapshot() const noexcept {
-    if (!state_) return {};
+    if (!state_) {
+        return {};
+    }
     const stxlib::ScopedLock lock((*state_).mutex);
     const detail::LiveSurfaceState& state = *state_;
     const bool has_frame = state.slots.latest() != detail::LiveSurfaceSlots::none;
@@ -324,20 +368,26 @@ LiveSurfaceSnapshot LiveSurface::snapshot() const noexcept {
 
 LiveSurfaceWakeConnection LiveSurface::connect_presentation_wake(
     std::function<void()> wake) {
-    if (!state_ || !wake) return {};
+    if (!state_ || !wake) {
+        return {};
+    }
     std::shared_ptr<gui_forms::detail::LiveSurfaceWake> connection = gui_forms::detail::make_library_shared<detail::LiveSurfaceWake>();
     (*connection).callback = std::move(wake);
     {
         const stxlib::ScopedLock lock((*state_).mutex);
         (*connection).sequence = (*state_).next_wake_sequence++;
-        if ((*state_).next_wake_sequence == 0U) (*state_).next_wake_sequence = 1U;
+        if ((*state_).next_wake_sequence == 0U) {
+            (*state_).next_wake_sequence = 1U;
+        }
         (*state_).wakes.add(connection);
     }
     return {state_, std::move(connection)};
 }
 
 void LiveSurface::notify_presented(const std::uint64_t generation, const LiveDisplayTiming timing) noexcept {
-    if (!state_) return;
+    if (!state_) {
+        return;
+    }
     {
         const stxlib::ScopedLock lock((*state_).mutex);
         LivePresentationRecord& record = (*state_).presentation_record;
@@ -347,10 +397,14 @@ void LiveSurface::notify_presented(const std::uint64_t generation, const LiveDis
         const bool repeated = record.presents > 0U && generation == record.presented_generation &&
                               timing.source != LiveTimingSource::none && record.timing.source != LiveTimingSource::none &&
                               timing.last_vblank == record.timing.last_vblank;
-        if (repeated) return;
+        if (repeated) {
+            return;
+        }
         // Generations only grow: a late report of an older frame keeps the
         // newer one, but still counts as a tick.
-        if (generation > record.presented_generation) record.presented_generation = generation;
+        if (generation > record.presented_generation) {
+            record.presented_generation = generation;
+        }
         // The frames the presenter showed before this one go back to the
         // producer (the latest stays: it is what the next tick acquires).
         (*state_).skipped_frames += (*state_).slots.retire_presented(generation);
@@ -370,19 +424,25 @@ void LiveSurface::notify_presented(const std::uint64_t generation, const LiveDis
 }
 
 LivePresentationRecord LiveSurface::presentation_record() const noexcept {
-    if (!state_) return {};
+    if (!state_) {
+        return {};
+    }
     const stxlib::ScopedLock lock((*state_).mutex);
     return (*state_).presentation_record;
 }
 
 LiveSurfaceWakeConnection LiveSurface::connect_presented_wake(std::function<void()> wake) {
-    if (!state_ || !wake) return {};
+    if (!state_ || !wake) {
+        return {};
+    }
     std::shared_ptr<gui_forms::detail::LiveSurfaceWake> connection = gui_forms::detail::make_library_shared<detail::LiveSurfaceWake>();
     (*connection).callback = std::move(wake);
     {
         const stxlib::ScopedLock lock((*state_).mutex);
         (*connection).sequence = (*state_).next_wake_sequence++;
-        if ((*state_).next_wake_sequence == 0U) (*state_).next_wake_sequence = 1U;
+        if ((*state_).next_wake_sequence == 0U) {
+            (*state_).next_wake_sequence = 1U;
+        }
         (*state_).presented_wakes.add(connection);
     }
     return {state_, std::move(connection)};

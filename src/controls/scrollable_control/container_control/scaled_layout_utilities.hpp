@@ -38,7 +38,9 @@ struct SlotForRemovedChild final {
 [[nodiscard]] inline stxlib::Optional<double> stretch_scale(Size design_size, Rect arranged) noexcept {
     const bool unset = design_size.width <= 0.0 || design_size.height <= 0.0;
     const bool empty = arranged.width <= 0.0 || arranged.height <= 0.0;
-    if (unset || empty) return stxlib::Optional<double>::none();
+    if (unset || empty) {
+        return stxlib::Optional<double>::none();
+    }
     const double ratio_x = arranged.width / design_size.width;
     const double ratio_y = arranged.height / design_size.height;
     const double ratio = ratio_x < ratio_y ? ratio_x : ratio_y;

@@ -32,7 +32,9 @@ struct SaveFileDialogTitleCapability {
     static void assign(SaveFileDialogTitleCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.title), incoming);
-        if (!capability.title.replace(std::move(incoming))) return;
+        if (!capability.title.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.title));
     }
 };
@@ -45,7 +47,9 @@ struct SaveFileDialogInitialDirectoryCapability {
     static void assign(SaveFileDialogInitialDirectoryCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.initial_directory), incoming);
-        if (!capability.initial_directory.replace(std::move(incoming))) return;
+        if (!capability.initial_directory.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.initial_directory));
     }
 };
@@ -58,7 +62,9 @@ struct SaveFileDialogFilterCapability {
     static void assign(SaveFileDialogFilterCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.filter), incoming);
-        if (!capability.filter.replace(std::move(incoming))) return;
+        if (!capability.filter.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.filter));
     }
 };
@@ -71,7 +77,9 @@ struct SaveFileDialogFilterIndexCapability {
     static void assign(SaveFileDialogFilterIndexCapability& capability, std::size_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.filter_index), incoming);
-        if (!capability.filter_index.replace(std::move(incoming))) return;
+        if (!capability.filter_index.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.filter_index));
     }
 };
@@ -84,7 +92,9 @@ struct SaveFileDialogDefaultExtCapability {
     static void assign(SaveFileDialogDefaultExtCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.default_ext), incoming);
-        if (!capability.default_ext.replace(std::move(incoming))) return;
+        if (!capability.default_ext.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.default_ext));
     }
 };
@@ -97,7 +107,9 @@ struct SaveFileDialogAddExtensionCapability {
     static void assign(SaveFileDialogAddExtensionCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.add_extension), incoming);
-        if (!capability.add_extension.replace(std::move(incoming))) return;
+        if (!capability.add_extension.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.add_extension));
     }
 };
@@ -110,7 +122,9 @@ struct SaveFileDialogOverwritePromptCapability {
     static void assign(SaveFileDialogOverwritePromptCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.overwrite_prompt), incoming);
-        if (!capability.overwrite_prompt.replace(std::move(incoming))) return;
+        if (!capability.overwrite_prompt.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.overwrite_prompt));
     }
 };
@@ -140,7 +154,9 @@ struct SaveFileDialogCheckFileExistsCapability {
     static void assign(SaveFileDialogCheckFileExistsCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.check_file_exists), incoming);
-        if (!capability.check_file_exists.replace(std::move(incoming))) return;
+        if (!capability.check_file_exists.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.check_file_exists));
     }
 };
@@ -153,7 +169,9 @@ struct SaveFileDialogCheckPathExistsCapability {
     static void assign(SaveFileDialogCheckPathExistsCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.check_path_exists), incoming);
-        if (!capability.check_path_exists.replace(std::move(incoming))) return;
+        if (!capability.check_path_exists.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.check_path_exists));
     }
 };
@@ -166,7 +184,9 @@ struct SaveFileDialogCreatePromptCapability {
     static void assign(SaveFileDialogCreatePromptCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.create_prompt), incoming);
-        if (!capability.create_prompt.replace(std::move(incoming))) return;
+        if (!capability.create_prompt.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.create_prompt));
     }
 };

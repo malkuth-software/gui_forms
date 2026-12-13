@@ -1,6 +1,7 @@
 // The composite control's expression evaluator (cp34, phase 2). See
 // composite_evaluator.hpp for the value model and the name order.
 
+#include "../../core/collections/array.hpp"
 #include "composite_evaluator.hpp"
 
 #include "gui_forms/surface_root/surface_root.hpp"
@@ -113,11 +114,17 @@ bool values_equal(const CompositeValue& left, const CompositeValue& right) {
 // for the block axis with y and height.
 double placed(const CompositeValue& position, const double start, const double extent, const double size) {
     if (position.kind == CompositeValueKind::word) {
-        if (position.text == "end") return start + extent - size;
-        if (position.text == "center") return start + (extent - size) * 0.5;
+        if (position.text == "end") {
+            return start + extent - size;
+        }
+        if (position.text == "center") {
+            return start + (extent - size) * 0.5;
+        }
         return start;
     }
-    if (position.kind != CompositeValueKind::number) return start;
+    if (position.kind != CompositeValueKind::number) {
+        return start;
+    }
     const double centred = position.number - size * 0.5;
     const double last = start + extent - size;
     const double clamped = last >= start ? std::clamp(centred, start, last) : start;
@@ -148,8 +155,12 @@ bool CompositeEvaluator::truthy(const CompositeValue& value) noexcept {
 }
 
 CompositeValue CompositeEvaluator::value_of(const BindingValue& value) {
-    if (const bool* boolean = std::get_if<bool>(&value)) return boolean_value(*boolean);
-    if (const double* number = std::get_if<double>(&value)) return number_value(*number);
+    if (const bool* boolean = std::get_if<bool>(&value)) {
+        return boolean_value(*boolean);
+    }
+    if (const double* number = std::get_if<double>(&value)) {
+        return number_value(*number);
+    }
     if (const std::int64_t* signed_number = std::get_if<std::int64_t>(&value)) {
         return number_value(static_cast<double>(*signed_number));
     }
@@ -162,12 +173,16 @@ CompositeValue CompositeEvaluator::value_of(const BindingValue& value) {
         made.text = *text;
         return made;
     }
-    if (const PropertyEnumValue* choice = std::get_if<PropertyEnumValue>(&value)) return word_value((*choice).name);
+    if (const PropertyEnumValue* choice = std::get_if<PropertyEnumValue>(&value)) {
+        return word_value((*choice).name);
+    }
     return CompositeValue{};
 }
 
 CompositeValue CompositeEvaluator::first(const CompositeExpression& expression) const {
-    if (expression.empty()) return CompositeValue{};
+    if (expression.empty()) {
+        return CompositeValue{};
+    }
     const CompositeValue value = evaluate(expression, expression.parsed.terms[0]);
     return value;
 }
@@ -175,7 +190,9 @@ CompositeValue CompositeEvaluator::first(const CompositeExpression& expression) 
 // recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 112 bytes per level
 bool CompositeEvaluator::holds(const CompositeExpression& expression) const {
     for (const ExpressionNodeIndex term : expression.parsed.terms) {
-        if (!truthy(evaluate(expression, term))) return false;
+        if (!truthy(evaluate(expression, term))) {
+            return false;
+        }
     }
     return true;
 }
@@ -205,23 +222,33 @@ CompositeValue CompositeEvaluator::evaluate(const CompositeExpression& expressio
     case ExpressionNodeKind::call: return evaluate_call(expression, node);
     case ExpressionNodeKind::self_reference: return evaluate_word(node.member);
     case ExpressionNodeKind::local_reference: {
-        if (node.member.empty()) return word_value(node.text);
+        if (node.member.empty()) {
+            return word_value(node.text);
+        }
         const Control::Ptr child = control_.child(node.text);
-        if (!child) return CompositeValue{};
+        if (!child) {
+            return CompositeValue{};
+        }
         const std::optional<BindingValue> read =
             (*child).property_value(control_language::composite_registered_name(node.member));
-        if (!read) return CompositeValue{};
+        if (!read) {
+            return CompositeValue{};
+        }
         return value_of(*read);
     }
     case ExpressionNodeKind::logical_not: return boolean_value(!truthy(argument(expression, node, 0U)));
     case ExpressionNodeKind::negate: return number_value(-number_of(argument(expression, node, 0U)));
     case ExpressionNodeKind::binary: {
         if (node.operation == ExpressionOperator::logical_and) {
-            if (!truthy(argument(expression, node, 0U))) return boolean_value(false);
+            if (!truthy(argument(expression, node, 0U))) {
+                return boolean_value(false);
+            }
             return boolean_value(truthy(argument(expression, node, 1U)));
         }
         if (node.operation == ExpressionOperator::logical_or) {
-            if (truthy(argument(expression, node, 0U))) return boolean_value(true);
+            if (truthy(argument(expression, node, 0U))) {
+                return boolean_value(true);
+            }
             return boolean_value(truthy(argument(expression, node, 1U)));
         }
         const double left = number_of(argument(expression, node, 0U));
@@ -240,34 +267,54 @@ CompositeValue CompositeEvaluator::evaluate(const CompositeExpression& expressio
 }
 
 CompositeValue CompositeEvaluator::evaluate_word(const std::string_view word) const {
-    if (word == "true" || word == "yes") return boolean_value(true);
-    if (word == "false" || word == "no") return boolean_value(false);
-    if (word == "frame-value") return number_value(firing_.frame_value);
-    if (word == "frame-fraction") return number_value(firing_.frame_fraction);
-    if (word == "wheel-notches") return number_value(firing_.wheel_notches);
+    if (word == "true" || word == "yes") {
+        return boolean_value(true);
+    }
+    if (word == "false" || word == "no") {
+        return boolean_value(false);
+    }
+    if (word == "frame-value") {
+        return number_value(firing_.frame_value);
+    }
+    if (word == "frame-fraction") {
+        return number_value(firing_.frame_fraction);
+    }
+    if (word == "wheel-notches") {
+        return number_value(firing_.wheel_notches);
+    }
     for (std::size_t index = 0U; index < definition_.properties.size(); ++index) {
-        if (definition_.properties[index].name == word) return value_of(control_.read_property(index));
+        if (definition_.properties[index].name == word) {
+            return value_of(control_.read_property(index));
+        }
     }
     // A keyword or another name: one of the control's own properties when
     // it has one (accessible-name), else the word.
-    static constexpr std::array<std::string_view, 9> keywords{"start", "end",   "center", "inline", "block",
+    static constexpr stx::Array<std::string_view, 9> keywords{"start", "end",   "center", "inline", "block",
                                                               "first", "second", "self",  "none"};
-    for (const std::string_view keyword : keywords) {
-        if (keyword == word) return word_value(word);
+    for (const std::string_view keyword : keywords.view()) {
+        if (keyword == word) {
+            return word_value(word);
+        }
     }
     const std::string registered = control_language::composite_registered_name(word);
     const std::optional<BindingValue> own = control_.property_value(registered);
-    if (own) return value_of(*own);
+    if (own) {
+        return value_of(*own);
+    }
     return word_value(word);
 }
 
 // recursion-bound: maximum_expression_depth; stack 16 bytes per level
 std::string_view CompositeEvaluator::argument_name(const CompositeExpression& expression, const ExpressionNode& node,
                                                    const std::uint32_t index) const {
-    if (index >= node.argument_count) return {};
+    if (index >= node.argument_count) {
+        return {};
+    }
     const ExpressionNode& argument =
         expression.parsed.nodes[expression.parsed.arguments[node.first_argument + index].value];
-    if (argument.kind == ExpressionNodeKind::self_reference) return argument.member;
+    if (argument.kind == ExpressionNodeKind::self_reference) {
+        return argument.member;
+    }
     if (argument.kind == ExpressionNodeKind::call && argument.argument_count == 1U &&
         (argument.text == "child" || argument.text == "part")) {
         return argument_name(expression, argument, 0U);
@@ -278,7 +325,9 @@ std::string_view CompositeEvaluator::argument_name(const CompositeExpression& ex
 // recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 0 bytes per level (inlined into its caller at -O3)
 CompositeValue CompositeEvaluator::argument(const CompositeExpression& expression, const ExpressionNode& node,
                                             const std::uint32_t index) const {
-    if (index >= node.argument_count) return CompositeValue{};
+    if (index >= node.argument_count) {
+        return CompositeValue{};
+    }
     const CompositeValue value = evaluate(expression, expression.parsed.arguments[node.first_argument + index]);
     return value;
 }
@@ -288,16 +337,22 @@ CompositeValue CompositeEvaluator::evaluate_call(const CompositeExpression& expr
     const std::string& name = node.text;
     if (name == "calc" || name == "is-true") {
         const CompositeValue value = argument(expression, node, 0U);
-        if (name == "is-true") return boolean_value(truthy(value));
+        if (name == "is-true") {
+            return boolean_value(truthy(value));
+        }
         return value;
     }
-    if (name == "not") return boolean_value(!truthy(argument(expression, node, 0U)));
+    if (name == "not") {
+        return boolean_value(!truthy(argument(expression, node, 0U)));
+    }
     if (name == "choose") {
         const bool chosen = truthy(argument(expression, node, 0U));
         return argument(expression, node, chosen ? 1U : 2U);
     }
     if (name == "min" || name == "max") {
-        if (node.argument_count == 0U) return CompositeValue{};
+        if (node.argument_count == 0U) {
+            return CompositeValue{};
+        }
         double result = number_of(argument(expression, node, 0U));
         for (std::uint32_t index = 1U; index < node.argument_count; ++index) {
             const double next = number_of(argument(expression, node, index));
@@ -318,14 +373,26 @@ CompositeValue CompositeEvaluator::evaluate_call(const CompositeExpression& expr
     if (name == "less" || name == "greater" || name == "less-equal" || name == "greater-equal") {
         const double left = number_of(argument(expression, node, 0U));
         const double right = number_of(argument(expression, node, 1U));
-        if (name == "less") return boolean_value(left < right);
-        if (name == "greater") return boolean_value(left > right);
-        if (name == "less-equal") return boolean_value(left <= right);
+        if (name == "less") {
+            return boolean_value(left < right);
+        }
+        if (name == "greater") {
+            return boolean_value(left > right);
+        }
+        if (name == "less-equal") {
+            return boolean_value(left <= right);
+        }
         return boolean_value(left >= right);
     }
-    if (name == "property") return evaluate_word(argument_name(expression, node, 0U));
-    if (name == "at") return number_value(number_of(evaluate_word(argument_name(expression, node, 0U))));
-    if (name == "state") return boolean_value(subject_state("self", argument_name(expression, node, 0U)));
+    if (name == "property") {
+        return evaluate_word(argument_name(expression, node, 0U));
+    }
+    if (name == "at") {
+        return number_value(number_of(evaluate_word(argument_name(expression, node, 0U))));
+    }
+    if (name == "state") {
+        return boolean_value(subject_state("self", argument_name(expression, node, 0U)));
+    }
     if (name == "state-of") {
         return boolean_value(subject_state(argument_name(expression, node, 0U), argument_name(expression, node, 1U)));
     }
@@ -337,28 +404,38 @@ CompositeValue CompositeEvaluator::evaluate_call(const CompositeExpression& expr
     if (name == "present") {
         const std::string_view target = argument_name(expression, node, 0U);
         for (std::size_t index = 0U; index < definition_.properties.size(); ++index) {
-            if (definition_.properties[index].name != target) continue;
+            if (definition_.properties[index].name != target) {
+                continue;
+            }
             const BindingValue value = control_.read_property(index);
             return boolean_value(!std::holds_alternative<std::monostate>(value));
         }
         const std::optional<std::size_t> part = part_named(target);
-        if (!part) return boolean_value(false);
+        if (!part) {
+            return boolean_value(false);
+        }
         const CompositeControl::Geometry* geometry = pass_ != nullptr ? pass_ : &control_.geometry_;
         return boolean_value(*part < (*geometry).count && (*geometry).present[*part]);
     }
     if (name == "command-enabled") {
         const std::string_view command = argument_name(expression, node, 0U);
         for (std::size_t index = 0U; index < definition_.commands.size(); ++index) {
-            if (definition_.commands[index].name != command) continue;
+            if (definition_.commands[index].name != command) {
+                continue;
+            }
             // Within the condition depth, so a command and a custom state
             // that read each other end (A-gf-controls-02-F1).
-            if (control_.condition_depth_ >= maximum_composite_condition_depth) return boolean_value(false);
+            if (control_.condition_depth_ >= maximum_composite_condition_depth) {
+                return boolean_value(false);
+            }
             const ConditionDepthScope depth(control_.condition_depth_);
             return boolean_value(control_.command_enabled_at(index));
         }
         return boolean_value(false);
     }
-    if (name == "child" || name == "part") return word_value(argument_name(expression, node, 0U));
+    if (name == "child" || name == "part") {
+        return word_value(argument_name(expression, node, 0U));
+    }
     if (name == "start-of" || name == "end-of") {
         const Rect box = subject_box(argument_name(expression, node, 0U));
         return number_value(name == "start-of" ? box.x : box.right());
@@ -370,7 +447,9 @@ CompositeValue CompositeEvaluator::evaluate_call(const CompositeExpression& expr
 
 std::optional<std::size_t> CompositeEvaluator::part_named(const std::string_view name) const noexcept {
     for (std::size_t index = 0U; index < definition_.parts.size(); ++index) {
-        if (definition_.parts[index].name == name) return index;
+        if (definition_.parts[index].name == name) {
+            return index;
+        }
     }
     return std::nullopt;
 }
@@ -378,18 +457,28 @@ std::optional<std::size_t> CompositeEvaluator::part_named(const std::string_view
 // recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 96 bytes per level
 Rect CompositeEvaluator::part_box(const std::string_view name) const {
     const std::optional<std::size_t> part = part_named(name);
-    if (!part) return Rect{};
-    if (pass_ == nullptr) control_.ensure_geometry();
+    if (!part) {
+        return Rect{};
+    }
+    if (pass_ == nullptr) {
+        control_.ensure_geometry();
+    }
     const CompositeControl::Geometry& geometry = pass_ != nullptr ? *pass_ : control_.geometry_;
-    if (*part >= geometry.count) return Rect{};
+    if (*part >= geometry.count) {
+        return Rect{};
+    }
     return geometry.logical[*part];
 }
 
 // recursion-bound: maximum_composite_condition_depth * maximum_expression_depth; stack 144 bytes per level
 Rect CompositeEvaluator::subject_box(const std::string_view name) const {
-    if (!name.starts_with("@")) return part_box(name);
+    if (!name.starts_with("@")) {
+        return part_box(name);
+    }
     const Control::Ptr child = control_.child(name.substr(1U));
-    if (!child) return Rect{};
+    if (!child) {
+        return Rect{};
+    }
     // The child's window rectangle in the control's own coordinates.
     const Rect child_bounds = (*child).absolute_bounds();
     const Rect relative = control_.rectangle_from_window(child_bounds);
@@ -401,12 +490,18 @@ bool CompositeEvaluator::subject_state(const std::string_view subject, const std
     const bool self = subject.empty() || subject == "self";
     const std::string_view local = subject.starts_with("@") ? subject.substr(1U) : subject;
     const Control::Ptr child = self ? Control::Ptr{} : control_.child(local);
-    if (!self && !child) return false;
+    if (!self && !child) {
+        return false;
+    }
     const Control& target = self ? static_cast<const Control&>(control_) : *child;
-    if (state == "enabled") return target.effectively_enabled();
+    if (state == "enabled") {
+        return target.effectively_enabled();
+    }
     if (state == "focus-within") {
         const BorrowedPointer<SurfaceRoot> root = target.attached_surface_root();
-        if (root == nullptr) return false;
+        if (root == nullptr) {
+            return false;
+        }
         const Control::Ptr focused = (*root).focused_control();
         return focused != nullptr && (focused.get() == &target || target.contains(*focused));
     }
@@ -414,17 +509,25 @@ bool CompositeEvaluator::subject_state(const std::string_view subject, const std
     // depth (A-gf-controls-02-F1).
     if (self) {
         for (const control_language::CompositeStateDefinition& declared : definition_.states) {
-            if (!declared.custom_index || declared.name != state) continue;
-            if (control_.condition_depth_ >= maximum_composite_condition_depth) return false;
+            if (!declared.custom_index || declared.name != state) {
+                continue;
+            }
+            if (control_.condition_depth_ >= maximum_composite_condition_depth) {
+                return false;
+            }
             const ConditionDepthScope depth(control_.condition_depth_);
             return holds(declared.when);
         }
     }
     std::string_view standard = state;
-    if (state == "hovering") standard = "hot";
+    if (state == "hovering") {
+        standard = "hot";
+    }
     const stxlib::Optional<AnatomyState> known =
         anatomy_state_from_name(control_language::composite_registered_name(standard));
-    if (known.absent()) return false;
+    if (known.absent()) {
+        return false;
+    }
     const AnatomyStateSet states = target.anatomy_states();
     const bool contained = states.contains(*known.value());
     return contained;
@@ -470,7 +573,9 @@ Rect CompositeEvaluator::evaluate_box(const CompositeExpression& box, const Rect
             }
             continue;
         }
-        if (node.kind != ExpressionNodeKind::call) continue;
+        if (node.kind != ExpressionNodeKind::call) {
+            continue;
+        }
         const std::string& name = node.text;
         if (name == "inset") {
             const Rect base = subject_box(argument_name(box, node, 0U));
@@ -507,9 +612,15 @@ Rect CompositeEvaluator::evaluate_box(const CompositeExpression& box, const Rect
         } else if (name == "align" || name == "align-inline" || name == "align-block") {
             const CompositeValue inline_position = argument(box, node, 0U);
             const CompositeValue block_position = node.argument_count >= 2U ? argument(box, node, 1U) : inline_position;
-            if (name != "align-block") current.x = placed(inline_position, reference.x, reference.width, current.width);
-            if (name == "align-block") current.y = placed(inline_position, reference.y, reference.height, current.height);
-            if (name == "align") current.y = placed(block_position, reference.y, reference.height, current.height);
+            if (name != "align-block") {
+                current.x = placed(inline_position, reference.x, reference.width, current.width);
+            }
+            if (name == "align-block") {
+                current.y = placed(inline_position, reference.y, reference.height, current.height);
+            }
+            if (name == "align") {
+                current.y = placed(block_position, reference.y, reference.height, current.height);
+            }
         } else if (name == "split") {
             const Rect base = subject_box(argument_name(box, node, 0U));
             const bool block = argument_name(box, node, 1U) == "block";
@@ -541,7 +652,9 @@ Rect CompositeEvaluator::evaluate_box(const CompositeExpression& box, const Rect
             const Rect left = subject_box(argument_name(box, node, 0U));
             const Rect right = subject_box(argument_name(box, node, 1U));
             Rect joined = left.empty() ? right : left;
-            if (!left.empty() && !right.empty()) joined = Rect::united(left, right);
+            if (!left.empty() && !right.empty()) {
+                joined = Rect::united(left, right);
+            }
             current = joined;
             reference = joined;
         } else if (name == "text-extent") {

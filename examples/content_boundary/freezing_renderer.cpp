@@ -37,7 +37,9 @@ namespace gf = gui_forms;
 namespace {
 
 void require(const bool condition, const char* const message) {
-    if (!condition) throw std::runtime_error(message);
+    if (!condition) {
+        throw std::runtime_error(message);
+    }
 }
 
 // How many frames the renderer draws before it hangs.
@@ -70,7 +72,9 @@ public:
         std::uint64_t seen = 0U;
         gf::ContentRequest request = context.sink().request();
         while (request.size.width == 0U || request.size.height == 0U) {
-            if (context.stop_requested()) return;
+            if (context.stop_requested()) {
+                return;
+            }
             request = context.wait_for_request(seen, std::chrono::milliseconds(100));
             seen = request.generation;
         }
@@ -87,7 +91,9 @@ public:
         }
         // The defect this example is about: the renderer hangs and never
         // checks its stop token again.
-        for (;;) stxlib::sleep_for(stxlib::Duration::milliseconds(50));
+        for (;;) {
+            stxlib::sleep_for(stxlib::Duration::milliseconds(50));
+        }
     }
 
 private:
@@ -136,7 +142,9 @@ bool run_until(gf::Window& window, gf::ContentSurface& surface, gf::Button& coun
         static_cast<void>(window.drain_posted_work());
         surface.check_watchdog(gf::FrameClock::now());
         static_cast<void>(count.perform_click());
-        if (done(surface)) return true;
+        if (done(surface)) {
+            return true;
+        }
         stxlib::sleep_for(stxlib::Duration::milliseconds(5));
     }
     return false;

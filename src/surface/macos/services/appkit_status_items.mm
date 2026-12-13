@@ -42,7 +42,9 @@ void run_status_item_button_activated(GFStatusItemTarget* object, id sender) {
 - (void)answerButtonActivated:(id)sender {
     static_cast<void>(sender);
     gui_forms::host::detail::AppKitStatusItems::Sink* const sink = self.sink;
-    if (sink == nullptr) return;
+    if (sink == nullptr) {
+        return;
+    }
     NSEvent* const event = [NSApp currentEvent];
     gui_forms::HostTrayIconEvent published{};
     published.icon_id = gui_forms::HostTrayIconId{self.iconIdentity};
@@ -110,7 +112,9 @@ NSImage* status_image(const HostTrayIconRequest& request) {
     const HostImage& image = request.images[select_tray_icon_image(request.images, wanted)];
     // A copy of the premultiplied BGRA8 pixels, as they are.
     NSBitmapImageRep* representation = host_image_representation(image.view());
-    if (representation == nil) return nil;
+    if (representation == nil) {
+        return nil;
+    }
     // The image keeps its pixels and shows at the status bar's point size.
     const CGFloat side = status_icon_points;
     const CGFloat aspect = image.height == 0U ? 1.0 : static_cast<CGFloat>(image.width) / image.height;
@@ -133,14 +137,18 @@ struct AppKitStatusItems::Impl final {
 
     Entry* find(HostTrayIconId icon_id) noexcept {
         for (Entry& entry : entries) {
-            if (entry.id == icon_id) return &entry;
+            if (entry.id == icon_id) {
+                return &entry;
+            }
         }
         return nullptr;
     }
 
     static void release(Entry& entry) noexcept {
         entry.target.sink = nullptr;
-        if (entry.item != nil) [NSStatusBar.systemStatusBar removeStatusItem:entry.item];
+        if (entry.item != nil) {
+            [NSStatusBar.systemStatusBar removeStatusItem:entry.item];
+        }
         entry.item = nil;
         entry.target = nil;
     }
@@ -151,15 +159,21 @@ AppKitStatusItems::AppKitStatusItems(Sink sink) : impl_(std::make_unique<Impl>()
 }
 
 AppKitStatusItems::~AppKitStatusItems() {
-    for (Impl::Entry& entry : (*impl_).entries) Impl::release(entry);
+    for (Impl::Entry& entry : (*impl_).entries) {
+        Impl::release(entry);
+    }
     (*impl_).entries.clear();
 }
 
 HostServiceStatus AppKitStatusItems::add(HostTrayIconId icon_id, const HostTrayIconRequest& request) {
     NSImage* image = status_image(request);
-    if (image == nil) return {HostServiceError::backend_failure};
+    if (image == nil) {
+        return {HostServiceError::backend_failure};
+    }
     NSStatusItem* item = [NSStatusBar.systemStatusBar statusItemWithLength:NSSquareStatusItemLength];
-    if (item == nil || item.button == nil) return {HostServiceError::backend_failure};
+    if (item == nil || item.button == nil) {
+        return {HostServiceError::backend_failure};
+    }
     GFStatusItemTarget* target = [[GFStatusItemTarget alloc] init];
     target.iconIdentity = icon_id.value;
     target.sink = &(*impl_).sink;
@@ -178,9 +192,13 @@ HostServiceStatus AppKitStatusItems::add(HostTrayIconId icon_id, const HostTrayI
 
 HostServiceStatus AppKitStatusItems::update(HostTrayIconId icon_id, const HostTrayIconRequest& request) {
     Impl::Entry* const entry = (*impl_).find(icon_id);
-    if (entry == nullptr) return {HostServiceError::backend_failure};
+    if (entry == nullptr) {
+        return {HostServiceError::backend_failure};
+    }
     NSImage* image = status_image(request);
-    if (image == nil) return {HostServiceError::backend_failure};
+    if (image == nil) {
+        return {HostServiceError::backend_failure};
+    }
     (*entry).item.button.image = image;
     (*entry).item.button.toolTip = native_text(request.tooltip);
     return {};
@@ -189,7 +207,9 @@ HostServiceStatus AppKitStatusItems::update(HostTrayIconId icon_id, const HostTr
 void AppKitStatusItems::remove(HostTrayIconId icon_id) noexcept {
     std::vector<Impl::Entry>& entries = (*impl_).entries;
     for (std::size_t index = 0; index < entries.size(); ++index) {
-        if (entries[index].id != icon_id) continue;
+        if (entries[index].id != icon_id) {
+            continue;
+        }
         Impl::release(entries[index]);
         entries.erase(entries.begin() + static_cast<std::ptrdiff_t>(index));
         return;

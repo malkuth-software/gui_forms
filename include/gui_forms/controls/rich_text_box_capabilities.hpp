@@ -67,7 +67,9 @@ struct RichTextBoxWordWrapCapability {
     static void assign(RichTextBoxWordWrapCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.word_wrap), incoming);
-        if (!capability.word_wrap.replace(std::move(incoming))) return;
+        if (!capability.word_wrap.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.word_wrap));
     }
 };
@@ -80,7 +82,9 @@ struct RichTextBoxAcceptsTabCapability {
     static void assign(RichTextBoxAcceptsTabCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.accepts_tab), incoming);
-        if (!capability.accepts_tab.replace(std::move(incoming))) return;
+        if (!capability.accepts_tab.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.accepts_tab));
     }
 };
@@ -93,7 +97,9 @@ struct RichTextBoxControlBarVisibleCapability {
     static void assign(RichTextBoxControlBarVisibleCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.control_bar_visible), incoming);
-        if (!capability.control_bar_visible.replace(std::move(incoming))) return;
+        if (!capability.control_bar_visible.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.control_bar_visible));
     }
 };

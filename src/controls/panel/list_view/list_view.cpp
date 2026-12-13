@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/list_view.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -65,14 +67,18 @@ constexpr double scroll_bar_extent = 17.0;
 constexpr std::ptrdiff_t wheel_lines = 3;
 
 std::size_t ceiling_quotient(std::size_t count, std::size_t divisor) noexcept {
-    if (divisor == 0U) return 0U;
+    if (divisor == 0U) {
+        return 0U;
+    }
     const std::size_t result = count / divisor + (count % divisor != 0U ? 1U : 0U);
     return result;
 }
 
 // Whole lines of `extent` that fit in `available`, at least one.
 std::size_t fitting_lines(double available, double extent) noexcept {
-    if (extent <= 0.0 || available <= 0.0) return 1U;
+    if (extent <= 0.0 || available <= 0.0) {
+        return 1U;
+    }
     const double lines = std::floor(available / extent);
     const std::size_t result = std::max<std::size_t>(1U, gui_forms::detail::saturating_cast<std::size_t>(lines));
     return result;
@@ -80,15 +86,21 @@ std::size_t fitting_lines(double available, double extent) noexcept {
 
 // Lines of `extent` at least partly visible in `available`.
 std::size_t touched_lines(double available, double extent) noexcept {
-    if (extent <= 0.0 || available <= 0.0) return 0U;
+    if (extent <= 0.0 || available <= 0.0) {
+        return 0U;
+    }
     const double lines = std::ceil(available / extent);
     const std::size_t result = gui_forms::detail::saturating_cast<std::size_t>(lines);
     return result;
 }
 
 PartTextAlignment text_alignment(ListViewAlignment alignment) noexcept {
-    if (alignment == ListViewAlignment::center) return PartTextAlignment::center;
-    if (alignment == ListViewAlignment::right) return PartTextAlignment::end;
+    if (alignment == ListViewAlignment::center) {
+        return PartTextAlignment::center;
+    }
+    if (alignment == ListViewAlignment::right) {
+        return PartTextAlignment::end;
+    }
     return PartTextAlignment::start;
 }
 
@@ -124,7 +136,9 @@ bool valid_item_text(const ListViewItem& item) {
         return false;
     }
     for (const std::string& sub_item : item.sub_items) {
-        if (!validate_utf8(sub_item).valid()) return false;
+        if (!validate_utf8(sub_item).valid()) {
+            return false;
+        }
     }
     return true;
 }
@@ -132,8 +146,12 @@ bool valid_item_text(const ListViewItem& item) {
 // The text an item shows in one column: its text in the first, then its
 // sub-items; empty past the last sub-item.
 std::string_view column_text(const ListViewItem& item, std::size_t column) noexcept {
-    if (column == 0U) return item.text;
-    if (column - 1U < item.sub_items.size()) return item.sub_items[column - 1U];
+    if (column == 0U) {
+        return item.text;
+    }
+    if (column - 1U < item.sub_items.size()) {
+        return item.sub_items[column - 1U];
+    }
     return {};
 }
 
@@ -142,7 +160,9 @@ std::string_view column_text(const ListViewItem& item, std::size_t column) noexc
 std::size_t tile_line_count(const ListViewItem& item, std::size_t columns, std::size_t fitting) noexcept {
     std::size_t lines = 1U;
     for (std::size_t column = 1; column < columns && lines < fitting; ++column) {
-        if (!column_text(item, column).empty()) ++lines;
+        if (!column_text(item, column).empty()) {
+            ++lines;
+        }
     }
     return lines;
 }
@@ -157,15 +177,23 @@ struct ColumnTextOrder final {
     bool operator()(std::size_t left, std::size_t right) const noexcept {
         const std::string_view a = column_text((*items)[left], column);
         const std::string_view b = column_text((*items)[right], column);
-        if (descending) return details_detail::folded_text_less(b, a);
+        if (descending) {
+            return details_detail::folded_text_less(b, a);
+        }
         return details_detail::folded_text_less(a, b);
     }
 };
 
 ImageVisualState image_state(AnatomyStateSet states) noexcept {
-    if (states.contains(AnatomyState::disabled)) return ImageVisualState::disabled;
-    if (states.contains(AnatomyState::selected)) return ImageVisualState::selected;
-    if (states.contains(AnatomyState::hot)) return ImageVisualState::hot;
+    if (states.contains(AnatomyState::disabled)) {
+        return ImageVisualState::disabled;
+    }
+    if (states.contains(AnatomyState::selected)) {
+        return ImageVisualState::selected;
+    }
+    if (states.contains(AnatomyState::hot)) {
+        return ImageVisualState::hot;
+    }
     return ImageVisualState::normal;
 }
 
@@ -194,11 +222,11 @@ std::shared_ptr<const PropertyEnumDescriptor> list_view_view_enum() {
     return value;
 }
 
-constexpr std::array<PropertyEnumChoiceSpec, 3U> list_view_activation_enum_choices{{{"standard", 0}, {"one_click", 1}, {"two_click", 2}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> list_view_activation_enum_choices{{{"standard", 0}, {"one_click", 1}, {"two_click", 2}}};
 constexpr PropertyEnumerationSpec list_view_activation_enum_spec{"list_view_activation", list_view_activation_enum_choices, false};
 constexpr PropertyEnumerationSource list_view_activation_enum = &property_enumeration<list_view_activation_enum_spec>;
 
-constexpr std::array<PropertyEnumChoiceSpec, 3U> list_view_header_style_enum_choices{{{"clickable", 0}, {"nonclickable", 1}, {"none", 2}}};
+constexpr stx::Array<PropertyEnumChoiceSpec, 3U> list_view_header_style_enum_choices{{{"clickable", 0}, {"nonclickable", 1}, {"none", 2}}};
 constexpr PropertyEnumerationSpec list_view_header_style_enum_spec{"list_view_header_style", list_view_header_style_enum_choices, false};
 constexpr PropertyEnumerationSource list_view_header_style_enum = &property_enumeration<list_view_header_style_enum_spec>;
 
@@ -236,7 +264,9 @@ void ListView::initialize_control_tree() {
 
 void ListView::prepare_write(const decltype(view)&, ListViewView& incoming) {
     require_mutable();
-    if (!valid_view(incoming)) throw std::invalid_argument("ListView view is invalid");
+    if (!valid_view(incoming)) {
+        throw std::invalid_argument("ListView view is invalid");
+    }
 }
 
 // A new view drops the hot item and column and any revealed text, and moves
@@ -263,7 +293,9 @@ void ListView::prepare_write(const decltype(header_style)&, ListViewHeaderStyle&
 void ListView::written(const decltype(header_style)&) {
     pressed_column_.reset();
     hot_column_.reset();
-    if (has_pointer_capture() && resizing_column_.absent()) set_pointer_capture(false);
+    if (has_pointer_capture() && resizing_column_.absent()) {
+        set_pointer_capture(false);
+    }
     advance_layout_revision();
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
@@ -285,7 +317,9 @@ void ListView::set_columns(std::vector<ListViewColumn> columns) {
             throw std::invalid_argument("ListView column width or alignment is invalid");
         }
     }
-    if (resizing_column_.present() && has_pointer_capture()) set_pointer_capture(false);
+    if (resizing_column_.present() && has_pointer_capture()) {
+        set_pointer_capture(false);
+    }
     resizing_column_.reset();
     pressed_column_.reset();
     hot_column_.reset();
@@ -301,11 +335,15 @@ void ListView::set_columns(std::vector<ListViewColumn> columns) {
 
 void ListView::set_column_width(std::size_t column, double width) {
     require_mutable();
-    if (column >= columns_.size()) throw std::out_of_range("ListView column index is past the end");
+    if (column >= columns_.size()) {
+        throw std::out_of_range("ListView column index is past the end");
+    }
     if (!std::isfinite(width) || width < minimum_column_width || width > maximum_column_width) {
         throw std::invalid_argument("ListView column width is outside the column width bounds");
     }
-    if (columns_[column].width == width) return;
+    if (columns_[column].width == width) {
+        return;
+    }
     columns_[column].width = width;
     advance_layout_revision();
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -314,21 +352,31 @@ void ListView::set_column_width(std::size_t column, double width) {
 }
 
 std::size_t ListView::item_count() const noexcept {
-    if (source_) return virtual_count_;
+    if (source_) {
+        return virtual_count_;
+    }
     return items_.size();
 }
 
 stxlib::Optional<std::size_t> ListView::index_of(std::string_view item_id) const {
-    if (source_) return stxlib::Optional<std::size_t>::none();
+    if (source_) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const ItemIndices::const_iterator found = item_indices_.find(std::string(item_id));
-    if (found == item_indices_.end()) return stxlib::Optional<std::size_t>::none();
+    if (found == item_indices_.end()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     return stxlib::Optional<std::size_t>::of((*found).second);
 }
 
 void ListView::set_items(std::vector<ListViewItem> items) {
     require_mutable();
-    if (source_) throw std::logic_error("ListView items cannot be replaced in virtual mode");
-    if (items.size() > maximum_items) throw std::invalid_argument("ListView has more items than maximum_items");
+    if (source_) {
+        throw std::logic_error("ListView items cannot be replaced in virtual mode");
+    }
+    if (items.size() > maximum_items) {
+        throw std::invalid_argument("ListView has more items than maximum_items");
+    }
     ItemIndices next_indices{};
     next_indices.reserve(items.size());
     for (std::size_t index = 0; index < items.size(); ++index) {
@@ -338,30 +386,42 @@ void ListView::set_items(std::vector<ListViewItem> items) {
                 "ListView items require stable IDs following the StableId segment rule and valid UTF-8");
         }
         const std::pair<ItemIndices::iterator, bool> inserted = next_indices.emplace(item.stable_id, index);
-        if (!inserted.second) throw std::invalid_argument("ListView item IDs must be unique");
+        if (!inserted.second) {
+            throw std::invalid_argument("ListView item IDs must be unique");
+        }
     }
     // Carry the selection, focus, anchor and hot item over by stable ID.
     std::vector<std::uint8_t> next_selected(items.size(), 0U);
     std::size_t next_count = 0U;
     bool moved = false;
     for (std::size_t index = 0; index < items_.size(); ++index) {
-        if (selected_[index] == 0U) continue;
+        if (selected_[index] == 0U) {
+            continue;
+        }
         const ItemIndices::const_iterator found = next_indices.find(items_[index].stable_id);
-        if (found == next_indices.end()) continue;
+        if (found == next_indices.end()) {
+            continue;
+        }
         next_selected[(*found).second] = 1U;
         ++next_count;
-        if ((*found).second != index) moved = true;
+        if ((*found).second != index) {
+            moved = true;
+        }
     }
     const bool selection_changed = moved || next_count != selected_count_;
     stxlib::Optional<std::size_t> next_focus{};
     stxlib::Optional<std::size_t> next_anchor{};
     if (focused_index_.present()) {
         const ItemIndices::const_iterator found = next_indices.find(items_[*focused_index_.value()].stable_id);
-        if (found != next_indices.end()) next_focus.set((*found).second);
+        if (found != next_indices.end()) {
+            next_focus.set((*found).second);
+        }
     }
     if (anchor_index_.present()) {
         const ItemIndices::const_iterator found = next_indices.find(items_[*anchor_index_.value()].stable_id);
-        if (found != next_indices.end()) next_anchor.set((*found).second);
+        if (found != next_indices.end()) {
+            next_anchor.set((*found).second);
+        }
     }
     items_.swap(items);
     advance_layout_revision();
@@ -378,21 +438,31 @@ void ListView::set_items(std::vector<ListViewItem> items) {
     // An edit in progress is cancelled once the items have changed.
     if (label_edit_index_.present()) {
         cancel_label_edit();
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
-    if (selection_changed) publish_selection();
+    if (selection_changed) {
+        publish_selection();
+    }
 }
 
 void ListView::reset_after_model_change(std::size_t count) {
     selected_.resize(count, 0U);
     std::size_t next_count = 0U;
     for (const std::uint8_t flag : selected_) {
-        if (flag != 0U) ++next_count;
+        if (flag != 0U) {
+            ++next_count;
+        }
     }
     const bool selection_changed = next_count != selected_count_;
     selected_count_ = next_count;
-    if (focused_index_.present() && *focused_index_.value() >= count) focused_index_.reset();
-    if (anchor_index_.present() && *anchor_index_.value() >= count) anchor_index_.reset();
+    if (focused_index_.present() && *focused_index_.value() >= count) {
+        focused_index_.reset();
+    }
+    if (anchor_index_.present() && *anchor_index_.value() >= count) {
+        anchor_index_.reset();
+    }
     hot_index_.reset();
     conceal_cut_off_text();
     ++model_revision_;
@@ -401,9 +471,13 @@ void ListView::reset_after_model_change(std::size_t count) {
     // An edit in progress is cancelled once the items have changed.
     if (label_edit_index_.present()) {
         cancel_label_edit();
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
-    if (selection_changed) publish_selection();
+    if (selection_changed) {
+        publish_selection();
+    }
 }
 
 void ListView::set_virtual_source(std::shared_ptr<ListViewItemSource> source) {
@@ -411,7 +485,9 @@ void ListView::set_virtual_source(std::shared_ptr<ListViewItemSource> source) {
     std::size_t count = 0U;
     if (source) {
         count = (*source).item_count();
-        if (count > maximum_items) throw std::invalid_argument("ListView source has more items than maximum_items");
+        if (count > maximum_items) {
+            throw std::invalid_argument("ListView source has more items than maximum_items");
+        }
     }
     // A new source is a new model: nothing carries over.
     items_.clear();
@@ -431,9 +507,13 @@ void ListView::set_virtual_source(std::shared_ptr<ListViewItemSource> source) {
 
 void ListView::refresh_virtual_items() {
     require_mutable();
-    if (!source_) throw std::logic_error("ListView is not in virtual mode");
+    if (!source_) {
+        throw std::logic_error("ListView is not in virtual mode");
+    }
     const std::size_t count = (*source_).item_count();
-    if (count > maximum_items) throw std::invalid_argument("ListView source has more items than maximum_items");
+    if (count > maximum_items) {
+        throw std::invalid_argument("ListView source has more items than maximum_items");
+    }
     virtual_count_ = count;
     advance_layout_revision();
     reset_after_model_change(count);
@@ -446,13 +526,17 @@ void ListView::refresh_virtual_items() {
 // a re-read of the source. The source must already report the new count.
 void ListView::splice_virtual_items(std::size_t first, std::size_t removed, std::size_t inserted) {
     require_mutable();
-    if (!source_) throw std::logic_error("ListView is not in virtual mode");
+    if (!source_) {
+        throw std::logic_error("ListView is not in virtual mode");
+    }
     const std::size_t old_count = virtual_count_;
     if (first > old_count || removed > old_count - first) {
         throw std::out_of_range("ListView splice lies outside the items");
     }
     const std::size_t count = old_count - removed + inserted;
-    if (count > maximum_items) throw std::invalid_argument("ListView source has more items than maximum_items");
+    if (count > maximum_items) {
+        throw std::invalid_argument("ListView source has more items than maximum_items");
+    }
     if ((*source_).item_count() != count) {
         throw std::logic_error("ListView source count does not match the splice");
     }
@@ -473,15 +557,23 @@ void ListView::splice_virtual_items(std::size_t first, std::size_t removed, std:
 }
 
 stxlib::Optional<std::size_t> ListViewSpliceRemap::apply(stxlib::Optional<std::size_t> index) const noexcept {
-    if (index.absent()) return index;
-    if (*index.value() < first) return index;
-    if (*index.value() < removed_end) return stxlib::Optional<std::size_t>::none();
+    if (index.absent()) {
+        return index;
+    }
+    if (*index.value() < first) {
+        return index;
+    }
+    if (*index.value() < removed_end) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const std::size_t moved = *index.value() - (removed_end - first) + inserted;
     return stxlib::Optional<std::size_t>::of(moved);
 }
 
 const ListViewItem& ListView::item_at(std::size_t index, ListViewItem& scratch) const {
-    if (!source_) return items_[index];
+    if (!source_) {
+        return items_[index];
+    }
     (*source_).retrieve_item(index, scratch);
     if (!valid_stable_id(scratch.stable_id)) {
         scratch.stable_id = "#" + std::to_string(index);
@@ -497,7 +589,9 @@ const ListViewItem& ListView::item_at(std::size_t index, ListViewItem& scratch) 
 // -- checks, selection and focus ----------------------------------------------
 
 bool ListView::item_checked(std::size_t index) const {
-    if (index >= item_count()) throw std::out_of_range("ListView item index is past the end");
+    if (index >= item_count()) {
+        throw std::out_of_range("ListView item index is past the end");
+    }
     ListViewItem scratch;
     const ListViewItem& item = item_at(index, scratch);
     return item.checked;
@@ -505,10 +599,16 @@ bool ListView::item_checked(std::size_t index) const {
 
 void ListView::set_item_checked(std::size_t index, bool checked) {
     require_mutable();
-    if (source_) throw std::logic_error("A virtual ListView's source owns the checked state");
-    if (index >= items_.size()) throw std::out_of_range("ListView item index is past the end");
+    if (source_) {
+        throw std::logic_error("A virtual ListView's source owns the checked state");
+    }
+    if (index >= items_.size()) {
+        throw std::out_of_range("ListView item index is past the end");
+    }
     ListViewItem& item = items_[index];
-    if (item.checked == checked) return;
+    if (item.checked == checked) {
+        return;
+    }
     const ListViewItemCheck change{std::string(stable_id().value()), index, item.stable_id, item.checked,
                                    checked, false};
     item.checked = checked;
@@ -517,17 +617,25 @@ void ListView::set_item_checked(std::size_t index, bool checked) {
 }
 
 void ListView::toggle_check(std::size_t index) {
-    if (!check_boxes.read() || index >= item_count()) return;
+    if (!check_boxes.read() || index >= item_count()) {
+        return;
+    }
     ListViewItem scratch;
     const ListViewItem& item = item_at(index, scratch);
     ListViewItemCheck check{std::string(stable_id().value()), index, item.stable_id, item.checked,
                             !item.checked, false};
     const Control::Ptr lifetime = shared_from_this();
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), item_checking_, check)) return;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), item_checking_, check)) {
+        return;
+    }
     // A handler may cancel, dispose the view or replace its items.
-    if (!is_alive() || check.cancel || index >= item_count()) return;
+    if (!is_alive() || check.cancel || index >= item_count()) {
+        return;
+    }
     if (!source_) {
-        if (items_[index].stable_id != check.item_id || items_[index].checked == check.new_value) return;
+        if (items_[index].stable_id != check.item_id || items_[index].checked == check.new_value) {
+            return;
+        }
         items_[index].checked = check.new_value;
     }
     invalidate(Dirty::paint | Dirty::semantics);
@@ -549,7 +657,9 @@ void ListView::written(const decltype(multi_select)&) {
     if (focused_index_.present() && selected_[*focused_index_.value()] != 0U) {
         keep = *focused_index_.value();
     } else {
-        while (keep < selected_.size() && selected_[keep] == 0U) ++keep;
+        while (keep < selected_.size() && selected_[keep] == 0U) {
+            ++keep;
+        }
     }
     static_cast<void>(select_only(keep));
     anchor_index_.set(keep);
@@ -560,27 +670,37 @@ std::vector<std::size_t> ListView::selected_indices() const {
     std::vector<std::size_t> indices;
     indices.reserve(selected_count_);
     for (std::size_t index = 0; index < selected_.size(); ++index) {
-        if (selected_[index] != 0U) indices.push_back(index);
+        if (selected_[index] != 0U) {
+            indices.push_back(index);
+        }
     }
     return indices;
 }
 
 bool ListView::is_selected(std::size_t index) const {
-    if (index >= item_count()) throw std::out_of_range("ListView item index is past the end");
+    if (index >= item_count()) {
+        throw std::out_of_range("ListView item index is past the end");
+    }
     const bool result = selected_[index] != 0U;
     return result;
 }
 
 bool ListView::select_only(std::size_t index) {
-    if (selected_count_ == 1U && selected_[index] != 0U) return false;
-    if (selected_count_ != 0U) std::fill(selected_.begin(), selected_.end(), static_cast<std::uint8_t>(0U));
+    if (selected_count_ == 1U && selected_[index] != 0U) {
+        return false;
+    }
+    if (selected_count_ != 0U) {
+        std::fill(selected_.begin(), selected_.end(), static_cast<std::uint8_t>(0U));
+    }
     selected_[index] = 1U;
     selected_count_ = 1U;
     return true;
 }
 
 bool ListView::select_none() {
-    if (selected_count_ == 0U) return false;
+    if (selected_count_ == 0U) {
+        return false;
+    }
     std::fill(selected_.begin(), selected_.end(), static_cast<std::uint8_t>(0U));
     selected_count_ = 0U;
     return true;
@@ -592,7 +712,9 @@ bool ListView::toggle_selected(std::size_t index) {
         --selected_count_;
         return true;
     }
-    if (!multi_select.read()) return select_only(index);
+    if (!multi_select.read()) {
+        return select_only(index);
+    }
     selected_[index] = 1U;
     ++selected_count_;
     return true;
@@ -600,8 +722,12 @@ bool ListView::toggle_selected(std::size_t index) {
 
 bool ListView::assign_selected(std::size_t index, bool selected) {
     const bool current = selected_[index] != 0U;
-    if (current == selected) return false;
-    if (selected && !multi_select.read()) return select_only(index);
+    if (current == selected) {
+        return false;
+    }
+    if (selected && !multi_select.read()) {
+        return select_only(index);
+    }
     selected_[index] = selected ? 1U : 0U;
     if (selected) {
         ++selected_count_;
@@ -622,12 +748,18 @@ bool ListView::select_range(std::size_t anchor, std::size_t index, bool keep_exi
         const std::size_t length = last - first + 1U;
         std::size_t already = 0U;
         for (std::size_t position = first; position <= last; ++position) {
-            if (selected_[index_at(placed, position)] != 0U) ++already;
+            if (selected_[index_at(placed, position)] != 0U) {
+                ++already;
+            }
         }
         const bool changed = keep_existing ? already != length
                                            : (already != length || selected_count_ != length);
-        if (!changed) return false;
-        if (!keep_existing) static_cast<void>(select_none());
+        if (!changed) {
+            return false;
+        }
+        if (!keep_existing) {
+            static_cast<void>(select_none());
+        }
         // The flags and the shown order through local spans and the count
         // in a local: a byte store may alias anything, so through the
         // members every position would reload both vectors' data and the
@@ -637,7 +769,9 @@ bool ListView::select_range(std::size_t anchor, std::size_t index, bool keep_exi
         std::size_t added = 0U;
         for (std::size_t position = first; position <= last; ++position) {
             std::uint8_t& flag = flags[order[position]];
-            if (flag != 0U) continue;
+            if (flag != 0U) {
+                continue;
+            }
             flag = 1U;
             ++added;
         }
@@ -649,11 +783,15 @@ bool ListView::select_range(std::size_t anchor, std::size_t index, bool keep_exi
     const std::size_t length = last - first + 1U;
     std::size_t already = 0U;
     for (std::size_t position = first; position <= last; ++position) {
-        if (selected_[position] != 0U) ++already;
+        if (selected_[position] != 0U) {
+            ++already;
+        }
     }
     const bool changed = keep_existing ? already != length
                                        : (already != length || selected_count_ != length);
-    if (!changed) return false;
+    if (!changed) {
+        return false;
+    }
     if (!keep_existing) {
         std::fill(selected_.begin(), selected_.end(), static_cast<std::uint8_t>(0U));
         selected_count_ = 0U;
@@ -676,23 +814,35 @@ void ListView::publish_selection() {
 
 void ListView::set_selected(std::size_t index, bool selected) {
     require_mutable();
-    if (index >= item_count()) throw std::out_of_range("ListView item index is past the end");
-    if (!assign_selected(index, selected)) return;
-    if (selected) anchor_index_.set(index);
+    if (index >= item_count()) {
+        throw std::out_of_range("ListView item index is past the end");
+    }
+    if (!assign_selected(index, selected)) {
+        return;
+    }
+    if (selected) {
+        anchor_index_.set(index);
+    }
     publish_selection();
 }
 
 void ListView::select_all() {
     require_mutable();
     const std::size_t count = item_count();
-    if (count == 0U) return;
+    if (count == 0U) {
+        return;
+    }
     if (!multi_select.read()) {
         // One item at most: the focused one, or the first.
         const std::size_t only = focused_index_.value_or(0U);
-        if (select_only(only)) publish_selection();
+        if (select_only(only)) {
+            publish_selection();
+        }
         return;
     }
-    if (selected_count_ == count) return;
+    if (selected_count_ == count) {
+        return;
+    }
     std::fill(selected_.begin(), selected_.end(), static_cast<std::uint8_t>(1U));
     selected_count_ = count;
     publish_selection();
@@ -700,15 +850,23 @@ void ListView::select_all() {
 
 void ListView::clear_selection() {
     require_mutable();
-    if (select_none()) publish_selection();
+    if (select_none()) {
+        publish_selection();
+    }
 }
 
 void ListView::set_focused_index(stxlib::Optional<std::size_t> index) {
     require_mutable();
-    if (index.present() && *index.value() >= item_count()) throw std::out_of_range("ListView item index is past the end");
-    if (focused_index_ == index) return;
+    if (index.present() && *index.value() >= item_count()) {
+        throw std::out_of_range("ListView item index is past the end");
+    }
+    if (focused_index_ == index) {
+        return;
+    }
     focused_index_ = index;
-    if (index.present()) ensure_visible(*index.value());
+    if (index.present()) {
+        ensure_visible(*index.value());
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -720,7 +878,9 @@ void ListView::move_focus(std::size_t index) {
 
 void ListView::choose(std::size_t index, Modifier modifiers, bool move_only) {
     // An index a handler's change outdated selects nothing.
-    if (index >= item_count()) return;
+    if (index >= item_count()) {
+        return;
+    }
     const bool control = has_modifier(modifiers, Modifier::control) || has_modifier(modifiers, Modifier::meta);
     const bool shift = has_modifier(modifiers, Modifier::shift);
     if (move_only && multi_select.read()) {
@@ -740,11 +900,15 @@ void ListView::choose(std::size_t index, Modifier modifiers, bool move_only) {
         anchor_index_.set(index);
     }
     move_focus(index);
-    if (changed) publish_selection();
+    if (changed) {
+        publish_selection();
+    }
 }
 
 void ListView::activate(std::size_t index) {
-    if (index >= item_count()) return;
+    if (index >= item_count()) {
+        return;
+    }
     ListViewItem scratch;
     const ListViewItem& item = item_at(index, scratch);
     const ListViewItemActivation activation{std::string(stable_id().value()), index, item.stable_id};
@@ -755,13 +919,17 @@ void ListView::activate(std::size_t index) {
 
 std::size_t ListView::top_index() const {
     const Layout placed = layout();
-    if (placed.grouped) return index_at(placed, first_realized(placed));
+    if (placed.grouped) {
+        return index_at(placed, first_realized(placed));
+    }
     const std::size_t result = std::min(placed.shown_count, placed.top_line * placed.per_line);
     return result;
 }
 
 void ListView::ensure_visible(std::size_t index) {
-    if (index >= item_count()) throw std::out_of_range("ListView item index is past the end");
+    if (index >= item_count()) {
+        throw std::out_of_range("ListView item index is past the end");
+    }
     const Layout placed = layout();
     if (placed.grouped) {
         // A group's first line brings its header into view with it.
@@ -785,7 +953,9 @@ void ListView::ensure_visible(std::size_t index) {
                 }
             }
         }
-        if (top != placed.top_line) set_top_line(top);
+        if (top != placed.top_line) {
+            set_top_line(top);
+        }
         return;
     }
     const std::size_t line = index / placed.per_line;
@@ -795,18 +965,24 @@ void ListView::ensure_visible(std::size_t index) {
     } else if (line >= top + placed.page_lines) {
         top = line - placed.page_lines + 1U;
     }
-    if (top != placed.top_line) set_top_line(top);
+    if (top != placed.top_line) {
+        set_top_line(top);
+    }
 }
 
 void ListView::set_top_line(std::size_t line) {
     const Layout placed = layout();
     const std::size_t clamped = std::min(line, maximum_top_line(placed));
     if (placed.grouped) {
-        if (clamped == placed.top_line) return;
+        if (clamped == placed.top_line) {
+            return;
+        }
         store_top_line(placed, clamped);
     } else {
         const std::size_t item = clamped * placed.per_line;
-        if (item == top_item_ && clamped == placed.top_line) return;
+        if (item == top_item_ && clamped == placed.top_line) {
+            return;
+        }
         top_item_ = item;
         advance_layout_revision();
         top_header_ = false;
@@ -838,7 +1014,9 @@ void ListView::scroll_lines(std::ptrdiff_t lines) {
 
 void ListView::set_horizontal_offset(double offset) {
     require_mutable();
-    if (!std::isfinite(offset) || offset < 0.0) throw std::invalid_argument("ListView horizontal offset is invalid");
+    if (!std::isfinite(offset) || offset < 0.0) {
+        throw std::invalid_argument("ListView horizontal offset is invalid");
+    }
     horizontal_offset_ = offset;
     advance_layout_revision();
     const Layout placed = layout();
@@ -851,7 +1029,9 @@ void ListView::set_horizontal_offset(double offset) {
 }
 
 void ListView::sync_scroll_bars(const Layout& placed) {
-    if (!vertical_bar_ || !horizontal_bar_) return;
+    if (!vertical_bar_ || !horizontal_bar_) {
+        return;
+    }
     synchronizing_scroll_ = true;
     const double maximum_line = static_cast<double>(maximum_top_line(placed));
     const double page = static_cast<double>(placed.page_lines);
@@ -885,19 +1065,25 @@ void ListView::sync_scroll_bars(const Layout& placed) {
 }
 
 void ListView::on_vertical_scroll(double value) {
-    if (synchronizing_scroll_ || !is_alive()) return;
+    if (synchronizing_scroll_ || !is_alive()) {
+        return;
+    }
     const double line = std::max(0.0, std::round(value));
     set_top_line(gui_forms::detail::saturating_cast<std::size_t>(line));
 }
 
 void ListView::on_horizontal_scroll(double value) {
-    if (synchronizing_scroll_ || !is_alive()) return;
+    if (synchronizing_scroll_ || !is_alive()) {
+        return;
+    }
     if (view.read() == ListViewView::list) {
         const double line = std::max(0.0, std::round(value));
         set_top_line(gui_forms::detail::saturating_cast<std::size_t>(line));
         return;
     }
-    if (view.read() != ListViewView::details || same_value(horizontal_offset_, value)) return;
+    if (view.read() != ListViewView::details || same_value(horizontal_offset_, value)) {
+        return;
+    }
     horizontal_offset_ = std::max(0.0, value);
     advance_layout_revision();
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -907,7 +1093,9 @@ void ListView::on_horizontal_scroll(double value) {
 
 void ListView::set_sort_indicator(stxlib::Optional<std::size_t> column, ListViewSortOrder order) {
     require_mutable();
-    if (column.present() && *column.value() >= columns_.size()) throw std::out_of_range("ListView sort column is past the end");
+    if (column.present() && *column.value() >= columns_.size()) {
+        throw std::out_of_range("ListView sort column is past the end");
+    }
     if (order != ListViewSortOrder::none && order != ListViewSortOrder::ascending &&
         order != ListViewSortOrder::descending) {
         throw std::invalid_argument("ListView sort order is invalid");
@@ -916,7 +1104,9 @@ void ListView::set_sort_indicator(stxlib::Optional<std::size_t> column, ListView
         column.reset();
         order = ListViewSortOrder::none;
     }
-    if (sort_column_ == column && sort_order_ == order) return;
+    if (sort_column_ == column && sort_order_ == order) {
+        return;
+    }
     sort_column_ = column;
     sort_order_ = order;
     invalidate(Dirty::paint | Dirty::semantics);
@@ -924,10 +1114,16 @@ void ListView::set_sort_indicator(stxlib::Optional<std::size_t> column, ListView
 
 void ListView::sort_items(std::size_t column, ListViewSortOrder order) {
     require_mutable();
-    if (source_) throw std::logic_error("A virtual ListView's source owns the item order");
-    if (column >= columns_.size()) throw std::out_of_range("ListView sort column is past the end");
+    if (source_) {
+        throw std::logic_error("A virtual ListView's source owns the item order");
+    }
+    if (column >= columns_.size()) {
+        throw std::out_of_range("ListView sort column is past the end");
+    }
     set_sort_indicator(stxlib::Optional<std::size_t>::of(column), order);
-    if (order == ListViewSortOrder::none) return;
+    if (order == ListViewSortOrder::none) {
+        return;
+    }
     // `order_of[new position]` is the item's old position.
     std::vector<std::size_t> order_of(items_.size(), 0U);
     std::iota(order_of.begin(), order_of.end(), std::size_t{0U});
@@ -944,7 +1140,9 @@ void ListView::sort_items(std::size_t column, ListViewSortOrder order) {
         position_of[old] = position;
         sorted.push_back(std::move(items_[old]));
         sorted_flags[position] = selected_[old];
-        if (selected_[old] != 0U && old != position) moved = true;
+        if (selected_[old] != 0U && old != position) {
+            moved = true;
+        }
     }
     items_.swap(sorted);
     advance_layout_revision();
@@ -953,8 +1151,12 @@ void ListView::sort_items(std::size_t column, ListViewSortOrder order) {
     for (std::size_t index = 0; index < items_.size(); ++index) {
         item_indices_.emplace(items_[index].stable_id, index);
     }
-    if (focused_index_.present()) focused_index_.set(position_of[*focused_index_.value()]);
-    if (anchor_index_.present()) anchor_index_.set(position_of[*anchor_index_.value()]);
+    if (focused_index_.present()) {
+        focused_index_.set(position_of[*focused_index_.value()]);
+    }
+    if (anchor_index_.present()) {
+        anchor_index_.set(position_of[*anchor_index_.value()]);
+    }
     hot_index_.reset();
     conceal_cut_off_text();
     ++model_revision_;
@@ -963,9 +1165,13 @@ void ListView::sort_items(std::size_t column, ListViewSortOrder order) {
     // An edit in progress is cancelled once the items have changed.
     if (label_edit_index_.present()) {
         cancel_label_edit();
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
-    if (moved) publish_selection();
+    if (moved) {
+        publish_selection();
+    }
 }
 
 // -- images and font -----------------------------------------------------------
@@ -1007,7 +1213,9 @@ void ListView::written(const decltype(large_image_list)&) {
 }
 
 void ListView::image_list_changed(const ImageListChange&) {
-    if (is_alive()) invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test);
+    if (is_alive()) {
+        invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test);
+    }
 }
 
 void ListView::on_attached_to_window() {
@@ -1020,12 +1228,16 @@ void ListView::on_attached_to_window() {
 
 void ListView::prepare_write(const decltype(font)&, FontSpec& incoming) {
     require_mutable();
-    if (!valid_font_spec(incoming)) throw std::invalid_argument("ListView font specification is invalid");
+    if (!valid_font_spec(incoming)) {
+        throw std::invalid_argument("ListView font specification is invalid");
+    }
     set_font_from_code(true);
 }
 
 void ListView::written(const decltype(font)&) {
-    if (label_editor_) (*label_editor_).font = font.read();
+    if (label_editor_) {
+        (*label_editor_).font = font.read();
+    }
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
     on_font_changed();
 }
@@ -1040,7 +1252,9 @@ void ListView::prepare_write(const decltype(tile_size)&, Size& incoming) {
 
 // Only the tile view lays out tiles.
 void ListView::written(const decltype(tile_size)&) {
-    if (view.read() != ListViewView::tile) return;
+    if (view.read() != ListViewView::tile) {
+        return;
+    }
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
@@ -1048,7 +1262,9 @@ void ListView::written(const decltype(tile_size)&) {
 
 void ListView::set_groups(std::vector<ListViewGroup> groups) {
     require_mutable();
-    if (groups.size() > maximum_groups) throw std::invalid_argument("ListView has more groups than maximum_groups");
+    if (groups.size() > maximum_groups) {
+        throw std::invalid_argument("ListView has more groups than maximum_groups");
+    }
     std::unordered_set<std::string> identities{};
     for (const ListViewGroup& group : groups) {
         if (!valid_group(group) || !identities.insert(group.stable_id).second) {
@@ -1082,7 +1298,9 @@ bool ListView::grouped() const noexcept {
 }
 
 const std::string& ListView::group_header(std::size_t group) const noexcept {
-    if (group < groups_.size()) return groups_[group].header;
+    if (group < groups_.size()) {
+        return groups_[group].header;
+    }
     return default_group_header.read();
 }
 
@@ -1100,16 +1318,22 @@ std::string ListView::group_identity(std::size_t group) const {
 // The default group comes first, as Windows Forms' DefaultGroup does, then
 // the groups in their order; items keep their model order within a group.
 void ListView::refresh_display_order() const {
-    if (display_valid_ && display_revision_ == model_revision_) return;
+    if (display_valid_ && display_revision_ == model_revision_) {
+        return;
+    }
     std::unordered_map<std::string, std::size_t> group_of{};
     group_of.reserve(groups_.size());
-    for (std::size_t group = 0; group < groups_.size(); ++group) group_of.emplace(groups_[group].stable_id, group);
+    for (std::size_t group = 0; group < groups_.size(); ++group) {
+        group_of.emplace(groups_[group].stable_id, group);
+    }
     const std::size_t fallback = groups_.size();
     std::vector<std::size_t> membership(items_.size(), fallback);
     display_counts_.assign(groups_.size() + 1U, 0U);
     for (std::size_t index = 0; index < items_.size(); ++index) {
         const std::unordered_map<std::string, std::size_t>::const_iterator found = group_of.find(items_[index].group);
-        if (found != group_of.end()) membership[index] = (*found).second;
+        if (found != group_of.end()) {
+            membership[index] = (*found).second;
+        }
         ++display_counts_[membership[index]];
     }
     // Each group's first position: the default group's at 0.
@@ -1131,12 +1355,16 @@ void ListView::refresh_display_order() const {
 }
 
 std::size_t ListView::index_at(const Layout& placed, std::size_t position) const noexcept {
-    if (!placed.grouped) return position;
+    if (!placed.grouped) {
+        return position;
+    }
     return display_order_[position];
 }
 
 std::size_t ListView::position_of(const Layout& placed, std::size_t index) const noexcept {
-    if (!placed.grouped) return index;
+    if (!placed.grouped) {
+        return index;
+    }
     return display_position_[index];
 }
 
@@ -1151,7 +1379,9 @@ void ListView::place_groups(Layout& placed) const {
         // The default group first, then the groups in order.
         const std::size_t group = step == 0U ? fallback : step - 1U;
         const std::size_t count = display_counts_[group];
-        if (count == 0U) continue;
+        if (count == 0U) {
+            continue;
+        }
         placed.bands.push_back({.group = group, .first = first, .count = count, .first_line = line});
         first += count;
         line += 1U + ceiling_quotient(count, placed.per_line);
@@ -1189,15 +1419,21 @@ std::size_t ListView::band_of_position(const Layout& placed, std::size_t positio
 }
 
 bool ListView::header_line(const Layout& placed, std::size_t line) const noexcept {
-    if (!placed.grouped || placed.bands.empty()) return false;
+    if (!placed.grouped || placed.bands.empty()) {
+        return false;
+    }
     const bool result = placed.bands[band_of_line(placed, line)].first_line == line;
     return result;
 }
 
 std::size_t ListView::line_first(const Layout& placed, std::size_t line) const noexcept {
-    if (!placed.grouped) return std::min(placed.shown_count, line * placed.per_line);
+    if (!placed.grouped) {
+        return std::min(placed.shown_count, line * placed.per_line);
+    }
     const GroupBand& band = placed.bands[band_of_line(placed, line)];
-    if (line == band.first_line) return band.first;
+    if (line == band.first_line) {
+        return band.first;
+    }
     const std::size_t result = band.first + (line - band.first_line - 1U) * placed.per_line;
     return result;
 }
@@ -1208,14 +1444,18 @@ std::size_t ListView::line_items(const Layout& placed, std::size_t line) const n
         return std::min(placed.per_line, placed.shown_count - first);
     }
     const GroupBand& band = placed.bands[band_of_line(placed, line)];
-    if (line == band.first_line) return 0U;
+    if (line == band.first_line) {
+        return 0U;
+    }
     const std::size_t first = line_first(placed, line);
     const std::size_t result = std::min(placed.per_line, band.first + band.count - first);
     return result;
 }
 
 std::size_t ListView::position_line(const Layout& placed, std::size_t position) const noexcept {
-    if (!placed.grouped) return position / placed.per_line;
+    if (!placed.grouped) {
+        return position / placed.per_line;
+    }
     const GroupBand& band = placed.bands[band_of_position(placed, position)];
     const std::size_t result = band.first_line + 1U + (position - band.first) / placed.per_line;
     return result;
@@ -1223,7 +1463,9 @@ std::size_t ListView::position_line(const Layout& placed, std::size_t position) 
 
 double ListView::line_offset(const Layout& placed, std::size_t line) const noexcept {
     const double extent = view.read() == ListViewView::list ? placed.cell.width : placed.cell.height;
-    if (!placed.grouped || placed.bands.empty()) return static_cast<double>(line) * extent;
+    if (!placed.grouped || placed.bands.empty()) {
+        return static_cast<double>(line) * extent;
+    }
     const std::size_t band = band_of_line(placed, line);
     const std::size_t headers = band + (line > placed.bands[band].first_line ? 1U : 0U);
     const double result = static_cast<double>(headers) * placed.header_extent +
@@ -1232,7 +1474,9 @@ double ListView::line_offset(const Layout& placed, std::size_t line) const noexc
 }
 
 std::size_t ListView::line_at_offset(const Layout& placed, double offset) const noexcept {
-    if (placed.line_count == 0U) return 0U;
+    if (placed.line_count == 0U) {
+        return 0U;
+    }
     // The last line whose top is at or before the offset.
     std::size_t low = 0U;
     std::size_t high = placed.line_count;
@@ -1251,13 +1495,19 @@ std::size_t ListView::next_item_line(const Layout& placed, std::size_t line, boo
     std::size_t next = line;
     while (true) {
         if (forward) {
-            if (next + 1U >= placed.line_count) return line;
+            if (next + 1U >= placed.line_count) {
+                return line;
+            }
             ++next;
         } else {
-            if (next == 0U) return line;
+            if (next == 0U) {
+                return line;
+            }
             --next;
         }
-        if (!header_line(placed, next)) return next;
+        if (!header_line(placed, next)) {
+            return next;
+        }
     }
 }
 
@@ -1280,7 +1530,9 @@ Size ListView::icon_size(bool large) const noexcept {
     const std::shared_ptr<ImageList>& images = large ? large_image_list.read() : small_image_list.read();
     const double fallback = large ? default_large_icon : default_small_icon;
     Size size{fallback, fallback};
-    if (images) size = (*images).image_size();
+    if (images) {
+        size = (*images).image_size();
+    }
     const Size result{size.width * scale, size.height * scale};
     return result;
 }
@@ -1288,7 +1540,9 @@ Size ListView::icon_size(bool large) const noexcept {
 const ListView::Layout& ListView::layout() const {
     const LayoutKey key = layout_key();
     const std::uint64_t model = model_revision_;
-    if (kept_layout_valid_ && kept_layout_key_ == key && kept_layout_model_ == model) return kept_layout_;
+    if (kept_layout_valid_ && kept_layout_key_ == key && kept_layout_model_ == model) {
+        return kept_layout_;
+    }
     // The key is taken before the layout is made: a layout that
     // writes what it reads is made again at the next call.
     kept_layout_ = layout_for(key.client);
@@ -1310,13 +1564,19 @@ ListView::Layout ListView::layout_for(Rect client) const {
     const double line = text_line_height();
     placed.text_line = line;
     double row = std::max(minimum_row_height * scale, line + row_text_padding * scale);
-    if (check_boxes.read()) row = std::max(row, (check_size + cell_padding) * scale);
-    if (small_image_list.read()) row = std::max(row, icon_size(false).height + cell_padding * scale);
+    if (check_boxes.read()) {
+        row = std::max(row, (check_size + cell_padding) * scale);
+    }
+    if (small_image_list.read()) {
+        row = std::max(row, icon_size(false).height + cell_padding * scale);
+    }
     placed.row_height = row;
     const bool details = view.read() == ListViewView::details;
     const bool list = view.read() == ListViewView::list;
     double columns_width = 0.0;
-    for (const ListViewColumn& column : columns_) columns_width += column.width * scale;
+    for (const ListViewColumn& column : columns_) {
+        columns_width += column.width * scale;
+    }
     placed.columns_width = columns_width;
     // The details view shows nothing without columns, as in Windows Forms.
     placed.shown_count = details && columns_.empty() ? 0U : item_count();
@@ -1377,12 +1637,16 @@ ListView::Layout ListView::layout_for(Rect client) const {
                                               : placed.line_count > placed.page_lines;
         const bool next_vertical = !list && overflows;
         const bool next_horizontal = (list && overflows) || (details && columns_width > area.width + 0.5);
-        if (next_vertical == vertical && next_horizontal == horizontal) break;
+        if (next_vertical == vertical && next_horizontal == horizontal) {
+            break;
+        }
         vertical = next_vertical;
         horizontal = next_horizontal;
     }
     placed.viewport = area;
-    if (header_height > 0.0) placed.header = {content.x, content.y, area.width, header_height};
+    if (header_height > 0.0) {
+        placed.header = {content.x, content.y, area.width, header_height};
+    }
     const double bar_bottom = horizontal ? scroll_bar_extent : 0.0;
     if (vertical) {
         placed.vertical_bar = {content.x + content.width - scroll_bar_extent, content.y, scroll_bar_extent,
@@ -1427,7 +1691,9 @@ std::size_t ListView::maximum_top_line(const Layout& placed) const noexcept {
         // The first line from which the rest fits.
         const double total = line_offset(placed, placed.line_count);
         const double room = placed.viewport.height;
-        if (total <= room + 0.5) return 0U;
+        if (total <= room + 0.5) {
+            return 0U;
+        }
         std::size_t low = 0U;
         std::size_t high = placed.line_count;
         while (low < high) {
@@ -1440,20 +1706,26 @@ std::size_t ListView::maximum_top_line(const Layout& placed) const noexcept {
         }
         return low;
     }
-    if (placed.line_count <= placed.page_lines) return 0U;
+    if (placed.line_count <= placed.page_lines) {
+        return 0U;
+    }
     const std::size_t result = placed.line_count - placed.page_lines;
     return result;
 }
 
 std::size_t ListView::first_realized(const Layout& placed) const noexcept {
-    if (placed.grouped) return line_first(placed, placed.top_line);
+    if (placed.grouped) {
+        return line_first(placed, placed.top_line);
+    }
     const std::size_t result = std::min(placed.shown_count, placed.top_line * placed.per_line);
     return result;
 }
 
 std::size_t ListView::end_realized(const Layout& placed) const noexcept {
     if (placed.grouped) {
-        if (placed.visible_lines == 0U) return first_realized(placed);
+        if (placed.visible_lines == 0U) {
+            return first_realized(placed);
+        }
         const std::size_t last = placed.top_line + placed.visible_lines - 1U;
         const std::size_t result = line_first(placed, last) + line_items(placed, last);
         return result;
@@ -1499,13 +1771,17 @@ Rect ListView::item_bounds(const Layout& placed, std::size_t index) const noexce
 
 Rect ListView::column_cell(const Layout& placed, std::size_t column) const noexcept {
     double x = placed.viewport.x - placed.horizontal_offset * placed.scale;
-    for (std::size_t index = 0; index < column; ++index) x += columns_[index].width * placed.scale;
+    for (std::size_t index = 0; index < column; ++index) {
+        x += columns_[index].width * placed.scale;
+    }
     const Rect cell{x, placed.header.y, columns_[column].width * placed.scale, placed.header.height};
     return cell;
 }
 
 bool ListView::column_visible(const Layout& placed, std::size_t column) const noexcept {
-    if (placed.header.empty()) return false;
+    if (placed.header.empty()) {
+        return false;
+    }
     const Rect cell = column_cell(placed, column);
     const bool result = cell.x < placed.viewport.x + placed.viewport.width && cell.x + cell.width > placed.viewport.x;
     return result;
@@ -1514,7 +1790,9 @@ bool ListView::column_visible(const Layout& placed, std::size_t column) const no
 std::size_t ListView::visible_column_count(const Layout& placed) const noexcept {
     std::size_t count = 0U;
     for (std::size_t column = 0; column < columns_.size(); ++column) {
-        if (column_visible(placed, column)) ++count;
+        if (column_visible(placed, column)) {
+            ++count;
+        }
     }
     return count;
 }
@@ -1522,8 +1800,12 @@ std::size_t ListView::visible_column_count(const Layout& placed) const noexcept 
 std::size_t ListView::visible_column(const Layout& placed, std::size_t position) const noexcept {
     std::size_t seen = 0U;
     for (std::size_t column = 0; column < columns_.size(); ++column) {
-        if (!column_visible(placed, column)) continue;
-        if (seen == position) return column;
+        if (!column_visible(placed, column)) {
+            continue;
+        }
+        if (seen == position) {
+            return column;
+        }
         ++seen;
     }
     return columns_.size();
@@ -1548,7 +1830,9 @@ ListView::ItemParts ListView::item_parts(const Layout& placed, std::size_t index
         if (large_image_list.read()) {
             icon = {std::floor(cell.x + (cell.width - image.width) * 0.5), top, image.width, image.height};
         }
-        if (check_boxes.read()) check_well = {cell.x + 2.0 * scale, top, check_size * scale, check_size * scale};
+        if (check_boxes.read()) {
+            check_well = {cell.x + 2.0 * scale, top, check_size * scale, check_size * scale};
+        }
         const double text_top = top + image.height + cell_padding * scale;
         text = {cell.x + 2.0 * scale, text_top, std::max(0.0, cell.width - 4.0 * scale),
                 std::max(0.0, cell.y + cell.height - 2.0 * scale - text_top)};
@@ -1598,7 +1882,9 @@ ListView::ItemParts ListView::item_parts(const Layout& placed, std::size_t index
         text = {x, cell.y, std::max(0.0, first_right - cell_padding * scale - x), cell.height};
         const double face_left = x - 2.0 * scale;
         face = {face_left, cell.y, std::max(0.0, first_right - face_left), cell.height};
-        if (view.read() == ListViewView::details && full_row_select.read()) face = cell;
+        if (view.read() == ListViewView::details && full_row_select.read()) {
+            face = cell;
+        }
     }
     Rect check{};
     if (!check_well.empty()) {
@@ -1658,11 +1944,21 @@ constexpr CustomStateIndex sorted_descending_state{1U};
 
 AnatomyStateSet ListView::item_states(std::size_t index, bool checked) const {
     AnatomyStateSet states;
-    if (selected_[index] != 0U) states.insert(AnatomyState::selected);
-    if (hot_index_ == stxlib::Optional<std::size_t>::of(index)) states.insert(AnatomyState::hot);
-    if (focused_index_ == stxlib::Optional<std::size_t>::of(index)) states.insert(AnatomyState::current);
-    if (check_boxes.read() && checked) states.insert(AnatomyState::checked);
-    if (!effectively_enabled()) states.insert(AnatomyState::disabled);
+    if (selected_[index] != 0U) {
+        states.insert(AnatomyState::selected);
+    }
+    if (hot_index_ == stxlib::Optional<std::size_t>::of(index)) {
+        states.insert(AnatomyState::hot);
+    }
+    if (focused_index_ == stxlib::Optional<std::size_t>::of(index)) {
+        states.insert(AnatomyState::current);
+    }
+    if (check_boxes.read() && checked) {
+        states.insert(AnatomyState::checked);
+    }
+    if (!effectively_enabled()) {
+        states.insert(AnatomyState::disabled);
+    }
     if (focused_ && focused_index_ == stxlib::Optional<std::size_t>::of(index) && surface_focus_cue_visible()) {
         states.insert(AnatomyState::focus_visible);
     }
@@ -1671,9 +1967,15 @@ AnatomyStateSet ListView::item_states(std::size_t index, bool checked) const {
 
 AnatomyStateSet ListView::column_states(std::size_t column) const {
     AnatomyStateSet states;
-    if (hot_column_ == stxlib::Optional<std::size_t>::of(column)) states.insert(AnatomyState::hot);
-    if (pressed_column_ == stxlib::Optional<std::size_t>::of(column)) states.insert(AnatomyState::pressed);
-    if (resizing_column_ == stxlib::Optional<std::size_t>::of(column)) states.insert(AnatomyState::captured);
+    if (hot_column_ == stxlib::Optional<std::size_t>::of(column)) {
+        states.insert(AnatomyState::hot);
+    }
+    if (pressed_column_ == stxlib::Optional<std::size_t>::of(column)) {
+        states.insert(AnatomyState::pressed);
+    }
+    if (resizing_column_ == stxlib::Optional<std::size_t>::of(column)) {
+        states.insert(AnatomyState::captured);
+    }
     if (sort_column_ == stxlib::Optional<std::size_t>::of(column) && sort_order_ == ListViewSortOrder::ascending) {
         states.insert(sorted_ascending_state);
     }
@@ -1834,7 +2136,9 @@ bool ListView::paint_item(Painter& painter, const Layout& placed, std::size_t in
                                  .text = item_content_text(*this, ControlVisualRole::selection, states)};
         const std::uint64_t revision = model_revision_;
         default_content = raise_item_content_paint(draw_item_content_, request);
-        if (!model_unchanged(revision)) return false;
+        if (!model_unchanged(revision)) {
+            return false;
+        }
     }
     if (default_content && !parts.icon.drawn_bounds().empty() && !item.image_key.empty()) {
         const std::shared_ptr<ImageList>& images =
@@ -1864,10 +2168,16 @@ bool ListView::paint_item(Painter& painter, const Layout& placed, std::size_t in
     }
     if (view.read() == ListViewView::details) {
         AnatomyStateSet sub_states;
-        if (states.contains(AnatomyState::selected)) sub_states.insert(AnatomyState::selected);
-        if (states.contains(AnatomyState::disabled)) sub_states.insert(AnatomyState::disabled);
+        if (states.contains(AnatomyState::selected)) {
+            sub_states.insert(AnatomyState::selected);
+        }
+        if (states.contains(AnatomyState::disabled)) {
+            sub_states.insert(AnatomyState::disabled);
+        }
         for (std::size_t column = 1; column < columns_.size(); ++column) {
-            if (!column_visible(placed, column)) continue;
+            if (!column_visible(placed, column)) {
+                continue;
+            }
             const SubItemParts sub = declared_sub_item_parts(placed, index, column, item.checked);
             if (owner_drawn) {
                 ItemContentPaint request{.painter = painter,
@@ -1881,8 +2191,12 @@ bool ListView::paint_item(Painter& painter, const Layout& placed, std::size_t in
                                          .text = item_content_text(*this, ControlVisualRole::selection, sub_states)};
                 const std::uint64_t revision = model_revision_;
                 const bool sub_default = raise_item_content_paint(draw_item_content_, request);
-                if (!model_unchanged(revision)) return false;
-                if (!sub_default) continue;
+                if (!model_unchanged(revision)) {
+                    return false;
+                }
+                if (!sub_default) {
+                    continue;
+                }
             }
             part.bounds = sub.sub_item_text.drawn_bounds();
             part.states = sub.sub_item_text.drawn_state_set();
@@ -1897,7 +2211,9 @@ bool ListView::paint_item(Painter& painter, const Layout& placed, std::size_t in
         }
         part.alignment = PartTextAlignment::start;
     }
-    if (view.read() == ListViewView::tile && !paint_tile_lines(painter, placed, index, parts, states)) return false;
+    if (view.read() == ListViewView::tile && !paint_tile_lines(painter, placed, index, parts, states)) {
+        return false;
+    }
     part.role = PartRole::focus;
     part.bounds = parts.cell_focus.drawn_bounds();
     part.states = parts.cell_focus.drawn_state_set();
@@ -1922,7 +2238,9 @@ bool ListView::paint_tile_lines(Painter& painter, const Layout& placed, std::siz
     part.alignment = PartTextAlignment::start;
     std::size_t shown = 1U;
     for (std::size_t column = 1; column < columns_.size() && shown < lines; ++column) {
-        if (column_text(item, column).empty()) continue;
+        if (column_text(item, column).empty()) {
+            continue;
+        }
         const Rect bounds{first.x, first.y + placed.text_line * static_cast<double>(shown), first.width,
                           placed.text_line};
         ++shown;
@@ -1937,8 +2255,12 @@ bool ListView::paint_tile_lines(Painter& painter, const Layout& placed, std::siz
                                      .text = item_content_text(*this, ControlVisualRole::selection, states)};
             const std::uint64_t revision = model_revision_;
             const bool line_default = raise_item_content_paint(draw_item_content_, request);
-            if (!model_unchanged(revision)) return false;
-            if (!line_default) continue;
+            if (!model_unchanged(revision)) {
+                return false;
+            }
+            if (!line_default) {
+                continue;
+            }
         }
         details_detail::elide_to_width(painter, column_text(item, column), part.font, bounds.width, paint_text_);
         part.bounds = bounds;
@@ -2027,8 +2349,12 @@ ListView::SubItemParts ListView::declared_sub_item_parts(const Layout& placed, s
     const SubItemParts drawn = sub_item_parts(placed, index, column, Rect{header.x, cell.y, header.width, cell.height});
     const AnatomyStateSet item_drawn_states = item_states(index, checked);
     AnatomyStateSet sub_states;
-    if (item_drawn_states.contains(AnatomyState::selected)) sub_states.insert(AnatomyState::selected);
-    if (item_drawn_states.contains(AnatomyState::disabled)) sub_states.insert(AnatomyState::disabled);
+    if (item_drawn_states.contains(AnatomyState::selected)) {
+        sub_states.insert(AnatomyState::selected);
+    }
+    if (item_drawn_states.contains(AnatomyState::disabled)) {
+        sub_states.insert(AnatomyState::disabled);
+    }
     record.sub_item_cell.drawn.set(drawn.sub_item_cell.bounds);
     record.sub_item_text.drawn.set(drawn.sub_item_text.bounds);
     record.sub_item_cell.drawn_states.set(sub_states);
@@ -2056,7 +2382,9 @@ ListView::GroupParts ListView::declared_group_parts(const Layout& placed, std::s
     GroupParts record = group_parts(placed, band, placed.viewport);
     // Drawn disabled while the view is.
     AnatomyStateSet states;
-    if (!effectively_enabled()) states.insert(AnatomyState::disabled);
+    if (!effectively_enabled()) {
+        states.insert(AnatomyState::disabled);
+    }
     record.group_caption.drawn_states.set(states);
     record.group_divider.drawn_states.set(states);
     return record;
@@ -2064,10 +2392,14 @@ ListView::GroupParts ListView::declared_group_parts(const Layout& placed, std::s
 
 // The header lines among the visible lines, in order.
 std::size_t ListView::realized_group_count(const Layout& placed) const noexcept {
-    if (!placed.grouped) return 0U;
+    if (!placed.grouped) {
+        return 0U;
+    }
     std::size_t count = 0U;
     for (std::size_t line = placed.top_line; line < placed.top_line + placed.visible_lines; ++line) {
-        if (header_line(placed, line)) ++count;
+        if (header_line(placed, line)) {
+            ++count;
+        }
     }
     return count;
 }
@@ -2075,8 +2407,12 @@ std::size_t ListView::realized_group_count(const Layout& placed) const noexcept 
 std::size_t ListView::realized_group_band(const Layout& placed, std::size_t position) const noexcept {
     std::size_t seen = 0U;
     for (std::size_t line = placed.top_line; line < placed.top_line + placed.visible_lines; ++line) {
-        if (!header_line(placed, line)) continue;
-        if (seen == position) return band_of_line(placed, line);
+        if (!header_line(placed, line)) {
+            continue;
+        }
+        if (seen == position) {
+            return band_of_line(placed, line);
+        }
         ++seen;
     }
     return placed.bands.size();
@@ -2119,7 +2455,9 @@ void ListView::on_paint(Painter& painter, Rect) {
         painter.save();
         painter.clip_rect(details_detail::shown_rect(placed.header, placed.well, placed.mirrored));
         for (std::size_t column = 0; column < columns_.size(); ++column) {
-            if (column_visible(placed, column)) paint_column(painter, placed, column);
+            if (column_visible(placed, column)) {
+                paint_column(painter, placed, column);
+            }
         }
         painter.restore();
     }
@@ -2141,7 +2479,9 @@ void ListView::on_paint(Painter& painter, Rect) {
             bool finished = true;
             {
                 PartItemScope scope(painter, *this, PartItemIdentity{index, model_revision_}, cell);
-                if (scope.keep()) continue;
+                if (scope.keep()) {
+                    continue;
+                }
                 finished = paint_item(painter, placed, index);
             }
             if (!finished) {
@@ -2190,7 +2530,9 @@ ListView::Hit ListView::hit_test(const Layout& placed, Point local) const {
     if (!placed.header.empty() && placed.header.contains(local)) {
         const double reach = divider_reach * placed.scale;
         for (std::size_t column = 0; column < columns_.size(); ++column) {
-            if (!column_visible(placed, column)) continue;
+            if (!column_visible(placed, column)) {
+                continue;
+            }
             const Rect cell = column_cell(placed, column);
             if (std::abs(local.x - (cell.x + cell.width)) <= reach) {
                 hit.zone = HitZone::divider;
@@ -2207,7 +2549,9 @@ ListView::Hit ListView::hit_test(const Layout& placed, Point local) const {
         }
         return hit;
     }
-    if (placed.viewport.empty() || !placed.viewport.contains(local)) return hit;
+    if (placed.viewport.empty() || !placed.viewport.contains(local)) {
+        return hit;
+    }
     const double across = local.x - placed.viewport.x;
     const double down = local.y - placed.viewport.y;
     std::size_t index = 0U;
@@ -2216,7 +2560,9 @@ ListView::Hit ListView::hit_test(const Layout& placed, Point local) const {
         const std::size_t along =
             view.read() == ListViewView::details
                 ? 0U : gui_forms::detail::saturating_cast<std::size_t>(across / placed.cell.width);
-        if (along >= line_items(placed, line)) return hit;
+        if (along >= line_items(placed, line)) {
+            return hit;
+        }
         index = index_at(placed, line_first(placed, line) + along);
     } else {
         std::size_t line = 0U;
@@ -2230,16 +2576,24 @@ ListView::Hit ListView::hit_test(const Layout& placed, Point local) const {
             line = placed.top_line + gui_forms::detail::saturating_cast<std::size_t>(down / placed.cell.height);
             position = gui_forms::detail::saturating_cast<std::size_t>(across / placed.cell.width);
         }
-        if (position >= placed.per_line) return hit;
+        if (position >= placed.per_line) {
+            return hit;
+        }
         index = line * placed.per_line + position;
-        if (index >= placed.shown_count) return hit;
+        if (index >= placed.shown_count) {
+            return hit;
+        }
     }
-    if (!item_bounds(placed, index).contains(local)) return hit;
+    if (!item_bounds(placed, index).contains(local)) {
+        return hit;
+    }
     hit.index = index;
     hit.zone = HitZone::item;
     if (check_boxes.read()) {
         const ItemParts parts = item_parts(placed, index, placed.viewport);
-        if (parts.check_well.present && parts.check_well.bounds.contains(local)) hit.zone = HitZone::check;
+        if (parts.check_well.present && parts.check_well.bounds.contains(local)) {
+            hit.zone = HitZone::check;
+        }
     }
     return hit;
 }
@@ -2267,9 +2621,13 @@ void ListView::reveal_cut_off_text(const Layout& placed, const Hit& hit, Point l
     if (view.read() == ListViewView::details) {
         stxlib::Optional<std::size_t> under{};
         for (std::size_t candidate = 0; candidate < columns_.size() && under.absent(); ++candidate) {
-            if (!column_visible(placed, candidate)) continue;
+            if (!column_visible(placed, candidate)) {
+                continue;
+            }
             const Rect header = column_cell(placed, candidate);
-            if (local.x >= header.x && local.x < header.x + header.width) under.set(candidate);
+            if (local.x >= header.x && local.x < header.x + header.width) {
+                under.set(candidate);
+            }
         }
         if (under.absent()) {
             conceal_cut_off_text();
@@ -2283,8 +2641,12 @@ void ListView::reveal_cut_off_text(const Layout& placed, const Hit& hit, Point l
             text_cell = sub_item_parts(placed, hit.index, column, sub_cell).sub_item_text.bounds;
             // A sub-item is painted selected or disabled, never hot (paint_item).
             AnatomyStateSet sub_states;
-            if (states.contains(AnatomyState::selected)) sub_states.insert(AnatomyState::selected);
-            if (states.contains(AnatomyState::disabled)) sub_states.insert(AnatomyState::disabled);
+            if (states.contains(AnatomyState::selected)) {
+                sub_states.insert(AnatomyState::selected);
+            }
+            if (states.contains(AnatomyState::disabled)) {
+                sub_states.insert(AnatomyState::disabled);
+            }
             states = sub_states;
         }
     }
@@ -2309,7 +2671,9 @@ void ListView::reveal_cut_off_text(const Layout& placed, const Hit& hit, Point l
 }
 
 void ListView::conceal_cut_off_text() noexcept {
-    if (reveal_) (*reveal_).conceal();
+    if (reveal_) {
+        (*reveal_).conceal();
+    }
 }
 
 // -- the insertion mark --------------------------------------------------------
@@ -2318,7 +2682,9 @@ void ListView::conceal_cut_off_text() noexcept {
 // a details row or a list-view cell, down the left or right of an icon
 // view's cell, centred on the cell's edge and clipped to the viewport.
 Rect ListView::insertion_mark_bounds(const Layout& placed) const noexcept {
-    if (insertion_mark_.absent() || (*insertion_mark_.value()).index >= placed.shown_count) return {};
+    if (insertion_mark_.absent() || (*insertion_mark_.value()).index >= placed.shown_count) {
+        return {};
+    }
     const ListViewInsertionMark mark = *insertion_mark_.value();
     const Rect cell = item_bounds(placed, mark.index);
     const double thickness = insertion_thickness * placed.scale;
@@ -2343,21 +2709,27 @@ bool ListView::show_insertion_mark(ListViewInsertionMark mark) {
         clear_insertion_mark();
         return false;
     }
-    if (insertion_mark_.present() && *insertion_mark_.value() == mark) return true;
+    if (insertion_mark_.present() && *insertion_mark_.value() == mark) {
+        return true;
+    }
     insertion_mark_.set(mark);
     invalidate(Dirty::paint);
     return true;
 }
 
 void ListView::clear_insertion_mark() noexcept {
-    if (insertion_mark_.absent()) return;
+    if (insertion_mark_.absent()) {
+        return;
+    }
     insertion_mark_.reset();
     invalidate_if_alive(Dirty::paint);
 }
 
 stxlib::Optional<ListViewInsertionMark> ListView::insertion_mark_at(Point window_point) const {
     const Layout placed = layout();
-    if (placed.shown_count == 0U || placed.viewport.empty()) return stxlib::Optional<ListViewInsertionMark>::none();
+    if (placed.shown_count == 0U || placed.viewport.empty()) {
+        return stxlib::Optional<ListViewInsertionMark>::none();
+    }
     const ScaleFrame local_frame = window_frame();
     const Point drawn = frame_to_inner(local_frame, window_point);
     const Point local = details_detail::reading_point(drawn, placed.well, placed.mirrored);
@@ -2370,7 +2742,9 @@ stxlib::Optional<ListViewInsertionMark> ListView::insertion_mark_at(Point window
     if (placed.grouped) {
         std::size_t line = line_at_offset(placed, line_offset(placed, placed.top_line) + down);
         // A header names its group's first line.
-        if (header_line(placed, line)) ++line;
+        if (header_line(placed, line)) {
+            ++line;
+        }
         std::size_t along =
             view.read() == ListViewView::details
                 ? 0U : gui_forms::detail::saturating_cast<std::size_t>(across / placed.cell.width);
@@ -2406,29 +2780,41 @@ stxlib::Optional<std::size_t> ListView::item_index_at(Point window_point) const 
     const Point drawn = frame_to_inner(local_frame, window_point);
     const Point local = details_detail::reading_point(drawn, placed.well, placed.mirrored);
     const Hit hit = hit_test(placed, local);
-    if (hit.zone != HitZone::item && hit.zone != HitZone::check) return stxlib::Optional<std::size_t>::none();
+    if (hit.zone != HitZone::item && hit.zone != HitZone::check) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     return stxlib::Optional<std::size_t>::of(hit.index);
 }
 
 void ListView::finish_column_resize() {
-    if (resizing_column_.absent()) return;
+    if (resizing_column_.absent()) {
+        return;
+    }
     const std::size_t column = *resizing_column_.value();
     resizing_column_.reset();
-    if (has_pointer_capture()) set_pointer_capture(false);
+    if (has_pointer_capture()) {
+        set_pointer_capture(false);
+    }
     invalidate(Dirty::paint | Dirty::semantics);
-    if (column >= columns_.size() || columns_[column].width == resize_start_width_) return;
+    if (column >= columns_.size() || columns_[column].width == resize_start_width_) {
+        return;
+    }
     const ListViewColumnWidthChange change{std::string(stable_id().value()), column, columns_[column].width};
     gui_forms::detail::call_out_last(column_width_changed_, change);
 }
 
 void ListView::request_column_click(std::size_t column) {
-    if (column >= columns_.size()) return;
+    if (column >= columns_.size()) {
+        return;
+    }
     const ListViewColumnClick click{std::string(stable_id().value()), column, columns_[column].stable_id};
     gui_forms::detail::call_out_last(column_click_, click);
 }
 
 void ListView::handle_pointer(PointerEvent& event) {
-    if (!eligible_for_input()) return;
+    if (!eligible_for_input()) {
+        return;
+    }
     const ScaleFrame local_frame = window_frame();
     const Point drawn = frame_to_inner(local_frame, event.position);
     // In reading order from here on (right to left, the drawn view mirrors).
@@ -2444,7 +2830,9 @@ void ListView::handle_pointer(PointerEvent& event) {
         if (event.action == PointerAction::up || !has_pointer_capture()) {
             finish_column_resize();
             event.handled = event.action == PointerAction::up;
-            if (event.handled) return;
+            if (event.handled) {
+                return;
+            }
         } else {
             if (event.action == PointerAction::move && *resizing_column_.value() < columns_.size()) {
                 const double delta = (local.x - resize_start_x_) / effective_text_scale();
@@ -2464,7 +2852,9 @@ void ListView::handle_pointer(PointerEvent& event) {
         // A press in the view commits the edit, then is handled against the
         // view as the commit's handlers left it.
         end_label_edit();
-        if (!is_alive() || label_edit_index_.present()) return;
+        if (!is_alive() || label_edit_index_.present()) {
+            return;
+        }
         handle_pointer(event);
         return;
     }
@@ -2506,9 +2896,13 @@ void ListView::handle_pointer(PointerEvent& event) {
     }
     // A press goes to the row under the reveal, which then shows the row as
     // the press leaves it.
-    if (event.action == PointerAction::down) conceal_cut_off_text();
+    if (event.action == PointerAction::down) {
+        conceal_cut_off_text();
+    }
     if (event.action == PointerAction::wheel) {
-        if (event.wheel_delta.y == 0.0 && event.wheel_delta.x == 0.0) return;
+        if (event.wheel_delta.y == 0.0 && event.wheel_delta.x == 0.0) {
+            return;
+        }
         cancel_label_click();
         const bool sideways = event.wheel_delta.x != 0.0 || has_modifier(event.modifiers, Modifier::shift);
         if (sideways && view.read() == ListViewView::details) {
@@ -2522,7 +2916,9 @@ void ListView::handle_pointer(PointerEvent& event) {
         return;
     }
     if (event.action == PointerAction::down) {
-        if (event.button != PointerButton::primary && event.button != PointerButton::secondary) return;
+        if (event.button != PointerButton::primary && event.button != PointerButton::secondary) {
+            return;
+        }
         // Any press ends a pending slow click; this one may start another.
         // The press is a slow click on a label when it is a single primary
         // press, without modifiers, on the text of the item that was already
@@ -2533,8 +2929,12 @@ void ListView::handle_pointer(PointerEvent& event) {
                                 hit.zone == HitZone::item && focused_index_ == stxlib::Optional<std::size_t>::of(hit.index) &&
                                 hit.index < selected_.size() && selected_[hit.index] != 0U &&
                                 item_parts(placed, hit.index, placed.viewport).text.bounds.contains(local);
-        if (window() != nullptr) static_cast<void>((*window()).request_focus(lifetime));
-        if (!is_alive()) return;
+        if (window() != nullptr) {
+            static_cast<void>((*window()).request_focus(lifetime));
+        }
+        if (!is_alive()) {
+            return;
+        }
         event.handled = true;
         // The focus request runs handlers (validation, lost and got focus)
         // that may replace the items or columns: the press is hit again
@@ -2548,7 +2948,9 @@ void ListView::handle_pointer(PointerEvent& event) {
             // already selected (context menus are the application's).
             const bool unselected =
                 target.zone == HitZone::item && target.index < selected_.size() && selected_[target.index] == 0U;
-            if (unselected) choose(target.index, Modifier::none, false);
+            if (unselected) {
+                choose(target.index, Modifier::none, false);
+            }
             return;
         }
         primary_press_taken_ = true;
@@ -2556,11 +2958,15 @@ void ListView::handle_pointer(PointerEvent& event) {
             resizing_column_.set(target.index);
             resize_start_x_ = local.x;
             resize_start_width_ = columns_[target.index].width;
-            if (window() != nullptr) (*window()).capture_pointer(lifetime, event.pointer_id);
+            if (window() != nullptr) {
+                (*window()).capture_pointer(lifetime, event.pointer_id);
+            }
             invalidate(Dirty::paint | Dirty::semantics);
         } else if (target.zone == HitZone::header && header_style.read() == ListViewHeaderStyle::clickable) {
             pressed_column_.set(target.index);
-            if (window() != nullptr) (*window()).capture_pointer(lifetime, event.pointer_id);
+            if (window() != nullptr) {
+                (*window()).capture_pointer(lifetime, event.pointer_id);
+            }
             invalidate(Dirty::paint | Dirty::semantics);
         } else if (target.zone == HitZone::check) {
             move_focus(target.index);
@@ -2573,10 +2979,14 @@ void ListView::handle_pointer(PointerEvent& event) {
                                         selected_[target.index] != 0U;
             if (event.click_count >= 2U) {
                 // one_click activated on the first press of the pair.
-                if (mode != ListViewActivation::one_click) activate(target.index);
+                if (mode != ListViewActivation::one_click) {
+                    activate(target.index);
+                }
             } else {
                 choose(target.index, event.modifiers, false);
-                if (!is_alive()) return;
+                if (!is_alive()) {
+                    return;
+                }
                 const bool plain = event.modifiers == Modifier::none;
                 if (plain && mode == ListViewActivation::one_click) {
                     activate(target.index);
@@ -2588,18 +2998,24 @@ void ListView::handle_pointer(PointerEvent& event) {
             }
         } else if (!settled.viewport.empty() && settled.viewport.contains(local) &&
                    event.modifiers == Modifier::none) {
-            if (select_none()) publish_selection();
+            if (select_none()) {
+                publish_selection();
+            }
         }
         return;
     }
     if (event.action == PointerAction::up && event.button == PointerButton::primary && pressed_column_.present()) {
         const std::size_t pressed = *pressed_column_.value();
         pressed_column_.reset();
-        if (has_pointer_capture()) set_pointer_capture(false);
+        if (has_pointer_capture()) {
+            set_pointer_capture(false);
+        }
         invalidate(Dirty::paint | Dirty::semantics);
         event.handled = true;
         // A click is a press and release on the same header.
-        if (hit.zone == HitZone::header && hit.index == pressed) request_column_click(pressed);
+        if (hit.zone == HitZone::header && hit.index == pressed) {
+            request_column_click(pressed);
+        }
         return;
     }
     if (event.action == PointerAction::up && event.button == PointerButton::primary && primary_press_taken_) {
@@ -2616,7 +3032,9 @@ void ListView::on_mouse_down(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_down(arguments);
 }
 
@@ -2624,7 +3042,9 @@ void ListView::on_mouse_up(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_up(arguments);
 }
 
@@ -2632,7 +3052,9 @@ void ListView::on_mouse_move(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_move(arguments);
 }
 
@@ -2640,7 +3062,9 @@ void ListView::on_mouse_wheel(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_wheel(arguments);
 }
 
@@ -2648,13 +3072,17 @@ void ListView::on_mouse_leave() {
     PointerEvent leave{};
     leave.action = PointerAction::leave;
     handle_pointer(leave);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_leave();
 }
 
 stxlib::Optional<std::size_t> ListView::navigation_target(std::uint32_t key, std::size_t from,
                                                        const Layout& placed) const {
-    if (placed.grouped) return grouped_navigation_target(key, from, placed);
+    if (placed.grouped) {
+        return grouped_navigation_target(key, from, placed);
+    }
     const std::size_t count = placed.shown_count;
     const std::size_t last = count - 1U;
     const std::size_t per = placed.per_line;
@@ -2669,15 +3097,33 @@ stxlib::Optional<std::size_t> ListView::navigation_target(std::uint32_t key, std
         vertical = per;
         horizontal = 1U;
     }
-    if (key == PhysicalKey::home) return stxlib::Optional<std::size_t>::of(std::size_t{0U});
-    if (key == PhysicalKey::end) return stxlib::Optional<std::size_t>::of(last);
-    if (key == PhysicalKey::up) return stxlib::Optional<std::size_t>::of(from >= vertical ? from - vertical : from);
-    if (key == PhysicalKey::down) return stxlib::Optional<std::size_t>::of(std::min(from + vertical, last));
-    if (key == PhysicalKey::page_up) return stxlib::Optional<std::size_t>::of(from >= page ? from - page : std::size_t{0U});
-    if (key == PhysicalKey::page_down) return stxlib::Optional<std::size_t>::of(std::min(from + page, last));
-    if (horizontal == 0U) return stxlib::Optional<std::size_t>::none();
-    if (key == PhysicalKey::left) return stxlib::Optional<std::size_t>::of(from >= horizontal ? from - horizontal : from);
-    if (key == PhysicalKey::right) return stxlib::Optional<std::size_t>::of(std::min(from + horizontal, last));
+    if (key == PhysicalKey::home) {
+        return stxlib::Optional<std::size_t>::of(std::size_t{0U});
+    }
+    if (key == PhysicalKey::end) {
+        return stxlib::Optional<std::size_t>::of(last);
+    }
+    if (key == PhysicalKey::up) {
+        return stxlib::Optional<std::size_t>::of(from >= vertical ? from - vertical : from);
+    }
+    if (key == PhysicalKey::down) {
+        return stxlib::Optional<std::size_t>::of(std::min(from + vertical, last));
+    }
+    if (key == PhysicalKey::page_up) {
+        return stxlib::Optional<std::size_t>::of(from >= page ? from - page : std::size_t{0U});
+    }
+    if (key == PhysicalKey::page_down) {
+        return stxlib::Optional<std::size_t>::of(std::min(from + page, last));
+    }
+    if (horizontal == 0U) {
+        return stxlib::Optional<std::size_t>::none();
+    }
+    if (key == PhysicalKey::left) {
+        return stxlib::Optional<std::size_t>::of(from >= horizontal ? from - horizontal : from);
+    }
+    if (key == PhysicalKey::right) {
+        return stxlib::Optional<std::size_t>::of(std::min(from + horizontal, last));
+    }
     return stxlib::Optional<std::size_t>::none();
 }
 
@@ -2689,8 +3135,12 @@ stxlib::Optional<std::size_t> ListView::grouped_navigation_target(std::uint32_t 
                                                                const Layout& placed) const {
     const std::size_t last = placed.shown_count - 1U;
     const std::size_t position = position_of(placed, from);
-    if (key == PhysicalKey::home) return stxlib::Optional<std::size_t>::of(index_at(placed, 0U));
-    if (key == PhysicalKey::end) return stxlib::Optional<std::size_t>::of(index_at(placed, last));
+    if (key == PhysicalKey::home) {
+        return stxlib::Optional<std::size_t>::of(index_at(placed, 0U));
+    }
+    if (key == PhysicalKey::end) {
+        return stxlib::Optional<std::size_t>::of(index_at(placed, last));
+    }
     const bool up = key == PhysicalKey::up || key == PhysicalKey::page_up;
     const bool down = key == PhysicalKey::down || key == PhysicalKey::page_down;
     if (up || down) {
@@ -2701,23 +3151,35 @@ stxlib::Optional<std::size_t> ListView::grouped_navigation_target(std::uint32_t 
         std::size_t target = line;
         for (std::size_t step = 0; step < steps; ++step) {
             const std::size_t next = next_item_line(placed, target, down);
-            if (next == target) break;
+            if (next == target) {
+                break;
+            }
             target = next;
         }
         // A page key with no line left goes to the first or last item.
-        if (page && target == line) return stxlib::Optional<std::size_t>::of(index_at(placed, down ? last : 0U));
+        if (page && target == line) {
+            return stxlib::Optional<std::size_t>::of(index_at(placed, down ? last : 0U));
+        }
         const std::size_t moved = line_first(placed, target) + std::min(along, line_items(placed, target) - 1U);
         return stxlib::Optional<std::size_t>::of(index_at(placed, moved));
     }
-    if (view.read() == ListViewView::details) return stxlib::Optional<std::size_t>::none();
-    if (key == PhysicalKey::left) return stxlib::Optional<std::size_t>::of(index_at(placed, position > 0U ? position - 1U : position));
-    if (key == PhysicalKey::right) return stxlib::Optional<std::size_t>::of(index_at(placed, std::min(position + 1U, last)));
+    if (view.read() == ListViewView::details) {
+        return stxlib::Optional<std::size_t>::none();
+    }
+    if (key == PhysicalKey::left) {
+        return stxlib::Optional<std::size_t>::of(index_at(placed, position > 0U ? position - 1U : position));
+    }
+    if (key == PhysicalKey::right) {
+        return stxlib::Optional<std::size_t>::of(index_at(placed, std::min(position + 1U, last)));
+    }
     return stxlib::Optional<std::size_t>::none();
 }
 
 void ListView::on_key_preview(KeyEvent& event) {
     // Keys for a label edit in progress, before the editor sees them.
-    if (label_edit_index_.absent() || event.action != KeyAction::down) return;
+    if (label_edit_index_.absent() || event.action != KeyAction::down) {
+        return;
+    }
     if (event.physical_key == PhysicalKey::escape) {
         cancel_label_edit();
         event.handled = true;
@@ -2730,7 +3192,9 @@ void ListView::on_key_preview(KeyEvent& event) {
 }
 
 void ListView::handle_key(KeyEvent& event) {
-    if (!focused_ || !effectively_enabled() || event.action != KeyAction::down) return;
+    if (!focused_ || !effectively_enabled() || event.action != KeyAction::down) {
+        return;
+    }
     // A key ends a pending slow click.
     cancel_label_click();
     if (event.physical_key == PhysicalKey::escape && resizing_column_.present()) {
@@ -2742,7 +3206,9 @@ void ListView::handle_key(KeyEvent& event) {
         return;
     }
     const Layout placed = layout();
-    if (placed.shown_count == 0U) return;
+    if (placed.shown_count == 0U) {
+        return;
+    }
     const bool control = has_modifier(event.modifiers, Modifier::control) ||
                          has_modifier(event.modifiers, Modifier::meta);
     const bool shift = has_modifier(event.modifiers, Modifier::shift);
@@ -2758,7 +3224,9 @@ void ListView::handle_key(KeyEvent& event) {
         return;
     }
     if (event.physical_key == PhysicalKey::enter) {
-        if (focused_index_.present()) activate(*focused_index_.value());
+        if (focused_index_.present()) {
+            activate(*focused_index_.value());
+        }
         event.handled = true;
         return;
     }
@@ -2769,7 +3237,9 @@ void ListView::handle_key(KeyEvent& event) {
             const bool changed = toggle_selected(from);
             anchor_index_.set(from);
             move_focus(from);
-            if (changed) publish_selection();
+            if (changed) {
+                publish_selection();
+            }
         } else {
             choose(from, Modifier::none, false);
         }
@@ -2788,7 +3258,9 @@ void ListView::handle_key(KeyEvent& event) {
     if (target.absent()) {
         // The details view scrolls sideways with Left and Right.
         const bool sideways = key == PhysicalKey::left || key == PhysicalKey::right;
-        if (!sideways || view.read() != ListViewView::details) return;
+        if (!sideways || view.read() != ListViewView::details) {
+            return;
+        }
         const double step = key == PhysicalKey::left ? -horizontal_key_step : horizontal_key_step;
         set_horizontal_offset(std::max(0.0, placed.horizontal_offset + step));
         event.handled = true;
@@ -2805,19 +3277,27 @@ void ListView::handle_key(KeyEvent& event) {
 // form.
 void ListView::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     KeyEvent event = key_event_of(arguments, KeyAction::down);
     handle_key(event);
-    if (event.handled) arguments.handled = true;
+    if (event.handled) {
+        arguments.handled = true;
+    }
 }
 
 void ListView::type_select(std::string_view text) {
     const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
-    if (now - last_type_time_ > collection_detail::type_timeout) type_prefix_.clear();
+    if (now - last_type_time_ > collection_detail::type_timeout) {
+        type_prefix_.clear();
+    }
     last_type_time_ = now;
     type_prefix_ += collection_detail::fold_ascii(text);
     const std::size_t count = items_.size();
-    if (count == 0U) return;
+    if (count == 0U) {
+        return;
+    }
     // A repeated first letter steps to the next match; a longer prefix
     // starts its search at the focused item. The search follows the shown
     // order.
@@ -2842,7 +3322,9 @@ void ListView::on_text_input(TextInputEvent& event) {
         return;
     }
     // Space belongs to handle_key (check or select); it never starts a search.
-    if (event.text_utf8 == " " && type_prefix_.empty()) return;
+    if (event.text_utf8 == " " && type_prefix_.empty()) {
+        return;
+    }
     type_select(event.text_utf8);
     event.handled = true;
 }
@@ -2851,16 +3333,22 @@ void ListView::on_focus_changed(bool focused) {
     focused_ = focused;
     if (!focused) {
         cancel_label_click();
-        if (resizing_column_.present()) finish_column_resize();
+        if (resizing_column_.present()) {
+            finish_column_resize();
+        }
         if (pressed_column_.present()) {
             pressed_column_.reset();
-            if (has_pointer_capture()) set_pointer_capture(false);
+            if (has_pointer_capture()) {
+                set_pointer_capture(false);
+            }
         }
         primary_press_taken_ = false;
     }
     if (focused_ && focused_index_.absent() && item_count() != 0U) {
         std::size_t first = 0U;
-        while (first < selected_.size() && selected_[first] == 0U) ++first;
+        while (first < selected_.size() && selected_[first] == 0U) {
+            ++first;
+        }
         focused_index_.set(first < selected_.size() ? first : top_index());
     }
     invalidate(Dirty::paint | Dirty::semantics);
@@ -2875,7 +3363,9 @@ void ListView::prepare_write(const decltype(label_edit)&, bool&) {
 // Turning label editing off cancels a pending slow click and an edit in
 // progress; the view's look does not change.
 void ListView::written(const decltype(label_edit)&) {
-    if (label_edit.read()) return;
+    if (label_edit.read()) {
+        return;
+    }
     cancel_label_click();
     cancel_label_edit();
 }
@@ -2887,7 +3377,9 @@ struct ListView::LabelClickElapsed final {
 
     void operator()(FrameTime) const {
         const std::shared_ptr<Control> control = target.lock();
-        if (!control || !(*control).is_alive()) return;
+        if (!control || !(*control).is_alive()) {
+            return;
+        }
         static_cast<ListView&>(*control).label_click_elapsed();
     }
 };
@@ -2897,7 +3389,9 @@ struct ListView::LabelClickElapsed final {
 // double click, which activates the item instead.
 void ListView::schedule_label_click(std::size_t index) {
     Window* const host = window();
-    if (host == nullptr) return;
+    if (host == nullptr) {
+        return;
+    }
     const std::chrono::milliseconds wait(surface_presentation().double_click_milliseconds);
     label_click_.set(PendingLabelClick{index, model_revision_});
     const std::weak_ptr<Control> weak = shared_from_this();
@@ -2916,10 +3410,16 @@ void ListView::cancel_label_click() noexcept {
 void ListView::label_click_elapsed() {
     const stxlib::Optional<PendingLabelClick> pending = label_click_;
     cancel_label_click();
-    if (pending.absent() || !label_edit.read() || !focused_ || label_edit_index_.present()) return;
+    if (pending.absent() || !label_edit.read() || !focused_ || label_edit_index_.present()) {
+        return;
+    }
     const PendingLabelClick& click = *pending.value();
-    if (click.revision != model_revision_ || focused_index_ != stxlib::Optional<std::size_t>::of(click.index)) return;
-    if (click.index >= selected_.size() || selected_[click.index] == 0U || click.index >= item_count()) return;
+    if (click.revision != model_revision_ || focused_index_ != stxlib::Optional<std::size_t>::of(click.index)) {
+        return;
+    }
+    if (click.index >= selected_.size() || selected_[click.index] == 0U || click.index >= item_count()) {
+        return;
+    }
     static_cast<void>(begin_label_edit(click.index));
 }
 
@@ -2927,13 +3427,17 @@ void ListView::label_click_elapsed() {
 // item's view; a scrolled-out item's editor keeps the focus at no size until
 // the item is shown again.
 Rect ListView::label_editor_bounds(const Layout& placed) const {
-    if (label_edit_index_.absent() || *label_edit_index_.value() >= placed.shown_count) return {};
+    if (label_edit_index_.absent() || *label_edit_index_.value() >= placed.shown_count) {
+        return {};
+    }
     const ItemParts parts = item_parts(placed, *label_edit_index_.value(), placed.viewport);
     return parts.text.bounds;
 }
 
 void ListView::place_label_editor(const Layout& placed) {
-    if (!label_editor_ || label_edit_index_.absent()) return;
+    if (!label_editor_ || label_edit_index_.absent()) {
+        return;
+    }
     const Rect editor = details_detail::shown_rect(label_editor_bounds(placed), placed.well, placed.mirrored);
     set_child_layout(label_editor_, editor);
 }
@@ -2958,24 +3462,38 @@ ListViewLabelEdit ListView::label_edit_event(stxlib::Optional<gui_forms::String>
     event.index = label_edit_index_.value_or(0U);
     event.item_id = label_edit_item_id_;
     // The editor's text is well-formed UTF-8 (TextBox holds UTF-8 only).
-    if (label.present()) event.label.set(String((*label.value())));
+    if (label.present()) {
+        event.label.set(String((*label.value())));
+    }
     return event;
 }
 
 bool ListView::begin_label_edit(std::size_t index) {
     require_mutable();
     cancel_label_click();
-    if (index >= item_count()) throw std::out_of_range("ListView item index is past the end");
-    if (!label_edit.read()) return false;
-    if (label_edit_index_.present() && *label_edit_index_.value() == index) return true;
+    if (index >= item_count()) {
+        throw std::out_of_range("ListView item index is past the end");
+    }
+    if (!label_edit.read()) {
+        return false;
+    }
+    if (label_edit_index_.present() && *label_edit_index_.value() == index) {
+        return true;
+    }
     const Control::Ptr lifetime = shared_from_this();
     if (label_edit_index_.present()) {
         end_label_edit();
         // The commit's handlers may change or end the view, or begin an edit.
-        if (!is_alive() || !label_edit.read() || index >= item_count()) return false;
-        if (label_edit_index_.present()) return *label_edit_index_.value() == index;
+        if (!is_alive() || !label_edit.read() || index >= item_count()) {
+            return false;
+        }
+        if (label_edit_index_.present()) {
+            return *label_edit_index_.value() == index;
+        }
     }
-    if (index >= layout().shown_count) return false;
+    if (index >= layout().shown_count) {
+        return false;
+    }
     ListViewItem scratch;
     const std::string item_id = item_at(index, scratch).stable_id;
     ListViewLabelEdit request;
@@ -2983,16 +3501,26 @@ bool ListView::begin_label_edit(std::size_t index) {
     request.index = index;
     request.item_id = item_id;
     if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                     before_label_edit_, request)) return false;
-    if (request.cancel || !is_alive() || !label_edit.read() || label_edit_index_.present()) return false;
+                                     before_label_edit_, request)) {
+        return false;
+    }
+    if (request.cancel || !is_alive() || !label_edit.read() || label_edit_index_.present()) {
+        return false;
+    }
     // A handler may have changed the items: the edit begins only on the item
     // it was asked for, still shown at `index`.
-    if (index >= item_count() || index >= layout().shown_count) return false;
+    if (index >= item_count() || index >= layout().shown_count) {
+        return false;
+    }
     const ListViewItem& item = item_at(index, scratch);
-    if (item.stable_id != item_id) return false;
+    if (item.stable_id != item_id) {
+        return false;
+    }
     std::string text = item.text;
     ensure_visible(index);
-    if (!label_editor_) create_label_editor();
+    if (!label_editor_) {
+        create_label_editor();
+    }
     label_edit_index_.set(index);
     label_edit_item_id_ = item_id;
     TextBox& editor = *label_editor_;
@@ -3001,23 +3529,35 @@ bool ListView::begin_label_edit(std::size_t index) {
     place_label_editor(layout());
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
     Window* const host = window();
-    if (host != nullptr) static_cast<void>((*host).request_focus(label_editor_));
+    if (host != nullptr) {
+        static_cast<void>((*host).request_focus(label_editor_));
+    }
     // Focus handlers may end the edit or the view.
-    if (!is_alive() || label_edit_index_.absent() || *label_edit_index_.value() != index) return false;
+    if (!is_alive() || label_edit_index_.absent() || *label_edit_index_.value() != index) {
+        return false;
+    }
     editor.select_all();
     return true;
 }
 
 void ListView::end_label_edit() {
-    if (label_edit_index_.absent() || closing_label_editor_) return;
+    if (label_edit_index_.absent() || closing_label_editor_) {
+        return;
+    }
     const Control::Ptr lifetime = shared_from_this();
     const std::string label((*label_editor_).text.read());
     const std::string item_id = label_edit_item_id_;
     ListViewLabelEdit ended = label_edit_event(stxlib::Optional<gui_forms::String>::of(label));
     close_label_editor();
-    if (!is_alive()) return;
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), after_label_edit_, ended)) return;
-    if (!is_alive() || ended.cancel) return;
+    if (!is_alive()) {
+        return;
+    }
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), after_label_edit_, ended)) {
+        return;
+    }
+    if (!is_alive() || ended.cancel) {
+        return;
+    }
     if (source_) {
         // The application stored the label; the view retrieves it again.
         invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -3026,18 +3566,24 @@ void ListView::end_label_edit() {
     // The label goes to the item with the edited ID, wherever a handler has
     // moved it; an item a handler removed takes nothing.
     const stxlib::Optional<std::size_t> at = index_of(item_id);
-    if (at.absent() || items_[*at.value()].text == label) return;
+    if (at.absent() || items_[*at.value()].text == label) {
+        return;
+    }
     items_[*at.value()].text = label;
     advance_layout_revision();
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
 void ListView::cancel_label_edit() {
-    if (label_edit_index_.absent() || closing_label_editor_) return;
+    if (label_edit_index_.absent() || closing_label_editor_) {
+        return;
+    }
     const Control::Ptr lifetime = shared_from_this();
     ListViewLabelEdit ended = label_edit_event(stxlib::Optional<gui_forms::String>::none());
     close_label_editor();
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     gui_forms::detail::call_out_last(after_label_edit_, ended);
 }
 
@@ -3047,14 +3593,20 @@ void ListView::close_label_editor() {
     const bool editor_focused = host != nullptr && label_editor_ && (*host).focused_control() == label_editor_;
     label_edit_index_.reset();
     label_edit_item_id_.clear();
-    if (editor_focused) static_cast<void>((*host).request_focus(shared_from_this()));
-    if (label_editor_) set_child_layout_collapsed(label_editor_, true);
+    if (editor_focused) {
+        static_cast<void>((*host).request_focus(shared_from_this()));
+    }
+    if (label_editor_) {
+        set_child_layout_collapsed(label_editor_, true);
+    }
     closing_label_editor_ = false;
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
 void ListView::on_label_editor_focus(bool focused) {
-    if (focused || label_edit_index_.absent() || closing_label_editor_ || !is_alive()) return;
+    if (focused || label_edit_index_.absent() || closing_label_editor_ || !is_alive()) {
+        return;
+    }
     // Focus left the editor for another control: the user has moved on, and
     // the edit commits.
     end_label_edit();
@@ -3066,7 +3618,9 @@ void ListView::on_label_editor_focus(bool focused) {
 // unless it has at most one column and no header row: a single headerless
 // column reads as a list, as the other views do.
 bool ListView::publishes_table() const noexcept {
-    if (view.read() != ListViewView::details) return false;
+    if (view.read() != ListViewView::details) {
+        return false;
+    }
     const bool single_column = columns_.size() <= 1U;
     const bool headerless = header_style.read() == ListViewHeaderStyle::none;
     return !(single_column && headerless);
@@ -3082,7 +3636,9 @@ SemanticDescriptor ListView::semantic_descriptor() const {
     } else {
         descriptor.role = SemanticRole::list;
     }
-    if (multi_select.read()) descriptor.states |= SemanticState::multiselectable;
+    if (multi_select.read()) {
+        descriptor.states |= SemanticState::multiselectable;
+    }
     descriptor.name = accessible_name.read();
     descriptor.description = accessible_description.read();
     if (selected_count_ == 1U && focused_index_.present() && selected_[*focused_index_.value()] != 0U) {
@@ -3107,7 +3663,9 @@ std::vector<SemanticNode> ListView::semantic_virtual_children() const {
     // A table's column headers first, in reading order; a header's press
     // raises column_click.
     for (std::size_t column = 0; table && column < columns_.size(); ++column) {
-        if (!column_visible(placed, column)) continue;
+        if (!column_visible(placed, column)) {
+            continue;
+        }
         const Rect bounds = details_detail::shown_rect(Rect::intersection(column_cell(placed, column), placed.header),
                                                        placed.well, placed.mirrored);
         SemanticNode node{};
@@ -3116,11 +3674,17 @@ std::vector<SemanticNode> ListView::semantic_virtual_children() const {
         node.role = SemanticRole::column_header;
         node.column_index.set(column + 1U);
         node.name = columns_[column].text;
-        if (sort_column_ == stxlib::Optional<std::size_t>::of(column) && sort_order_ == ListViewSortOrder::ascending) node.value = "ascending";
-        if (sort_column_ == stxlib::Optional<std::size_t>::of(column) && sort_order_ == ListViewSortOrder::descending) node.value = "descending";
+        if (sort_column_ == stxlib::Optional<std::size_t>::of(column) && sort_order_ == ListViewSortOrder::ascending) {
+            node.value = "ascending";
+        }
+        if (sort_column_ == stxlib::Optional<std::size_t>::of(column) && sort_order_ == ListViewSortOrder::descending) {
+            node.value = "descending";
+        }
         node.bounds = frame_to_outer(local_frame, bounds);
         node.states = SemanticState::visible | enabled_state;
-        if (header_style.read() == ListViewHeaderStyle::clickable) node.actions = {SemanticAction::press};
+        if (header_style.read() == ListViewHeaderStyle::clickable) {
+            node.actions = {SemanticAction::press};
+        }
         nodes.push_back(std::move(node));
     }
     const std::size_t first = first_realized(placed);
@@ -3157,12 +3721,18 @@ std::vector<SemanticNode> ListView::semantic_virtual_children() const {
         }
         node.bounds = frame_to_outer(local_frame, bounds);
         node.states = SemanticState::visible | SemanticState::focusable | enabled_state;
-        if (selected_[index] != 0U) node.states |= SemanticState::selected;
-        if (focused_ && focused_index_ == stxlib::Optional<std::size_t>::of(index)) node.states |= SemanticState::focused;
+        if (selected_[index] != 0U) {
+            node.states |= SemanticState::selected;
+        }
+        if (focused_ && focused_index_ == stxlib::Optional<std::size_t>::of(index)) {
+            node.states |= SemanticState::focused;
+        }
         if (check_boxes.read()) {
             node.value = item.checked ? "checked" : "unchecked";
             node.states |= SemanticState::checkable;
-            if (item.checked) node.states |= SemanticState::checked;
+            if (item.checked) {
+                node.states |= SemanticState::checked;
+            }
         }
         node.actions = {SemanticAction::focus, SemanticAction::select, SemanticAction::press};
         if (!placed.grouped) {
@@ -3171,7 +3741,9 @@ std::vector<SemanticNode> ListView::semantic_virtual_children() const {
         }
         const std::size_t band = band_of_position(placed, position);
         if (open_band != stxlib::Optional<std::size_t>::of(band)) {
-            if (open_band.present()) nodes.push_back(std::move(group_node));
+            if (open_band.present()) {
+                nodes.push_back(std::move(group_node));
+            }
             open_band.set(band);
             const GroupBand& record = placed.bands[band];
             const std::size_t lines = 1U + ceiling_quotient(record.count, placed.per_line);
@@ -3192,7 +3764,9 @@ std::vector<SemanticNode> ListView::semantic_virtual_children() const {
         }
         group_node.children.push_back(std::move(node));
     }
-    if (open_band.present()) nodes.push_back(std::move(group_node));
+    if (open_band.present()) {
+        nodes.push_back(std::move(group_node));
+    }
     return nodes;
 }
 
@@ -3210,7 +3784,9 @@ void ListView::append_row_cells(const Layout& placed, std::size_t index, const L
         const Rect cell_rect{extent.x, line.y, extent.width, line.height};
         const Rect bounds = details_detail::shown_rect(Rect::intersection(cell_rect, placed.viewport), placed.well,
                                                        placed.mirrored);
-        if (bounds.empty()) continue;
+        if (bounds.empty()) {
+            continue;
+        }
         SemanticNode cell{};
         cell.stable_id = item.stable_id + ".cell." + columns_[column].stable_id;
         cell.runtime_id = virtual_semantic_runtime_id(cell.stable_id);
@@ -3227,38 +3803,56 @@ void ListView::append_row_cells(const Layout& placed, std::size_t index, const L
 
 stxlib::Optional<std::size_t> ListView::realized_index_of(std::string_view item_id) const {
     const stxlib::Optional<std::size_t> known = index_of(item_id);
-    if (known.present()) return known;
+    if (known.present()) {
+        return known;
+    }
     const Layout placed = layout();
     const std::size_t end = end_realized(placed);
     ListViewItem scratch;
     for (std::size_t position = first_realized(placed); position < end; ++position) {
         const std::size_t index = index_at(placed, position);
-        if (item_at(index, scratch).stable_id == item_id) return stxlib::Optional<std::size_t>::of(index);
+        if (item_at(index, scratch).stable_id == item_id) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
 
 bool ListView::on_semantic_child_action(std::string_view id, SemanticAction action, std::string_view) {
-    if (!effectively_enabled()) return false;
+    if (!effectively_enabled()) {
+        return false;
+    }
     const std::string list_id(stable_id().value());
     for (std::size_t column = 0; column < columns_.size(); ++column) {
-        if (id != column_identity(list_id, columns_[column].stable_id)) continue;
-        if (action != SemanticAction::press || header_style.read() != ListViewHeaderStyle::clickable) return false;
+        if (id != column_identity(list_id, columns_[column].stable_id)) {
+            continue;
+        }
+        if (action != SemanticAction::press || header_style.read() != ListViewHeaderStyle::clickable) {
+            return false;
+        }
         request_column_click(column);
         return true;
     }
     const stxlib::Optional<std::size_t> index = realized_index_of(id);
-    if (index.absent() || *index.value() >= item_count()) return false;
+    if (index.absent() || *index.value() >= item_count()) {
+        return false;
+    }
     if (action != SemanticAction::focus && action != SemanticAction::select && action != SemanticAction::press) {
         return false;
     }
     const Control::Ptr lifetime = shared_from_this();
-    if (window() != nullptr) static_cast<void>((*window()).request_focus(lifetime));
-    if (!is_alive()) return true;
+    if (window() != nullptr) {
+        static_cast<void>((*window()).request_focus(lifetime));
+    }
+    if (!is_alive()) {
+        return true;
+    }
     // The focus handlers may have replaced the items: the item is looked up
     // again by its identity (A-gf-controls-08-F1).
     const stxlib::Optional<std::size_t> current = realized_index_of(id);
-    if (current.absent() || *current.value() >= item_count()) return true;
+    if (current.absent() || *current.value() >= item_count()) {
+        return true;
+    }
     if (action == SemanticAction::focus) {
         move_focus(*current.value());
     } else if (action == SemanticAction::select) {
@@ -3277,9 +3871,9 @@ bool ListView::on_semantic_child_action(std::string_view id, SemanticAction acti
 
 namespace {
 
-constexpr std::array<AnatomyState, 1> insertion_mark_states{{AnatomyState::drop_accepted}};
+constexpr stx::Array<AnatomyState, 1> insertion_mark_states{{AnatomyState::drop_accepted}};
 
-constexpr std::array<PartField<ListView::Parts>, 9> list_view_part_fields{{
+constexpr stx::Array<PartField<ListView::Parts>, 9> list_view_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ListView::Parts::region},
     {.declaration = {.name = "well", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -3304,7 +3898,7 @@ constexpr std::array<PartField<ListView::Parts>, 9> list_view_part_fields{{
      .member = &ListView::Parts::label_editor},
 }};
 
-constexpr std::array<PartField<ListView::ItemParts>, 7> list_view_item_part_fields{{
+constexpr stx::Array<PartField<ListView::ItemParts>, 7> list_view_item_part_fields{{
     {.declaration = {.name = "cell", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ListView::ItemParts::cell},
     {.declaration = {.name = "item_face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -3321,7 +3915,7 @@ constexpr std::array<PartField<ListView::ItemParts>, 7> list_view_item_part_fiel
      .member = &ListView::ItemParts::cell_focus},
 }};
 
-constexpr std::array<StateField<ListView::ItemStates>, 6> list_view_item_state_fields{{
+constexpr stx::Array<StateField<ListView::ItemStates>, 6> list_view_item_state_fields{{
     {.state = AnatomyState::selected, .member = &ListView::ItemStates::selected},
     {.state = AnatomyState::hot, .member = &ListView::ItemStates::hot},
     {.state = AnatomyState::current, .member = &ListView::ItemStates::current},
@@ -3330,19 +3924,19 @@ constexpr std::array<StateField<ListView::ItemStates>, 6> list_view_item_state_f
     {.state = AnatomyState::focus_visible, .member = &ListView::ItemStates::focus_visible},
 }};
 
-constexpr std::array<PartField<ListView::SubItemParts>, 2> list_view_sub_item_part_fields{{
+constexpr stx::Array<PartField<ListView::SubItemParts>, 2> list_view_sub_item_part_fields{{
     {.declaration = {.name = "sub_item_cell", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ListView::SubItemParts::sub_item_cell},
     {.declaration = {.name = "sub_item_text", .role = PartRole::content, .composed_from = {}, .states = {}},
      .member = &ListView::SubItemParts::sub_item_text},
 }};
 
-constexpr std::array<StateField<ListView::SubItemStates>, 2> list_view_sub_item_state_fields{{
+constexpr stx::Array<StateField<ListView::SubItemStates>, 2> list_view_sub_item_state_fields{{
     {.state = AnatomyState::selected, .member = &ListView::SubItemStates::selected},
     {.state = AnatomyState::disabled, .member = &ListView::SubItemStates::disabled},
 }};
 
-constexpr std::array<PartField<ListView::ColumnParts>, 5> list_view_column_part_fields{{
+constexpr stx::Array<PartField<ListView::ColumnParts>, 5> list_view_column_part_fields{{
     {.declaration = {.name = "column_header", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &ListView::ColumnParts::column_header},
     {.declaration = {.name = "column_label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -3355,18 +3949,18 @@ constexpr std::array<PartField<ListView::ColumnParts>, 5> list_view_column_part_
      .member = &ListView::ColumnParts::column_grip},
 }};
 
-constexpr std::array<StateField<ListView::ColumnStates>, 3> list_view_column_state_fields{{
+constexpr stx::Array<StateField<ListView::ColumnStates>, 3> list_view_column_state_fields{{
     {.state = AnatomyState::hot, .member = &ListView::ColumnStates::hot},
     {.state = AnatomyState::pressed, .member = &ListView::ColumnStates::pressed},
     {.state = AnatomyState::captured, .member = &ListView::ColumnStates::captured},
 }};
 
-constexpr std::array<CustomStateDeclaration, 2> list_view_column_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 2> list_view_column_custom_states{{
     {.name = "sorted_ascending"},
     {.name = "sorted_descending"},
 }};
 
-constexpr std::array<PartField<ListView::GroupParts>, 3> list_view_group_part_fields{{
+constexpr stx::Array<PartField<ListView::GroupParts>, 3> list_view_group_part_fields{{
     {.declaration = {.name = "group_band", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ListView::GroupParts::group_band},
     {.declaration = {.name = "group_caption", .role = PartRole::caption, .composed_from = {}, .states = {}},
@@ -3375,22 +3969,22 @@ constexpr std::array<PartField<ListView::GroupParts>, 3> list_view_group_part_fi
      .member = &ListView::GroupParts::group_divider},
 }};
 
-constexpr std::array<StateField<ListView::GroupStates>, 1> list_view_group_state_fields{{
+constexpr stx::Array<StateField<ListView::GroupStates>, 1> list_view_group_state_fields{{
     {.state = AnatomyState::disabled, .member = &ListView::GroupStates::disabled},
 }};
 
-constexpr std::array<PartDeclaration, 9> list_view_parts = part_declarations(list_view_part_fields);
-constexpr std::array<PartDeclaration, 7> list_view_item_parts = part_declarations(list_view_item_part_fields);
-constexpr std::array<AnatomyState, 6> list_view_item_states = state_declarations(list_view_item_state_fields);
-constexpr std::array<PartDeclaration, 2> list_view_sub_item_parts =
+constexpr stx::Array<PartDeclaration, 9> list_view_parts = part_declarations(list_view_part_fields);
+constexpr stx::Array<PartDeclaration, 7> list_view_item_parts = part_declarations(list_view_item_part_fields);
+constexpr stx::Array<AnatomyState, 6> list_view_item_states = state_declarations(list_view_item_state_fields);
+constexpr stx::Array<PartDeclaration, 2> list_view_sub_item_parts =
     part_declarations(list_view_sub_item_part_fields);
-constexpr std::array<AnatomyState, 2> list_view_sub_item_states =
+constexpr stx::Array<AnatomyState, 2> list_view_sub_item_states =
     state_declarations(list_view_sub_item_state_fields);
-constexpr std::array<PartDeclaration, 5> list_view_column_parts = part_declarations(list_view_column_part_fields);
-constexpr std::array<AnatomyState, 3> list_view_column_states = state_declarations(list_view_column_state_fields);
-constexpr std::array<PartDeclaration, 3> list_view_group_parts = part_declarations(list_view_group_part_fields);
-constexpr std::array<AnatomyState, 1> list_view_group_states = state_declarations(list_view_group_state_fields);
-constexpr std::array<AnatomyState, 5> list_view_states{
+constexpr stx::Array<PartDeclaration, 5> list_view_column_parts = part_declarations(list_view_column_part_fields);
+constexpr stx::Array<AnatomyState, 3> list_view_column_states = state_declarations(list_view_column_state_fields);
+constexpr stx::Array<PartDeclaration, 3> list_view_group_parts = part_declarations(list_view_group_part_fields);
+constexpr stx::Array<AnatomyState, 1> list_view_group_states = state_declarations(list_view_group_state_fields);
+constexpr stx::Array<AnatomyState, 5> list_view_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
@@ -3400,7 +3994,7 @@ constexpr ItemSystemIndex sub_item_system{1U};
 constexpr ItemSystemIndex column_system{2U};
 constexpr ItemSystemIndex group_system{3U};
 
-constexpr std::array<ItemSystemDeclaration, 4> list_view_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 4> list_view_item_systems{{
     {.name = "item", .parts = list_view_item_parts, .states = list_view_item_states, .custom_states = {}},
     {.name = "sub_item", .parts = list_view_sub_item_parts, .states = list_view_sub_item_states,
      .custom_states = {}},
@@ -3434,14 +4028,20 @@ void ListView::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.scroll_corner = PartGeometry::from_bounds(placed.corner);
     record.focus = PartGeometry::from_bounds(placed.well);
     record.insertion_mark = PartGeometry::from_bounds(insertion_mark_bounds(placed));
-    if (record.insertion_mark.present) record.insertion_mark.states.insert(AnatomyState::drop_accepted);
+    if (record.insertion_mark.present) {
+        record.insertion_mark.states.insert(AnatomyState::drop_accepted);
+    }
     record.label_editor = PartGeometry::from_bounds(label_editor_bounds(placed));
     // The view's own focus cue (drawn while no item shows) is focus
     // visible while focused with the cue.
     AnatomyStateSet focus_states;
-    if (focused_ && surface_focus_cue_visible()) focus_states.insert(AnatomyState::focus_visible);
+    if (focused_ && surface_focus_cue_visible()) {
+        focus_states.insert(AnatomyState::focus_visible);
+    }
     record.focus.drawn_states.set(focus_states);
-    if (placed.mirrored) details_detail::mirror_record(list_view_part_fields, record, placed.well);
+    if (placed.mirrored) {
+        details_detail::mirror_record(list_view_part_fields, record, placed.well);
+    }
     write_parts(anatomy(), list_view_part_fields, record, geometry);
 }
 
@@ -3460,9 +4060,13 @@ std::size_t ListView::realized_row_count(const Layout& placed) const noexcept {
 // Sub-items are realized row by row, across the visible columns after the
 // first.
 std::size_t ListView::realized_sub_item_count(const Layout& placed) const noexcept {
-    if (view.read() != ListViewView::details || columns_.size() < 2U) return 0U;
+    if (view.read() != ListViewView::details || columns_.size() < 2U) {
+        return 0U;
+    }
     std::size_t columns = visible_column_count(placed);
-    if (column_visible(placed, 0U)) --columns;
+    if (column_visible(placed, 0U)) {
+        --columns;
+    }
     const std::size_t result = realized_row_count(placed) * columns;
     return result;
 }
@@ -3525,10 +4129,14 @@ std::string ListView::realized_item_stable_id(std::size_t item) const {
         std::string identity = column_identity(stable_id().value(), columns_[slot.column].stable_id);
         return identity;
     }
-    if (slot.system == group_system) return group_identity(placed.bands[slot.index].group);
+    if (slot.system == group_system) {
+        return group_identity(placed.bands[slot.index].group);
+    }
     ListViewItem scratch;
     const ListViewItem& realized = item_at(slot.index, scratch);
-    if (slot.system == item_system) return realized.stable_id;
+    if (slot.system == item_system) {
+        return realized.stable_id;
+    }
     std::string identity = sub_item_identity(realized.stable_id, columns_[slot.column].stable_id);
     return identity;
 }
@@ -3545,19 +4153,27 @@ void ListView::publish_realized_item_geometry(std::size_t item, std::span<PartGe
     const ItemSystemDeclaration& system = anatomy().item_systems[slot.system.value];
     if (slot.system == item_system) {
         ItemParts record = declared_item_parts(placed, slot.index);
-        if (placed.mirrored) details_detail::mirror_record(list_view_item_part_fields, record, placed.well);
+        if (placed.mirrored) {
+            details_detail::mirror_record(list_view_item_part_fields, record, placed.well);
+        }
         write_item_parts(system, list_view_item_part_fields, record, geometry);
     } else if (slot.system == sub_item_system) {
         SubItemParts record = declared_sub_item_parts(placed, slot.index, slot.column);
-        if (placed.mirrored) details_detail::mirror_record(list_view_sub_item_part_fields, record, placed.well);
+        if (placed.mirrored) {
+            details_detail::mirror_record(list_view_sub_item_part_fields, record, placed.well);
+        }
         write_item_parts(system, list_view_sub_item_part_fields, record, geometry);
     } else if (slot.system == group_system) {
         GroupParts record = declared_group_parts(placed, slot.index);
-        if (placed.mirrored) details_detail::mirror_record(list_view_group_part_fields, record, placed.well);
+        if (placed.mirrored) {
+            details_detail::mirror_record(list_view_group_part_fields, record, placed.well);
+        }
         write_item_parts(system, list_view_group_part_fields, record, geometry);
     } else {
         ColumnParts record = declared_column_parts(placed, slot.column);
-        if (placed.mirrored) details_detail::mirror_record(list_view_column_part_fields, record, placed.well);
+        if (placed.mirrored) {
+            details_detail::mirror_record(list_view_column_part_fields, record, placed.well);
+        }
         write_item_parts(system, list_view_column_part_fields, record, geometry);
     }
 }
@@ -3565,10 +4181,14 @@ void ListView::publish_realized_item_geometry(std::size_t item, std::span<PartGe
 AnatomyStateSet ListView::realized_item_anatomy_states(std::size_t item) const {
     const Layout placed = layout();
     const RealizedSlot slot = realized_slot(placed, item);
-    if (slot.system == column_system) return column_states(slot.column);
+    if (slot.system == column_system) {
+        return column_states(slot.column);
+    }
     if (slot.system == group_system) {
         AnatomyStateSet group_states;
-        if (!effectively_enabled()) group_states.insert(AnatomyState::disabled);
+        if (!effectively_enabled()) {
+            group_states.insert(AnatomyState::disabled);
+        }
         return group_states;
     }
     if (slot.system == item_system) {
@@ -3578,8 +4198,12 @@ AnatomyStateSet ListView::realized_item_anatomy_states(std::size_t item) const {
     }
     // A sub-item shows its row's selection and the view's enabled state.
     AnatomyStateSet states;
-    if (selected_[slot.index] != 0U) states.insert(AnatomyState::selected);
-    if (!effectively_enabled()) states.insert(AnatomyState::disabled);
+    if (selected_[slot.index] != 0U) {
+        states.insert(AnatomyState::selected);
+    }
+    if (!effectively_enabled()) {
+        states.insert(AnatomyState::disabled);
+    }
     return states;
 }
 
@@ -3668,7 +4292,7 @@ std::vector<ListView::Group> ListView::realized_groups() const {
 namespace {
 
 // The events ListView adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 9> list_view_interactions{{
+constexpr stx::Array<InteractionDeclaration, 9> list_view_interactions{{
     {.name = "draw_item_content", .payload = "ItemContentPaint", .mutable_payload = true},
     {.name = "selection_changed", .payload = "ListViewSelectionChange", .mutable_payload = false},
     {.name = "item_activated", .payload = "ListViewItemActivation", .mutable_payload = false},
@@ -3865,7 +4489,7 @@ ListViewHeaderStyle PropertyValueTraits<ListViewHeaderStyle>::from_binding(const
 }
 
 const std::array<PropertyEntry, ListView::list_view_property_count>& ListView::list_view_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 11U> own{{
+    static constexpr stx::Array<PropertyEntry, 11U> own{{
         {"view", &describe_property<list_view_view_spec>,
          &read_cell_entry<ListView, decltype(&ListView::view), &ListView::view>,
          &write_cell_entry<ListView, decltype(&ListView::view), &ListView::view>,
@@ -3964,7 +4588,9 @@ void ListView::written(const decltype(draw_mode)&) {
 
 void ListView::prepare_write(const decltype(default_group_header)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("ListView group header is not valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("ListView group header is not valid UTF-8");
+    }
 }
 
 void ListView::written(const decltype(default_group_header)&) {

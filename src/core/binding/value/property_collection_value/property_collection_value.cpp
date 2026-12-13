@@ -16,7 +16,9 @@ BindingValueKind PropertyCollectionValue::item_kind() const noexcept {
 
 bool operator==(const PropertyCollectionValue& left,
                 const PropertyCollectionValue& right) noexcept {
-    if (left.data_ == right.data_) return true;
+    if (left.data_ == right.data_) {
+        return true;
+    }
     return left.data_ && right.data_ &&
         (*left.data_).item_type_name == (*right.data_).item_type_name &&
         (*left.data_).item_kind == (*right.data_).item_kind &&

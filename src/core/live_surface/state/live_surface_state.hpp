@@ -34,13 +34,17 @@ struct LiveSurfaceBuffer final {
 // reconfigure's wake, and a presentation's.
 struct CallLiveWake final {
     void operator()(const std::shared_ptr<LiveSurfaceWake>& wake) const noexcept {
-        if (!wake || !(*wake).connected.load(std::memory_order_acquire) || !(*wake).callback) return;
+        if (!wake || !(*wake).connected.load(std::memory_order_acquire) || !(*wake).callback) {
+            return;
+        }
         call_library_failing_fast("live_surface.wake", (*wake).callback);
     }
 };
 struct CallPresentedWake final {
     void operator()(const std::shared_ptr<LiveSurfaceWake>& wake) const noexcept {
-        if (!wake || !(*wake).connected.load(std::memory_order_acquire) || !(*wake).callback) return;
+        if (!wake || !(*wake).connected.load(std::memory_order_acquire) || !(*wake).callback) {
+            return;
+        }
         // Application code (connect_presented_wake takes any callable): the
         // caller holds the surface's state across the call (held).
         call_out_held_gated("live_surface.presented_wake", (*wake).callback);

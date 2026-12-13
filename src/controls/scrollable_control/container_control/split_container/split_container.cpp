@@ -1,3 +1,4 @@
+#include "../../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/split_container.hpp"
 #include "splitter_grip.hpp"
 #include "gui_forms/window.hpp"
@@ -31,7 +32,9 @@ namespace {
 constexpr double unbounded = std::numeric_limits<double>::infinity();
 
 void require_finite_nonnegative(double value, const char* message) {
-    if (!std::isfinite(value) || value < 0.0) throw std::invalid_argument(message);
+    if (!std::isfinite(value) || value < 0.0) {
+        throw std::invalid_argument(message);
+    }
 }
 
 void validate_splitter_geometry(const SplitSeamGeometry& geometry) {
@@ -68,8 +71,12 @@ void validate_splitter_geometry(const SplitSeamGeometry& geometry) {
 }
 
 const char* split_announcement_suffix(DragEnd end) noexcept {
-    if (end == DragEnd::none) return "";
-    if (end == DragEnd::free) return ", done";
+    if (end == DragEnd::none) {
+        return "";
+    }
+    if (end == DragEnd::free) {
+        return ", done";
+    }
     return ", restored";
 }
 
@@ -90,7 +97,9 @@ public:
 
     [[nodiscard]] DragPlanRefusal plan_drag(DragPlanBuilder& builder, const DragSubject&) override {
         SplitContainer& container = *container_;
-        if (!container.seam_draggable()) return DragPlanRefusal::client_refused;
+        if (!container.seam_draggable()) {
+            return DragPlanRefusal::client_refused;
+        }
         const double total = container.axis_extent(container.committed_arranged_bounds());
         DragProjection projection{};
         projection.axis = container.orientation.read() == Orientation::vertical ? DragAxis::x : DragAxis::y;
@@ -106,14 +115,18 @@ public:
         const DragNodeIndex root = builder.project(projection);
         builder.group_container(DragGroup{}, container);
         const DragPlanRefusal refusal = builder.finish(root);
-        if (refusal != DragPlanRefusal::none) return refusal;
+        if (refusal != DragPlanRefusal::none) {
+            return refusal;
+        }
         container.pointer_tracking_ = true;
         static_cast<SplitterGrip&>(*container.splitter_).set_dragging(true);
         return refusal;
     }
 
     void preview_drag(const DragFrame& frame) override {
-        if (frame.selection.kind != DragSelectionKind::value) return;
+        if (frame.selection.kind != DragSelectionKind::value) {
+            return;
+        }
         SplitContainer& container = *container_;
         // Marked first: the change event may drop the container.
         container.previewed_ = true;
@@ -121,14 +134,18 @@ public:
     }
 
     void announce_drag(const DragFrame& frame, DragAnnouncement& announcement) override {
-        if (frame.selection.kind != DragSelectionKind::value && frame.end == DragEnd::none) return;
+        if (frame.selection.kind != DragSelectionKind::value && frame.end == DragEnd::none) {
+            return;
+        }
         const SplitContainer& container = *container_;
         const bool shows_selection = frame.end == DragEnd::none || frame.end == DragEnd::free;
         const double shown = shows_selection ? frame.selection.value : container.pointer_start_distance_;
-        std::array<char, 96> text{};
+        stx::Array<char, 96> text{};
         const std::int32_t written = std::snprintf(text.data(), text.size(), "Split position %.0f%s", shown,
                                           split_announcement_suffix(frame.end));
-        if (written <= 0) return;
+        if (written <= 0) {
+            return;
+        }
         const std::size_t length = std::min(static_cast<std::size_t>(written), text.size() - 1U);
         announcement.assign(std::string_view(text.data(), length));
     }
@@ -143,7 +160,9 @@ public:
             container.set_distance(outcome.selection.value, reason_for(outcome.mode));
             return;
         }
-        if (!previewed || container.pointer_start_distance_ == container.effective_distance_) return;
+        if (!previewed || container.pointer_start_distance_ == container.effective_distance_) {
+            return;
+        }
         container.set_distance(container.pointer_start_distance_, SplitChangeReason::cancel);
     }
 
@@ -178,7 +197,9 @@ SplitContainer::~SplitContainer() = default;
 
 void SplitContainer::initialize_control_tree() {
     require_mutable();
-    if (tree_initialized_) return;
+    if (tree_initialized_) {
+        return;
+    }
     add_child(first_panel_);
     add_child(second_panel_);
     add_child(splitter_);
@@ -217,7 +238,9 @@ void SplitContainer::write_view(const decltype(splitter_width)&, double incoming
     if (!std::isfinite(incoming) || incoming <= 0.0) {
         throw std::invalid_argument("splitter width must be finite and positive");
     }
-    if (same_value(splitter_width_, incoming)) return;
+    if (same_value(splitter_width_, incoming)) {
+        return;
+    }
     SplitSeamGeometry next = splitter_geometry.read();
     const double target = std::max(splitter_hit_width_, incoming);
     next.visible_thickness = incoming;
@@ -243,7 +266,9 @@ void SplitContainer::write_view(const decltype(splitter_hit_width)&, double inco
     }
     const SplitSeamGeometry& current = splitter_geometry.read();
     const double target = std::max(incoming, current.visible_thickness);
-    if (splitter_hit_width_ == target) return;
+    if (splitter_hit_width_ == target) {
+        return;
+    }
     SplitSeamGeometry next = current;
     next.minimum_hit_target = target;
     const double extra = next.thickness_policy ==
@@ -317,7 +342,9 @@ void SplitContainer::write_view(const decltype(splitter_transition_duration)&,
 void SplitContainer::set_first_collapsed(bool collapsed,
                                          SplitCollapseOrigin origin) {
     require_mutable();
-    if (first_collapsed_ == collapsed) return;
+    if (first_collapsed_ == collapsed) {
+        return;
+    }
     if (collapsed && second_collapsed_) {
         throw std::logic_error("both split panels may not be collapsed");
     }
@@ -327,12 +354,16 @@ void SplitContainer::set_first_collapsed(bool collapsed,
         // it, before anything changes (A-gf-controls-12-F8).
         const Control::Ptr lifetime = shared_from_this();
         transfer_focus_from(first_panel_);
-        if (!is_alive() || first_collapsed_ || second_collapsed_) return;
+        if (!is_alive() || first_collapsed_ || second_collapsed_) {
+            return;
+        }
     }
     const double old = effective_distance_;
     const SplitCollapseOrigin previous_origin = first_collapse_origin_;
     if (collapsed) {
-        if (effective_distance_ > 0.0) remembered_distance_ = effective_distance_;
+        if (effective_distance_ > 0.0) {
+            remembered_distance_ = effective_distance_;
+        }
     } else if (remembered_distance_ >= 0.0) {
         requested_distance_ = remembered_distance_;
     }
@@ -359,7 +390,9 @@ void SplitContainer::set_first_collapsed(bool collapsed,
 void SplitContainer::set_second_collapsed(bool collapsed,
                                           SplitCollapseOrigin origin) {
     require_mutable();
-    if (second_collapsed_ == collapsed) return;
+    if (second_collapsed_ == collapsed) {
+        return;
+    }
     if (collapsed && first_collapsed_) {
         throw std::logic_error("both split panels may not be collapsed");
     }
@@ -369,12 +402,16 @@ void SplitContainer::set_second_collapsed(bool collapsed,
         // it, before anything changes (A-gf-controls-12-F8).
         const Control::Ptr lifetime = shared_from_this();
         transfer_focus_from(second_panel_);
-        if (!is_alive() || second_collapsed_ || first_collapsed_) return;
+        if (!is_alive() || second_collapsed_ || first_collapsed_) {
+            return;
+        }
     }
     const double old = effective_distance_;
     const SplitCollapseOrigin previous_origin = second_collapse_origin_;
     if (collapsed) {
-        if (effective_distance_ > 0.0) remembered_distance_ = effective_distance_;
+        if (effective_distance_ > 0.0) {
+            remembered_distance_ = effective_distance_;
+        }
     } else if (remembered_distance_ >= 0.0) {
         requested_distance_ = remembered_distance_;
     }
@@ -454,11 +491,15 @@ Size SplitContainer::measure(Size available) {
 bool SplitContainer::reassert_panel_visibility() {
     if ((*first_panel_).visible.read() == first_collapsed_) {
         (*first_panel_).visible = !first_collapsed_;
-        if (!is_alive()) return false;
+        if (!is_alive()) {
+            return false;
+        }
     }
     if ((*second_panel_).visible.read() == second_collapsed_) {
         (*second_panel_).visible = !second_collapsed_;
-        if (!is_alive()) return false;
+        if (!is_alive()) {
+            return false;
+        }
     }
     return true;
 }
@@ -466,7 +507,9 @@ bool SplitContainer::reassert_panel_visibility() {
 void SplitContainer::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     const Control::Ptr lifetime = shared_from_this();
-    if (!reassert_panel_visibility()) return;
+    if (!reassert_panel_visibility()) {
+        return;
+    }
     const double total = axis_extent(final_bounds);
     const double visible_width = effective_splitter_width();
     reconcile_automatic_collapse(total);
@@ -535,7 +578,9 @@ void SplitContainer::on_pointer_preview(PointerEvent& event) {
         event.button == PointerButton::primary && on_collapse_tab) {
         collapse_tab_tracking_ = true;
         static_cast<SplitterGrip&>(*splitter_).set_actuator_pressed(true);
-        if (window() != nullptr) (*window()).request_focus(splitter_);
+        if (window() != nullptr) {
+            (*window()).request_focus(splitter_);
+        }
         (*splitter_).set_pointer_capture(true);
         event.handled = true;
         return;
@@ -553,16 +598,24 @@ void SplitContainer::on_pointer_preview(PointerEvent& event) {
         return;
     }
     SurfaceRoot* const root = surface_root();
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     if (pointer_tracking_) {
         // The engine owns a running seam drag: moves preview, the release
         // commits, and a lost capture ends it with a restore.
         DragEngine& engine = (*root).drag_engine();
-        if (!engine.runs(*drag_)) return;
-        if (engine.pointer(event)) event.handled = true;
+        if (!engine.runs(*drag_)) {
+            return;
+        }
+        if (engine.pointer(event)) {
+            event.handled = true;
+        }
         return;
     }
-    if (!seam_draggable()) return;
+    if (!seam_draggable()) {
+        return;
+    }
     if (event.action != PointerAction::down || event.button != PointerButton::primary ||
         !(*splitter_).absolute_bounds().contains(event.position)) {
         return;
@@ -573,19 +626,27 @@ void SplitContainer::on_pointer_preview(PointerEvent& event) {
     // no drag starts then.
     const WindowRef held = (*root).window_ref();
     Window* const presenting = held.get();
-    if (window() != nullptr) (*window()).request_focus(splitter_);
-    if (held.get() != presenting) return;
+    if (window() != nullptr) {
+        (*window()).request_focus(splitter_);
+    }
+    if (held.get() != presenting) {
+        return;
+    }
     // No threshold: the press starts the drag, as before the engine. The
     // grip is the subject, so it holds the capture.
     DragEngine& engine = (*root).drag_engine();
     const bool started = engine.arm(*drag_, *this, *splitter_, 0U, event.position,
                                     (*splitter_).absolute_bounds(), 0.0);
-    if (started) event.handled = true;
+    if (started) {
+        event.handled = true;
+    }
 }
 
 void SplitContainer::on_key_preview(KeyEvent& event) {
     if (event.action != KeyAction::down || window() == nullptr ||
-        (*window()).focused_control() != splitter_) return;
+        (*window()).focused_control() != splitter_) {
+        return;
+    }
     // Escape during a seam drag reaches the drag engine before this preview;
     // here it only abandons a pressed collapse tab.
     if (event.physical_key == PhysicalKey::escape && collapse_tab_tracking_) {
@@ -593,7 +654,9 @@ void SplitContainer::on_key_preview(KeyEvent& event) {
         event.handled = true;
         return;
     }
-    if (pointer_tracking_) return;
+    if (pointer_tracking_) {
+        return;
+    }
     if (collapse_panel.read() != SplitFixedPanel::none &&
         (event.physical_key == PhysicalKey::enter ||
          event.physical_key == PhysicalKey::space)) {
@@ -601,19 +664,29 @@ void SplitContainer::on_key_preview(KeyEvent& event) {
         event.handled = true;
         return;
     }
-    if (splitter_fixed.read() || first_collapsed_ || second_collapsed_) return;
+    if (splitter_fixed.read() || first_collapsed_ || second_collapsed_) {
+        return;
+    }
     double delta{};
     if (orientation.read() == Orientation::vertical) {
         // Left and Right move the seam that way; mirrored, Left lengthens
         // the distance from the right edge.
         const double toward_right = mirrored_split() ? -keyboard_increment.read() : keyboard_increment.read();
-        if (event.physical_key == PhysicalKey::left) delta = -toward_right;
-        else if (event.physical_key == PhysicalKey::right) delta = toward_right;
-        else return;
+        if (event.physical_key == PhysicalKey::left) {
+            delta = -toward_right;
+        } else if (event.physical_key == PhysicalKey::right) {
+            delta = toward_right;
+        } else {
+            return;
+        }
     } else {
-        if (event.physical_key == PhysicalKey::up) delta = -keyboard_increment.read();
-        else if (event.physical_key == PhysicalKey::down) delta = keyboard_increment.read();
-        else return;
+        if (event.physical_key == PhysicalKey::up) {
+            delta = -keyboard_increment.read();
+        } else if (event.physical_key == PhysicalKey::down) {
+            delta = keyboard_increment.read();
+        } else {
+            return;
+        }
     }
     if ((static_cast<std::uint8_t>(event.modifiers) &
          static_cast<std::uint8_t>(Modifier::shift)) != 0U) {
@@ -653,7 +726,9 @@ SemanticDescriptor SplitContainer::semantic_descriptor() const {
             : "Split pane expanded; activate to collapse it";
         descriptor.actions.push_back(
             collapsed ? SemanticAction::expand : SemanticAction::collapse);
-        if (!collapsed) descriptor.states |= SemanticState::expanded;
+        if (!collapsed) {
+            descriptor.states |= SemanticState::expanded;
+        }
     }
     descriptor.exposed = true;
     return descriptor;
@@ -661,7 +736,9 @@ SemanticDescriptor SplitContainer::semantic_descriptor() const {
 
 bool SplitContainer::on_semantic_action(SemanticAction action,
                                         std::string_view value) {
-    if (!effectively_enabled()) return false;
+    if (!effectively_enabled()) {
+        return false;
+    }
     if (action == SemanticAction::focus && window() != nullptr) {
         return (*window()).request_focus(splitter_);
     }
@@ -691,7 +768,9 @@ bool SplitContainer::on_semantic_action(SemanticAction action,
         }
         if (action == SemanticAction::set_value) {
             double requested{};
-            if (!number_text::parse_finite_decimal(value, requested) || requested < 0.0) return false;
+            if (!number_text::parse_finite_decimal(value, requested) || requested < 0.0) {
+                return false;
+            }
             // A distance the container refuses fails the client's request.
             try {
                 set_distance(requested, SplitChangeReason::semantic);
@@ -734,7 +813,9 @@ bool SplitContainer::seam_draggable() const noexcept {
 
 bool SplitContainer::begin_keyboard_drag() {
     SurfaceRoot* const root = surface_root();
-    if (root == nullptr || !enabled.read() || !seam_draggable() || collapse_tab_tracking_) return false;
+    if (root == nullptr || !enabled.read() || !seam_draggable() || collapse_tab_tracking_) {
+        return false;
+    }
     pointer_start_distance_ = effective_distance_;
     previewed_ = false;
     DragEngine& engine = (*root).drag_engine();
@@ -765,9 +846,15 @@ double SplitContainer::constrained_distance(double requested,
                                             double total_extent) const noexcept {
     const double available =
         std::max(0.0, total_extent - effective_splitter_width());
-    if (first_collapsed_) return 0.0;
-    if (second_collapsed_) return available;
-    if (!std::isfinite(requested) || requested < 0.0) requested = available * 0.5;
+    if (first_collapsed_) {
+        return 0.0;
+    }
+    if (second_collapsed_) {
+        return available;
+    }
+    if (!std::isfinite(requested) || requested < 0.0) {
+        requested = available * 0.5;
+    }
     double lower = std::min(first_minimum.read(), available);
     double upper = std::max(0.0, available - second_minimum.read());
     if (lower > upper) {
@@ -779,7 +866,9 @@ double SplitContainer::constrained_distance(double requested,
     }
     const double* first_limit = first_maximum.read().value();
     const double* second_limit = second_maximum.read().value();
-    if (first_limit != nullptr) upper = std::min(upper, *first_limit);
+    if (first_limit != nullptr) {
+        upper = std::min(upper, *first_limit);
+    }
     if (second_limit != nullptr) {
         lower = std::max(lower, std::max(0.0, available - *second_limit));
     }
@@ -799,10 +888,14 @@ double SplitContainer::constrained_distance(double requested,
             resolved = snapped;
         } else if (snapped < lower) {
             const double inside = std::ceil(lower * scale) / scale;
-            if (inside <= upper) resolved = inside;
+            if (inside <= upper) {
+                resolved = inside;
+            }
         } else {
             const double inside = std::floor(upper * scale) / scale;
-            if (inside >= lower) resolved = inside;
+            if (inside >= lower) {
+                resolved = inside;
+            }
         }
     }
     return resolved;
@@ -811,21 +904,31 @@ double SplitContainer::constrained_distance(double requested,
 Rect SplitContainer::collapse_tab_bounds() const noexcept {
     // A disposed grip has no tab: an empty rectangle hits nothing.
     const stxlib::Optional<ScaleFrame> bounds_frame = (*splitter_).hit_frame();
-    if (bounds_frame.absent()) return {};
+    if (bounds_frame.absent()) {
+        return {};
+    }
     const Rect actuator =
         static_cast<const SplitterGrip&>(*splitter_).actuator_bounds();
     return frame_to_outer((*bounds_frame.value()), actuator);
 }
 
 bool SplitContainer::collapse_target_is_collapsed() const noexcept {
-    if (collapse_panel.read() == SplitFixedPanel::first) return first_collapsed_;
-    if (collapse_panel.read() == SplitFixedPanel::second) return second_collapsed_;
+    if (collapse_panel.read() == SplitFixedPanel::first) {
+        return first_collapsed_;
+    }
+    if (collapse_panel.read() == SplitFixedPanel::second) {
+        return second_collapsed_;
+    }
     return false;
 }
 
 SplitCollapseOrigin SplitContainer::collapse_target_origin() const noexcept {
-    if (collapse_panel.read() == SplitFixedPanel::first) return first_collapse_origin_;
-    if (collapse_panel.read() == SplitFixedPanel::second) return second_collapse_origin_;
+    if (collapse_panel.read() == SplitFixedPanel::first) {
+        return first_collapse_origin_;
+    }
+    if (collapse_panel.read() == SplitFixedPanel::second) {
+        return second_collapse_origin_;
+    }
     return SplitCollapseOrigin::none;
 }
 
@@ -847,7 +950,9 @@ void SplitContainer::toggle_collapse_target(SplitCollapseOrigin origin) {
 
 void SplitContainer::reconcile_automatic_collapse(double total_extent) {
     if (collapse_panel.read() == SplitFixedPanel::none ||
-        automatic_collapse_threshold.read() <= 0.0) return;
+        automatic_collapse_threshold.read() <= 0.0) {
+        return;
+    }
     const bool constrained = total_extent < automatic_collapse_threshold.read();
     if (!constrained) {
         automatic_collapse_suppressed_ = false;
@@ -883,7 +988,9 @@ void SplitContainer::set_distance(double distance, SplitChangeReason reason) {
     const double total = axis_extent(committed_arranged_bounds());
     effective_distance_ = total > 0.0 ? constrained_distance(distance, total)
                                       : distance;
-    if (old == effective_distance_) return;
+    if (old == effective_distance_) {
+        return;
+    }
     invalidate(invalidation::bounds);
     const SplitChangeEvent change{old, effective_distance_, reason};
     publish_change(splitter_changed_, change);
@@ -921,7 +1028,9 @@ void SplitContainer::cancel_splitter_interaction(
 
 void SplitContainer::transfer_focus_from(
     const std::shared_ptr<SplitterPanel>& panel) {
-    if (window() == nullptr) return;
+    if (window() == nullptr) {
+        return;
+    }
     const Control::Ptr focused = (*window()).focused_control();
     if (focused == panel || (*panel).contains_descendant(focused)) {
         (*window()).request_focus(splitter_);
@@ -937,12 +1046,12 @@ void SplitContainer::update_splitter_cursor() {
 
 namespace {
 
-constexpr std::array<AnatomyState, 3> split_seam_states{{
+constexpr stx::Array<AnatomyState, 3> split_seam_states{{
     AnatomyState::hot, AnatomyState::pressed, AnatomyState::captured}};
-constexpr std::array<AnatomyState, 2> split_grip_states{{
+constexpr stx::Array<AnatomyState, 2> split_grip_states{{
     AnatomyState::open, AnatomyState::closed}};
 
-constexpr std::array<PartField<SplitContainer::Parts>, 2> split_container_extra_part_fields{{
+constexpr stx::Array<PartField<SplitContainer::Parts>, 2> split_container_extra_part_fields{{
     {.declaration = {.name = "seam", .role = PartRole::seam, .composed_from = {},
                      .states = split_seam_states},
      .member = &SplitContainer::Parts::seam},
@@ -951,7 +1060,7 @@ constexpr std::array<PartField<SplitContainer::Parts>, 2> split_container_extra_
      .member = &SplitContainer::Parts::grip},
 }};
 
-constexpr std::array<StateField<SplitContainer::States>, 10> split_container_state_fields{{
+constexpr stx::Array<StateField<SplitContainer::States>, 10> split_container_state_fields{{
     {.state = AnatomyState::normal, .member = &SplitContainer::States::normal},
     {.state = AnatomyState::pressed, .member = &SplitContainer::States::pressed},
     {.state = AnatomyState::captured, .member = &SplitContainer::States::captured},
@@ -964,10 +1073,10 @@ constexpr std::array<StateField<SplitContainer::States>, 10> split_container_sta
     {.state = AnatomyState::closed, .member = &SplitContainer::States::closed},
 }};
 
-constexpr std::array<AnatomyState, 10> split_container_states =
+constexpr stx::Array<AnatomyState, 10> split_container_states =
     state_declarations(split_container_state_fields);
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 3>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 3>
     split_container_parts = joined_declarations(scrollable_detail::grounded_parts,
                                          part_declarations(split_container_extra_part_fields));
 
@@ -1060,7 +1169,7 @@ SplitContainer::States SplitContainer::states() const {
 namespace {
 
 // The events SplitContainer adds to those of ContainerControl, in declaration order.
-constexpr std::array<InteractionDeclaration, 5> split_container_interactions{{
+constexpr stx::Array<InteractionDeclaration, 5> split_container_interactions{{
     {.name = "splitter_changed", .payload = "SplitChangeEvent", .mutable_payload = false},
     {.name = "drag_started", .payload = "DragInteraction", .mutable_payload = false},
     {.name = "drag_target_changed", .payload = "DragInteraction", .mutable_payload = false},

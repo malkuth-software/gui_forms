@@ -32,7 +32,9 @@ struct MasterDetailViewDisplayModeCapability {
     static void assign(MasterDetailViewDisplayModeCapability& capability, MasterDetailDisplayMode incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.display_mode), incoming);
-        if (!capability.display_mode.replace(std::move(incoming))) return;
+        if (!capability.display_mode.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.display_mode));
     }
 };
@@ -45,7 +47,9 @@ struct MasterDetailViewCompactDetailVisibleCapability {
     static void assign(MasterDetailViewCompactDetailVisibleCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.compact_detail_visible), incoming);
-        if (!capability.compact_detail_visible.replace(std::move(incoming))) return;
+        if (!capability.compact_detail_visible.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.compact_detail_visible));
     }
 };

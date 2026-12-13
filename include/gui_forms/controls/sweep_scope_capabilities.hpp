@@ -33,7 +33,9 @@ struct SweepScopeCaptionCapability {
     static void assign(SweepScopeCaptionCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.caption), incoming);
-        if (!capability.caption.replace(std::move(incoming))) return;
+        if (!capability.caption.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.caption));
     }
 };
@@ -46,7 +48,9 @@ struct SweepScopePeriodCapability {
     static void assign(SweepScopePeriodCapability& capability, FrameInterval incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.sweep_period), incoming);
-        if (!capability.sweep_period.replace(std::move(incoming))) return;
+        if (!capability.sweep_period.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.sweep_period));
     }
 };

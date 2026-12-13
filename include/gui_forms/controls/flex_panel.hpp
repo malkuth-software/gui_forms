@@ -8,6 +8,7 @@
 #include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/controls/flex_panel_capabilities.hpp"
 
+#include <stxlib/vector.hpp>
 #include <cstddef>
 #include <cstdint>
 #include <span>
@@ -91,6 +92,8 @@ public:
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
 protected:
+    void on_paint(Painter& painter, Rect local_damage) override;
+    [[nodiscard]] bool paints_scrolled_content() const noexcept override { return !gap_rules_.empty(); }
     [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     // Slots are published at the exact scroll position (publish_slots).
     [[nodiscard]] Point scrolled_slot_shift(Point position) const noexcept override;
@@ -142,7 +145,9 @@ private:
     // their containing block (out_of_flow.hpp), registers the controls it
     // depends on with the window, and reports each child's resolution.
     void place_absolute_children(Size client);
-    [[nodiscard]] FlexContainerInput container_input(const SolveRequest& request) const noexcept;
+    [[nodiscard]] FlexContainerInput container_input(const SolveRequest& request) const;
+    bool theme_row_gap_{};
+    bool theme_column_gap_{};
     [[nodiscard]] const FlexItemLayout& record_for(const Control& child) const noexcept;
     void forget_departed_children();
 
@@ -175,6 +180,9 @@ private:
     // in view, and a first layout with a reversed axis opens on the
     // main-axis start, as CSS's scroll origin does.
     Point scrolled_shift_{};
+    LogicalLength row_rule_width_{};
+    LogicalLength column_rule_width_{};
+    stxlib::Vector<Rect> gap_rules_{};
     // property_codemod begin FlexPanel (tools/property_families/flex_panel.json; generated, do not edit)
 public:
     // FlexPanel's property table: ScrollableControl's entries, then its own.

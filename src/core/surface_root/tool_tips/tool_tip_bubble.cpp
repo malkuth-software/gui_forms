@@ -38,8 +38,11 @@ namespace {
 // where there is one, so its storage is reused), counts it, and starts
 // `line` again empty.
 void finish_line(ToolTipLines& lines, std::size_t& filled, std::string& line) {
-    if (filled < lines.lines.size()) lines.lines[filled].assign(line);
-    else lines.lines.push_back(line);
+    if (filled < lines.lines.size()) {
+        lines.lines[filled].assign(line);
+    } else {
+        lines.lines.push_back(line);
+    }
     ++filled;
     line.clear();
 }
@@ -50,7 +53,9 @@ void break_long_word(const Control& measurer, std::string_view word, double maxi
                      ToolTipLines& lines, std::size_t& filled, std::string& line) {
     const TextStore store(word);
     const std::size_t graphemes = store.grapheme_count().value();
-    if (!line.empty()) line.push_back(' ');
+    if (!line.empty()) {
+        line.push_back(' ');
+    }
     for (std::size_t index = 0U; index < graphemes; ++index) {
         const Utf8Range range = store.grapheme_range(GraphemeIndex(index));
         const std::string_view cluster =
@@ -59,7 +64,9 @@ void break_long_word(const Control& measurer, std::string_view word, double maxi
         line.append(cluster);
         if (previous_length != 0U && measured_width(measurer, line, lines.font) > maximum_width) {
             line.resize(previous_length);
-            if (line.back() == ' ') line.pop_back();
+            if (line.back() == ' ') {
+                line.pop_back();
+            }
             finish_line(lines, filled, line);
             line.assign(cluster);
         }
@@ -71,10 +78,16 @@ void break_paragraph(const Control& measurer, std::string_view paragraph, double
                      ToolTipLines& lines, std::size_t& filled, std::string& line) {
     std::size_t cursor = 0U;
     while (cursor < paragraph.size()) {
-        while (cursor < paragraph.size() && breaks_words(paragraph[cursor])) ++cursor;
-        if (cursor >= paragraph.size()) break;
+        while (cursor < paragraph.size() && breaks_words(paragraph[cursor])) {
+            ++cursor;
+        }
+        if (cursor >= paragraph.size()) {
+            break;
+        }
         std::size_t word_end = cursor;
-        while (word_end < paragraph.size() && !breaks_words(paragraph[word_end])) ++word_end;
+        while (word_end < paragraph.size() && !breaks_words(paragraph[word_end])) {
+            ++word_end;
+        }
         const std::string_view word = paragraph.substr(cursor, word_end - cursor);
         cursor = word_end;
         if (measured_width(measurer, word, lines.font) > maximum_width) {
@@ -82,7 +95,9 @@ void break_paragraph(const Control& measurer, std::string_view paragraph, double
             continue;
         }
         const std::size_t previous_length = line.size();
-        if (previous_length != 0U) line.push_back(' ');
+        if (previous_length != 0U) {
+            line.push_back(' ');
+        }
         line.append(word);
         if (previous_length != 0U && measured_width(measurer, line, lines.font) > maximum_width) {
             line.resize(previous_length);
@@ -110,7 +125,9 @@ void break_tool_tip_lines(const Control& measurer, std::string_view text, double
         const std::size_t paragraph_end = newline == std::string_view::npos ? text.size() : newline;
         break_paragraph(measurer, text.substr(paragraph_start, paragraph_end - paragraph_start),
                         maximum_width, lines, filled, line);
-        if (newline == std::string_view::npos) break;
+        if (newline == std::string_view::npos) {
+            break;
+        }
         paragraph_start = newline + 1U;
     }
     lines.lines.resize(filled);
@@ -140,7 +157,9 @@ void wrap_tool_tip_lines(const Control& measurer, std::string_view text, double 
     input.chrome = chrome;
     input.range = range;
     const ToolTipWrapCandidates candidates = tool_tip_wrap_candidates(input);
-    if (candidates.count == 1U && lines.text_width <= range.one_line) return;
+    if (candidates.count == 1U && lines.text_width <= range.one_line) {
+        return;
+    }
     double chosen = candidates.widths[0];
     double chosen_error = std::numeric_limits<double>::infinity();
     std::size_t last = candidates.count;
@@ -154,7 +173,9 @@ void wrap_tool_tip_lines(const Control& measurer, std::string_view text, double 
         }
     }
     // The lines of the width last broken are already there.
-    if (last < candidates.count && candidates.widths[last] == chosen) return;
+    if (last < candidates.count && candidates.widths[last] == chosen) {
+        return;
+    }
     break_tool_tip_lines(measurer, text, chosen, lines);
 }
 
@@ -243,13 +264,17 @@ void ToolTipBubble::set_baked(std::shared_ptr<const PartRaster> raster, ToolTipB
 }
 
 void ToolTipBubble::set_shadow(const bool cast) noexcept {
-    if (shadow_ == cast) return;
+    if (shadow_ == cast) {
+        return;
+    }
     shadow_ = cast;
     invalidate_if_alive(Dirty::layout | Dirty::paint);
 }
 
 Insets ToolTipBubble::visual_outsets() const noexcept {
-    if (!shadow_) return Insets{};
+    if (!shadow_) {
+        return Insets{};
+    }
     const Insets result = overlay_shadow_outsets(*this);
     return result;
 }

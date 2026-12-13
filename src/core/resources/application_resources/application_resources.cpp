@@ -48,7 +48,9 @@ namespace {
 // Whether `window` is in `windows`.
 bool listed(const std::vector<SurfaceRoot*>& windows, const SurfaceRoot* window) noexcept {
     for (std::size_t index = 0U; index < windows.size(); ++index) {
-        if (windows[index] == window) return true;
+        if (windows[index] == window) {
+            return true;
+        }
     }
     return false;
 }
@@ -67,7 +69,9 @@ ApplicationResources::ApplicationResources(ImageRegistryLimits limits)
     // (STXC-EXC): the refusal is kept for the program to read, and the
     // lookups answer with no vectors, which their callers handle.
     const StockIconLoad load = load_stock_icons();
-    if (!load.loaded) stock_icons_refusal_ = load.refusal;
+    if (!load.loaded) {
+        stock_icons_refusal_ = load.refusal;
+    }
     detail::register_content_arrival(*this);
 }
 
@@ -86,7 +90,9 @@ void ApplicationResources::relayout_for_arrived_content() {
 }
 
 void ApplicationResources::require_access(const char* operation) const {
-    if (check_access()) return;
+    if (check_access()) {
+        return;
+    }
     std::string message = "GUI.Forms application resources: ";
     message += operation;
     message += " off the UI thread";
@@ -95,7 +101,9 @@ void ApplicationResources::require_access(const char* operation) const {
 
 bool ApplicationResources::painting() const noexcept {
     for (std::size_t index = 0U; index < windows_.size(); ++index) {
-        if (detail::SurfaceResourceAccess::painting(*windows_[index])) return true;
+        if (detail::SurfaceResourceAccess::painting(*windows_[index])) {
+            return true;
+        }
     }
     return false;
 }
@@ -113,10 +121,14 @@ void ApplicationResources::register_image_atlas(const std::shared_ptr<detail::Im
 }
 
 void ApplicationResources::apply_deferred_image_fills() noexcept {
-    if (atlases_.empty() || painting()) return;
+    if (atlases_.empty() || painting()) {
+        return;
+    }
     for (std::size_t index = 0U; index < atlases_.size(); ++index) {
         const std::shared_ptr<detail::ImageAtlasLink> link = atlases_[index].lock();
-        if (!link || (*link).atlas == nullptr) continue;
+        if (!link || (*link).atlas == nullptr) {
+            continue;
+        }
         (*(*link).atlas).apply_pending_fills();
     }
 }
@@ -128,14 +140,18 @@ void ApplicationResources::attach(SurfaceRoot& window) {
 
 void ApplicationResources::detach(SurfaceRoot& window) noexcept {
     for (std::size_t index = 0U; index < windows_.size(); ++index) {
-        if (windows_[index] != &window) continue;
+        if (windows_[index] != &window) {
+            continue;
+        }
         windows_.erase(windows_.begin() + static_cast<std::ptrdiff_t>(index));
         return;
     }
 }
 
 void ApplicationResources::set_theme(std::shared_ptr<const Theme> theme) {
-    if (!install_theme(std::move(theme))) return;
+    if (!install_theme(std::move(theme))) {
+        return;
+    }
     // A theme that follows the host's accent takes it at once when the host
     // has already reported one; then the windows are told, last.
     static_cast<void>(install_host_accent_theme());
@@ -144,7 +160,9 @@ void ApplicationResources::set_theme(std::shared_ptr<const Theme> theme) {
 
 bool ApplicationResources::install_theme(std::shared_ptr<const Theme> theme) {
     require_access("theme mutation");
-    if (!theme) throw std::invalid_argument("application theme may not be null");
+    if (!theme) {
+        throw std::invalid_argument("application theme may not be null");
+    }
     if ((*theme).definition().rule_set != ThemeRuleSet::program) {
         throw std::invalid_argument("a user theme is not an application theme");
     }
@@ -153,7 +171,9 @@ bool ApplicationResources::install_theme(std::shared_ptr<const Theme> theme) {
         program_theme_ = std::move(theme);
         return false;
     }
-    if (theme_ == theme) return false;
+    if (theme_ == theme) {
+        return false;
+    }
     std::vector<detail::InlineRestyle> restyles{};
     std::vector<ThemeCompileDiagnostic> diagnostics{};
     for (SurfaceRoot* const window : windows_) {
@@ -175,10 +195,14 @@ bool ApplicationResources::show_theme_in_windows() {
     const std::shared_ptr<const detail::ResourcesLifetime> lifetime = lifetime_;
     const std::vector<SurfaceRoot*> windows = windows_;
     for (std::size_t index = 0U; index < windows.size(); ++index) {
-        if ((*lifetime).resources == nullptr) return false;
+        if ((*lifetime).resources == nullptr) {
+            return false;
+        }
         // The theme in force now: a handler may have set a newer one, which
         // its nested walk already showed.
-        if (listed(windows_, windows[index])) detail::SurfaceResourceAccess::apply_theme(*windows[index], theme_);
+        if (listed(windows_, windows[index])) {
+            detail::SurfaceResourceAccess::apply_theme(*windows[index], theme_);
+        }
     }
     const bool survived = (*lifetime).resources != nullptr;
     return survived;
@@ -186,25 +210,35 @@ bool ApplicationResources::show_theme_in_windows() {
 
 void ApplicationResources::set_automatic_colour_scheme(bool automatic) {
     require_access("automatic color scheme");
-    if (automatic_colour_scheme_ == automatic) return;
+    if (automatic_colour_scheme_ == automatic) {
+        return;
+    }
     automatic_colour_scheme_ = automatic;
     // A handler of a window's change may create or destroy windows, and the
     // last window holding these resources (show_theme_in_windows).
     const std::shared_ptr<const detail::ResourcesLifetime> lifetime = lifetime_;
     const std::vector<SurfaceRoot*> windows = windows_;
     for (std::size_t index = 0U; index < windows.size(); ++index) {
-        if ((*lifetime).resources == nullptr) return;
-        if (listed(windows_, windows[index])) detail::SurfaceResourceAccess::follow_host_colour_scheme(*windows[index], automatic);
+        if ((*lifetime).resources == nullptr) {
+            return;
+        }
+        if (listed(windows_, windows[index])) {
+            detail::SurfaceResourceAccess::follow_host_colour_scheme(*windows[index], automatic);
+        }
     }
 }
 
 // Each window reports the hints at each compositor report; only a change
 // is raised, after the hints are stored, so a handler reads the new ones.
 void ApplicationResources::note_system_colour_hints(const SystemColourHints& hints) {
-    if (system_colour_hints_ == hints) return;
+    if (system_colour_hints_ == hints) {
+        return;
+    }
     system_colour_hints_ = hints;
     const SystemColourHints current = system_colour_hints_;
-    if (install_host_accent_theme() && !show_theme_in_windows()) return;
+    if (install_host_accent_theme() && !show_theme_in_windows()) {
+        return;
+    }
     gui_forms::detail::call_out_last(system_colour_hints_changed_, current);
 }
 
@@ -213,9 +247,13 @@ void ApplicationResources::note_system_colour_hints(const SystemColourHints& hin
 // the shade of its derivation nearest the system accent, candy keeping its
 // tint. Nothing happens while the host reports no accent.
 bool ApplicationResources::install_host_accent_theme() {
-    if (!program_theme_ || system_colour_hints_.accent.absent()) return false;
+    if (!program_theme_ || system_colour_hints_.accent.absent()) {
+        return false;
+    }
     const ThemeAccentSeeding seeding = (*program_theme_).definition().accent_seeding;
-    if (!seeding.follows_host || seeding.derivation == ThemeAccentDerivation::none) return false;
+    if (!seeding.follows_host || seeding.derivation == ThemeAccentDerivation::none) {
+        return false;
+    }
     std::shared_ptr<const Theme> rebuilt{};
     if (seeding.derivation == ThemeAccentDerivation::candy) {
         rebuilt = build_candy_theme(host_accent_candy(system_colour_hints_, seeding.tint_strength)).build.theme;
@@ -224,7 +262,9 @@ bool ApplicationResources::install_host_accent_theme() {
     } else {
         rebuilt = build_perceptual_theme(host_accent_seed(system_colour_hints_)).build.theme;
     }
-    if (!rebuilt) return false;
+    if (!rebuilt) {
+        return false;
+    }
     // A rebuilt theme the windows refuse (an inline style that does not
     // compile against it) leaves the theme in force.
     try {
@@ -238,13 +278,17 @@ bool ApplicationResources::install_host_accent_theme() {
 bool ApplicationResources::theme_variant_missing_reported(std::string_view theme_id,
                                                           ColourScheme scheme) const noexcept {
     for (const VariantReport& report : variant_reports_) {
-        if (report.theme_id == theme_id && report.scheme == scheme) return true;
+        if (report.theme_id == theme_id && report.scheme == scheme) {
+            return true;
+        }
     }
     return false;
 }
 
 void ApplicationResources::note_theme_variant_missing(const Theme& theme, ColourScheme scheme) {
-    if (theme_variant_missing_reported(theme.id(), scheme)) return;
+    if (theme_variant_missing_reported(theme.id(), scheme)) {
+        return;
+    }
     variant_reports_.push_back(VariantReport{.theme_id = std::string(theme.id()), .scheme = scheme});
     theme_language::ThemeDiagnostic warning{};
     warning.code = theme_language::DiagnosticCode::theme_variant_missing;
@@ -258,7 +302,9 @@ void ApplicationResources::note_theme_variant_missing(const Theme& theme, Colour
 
 void ApplicationResources::set_user_theme_policy(UserThemePolicy policy) {
     require_access("user theme policy");
-    if (!windows_.empty()) throw std::logic_error("the user theme policy is chosen before the first window");
+    if (!windows_.empty()) {
+        throw std::logic_error("the user theme policy is chosen before the first window");
+    }
     // A theme selected under another policy was compiled for that one.
     if (policy != user_theme_policy_) {
         user_theme_.reset();
@@ -269,8 +315,12 @@ void ApplicationResources::set_user_theme_policy(UserThemePolicy policy) {
 
 void ApplicationResources::set_user_theme(std::shared_ptr<const Theme> theme) {
     require_access("user theme selection");
-    if (!windows_.empty()) throw std::logic_error("a user theme is chosen before the first window");
-    if (user_theme_policy_ == UserThemePolicy::refused) throw std::logic_error("this program refuses user themes");
+    if (!windows_.empty()) {
+        throw std::logic_error("a user theme is chosen before the first window");
+    }
+    if (user_theme_policy_ == UserThemePolicy::refused) {
+        throw std::logic_error("this program refuses user themes");
+    }
     const bool replaces = user_theme_policy_ == UserThemePolicy::replaces_program_sheet;
     if (theme != nullptr) {
         const ThemeRuleSet wanted = replaces ? ThemeRuleSet::program : ThemeRuleSet::user;
@@ -285,13 +335,17 @@ void ApplicationResources::set_user_theme(std::shared_ptr<const Theme> theme) {
 
 void ApplicationResources::hold_theme_request(std::unique_ptr<DeferredThemeRequest> request) {
     require_access("theme request");
-    if (!windows_.empty()) throw std::logic_error("a theme request is held before the first window");
+    if (!windows_.empty()) {
+        throw std::logic_error("a theme request is held before the first window");
+    }
     held_theme_request_ = std::move(request);
 }
 
 void ApplicationResources::settle_theme_request() {
     require_access("theme request");
-    if (held_theme_request_ == nullptr || !windows_.empty()) return;
+    if (held_theme_request_ == nullptr || !windows_.empty()) {
+        return;
+    }
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
     // A high-integrity build (cmake/HighIntegrity.cmake) applies no theme
     // request, so the first window never reaches the user-theme loader
@@ -307,18 +361,26 @@ void ApplicationResources::settle_theme_request() {
 
 bool icon_identifier_valid(std::string_view identifier) noexcept {
     constexpr std::size_t maximum_icon_identifier_bytes = 128U;
-    if (identifier.empty() || identifier.size() > maximum_icon_identifier_bytes) return false;
+    if (identifier.empty() || identifier.size() > maximum_icon_identifier_bytes) {
+        return false;
+    }
     bool segment_start = true;
     for (const char character : identifier) {
         const bool lower = character >= 'a' && character <= 'z';
         const bool digit = character >= '0' && character <= '9';
         if (character == '.') {
-            if (segment_start) return false;
+            if (segment_start) {
+                return false;
+            }
             segment_start = true;
             continue;
         }
-        if (character == '-' && segment_start) return false;
-        if (!lower && !digit && character != '-') return false;
+        if (character == '-' && segment_start) {
+            return false;
+        }
+        if (!lower && !digit && character != '-') {
+            return false;
+        }
         segment_start = false;
     }
     const bool ended = !segment_start;
@@ -327,11 +389,17 @@ bool icon_identifier_valid(std::string_view identifier) noexcept {
 
 void ApplicationResources::register_icon(std::string_view identifier, ImageId image, IconOverride policy) {
     require_access("icon registration");
-    if (!icon_identifier_valid(identifier)) throw std::invalid_argument("not an icon identifier");
-    for (const IconDeclaration& declared : icons_) {
-        if (declared.identifier == identifier) throw std::invalid_argument("the icon is already registered");
+    if (!icon_identifier_valid(identifier)) {
+        throw std::invalid_argument("not an icon identifier");
     }
-    if (images_.find(image).absent()) throw std::invalid_argument("the icon's image is not one of these resources'");
+    for (const IconDeclaration& declared : icons_) {
+        if (declared.identifier == identifier) {
+            throw std::invalid_argument("the icon is already registered");
+        }
+    }
+    if (images_.find(image).absent()) {
+        throw std::invalid_argument("the icon's image is not one of these resources'");
+    }
     // Both reserved first, so that neither push_back can throw between
     // them.
     detail::reserve_one_more(icons_);
@@ -342,10 +410,14 @@ void ApplicationResources::register_icon(std::string_view identifier, ImageId im
 
 stxlib::Optional<ImageId> ApplicationResources::icon(std::string_view identifier) const noexcept {
     for (std::size_t index = 0U; index < icons_.size(); ++index) {
-        if (icons_[index].identifier != identifier) continue;
+        if (icons_[index].identifier != identifier) {
+            continue;
+        }
         if (icons_[index].policy == IconOverride::overridable && user_theme_ != nullptr) {
             const stxlib::Optional<ImageId> replaced = (*user_theme_).icon_override(identifier);
-            if (replaced.present()) return replaced;
+            if (replaced.present()) {
+                return replaced;
+            }
         }
         return stxlib::Optional<ImageId>::of(icon_images_[index]);
     }
@@ -354,7 +426,9 @@ stxlib::Optional<ImageId> ApplicationResources::icon(std::string_view identifier
 
 stxlib::Optional<ImageId> ApplicationResources::program_icon(std::string_view identifier) const noexcept {
     for (std::size_t index = 0U; index < icons_.size(); ++index) {
-        if (icons_[index].identifier == identifier) return stxlib::Optional<ImageId>::of(icon_images_[index]);
+        if (icons_[index].identifier == identifier) {
+            return stxlib::Optional<ImageId>::of(icon_images_[index]);
+        }
     }
     return stxlib::Optional<ImageId>::none();
 }
@@ -363,12 +437,16 @@ ThemeCompileResult ApplicationResources::compile_user_theme(const UserThemeFiles
                                                            const ThemeCompileOptions& options,
                                                            UserThemeHeader* header) {
     require_access("user theme compilation");
-    if (user_theme_policy_ == UserThemePolicy::refused) throw std::logic_error("this program refuses user themes");
+    if (user_theme_policy_ == UserThemePolicy::refused) {
+        throw std::logic_error("this program refuses user themes");
+    }
     const ThemeRuleSet set =
         user_theme_policy_ == UserThemePolicy::replaces_program_sheet ? ThemeRuleSet::program : ThemeRuleSet::user;
     ThemeCompileOptions with_icons = options;
     with_icons.icons = icons_;
-    if (with_icons.system_colours == SystemColourHints{}) with_icons.system_colours = system_colour_hints_;
+    if (with_icons.system_colours == SystemColourHints{}) {
+        with_icons.system_colours = system_colour_hints_;
+    }
     ThemeCompileResult result = gui_forms::compile_user_theme(files, program, images_, with_icons, set, header);
     return result;
 }
@@ -401,7 +479,9 @@ ThemeCompileResult ApplicationResources::compile_theme_packages(std::span<const 
 }
 
 const CompiledThemeRules* ApplicationResources::user_theme_rules() const noexcept {
-    if (user_theme_ == nullptr || user_theme_policy_ != UserThemePolicy::layered) return nullptr;
+    if (user_theme_ == nullptr || user_theme_policy_ != UserThemePolicy::layered) {
+        return nullptr;
+    }
     return &(*user_theme_).engine().rules();
 }
 
@@ -458,7 +538,9 @@ std::uint64_t next_locale_generation() noexcept {
 
 void ApplicationResources::set_locale(HostLocale locale) {
     require_access("locale");
-    if (!valid_host_locale(locale)) throw std::invalid_argument("ApplicationResources::set_locale: invalid locale");
+    if (!valid_host_locale(locale)) {
+        throw std::invalid_argument("ApplicationResources::set_locale: invalid locale");
+    }
     locale_set_by_program_ = true;
     follow_host_locale_ = false;
     adopt_locale(std::move(locale));
@@ -469,23 +551,33 @@ void ApplicationResources::set_locale(HostLocale locale) {
 // raised.
 void ApplicationResources::seed_host_locale(const HostLocale& locale) {
     require_access("host locale");
-    if (host_locale_seeded_ || !valid_host_locale(locale)) return;
+    if (host_locale_seeded_ || !valid_host_locale(locale)) {
+        return;
+    }
     host_locale_seeded_ = true;
     host_locale_ = locale;
-    if (!locale_set_by_program_) adopt_locale(locale);
+    if (!locale_set_by_program_) {
+        adopt_locale(locale);
+    }
 }
 
 void ApplicationResources::note_host_locale(const HostLocale& locale) {
     require_access("host locale change");
-    if (!valid_host_locale(locale)) return;
+    if (!valid_host_locale(locale)) {
+        return;
+    }
     if (!host_locale_seeded_) {
         seed_host_locale(locale);
         return;
     }
-    if (host_locale_ == locale) return;
+    if (host_locale_ == locale) {
+        return;
+    }
     host_locale_ = locale;
     // Laid out once for the change (adopt_locale), not per window reporting.
-    if (follow_host_locale_) adopt_locale(locale);
+    if (follow_host_locale_) {
+        adopt_locale(locale);
+    }
     const HostLocale current = host_locale_;
     gui_forms::detail::call_out_last(host_locale_changed_, current);
 }
@@ -493,13 +585,17 @@ void ApplicationResources::note_host_locale(const HostLocale& locale) {
 void ApplicationResources::follow_host_locale(bool follow) {
     require_access("host locale following");
     follow_host_locale_ = follow;
-    if (!follow || !host_locale_seeded_) return;
+    if (!follow || !host_locale_seeded_) {
+        return;
+    }
     locale_set_by_program_ = false;
     adopt_locale(host_locale_);
 }
 
 void ApplicationResources::adopt_locale(HostLocale locale) {
-    if (locale == locale_) return;
+    if (locale == locale_) {
+        return;
+    }
     locale_ = std::move(locale);
     locale_generation_ = next_locale_generation();
     for (std::size_t index = 0U; index < windows_.size(); ++index) {
@@ -510,14 +606,18 @@ void ApplicationResources::adopt_locale(HostLocale locale) {
 std::shared_ptr<const engine_light::LightPlanes> ApplicationResources::lend_light_planes(std::string_view name) {
     require_access("light-plane read");
     // The shipped bakes are read on first use, with no directory set.
-    if (!light_planes_) light_planes_ = std::make_unique<engine_light::LightPlaneCache>(std::filesystem::path{});
+    if (!light_planes_) {
+        light_planes_ = std::make_unique<engine_light::LightPlaneCache>(std::filesystem::path{});
+    }
     std::shared_ptr<const engine_light::LightPlanes> lent = (*light_planes_).lend(name);
     return lent;
 }
 
 bool ApplicationResources::remove_image(ImageId image) {
     require_access("PNG resource removal");
-    if (!images_.remove(image)) return false;
+    if (!images_.remove(image)) {
+        return false;
+    }
     for (std::size_t index = 0U; index < windows_.size(); ++index) {
         detail::SurfaceResourceAccess::repaint_for_image_removal(*windows_[index], image);
     }

@@ -72,8 +72,10 @@ inline HCURSOR create_image_cursor(const CursorImages& images, const CursorImage
                                          DIB_RGB_COLORS, &bits, nullptr, 0);
         ReleaseDC(nullptr, dc);
         if (color == nullptr || bits == nullptr) {
-            if (color != nullptr) DeleteObject(color);
-            return nullptr;
+            if (color != nullptr) {
+            DeleteObject(color);
+        }
+        return nullptr;
         }
         std::uint32_t* pixels = static_cast<std::uint32_t*>(bits);
         for (std::size_t i = 0; i < image.rgba.size(); ++i) {
@@ -89,8 +91,12 @@ inline HCURSOR create_image_cursor(const CursorImages& images, const CursorImage
         info.yHotspot = images.hotspot_y(image); info.hbmColor = color; info.hbmMask = mask;
         HCURSOR cursor = mask == nullptr ? nullptr : static_cast<HCURSOR>(CreateIconIndirect(&info));
         DeleteObject(color);
-        if (mask != nullptr) DeleteObject(mask);
-        if (cursor == nullptr) return nullptr;
-        return cursor;
+        if (mask != nullptr) {
+        DeleteObject(mask);
+    }
+    if (cursor == nullptr) {
+        return nullptr;
+    }
+    return cursor;
 }
 } // namespace gui_forms::host::windows_detail

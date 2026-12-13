@@ -34,7 +34,9 @@ HostServiceStatus Services::set_cursor_impl(CursorKind cursor) {
     window_.current_cursor = cursor;
     Runtime& runtime = window_.runtime;
     const bool under_pointer = runtime.pointer_window == window_.window_id || runtime.pressed_window == window_.window_id;
-    if (under_pointer) runtime.show_cursor(cursor);
+    if (under_pointer) {
+        runtime.show_cursor(cursor);
+    }
     return {};
 }
 

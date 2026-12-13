@@ -1,4 +1,6 @@
+#include "../../../core/collections/array.hpp"
 #include "pages.hpp"
+#include "../../../core/collections/array.hpp"
 #include "../../../core/json/json_reader/json_reader.hpp"
 #include "gui_forms/automation/marks/automation_marks.hpp"
 #include "gui_forms/automation/tools/model_tools.hpp"
@@ -57,7 +59,7 @@ private:
     // Cancel (button2), the cautious default for a warning, and the
     // three-button boxes default to their second and third buttons, so the
     // page demonstrates the argument; HostServices' own default is button1.
-    static constexpr std::array<MessageCase, 6> message_cases{{
+    static constexpr stx::Array<MessageCase, 6> message_cases{{
         {"OK", HostMessageButtons::ok,
          HostMessageIcon::information, MessageBoxDefaultButton::button1},
         {"OK/Cancel", HostMessageButtons::ok_cancel,
@@ -71,11 +73,11 @@ private:
         {"Cancel/Try/Continue", HostMessageButtons::cancel_try_continue,
          HostMessageIcon::warning, MessageBoxDefaultButton::button3},
     }};
-    static constexpr std::array<std::string_view, 5> path_labels{
-        "Open file", "Open multiple", "Save file", "Choose folder", "Choose color"};
-    static constexpr std::array<std::string_view, 5> service_labels{
+    static constexpr stx::Array<std::string_view, 5> path_labels{{
+        "Open file", "Open multiple", "Save file", "Choose folder", "Choose color"}};
+    static constexpr stx::Array<std::string_view, 5> service_labels{{
         "Copy to host", "Paste from host", "Inspect monitors",
-        "Completion cue", "Warning cue"};
+        "Completion cue", "Warning cue"}};
 
     void mount_document(const std::shared_ptr<Surface>& body);
     void build_messages();
@@ -270,7 +272,9 @@ void HostServicesPage::new_folder_tool(void* context, const automation::ModelToo
                                        automation::ModelToolReply& reply) {
     HostServicesPage& page = *static_cast<HostServicesPage*>(context);
     gui_forms::detail::JsonValue arguments{};
-    if (!read_tool_arguments(call, arguments, reply)) return;
+    if (!read_tool_arguments(call, arguments, reply)) {
+        return;
+    }
     const gui_forms::detail::JsonValue* const name = arguments.find("name");
     if (name == nullptr || (*name).kind != gui_forms::detail::JsonKind::string || (*name).text.empty() ||
         (*name).text.size() > 64U) {
@@ -286,7 +290,9 @@ void HostServicesPage::export_evidence_tool(void* context, const automation::Mod
                                             automation::ModelToolReply& reply) {
     HostServicesPage& page = *static_cast<HostServicesPage*>(context);
     gui_forms::detail::JsonValue arguments{};
-    if (!read_tool_arguments(call, arguments, reply)) return;
+    if (!read_tool_arguments(call, arguments, reply)) {
+        return;
+    }
     const gui_forms::detail::JsonValue* const format = arguments.find("format");
     const bool known = format != nullptr && (*format).kind == gui_forms::detail::JsonKind::string &&
                        ((*format).text == "zip" || (*format).text == "folder");
@@ -306,7 +312,9 @@ void HostServicesPage::choose_font_tool(void* context, const automation::ModelTo
                                         automation::ModelToolReply& reply) {
     HostServicesPage& page = *static_cast<HostServicesPage*>(context);
     gui_forms::detail::JsonValue arguments{};
-    if (!read_tool_arguments(call, arguments, reply)) return;
+    if (!read_tool_arguments(call, arguments, reply)) {
+        return;
+    }
     FontSpec font = (*page.font_sample_).resolved_font();
     const gui_forms::detail::JsonValue* const size = arguments.find("size");
     if (size != nullptr) {
@@ -332,7 +340,9 @@ void HostServicesPage::choose_font_tool(void* context, const automation::ModelTo
         font.weight = static_cast<std::uint16_t>(value);
     }
     const gui_forms::detail::JsonValue* const italic = arguments.find("italic");
-    if (italic != nullptr && (*italic).kind == gui_forms::detail::JsonKind::boolean) font.italic = (*italic).boolean;
+    if (italic != nullptr && (*italic).kind == gui_forms::detail::JsonKind::boolean) {
+        font.italic = (*italic).boolean;
+    }
     (*page.font_sample_).font = stxlib::Optional<FontSpec>::of(font);
     reply_text(reply, "the sample's font is " + std::to_string(font.size) + " px, weight " +
                           std::to_string(font.weight) + (font.italic ? ", italic" : ""));
@@ -344,11 +354,7 @@ void HostServicesPage::choose_font_tool(void* context, const automation::ModelTo
 // the root shrinks.
 void HostServicesPage::mount_document(const std::shared_ptr<Surface>& body) {
     Control& root = *document_.gallery_host_document;
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
-        Control::Ptr moved = root.remove_child((*child).runtime_id());
-        (*body).add_child(std::move(moved));
-    }
+    mount_form_children(root, *body);
     status_ = document_.gallery_host_status;
     clipboard_ = document_.gallery_host_clipboard_editor;
     font_button_ = document_.gallery_host_font_choose;
@@ -406,14 +412,18 @@ void HostServicesPage::build_task_dialog() {
 // The input box: a prompt, a field holding the last accepted name, OK and
 // Cancel. Its answer arrives when it closes.
 void HostServicesPage::on_show_input_box() {
-    if (input_box_ && (*input_box_).shown()) return;
+    if (input_box_ && (*input_box_).shown()) {
+        return;
+    }
     InputBoxRequest request{};
     request.title = "New folder";
     request.prompt = "Name the new folder";
     request.default_response = folder_name_;
     request.maximum_length = 64U;
     input_box_ = show_input_box(input_box_button_, request, StableId("gallery.host.input-box.dialog"));
-    if (!input_box_) return;
+    if (!input_box_) {
+        return;
+    }
     on((*input_box_).closed(), *this, &HostServicesPage::on_input_box_closed);
     (*status_).text = "Input box shown · Enter accepts, Escape cancels";
 }
@@ -429,7 +439,9 @@ void HostServicesPage::on_input_box_closed(const TaskDialogResult& result) {
 }
 
 void HostServicesPage::on_show_exception_dialog() {
-    if (!(*exception_dialog_).show(exception_dialog_button_)) return;
+    if (!(*exception_dialog_).show(exception_dialog_button_)) {
+        return;
+    }
     (*status_).text = "ThreadExceptionDialog shown · Continue, Quit or Escape closes it";
 }
 
@@ -441,7 +453,9 @@ void HostServicesPage::on_exception_dialog_closed(DialogResult result) {
 }
 
 void HostServicesPage::on_show_task_dialog() {
-    if (!(*task_dialog_).show(task_dialog_button_)) return;
+    if (!(*task_dialog_).show(task_dialog_button_)) {
+        return;
+    }
     (*status_).text = "TaskDialog shown · the window behind it takes no input until it closes";
 }
 
@@ -449,7 +463,9 @@ void HostServicesPage::on_show_task_dialog() {
 void HostServicesPage::on_native_dialogs_changed(bool native) {
     const DialogSurface surface = native ? DialogSurface::native_popup : DialogSurface::overlay;
     (*task_dialog_).set_surface(surface);
-    if (font_dialog_) (*font_dialog_).set_surface(surface);
+    if (font_dialog_) {
+        (*font_dialog_).set_surface(surface);
+    }
     (*status_).text = native ? "Task and font dialogs open as native popup windows where the host has them"
                                : "Task and font dialogs open as overlays in this window";
 }
@@ -482,7 +498,9 @@ void HostServicesPage::on_choose_font() {
 }
 
 void HostServicesPage::on_font_closed(const FontDialogResult& result) {
-    if (result.result == DialogResult::ok) (*font_sample_).font = stxlib::Optional<FontSpec>::of(result.font);
+    if (result.result == DialogResult::ok) {
+        (*font_sample_).font = stxlib::Optional<FontSpec>::of(result.font);
+    }
 }
 
 void HostServicesPage::on_font_applied(const FontSpec& font) {
@@ -505,7 +523,9 @@ HostImage round_icon(std::uint32_t side) {
         for (std::uint32_t column = 0; column < side; ++column) {
             const double dx = static_cast<double>(column) + 0.5 - centre;
             const double dy = static_cast<double>(row) + 0.5 - centre;
-            if (dx * dx + dy * dy > radius * radius) continue;
+            if (dx * dx + dy * dy > radius * radius) {
+                continue;
+            }
             const std::size_t offset = static_cast<std::size_t>(row) * image.row_bytes + column * 4U;
             image.pixels[offset + 0U] = std::byte{184};
             image.pixels[offset + 1U] = std::byte{116};
@@ -517,21 +537,41 @@ HostImage round_icon(std::uint32_t side) {
 }
 
 std::string service_result(const HostServiceStatus& status) {
-    if (status.accepted()) return "accepted";
+    if (status.accepted()) {
+        return "accepted";
+    }
     return host_service_error_name(status.error);
 }
 
 // The DialogResult values a message box returns, as the page reports them.
 std::string_view message_result_name(DialogResult result) {
-    if (result == DialogResult::ok) return "OK";
-    if (result == DialogResult::cancel) return "Cancel";
-    if (result == DialogResult::yes) return "Yes";
-    if (result == DialogResult::no) return "No";
-    if (result == DialogResult::retry) return "Retry";
-    if (result == DialogResult::abort) return "Abort";
-    if (result == DialogResult::ignore) return "Ignore";
-    if (result == DialogResult::try_again) return "Try Again";
-    if (result == DialogResult::continue_) return "Continue";
+    if (result == DialogResult::ok) {
+        return "OK";
+    }
+    if (result == DialogResult::cancel) {
+        return "Cancel";
+    }
+    if (result == DialogResult::yes) {
+        return "Yes";
+    }
+    if (result == DialogResult::no) {
+        return "No";
+    }
+    if (result == DialogResult::retry) {
+        return "Retry";
+    }
+    if (result == DialogResult::abort) {
+        return "Abort";
+    }
+    if (result == DialogResult::ignore) {
+        return "Ignore";
+    }
+    if (result == DialogResult::try_again) {
+        return "Try Again";
+    }
+    if (result == DialogResult::continue_) {
+        return "Continue";
+    }
     return "None";
 }
 
@@ -555,7 +595,9 @@ void HostServicesPage::build_notify_icon() {
 
 void HostServicesPage::on_toggle_notify_icon() {
     Window* const window = (*notify_toggle_button_).attached_window();
-    if (window == nullptr) return;
+    if (window == nullptr) {
+        return;
+    }
     if (!notify_icon_) {
         notify_icon_ = gui_forms::detail::make_library_shared<NotifyIcon>(*window);
         (*notify_icon_).icon = std::vector<HostImage>{round_icon(16U), round_icon(32U), round_icon(48U)};
@@ -589,7 +631,9 @@ void HostServicesPage::on_notify() {
 void HostServicesPage::on_show_toast() {
     if (!toast_) {
         Window* const window = (*notify_toggle_button_).attached_window();
-        if (window == nullptr) return;
+        if (window == nullptr) {
+            return;
+        }
         toast_ = gui_forms::detail::make_library_shared<ToastNotification>(*window);
         (*toast_).title = "GUI.Forms Gallery";
         (*toast_).text = "A desktop notification from the host services page";
@@ -623,32 +667,40 @@ void HostServicesPage::on_notify_icon_menu(const MenuItemInvocation& invocation)
 }
 
 void HostServicesPage::build_messages() {
-    const std::array<std::shared_ptr<Button>, 6> buttons{
+    const stx::Array<std::shared_ptr<Button>, 6> buttons{{
         document_.gallery_host_message_0, document_.gallery_host_message_1,
         document_.gallery_host_message_2, document_.gallery_host_message_3,
-        document_.gallery_host_message_4, document_.gallery_host_message_5};
-    for (std::size_t index = 0U; index < message_cases.size(); ++index) {
+        document_.gallery_host_message_4, document_.gallery_host_message_5}};
+    std::size_t index = 0U;
+    stx::Array<MessageCase, 6>::const_iterator message = message_cases.begin();
+    for (const std::shared_ptr<Button>& button : buttons.view()) {
         Command& command = message_commands_[index];
-        command.set_text(std::string(message_cases[index].label));
+        command.set_text(std::string((*message).label));
         command.set_description("Show a modal message dialog through HostServices");
-        (*buttons[index]).bind(command);
+        (*button).bind(command);
         on(command.invoked(), *this, &HostServicesPage::on_message_dialog,
            static_cast<std::int32_t>(index));
+        ++message;
+        ++index;
     }
 }
 
 void HostServicesPage::build_paths() {
-    const std::array<std::shared_ptr<Button>, 5> buttons{
+    const stx::Array<std::shared_ptr<Button>, 5> buttons{{
         document_.gallery_host_dialog_0, document_.gallery_host_dialog_1,
         document_.gallery_host_dialog_2, document_.gallery_host_dialog_3,
-        document_.gallery_host_dialog_4};
-    for (std::size_t index = 0U; index < path_labels.size(); ++index) {
+        document_.gallery_host_dialog_4}};
+    std::size_t index = 0U;
+    stx::Array<std::string_view, 5>::const_iterator label = path_labels.begin();
+    for (const std::shared_ptr<Button>& button : buttons.view()) {
         Command& command = dialog_commands_[index];
-        command.set_text(std::string(path_labels[index]));
+        command.set_text(std::string(*label));
         command.set_description("Show a typed path or color dialog through HostServices");
-        (*buttons[index]).bind(command);
+        (*button).bind(command);
         on(command.invoked(), *this, &HostServicesPage::on_path_dialog,
            static_cast<std::int32_t>(index));
+        ++label;
+        ++index;
     }
     open_file_dialog_ = gui_forms::detail::make_library_shared<OpenFileDialog>();
     (*open_file_dialog_).filter = "Text and logs|*.txt;*.log|PNG images|*.png";
@@ -665,17 +717,21 @@ void HostServicesPage::build_paths() {
 }
 
 void HostServicesPage::build_services() {
-    const std::array<std::shared_ptr<Button>, 5> buttons{
+    const stx::Array<std::shared_ptr<Button>, 5> buttons{{
         document_.gallery_host_service_0, document_.gallery_host_service_1,
         document_.gallery_host_service_2, document_.gallery_host_service_3,
-        document_.gallery_host_service_4};
-    for (std::size_t index = 0U; index < service_labels.size(); ++index) {
+        document_.gallery_host_service_4}};
+    std::size_t index = 0U;
+    stx::Array<std::string_view, 5>::const_iterator label = service_labels.begin();
+    for (const std::shared_ptr<Button>& button : buttons.view()) {
         Command& command = service_commands_[index];
-        command.set_text(std::string(service_labels[index]));
+        command.set_text(std::string(*label));
         command.set_description("Call one portable HostServices operation");
-        (*buttons[index]).bind(command);
+        (*button).bind(command);
         on(command.invoked(), *this, &HostServicesPage::on_service,
            static_cast<std::int32_t>(index));
+        ++label;
+        ++index;
     }
     build_font_dialog();
 }
@@ -688,7 +744,10 @@ HostServices* HostServicesPage::services() const {
 // Each message case goes through show_message_box, the MessageBox.Show
 // facade over the host's message dialog.
 void HostServicesPage::on_message_dialog(const std::int32_t index, const CommandInvocation&) {
-    const MessageCase& value = message_cases[static_cast<std::size_t>(index)];
+    if (index < 0 || static_cast<std::size_t>(index) >= message_cases.size()) {
+        return;
+    }
+    const MessageCase& value = *(message_cases.begin() + index);
     Window* const window = (*status_).attached_window();
     if (window == nullptr) {
         (*status_).text = "Host rejected request · unsupported";
@@ -785,7 +844,7 @@ void HostServicesPage::show_color_dialog() {
                                (static_cast<std::uint32_t>(chosen.green) << 16U) |
                                (static_cast<std::uint32_t>(chosen.blue) << 8U) |
                                static_cast<std::uint32_t>(chosen.alpha);
-    std::array<char, 16> encoded{};
+    stx::Array<char, 16> encoded{};
     // The buffer fits the longest text this format writes.
     static_cast<void>(std::snprintf(encoded.data(), encoded.size(), "#%08X", rgba));
     publish_accepted(std::string("color ") + encoded.data());

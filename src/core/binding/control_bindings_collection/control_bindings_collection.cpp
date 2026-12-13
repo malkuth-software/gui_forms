@@ -62,10 +62,14 @@ bool ControlBindingsCollection::remove(const Binding& binding) {
     while (found != bindings_.end() && (*found).get() != &binding) {
         ++found;
     }
-    if (found == bindings_.end()) return false;
+    if (found == bindings_.end()) {
+        return false;
+    }
     const std::shared_ptr<Binding> removed = std::move(*found);
     bindings_.erase(found);
-    if (removed && (*removed).is_alive()) (*removed).dispose();
+    if (removed && (*removed).is_alive()) {
+        (*removed).dispose();
+    }
     return true;
 }
 

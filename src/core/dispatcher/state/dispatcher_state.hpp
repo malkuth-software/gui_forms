@@ -103,7 +103,9 @@ public:
         while (current < seen) {
             const bool raised =
                 __atomic_compare_exchange_n(&value_, &current, seen, true, __ATOMIC_RELAXED, __ATOMIC_RELAXED);
-            if (raised) break;
+            if (raised) {
+                break;
+            }
         }
     }
     [[nodiscard]] std::uint64_t load() const noexcept {

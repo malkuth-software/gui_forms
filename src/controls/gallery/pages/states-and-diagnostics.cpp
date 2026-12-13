@@ -80,7 +80,9 @@ private:
 
 void PostedStep::operator()() const {
     const std::shared_ptr<StatesPage> page = page_.lock();
-    if (page) (*page).run_step(step_);
+    if (page) {
+        (*page).run_step(step_);
+    }
 }
 
 StatesPage::StatesPage(const std::shared_ptr<Surface>& body,
@@ -103,11 +105,7 @@ StatesPage::~StatesPage() {
 // the root shrinks.
 void StatesPage::mount_document(const std::shared_ptr<Surface>& body) {
     Control& root = *document_.gallery_states_document;
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
-        Control::Ptr moved = root.remove_child((*child).runtime_id());
-        (*body).add_child(std::move(moved));
-    }
+    mount_form_children(root, *body);
     status_ = document_.gallery_dispatcher_status;
 }
 
@@ -141,7 +139,9 @@ void StatesPage::build_dispatcher() {
 
 DispatcherSnapshot StatesPage::dispatcher_snapshot() const {
     Window* const window = (*status_).attached_window();
-    if (window == nullptr) return {};
+    if (window == nullptr) {
+        return {};
+    }
     return (*window).dispatcher_snapshot();
 }
 

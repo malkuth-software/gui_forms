@@ -133,7 +133,9 @@ public:
           notification_id_(notification_id) {}
 
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** out) noexcept override {
-        if (out == nullptr) return E_POINTER;
+        if (out == nullptr) {
+            return E_POINTER;
+        }
         *out = nullptr;
         if (!IsEqualIID(iid, IID_IUnknown) && !IsEqualIID(iid, interface_id_) && !IsEqualIID(iid, iid_agile_object)) {
             return E_NOINTERFACE;
@@ -148,7 +150,9 @@ public:
     }
     ULONG STDMETHODCALLTYPE Release() noexcept override {
         const ULONG count = references_.fetch_sub(1U, std::memory_order_acq_rel) - 1U;
-        if (count == 0U) delete this;
+        if (count == 0U) {
+            delete this;
+        }
         return count;
     }
     HRESULT STDMETHODCALLTYPE Invoke(IInspectable* sender, IInspectable* arguments) override {
@@ -169,7 +173,9 @@ private:
                 const HRESULT read = (*dismissal).get_Reason(&reason);
                 (*dismissal).Release();
                 // The application's own Hide (withdraw) reports nothing.
-                if (SUCCEEDED(read) && reason == dismissal_application_hidden) return S_OK;
+                if (SUCCEEDED(read) && reason == dismissal_application_hidden) {
+                    return S_OK;
+                }
             }
         }
         const stxlib::ScopedLock guard((*mailbox_).lock);
@@ -189,9 +195,13 @@ private:
 
 // UTF-8 to UTF-16; the request's text is valid UTF-8 (HostServices checked).
 std::wstring widened(std::string_view text) {
-    if (text.empty()) return std::wstring();
+    if (text.empty()) {
+        return std::wstring();
+    }
     // MultiByteToWideChar counts in an int; a longer text is not shown.
-    if (text.size() > static_cast<std::size_t>(INT_MAX)) return std::wstring();
+    if (text.size() > static_cast<std::size_t>(INT_MAX)) {
+        return std::wstring();
+    }
     const int length = MultiByteToWideChar(CP_UTF8, 0, text.data(), static_cast<int>(text.size()), nullptr, 0);
     std::wstring wide(static_cast<std::size_t>(length > 0 ? length : 0), L'\0');
     if (length > 0) {
@@ -240,7 +250,9 @@ std::wstring toast_xml(const HostDesktopNotificationRequest& request, bool urgen
     xml += L"<text>";
     append_escaped(xml, widened(request.text));
     xml += L"</text></binding></visual>";
-    if (request.silent) xml += L"<audio silent=\"true\"/>";
+    if (request.silent) {
+        xml += L"<audio silent=\"true\"/>";
+    }
     xml += L"</toast>";
     return xml;
 }
@@ -249,8 +261,12 @@ std::wstring toast_xml(const HostDesktopNotificationRequest& request, bool urgen
 std::wstring explicit_application_id() {
     PWSTR id = nullptr;
     std::wstring result;
-    if (SUCCEEDED(GetCurrentProcessExplicitAppUserModelID(&id)) && id != nullptr) result = id;
-    if (id != nullptr) CoTaskMemFree(id);
+    if (SUCCEEDED(GetCurrentProcessExplicitAppUserModelID(&id)) && id != nullptr) {
+        result = id;
+    }
+    if (id != nullptr) {
+        CoTaskMemFree(id);
+    }
     return result;
 }
 
@@ -317,10 +333,14 @@ struct WindowsToastNotifications::Impl final {
 namespace {
 
 LRESULT answer_toast_window_procedure(HWND window, UINT message, WPARAM w_parameter, LPARAM l_parameter) {
-    if (message != toast_message) return DefWindowProcW(window, message, w_parameter, l_parameter);
+    if (message != toast_message) {
+        return DefWindowProcW(window, message, w_parameter, l_parameter);
+    }
     WindowsToastNotifications::Impl* const impl =
         reinterpret_cast<WindowsToastNotifications::Impl*>(GetWindowLongPtrW(window, GWLP_USERDATA));
-    if (impl == nullptr) return 0;
+    if (impl == nullptr) {
+        return 0;
+    }
     const HostDesktopNotificationAction action = static_cast<HostDesktopNotificationAction>(w_parameter);
     const HostDesktopNotificationId id{static_cast<std::uint64_t>(l_parameter)};
     (*impl).deliver(action, id);
@@ -346,32 +366,50 @@ WindowsToastNotifications::~WindowsToastNotifications() {
         window = (*impl.mailbox).window;
         (*impl.mailbox).window = nullptr;
     }
-    for (Impl::Toast& toast : impl.toasts) impl.stop(toast);
+    for (Impl::Toast& toast : impl.toasts) {
+        impl.stop(toast);
+    }
     impl.toasts.clear();
-    if (impl.factory != nullptr) (*impl.factory).Release();
-    if (impl.notifier != nullptr) (*impl.notifier).Release();
-    if (window != nullptr) DestroyWindow(window);
-    if (impl.combase != nullptr) FreeLibrary(impl.combase);
+    if (impl.factory != nullptr) {
+        (*impl.factory).Release();
+    }
+    if (impl.notifier != nullptr) {
+        (*impl.notifier).Release();
+    }
+    if (window != nullptr) {
+        DestroyWindow(window);
+    }
+    if (impl.combase != nullptr) {
+        FreeLibrary(impl.combase);
+    }
 }
 
 HSTRING WindowsToastNotifications::Impl::make_string(const std::wstring& text) const {
     HSTRING made = nullptr;
-    if (FAILED(create_string(text.c_str(), static_cast<UINT32>(text.size()), &made))) return nullptr;
+    if (FAILED(create_string(text.c_str(), static_cast<UINT32>(text.size()), &made))) {
+        return nullptr;
+    }
     return made;
 }
 
 // The runtime, the notifier, the toast factory and the message window, on
 // the first show.
 bool WindowsToastNotifications::Impl::ensure() {
-    if (notifier != nullptr) return true;
-    if (unavailable) return false;
+    if (notifier != nullptr) {
+        return true;
+    }
+    if (unavailable) {
+        return false;
+    }
     unavailable = true;
     // Pinned for the thread: S_FALSE (already single-threaded) and
     // RPC_E_CHANGED_MODE (multithreaded) serve as well.
     const HRESULT apartment = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
     static_cast<void>(apartment);
     combase = LoadLibraryExW(L"combase.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (combase == nullptr) return false;
+    if (combase == nullptr) {
+        return false;
+    }
     get_activation_factory = combase_function<GetActivationFactory>(combase, "RoGetActivationFactory");
     activate_instance = combase_function<ActivateInstance>(combase, "RoActivateInstance");
     create_string = combase_function<CreateString>(combase, "WindowsCreateString");
@@ -385,7 +423,9 @@ bool WindowsToastNotifications::Impl::ensure() {
     const HRESULT got_statics = get_activation_factory(manager_class, iid_toast_notification_manager_statics,
                                                        reinterpret_cast<void**>(&statics));
     delete_string(manager_class);
-    if (FAILED(got_statics) || statics == nullptr) return false;
+    if (FAILED(got_statics) || statics == nullptr) {
+        return false;
+    }
     const std::wstring application_id = explicit_application_id();
     HRESULT made_notifier = E_FAIL;
     if (!application_id.empty()) {
@@ -441,7 +481,9 @@ ToastNotificationAbi* WindowsToastNotifications::Impl::make_toast(const std::wst
     IInspectable* document = nullptr;
     const HRESULT activated = activate_instance(document_class, &document);
     delete_string(document_class);
-    if (FAILED(activated) || document == nullptr) return nullptr;
+    if (FAILED(activated) || document == nullptr) {
+        return nullptr;
+    }
     XmlDocumentIoAbi* loader = nullptr;
     HRESULT status = (*document).QueryInterface(iid_xml_document_io, reinterpret_cast<void**>(&loader));
     if (SUCCEEDED(status)) {
@@ -451,18 +493,28 @@ ToastNotificationAbi* WindowsToastNotifications::Impl::make_toast(const std::wst
         (*loader).Release();
     }
     IInspectable* content = nullptr;
-    if (SUCCEEDED(status)) status = (*document).QueryInterface(iid_xml_document, reinterpret_cast<void**>(&content));
+    if (SUCCEEDED(status)) {
+        status = (*document).QueryInterface(iid_xml_document, reinterpret_cast<void**>(&content));
+    }
     ToastNotificationAbi* toast = nullptr;
-    if (SUCCEEDED(status)) status = (*factory).CreateToastNotification(content, &toast);
-    if (content != nullptr) (*content).Release();
+    if (SUCCEEDED(status)) {
+        status = (*factory).CreateToastNotification(content, &toast);
+    }
+    if (content != nullptr) {
+        (*content).Release();
+    }
     (*document).Release();
-    if (FAILED(status)) return nullptr;
+    if (FAILED(status)) {
+        return nullptr;
+    }
     return toast;
 }
 
 // Removes the toast's handlers and releases it; the toast stays where it is.
 void WindowsToastNotifications::Impl::stop(Toast& toast) noexcept {
-    if (toast.toast == nullptr) return;
+    if (toast.toast == nullptr) {
+        return;
+    }
     static_cast<void>((*toast.toast).remove_Activated(toast.activated));
     static_cast<void>((*toast.toast).remove_Dismissed(toast.dismissed));
     static_cast<void>((*toast.toast).remove_Failed(toast.failed));
@@ -474,7 +526,9 @@ void WindowsToastNotifications::Impl::stop(Toast& toast) noexcept {
 // sink runs, so the application's handler may show or withdraw again.
 void WindowsToastNotifications::Impl::deliver(HostDesktopNotificationAction action, HostDesktopNotificationId id) {
     for (std::size_t index = 0U; index < toasts.size(); ++index) {
-        if (toasts[index].id != id) continue;
+        if (toasts[index].id != id) {
+            continue;
+        }
         stop(toasts[index]);
         toasts.erase(toasts.begin() + static_cast<std::ptrdiff_t>(index));
         const HostDesktopNotificationEvent event{id, action};
@@ -486,13 +540,19 @@ void WindowsToastNotifications::Impl::deliver(HostDesktopNotificationAction acti
 HostServiceStatus WindowsToastNotifications::show(HostDesktopNotificationId notification_id,
                                                   const HostDesktopNotificationRequest& request) {
     Impl& impl = *impl_;
-    if (!impl.ensure()) return {HostServiceError::backend_failure};
+    if (!impl.ensure()) {
+        return {HostServiceError::backend_failure};
+    }
     const bool urgent = request.urgency == HostDesktopNotificationUrgency::critical;
     ToastNotificationAbi* toast = impl.make_toast(toast_xml(request, urgent));
     // A system without the urgent scenario refuses it: the toast is made
     // again without it.
-    if (toast == nullptr && urgent) toast = impl.make_toast(toast_xml(request, false));
-    if (toast == nullptr) return {HostServiceError::backend_failure};
+    if (toast == nullptr && urgent) {
+        toast = impl.make_toast(toast_xml(request, false));
+    }
+    if (toast == nullptr) {
+        return {HostServiceError::backend_failure};
+    }
     Impl::Toast entry{};
     entry.id = notification_id;
     entry.toast = toast;
@@ -521,8 +581,12 @@ HostServiceStatus WindowsToastNotifications::show(HostDesktopNotificationId noti
 void WindowsToastNotifications::withdraw(HostDesktopNotificationId notification_id) noexcept {
     Impl& impl = *impl_;
     for (std::size_t index = 0U; index < impl.toasts.size(); ++index) {
-        if (impl.toasts[index].id != notification_id) continue;
-        if (impl.notifier != nullptr) static_cast<void>((*impl.notifier).Hide(impl.toasts[index].toast));
+        if (impl.toasts[index].id != notification_id) {
+            continue;
+        }
+        if (impl.notifier != nullptr) {
+            static_cast<void>((*impl.notifier).Hide(impl.toasts[index].toast));
+        }
         impl.stop(impl.toasts[index]);
         impl.toasts.erase(impl.toasts.begin() + static_cast<std::ptrdiff_t>(index));
         return;

@@ -16,7 +16,9 @@
 int main(int argc, char** argv) {
     using namespace gui_forms;
     ApplicationCreateResult created = Application::create(ApplicationConfig{});
-    if (!created) return 1;
+    if (!created) {
+        return 1;
+    }
     Application& application = *created.application;
     relative_pointer_example::OrbitToy toy(&application);
     const bool visible = argc > 1 && std::strcmp(argv[1], "--visible") == 0;

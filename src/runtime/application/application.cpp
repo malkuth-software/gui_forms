@@ -39,7 +39,6 @@
 
 #if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || \
     defined(GUI_FORMS_APPLICATION_LINUX)
-#define GUI_FORMS_APPLICATION_CORE_FONTS 1
 #include "../../host/offscreen_font_lookup.hpp"
 #include "../../render/skia/executor/sealed_pages.hpp"
 #endif
@@ -53,12 +52,14 @@ namespace {
 // answer counts as the wrong thread.
 bool on_main_thread() noexcept {
     const stxlib::OperationResult<bool> answer = stxlib::is_main_thread();
-    if (answer.failed()) return false;
+    if (answer.failed()) {
+        return false;
+    }
     const bool result = *answer.value();
     return result;
 }
 #endif
-#if defined(GUI_FORMS_APPLICATION_CORE_FONTS)
+#if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || defined(GUI_FORMS_APPLICATION_LINUX)
 // The application's bundled font set as its host's run finds it (the
 // host's source, the same set the run then holds), for the core fonts'
 // start at Application::create (core_font_start.hpp).
@@ -76,20 +77,27 @@ std::shared_ptr<detail::BundledFontSet> application_font_set() {
 // Installs application_font_set before main, so Application::create finds
 // it: this unit is linked wherever the program calls Application::run.
 // Const, written once at static initialisation.
-[[maybe_unused]] const bool core_font_source_installed = (detail::install_core_font_source(&application_font_set), true);
+[[nodiscard]] bool install_application_font_source() noexcept {
+    detail::install_core_font_source(&application_font_set);
+    return true;
+}
+[[maybe_unused]] const bool core_font_source_installed = install_application_font_source();
 #endif
 // Installs the host's start before main, so Application::create connects
 // to the host (host_start.hpp): this unit is linked wherever the program
 // calls Application::run. Const, written once at static initialisation.
+#if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || defined(GUI_FORMS_APPLICATION_LINUX)
+[[nodiscard]] bool install_application_host_start() noexcept {
 #if defined(GUI_FORMS_APPLICATION_MACOS)
-[[maybe_unused]] const bool host_start_installed =
-    (detail::install_host_start(detail::HostStart{&host::connect_macos_host, &host::release_macos_host}), true);
+    detail::install_host_start(detail::HostStart{&host::connect_macos_host, &host::release_macos_host});
 #elif defined(GUI_FORMS_APPLICATION_WINDOWS)
-[[maybe_unused]] const bool host_start_installed =
-    (detail::install_host_start(detail::HostStart{&host::connect_windows_host, &host::release_windows_host}), true);
-#elif defined(GUI_FORMS_APPLICATION_LINUX)
-[[maybe_unused]] const bool host_start_installed =
-    (detail::install_host_start(detail::HostStart{&host::connect_linux_host, &host::release_linux_host}), true);
+    detail::install_host_start(detail::HostStart{&host::connect_windows_host, &host::release_windows_host});
+#else
+    detail::install_host_start(detail::HostStart{&host::connect_linux_host, &host::release_linux_host});
+#endif
+    return true;
+}
+[[maybe_unused]] const bool host_start_installed = install_application_host_start();
 #endif
 std::atomic_flag running = ATOMIC_FLAG_INIT;
 // Set once by Application::shutdown. Read and written only while `running`
@@ -102,7 +110,10 @@ public:
     RunningScope() noexcept : acquired_(!running.test_and_set()) {}
     RunningScope(const RunningScope&) = delete;
     RunningScope& operator=(const RunningScope&) = delete;
-    ~RunningScope() { if (acquired_) running.clear(); }
+    ~RunningScope() { if (acquired_) {
+            running.clear();
+        }
+    }
     [[nodiscard]] bool acquired() const noexcept { return acquired_; }
 private:
     bool acquired_;
@@ -113,7 +124,9 @@ struct CallbackFailure final {
 
     void stop() noexcept {
         const std::shared_ptr<detail::ApplicationWindowState> state = primary.lock();
-        if (!state || (*state).closed || !(*state).request_close) return;
+        if (!state || (*state).closed || !(*state).request_close) {
+            return;
+        }
         // Failure shutdown consumes this request. Swap into an active owner
         // without allocating; a synchronous close may clear the stored slot.
         std::function<void()> request_close{};
@@ -129,7 +142,9 @@ struct CallbackFailure final {
         }
     }
     void capture() noexcept {
-        if (!exception) exception = std::current_exception();
+        if (!exception) {
+            exception = std::current_exception();
+        }
         stop();
     }
 };
@@ -161,7 +176,9 @@ struct WindowBridge final {
     bool notified{};
 
     void notify() noexcept {
-        if (notified || !host_ready || !visibility_ready) return;
+        if (notified || !host_ready || !visibility_ready) {
+            return;
+        }
         notified = true;
         (*state).ready = true;
         try {
@@ -197,9 +214,13 @@ struct HostReady final {
 struct DispatchPending final {
     std::shared_ptr<WindowBridge> bridge{};
     void operator()() const noexcept {
-        if ((*(*bridge).state).closed || (*(*bridge).failure).exception) return;
+        if ((*(*bridge).state).closed || (*(*bridge).failure).exception) {
+            return;
+        }
         try {
-            if ((*bridge).options.dispatch_pending) (*bridge).options.dispatch_pending();
+            if ((*bridge).options.dispatch_pending) {
+                (*bridge).options.dispatch_pending();
+            }
         } catch (...) { (*(*bridge).failure).capture(); }
     }
 };
@@ -232,7 +253,9 @@ struct TitleReady final {
 struct RestoreFocus final {
     std::shared_ptr<WindowBridge> bridge{};
     void operator()() const {
-        if ((*(*bridge).state).closed || (*bridge).model == nullptr) return;
+        if ((*(*bridge).state).closed || (*bridge).model == nullptr) {
+            return;
+        }
         static_cast<void>((*(*bridge).model).restore_focus());
     }
 };
@@ -246,9 +269,13 @@ struct ClientSizeReady final {
 struct FrameChanged final {
     std::shared_ptr<WindowBridge> bridge{};
     void operator()(const HostWindowFrameEvent& event) const noexcept {
-        if ((*(*bridge).state).closed || (*(*bridge).failure).exception) return;
+        if ((*(*bridge).state).closed || (*(*bridge).failure).exception) {
+            return;
+        }
         try {
-            if ((*bridge).options.frame_changed) (*bridge).options.frame_changed(event);
+            if ((*bridge).options.frame_changed) {
+                (*bridge).options.frame_changed(event);
+            }
         } catch (...) { (*(*bridge).failure).capture(); }
     }
 };
@@ -257,7 +284,9 @@ struct Closing final {
     void operator()(HostCloseRequest& request) const noexcept {
         if ((*(*bridge).failure).exception) { request.cancel = false; return; }
         try {
-            if ((*bridge).options.closing) (*bridge).options.closing(request);
+            if ((*bridge).options.closing) {
+                (*bridge).options.closing(request);
+            }
         } catch (...) {
             request.cancel = false;
             (*(*bridge).failure).capture();
@@ -267,11 +296,15 @@ struct Closing final {
 struct Closed final {
     std::shared_ptr<WindowBridge> bridge{};
     void operator()() const noexcept {
-        if ((*(*bridge).state).closed) return;
+        if ((*(*bridge).state).closed) {
+            return;
+        }
         detail::unregister_run_window(*(*bridge).state);
         detail::revoke_window_state(*(*bridge).state);
         try {
-            if ((*bridge).options.closed) (*bridge).options.closed();
+            if ((*bridge).options.closed) {
+                (*bridge).options.closed();
+            }
         } catch (...) { (*(*bridge).failure).capture(); }
     }
 };
@@ -289,7 +322,9 @@ public:
     // bridge, so a closed window's late callbacks still find theirs.
     void prune() noexcept {
         for (std::size_t index = windows.size(); index > 0U; --index) {
-            if (!(*(*windows[index - 1U]).state).closed) continue;
+            if (!(*(*windows[index - 1U]).state).closed) {
+                continue;
+            }
             windows.erase(windows.begin() + static_cast<std::ptrdiff_t>(index - 1U));
         }
     }
@@ -314,9 +349,13 @@ NativeWindow prepare_one(ApplicationWindow& source, BridgeScope& scope,
     state.passive_popup = source.popup.present() && ((*source.popup.value())).focus == HostPopupFocus::passive;
     state.stable_id = source.stable_id;
     state.run = run;
-    if ((*bridge).options.frame_changed) state.frame_changed = FrameChanged{bridge};
+    if ((*bridge).options.frame_changed) {
+        state.frame_changed = FrameChanged{bridge};
+    }
     state.restore_focus = RestoreFocus{bridge};
-    if (primary) (*failure).primary = (*bridge).state;
+    if (primary) {
+        (*failure).primary = (*bridge).state;
+    }
     scope.windows.push_back(bridge);
     NativeWindow entry{};
     entry.stable_id = std::move(source.stable_id);
@@ -378,10 +417,14 @@ HostServiceError runtime_entry_refusal(const ApplicationWindow& entry, const Hos
     if (!detail::valid_window_entry(entry) || !(*entry.model).check_access()) {
         return HostServiceError::invalid_argument;
     }
-    if (detail::primary_window_entry(entry)) return HostServiceError::invalid_argument;
+    if (detail::primary_window_entry(entry)) {
+        return HostServiceError::invalid_argument;
+    }
     // A host that opens no popup windows refuses a popup before any native
     // request (HostWindowing::supports_popup_windows).
-    if (entry.popup.present() && !windowing.supports_popup_windows()) return HostServiceError::unsupported;
+    if (entry.popup.present() && !windowing.supports_popup_windows()) {
+        return HostServiceError::unsupported;
+    }
     if (entry.popup.present() && host_transient_is_splash(((*entry.popup.value())).kind) &&
         !windowing.supports_splash_windows()) {
         return HostServiceError::unsupported;
@@ -389,18 +432,26 @@ HostServiceError runtime_entry_refusal(const ApplicationWindow& entry, const Hos
     stxlib::Optional<HostWindowId> owner{};
     if (!entry.owner_id.empty()) {
         owner = windowing.find(entry.owner_id);
-        if (owner.absent()) return HostServiceError::invalid_argument;
+        if (owner.absent()) {
+            return HostServiceError::invalid_argument;
+        }
     }
     const bool floating = entry.floating != HostWindowFloating::none;
     // A floating window is owned by the primary window itself.
     if (floating && !(owner == stxlib::Optional<HostWindowId>::of(windowing.primary()))) {
         return HostServiceError::invalid_argument;
     }
-    if (windowing.find(entry.stable_id).present()) return HostServiceError::invalid_argument;
-    if (windowing.window_count() >= HostWindowing::maximum_windows) return HostServiceError::too_large;
+    if (windowing.find(entry.stable_id).present()) {
+        return HostServiceError::invalid_argument;
+    }
+    if (windowing.window_count() >= HostWindowing::maximum_windows) {
+        return HostServiceError::too_large;
+    }
     const bool floating_full =
         floating && windowing.floating_window_count() >= HostWindowing::maximum_floating_windows;
-    if (floating_full) return HostServiceError::too_large;
+    if (floating_full) {
+        return HostServiceError::too_large;
+    }
     return HostServiceError::none;
 }
 
@@ -491,7 +542,9 @@ struct OpenFilesRequested final {
 // one that shows before the host is asked for a window.
 SplashscreenResult Splashscreen::show(SplashscreenOptions options) {
     SplashscreenResult checked = Splashscreen::show_on(options, nullptr);
-    if (checked.error != SplashscreenError::unsupported) return checked;
+    if (checked.error != SplashscreenError::unsupported) {
+        return checked;
+    }
     // Valid here: show_on checked the artwork before refusing the null surface.
     const std::optional<Size> size = detail::splashscreen_size(options);
     std::unique_ptr<detail::SplashscreenSurface> surface{};
@@ -506,7 +559,9 @@ SplashscreenResult Splashscreen::show(SplashscreenOptions options) {
 #else
     const bool help = false;
 #endif
-    if (size.has_value() && !help) surface = host::open_platform_splashscreen(*size);
+    if (size.has_value() && !help) {
+        surface = host::open_platform_splashscreen(*size);
+    }
 #endif
     SplashscreenResult result = Splashscreen::show_on(std::move(options), std::move(surface));
     return result;
@@ -546,13 +601,21 @@ ApplicationResult Application::run(std::unique_ptr<Window> window, ApplicationWi
 
 ApplicationResult Application::run(std::vector<ApplicationWindow> windows) {
 #if defined(GUI_FORMS_APPLICATION_MACOS)
-    if (!on_main_thread()) return {ApplicationError::wrong_thread};
+    if (!on_main_thread()) {
+        return {ApplicationError::wrong_thread};
+    }
 #endif
     const RunningScope running_scope{};
-    if (!running_scope.acquired()) return {ApplicationError::already_running};
-    if (shut_down.load()) return {ApplicationError::after_shutdown};
+    if (!running_scope.acquired()) {
+        return {ApplicationError::already_running};
+    }
+    if (shut_down.load()) {
+        return {ApplicationError::after_shutdown};
+    }
     ApplicationResult result = validate(windows);
-    if (!result.accepted()) return result;
+    if (!result.accepted()) {
+        return result;
+    }
 #if defined(GUI_FORMS_MCP_BUILT)
     // The automation (src/runtime/automation): with --mcp-shared, --mcp-fcfs
     // or --mcp-script it joins every window as it becomes ready, and ends after the windowing.
@@ -570,15 +633,21 @@ ApplicationResult Application::run(std::vector<ApplicationWindow> windows) {
         } catch (const std::invalid_argument&) {
             automation_scope.answer_help_before_host({});
         }
+        // The windows went to the headless host: nothing is left to run.
+        return result;
     }
 #endif
     // The core fonts' decode, published at create, ends here, before the
     // host's windows: the run's first layout finds the faces decoded, and
     // the shared pool is free for the run's frames.
-    if (core_fonts_ != nullptr) (*core_fonts_).finish();
+    if (core_fonts_ != nullptr) {
+        (*core_fonts_).finish();
+    }
     // Before any native window exists (stage T5).
     for (ApplicationWindow& entry : windows) {
-        if (entry.options.non_opaque) static_cast<void>((*entry.model).declare_non_opaque());
+        if (entry.options.non_opaque) {
+            static_cast<void>((*entry.model).declare_non_opaque());
+        }
     }
     BridgeScope bridges{};
     const std::shared_ptr<CallbackFailure> failure = gui_forms::detail::make_library_shared<CallbackFailure>();
@@ -636,23 +705,33 @@ ApplicationResult Application::run(std::vector<ApplicationWindow> windows) {
         result.error = ApplicationError::backend_failure;
     }
 #if defined(GUI_FORMS_APPLICATION_WEB)
-    if (!(*failure).exception && result.native_exit_code == 3) result.error = ApplicationError::wrong_thread;
+    if (!(*failure).exception && result.native_exit_code == 3) {
+        result.error = ApplicationError::wrong_thread;
+    }
 #endif
     return result;
 }
 
 ApplicationResult Application::shutdown() {
 #if defined(GUI_FORMS_APPLICATION_MACOS)
-    if (!on_main_thread()) return {ApplicationError::wrong_thread};
+    if (!on_main_thread()) {
+        return {ApplicationError::wrong_thread};
+    }
 #endif
     // Holding the run flag keeps a run from starting while the library ends.
     const RunningScope running_scope{};
-    if (!running_scope.acquired()) return {ApplicationError::already_running};
-    if (shut_down.load()) return {ApplicationError::after_shutdown};
+    if (!running_scope.acquired()) {
+        return {ApplicationError::already_running};
+    }
+    if (shut_down.load()) {
+        return {ApplicationError::after_shutdown};
+    }
     shut_down.store(true);
     // An application still current keeps no fonts past the library's end.
     Application* const current_application = current();
-    if (current_application != nullptr) (*current_application).core_fonts_.reset();
+    if (current_application != nullptr) {
+        (*current_application).core_fonts_.reset();
+    }
     // Every run has returned, so its windows, rasters and fonts are destroyed
     // (the window models are consumed by run, and handles are weak).
 #if defined(GUI_FORMS_APPLICATION_SKIA)

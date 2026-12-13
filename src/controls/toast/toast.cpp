@@ -1,3 +1,4 @@
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/toast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -40,9 +41,9 @@ PartMark severity_mark(NoticeSeverity severity) noexcept {
     return PartMark::information;
 }
 
-constexpr std::array<AnatomyState, 2> close_part_states{{AnatomyState::hot, AnatomyState::pressed}};
+constexpr stx::Array<AnatomyState, 2> close_part_states{{AnatomyState::hot, AnatomyState::pressed}};
 
-constexpr std::array<PartField<Toast::Parts>, 6> toast_part_fields{{
+constexpr stx::Array<PartField<Toast::Parts>, 6> toast_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Toast::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -57,15 +58,15 @@ constexpr std::array<PartField<Toast::Parts>, 6> toast_part_fields{{
      .member = &Toast::Parts::close},
 }};
 
-constexpr std::array<PartDeclaration, 6> toast_parts = part_declarations(toast_part_fields);
+constexpr stx::Array<PartDeclaration, 6> toast_parts = part_declarations(toast_part_fields);
 
-constexpr std::array<AnatomyState, 3> toast_states{
+constexpr stx::Array<AnatomyState, 3> toast_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
 };
 
 // One custom state per severity, in NoticeSeverity's order, so a
 // severity's number is its state's index (`:family(notice):state(error)`).
-constexpr std::array<CustomStateDeclaration, 4> toast_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 4> toast_custom_states{{
     {.name = "information"},
     {.name = "warning"},
     {.name = "success"},
@@ -81,7 +82,7 @@ constexpr ControlAnatomy toast_anatomy{
 };
 
 // The event Toast adds to those of Control.
-constexpr std::array<InteractionDeclaration, 1> toast_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> toast_interactions{{
     {.name = "action_invoked", .payload = "", .mutable_payload = false},
 }};
 
@@ -107,7 +108,9 @@ Toast::Toast(StableId stable_id, ToastContent content)
 }
 
 void Toast::initialize_control_tree() {
-    if (content_.action_text.empty() || action_) return;
+    if (content_.action_text.empty() || action_) {
+        return;
+    }
     std::string id(stable_id().value());
     id += ".action";
     std::shared_ptr<Button> button = make_control<Button>(StableId(id), content_.action_text);
@@ -119,7 +122,9 @@ void Toast::initialize_control_tree() {
 
 bool Toast::dismiss(ToastDismissReason reason) {
     Window* const host = attached_window();
-    if (host == nullptr) return false;
+    if (host == nullptr) {
+        return false;
+    }
     const bool dismissed = (*host).dismiss_toast(*this, reason);
     return dismissed;
 }
@@ -135,7 +140,9 @@ bool Toast::close() {
 void Toast::on_action_clicked(ButtonBase&) {
     const Control::Ptr retained = shared_from_this();
     publish_change(action_invoked_);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     static_cast<void>(dismiss(ToastDismissReason::action));
 }
 
@@ -151,10 +158,16 @@ Toast::Placement Toast::placement(Size size) const {
     const double message_width = std::ceil(std::min(message.width, maximum_message_width));
     const double message_height = std::ceil(message.height);
     double tallest = std::max(icon_side, message_height);
-    if (action_) tallest = std::max(tallest, action_size_.height);
+    if (action_) {
+        tallest = std::max(tallest, action_size_.height);
+    }
     double trailing_natural = inset;
-    if (content_.closable) trailing_natural += close_side + gap;
-    if (action_) trailing_natural += action_size_.width + gap;
+    if (content_.closable) {
+        trailing_natural += close_side + gap;
+    }
+    if (action_) {
+        trailing_natural += action_size_.width + gap;
+    }
     const double text_x = inset + icon_side + gap;
     placed.natural = Size{text_x + message_width + trailing_natural, inset + tallest + inset};
 
@@ -192,8 +205,12 @@ Size Toast::measure(Size available) {
     const Placement placed = placement(Size{});
     double width = placed.natural.width;
     double height = placed.natural.height;
-    if (requested.width > 0.0) width = requested.width;
-    if (requested.height > 0.0) height = requested.height;
+    if (requested.width > 0.0) {
+        width = requested.width;
+    }
+    if (requested.height > 0.0) {
+        height = requested.height;
+    }
     const Size measured{std::min(available.width, width), std::min(available.height, height)};
     return measured;
 }
@@ -203,7 +220,9 @@ Size Toast::measure(Size available) {
 void Toast::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     const Control::Ptr retained = action_;
-    if (!retained || !is_current_layout_child(retained)) return;
+    if (!retained || !is_current_layout_child(retained)) {
+        return;
+    }
     const Rect client = client_rectangle();
     Size desired{};
     if (!detail::call_out_for(detail::CallOutCaller::of(*this), desired, &Control::measure, *retained, Size{client.width, client.height}) ||
@@ -268,7 +287,9 @@ void Toast::on_mouse_leave() {
 }
 
 void Toast::on_mouse_move(MouseEventArgs& arguments) {
-    if (eligible_for_input() && content_.closable) set_hot_close(over_close(arguments.window_position));
+    if (eligible_for_input() && content_.closable) {
+        set_hot_close(over_close(arguments.window_position));
+    }
     Control::on_mouse_move(arguments);
 }
 
@@ -287,7 +308,9 @@ void Toast::on_mouse_down(MouseEventArgs& arguments) {
 // press has already ended; any other loss forgets it (A-gf-controls-14-F4).
 void Toast::on_mouse_capture_changed() {
     Control::on_mouse_capture_changed();
-    if (!pressed_close_) return;
+    if (!pressed_close_) {
+        return;
+    }
     pressed_close_ = false;
     invalidate(Dirty::paint);
 }
@@ -301,7 +324,9 @@ void Toast::on_mouse_up(MouseEventArgs& arguments) {
         arguments.handled = true;
         if (over_close(arguments.window_position)) {
             static_cast<void>(dismiss(ToastDismissReason::closed));
-            if (!is_alive()) return;
+            if (!is_alive()) {
+                return;
+            }
         }
     }
     Control::on_mouse_up(arguments);
@@ -314,7 +339,9 @@ bool Toast::over_close(Point window_position) const {
 }
 
 void Toast::set_hot_close(bool hot) {
-    if (hot == hot_close_) return;
+    if (hot == hot_close_) {
+        return;
+    }
     hot_close_ = hot;
     invalidate(Dirty::paint);
 }
@@ -324,7 +351,9 @@ SemanticDescriptor Toast::semantic_descriptor() const {
     descriptor.role = SemanticRole::live_region;
     descriptor.name = accessible_name.read().empty() ? content_.message : accessible_name.read();
     descriptor.description = accessible_description.read();
-    if (content_.closable) descriptor.actions = {SemanticAction::close};
+    if (content_.closable) {
+        descriptor.actions = {SemanticAction::close};
+    }
     // A polite live region spoken as it appears (owner ruling, 2026-11-08):
     // UI Automation's live-region event, AppKit's announcement request and
     // AT-SPI's object:announcement (semantic_announcement_due).
@@ -360,19 +389,29 @@ void Toast::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.face = PartGeometry::from_bounds(placed.face);
     record.icon = PartGeometry::from_bounds(placed.icon);
     record.label = PartGeometry::from_bounds(placed.label);
-    if (action_) record.actuator = PartGeometry::from_bounds(placed.actuator);
+    if (action_) {
+        record.actuator = PartGeometry::from_bounds(placed.actuator);
+    }
     if (content_.closable) {
         record.close = PartGeometry::from_bounds(placed.close);
-        if (hot_close_) record.close.states.insert(AnatomyState::hot);
-        if (pressed_close_) record.close.states.insert(AnatomyState::pressed);
+        if (hot_close_) {
+            record.close.states.insert(AnatomyState::hot);
+        }
+        if (pressed_close_) {
+            record.close.states.insert(AnatomyState::pressed);
+        }
     }
     const AnatomyStateSet drawn_states = anatomy_states();
     record.face.drawn_states.set(drawn_states);
     record.icon.drawn_states.set(drawn_states);
     record.label.drawn_states.set(drawn_states);
     AnatomyStateSet close_states = drawn_states;
-    if (hot_close_) close_states.insert(AnatomyState::hot);
-    if (pressed_close_) close_states.insert(AnatomyState::pressed);
+    if (hot_close_) {
+        close_states.insert(AnatomyState::hot);
+    }
+    if (pressed_close_) {
+        close_states.insert(AnatomyState::pressed);
+    }
     record.close.drawn_states.set(close_states);
     write_parts(anatomy(), toast_part_fields, record, geometry);
 }

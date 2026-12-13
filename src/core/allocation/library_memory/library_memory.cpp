@@ -132,7 +132,9 @@ void* library_allocate(const std::size_t size, const std::size_t alignment) noex
         block = stxlib::memory::allocate(size, alignment);
     }
     if constexpr (allocation_sites_measured) {
-        if (block != nullptr) note_allocation(block, size);
+        if (block != nullptr) {
+            note_allocation(block, size);
+        }
     }
     if (block == nullptr) {
         // Refused: exhaustion for the caller, unless the module's teardown
@@ -151,7 +153,9 @@ void library_release(void* const block) noexcept {
         return;
     }
     if (!teardown_reserve_owns(block)) {
-        if constexpr (allocation_sites_measured) note_release(block);
+        if constexpr (allocation_sites_measured) {
+            note_release(block);
+        }
         stxlib::memory::release(block);
     }
     thread_released = thread_released + 1U;

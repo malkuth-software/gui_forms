@@ -50,7 +50,9 @@ std::optional<LiveSurfacePlacement> find_live_surface_placement(const DisplayCom
         }
         if (operation == DisplayOperation::restore || operation == DisplayOperation::end_group ||
             operation == DisplayOperation::end_transform) {
-            if (open.size() <= 1U) return std::nullopt;
+            if (open.size() <= 1U) {
+                return std::nullopt;
+            }
             open.pop_back();
             continue;
         }
@@ -79,21 +81,27 @@ std::optional<LiveSurfacePlacement> find_live_surface_placement(const DisplayCom
             level.clipped = true;
             continue;
         }
-        if (operation != DisplayOperation::draw_live_surface || !command.live_surface) continue;
+        if (operation != DisplayOperation::draw_live_surface || !command.live_surface) {
+            continue;
+        }
         bool disqualified = false;
         LiveSurfacePlacement placement{};
         placement.command = index;
         placement.offset = offset;
         for (const OpenSave& level : open) {
             disqualified = disqualified || level.disqualified;
-            if (!level.clipped) continue;
+            if (!level.clipped) {
+                continue;
+            }
             placement.clip = placement.clipped ? Rect::intersection(placement.clip, level.clip) : level.clip;
             placement.clipped = true;
         }
         // The last draw decides: an earlier surface lies beneath it.
         found = disqualified ? std::nullopt : std::optional<LiveSurfacePlacement>(placement);
     }
-    if (open.size() != 1U) return std::nullopt;
+    if (open.size() != 1U) {
+        return std::nullopt;
+    }
     return found;
 }
 

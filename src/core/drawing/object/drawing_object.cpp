@@ -9,7 +9,9 @@ DrawingObject::~DrawingObject() = default;
 
 void DrawingObject::dispose() {
     verify_access();
-    if (state_ == ObjectState::disposed) return;
+    if (state_ == ObjectState::disposed) {
+        return;
+    }
     state_ = ObjectState::disposing;
     on_dispose();
     state_ = ObjectState::disposed;

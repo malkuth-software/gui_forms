@@ -138,9 +138,13 @@ std::string_view close_outcome_name(DockCloseOutcome outcome) noexcept {
 // result borrows from `nodes`, so the rvalue form is deleted.
 const SemanticNode* find_semantic_node(const std::vector<SemanticNode>& nodes, std::string_view stable_id) {
     for (const SemanticNode& node : nodes) {
-        if (node.stable_id == stable_id) return &node;
+        if (node.stable_id == stable_id) {
+            return &node;
+        }
         const SemanticNode* const nested = find_semantic_node(node.children, stable_id);
-        if (nested != nullptr) return nested;
+        if (nested != nullptr) {
+            return nested;
+        }
     }
     return nullptr;
 }
@@ -151,9 +155,13 @@ const SemanticNode* find_semantic_node(std::vector<SemanticNode>&& nodes, std::s
 const SemanticNode* find_semantic_named(const std::vector<SemanticNode>& nodes, SemanticRole role,
                                         std::string_view name) {
     for (const SemanticNode& node : nodes) {
-        if (node.role == role && node.name == name) return &node;
+        if (node.role == role && node.name == name) {
+            return &node;
+        }
         const SemanticNode* const nested = find_semantic_named(node.children, role, name);
-        if (nested != nullptr) return nested;
+        if (nested != nullptr) {
+            return nested;
+        }
     }
     return nullptr;
 }
@@ -308,7 +316,9 @@ private:
         (*site_).accessible_name = "Docking panels";
         insert_before(group, site_, {18.0, 36.0, 600.0, 504.0}, *document_.gallery_panels_keys);
         const DockLayoutWriteResult written = (*workspace_).save_layout();
-        if (written) initial_ = written.text;
+        if (written) {
+            initial_ = written.text;
+        }
     }
 
     void show(std::string_view panel) {
@@ -327,7 +337,9 @@ private:
     void fill_subjects() {
         std::vector<std::string> rows{};
         rows.reserve(panel_specs.size());
-        for (const DockingPanelSpec& spec : panel_specs) rows.push_back(std::string(spec.choice));
+        for (const DockingPanelSpec& spec : panel_specs) {
+            rows.push_back(std::string(spec.choice));
+        }
         (*document_.gallery_panels_subject).items = std::move(rows);
         (*document_.gallery_panels_subject).select_index(0U);
     }
@@ -353,7 +365,9 @@ private:
     // The panel chosen in the list, or null when no row is selected.
     [[nodiscard]] const DockingPanelSpec* subject() const {
         const stxlib::Optional<std::size_t> selected = (*document_.gallery_panels_subject).selected_index();
-        if (selected.absent() || *selected.value() >= panel_specs.size()) return nullptr;
+        if (selected.absent() || *selected.value() >= panel_specs.size()) {
+            return nullptr;
+        }
         const DockingPanelSpec* const spec = &panel_specs[*selected.value()];
         return spec;
     }
@@ -373,13 +387,17 @@ private:
             const bool among_documents = stack != nullptr && (*stack).kind == DockNodeKind::document_stack;
             const std::size_t tabs = stack != nullptr ? (*stack).panels.size() : 0U;
             text += among_documents ? "docked among the documents" : "docked";
-            if (tabs > 1U) text += ", one of " + std::to_string(tabs) + " tabs";
+            if (tabs > 1U) {
+                text += ", one of " + std::to_string(tabs) + " tabs";
+            }
             return text;
         }
         if (location.placement == DockPlacementKind::auto_hidden) {
             DockSide edge = DockSide::left;
             for (const DockAutoHideEntry& entry : layout.state().auto_hidden) {
-                if (entry.stack == location.stack) edge = entry.edge;
+                if (entry.stack == location.stack) {
+                    edge = entry.edge;
+                }
             }
             text += "auto-hidden on the " + std::string(side_name(edge)) + " edge";
             return text;
@@ -400,7 +418,9 @@ private:
 
     void show_placement() {
         const DockingPanelSpec* const spec = subject();
-        if (spec == nullptr) return;
+        if (spec == nullptr) {
+            return;
+        }
         (*document_.gallery_panels_placement).text = placement_text(*spec);
     }
 
@@ -433,7 +453,9 @@ private:
 
     void dock_to(DockSide side, std::string_view action) {
         const DockingPanelSpec* const spec = subject();
-        if (spec == nullptr) return;
+        if (spec == nullptr) {
+            return;
+        }
         apply_user_edit(action, *spec, DockEdit::dock_at_edge(DockSubject::of_panel(subject_id(*spec)), side, 0.24));
     }
 
@@ -444,7 +466,9 @@ private:
 
     void on_tab() {
         const DockingPanelSpec* const spec = subject();
-        if (spec == nullptr) return;
+        if (spec == nullptr) {
+            return;
+        }
         const DockPanelLocation explorer = (*workspace_).layout().locate(DockPanelId("explorer"));
         if (explorer.placement != DockPlacementKind::docked) {
             (*document_.gallery_panels_result).text = "Tab into Explorer: Explorer is not docked";
@@ -461,7 +485,9 @@ private:
     // floating site, saved and restored with it.
     void on_float() {
         const DockingPanelSpec* const spec = subject();
-        if (spec == nullptr) return;
+        if (spec == nullptr) {
+            return;
+        }
         if ((*workspace_).windows_attached()) {
             const HostWindowFrameResult main = (*workspace_).main_window().frame();
             const Point origin = main.status.accepted() ? Point{main.frame.content.x, main.frame.content.y} : Point{};
@@ -492,7 +518,9 @@ private:
     // one) docks back where it was docked last (DockWorkspace::dock_back).
     void on_dock_back() {
         const DockingPanelSpec* const spec = subject();
-        if (spec == nullptr) return;
+        if (spec == nullptr) {
+            return;
+        }
         const DockPanelId panel = subject_id(*spec);
         if ((*site_).position_command_enabled(panel, DockPositionCommand::dock)) {
             const bool ran = (*site_).run_position_command(panel, DockPositionCommand::dock);
@@ -505,7 +533,9 @@ private:
 
     void run_command(std::string_view action, DockPositionCommand command) {
         const DockingPanelSpec* const spec = subject();
-        if (spec == nullptr) return;
+        if (spec == nullptr) {
+            return;
+        }
         const DockPanelId panel = subject_id(*spec);
         const bool ran = (*site_).position_command_enabled(panel, command) &&
                          (*site_).run_position_command(panel, command);
@@ -517,14 +547,18 @@ private:
 
     void on_flyout() {
         const DockingPanelSpec* const spec = subject();
-        if (spec == nullptr) return;
+        if (spec == nullptr) {
+            return;
+        }
         const bool opened = (*site_).open_flyout(subject_id(*spec), DockFlyoutCause::programmatic);
         report_command("Open flyout", *spec, opened);
     }
 
     void on_hide() {
         const DockingPanelSpec* const spec = subject();
-        if (spec == nullptr) return;
+        if (spec == nullptr) {
+            return;
+        }
         report("Hide", *spec, (*workspace_).hide_panel(subject_id(*spec)));
     }
 
@@ -532,7 +566,9 @@ private:
     // closes), a tool panel closes at once and keeps its place.
     void on_close() {
         const DockingPanelSpec* const spec = subject();
-        if (spec == nullptr) return;
+        if (spec == nullptr) {
+            return;
+        }
         const DockCloseOutcome outcome = (*workspace_).request_close(subject_id(*spec));
         (*document_.gallery_panels_result).text =
             "Close: " + std::string((*spec).title) + ", " + std::string(close_outcome_name(outcome));
@@ -540,13 +576,17 @@ private:
 
     void on_reopen() {
         const DockingPanelSpec* const spec = subject();
-        if (spec == nullptr) return;
+        if (spec == nullptr) {
+            return;
+        }
         report("Reopen", *spec, (*workspace_).show_panel(subject_id(*spec)));
     }
 
     void on_activate() {
         const DockingPanelSpec* const spec = subject();
-        if (spec == nullptr) return;
+        if (spec == nullptr) {
+            return;
+        }
         const bool activated = (*workspace_).activate_panel(subject_id(*spec));
         report_command("Activate", *spec, activated);
     }
@@ -556,31 +596,43 @@ private:
     [[nodiscard]] stxlib::Optional<std::size_t> splitter_of(const DockingPanelSpec& spec) const {
         const DockLayout& layout = (*workspace_).layout();
         const DockPanelLocation location = layout.locate(subject_id(spec));
-        if (location.placement != DockPlacementKind::docked) return stxlib::Optional<std::size_t>::none();
+        if (location.placement != DockPlacementKind::docked) {
+            return stxlib::Optional<std::size_t>::none();
+        }
         DockNodeId node = location.stack;
         DockNodeId split{};
         for (std::size_t depth = 0U; depth < dock_maximum_depth; ++depth) {
             const DockNode* const current = layout.find_node(node);
-            if (current == nullptr || (*current).parent == DockNodeId{}) break;
+            if (current == nullptr || (*current).parent == DockNodeId{}) {
+                break;
+            }
             const DockNode* const parent = layout.find_node((*current).parent);
-            if (parent == nullptr) break;
+            if (parent == nullptr) {
+                break;
+            }
             if ((*parent).kind == DockNodeKind::split) {
                 split = (*parent).id;
                 break;
             }
             node = (*parent).id;
         }
-        if (split == DockNodeId{}) return stxlib::Optional<std::size_t>::none();
+        if (split == DockNodeId{}) {
+            return stxlib::Optional<std::size_t>::none();
+        }
         const std::vector<DockSite::Seam> seams = (*site_).realized_seams();
         for (std::size_t index = 0U; index < seams.size(); ++index) {
-            if (seams[index].split == split) return stxlib::Optional<std::size_t>::of(index);
+            if (seams[index].split == split) {
+                return stxlib::Optional<std::size_t>::of(index);
+            }
         }
         return stxlib::Optional<std::size_t>::none();
     }
 
     void move_splitter(std::string_view action, double delta) {
         const DockingPanelSpec* const spec = subject();
-        if (spec == nullptr) return;
+        if (spec == nullptr) {
+            return;
+        }
         const stxlib::Optional<std::size_t> seam = splitter_of(*spec);
         if (seam.absent()) {
             (*document_.gallery_panels_result).text =
@@ -592,7 +644,9 @@ private:
         double ratio = 0.0;
         if (*seam.value() < seams.size()) {
             const DockNode* const split = (*workspace_).layout().find_node(seams[*seam.value()].split);
-            if (split != nullptr) ratio = (*split).ratio;
+            if (split != nullptr) {
+                ratio = (*split).ratio;
+            }
         }
         char share[16]{};
         // snprintf terminates the text even when it cuts it; a cut label is harmless here.
@@ -626,19 +680,25 @@ private:
     }
 
     void on_restore() {
-        if (saved_.empty()) return;
+        if (saved_.empty()) {
+            return;
+        }
         report_restore("Restore layout", (*workspace_).load_layout(saved_));
     }
 
     void on_reset() {
-        if (initial_.empty()) return;
+        if (initial_.empty()) {
+            return;
+        }
         (*document_.gallery_panels_maximize).checked = false;
         report_restore("Reset layout", (*workspace_).load_layout(initial_));
     }
 
     void on_menu() {
         const DockingPanelSpec* const spec = subject();
-        if (spec == nullptr) return;
+        if (spec == nullptr) {
+            return;
+        }
         const bool opened = (*site_).show_position_menu(subject_id(*spec), MenuOpenMode::keyboard);
         report_command("Position menu", *spec, opened);
     }
@@ -666,7 +726,9 @@ private:
         const DockLayout& layout = (*workspace_).layout();
         for (const DockingPanelSpec& spec : panel_specs) {
             const DockPlacementKind placement = layout.locate(subject_id(spec)).placement;
-            if (placement != DockPlacementKind::docked && placement != DockPlacementKind::auto_hidden) continue;
+            if (placement != DockPlacementKind::docked && placement != DockPlacementKind::auto_hidden) {
+                continue;
+            }
             ++found.panels.expected;
             const bool tab = find_semantic_named(snapshot.roots, SemanticRole::tab, spec.title) != nullptr;
             const bool pane = find_semantic_named(snapshot.roots, SemanticRole::pane, spec.title) != nullptr;
@@ -693,7 +755,9 @@ private:
         }
         std::string text = "MCP reaches " + reach_text(found.panels) + " shown panels, " + reach_text(found.parts) +
                            " panes and caption parts, " + reach_text(found.splitters) + " splitters";
-        if (!found.missing.empty()) text += "; missing: " + found.missing;
+        if (!found.missing.empty()) {
+            text += "; missing: " + found.missing;
+        }
         (*document_.gallery_panels_reachability).text = text;
     }
 
@@ -701,7 +765,9 @@ private:
     // window: floating windows open from now on, and any floating site the
     // layout holds opens its window at once.
     void on_window_attached(const ApplicationWindowHandle& window, std::string_view stable_id) {
-        if (!(*workspace_).attach_windows(window, std::string(stable_id))) return;
+        if (!(*workspace_).attach_windows(window, std::string(stable_id))) {
+            return;
+        }
         (*document_.gallery_panels_result).text = "Floating windows attached: Float opens a window";
         show_placement();
     }

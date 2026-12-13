@@ -33,7 +33,9 @@ struct EmptyStateImageCapability {
     static void assign(EmptyStateImageCapability& capability, ImageId incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.image), incoming);
-        if (!capability.image.replace(std::move(incoming))) return;
+        if (!capability.image.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.image));
     }
 };
@@ -46,7 +48,9 @@ struct EmptyStateTitleCapability {
     static void assign(EmptyStateTitleCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.title), incoming);
-        if (!capability.title.replace(std::move(incoming))) return;
+        if (!capability.title.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.title));
     }
 };
@@ -59,7 +63,9 @@ struct EmptyStateDescriptionCapability {
     static void assign(EmptyStateDescriptionCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.description), incoming);
-        if (!capability.description.replace(std::move(incoming))) return;
+        if (!capability.description.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.description));
     }
 };

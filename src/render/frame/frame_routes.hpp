@@ -107,7 +107,9 @@ inline constexpr std::array<FrameRoute, frame_route_kind_count> frame_routes{
 
 [[nodiscard]] constexpr bool frame_routes_written() noexcept {
     for (std::size_t index = 0U; index < frame_route_kind_count; ++index) {
-        if (frame_routes[index] == FrameRoute::kernel && !frame_kernel_written[index]) return false;
+        if (frame_routes[index] == FrameRoute::kernel && !frame_kernel_written[index]) {
+            return false;
+        }
     }
     return true;
 }
@@ -115,7 +117,9 @@ static_assert(frame_routes_written(), "a kind is routed to a kernel Generate doe
 
 [[nodiscard]] constexpr FrameRoute frame_route(const FrameRouteKind kind) noexcept {
     const std::size_t index = static_cast<std::size_t>(kind);
-    if (index >= frame_route_kind_count) return FrameRoute::painter;
+    if (index >= frame_route_kind_count) {
+        return FrameRoute::painter;
+    }
     return frame_routes[index];
 }
 

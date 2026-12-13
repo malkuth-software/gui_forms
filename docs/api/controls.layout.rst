@@ -157,7 +157,7 @@ Related types
    * - :cpp:class:`FlexPanelRowGapCapability <gui_forms::FlexPanelRowGapCapability>`
      - row-gap; a percentage is of the content box's height, and zero when that is indefinite.
    * - :cpp:class:`FlexPanelWrapCapability <gui_forms::FlexPanelWrapCapability>`
-     - flex-wrap: nowrap, wrap or wrap-reverse (else std::invalid_argument).
+     - flex-wrap: nowrap, wrap, wrap-reverse or either wrapping direction balanced.
    * - :cpp:class:`FlowBreakCapability <gui_forms::FlowBreakCapability>`
      - The flow break a flow container provides to its children (FlowBreak; a child property, study sections 10 and 15.4): whether the flow continues on a new line after the child.
    * - :cpp:class:`FlowLayoutCrossAlignmentCapability <gui_forms::FlowLayoutCrossAlignmentCapability>`
@@ -1255,7 +1255,7 @@ Related types
 
    .. cpp:member:: FlexWrap flex_wrap
 
-      flex-wrap: nowrap, wrap or wrap-reverse (else std::invalid_argument).
+      flex-wrap: nowrap, wrap, wrap-reverse or either wrapping direction balanced.
 
    .. cpp:member:: LayoutAlignment justify_content
 
@@ -1359,7 +1359,7 @@ Related types
 
    ``#include <gui_forms/controls/flex_panel_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/flex_panel_capabilities.hpp>`)
 
-   flex-wrap: nowrap, wrap or wrap-reverse (else std::invalid_argument).
+   flex-wrap: nowrap, wrap, wrap-reverse or either wrapping direction balanced.
 
 
    .. rubric:: Methods
@@ -1370,7 +1370,7 @@ Related types
 
    .. cpp:member:: PropertyCell<FlexWrap, FlexPanelWrapCapability<Declaring>> flex_wrap
 
-      flex-wrap: nowrap, wrap or wrap-reverse (else std::invalid_argument). Default: ``{FlexWrap::nowrap}``.
+      flex-wrap: nowrap, wrap, wrap-reverse or either wrapping direction balanced. Default: ``{FlexWrap::nowrap}``.
 
 .. cpp:namespace:: gui_forms
 

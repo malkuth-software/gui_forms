@@ -61,7 +61,9 @@ double field_value(const FieldBox& box, double x, double y, double exponent) noe
     const double dx = (x - box.centre_x) / box.radius_x;
     const double dy = (y - box.centre_y) / box.radius_y;
     const double t = std::sqrt(dx * dx + dy * dy);
-    if (t >= 1.0) return 0.0;
+    if (t >= 1.0) {
+        return 0.0;
+    }
     const double falloff = stxlib::math::pow(t, exponent);
     const double value = 1.0 - falloff;
     return value;
@@ -331,7 +333,9 @@ std::size_t quantize_tone(double value, double threshold) noexcept {
     const double scaled = std::clamp(value, 0.0, 0.999) * 3.0;
     const double floor_step = std::floor(scaled);
     std::size_t step = static_cast<std::size_t>(floor_step);
-    if (scaled - floor_step > threshold) step = step + 1U;
+    if (scaled - floor_step > threshold) {
+        step = step + 1U;
+    }
     return step;
 }
 
@@ -340,7 +344,9 @@ std::size_t quantize_tone(double value, double threshold) noexcept {
 // `extreme` the largest such value over the part. A side whose extreme is 0
 // draws no dots.
 std::size_t rescaled_step(double magnitude, double extreme, double amplitude, double threshold) noexcept {
-    if (extreme <= 0.0) return 0U;
+    if (extreme <= 0.0) {
+        return 0U;
+    }
     const double raised = amplitude * magnitude;
     const double normalized = raised / extreme;
     const std::size_t step = quantize_tone(normalized, threshold);
@@ -478,11 +484,15 @@ DotChoice plain_dot(const DitherPalette& palette, const ToneExtremes& extremes, 
     DotChoice choice{};
     if (tone.relief >= 0.0) {
         const std::size_t step = rescaled_step(tone.relief, extremes.positive, amplitude, threshold);
-        if (step > 0U) choice = DotChoice{true, palette.lit[step - 1U]};
+        if (step > 0U) {
+            choice = DotChoice{true, palette.lit[step - 1U]};
+        }
         return choice;
     }
     const std::size_t step = rescaled_step(-tone.relief, extremes.negative, amplitude, threshold);
-    if (step > 0U) choice = DotChoice{true, palette.shaded[step - 1U]};
+    if (step > 0U) {
+        choice = DotChoice{true, palette.shaded[step - 1U]};
+    }
     return choice;
 }
 
@@ -502,7 +512,9 @@ DotChoice gold_dot(const DitherPalette& palette, const ToneExtremes& extremes, d
             return choice;
         }
         const std::size_t body = rescaled_step(tone.crown, extremes.crown, amplitude, threshold);
-        if (body > 0U) choice = DotChoice{true, palette.gold_body[body - 1U]};
+        if (body > 0U) {
+            choice = DotChoice{true, palette.gold_body[body - 1U]};
+        }
         return choice;
     }
     const std::size_t step = rescaled_step(-tone.relief, extremes.negative, amplitude, threshold);
@@ -813,11 +825,15 @@ void DitheredBulgePrimitive::fill(const PrimitiveParameterBlock& parameters, con
     for (std::size_t j = 0U; j < lattice.rows; ++j) {
         const DotSpan rows = dot_span(lattice, j, row_limit);
         // Rows of dots below the destination's last row draw nothing.
-        if (rows.first >= rows.end) break;
+        if (rows.first >= rows.end) {
+            break;
+        }
         const double y = lattice_sample(lattice, j);
         for (std::size_t i = 0U; i < lattice.columns; ++i) {
             const DotSpan columns = dot_span(lattice, i, column_limit);
-            if (columns.first >= columns.end) break;
+            if (columns.first >= columns.end) {
+                break;
+            }
             const double x = lattice_sample(lattice, i);
             const DotTone tone = dot_tone(fields, gains, x, y);
             // The threshold is indexed by the lattice index (x >> 1 and
@@ -826,7 +842,9 @@ void DitheredBulgePrimitive::fill(const PrimitiveParameterBlock& parameters, con
             const double threshold = (bayer[threshold_index] + 0.5) / 16.0;
             const DotChoice choice = gold ? gold_dot(palette, extremes, amplitude, tone, threshold)
                                           : plain_dot(palette, extremes, amplitude, tone, threshold);
-            if (!choice.shown) continue;
+            if (!choice.shown) {
+                continue;
+            }
             if (gold && dot_in_corner(plate, rows, columns)) {
                 store_cornered_dot(destination, plate, rows, columns, choice.pixel);
                 continue;

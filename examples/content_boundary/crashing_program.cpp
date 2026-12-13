@@ -85,8 +85,12 @@ int main() {
 #endif
         }
         const stxlib::Optional<std::uint32_t> slot = (*client).acquire_slot(std::chrono::milliseconds(100));
-        if (slot.absent()) continue;
-        if (!publish_band(*client, (*slot.value()), step)) break;
+        if (slot.absent()) {
+            continue;
+        }
+        if (!publish_band(*client, (*slot.value()), step)) {
+            break;
+        }
         ++step;
         stxlib::sleep_for(stxlib::Duration::milliseconds(16));
     }

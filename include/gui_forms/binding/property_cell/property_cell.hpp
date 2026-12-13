@@ -101,7 +101,9 @@ private:
     // (same_value). Returns whether it stored. For the capability's assign
     // only.
     bool replace(Value value) {
-        if (same_value(value_, value)) return false;
+        if (same_value(value_, value)) {
+            return false;
+        }
         value_ = std::move(value);
         detail::advance_property_write_epoch();
         return true;

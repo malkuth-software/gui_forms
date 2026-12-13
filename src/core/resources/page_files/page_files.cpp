@@ -1,11 +1,14 @@
 #include "gui_forms/platform/page_files.hpp"
 #include "content_arrival.hpp"
+#include "../../failure/proven_calls.hpp"
+#include "gui_forms/detail/process_static.hpp"
 
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <limits>
 #include <list>
 #include <string>
 #include <string_view>
@@ -17,9 +20,7 @@
 #if defined(__EMSCRIPTEN__)
 #include <cstdlib>
 #include <cstring>
-#include <emscripten/em_asm.h>
-#include <emscripten/emscripten.h>
-#include <emscripten/threading.h>
+#include "page_fetch.hpp"
 #endif
 
 namespace gui_forms {
@@ -32,18 +33,26 @@ constexpr std::size_t maximum_page_file_bytes = 64U * 1024U * 1024U;
 // no `..` part, and only ASCII letters, digits, `.`, `_`, `-` and `/` (so no
 // scheme, query or escape).
 bool plainly_relative(std::string_view path) noexcept {
-    if (path.empty() || path.front() == '/') return false;
+    if (path.empty() || path.front() == '/') {
+        return false;
+    }
     for (const char character : path) {
         const bool allowed = (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z') ||
                              (character >= '0' && character <= '9') || character == '.' || character == '_' ||
                              character == '-' || character == '/';
-        if (!allowed) return false;
+        if (!allowed) {
+            return false;
+        }
     }
     std::size_t start = 0U;
     while (start <= path.size()) {
         std::size_t end = path.find('/', start);
-        if (end == std::string_view::npos) end = path.size();
-        if (path.substr(start, end - start) == "..") return false;
+        if (end == std::string_view::npos) {
+            end = path.size();
+        }
+        if (text_slice(path, start, end - start) == "..") {
+            return false;
+        }
         start = end + 1U;
     }
     return true;
@@ -105,21 +114,25 @@ struct PageFileTable final {
 
 PageFileTable& page_file_table() {
     // Never destroyed: an arrival or a lookup may come during exit.
-    static PageFileTable* const table = new PageFileTable();
-    return *table;
+    static gui_forms::detail::ProcessStatic<PageFileTable> table{};
+    return table.get();
 }
 
 // Needs the table's lock.
 PageFileEntry* entry_by_path(PageFileTable& table, std::string_view path) noexcept {
     for (PageFileEntry& entry : table.entries) {
-        if (entry.path == path) return &entry;
+        if (entry.path == path) {
+            return &entry;
+        }
     }
     return nullptr;
 }
 
 PageFileEntry* entry_by_id(PageFileTable& table, std::uint32_t id) noexcept {
     for (PageFileEntry& entry : table.entries) {
-        if (entry.id == id) return &entry;
+        if (entry.id == id) {
+            return &entry;
+        }
     }
     return nullptr;
 }
@@ -128,10 +141,14 @@ PageFileEntry* entry_by_id(PageFileTable& table, std::uint32_t id) noexcept {
 // entry not being fetched when the table is full) if there is none.
 PageFileEntry& kept_entry(PageFileTable& table, std::string_view path) {
     PageFileEntry* found = entry_by_path(table, path);
-    if (found != nullptr) return *found;
+    if (found != nullptr) {
+        return *found;
+    }
     if (table.entries.size() >= maximum_kept_page_files) {
         for (std::list<PageFileEntry>::iterator at = table.entries.begin(); at != table.entries.end(); ++at) {
-            if ((*at).state == EntryState::pending) continue;
+            if ((*at).state == EntryState::pending) {
+                continue;
+            }
             table.entries.erase(at);
             break;
         }
@@ -146,57 +163,10 @@ PageFileEntry& kept_entry(PageFileTable& table, std::string_view path) {
 
 std::chrono::milliseconds back_off_after(std::uint32_t refusals) noexcept {
     std::chrono::milliseconds window = first_back_off;
-    for (std::uint32_t step = 1U; step < refusals && window < longest_back_off; ++step) window *= 2;
+    for (std::uint32_t step = 1U; step < refusals && window < longest_back_off; ++step) {
+        window *= 2;
+    }
     return std::min(window, longest_back_off);
-}
-
-// Starts the page's fetch of entry `id`, whose path is at `path` while it is
-// pending, after `delay_ms`. The call is queued to the page's main thread,
-// which fetches without waiting: a failure is written to the console and
-// tried again on a timer (250 ms, doubling up to 60 s) until the file
-// arrives; the arrival, or a file over 64 MiB, is handed to
-// gf_page_file_arrived.
-void start_fetch(std::uint32_t id, const char* path, int delay_ms) {
-    // clang-format off
-    MAIN_THREAD_ASYNC_EM_ASM({
-        var id = $0;
-        var path = UTF8ToString($1);
-        var attempt = 0;
-        var deliver = function(bytes) {
-            var size = -1;
-            var at = 0;
-            if (bytes) {
-                at = _malloc(Math.max(bytes.length, 1));
-                if (at) {
-                    HEAPU8.set(bytes, at);
-                    size = bytes.length;
-                }
-            }
-            Module['_gf_page_file_arrived'](id, at, size);
-        };
-        var run = function() {
-            attempt += 1;
-            fetch(path).then(function(response) {
-                if (!response.ok) throw new Error('HTTP ' + response.status);
-                return response.arrayBuffer();
-            }).then(function(buffer) {
-                if (buffer.byteLength > 67108864) {
-                    console.error('GUI.Forms: the page file ' + path + ' is over 64 MiB and is not used.');
-                    deliver(null);
-                    return;
-                }
-                deliver(new Uint8Array(buffer));
-            }).catch(function(error) {
-                var wait = Math.min(250 * Math.pow(2, Math.min(attempt - 1, 16)), 60000);
-                console.warn('GUI.Forms: fetching the page file ' + path + ' failed (' +
-                             ((error && error.message) || error) + ', attempt ' + attempt + '); retrying in ' +
-                             wait + ' ms.');
-                setTimeout(run, wait);
-            });
-        };
-        if ($2 > 0) setTimeout(run, $2); else run();
-    }, static_cast<int>(id), path, delay_ms);
-    // clang-format on
 }
 
 struct ArrivalWait final {
@@ -219,9 +189,9 @@ bool arrival_wait_over(const void* context) noexcept {
 // freed here), or, for a size below 0, a file the page will not hand over.
 // On the page's main thread, which takes the table's lock only to store the
 // bytes, then asks the program's thread to lay its windows out.
-extern "C" EMSCRIPTEN_KEEPALIVE void gf_page_file_arrived(int id, int data, int size) {
+void gui_forms::detail::page_file_arrived(int id, void* data, int size) {
     // The bytes are kept where the page put them: nothing here allocates.
-    gui_forms::HeldBytes held(reinterpret_cast<void*>(static_cast<std::uintptr_t>(static_cast<unsigned int>(data))),
+    gui_forms::HeldBytes held(data,
                               size >= 0 ? static_cast<std::size_t>(size) : 0U);
     gui_forms::PageFileTable& table = gui_forms::page_file_table();
     bool stored = false;
@@ -239,7 +209,9 @@ extern "C" EMSCRIPTEN_KEEPALIVE void gf_page_file_arrived(int id, int data, int 
         }
         table.changed.notify_all();
     }
-    if (stored) gui_forms::detail::wake_for_arrived_content();
+    if (stored) {
+        gui_forms::detail::wake_for_arrived_content();
+    }
 }
 #endif
 
@@ -247,7 +219,9 @@ namespace gui_forms {
 
 PageFileAnswer request_page_file(std::string_view path) {
     PageFileAnswer answer{};
-    if (!plainly_relative(path)) return answer;
+    if (!plainly_relative(path)) {
+        return answer;
+    }
 #if defined(__EMSCRIPTEN__)
     PageFileTable& table = page_file_table();
     std::uint32_t started = 0U;
@@ -279,7 +253,9 @@ PageFileAnswer request_page_file(std::string_view path) {
         answer.status = PageFileStatus::pending;
     }
     // The path stays where it is while the entry is pending.
-    if (started != 0U) start_fetch(started, started_path, 0);
+    if (started != 0U) {
+        detail::start_page_fetch(started, started_path, 0);
+    }
 #else
     static_cast<void>(maximum_page_file_bytes);
 #endif
@@ -289,12 +265,16 @@ PageFileAnswer request_page_file(std::string_view path) {
 PageFileAnswer await_page_file(std::string_view path, std::chrono::milliseconds limit) {
     PageFileAnswer answer = request_page_file(path);
 #if defined(__EMSCRIPTEN__)
-    if (answer.status != PageFileStatus::pending || emscripten_is_main_browser_thread()) return answer;
+    if (answer.status != PageFileStatus::pending || detail::on_page_thread()) {
+        return answer;
+    }
     PageFileTable& table = page_file_table();
     {
         stxlib::ScopedLock lock(table.mutex);
         const PageFileEntry* entry = entry_by_path(table, path);
-        if (entry == nullptr) return answer;
+        if (entry == nullptr) {
+            return answer;
+        }
         const ArrivalWait wait{.table = &table, .id = (*entry).id};
         static_cast<void>(table.changed.wait_for(lock, &arrival_wait_over, &wait,
                                                  stxlib::Duration::milliseconds(limit.count())));
@@ -307,7 +287,9 @@ PageFileAnswer await_page_file(std::string_view path, std::chrono::milliseconds 
 }
 
 void report_unusable_page_file(std::string_view path, std::string_view why) {
-    if (!plainly_relative(path)) return;
+    if (!plainly_relative(path)) {
+        return;
+    }
 #if defined(__EMSCRIPTEN__)
     PageFileTable& table = page_file_table();
     std::uint32_t started = 0U;
@@ -332,7 +314,11 @@ void report_unusable_page_file(std::string_view path, std::string_view why) {
     std::fprintf(stderr, "GUI.Forms: the page file %s is not used (%s, refusal %u); fetched again in %lld s.\n",
                  shown.c_str(), reason.c_str(), static_cast<unsigned int>(refusals),
                  static_cast<long long>(window.count() / 1000));
-    if (started != 0U) start_fetch(started, started_path, static_cast<int>(window.count()));
+    // back_off_after never exceeds longest_back_off, which fits the fetch's int.
+    static_assert(longest_back_off.count() <= std::numeric_limits<int>::max());
+    if (started != 0U) {
+        detail::start_page_fetch(started, started_path, static_cast<int>(window.count()));
+    }
 #else
     static_cast<void>(why);
 #endif

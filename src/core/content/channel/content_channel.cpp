@@ -21,7 +21,9 @@ struct ContentNotice final {
     std::weak_ptr<ContentChannelListener> listener;
     void operator()() const {
         const std::shared_ptr<ContentChannelListener> live = listener.lock();
-        if (live) (*live).content_notice();
+        if (live) {
+            (*live).content_notice();
+        }
     }
 };
 
@@ -41,12 +43,16 @@ void post_content_notice(ContentChannel& channel) {
     std::weak_ptr<ContentChannelListener> listener{};
     {
         const stxlib::ScopedLock lock(channel.semantics_mutex);
-        if (channel.notice_pending || channel.listener.expired()) return;
+        if (channel.notice_pending || channel.listener.expired()) {
+            return;
+        }
         channel.notice_pending = true;
         dispatcher = channel.notice_dispatcher;
         listener = channel.listener;
     }
-    if (!dispatcher.window_alive()) return;
+    if (!dispatcher.window_alive()) {
+        return;
+    }
     const ContentNotice notice{listener};
     static_cast<void>(dispatcher.begin_invoke(notice));
 }
@@ -57,7 +63,9 @@ void post_content_notice(ContentChannel& channel) {
 void wake_request_waiters(const ContentChannel& channel) noexcept {
     {
         const stxlib::ScopedLock lock(channel.request_mutex);
-        if (channel.request_waker != nullptr) channel.request_waker(channel.request_waker_context);
+        if (channel.request_waker != nullptr) {
+            channel.request_waker(channel.request_waker_context);
+        }
     }
     channel.request_changed.notify_all();
 }
@@ -73,10 +81,14 @@ std::shared_ptr<ContentChannel> make_content_channel(ContentPixelSize size, bool
     description.height = size.height == 0U ? 1U : size.height;
     description.opaque = opaque;
     std::shared_ptr<LiveSurface> surface = LiveSurface::create(description);
-    if (!surface) return {};
+    if (!surface) {
+        return {};
+    }
     // The stop state is STXlib's allocation: refused as the surface is.
     stxlib::OperationResult<stxlib::StopSource> stop = stxlib::StopSource::create();
-    if (stop.failed()) return {};
+    if (stop.failed()) {
+        return {};
+    }
     std::shared_ptr<ContentChannel> channel = gui_forms::detail::make_library_shared<ContentChannel>(std::move(surface));
     (*channel).stop = static_cast<stxlib::OperationResult<stxlib::StopSource>&&>(stop).take_value();
     // The first publication of any size reshapes the buffers: until then the
@@ -173,7 +185,9 @@ ContentPublishResult publish_content_frame(ContentChannel& channel, const Conten
     const ContentPublishResult result = publish_validated(channel, frame, first_frame);
     // The first frame moves the surface from waiting to live without a
     // watchdog check (a disabled watchdog never checks).
-    if (first_frame) post_content_notice(channel);
+    if (first_frame) {
+        post_content_notice(channel);
+    }
     return result;
 }
 
@@ -229,10 +243,14 @@ bool set_content_request(ContentChannel& channel, ContentPixelSize size, double 
             channel.request.scale = scale;
             ++channel.request.generation;
             changed = true;
-            if (channel.request_waker != nullptr) channel.request_waker(channel.request_waker_context);
+            if (channel.request_waker != nullptr) {
+                channel.request_waker(channel.request_waker_context);
+            }
         }
     }
-    if (changed) channel.request_changed.notify_all();
+    if (changed) {
+        channel.request_changed.notify_all();
+    }
     return changed;
 }
 
@@ -254,7 +272,9 @@ void set_content_listener(ContentChannel& channel, WindowDispatcher dispatcher,
 bool take_content_semantics(ContentChannel& channel, std::uint64_t& seen_generation, ContentSemantics& semantics) {
     const stxlib::ScopedLock lock(channel.semantics_mutex);
     channel.notice_pending = false;
-    if (channel.semantics_generation == seen_generation) return false;
+    if (channel.semantics_generation == seen_generation) {
+        return false;
+    }
     seen_generation = channel.semantics_generation;
     semantics = channel.semantics;
     return true;

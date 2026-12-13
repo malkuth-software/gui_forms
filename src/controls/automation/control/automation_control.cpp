@@ -17,8 +17,12 @@ std::string client_label(const ClientIdentity& client) {
         std::string label = client.model_name + " via " + client.client_name;
         return label;
     }
-    if (!client.model_name.empty()) return client.model_name;
-    if (!client.client_name.empty()) return client.client_name;
+    if (!client.model_name.empty()) {
+        return client.model_name;
+    }
+    if (!client.client_name.empty()) {
+        return client.client_name;
+    }
     return std::string("a model");
 }
 
@@ -50,7 +54,9 @@ struct OfferTakeBackWork final {
     std::weak_ptr<AutomationControl*> control{};
     void operator()() const {
         const std::shared_ptr<AutomationControl*> live = control.lock();
-        if (live) (**live).offer_take_back();
+        if (live) {
+            (**live).offer_take_back();
+        }
     }
 };
 
@@ -68,9 +74,13 @@ AutomationControl::~AutomationControl() {
 void AutomationControl::set_client(const ClientIdentity& client) {
     const bool same = client.client_name == client_.client_name && client.client_version == client_.client_version &&
                       client.model_name == client_.model_name;
-    if (same) return;
+    if (same) {
+        return;
+    }
     client_ = client;
-    if (presenter_ != nullptr) (*presenter_).client_changed(client_);
+    if (presenter_ != nullptr) {
+        (*presenter_).client_changed(client_);
+    }
 }
 
 bool AutomationControl::acts_allowed() const noexcept {
@@ -79,7 +89,9 @@ bool AutomationControl::acts_allowed() const noexcept {
 }
 
 void AutomationControl::request_take(FrameTime now) {
-    if (state_ != ControlState::user_control || settings_.appearance_review) return;
+    if (state_ != ControlState::user_control || settings_.appearance_review) {
+        return;
+    }
     ++counters_.takes_asked;
     if (session_consent_ || settings_.first_come) {
         // The session was allowed once, or the launch is first come, first
@@ -115,7 +127,9 @@ void AutomationControl::answer_take(bool allow) {
         return;
     }
     // Only the question asked is answered.
-    if (state_ != ControlState::asking) return;
+    if (state_ != ControlState::asking) {
+        return;
+    }
     last_take_allowed_ = true;
     ++counters_.takes_answered;
     session_consent_ = true;
@@ -124,14 +138,18 @@ void AutomationControl::answer_take(bool allow) {
 
 void AutomationControl::refuse_take() noexcept {
     // Only the question asked is answered.
-    if (state_ != ControlState::asking) return;
+    if (state_ != ControlState::asking) {
+        return;
+    }
     last_take_allowed_ = false;
     ++counters_.takes_answered;
     state_ = ControlState::user_control;
 }
 
 void AutomationControl::begin_ai_led(FrameTime now) {
-    if (!settings_.ai_led || settings_.appearance_review || state_ == ControlState::model_control) return;
+    if (!settings_.ai_led || settings_.appearance_review || state_ == ControlState::model_control) {
+        return;
+    }
     enter_model_control(now);
 }
 
@@ -146,11 +164,15 @@ void AutomationControl::set_grace(std::chrono::milliseconds grace) noexcept {
 void AutomationControl::release_by_model() {
     // Released on purpose: the next act asks the user again.
     session_consent_ = false;
-    if (state_ == ControlState::model_control) release(ControlRelease::model_ended);
+    if (state_ == ControlState::model_control) {
+        release(ControlRelease::model_ended);
+    }
 }
 
 void AutomationControl::user_took_back() {
-    if (state_ != ControlState::model_control) return;
+    if (state_ != ControlState::model_control) {
+        return;
+    }
     // Counted before the release, so a running call's next step sees it.
     ++counters_.holds_taken_back;
     session_consent_ = false;
@@ -166,16 +188,22 @@ void AutomationControl::user_took_back() {
 }
 
 void AutomationControl::disconnect() noexcept {
-    if (state_ == ControlState::model_control) release(ControlRelease::disconnected);
+    if (state_ == ControlState::model_control) {
+        release(ControlRelease::disconnected);
+    }
     // A take question still asked is refused by the disconnect.
-    if (state_ == ControlState::asking) state_ = ControlState::user_control;
+    if (state_ == ControlState::asking) {
+        state_ = ControlState::user_control;
+    }
     if (gate_installed_) {
         gui_forms::detail::remove_user_input_gate(this);
         gate_installed_ = false;
     }
     // A question still asked is answered Don't Allow by the disconnect: no
     // model is left to act on it.
-    if (consent_ == ConsentState::asking) consent_ = ConsentState::declined;
+    if (consent_ == ConsentState::asking) {
+        consent_ = ConsentState::declined;
+    }
 }
 
 void AutomationControl::begin_session(FrameTime now) {
@@ -206,10 +234,14 @@ void AutomationControl::tick(FrameTime now) {
     case ControlState::asking:
         // The countdown ends as Allow (the presenter's own countdown answers
         // first; this covers a presenter whose timer did not run).
-        if (now - asked_at_ >= settings_.take_countdown + std::chrono::milliseconds{1000}) answer_take(true);
+        if (now - asked_at_ >= settings_.take_countdown + std::chrono::milliseconds{1000}) {
+            answer_take(true);
+        }
         return;
     case ControlState::model_control:
-        if (settings_.ai_led || settings_.first_come) return;
+        if (settings_.ai_led || settings_.first_come) {
+            return;
+        }
         if (now - last_call_ >= grace_) {
             ++counters_.holds_idle_returned;
             notice_ = "control returned to the user after " + std::to_string(grace_.count() / 1000) +
@@ -224,7 +256,9 @@ void AutomationControl::tick(FrameTime now) {
 }
 
 void AutomationControl::request_consent() {
-    if (consent_ != ConsentState::unasked) return;
+    if (consent_ != ConsentState::unasked) {
+        return;
+    }
     consent_ = ConsentState::asking;
     consent_failure_.clear();
     ++counters_.consent_questions;
@@ -242,7 +276,9 @@ void AutomationControl::request_consent() {
 }
 
 void AutomationControl::consent_not_shown(std::string why) {
-    if (consent_ != ConsentState::asking) return;
+    if (consent_ != ConsentState::asking) {
+        return;
+    }
     consent_ = ConsentState::unasked;
     consent_failure_ = why.empty() ? std::string("the question could not be shown") : std::move(why);
 }
@@ -250,19 +286,27 @@ void AutomationControl::consent_not_shown(std::string why) {
 void AutomationControl::answer_consent(bool allow) {
     // Only the question asked is answered; the answer then holds for the
     // launch.
-    if (consent_ != ConsentState::asking) return;
+    if (consent_ != ConsentState::asking) {
+        return;
+    }
     consent_ = allow ? ConsentState::allowed : ConsentState::declined;
 }
 
 bool AutomationControl::holds_user_input(const SurfaceRoot& window) const noexcept {
-    if (state_ != ControlState::model_control) return false;
-    if (presenter_ != nullptr && (*presenter_).presenter_window(window)) return false;
+    if (state_ != ControlState::model_control) {
+        return false;
+    }
+    if (presenter_ != nullptr && (*presenter_).presenter_window(window)) {
+        return false;
+    }
     return true;
 }
 
 void AutomationControl::offer_take_back() {
     offer_posted_ = false;
-    if (state_ != ControlState::model_control || presenter_ == nullptr) return;
+    if (state_ != ControlState::model_control || presenter_ == nullptr) {
+        return;
+    }
     ++counters_.take_back_offers;
     (*presenter_).offer_take_back(client_);
 }

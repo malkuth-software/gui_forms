@@ -26,7 +26,9 @@ std::uint64_t acquire_service_instance() {
         }
         const bool exchanged = next_service_instance.compare_exchange_weak(observed, observed + 1U,
             std::memory_order_relaxed, std::memory_order_relaxed);
-        if (exchanged) return observed;
+        if (exchanged) {
+            return observed;
+        }
     }
 }
 
@@ -44,7 +46,9 @@ bool owner_executor(const detail::PreparedServiceState& service) noexcept {
 bool matching_primary(const detail::PreparedFontBank& bank, const FontSpec font) noexcept {
     for (std::size_t index = 0; index < bank.face_count; ++index) {
         const detail::PreparedFontFace& face = bank.faces[index];
-        if (face.role && *face.role == font.role && face.weight == font.weight && face.italic == font.italic) return true;
+        if (face.role && *face.role == font.role && face.weight == font.weight && face.italic == font.italic) {
+            return true;
+        }
     }
     return false;
 }
@@ -66,8 +70,12 @@ PreparedTextBudgetSnapshot PreparedTextService::budget_snapshot() const {
 }
 PreparedTextStatus PreparedTextService::create_font_bank(const std::span<const PreparedFontSource> sources,
     EncodedFontLease& output) {
-    if (!owner_executor(*state_)) return PreparedTextStatus::wrong_executor;
-    if (sources.empty() || sources.size() > PreparedTextLimits::font_faces) return PreparedTextStatus::invalid_input;
+    if (!owner_executor(*state_)) {
+        return PreparedTextStatus::wrong_executor;
+    }
+    if (sources.empty() || sources.size() > PreparedTextLimits::font_faces) {
+        return PreparedTextStatus::invalid_input;
+    }
     std::size_t bytes = 0;
     for (std::size_t index = 0; index < sources.size(); ++index) {
         const PreparedFontSource& source = sources[index];
@@ -77,18 +85,24 @@ PreparedTextStatus PreparedTextService::create_font_bank(const std::span<const P
         if (source.role) {
             FontSpec specification{};
             specification.role = *source.role;
-            if (!valid_font_spec(specification)) return PreparedTextStatus::invalid_input;
+            if (!valid_font_spec(specification)) {
+                return PreparedTextStatus::invalid_input;
+            }
         }
         if (!valid_font_family(source.family) || (source.family.value != 0U && source.role)) {
             return PreparedTextStatus::invalid_input;
         }
         if (source.encoded.size() > PreparedTextLimits::font_face_bytes ||
-            source.encoded.size() > PreparedTextLimits::font_bytes - bytes) return PreparedTextStatus::budget_exceeded;
+            source.encoded.size() > PreparedTextLimits::font_bytes - bytes) {
+            return PreparedTextStatus::budget_exceeded;
+        }
         bytes += source.encoded.size();
     }
     detail::PreparedReservation reservation{};
     const PreparedTextStatus admitted = reservation.acquire((*state_).ledger, detail::PreparedResource::font_bank, bytes);
-    if (admitted != PreparedTextStatus::success) return admitted;
+    if (admitted != PreparedTextStatus::success) {
+        return admitted;
+    }
     try {
         std::shared_ptr<detail::PreparedFontBank> candidate = gui_forms::detail::make_library_shared<detail::PreparedFontBank>();
         detail::PreparedFontBank& bank = *candidate;
@@ -99,7 +113,9 @@ PreparedTextStatus PreparedTextService::create_font_bank(const std::span<const P
         {
             detail::PreparedLedger& ledger = *bank.ledger;
             const stxlib::ScopedLock lock(ledger.mutex);
-            if (ledger.next_bank == std::numeric_limits<std::uint64_t>::max()) return PreparedTextStatus::generation_exhausted;
+            if (ledger.next_bank == std::numeric_limits<std::uint64_t>::max()) {
+                return PreparedTextStatus::generation_exhausted;
+            }
             bank.identity = ledger.next_bank;
             ++ledger.next_bank;
         }
@@ -116,7 +132,9 @@ PreparedTextStatus PreparedTextService::create_font_bank(const std::span<const P
             face.family = source.family;
         }
         const PreparedTextStatus compatible = detail::validate_prepared_fonts(bank);
-        if (compatible != PreparedTextStatus::success) return compatible;
+        if (compatible != PreparedTextStatus::success) {
+            return compatible;
+        }
         detail::PreparedTextAccess::fonts(output) = std::move(candidate);
         return PreparedTextStatus::success;
     } catch (const std::bad_alloc&) {
@@ -127,14 +145,22 @@ PreparedTextStatus PreparedTextService::create_font_bank(const std::span<const P
 PreparedTextStatus PreparedTextService::create_input(const PreparedTextKey& key, const std::string_view text,
     const std::span<const DocumentMapSpan> mapping, const std::span<const PreparedSourceEndpoint> endpoints,
     const PreparedParagraphProof proof, PrepareInput& output) {
-    if (!owner_executor(*state_)) return PreparedTextStatus::wrong_executor;
+    if (!owner_executor(*state_)) {
+        return PreparedTextStatus::wrong_executor;
+    }
     std::size_t bytes = 0;
     const PreparedTextStatus validated = detail::validate_prepared_input(key, text, mapping, endpoints, proof, bytes);
-    if (validated != PreparedTextStatus::success) return validated;
-    if (key.provider_instance != (*state_).instance || key.provider_generation != 1) return PreparedTextStatus::stale;
+    if (validated != PreparedTextStatus::success) {
+        return validated;
+    }
+    if (key.provider_instance != (*state_).instance || key.provider_generation != 1) {
+        return PreparedTextStatus::stale;
+    }
     detail::PreparedReservation reservation{};
     const PreparedTextStatus admitted = reservation.acquire((*state_).ledger, detail::PreparedResource::input, bytes);
-    if (admitted != PreparedTextStatus::success) return admitted;
+    if (admitted != PreparedTextStatus::success) {
+        return admitted;
+    }
     try {
         std::unique_ptr<detail::PreparedInputStorage> candidate = std::make_unique<detail::PreparedInputStorage>();
         detail::PreparedInputStorage& input = *candidate;
@@ -165,26 +191,38 @@ PreparedTextStatus PreparedTextService::create_input(const PreparedTextKey& key,
 
 PreparedTextStatus PreparedTextService::open_session(const EncodedFontLease& fonts,
     PreparedTextWakeTarget* const wake, std::unique_ptr<PreparedTextSession>& output) {
-    if (!owner_executor(*state_)) return PreparedTextStatus::wrong_executor;
+    if (!owner_executor(*state_)) {
+        return PreparedTextStatus::wrong_executor;
+    }
     const std::shared_ptr<const detail::PreparedFontBank>& bank = detail::PreparedTextAccess::fonts(fonts);
-    if (!bank || (*bank).ledger != (*state_).ledger) return PreparedTextStatus::invalid_input;
+    if (!bank || (*bank).ledger != (*state_).ledger) {
+        return PreparedTextStatus::invalid_input;
+    }
     const std::shared_ptr<detail::PreparedSessionState> previous = (*state_).session.lock();
     if (previous) {
         const stxlib::ScopedLock lock((*previous).mutex);
-        if (!(*previous).snapshot.joined) return PreparedTextStatus::busy;
+        if (!(*previous).snapshot.joined) {
+            return PreparedTextStatus::busy;
+        }
     }
     std::uint64_t session_id = 0;
     {
         detail::PreparedLedger& ledger = *(*state_).ledger;
         const stxlib::ScopedLock lock(ledger.mutex);
-        if (ledger.closing) return PreparedTextStatus::closing;
+        if (ledger.closing) {
+            return PreparedTextStatus::closing;
+        }
     }
     const PreparedTextStatus identified = detail::acquire_prepared_session_instance(session_id);
-    if (identified != PreparedTextStatus::success) return identified;
+    if (identified != PreparedTextStatus::success) {
+        return identified;
+    }
     try {
         std::shared_ptr<detail::PreparedSessionState> state = gui_forms::detail::make_library_shared<detail::PreparedSessionState>();
         const PreparedTextStatus claimed = (*state).claim.acquire((*state_).ledger);
-        if (claimed != PreparedTextStatus::success) return claimed;
+        if (claimed != PreparedTextStatus::success) {
+            return claimed;
+        }
         (*state).service = state_;
         (*state).fonts = bank;
         (*state).authority = gui_forms::detail::make_library_shared<detail::PreparedAuthorityState>();
@@ -206,7 +244,9 @@ PreparedTextStatus PreparedTextService::open_session(const EncodedFontLease& fon
 }
 
 void PreparedTextService::begin_close() {
-    if (!owner_executor(*state_)) fail_wrong_executor("prepared_text.service.begin_close");
+    if (!owner_executor(*state_)) {
+        fail_wrong_executor("prepared_text.service.begin_close");
+    }
     {
         detail::PreparedLedger& ledger = *(*state_).ledger;
         const stxlib::ScopedLock lock(ledger.mutex);
@@ -220,17 +260,29 @@ PreparedTextSession::PreparedTextSession(std::shared_ptr<detail::PreparedSession
 PreparedTextSession::~PreparedTextSession() { begin_close(); join_and_release(); }
 
 PreparedTextStatus PreparedTextSession::desire(const PreparedTextKey& key, LayoutAuthority& authority) {
-    if ((*state_).executor != stxlib::current_thread()) return PreparedTextStatus::wrong_executor;
+    if ((*state_).executor != stxlib::current_thread()) {
+        return PreparedTextStatus::wrong_executor;
+    }
     const PreparedTextStatus validated = detail::validate_prepared_key(key);
-    if (validated != PreparedTextStatus::success) return validated;
+    if (validated != PreparedTextStatus::success) {
+        return validated;
+    }
     const detail::PreparedFontBank& fonts = *(*state_).fonts;
     if (key.provider_instance != (*(*state_).service).instance || key.provider_generation != 1 ||
-        key.font_set != fonts.identity || key.font_generation != fonts.generation) return PreparedTextStatus::stale;
-    if (!matching_primary(fonts, key.font)) return PreparedTextStatus::incompatible_font;
+        key.font_set != fonts.identity || key.font_generation != fonts.generation) {
+        return PreparedTextStatus::stale;
+    }
+    if (!matching_primary(fonts, key.font)) {
+        return PreparedTextStatus::incompatible_font;
+    }
     detail::PreparedAuthorityState& state = *(*state_).authority;
     const stxlib::ScopedLock lock(state.mutex);
-    if (state.closing) return PreparedTextStatus::closing;
-    if (state.current.epoch == std::numeric_limits<std::uint64_t>::max()) return PreparedTextStatus::generation_exhausted;
+    if (state.closing) {
+        return PreparedTextStatus::closing;
+    }
+    if (state.current.epoch == std::numeric_limits<std::uint64_t>::max()) {
+        return PreparedTextStatus::generation_exhausted;
+    }
     ++state.current.epoch;
     state.key = key;
     authority = state.current;
@@ -238,23 +290,37 @@ PreparedTextStatus PreparedTextSession::desire(const PreparedTextKey& key, Layou
 }
 
 PreparedTextStatus PreparedTextSession::submit(const LayoutAuthority authority, PrepareInput& input) {
-    if ((*state_).executor != stxlib::current_thread()) return PreparedTextStatus::wrong_executor;
+    if ((*state_).executor != stxlib::current_thread()) {
+        return PreparedTextStatus::wrong_executor;
+    }
     std::unique_ptr<detail::PreparedInputStorage>& payload = detail::PreparedTextAccess::input(input);
-    if (!payload || (*payload).ledger != (*(*state_).service).ledger) return PreparedTextStatus::invalid_input;
+    if (!payload || (*payload).ledger != (*(*state_).service).ledger) {
+        return PreparedTextStatus::invalid_input;
+    }
     {
         detail::PreparedAuthorityState& current = *(*state_).authority;
         const stxlib::ScopedLock lock(current.mutex);
-        if (current.closing) return PreparedTextStatus::closing;
+        if (current.closing) {
+            return PreparedTextStatus::closing;
+        }
         if (!current.key || !same_layout_authority(current.current, authority) ||
-            !same_prepared_text_key(*current.key, (*payload).key)) return PreparedTextStatus::stale;
+            !same_prepared_text_key(*current.key, (*payload).key)) {
+            return PreparedTextStatus::stale;
+        }
     }
     const stxlib::ScopedLock lock((*state_).mutex);
-    if ((*state_).snapshot.closing) return PreparedTextStatus::closing;
-    if ((*state_).snapshot.slot != PreparedTextSlot::empty) return PreparedTextStatus::busy;
+    if ((*state_).snapshot.closing) {
+        return PreparedTextStatus::closing;
+    }
+    if ((*state_).snapshot.slot != PreparedTextSlot::empty) {
+        return PreparedTextStatus::busy;
+    }
     detail::PreparedReservation reservation{};
     const PreparedTextStatus admitted = reservation.acquire((*(*state_).service).ledger,
         detail::PreparedResource::payload, PreparedTextLimits::payload_bytes);
-    if (admitted != PreparedTextStatus::success) return admitted;
+    if (admitted != PreparedTextStatus::success) {
+        return admitted;
+    }
     try {
         std::unique_ptr<detail::PreparedTextStorage> job = std::make_unique<detail::PreparedTextStorage>();
         (*job).reservation = std::move(reservation);
@@ -277,7 +343,9 @@ PreparedTextStatus PreparedTextSession::submit(const LayoutAuthority authority, 
 }
 
 PreparedTextSessionSnapshot PreparedTextSession::inspect_ready() const {
-    if ((*state_).executor != stxlib::current_thread()) throw std::logic_error("Prepared session executor mismatch");
+    if ((*state_).executor != stxlib::current_thread()) {
+        throw std::logic_error("Prepared session executor mismatch");
+    }
     PreparedTextSessionSnapshot snapshot{};
     {
         const stxlib::ScopedLock lock((*state_).mutex);
@@ -292,38 +360,58 @@ PreparedTextSessionSnapshot PreparedTextSession::inspect_ready() const {
 }
 
 PreparedTextStatus PreparedTextSession::adopt_ready(const LayoutAuthority expected, PreparedTextLayout& output) {
-    if ((*state_).executor != stxlib::current_thread()) return PreparedTextStatus::wrong_executor;
+    if ((*state_).executor != stxlib::current_thread()) {
+        return PreparedTextStatus::wrong_executor;
+    }
     const stxlib::ScopedLock lock((*state_).mutex);
-    if ((*state_).snapshot.closing) return PreparedTextStatus::closing;
-    if ((*state_).snapshot.slot != PreparedTextSlot::ready) return PreparedTextStatus::pending;
-    if ((*state_).snapshot.completion != PreparedTextStatus::success) return (*state_).snapshot.completion;
-    if (!(*state_).ready || !detail::prepared_authority_current(*(*state_).ready, expected)) return PreparedTextStatus::stale;
+    if ((*state_).snapshot.closing) {
+        return PreparedTextStatus::closing;
+    }
+    if ((*state_).snapshot.slot != PreparedTextSlot::ready) {
+        return PreparedTextStatus::pending;
+    }
+    if ((*state_).snapshot.completion != PreparedTextStatus::success) {
+        return (*state_).snapshot.completion;
+    }
+    if (!(*state_).ready || !detail::prepared_authority_current(*(*state_).ready, expected)) {
+        return PreparedTextStatus::stale;
+    }
     detail::PreparedTextAccess::layout(output) = std::move((*state_).ready);
     (*state_).snapshot.slot = PreparedTextSlot::empty;
     return PreparedTextStatus::success;
 }
 
 PreparedTextStatus PreparedTextSession::discard_ready() {
-    if ((*state_).executor != stxlib::current_thread()) return PreparedTextStatus::wrong_executor;
+    if ((*state_).executor != stxlib::current_thread()) {
+        return PreparedTextStatus::wrong_executor;
+    }
     const stxlib::ScopedLock lock((*state_).mutex);
-    if ((*state_).snapshot.slot != PreparedTextSlot::ready) return PreparedTextStatus::busy;
+    if ((*state_).snapshot.slot != PreparedTextSlot::ready) {
+        return PreparedTextStatus::busy;
+    }
     (*state_).ready.reset();
     (*state_).job.reset();
     (*state_).snapshot.slot = PreparedTextSlot::empty;
     return PreparedTextStatus::success;
 }
 void PreparedTextSession::cancel() {
-    if ((*state_).executor != stxlib::current_thread()) fail_wrong_executor("prepared_text.session.cancel");
+    if ((*state_).executor != stxlib::current_thread()) {
+        fail_wrong_executor("prepared_text.session.cancel");
+    }
     detail::PreparedAuthorityState& state = *(*state_).authority;
     const stxlib::ScopedLock lock(state.mutex);
     state.key.reset();
 }
 void PreparedTextSession::begin_close() {
-    if ((*state_).executor != stxlib::current_thread()) fail_wrong_executor("prepared_text.session.begin_close");
+    if ((*state_).executor != stxlib::current_thread()) {
+        fail_wrong_executor("prepared_text.session.begin_close");
+    }
     (*state_).close();
 }
 void PreparedTextSession::join_and_release() {
-    if ((*state_).executor != stxlib::current_thread()) fail_wrong_executor("prepared_text.session.join_and_release");
+    if ((*state_).executor != stxlib::current_thread()) {
+        fail_wrong_executor("prepared_text.session.join_and_release");
+    }
     (*state_).close();
     (*state_).join();
 }
@@ -406,16 +494,20 @@ void PreparedSessionState::run() noexcept {
         {
             stxlib::ScopedLock lock(mutex);
             condition.wait(lock, &PreparedSessionState::job_or_closing, this);
-            if (snapshot.closing) break;
+            if (snapshot.closing) {
+                break;
+            }
             active = std::move(job);
             snapshot.slot = PreparedTextSlot::running;
         }
         PreparedTextStatus completion = PreparedTextStatus::success;
         std::shared_ptr<const PreparedTextStorage> result{};
         try {
-            if (!engine) completion = initialization;
-            else if (!prepared_authority_current(*active, (*active).authority)) completion = PreparedTextStatus::cancelled;
-            else {
+            if (!engine) {
+                completion = initialization;
+            } else if (!prepared_authority_current(*active, (*active).authority)) {
+                completion = PreparedTextStatus::cancelled;
+            } else {
                 PreparedTextStorage& storage = *active;
                 const PreparedInputStorage& input = *storage.input;
                 const PreparedTextKey& key = input.key;
@@ -426,13 +518,16 @@ void PreparedSessionState::run() noexcept {
                 render::text::ShapeStorageLimits limits{};
                 limits.workspace_bytes = PreparedTextLimits::workspace_bytes - engine_bytes;
                 const std::size_t metadata_bytes = sizeof(PreparedTextStorage) + input.requested_bytes;
-                if (metadata_bytes >= PreparedTextLimits::payload_bytes) throw std::length_error("Prepared metadata budget exceeded");
+                if (metadata_bytes >= PreparedTextLimits::payload_bytes) {
+                    throw std::length_error("Prepared metadata budget exceeded");
+                }
                 limits.output_bytes = PreparedTextLimits::payload_bytes - metadata_bytes;
                 const std::string_view text(input.text.get(), input.text_bytes);
                 storage.geometry = (*engine).shape_bounded(text, device_font, limits);
                 const render::text::BoundedShapedText& shaped = *storage.geometry;
-                if (shaped.missing_primary_face || shaped.missing_clusters != 0) completion = PreparedTextStatus::missing_font_coverage;
-                else {
+                if (shaped.missing_primary_face || shaped.missing_clusters != 0) {
+                    completion = PreparedTextStatus::missing_font_coverage;
+                } else {
                     storage.face_ids = face_ids;
                     storage.requested_bytes = metadata_bytes + shaped.controlled_output_bytes;
                     storage.metrics.advance_dip = shaped.width / key.scale;

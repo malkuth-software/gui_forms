@@ -84,7 +84,9 @@ struct RangeControlSmallChangeCapability {
     static void assign(RangeControlSmallChangeCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.small_change), incoming);
-        if (!capability.small_change.replace(std::move(incoming))) return;
+        if (!capability.small_change.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.small_change));
     }
 };
@@ -97,7 +99,9 @@ struct RangeControlLargeChangeCapability {
     static void assign(RangeControlLargeChangeCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.large_change), incoming);
-        if (!capability.large_change.replace(std::move(incoming))) return;
+        if (!capability.large_change.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.large_change));
     }
 };
@@ -110,7 +114,9 @@ struct RangeControlOrientationCapability {
     static void assign(RangeControlOrientationCapability& capability, Orientation incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.orientation), incoming);
-        if (!capability.orientation.replace(std::move(incoming))) return;
+        if (!capability.orientation.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.orientation));
     }
 };

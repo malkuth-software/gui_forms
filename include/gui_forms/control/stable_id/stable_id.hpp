@@ -15,7 +15,9 @@ namespace gui_forms {
 // single '-' ([a-z0-9]+(-[a-z0-9]+)*). The dots are hierarchy; theme
 // selectors and locale files name controls by these segments.
 [[nodiscard]] constexpr bool valid_stable_id(std::string_view value) noexcept {
-    if (value.empty()) return false;
+    if (value.empty()) {
+        return false;
+    }
     bool run_open = false;
     char previous = '.';
     for (const char character : value) {
@@ -23,7 +25,9 @@ namespace gui_forms {
         if (alphanumeric) {
             run_open = true;
         } else if (character == '-' || character == '.') {
-            if (!run_open) return false;
+            if (!run_open) {
+                return false;
+            }
             run_open = false;
         } else {
             return false;

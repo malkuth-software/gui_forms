@@ -46,27 +46,37 @@ BackdropOperation BackdropOperation::tint(Color colour) noexcept {
 }
 
 bool BackdropChain::append(const BackdropOperation& operation) noexcept {
-    if (length >= maximum_operations) return false;
+    if (length >= maximum_operations) {
+        return false;
+    }
     operations[length] = operation;
     length = length + 1U;
     return true;
 }
 
 bool backdrop_chain_valid(const BackdropChain& chain) noexcept {
-    if (chain.length > BackdropChain::maximum_operations) return false;
+    if (chain.length > BackdropChain::maximum_operations) {
+        return false;
+    }
     std::size_t blurs = 0U;
     for (std::size_t index = 0U; index < chain.length; ++index) {
         const BackdropOperation& operation = chain.operations[index];
         switch (operation.kind) {
         case BackdropOperationKind::blur:
-            if (!within(operation.amount, backdrop_maximum_blur)) return false;
+            if (!within(operation.amount, backdrop_maximum_blur)) {
+                return false;
+            }
             blurs = blurs + 1U;
             break;
         case BackdropOperationKind::saturate:
-            if (!within(operation.amount, backdrop_maximum_saturation)) return false;
+            if (!within(operation.amount, backdrop_maximum_saturation)) {
+                return false;
+            }
             break;
         case BackdropOperationKind::tint:
-            if (operation.amount != 0.0) return false;
+            if (operation.amount != 0.0) {
+                return false;
+            }
             break;
         default: return false;
         }
@@ -85,7 +95,9 @@ Color backdrop_chain_solid(const BackdropChain& chain) noexcept {
                                                                                 : BackdropChain::maximum_operations;
     for (std::size_t index = 0U; index < length; ++index) {
         const BackdropOperation& operation = chain.operations[index];
-        if (operation.kind != BackdropOperationKind::tint) continue;
+        if (operation.kind != BackdropOperationKind::tint) {
+            continue;
+        }
         const double over_alpha = static_cast<double>(operation.colour.alpha) / 255.0;
         const double keep = 1.0 - over_alpha;
         red = static_cast<double>(operation.colour.red) / 255.0 * over_alpha + red * keep;
@@ -93,7 +105,9 @@ Color backdrop_chain_solid(const BackdropChain& chain) noexcept {
         blue = static_cast<double>(operation.colour.blue) / 255.0 * over_alpha + blue * keep;
         alpha = over_alpha + alpha * keep;
     }
-    if (!(alpha > 0.0)) return Color::rgba(0, 0, 0, 0);
+    if (!(alpha > 0.0)) {
+        return Color::rgba(0, 0, 0, 0);
+    }
     // Back to straight alpha, rounded to the nearest step.
     const Color solid = Color::rgba(static_cast<std::uint8_t>(std::lround(red / alpha * 255.0)),
                                     static_cast<std::uint8_t>(std::lround(green / alpha * 255.0)),
@@ -117,7 +131,9 @@ BackdropChainResolution resolve_backdrop_chain(const BackdropChain& chain, const
     const std::size_t length = chain.length < BackdropChain::maximum_operations ? chain.length
                                                                                 : BackdropChain::maximum_operations;
     for (std::size_t index = 0U; index < length; ++index) {
-        if (chain.operations[index].kind == BackdropOperationKind::saturate) resolution.saturate_dropped = true;
+        if (chain.operations[index].kind == BackdropOperationKind::saturate) {
+            resolution.saturate_dropped = true;
+        }
     }
     resolution.tint = backdrop_chain_solid(chain);
     resolution.solid = grant.granted == WindowBackdrop::opaque;
@@ -130,7 +146,9 @@ double backdrop_chain_blur(const BackdropChain& chain) noexcept {
                                                                                 : BackdropChain::maximum_operations;
     for (std::size_t index = 0U; index < length; ++index) {
         const BackdropOperation& operation = chain.operations[index];
-        if (operation.kind == BackdropOperationKind::blur && operation.amount > radius) radius = operation.amount;
+        if (operation.kind == BackdropOperationKind::blur && operation.amount > radius) {
+            radius = operation.amount;
+        }
     }
     return radius;
 }

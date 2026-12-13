@@ -32,7 +32,9 @@ struct PageViewClosePolicyPropertyCapability {
     static void assign(PageViewClosePolicyPropertyCapability& capability, PageViewClosePolicy incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.close_policy), incoming);
-        if (!capability.close_policy.replace(std::move(incoming))) return;
+        if (!capability.close_policy.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.close_policy));
     }
 };
@@ -45,7 +47,9 @@ struct PageViewCtrlTabPropertyCapability {
     static void assign(PageViewCtrlTabPropertyCapability& capability, PageViewCtrlTab incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.ctrl_tab), incoming);
-        if (!capability.ctrl_tab.replace(std::move(incoming))) return;
+        if (!capability.ctrl_tab.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.ctrl_tab));
     }
 };
@@ -58,7 +62,9 @@ struct PageViewFocusRegionCapability {
     static void assign(PageViewFocusRegionCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.focus_region), incoming);
-        if (!capability.focus_region.replace(std::move(incoming))) return;
+        if (!capability.focus_region.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.focus_region));
     }
 };

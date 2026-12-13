@@ -37,7 +37,9 @@ struct TextAlignmentCapability {
     static void assign(TextAlignmentCapability& capability, ContentAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.text_alignment), incoming);
-        if (!capability.text_alignment.replace(std::move(incoming))) return;
+        if (!capability.text_alignment.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.text_alignment));
     }
 };
@@ -50,7 +52,9 @@ struct ContentPaddingCapability {
     static void assign(ContentPaddingCapability& capability, Insets incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.content_padding), incoming);
-        if (!capability.content_padding.replace(std::move(incoming))) return;
+        if (!capability.content_padding.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.content_padding));
     }
 };
@@ -63,7 +67,9 @@ struct TextLineSpacingCapability {
     static void assign(TextLineSpacingCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.text_line_spacing), incoming);
-        if (!capability.text_line_spacing.replace(std::move(incoming))) return;
+        if (!capability.text_line_spacing.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.text_line_spacing));
     }
 };
@@ -76,7 +82,9 @@ struct ImageAlignmentCapability {
     static void assign(ImageAlignmentCapability& capability, ContentAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.image_alignment), incoming);
-        if (!capability.image_alignment.replace(std::move(incoming))) return;
+        if (!capability.image_alignment.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.image_alignment));
     }
 };
@@ -89,7 +97,9 @@ struct TextImageRelationCapability {
     static void assign(TextImageRelationCapability& capability, TextImageRelation incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.text_image_relation), incoming);
-        if (!capability.text_image_relation.replace(std::move(incoming))) return;
+        if (!capability.text_image_relation.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.text_image_relation));
     }
 };
@@ -102,7 +112,9 @@ struct ImageGapCapability {
     static void assign(ImageGapCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.image_gap), incoming);
-        if (!capability.image_gap.replace(std::move(incoming))) return;
+        if (!capability.image_gap.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.image_gap));
     }
 };
@@ -115,7 +127,9 @@ struct ButtonUseMnemonicCapability {
     static void assign(ButtonUseMnemonicCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.use_mnemonic), incoming);
-        if (!capability.use_mnemonic.replace(std::move(incoming))) return;
+        if (!capability.use_mnemonic.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.use_mnemonic));
     }
 };
@@ -128,7 +142,9 @@ struct ExpandedStateCapability {
     static void assign(ExpandedStateCapability& capability, stxlib::Optional<bool> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.expanded_state), incoming);
-        if (!capability.expanded_state.replace(std::move(incoming))) return;
+        if (!capability.expanded_state.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.expanded_state));
     }
 };

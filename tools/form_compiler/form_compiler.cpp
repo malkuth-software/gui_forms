@@ -172,11 +172,15 @@ std::optional<Arguments> read_arguments(std::span<char* const> words) {
         const bool alone = arguments.input.empty() && arguments.options.class_name.empty() && !arguments.control &&
                            !arguments.options.derived && arguments.options.namespace_name.empty() &&
                            arguments.options.model_header.empty() && !arguments.options.export_document;
-        if (!alone || arguments.output.empty()) return std::nullopt;
+        if (!alone || arguments.output.empty()) {
+            return std::nullopt;
+        }
         return arguments;
     }
     // --controls is the schema mode's.
-    if (!arguments.controls.empty()) return std::nullopt;
+    if (!arguments.controls.empty()) {
+        return std::nullopt;
+    }
     if (arguments.input.empty() || arguments.output.empty() || arguments.options.class_name.empty()) {
         return std::nullopt;
     }
@@ -192,10 +196,14 @@ std::optional<Arguments> read_arguments(std::span<char* const> words) {
 // The whole file's bytes, or none when it cannot be read.
 std::optional<std::string> read_file(const std::string& path) {
     std::ifstream stream(path, std::ios::binary);
-    if (!stream) return std::nullopt;
+    if (!stream) {
+        return std::nullopt;
+    }
     std::ostringstream contents{};
     contents << stream.rdbuf();
-    if (stream.bad()) return std::nullopt;
+    if (stream.bad()) {
+        return std::nullopt;
+    }
     std::string text = contents.str();
     return text;
 }
@@ -203,7 +211,9 @@ std::optional<std::string> read_file(const std::string& path) {
 // The file name without its directories, as the generated header cites it.
 std::string file_name(const std::string& path) {
     const std::size_t separator = path.find_last_of("/\\");
-    if (separator == std::string::npos) return path;
+    if (separator == std::string::npos) {
+        return path;
+    }
     std::string name = path.substr(separator + 1U);
     return name;
 }
@@ -218,7 +228,9 @@ void print_diagnostics(const ThemeDiagnosticList& diagnostics) {
                   << (error ? "error" : "warning") << ": "
                   << gui_forms::theme_language::diagnostic_code_label(record.code) << ' '
                   << gui_forms::theme_language::diagnostic_code_name(record.code) << ": " << record.rule;
-        if (!record.property.empty()) std::cerr << ' ' << record.property;
+        if (!record.property.empty()) {
+            std::cerr << ' ' << record.property;
+        }
         std::cerr << ": " << record.detail << '\n';
     }
 }
@@ -280,7 +292,9 @@ bool generate_control(const Arguments& arguments, const ThemeSource& source, For
 // Reads, checks and generates; returns the exit status.
 std::int32_t compile(const Arguments& arguments) {
     FormSchema schema = gui_forms::form_compiler::registry_form_schema();
-    for (const std::string& type : arguments.types) gui_forms::form_compiler::add_application_type(schema, type);
+    for (const std::string& type : arguments.types) {
+        gui_forms::form_compiler::add_application_type(schema, type);
+    }
     for (const std::string& composite : arguments.composites) {
         ThemeDiagnosticList refusals{};
         const bool added = gui_forms::form_compiler::add_composite_type(schema, composite, refusals);
@@ -316,7 +330,9 @@ std::int32_t compile(const Arguments& arguments) {
         }
         for (const gui_forms::ControlAnatomy& anatomy : (*read.declarations).controls()) {
             for (gui_forms::form_language::FormSchemaType& type : schema.types) {
-                if (type.name == anatomy.control_id) type.style_properties = anatomy.style_properties;
+                if (type.name == anatomy.control_id) {
+                    type.style_properties = anatomy.style_properties;
+                }
             }
         }
         declared.push_back(std::move(read.declarations));
@@ -331,17 +347,23 @@ std::int32_t compile(const Arguments& arguments) {
     } else {
         made = generate_form(arguments, source, schema, generated);
     }
-    if (!made) return exit_refused;
+    if (!made) {
+        return exit_refused;
+    }
 
     const std::optional<std::string> existing = read_file(arguments.output);
     const bool current = existing && *existing == generated;
     if (arguments.check) {
-        if (current) return exit_done;
+        if (current) {
+            return exit_done;
+        }
         std::cerr << arguments.output << ": stale; generate it again"
                   << (arguments.schema ? std::string() : " from " + arguments.input) << '\n';
         return exit_refused;
     }
-    if (current) return exit_done;
+    if (current) {
+        return exit_done;
+    }
     std::ofstream stream(arguments.output, std::ios::binary | std::ios::trunc);
     stream << generated;
     stream.close();

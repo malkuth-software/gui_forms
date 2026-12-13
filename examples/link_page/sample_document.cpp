@@ -43,7 +43,9 @@ std::vector<Paragraph> sample_document(const std::size_t count) {
                 paragraph.text.append(": ");
             }
             paragraph.text.append(sentences[(index + sentence) % sentences.size()]);
-            if (index % 7U == 0U && sentence == 0U) paragraph.text.append("\n");
+            if (index % 7U == 0U && sentence == 0U) {
+                paragraph.text.append("\n");
+            }
         }
         paragraphs.push_back(paragraph);
     }

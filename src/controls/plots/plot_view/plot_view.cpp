@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/plot_view.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "stxlib/math.hpp"
@@ -44,7 +46,7 @@ constexpr std::uint64_t signature_prime = 1099511628211ULL;
     return result;
 }
 
-constexpr std::array<PartField<PlotView::Parts>, 8> plot_view_part_fields{{
+constexpr stx::Array<PartField<PlotView::Parts>, 8> plot_view_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &PlotView::Parts::region},
     {.declaration = {.name = "title", .role = PartRole::caption, .composed_from = {}, .states = {}},
@@ -63,7 +65,7 @@ constexpr std::array<PartField<PlotView::Parts>, 8> plot_view_part_fields{{
      .member = &PlotView::Parts::focus},
 }};
 
-constexpr std::array<StateField<PlotView::States>, 5> plot_view_state_fields{{
+constexpr stx::Array<StateField<PlotView::States>, 5> plot_view_state_fields{{
     {.state = AnatomyState::normal, .member = &PlotView::States::normal},
     {.state = AnatomyState::enabled, .member = &PlotView::States::enabled},
     {.state = AnatomyState::disabled, .member = &PlotView::States::disabled},
@@ -71,8 +73,8 @@ constexpr std::array<StateField<PlotView::States>, 5> plot_view_state_fields{{
     {.state = AnatomyState::focus_visible, .member = &PlotView::States::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 8> plot_view_parts = part_declarations(plot_view_part_fields);
-constexpr std::array<AnatomyState, 5> plot_view_states = state_declarations(plot_view_state_fields);
+constexpr stx::Array<PartDeclaration, 8> plot_view_parts = part_declarations(plot_view_part_fields);
+constexpr stx::Array<AnatomyState, 5> plot_view_states = state_declarations(plot_view_state_fields);
 
 constexpr ControlAnatomy plot_view_anatomy{
     .control_id = "plot_view",
@@ -83,7 +85,7 @@ constexpr ControlAnatomy plot_view_anatomy{
 };
 
 // The events PlotView adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 6> plot_view_interactions{{
+constexpr stx::Array<InteractionDeclaration, 6> plot_view_interactions{{
     {.name = "view_changed", .payload = "PlotViewRanges", .mutable_payload = false},
     {.name = "selection_changed", .payload = "PlotQuery", .mutable_payload = false},
     {.name = "point_picked", .payload = "PlotPointPick", .mutable_payload = false},
@@ -93,7 +95,9 @@ constexpr std::array<InteractionDeclaration, 6> plot_view_interactions{{
 }};
 
 [[nodiscard]] plots::AxisSide axis_side(bool horizontal, std::size_t position) noexcept {
-    if (horizontal) return position == 0U ? plots::AxisSide::bottom : plots::AxisSide::top;
+    if (horizontal) {
+        return position == 0U ? plots::AxisSide::bottom : plots::AxisSide::top;
+    }
     return position == 0U ? plots::AxisSide::left : plots::AxisSide::right;
 }
 
@@ -120,7 +124,9 @@ PlotView::PlotView(StableId stable_id)
 
 PlotView::~PlotView() {
     // Notices the live frame posted after this point find no plot.
-    if (live_inbox_) (*live_inbox_).owner = nullptr;
+    if (live_inbox_) {
+        (*live_inbox_).owner = nullptr;
+    }
 }
 
 // -- items ---------------------------------------------------------------------------
@@ -130,7 +136,9 @@ std::vector<PlotSeriesItem*> PlotView::series_items() const {
     const Control::ChildView all = children();
     for (std::size_t index = 0U; index < all.size(); ++index) {
         PlotSeriesItem* const item = dynamic_cast<PlotSeriesItem*>(all[index].get());
-        if (item != nullptr) items.push_back(item);
+        if (item != nullptr) {
+            items.push_back(item);
+        }
     }
     return items;
 }
@@ -139,8 +147,12 @@ void PlotView::collect_series(std::vector<detail::PlotEngineSeries>& series,
                               std::vector<detail::PlotEngineAnnotation>* annotations,
                               std::vector<PlotSeriesItem*>* items) const {
     series.clear();
-    if (annotations != nullptr) (*annotations).clear();
-    if (items != nullptr) (*items).clear();
+    if (annotations != nullptr) {
+        (*annotations).clear();
+    }
+    if (items != nullptr) {
+        (*items).clear();
+    }
     const Control::ChildView all = children();
     for (std::size_t index = 0U; index < all.size(); ++index) {
         Control* const child = all[index].get();
@@ -169,7 +181,9 @@ void PlotView::collect_series(std::vector<detail::PlotEngineSeries>& series,
                 one.pyramid = nullptr;
             }
             series.push_back(one);
-            if (items != nullptr) (*items).push_back(item);
+            if (items != nullptr) {
+                (*items).push_back(item);
+            }
             continue;
         }
         const PlotAnnotationItem* const annotation = dynamic_cast<const PlotAnnotationItem*>(child);
@@ -196,30 +210,40 @@ void PlotView::take_axes(bool force) {
     const Control::ChildView all = children();
     for (std::size_t index = 0U; index < all.size(); ++index) {
         const PlotAxisItem* const item = dynamic_cast<const PlotAxisItem*>(all[index].get());
-        if (item == nullptr) continue;
+        if (item == nullptr) {
+            continue;
+        }
         // The runtime identity, not the address: a replacement allocated at
         // the same address starts at the same revision (A-gf-controls-10-F7).
         signature = mix(signature, (*item).runtime_id().value);
         signature = mix(signature, (*item).revision());
         const bool horizontal = (*item).direction.read() == PlotAxisDirection::horizontal;
         std::size_t& count = horizontal ? x_count : y_count;
-        if (count == plots::maximum_axes_per_orientation) continue;
+        if (count == plots::maximum_axes_per_orientation) {
+            continue;
+        }
         detail::PlotEngineAxis& axis = horizontal ? xs[count] : ys[count];
         axis.axis = (*item).axis_description(axis_side(horizontal, count));
         axis.label = (*item).label.read();
         count = count + 1U;
     }
-    if (!force && axes_taken_ && signature == axes_signature_) return;
+    if (!force && axes_taken_ && signature == axes_signature_) {
+        return;
+    }
     // After a gesture moved the view, a changed item keeps the moved range
     // of an axis of the same kind; reset_view forces the items' ranges.
     if (!force && view_moved_) {
         const std::span<const plots::Axis> current_x = (*engine_).model().x_axes();
         const std::span<const plots::Axis> current_y = (*engine_).model().y_axes();
         for (std::size_t index = 0U; index < x_count && index < current_x.size(); ++index) {
-            if (current_x[index].kind == xs[index].axis.kind) xs[index].axis.range = current_x[index].range;
+            if (current_x[index].kind == xs[index].axis.kind) {
+                xs[index].axis.range = current_x[index].range;
+            }
         }
         for (std::size_t index = 0U; index < y_count && index < current_y.size(); ++index) {
-            if (current_y[index].kind == ys[index].axis.kind) ys[index].axis.range = current_y[index].range;
+            if (current_y[index].kind == ys[index].axis.kind) {
+                ys[index].axis.range = current_y[index].range;
+            }
         }
     }
     (*engine_).set_axes(std::span<const detail::PlotEngineAxis>(xs.data(), x_count),
@@ -250,8 +274,12 @@ void PlotView::fit_and_follow() {
     for (std::size_t index = 0U; index < ys.size(); ++index) {
         auto_fit = auto_fit || ys[index].fit != plots::AxisFit::none;
     }
-    if (data_changed && auto_fit && !view_moved_) static_cast<void>((*engine_).fit(gathered_));
-    if (follows) static_cast<void>((*engine_).follow(gathered_));
+    if (data_changed && auto_fit && !view_moved_) {
+        static_cast<void>((*engine_).fit(gathered_));
+    }
+    if (follows) {
+        static_cast<void>((*engine_).follow(gathered_));
+    }
 }
 
 // -- view ----------------------------------------------------------------------------
@@ -268,23 +296,35 @@ plots::PlotRange PlotView::y_range(std::size_t index) const {
 
 bool PlotView::set_x_range(std::size_t index, plots::PlotRange range) {
     require_mutable();
-    if (!(*engine_).model().set_x_range(index, range)) return false;
+    if (!(*engine_).model().set_x_range(index, range)) {
+        return false;
+    }
     view_moved_ = true;
     invalidate(Dirty::paint | Dirty::semantics);
-    if (index == 0U) raise_outcome(true, false, stxlib::Optional<PlotPointPick>::none(),
+    if (index == 0U) {
+        raise_outcome(true, false, stxlib::Optional<PlotPointPick>::none(),
                                    stxlib::Optional<std::size_t>::none());
-    if (live_host_) send_live_update(false);
+    }
+    if (live_host_) {
+        send_live_update(false);
+    }
     return true;
 }
 
 bool PlotView::set_y_range(std::size_t index, plots::PlotRange range) {
     require_mutable();
-    if (!(*engine_).model().set_y_range(index, range)) return false;
+    if (!(*engine_).model().set_y_range(index, range)) {
+        return false;
+    }
     view_moved_ = true;
     invalidate(Dirty::paint | Dirty::semantics);
-    if (index == 0U) raise_outcome(true, false, stxlib::Optional<PlotPointPick>::none(),
+    if (index == 0U) {
+        raise_outcome(true, false, stxlib::Optional<PlotPointPick>::none(),
                                    stxlib::Optional<std::size_t>::none());
-    if (live_host_) send_live_update(false);
+    }
+    if (live_host_) {
+        send_live_update(false);
+    }
     return true;
 }
 
@@ -294,10 +334,14 @@ void PlotView::fit_view() {
     take_axes(false);
     const bool moved = (*engine_).fit(gathered_);
     view_moved_ = false;
-    if (!moved) return;
+    if (!moved) {
+        return;
+    }
     invalidate(Dirty::paint | Dirty::semantics);
     raise_outcome(true, false, stxlib::Optional<PlotPointPick>::none(), stxlib::Optional<std::size_t>::none());
-    if (live_host_) send_live_update(false);
+    if (live_host_) {
+        send_live_update(false);
+    }
 }
 
 void PlotView::reset_view() {
@@ -306,13 +350,17 @@ void PlotView::reset_view() {
     gather_series();
     take_axes(true);
     invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
-    if (live_host_) send_live_update(true);
+    if (live_host_) {
+        send_live_update(true);
+    }
 }
 
 void PlotView::toggle_series(std::size_t position) {
     require_mutable();
     const std::vector<PlotSeriesItem*> items = series_items();
-    if (position >= items.size()) return;
+    if (position >= items.size()) {
+        return;
+    }
     PlotSeriesItem& item = *items[position];
     item.hidden = !item.hidden.read();
     gui_forms::detail::call_out_last(legend_toggled_, position);
@@ -324,14 +372,18 @@ PlotQuery PlotView::query() const {
 
 void PlotView::clear_query() {
     require_mutable();
-    if ((*engine_).model().selection().absent()) return;
+    if ((*engine_).model().selection().absent()) {
+        return;
+    }
     (*engine_).model().clear_selection();
     invalidate(Dirty::paint);
     raise_outcome(false, true, stxlib::Optional<PlotPointPick>::none(), stxlib::Optional<std::size_t>::none());
 }
 
 stxlib::Optional<PlotPointPick> PlotView::cursor() const {
-    if (live_host_) return live_cursor_;
+    if (live_host_) {
+        return live_cursor_;
+    }
     std::vector<detail::PlotEngineSeries> series;
     collect_series(series, nullptr, nullptr);
     const stxlib::Optional<PlotPointPick> at = platform::stxlib_optional((*engine_).cursor_point(series));
@@ -341,7 +393,9 @@ stxlib::Optional<PlotPointPick> PlotView::cursor() const {
 bool PlotView::set_cursor(std::size_t series, std::size_t element) {
     require_mutable();
     gather_series();
-    if (!(*engine_).set_cursor(detail::PlotCursor{series, element}, gathered_)) return false;
+    if (!(*engine_).set_cursor(detail::PlotCursor{series, element}, gathered_)) {
+        return false;
+    }
     invalidate(Dirty::paint | Dirty::semantics);
     raise_outcome(false, false, platform::stxlib_optional((*engine_).cursor_point(gathered_)),
                   stxlib::Optional<std::size_t>::none());
@@ -382,18 +436,26 @@ void PlotView::raise_outcome(bool view, bool selection, const stxlib::Optional<P
                              const stxlib::Optional<std::size_t>& legend_toggle) {
     if (view) {
         const PlotViewRanges ranges = (*engine_).ranges();
-        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), view_changed_, ranges)) return;
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), view_changed_, ranges)) {
+            return;
+        }
     }
     if (selection) {
         const PlotQuery shown = (*engine_).query();
         if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                         selection_changed_, shown)) return;
+                                         selection_changed_, shown)) {
+            return;
+        }
     }
     const PlotPointPick* const picked = pick.value();
     if (picked != nullptr && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                                          point_picked_, *picked)) return;
+                                                          point_picked_, *picked)) {
+        return;
+    }
     const std::size_t* const toggled = legend_toggle.value();
-    if (toggled != nullptr) toggle_series(*toggled);
+    if (toggled != nullptr) {
+        toggle_series(*toggled);
+    }
 }
 
 // -- layout and paint ----------------------------------------------------------------
@@ -451,7 +513,9 @@ bool PlotView::hit_test_local(Point local_point) const {
 
 void PlotView::update_ambient() {
     SurfaceRoot* const root = surface_root();
-    if (root == nullptr) return;
+    if (root == nullptr) {
+        return;
+    }
     MotionClock& clock = (*root).motion_clock();
     bool produced = false;
     for (std::size_t index = 0U; index < series_items_.size(); ++index) {
@@ -465,11 +529,15 @@ void PlotView::update_ambient() {
     const FrameInterval interval = std::chrono::ceil<FrameInterval>(std::chrono::duration<double>(1.0 / plot_frame_rate));
     const bool started = clock.enlist_control_ambient(*this, interval);
     // A start or a resume continues the signals without catching up.
-    if (started) signal_clock_.rebase();
+    if (started) {
+        signal_clock_.rebase();
+    }
 }
 
 bool PlotView::on_ambient_frame(FrameTime now) {
-    if (live_host_ || paints_ == paints_seen_) return false;
+    if (live_host_ || paints_ == paints_seen_) {
+        return false;
+    }
     paints_seen_ = paints_;
     // The items may have changed since the paint.
     gather_series();
@@ -483,7 +551,9 @@ bool PlotView::on_ambient_frame(FrameTime now) {
         }
         if (item.channel()) {
             const std::size_t needed = (*item.channel()).capacity() * 2U;
-            if (channel_scratch_.size() < needed) channel_scratch_.resize(needed);
+            if (channel_scratch_.size() < needed) {
+                channel_scratch_.resize(needed);
+            }
             static_cast<void>(item.consume_channel(channel_scratch_));
         }
     }
@@ -507,14 +577,18 @@ void PlotView::on_detaching_from_window(SurfaceRoot& former_window) noexcept {
 
 void PlotView::on_detached_from_window() noexcept {
     SurfaceRoot* const root = surface_root();
-    if (root != nullptr) (*root).motion_clock().withdraw_control_ambient(*this);
+    if (root != nullptr) {
+        (*root).motion_clock().withdraw_control_ambient(*this);
+    }
     Control::on_detached_from_window();
 }
 
 // -- input ---------------------------------------------------------------------------
 
 void PlotView::handle_pointer(PointerEvent& event) {
-    if (live_host_ || !eligible_for_input()) return;
+    if (live_host_ || !eligible_for_input()) {
+        return;
+    }
     // A running handle drag takes the moves and the release.
     if (handle_drag_.running() && handle_drag_.pointer(event)) {
         event.handled = true;
@@ -540,7 +614,9 @@ void PlotView::handle_pointer(PointerEvent& event) {
                 handle_drag_state_.set(HandleDrag{handle.id, handle.x, handle.y});
                 const DragStartResult result = handle_drag_.press(event, start);
                 if (result == DragStartResult::armed || result == DragStartResult::started) {
-                    if (surface_root() != nullptr) static_cast<void>((*surface_root()).request_focus(shared_from_this()));
+                    if (surface_root() != nullptr) {
+                        static_cast<void>((*surface_root()).request_focus(shared_from_this()));
+                    }
                     event.handled = true;
                     return;
                 }
@@ -554,12 +630,22 @@ void PlotView::handle_pointer(PointerEvent& event) {
     detail::PlotEngineOptions options{};
     options.crosshair = crosshair.read();
     const detail::PlotEngineOutcome outcome = (*engine_).pointer(event, local, gathered_, device_scale(), options);
-    if (outcome.capture) set_pointer_capture(true);
-    if (outcome.release) set_pointer_capture(false);
-    if (!outcome.handled) return;
+    if (outcome.capture) {
+        set_pointer_capture(true);
+    }
+    if (outcome.release) {
+        set_pointer_capture(false);
+    }
+    if (!outcome.handled) {
+        return;
+    }
     event.handled = true;
-    if (outcome.view) view_moved_ = true;
-    if (outcome.repaint) invalidate(Dirty::paint | Dirty::semantics);
+    if (outcome.view) {
+        view_moved_ = true;
+    }
+    if (outcome.repaint) {
+        invalidate(Dirty::paint | Dirty::semantics);
+    }
     raise_outcome(outcome.view, outcome.selection, platform::stxlib_optional(outcome.pick),
                   platform::stxlib_optional(outcome.legend_toggle));
 }
@@ -568,17 +654,23 @@ void PlotView::handle_pointer(PointerEvent& event) {
 
 void PlotView::set_handles(std::vector<PlotHandle> handles) {
     require_mutable();
-    if (handles.size() > maximum_plot_handles) throw std::invalid_argument("PlotView holds at most 256 handles");
+    if (handles.size() > maximum_plot_handles) {
+        throw std::invalid_argument("PlotView holds at most 256 handles");
+    }
     for (std::size_t index = 0U; index < handles.size(); ++index) {
         const PlotHandle& handle = handles[index];
         if (!std::isfinite(handle.x) || !std::isfinite(handle.y)) {
             throw std::invalid_argument("PlotView handle positions must be finite");
         }
         for (std::size_t earlier = 0U; earlier < index; ++earlier) {
-            if (handles[earlier].id == handle.id) throw std::invalid_argument("PlotView handle ids must be unique");
+            if (handles[earlier].id == handle.id) {
+                throw std::invalid_argument("PlotView handle ids must be unique");
+            }
         }
     }
-    if (handle_drag_.running()) handle_drag_.cancel(DragEnd::model_changed);
+    if (handle_drag_.running()) {
+        handle_drag_.cancel(DragEnd::model_changed);
+    }
     handles_ = std::move(handles);
     invalidate(Dirty::paint);
 }
@@ -587,7 +679,9 @@ bool PlotView::set_handle_position(std::uint32_t id, double x, double y) {
     require_mutable();
     const stxlib::Optional<std::size_t> found = handle_index(id);
     const std::size_t* const index = found.value();
-    if (index == nullptr || !std::isfinite(x) || !std::isfinite(y)) return false;
+    if (index == nullptr || !std::isfinite(x) || !std::isfinite(y)) {
+        return false;
+    }
     handles_[*index].x = x;
     handles_[*index].y = y;
     invalidate(Dirty::paint);
@@ -596,14 +690,18 @@ bool PlotView::set_handle_position(std::uint32_t id, double x, double y) {
 
 stxlib::Optional<std::uint32_t> PlotView::dragged_handle() const noexcept {
     const HandleDrag* const drag = handle_drag_state_.value();
-    if (drag == nullptr) return stxlib::Optional<std::uint32_t>::none();
+    if (drag == nullptr) {
+        return stxlib::Optional<std::uint32_t>::none();
+    }
     const stxlib::Optional<std::uint32_t> id = stxlib::Optional<std::uint32_t>::of((*drag).id);
     return id;
 }
 
 stxlib::Optional<std::size_t> PlotView::handle_index(std::uint32_t id) const noexcept {
     for (std::size_t index = 0U; index < handles_.size(); ++index) {
-        if (handles_[index].id == id) return stxlib::Optional<std::size_t>::of(index);
+        if (handles_[index].id == id) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -611,27 +709,41 @@ stxlib::Optional<std::size_t> PlotView::handle_index(std::uint32_t id) const noe
 stxlib::Optional<Point> PlotView::handle_point(std::uint32_t id) const {
     const stxlib::Optional<std::size_t> found = handle_index(id);
     const std::size_t* const index = found.value();
-    if (index == nullptr) return stxlib::Optional<Point>::none();
+    if (index == nullptr) {
+        return stxlib::Optional<Point>::none();
+    }
     const plots::PlotTransformResult made = (*engine_).first_axes_transform(device_scale());
-    if (made.check != plots::PlotTransformCheck::valid) return stxlib::Optional<Point>::none();
+    if (made.check != plots::PlotTransformCheck::valid) {
+        return stxlib::Optional<Point>::none();
+    }
     const PlotHandle& handle = handles_[*index];
     const Rect plot = made.transform.plot();
     Point centre = made.transform.to_device(handle.x, handle.y);
     // A line's grab point is its middle across the plot.
-    if (handle.kind == PlotHandleKind::vertical_line) centre.y = plot.y + plot.height * 0.5;
-    if (handle.kind == PlotHandleKind::horizontal_line) centre.x = plot.x + plot.width * 0.5;
+    if (handle.kind == PlotHandleKind::vertical_line) {
+        centre.y = plot.y + plot.height * 0.5;
+    }
+    if (handle.kind == PlotHandleKind::horizontal_line) {
+        centre.x = plot.x + plot.width * 0.5;
+    }
     return stxlib::Optional<Point>::of(centre);
 }
 
 stxlib::Optional<std::size_t> PlotView::handle_at(Point local) const {
     const plots::PlotTransformResult made = (*engine_).first_axes_transform(device_scale());
-    if (made.check != plots::PlotTransformCheck::valid) return stxlib::Optional<std::size_t>::none();
+    if (made.check != plots::PlotTransformCheck::valid) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const Rect plot = made.transform.plot();
-    if (!plot.contains(local)) return stxlib::Optional<std::size_t>::none();
+    if (!plot.contains(local)) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     // The last handle drawn is on top, so it is found first.
     for (std::size_t remaining = handles_.size(); remaining > 0U; --remaining) {
         const PlotHandle& handle = handles_[remaining - 1U];
-        if (!handle.enabled) continue;
+        if (!handle.enabled) {
+            continue;
+        }
         const Point at = made.transform.to_device(handle.x, handle.y);
         double distance = 0.0;
         if (handle.kind == PlotHandleKind::vertical_line) {
@@ -641,19 +753,25 @@ stxlib::Optional<std::size_t> PlotView::handle_at(Point local) const {
         } else {
             distance = stxlib::math::hypot(local.x - at.x, local.y - at.y);
         }
-        if (distance <= handle_pick_radius) return stxlib::Optional<std::size_t>::of(remaining - 1U);
+        if (distance <= handle_pick_radius) {
+            return stxlib::Optional<std::size_t>::of(remaining - 1U);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
 
 stxlib::Optional<Point> PlotView::handle_data_at(Point window_top_left) const {
     const plots::PlotTransformResult made = (*engine_).first_axes_transform(device_scale());
-    if (made.check != plots::PlotTransformCheck::valid) return stxlib::Optional<Point>::none();
+    if (made.check != plots::PlotTransformCheck::valid) {
+        return stxlib::Optional<Point>::none();
+    }
     const Point top_left = point_from_window(window_top_left);
     const double local_x = top_left.x + handle_pick_radius;
     const double local_y = top_left.y + handle_pick_radius;
     const Point data{made.transform.x_from_device(local_x), made.transform.y_from_device(local_y)};
-    if (!std::isfinite(data.x) || !std::isfinite(data.y)) return stxlib::Optional<Point>::none();
+    if (!std::isfinite(data.x) || !std::isfinite(data.y)) {
+        return stxlib::Optional<Point>::none();
+    }
     return stxlib::Optional<Point>::of(data);
 }
 
@@ -679,14 +797,20 @@ void PlotView::plan_handle_drag(DragPlan& plan) {
     plan.placement.free_drop = true;
     const PlotHandleKind kind = handles_[*index].kind;
     plan.placement.axis_lock = DragAxisLock::none;
-    if (kind == PlotHandleKind::vertical_line) plan.placement.axis_lock = DragAxisLock::horizontal;
-    if (kind == PlotHandleKind::horizontal_line) plan.placement.axis_lock = DragAxisLock::vertical;
+    if (kind == PlotHandleKind::vertical_line) {
+        plan.placement.axis_lock = DragAxisLock::horizontal;
+    }
+    if (kind == PlotHandleKind::horizontal_line) {
+        plan.placement.axis_lock = DragAxisLock::vertical;
+    }
     plan.container = this;
 }
 
 void PlotView::preview_handle_drag(const DragTrackerFrame& frame) {
     const HandleDrag* const drag = handle_drag_state_.value();
-    if (frame.hit != DragHit::point || drag == nullptr) return;
+    if (frame.hit != DragHit::point || drag == nullptr) {
+        return;
+    }
     const stxlib::Optional<std::size_t> found = handle_index((*drag).id);
     const std::size_t* const index = found.value();
     const stxlib::Optional<Point> data_found = handle_data_at(frame.point);
@@ -696,10 +820,16 @@ void PlotView::preview_handle_drag(const DragTrackerFrame& frame) {
         handle_drag_.cancel(DragEnd::model_changed);
         return;
     }
-    if (data == nullptr) return;
+    if (data == nullptr) {
+        return;
+    }
     PlotHandle& handle = handles_[*index];
-    if (handle.kind != PlotHandleKind::horizontal_line) handle.x = (*data).x;
-    if (handle.kind != PlotHandleKind::vertical_line) handle.y = (*data).y;
+    if (handle.kind != PlotHandleKind::horizontal_line) {
+        handle.x = (*data).x;
+    }
+    if (handle.kind != PlotHandleKind::vertical_line) {
+        handle.y = (*data).y;
+    }
     invalidate(Dirty::paint);
     const PlotHandleMove move{handle.id, handle.x, handle.y, DragEnd::none};
     gui_forms::detail::call_out_last(handle_moved_, move);
@@ -707,21 +837,29 @@ void PlotView::preview_handle_drag(const DragTrackerFrame& frame) {
 
 void PlotView::finish_handle_drag(const DragTrackerFrame& frame) {
     const HandleDrag* const dragged = handle_drag_state_.value();
-    if (dragged == nullptr) return;
+    if (dragged == nullptr) {
+        return;
+    }
     const HandleDrag drag = *dragged;
     handle_drag_state_.reset();
     invalidate(Dirty::paint);
     const stxlib::Optional<std::size_t> found = handle_index(drag.id);
     const std::size_t* const index = found.value();
-    if (index == nullptr) return;
+    if (index == nullptr) {
+        return;
+    }
     PlotHandle& handle = handles_[*index];
     if (drag_end_commits(frame.end)) {
         const stxlib::Optional<Point> data_found =
             frame.hit == DragHit::point ? handle_data_at(frame.point) : stxlib::Optional<Point>::none();
         const Point* const data = data_found.value();
         if (data != nullptr) {
-            if (handle.kind != PlotHandleKind::horizontal_line) handle.x = (*data).x;
-            if (handle.kind != PlotHandleKind::vertical_line) handle.y = (*data).y;
+            if (handle.kind != PlotHandleKind::horizontal_line) {
+                handle.x = (*data).x;
+            }
+            if (handle.kind != PlotHandleKind::vertical_line) {
+                handle.y = (*data).y;
+            }
         }
         const PlotHandleMove committed{handle.id, handle.x, handle.y, frame.end};
         gui_forms::detail::call_out_last(handle_committed_, committed);
@@ -745,7 +883,9 @@ void PlotView::on_mouse_down(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_down(arguments);
 }
 
@@ -753,7 +893,9 @@ void PlotView::on_mouse_up(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_up(arguments);
 }
 
@@ -761,7 +903,9 @@ void PlotView::on_mouse_move(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_move(arguments);
 }
 
@@ -769,7 +913,9 @@ void PlotView::on_mouse_wheel(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_wheel(arguments);
 }
 
@@ -777,18 +923,28 @@ void PlotView::on_mouse_leave() {
     PointerEvent leave{};
     leave.action = PointerAction::leave;
     handle_pointer(leave);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_leave();
 }
 
 void PlotView::handle_key(KeyEvent& event) {
-    if (live_host_ || !eligible_for_input()) return;
+    if (live_host_ || !eligible_for_input()) {
+        return;
+    }
     gather_series();
     const detail::PlotEngineOutcome outcome = (*engine_).key(event, gathered_);
-    if (!outcome.handled) return;
+    if (!outcome.handled) {
+        return;
+    }
     event.handled = true;
-    if (outcome.view) view_moved_ = true;
-    if (outcome.repaint) invalidate(Dirty::paint | Dirty::semantics);
+    if (outcome.view) {
+        view_moved_ = true;
+    }
+    if (outcome.repaint) {
+        invalidate(Dirty::paint | Dirty::semantics);
+    }
     raise_outcome(outcome.view, outcome.selection, platform::stxlib_optional(outcome.pick),
                   platform::stxlib_optional(outcome.legend_toggle));
 }
@@ -798,18 +954,26 @@ void PlotView::handle_key(KeyEvent& event) {
 // form.
 void PlotView::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     KeyEvent event = key_event_of(arguments, KeyAction::down);
     handle_key(event);
-    if (event.handled) arguments.handled = true;
+    if (event.handled) {
+        arguments.handled = true;
+    }
 }
 
 void PlotView::on_key_up(KeyEventArgs& arguments) {
     Control::on_key_up(arguments);
-    if (arguments.handled || arguments.released_by_deactivation) return;
+    if (arguments.handled || arguments.released_by_deactivation) {
+        return;
+    }
     KeyEvent event = key_event_of(arguments, KeyAction::up);
     handle_key(event);
-    if (event.handled) arguments.handled = true;
+    if (event.handled) {
+        arguments.handled = true;
+    }
 }
 
 void PlotView::on_focus_changed(bool focused) {
@@ -834,7 +998,9 @@ void PlotView::update_live_host() {
         add_child(live_host_);
         (*live_host_).set_content(std::make_unique<detail::PlotLiveContent>(stable_id()), true);
         focusable = false;
-        if (surface_root() != nullptr) (*surface_root()).motion_clock().withdraw_control_ambient(*this);
+        if (surface_root() != nullptr) {
+            (*surface_root()).motion_clock().withdraw_control_ambient(*this);
+        }
         send_live_update(true);
     } else if (!wanted && live_host_) {
         const Control::Ptr removed = remove_child((*live_host_).runtime_id());
@@ -850,7 +1016,9 @@ void PlotView::update_live_host() {
 }
 
 void PlotView::send_live_update(bool reset_view) {
-    if (!live_host_) return;
+    if (!live_host_) {
+        return;
+    }
     gather_series();
     detail::PlotLiveState state{};
     state.title = title.read();
@@ -866,18 +1034,26 @@ void PlotView::send_live_update(bool reset_view) {
     std::vector<const PlotAxisItem*> axis_items;
     for (std::size_t index = 0U; index < all.size(); ++index) {
         const PlotAxisItem* const item = dynamic_cast<const PlotAxisItem*>(all[index].get());
-        if (item != nullptr) axis_items.push_back(item);
+        if (item != nullptr) {
+            axis_items.push_back(item);
+        }
     }
     for (std::size_t index = 0U; index < axis_items.size(); ++index) {
         const bool horizontal = (*axis_items[index]).direction.read() == PlotAxisDirection::horizontal;
         std::size_t& seen = horizontal ? x_seen : y_seen;
         const std::span<const plots::Axis> current = horizontal ? xs : ys;
-        if (seen >= current.size()) continue;
+        if (seen >= current.size()) {
+            continue;
+        }
         detail::PlotLiveAxis axis{};
         axis.axis = current[seen];
         axis.label = (*axis_items[index]).label.read();
-        if (horizontal) state.x_axes.push_back(std::move(axis));
-        if (!horizontal) state.y_axes.push_back(std::move(axis));
+        if (horizontal) {
+            state.x_axes.push_back(std::move(axis));
+        }
+        if (!horizontal) {
+            state.y_axes.push_back(std::move(axis));
+        }
         seen = seen + 1U;
     }
     for (std::size_t index = 0U; index < series_items_.size(); ++index) {
@@ -908,17 +1084,23 @@ void PlotView::send_live_update(bool reset_view) {
         annotation.y = annotations_[index].y;
         state.annotations.push_back(std::move(annotation));
     }
-    if (surface_root() != nullptr) state.dispatcher = (*surface_root()).dispatcher();
+    if (surface_root() != nullptr) {
+        state.dispatcher = (*surface_root()).dispatcher();
+    }
     state.inbox = live_inbox_;
     static_cast<void>((*live_host_).redraw_all(std::make_unique<detail::PlotLiveUpdate>(std::move(state))));
 }
 
 std::shared_ptr<const detail::PlotLiveColumns> PlotView::live_columns(std::size_t position,
                                                                      const PlotSeriesItem& item) {
-    if (live_columns_.size() <= position) live_columns_.resize(position + 1U);
+    if (live_columns_.size() <= position) {
+        live_columns_.resize(position + 1U);
+    }
     LiveColumnsEntry& entry = live_columns_[position];
     const bool unchanged = entry.columns && entry.item == item.runtime_id() && entry.data_revision == item.data_revision();
-    if (unchanged) return entry.columns;
+    if (unchanged) {
+        return entry.columns;
+    }
     // The points changed (or another item took this position): one copy,
     // made aside so a throw leaves the entry as it was.
     const plots::ColumnSamples<double, double> samples = item.column_samples();
@@ -994,7 +1176,9 @@ void PlotView::publish_part_geometry(std::span<PartGeometry> geometry) const {
     const std::span<const plots::LegendEntryLayout> entries = (*engine_).legend_entries();
     if (!entries.empty() && show_legend.read()) {
         Rect frame = entries[0].bounds;
-        for (std::size_t index = 1U; index < entries.size(); ++index) frame = Rect::united(frame, entries[index].bounds);
+        for (std::size_t index = 1U; index < entries.size(); ++index) {
+            frame = Rect::united(frame, entries[index].bounds);
+        }
         record.legend.bounds = frame;
         record.legend.present = true;
     }
@@ -1160,7 +1344,7 @@ constexpr PropertySpec plot_view_crosshair_spec{
 } // namespace
 
 const std::array<PropertyEntry, PlotView::plot_view_property_count>& PlotView::plot_view_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 5U> own{{
+    static constexpr stx::Array<PropertyEntry, 5U> own{{
         {"title", &describe_property<plot_view_title_spec>,
          &read_cell_entry<PlotView, decltype(&PlotView::title), &PlotView::title>,
          &write_cell_entry<PlotView, decltype(&PlotView::title), &PlotView::title>,

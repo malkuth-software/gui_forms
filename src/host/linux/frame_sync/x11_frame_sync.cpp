@@ -23,8 +23,10 @@ void X11FrameSyncCounter::take_sync_request(std::uint64_t value, bool extended) 
 
 stxlib::Optional<std::uint64_t> X11FrameSyncCounter::begin_frame() noexcept {
   stxlib::Optional<std::uint64_t> result;
-  if (in_frame_) return result;
-  if (extended_pending_) {
+  if (in_frame_) {
+        return result;
+    }
+    if (extended_pending_) {
     // The request's value is where the frames continue from; an odd one
     // would read as a frame already begun.
     value_ = extended_request_ % 2U == 1U ? extended_request_ + 1U : extended_request_;
@@ -38,8 +40,10 @@ stxlib::Optional<std::uint64_t> X11FrameSyncCounter::begin_frame() noexcept {
 
 stxlib::Optional<std::uint64_t> X11FrameSyncCounter::end_frame() noexcept {
   stxlib::Optional<std::uint64_t> result;
-  if (!in_frame_) return result;
-  value_ = value_ + 1U;
+  if (!in_frame_) {
+        return result;
+    }
+    value_ = value_ + 1U;
   in_frame_ = false;
   result.set(value_);
   return result;
@@ -47,8 +51,10 @@ stxlib::Optional<std::uint64_t> X11FrameSyncCounter::end_frame() noexcept {
 
 stxlib::Optional<std::uint64_t> X11FrameSyncCounter::take_basic_answer() noexcept {
   stxlib::Optional<std::uint64_t> result;
-  if (!basic_pending_) return result;
-  basic_pending_ = false;
+  if (!basic_pending_) {
+        return result;
+    }
+    basic_pending_ = false;
   result.set(basic_request_);
   return result;
 }
@@ -65,11 +71,15 @@ stxlib::Optional<DisplayTiming> x11_frame_timings_display_timing(const X11FrameT
                                                                  std::uint64_t monotonic_now_microseconds,
                                                                  FrameTime steady_now) noexcept {
   stxlib::Optional<DisplayTiming> result;
-  if (timings.refresh_interval_microseconds == 0U) return result;
-  const FrameInterval period = std::chrono::duration_cast<FrameInterval>(
+  if (timings.refresh_interval_microseconds == 0U) {
+        return result;
+    }
+    const FrameInterval period = std::chrono::duration_cast<FrameInterval>(
       std::chrono::microseconds(timings.refresh_interval_microseconds));
-  if (period < minimum_refresh_period || period > maximum_refresh_period) return result;
-  const FrameTime drawn =
+  if (period < minimum_refresh_period || period > maximum_refresh_period) {
+        return result;
+    }
+    const FrameTime drawn =
       x11_monotonic_to_frame_time(timings.drawn_microseconds, monotonic_now_microseconds, steady_now);
   if (timings.presentation_offset_microseconds == 0) {
     result.set(DisplayTiming::reported(DisplayTimingSource::nominal, period, drawn));

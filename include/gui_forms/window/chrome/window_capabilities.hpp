@@ -27,7 +27,9 @@ struct WindowTextCapability {
     static void assign(WindowTextCapability& capability, std::string incoming) {
         Declaring& window = static_cast<Declaring&>(capability);
         window.prepare_write(std::as_const(capability.text), incoming);
-        if (!capability.text.replace(std::move(incoming))) return;
+        if (!capability.text.replace(std::move(incoming))) {
+            return;
+        }
         window.written(std::as_const(capability.text));
     }
 };
@@ -40,7 +42,9 @@ struct WindowIconCapability {
     static void assign(WindowIconCapability& capability, ImageId incoming) {
         Declaring& window = static_cast<Declaring&>(capability);
         window.prepare_write(std::as_const(capability.icon), incoming);
-        if (!capability.icon.replace(std::move(incoming))) return;
+        if (!capability.icon.replace(std::move(incoming))) {
+            return;
+        }
         window.written(std::as_const(capability.icon));
     }
 };
@@ -53,7 +57,9 @@ struct WindowFormBorderStyleCapability {
     static void assign(WindowFormBorderStyleCapability& capability, FormBorderStyle incoming) {
         Declaring& window = static_cast<Declaring&>(capability);
         window.prepare_write(std::as_const(capability.form_border_style), incoming);
-        if (!capability.form_border_style.replace(std::move(incoming))) return;
+        if (!capability.form_border_style.replace(std::move(incoming))) {
+            return;
+        }
         window.written(std::as_const(capability.form_border_style));
     }
 };
@@ -66,7 +72,9 @@ struct WindowMinimizeBoxCapability {
     static void assign(WindowMinimizeBoxCapability& capability, bool incoming) {
         Declaring& window = static_cast<Declaring&>(capability);
         window.prepare_write(std::as_const(capability.minimize_box), incoming);
-        if (!capability.minimize_box.replace(std::move(incoming))) return;
+        if (!capability.minimize_box.replace(std::move(incoming))) {
+            return;
+        }
         window.written(std::as_const(capability.minimize_box));
     }
 };
@@ -79,7 +87,9 @@ struct WindowMaximizeBoxCapability {
     static void assign(WindowMaximizeBoxCapability& capability, bool incoming) {
         Declaring& window = static_cast<Declaring&>(capability);
         window.prepare_write(std::as_const(capability.maximize_box), incoming);
-        if (!capability.maximize_box.replace(std::move(incoming))) return;
+        if (!capability.maximize_box.replace(std::move(incoming))) {
+            return;
+        }
         window.written(std::as_const(capability.maximize_box));
     }
 };
@@ -92,7 +102,9 @@ struct WindowControlBoxCapability {
     static void assign(WindowControlBoxCapability& capability, bool incoming) {
         Declaring& window = static_cast<Declaring&>(capability);
         window.prepare_write(std::as_const(capability.control_box), incoming);
-        if (!capability.control_box.replace(std::move(incoming))) return;
+        if (!capability.control_box.replace(std::move(incoming))) {
+            return;
+        }
         window.written(std::as_const(capability.control_box));
     }
 };
@@ -105,7 +117,9 @@ struct WindowWindowStateCapability {
     static void assign(WindowWindowStateCapability& capability, FormWindowState incoming) {
         Declaring& window = static_cast<Declaring&>(capability);
         window.prepare_write(std::as_const(capability.window_state), incoming);
-        if (!capability.window_state.replace(std::move(incoming))) return;
+        if (!capability.window_state.replace(std::move(incoming))) {
+            return;
+        }
         window.written(std::as_const(capability.window_state));
     }
 };
@@ -118,7 +132,9 @@ struct WindowTopMostCapability {
     static void assign(WindowTopMostCapability& capability, bool incoming) {
         Declaring& window = static_cast<Declaring&>(capability);
         window.prepare_write(std::as_const(capability.top_most), incoming);
-        if (!capability.top_most.replace(std::move(incoming))) return;
+        if (!capability.top_most.replace(std::move(incoming))) {
+            return;
+        }
         window.written(std::as_const(capability.top_most));
     }
 };
@@ -131,7 +147,9 @@ struct WindowOpacityCapability {
     static void assign(WindowOpacityCapability& capability, double incoming) {
         Declaring& window = static_cast<Declaring&>(capability);
         window.prepare_write(std::as_const(capability.opacity), incoming);
-        if (!capability.opacity.replace(std::move(incoming))) return;
+        if (!capability.opacity.replace(std::move(incoming))) {
+            return;
+        }
         window.written(std::as_const(capability.opacity));
     }
 };
@@ -144,7 +162,9 @@ struct WindowStartPositionCapability {
     static void assign(WindowStartPositionCapability& capability, FormStartPosition incoming) {
         Declaring& window = static_cast<Declaring&>(capability);
         window.prepare_write(std::as_const(capability.start_position), incoming);
-        if (!capability.start_position.replace(std::move(incoming))) return;
+        if (!capability.start_position.replace(std::move(incoming))) {
+            return;
+        }
         window.written(std::as_const(capability.start_position));
     }
 };
@@ -157,7 +177,9 @@ struct WindowShowInTaskbarCapability {
     static void assign(WindowShowInTaskbarCapability& capability, bool incoming) {
         Declaring& window = static_cast<Declaring&>(capability);
         window.prepare_write(std::as_const(capability.show_in_taskbar), incoming);
-        if (!capability.show_in_taskbar.replace(std::move(incoming))) return;
+        if (!capability.show_in_taskbar.replace(std::move(incoming))) {
+            return;
+        }
         window.written(std::as_const(capability.show_in_taskbar));
     }
 };
@@ -170,7 +192,9 @@ struct WindowMinimumSizeCapability {
     static void assign(WindowMinimumSizeCapability& capability, Size incoming) {
         Declaring& window = static_cast<Declaring&>(capability);
         window.prepare_write(std::as_const(capability.minimum_size), incoming);
-        if (!capability.minimum_size.replace(std::move(incoming))) return;
+        if (!capability.minimum_size.replace(std::move(incoming))) {
+            return;
+        }
         window.written(std::as_const(capability.minimum_size));
     }
 };

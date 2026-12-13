@@ -39,7 +39,9 @@ namespace gui_forms {
 // fails fast at "text_slice".
 [[nodiscard]] inline std::string_view text_slice(const std::string_view text, const std::size_t offset,
                                                  const std::size_t count = std::string_view::npos) noexcept {
-    if (offset > text.size()) detail::fail_fast("text_slice", "slice offset past the end of the text");
+    if (offset > text.size()) {
+        detail::fail_fast("text_slice", "slice offset past the end of the text");
+    }
     const std::size_t available = text.size() - offset;
     const std::size_t length = count < available ? count : available;
     const std::string_view slice(text.data() + offset, length);
@@ -53,7 +55,9 @@ template <typename Entry, typename Allocator, typename Given>
 void push_within_capacity(std::vector<Entry, Allocator>& list, Given&& value, const stxlib::Operation site) noexcept {
     static_assert(std::is_nothrow_constructible_v<Entry, Given&&>,
                   "push_within_capacity: constructing the entry may throw");
-    if (list.size() >= list.capacity()) detail::fail_fast(site, "reserved capacity missing");
+    if (list.size() >= list.capacity()) {
+        detail::fail_fast(site, "reserved capacity missing");
+    }
     try {
         list.push_back(std::forward<Given>(value));
     } catch (const std::exception&) {
@@ -69,8 +73,12 @@ void insert_within_capacity(std::vector<Entry, Allocator>& list, const std::size
                             const stxlib::Operation site) noexcept {
     static_assert(std::is_nothrow_constructible_v<Entry, Given&&> && std::is_nothrow_move_assignable_v<Entry>,
                   "insert_within_capacity: moving or constructing the entry may throw");
-    if (list.size() >= list.capacity()) detail::fail_fast(site, "reserved capacity missing");
-    if (position > list.size()) detail::fail_fast(site, "insert position past the end");
+    if (list.size() >= list.capacity()) {
+        detail::fail_fast(site, "reserved capacity missing");
+    }
+    if (position > list.size()) {
+        detail::fail_fast(site, "insert position past the end");
+    }
     try {
         const typename std::vector<Entry, Allocator>::iterator at =
             list.begin() + static_cast<typename std::vector<Entry, Allocator>::difference_type>(position);
@@ -86,8 +94,12 @@ void insert_within_capacity(std::vector<Entry, Allocator>& list, const std::size
 // fast at `site`.
 template <typename Sequence>
 void shrink_to(Sequence& list, const std::size_t count, const stxlib::Operation site) noexcept {
-    if (count > list.size()) detail::fail_fast(site, "shrink would grow the sequence");
-    while (list.size() > count) list.pop_back();
+    if (count > list.size()) {
+        detail::fail_fast(site, "shrink would grow the sequence");
+    }
+    while (list.size() > count) {
+        list.pop_back();
+    }
 }
 
 // Copies `message` into `target` from a handler at a boundary (a thread's
@@ -109,7 +121,9 @@ inline void keep_failure_message(std::string& target, const char* const message)
 template <typename Visitor, typename... Alternatives>
 std::invoke_result_t<Visitor&&, const std::variant_alternative_t<0U, std::variant<Alternatives...>>&>
 visit_held(Visitor&& visitor, const std::variant<Alternatives...>& value, const stxlib::Operation site) noexcept {
-    if (value.valueless_by_exception()) detail::fail_fast(site, "visit of a valueless variant");
+    if (value.valueless_by_exception()) {
+        detail::fail_fast(site, "visit of a valueless variant");
+    }
     try {
         return std::visit(std::forward<Visitor>(visitor), value);
     } catch (const std::bad_variant_access&) {

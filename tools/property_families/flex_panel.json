@@ -37,7 +37,7 @@
       "capability": "FlexPanelWrap",
       "value": "FlexWrap",
       "initial": "FlexWrap::nowrap",
-      "comment": "flex-wrap: nowrap, wrap or wrap-reverse (else std::invalid_argument).",
+      "comment": "flex-wrap: nowrap, wrap, wrap-reverse or either wrapping direction balanced.",
       "getter": "flex_wrap",
       "setter": "set_flex_wrap",
       "clear": null,
@@ -50,7 +50,7 @@
       "sample": "FlexWrap::wrap",
       "effects": "invalidation::bounds",
       "prepare": [
-        "if (incoming > FlexWrap::wrap_reverse) throw std::invalid_argument(\"FlexPanel flex wrap is unknown\");"
+        "if (incoming > FlexWrap::balance_reverse) throw std::invalid_argument(\"FlexPanel flex wrap is unknown\");"
       ]
     },
     {
@@ -134,7 +134,11 @@
       "sample": "LengthPercentage{LogicalLength{4.0}, 0.0}",
       "effects": "invalidation::bounds",
       "prepare": [
-        "if (!admitted_gap(incoming)) throw std::invalid_argument(\"FlexPanel row gap must be finite and nonnegative\");"
+        "if (!admitted_gap(incoming)) throw std::invalid_argument(\"FlexPanel row gap must be finite and nonnegative\");",
+        "if (theme_row_gap_) {",
+        "    theme_row_gap_ = false;",
+        "    invalidate(invalidation::bounds);",
+        "}"
       ]
     },
     {
@@ -155,7 +159,11 @@
       "sample": "LengthPercentage{LogicalLength{4.0}, 0.0}",
       "effects": "invalidation::bounds",
       "prepare": [
-        "if (!admitted_gap(incoming)) throw std::invalid_argument(\"FlexPanel column gap must be finite and nonnegative\");"
+        "if (!admitted_gap(incoming)) throw std::invalid_argument(\"FlexPanel column gap must be finite and nonnegative\");",
+        "if (theme_column_gap_) {",
+        "    theme_column_gap_ = false;",
+        "    invalidate(invalidation::bounds);",
+        "}"
       ]
     }
   ],

@@ -1224,7 +1224,7 @@ Related types
 
    .. cpp:member:: std::span<const StylePropertyDeclaration> style_properties
 
-      The typed custom properties the type registers, at most maximum_style_properties; empty for every stock control.
+      The typed custom properties the type registers, at most maximum_style_properties. The flex and grid panels register gaps.
 
 .. cpp:namespace:: gui_forms
 
@@ -2971,6 +2971,12 @@ Related types
 
    .. cpp:member:: LengthPercentage column_gap
 
+   .. cpp:member:: bool theme_row_gap
+
+      Typed theme bindings are opt-in. A literal gap, including zero, clears its binding and keeps the numeric value above.
+
+   .. cpp:member:: bool theme_column_gap
+
    .. cpp:member:: BoxAlignment alignment
 
    .. cpp:member:: FlexContainerStyle flex
@@ -2988,6 +2994,12 @@ Related types
    .. cpp:member:: InlineVerticalAlignment vertical_align
 
       Default: ``{InlineVerticalAlignment::baseline}``.
+
+   .. cpp:member:: LogicalLength row_rule_width
+
+      Paint only. A zero width omits the rule; visible rules are solid and use the control's current text colour.
+
+   .. cpp:member:: LogicalLength column_rule_width
 
 .. cpp:namespace:: gui_forms
 
@@ -4327,6 +4339,10 @@ Enumerations
 
    .. cpp:enumerator:: wrap_reverse
 
+   .. cpp:enumerator:: balance
+
+   .. cpp:enumerator:: balance_reverse
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:enum-class:: FormMockupLoadOutcome
@@ -5491,6 +5507,10 @@ Functions, constants and aliases
 .. cpp:namespace:: gui_forms
 
 ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
+
+.. cpp:function:: constexpr bool balances_lines(FlexWrap wrap) noexcept
+
+.. cpp:function:: constexpr bool reverses_lines(FlexWrap wrap) noexcept
 
 .. cpp:var:: constexpr std::size_t maximum_grid_tracks
 

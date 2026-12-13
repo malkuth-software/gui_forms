@@ -130,14 +130,18 @@ public:
 
     [[nodiscard]] bool declares_item(const gf_settings_item_kind kind, const std::string_view name) const noexcept {
         for (const DeclaredItem& item : items_) {
-            if (item.kind == kind && item.name == name) return true;
+            if (item.kind == kind && item.name == name) {
+                return true;
+            }
         }
         return false;
     }
 
     [[nodiscard]] bool declares_key(const gf_settings_value_type type, const std::string_view key) const noexcept {
         for (const DeclaredKey& declared : keys_) {
-            if (declared.type == type && declared.key == key) return true;
+            if (declared.type == type && declared.key == key) {
+                return true;
+            }
         }
         return false;
     }
@@ -152,7 +156,9 @@ using HandlePtr = std::shared_ptr<SettingsHandle>;
 
 // The C status for a refusal of stxlib::settings or Settings.
 gf_status status_of(const stxlib::OperationStatus& status, const SlotIdentity slot) {
-    if (status.succeeded()) return GF_STATUS_OK;
+    if (status.succeeded()) {
+        return GF_STATUS_OK;
+    }
     const stxlib::ErrorRecord& record = *status.error();
     const std::uint32_t code = record.code();
     switch (record.kind()) {
@@ -316,7 +322,9 @@ gf_status add_declared_key(SettingsPlan& plan, const gf_settings_key& record, co
     std::string_view key;
     std::string_view fallback;
     gf_status read = read_text(record.key, slot, key);
-    if (read == GF_STATUS_OK) read = read_text(record.text_default, slot, fallback);
+    if (read == GF_STATUS_OK) {
+        read = read_text(record.text_default, slot, fallback);
+    }
     if (read != GF_STATUS_OK) {
         return read;
     }
@@ -412,7 +420,9 @@ gf_status read_directories(const gf_settings_plan& record, bool& user_folders, s
         return fail(GF_STATUS_INVALID_ARGUMENT, open_slot, "both directories are given, or neither");
     }
     gf_status read = read_directory(record.roaming_directory, open_slot, roaming);
-    if (read == GF_STATUS_OK) read = read_directory(record.local_directory, open_slot, local);
+    if (read == GF_STATUS_OK) {
+        read = read_directory(record.local_directory, open_slot, local);
+    }
     if (read != GF_STATUS_OK) {
         return read;
     }
@@ -422,7 +432,9 @@ gf_status read_directories(const gf_settings_plan& record, bool& user_folders, s
 
 stxlib::OperationResult<Settings> open_settings(SettingsPlan plan, const bool user_folders, const stxlib::Path& roaming,
                                                 const stxlib::Path& local) {
-    if (user_folders) return Settings::open(std::move(plan));
+    if (user_folders) {
+        return Settings::open(std::move(plan));
+    }
     return Settings::open_in(std::move(plan), roaming, local);
 }
 
@@ -483,8 +495,12 @@ gf_status settings_boolean_body(gf_object settings, gf_utf8_view key, std::uint3
     HandlePtr handle;
     stxlib::TextView text;
     gf_status status = checked_output(ic_settings::admits_boolean_value(value), boolean_slot);
-    if (status == GF_STATUS_OK) status = enter_settings(settings, boolean_slot, handle);
-    if (status == GF_STATUS_OK) status = read_key(*handle, key, GF_SETTINGS_VALUE_BOOLEAN, boolean_slot, text);
+    if (status == GF_STATUS_OK) {
+        status = enter_settings(settings, boolean_slot, handle);
+    }
+    if (status == GF_STATUS_OK) {
+        status = read_key(*handle, key, GF_SETTINGS_VALUE_BOOLEAN, boolean_slot, text);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -503,7 +519,9 @@ gf_status settings_set_boolean_body(gf_object settings, gf_utf8_view key, std::u
     HandlePtr handle;
     stxlib::TextView text;
     gf_status status = enter_settings(settings, set_boolean_slot, handle);
-    if (status == GF_STATUS_OK) status = read_key(*handle, key, GF_SETTINGS_VALUE_BOOLEAN, set_boolean_slot, text);
+    if (status == GF_STATUS_OK) {
+        status = read_key(*handle, key, GF_SETTINGS_VALUE_BOOLEAN, set_boolean_slot, text);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -518,8 +536,12 @@ gf_status settings_integer_body(gf_object settings, gf_utf8_view key, std::int64
     HandlePtr handle;
     stxlib::TextView text;
     gf_status status = checked_output(ic_settings::admits_integer_value(value), integer_slot);
-    if (status == GF_STATUS_OK) status = enter_settings(settings, integer_slot, handle);
-    if (status == GF_STATUS_OK) status = read_key(*handle, key, GF_SETTINGS_VALUE_INTEGER, integer_slot, text);
+    if (status == GF_STATUS_OK) {
+        status = enter_settings(settings, integer_slot, handle);
+    }
+    if (status == GF_STATUS_OK) {
+        status = read_key(*handle, key, GF_SETTINGS_VALUE_INTEGER, integer_slot, text);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -535,7 +557,9 @@ gf_status settings_set_integer_body(gf_object settings, gf_utf8_view key, std::i
     HandlePtr handle;
     stxlib::TextView text;
     gf_status status = enter_settings(settings, set_integer_slot, handle);
-    if (status == GF_STATUS_OK) status = read_key(*handle, key, GF_SETTINGS_VALUE_INTEGER, set_integer_slot, text);
+    if (status == GF_STATUS_OK) {
+        status = read_key(*handle, key, GF_SETTINGS_VALUE_INTEGER, set_integer_slot, text);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -550,8 +574,12 @@ gf_status settings_real_body(gf_object settings, gf_utf8_view key, double* value
     HandlePtr handle;
     stxlib::TextView text;
     gf_status status = checked_output(ic_settings::admits_real_value(value), real_slot);
-    if (status == GF_STATUS_OK) status = enter_settings(settings, real_slot, handle);
-    if (status == GF_STATUS_OK) status = read_key(*handle, key, GF_SETTINGS_VALUE_REAL, real_slot, text);
+    if (status == GF_STATUS_OK) {
+        status = enter_settings(settings, real_slot, handle);
+    }
+    if (status == GF_STATUS_OK) {
+        status = read_key(*handle, key, GF_SETTINGS_VALUE_REAL, real_slot, text);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -567,7 +595,9 @@ gf_status settings_set_real_body(gf_object settings, gf_utf8_view key, double va
     HandlePtr handle;
     stxlib::TextView text;
     gf_status status = enter_settings(settings, set_real_slot, handle);
-    if (status == GF_STATUS_OK) status = read_key(*handle, key, GF_SETTINGS_VALUE_REAL, set_real_slot, text);
+    if (status == GF_STATUS_OK) {
+        status = read_key(*handle, key, GF_SETTINGS_VALUE_REAL, set_real_slot, text);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -583,7 +613,9 @@ gf_status settings_text_body(gf_object settings, gf_utf8_view key, char* buffer,
     HandlePtr handle;
     stxlib::TextView text;
     gf_status status = enter_settings(settings, text_slot, handle);
-    if (status == GF_STATUS_OK) status = read_key(*handle, key, GF_SETTINGS_VALUE_TEXT, text_slot, text);
+    if (status == GF_STATUS_OK) {
+        status = read_key(*handle, key, GF_SETTINGS_VALUE_TEXT, text_slot, text);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -600,8 +632,12 @@ gf_status settings_set_text_body(gf_object settings, gf_utf8_view key, gf_utf8_v
     stxlib::TextView text;
     std::string_view written;
     gf_status status = enter_settings(settings, set_text_slot, handle);
-    if (status == GF_STATUS_OK) status = read_key(*handle, key, GF_SETTINGS_VALUE_TEXT, set_text_slot, text);
-    if (status == GF_STATUS_OK) status = read_text(value, set_text_slot, written);
+    if (status == GF_STATUS_OK) {
+        status = read_key(*handle, key, GF_SETTINGS_VALUE_TEXT, set_text_slot, text);
+    }
+    if (status == GF_STATUS_OK) {
+        status = read_text(value, set_text_slot, written);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -616,8 +652,12 @@ gf_status settings_item_count_body(gf_object settings, gf_utf8_view key, std::ui
     HandlePtr handle;
     stxlib::TextView text;
     gf_status status = checked_output(ic_settings::admits_item_count_count(count), item_count_slot);
-    if (status == GF_STATUS_OK) status = enter_settings(settings, item_count_slot, handle);
-    if (status == GF_STATUS_OK) status = read_key(*handle, key, GF_SETTINGS_VALUE_TEXT_LIST, item_count_slot, text);
+    if (status == GF_STATUS_OK) {
+        status = enter_settings(settings, item_count_slot, handle);
+    }
+    if (status == GF_STATUS_OK) {
+        status = read_key(*handle, key, GF_SETTINGS_VALUE_TEXT_LIST, item_count_slot, text);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -634,7 +674,9 @@ gf_status settings_item_at_body(gf_object settings, gf_utf8_view key, std::uint6
     HandlePtr handle;
     stxlib::TextView text;
     gf_status status = enter_settings(settings, item_at_slot, handle);
-    if (status == GF_STATUS_OK) status = read_key(*handle, key, GF_SETTINGS_VALUE_TEXT_LIST, item_at_slot, text);
+    if (status == GF_STATUS_OK) {
+        status = read_key(*handle, key, GF_SETTINGS_VALUE_TEXT_LIST, item_at_slot, text);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -656,14 +698,20 @@ gf_status settings_set_items_body(gf_object settings, gf_utf8_view key, const gf
     stxlib::TextView text;
     std::vector<std::string_view> read;
     gf_status status = enter_settings(settings, set_items_slot, handle);
-    if (status == GF_STATUS_OK) status = read_key(*handle, key, GF_SETTINGS_VALUE_TEXT_LIST, set_items_slot, text);
-    if (status == GF_STATUS_OK) status = read_texts(items, count, set_items_slot, read);
+    if (status == GF_STATUS_OK) {
+        status = read_key(*handle, key, GF_SETTINGS_VALUE_TEXT_LIST, set_items_slot, text);
+    }
+    if (status == GF_STATUS_OK) {
+        status = read_texts(items, count, set_items_slot, read);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
     std::vector<stxlib::TextView> texts;
     texts.reserve(read.size());
-    for (const std::string_view item : read) texts.push_back(stxlib_text(item));
+    for (const std::string_view item : read) {
+        texts.push_back(stxlib_text(item));
+    }
     const stxlib::View<stxlib::TextView> view = platform::stxlib_view(std::span<const stxlib::TextView>(texts));
     return status_of((*handle).settings().preferences().set_items(text, view), set_items_slot);
 }
@@ -694,7 +742,9 @@ gf_status settings_reset_body(gf_object settings, gf_utf8_view key) {
     HandlePtr handle;
     stxlib::TextView text;
     gf_status status = enter_settings(settings, reset_slot, handle);
-    if (status == GF_STATUS_OK) status = read_any_key(*handle, key, reset_slot, text);
+    if (status == GF_STATUS_OK) {
+        status = read_any_key(*handle, key, reset_slot, text);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -719,7 +769,9 @@ gf_status settings_window_placement_body(gf_object settings, gf_utf8_view name, 
     HandlePtr handle;
     std::string_view text;
     gf_status status = enter_settings(settings, window_placement_slot, handle);
-    if (status == GF_STATUS_OK) status = read_name(*handle, name, GF_SETTINGS_ITEM_WINDOW, window_placement_slot, text);
+    if (status == GF_STATUS_OK) {
+        status = read_name(*handle, name, GF_SETTINGS_ITEM_WINDOW, window_placement_slot, text);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -776,7 +828,9 @@ gf_status settings_set_window_placement_body(gf_object settings, gf_utf8_view na
     if (status == GF_STATUS_OK) {
         status = read_name(*handle, name, GF_SETTINGS_ITEM_WINDOW, set_window_placement_slot, text);
     }
-    if (status == GF_STATUS_OK) status = read_text(record.monitor_id, set_window_placement_slot, monitor);
+    if (status == GF_STATUS_OK) {
+        status = read_text(record.monitor_id, set_window_placement_slot, monitor);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -833,8 +887,12 @@ gf_status settings_keep_grid_layout_body(gf_object settings, gf_utf8_view name, 
     std::string_view text;
     std::shared_ptr<DataGridView> typed;
     gf_status status = enter_settings(settings, keep_grid_layout_slot, handle);
-    if (status == GF_STATUS_OK) status = read_name(*handle, name, GF_SETTINGS_ITEM_GRID, keep_grid_layout_slot, text);
-    if (status == GF_STATUS_OK) status = find_grid(grid, keep_grid_layout_slot, typed);
+    if (status == GF_STATUS_OK) {
+        status = read_name(*handle, name, GF_SETTINGS_ITEM_GRID, keep_grid_layout_slot, text);
+    }
+    if (status == GF_STATUS_OK) {
+        status = find_grid(grid, keep_grid_layout_slot, typed);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -852,11 +910,15 @@ gf_status settings_restore_grid_layout_body(gf_object settings, gf_utf8_view nam
     std::shared_ptr<DataGridView> typed;
     gf_status status =
         checked_output(ic_settings::admits_restore_grid_layout_restored(restored), restore_grid_layout_slot);
-    if (status == GF_STATUS_OK) status = enter_settings(settings, restore_grid_layout_slot, handle);
+    if (status == GF_STATUS_OK) {
+        status = enter_settings(settings, restore_grid_layout_slot, handle);
+    }
     if (status == GF_STATUS_OK) {
         status = read_name(*handle, name, GF_SETTINGS_ITEM_GRID, restore_grid_layout_slot, text);
     }
-    if (status == GF_STATUS_OK) status = find_grid(grid, restore_grid_layout_slot, typed);
+    if (status == GF_STATUS_OK) {
+        status = find_grid(grid, restore_grid_layout_slot, typed);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -877,7 +939,9 @@ gf_status settings_keep_dock_layout_body(gf_object settings, gf_utf8_view name, 
     if (status == GF_STATUS_OK) {
         status = read_name(*handle, name, GF_SETTINGS_ITEM_DOCK_LAYOUT, keep_dock_layout_slot, text);
     }
-    if (status == GF_STATUS_OK) status = find_workspace(workspace, keep_dock_layout_slot, typed);
+    if (status == GF_STATUS_OK) {
+        status = find_workspace(workspace, keep_dock_layout_slot, typed);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -895,11 +959,15 @@ gf_status settings_restore_dock_layout_body(gf_object settings, gf_utf8_view nam
     std::shared_ptr<DockWorkspace> typed;
     gf_status status =
         checked_output(ic_settings::admits_restore_dock_layout_restored(restored), restore_dock_layout_slot);
-    if (status == GF_STATUS_OK) status = enter_settings(settings, restore_dock_layout_slot, handle);
+    if (status == GF_STATUS_OK) {
+        status = enter_settings(settings, restore_dock_layout_slot, handle);
+    }
     if (status == GF_STATUS_OK) {
         status = read_name(*handle, name, GF_SETTINGS_ITEM_DOCK_LAYOUT, restore_dock_layout_slot, text);
     }
-    if (status == GF_STATUS_OK) status = find_workspace(workspace, restore_dock_layout_slot, typed);
+    if (status == GF_STATUS_OK) {
+        status = find_workspace(workspace, restore_dock_layout_slot, typed);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -919,7 +987,9 @@ gf_status settings_recent_file_count_body(gf_object settings, gf_utf8_view name,
     HandlePtr handle;
     std::string_view text;
     gf_status status = checked_output(ic_settings::admits_recent_file_count_count(count), recent_file_count_slot);
-    if (status == GF_STATUS_OK) status = enter_settings(settings, recent_file_count_slot, handle);
+    if (status == GF_STATUS_OK) {
+        status = enter_settings(settings, recent_file_count_slot, handle);
+    }
     if (status == GF_STATUS_OK) {
         status = read_name(*handle, name, GF_SETTINGS_ITEM_RECENT_FILES, recent_file_count_slot, text);
     }
@@ -967,7 +1037,9 @@ gf_status settings_add_recent_file_body(gf_object settings, gf_utf8_view name, g
     if (status == GF_STATUS_OK) {
         status = read_name(*handle, name, GF_SETTINGS_ITEM_RECENT_FILES, add_recent_file_slot, text);
     }
-    if (status == GF_STATUS_OK) status = read_text(path, add_recent_file_slot, added);
+    if (status == GF_STATUS_OK) {
+        status = read_text(path, add_recent_file_slot, added);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -986,7 +1058,9 @@ gf_status settings_remove_recent_file_body(gf_object settings, gf_utf8_view name
     if (status == GF_STATUS_OK) {
         status = read_name(*handle, name, GF_SETTINGS_ITEM_RECENT_FILES, remove_recent_file_slot, text);
     }
-    if (status == GF_STATUS_OK) status = read_text(path, remove_recent_file_slot, removed);
+    if (status == GF_STATUS_OK) {
+        status = read_text(path, remove_recent_file_slot, removed);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -1018,7 +1092,9 @@ gf_status settings_bookmark_count_body(gf_object settings, gf_utf8_view name, st
     HandlePtr handle;
     std::string_view text;
     gf_status status = checked_output(ic_settings::admits_bookmark_count_count(count), bookmark_count_slot);
-    if (status == GF_STATUS_OK) status = enter_settings(settings, bookmark_count_slot, handle);
+    if (status == GF_STATUS_OK) {
+        status = enter_settings(settings, bookmark_count_slot, handle);
+    }
     if (status == GF_STATUS_OK) {
         status = read_name(*handle, name, GF_SETTINGS_ITEM_BOOKMARKS, bookmark_count_slot, text);
     }
@@ -1038,7 +1114,9 @@ gf_status settings_bookmark_at_body(gf_object settings, gf_utf8_view name, std::
     HandlePtr handle;
     std::string_view text;
     gf_status status = enter_settings(settings, bookmark_at_slot, handle);
-    if (status == GF_STATUS_OK) status = read_name(*handle, name, GF_SETTINGS_ITEM_BOOKMARKS, bookmark_at_slot, text);
+    if (status == GF_STATUS_OK) {
+        status = read_name(*handle, name, GF_SETTINGS_ITEM_BOOKMARKS, bookmark_at_slot, text);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -1061,8 +1139,12 @@ gf_status settings_set_bookmarks_body(gf_object settings, gf_utf8_view name, con
     std::string_view text;
     std::vector<std::string_view> texts;
     gf_status status = enter_settings(settings, set_bookmarks_slot, handle);
-    if (status == GF_STATUS_OK) status = read_name(*handle, name, GF_SETTINGS_ITEM_BOOKMARKS, set_bookmarks_slot, text);
-    if (status == GF_STATUS_OK) status = read_texts(ids, count, set_bookmarks_slot, texts);
+    if (status == GF_STATUS_OK) {
+        status = read_name(*handle, name, GF_SETTINGS_ITEM_BOOKMARKS, set_bookmarks_slot, text);
+    }
+    if (status == GF_STATUS_OK) {
+        status = read_texts(ids, count, set_bookmarks_slot, texts);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -1093,7 +1175,9 @@ gf_status GF_CALL settings_save(gf_object settings) noexcept {
 gf_status settings_reload_if_changed_body(gf_object settings, std::uint32_t* adopted) {
     HandlePtr handle;
     gf_status status = checked_output(ic_settings::admits_reload_if_changed_adopted(adopted), reload_if_changed_slot);
-    if (status == GF_STATUS_OK) status = enter_settings(settings, reload_if_changed_slot, handle);
+    if (status == GF_STATUS_OK) {
+        status = enter_settings(settings, reload_if_changed_slot, handle);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -1125,7 +1209,9 @@ gf_status GF_CALL settings_finish(gf_object settings) noexcept {
 gf_status settings_conflict_count_body(gf_object settings, std::uint64_t* count) {
     HandlePtr handle;
     gf_status status = checked_output(ic_settings::admits_conflict_count_count(count), conflict_count_slot);
-    if (status == GF_STATUS_OK) status = enter_settings(settings, conflict_count_slot, handle);
+    if (status == GF_STATUS_OK) {
+        status = enter_settings(settings, conflict_count_slot, handle);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -1157,7 +1243,9 @@ gf_status GF_CALL settings_resolve_conflicts(gf_object settings, gf_settings_res
 gf_status settings_conflict_copy_count_body(gf_object settings, std::uint64_t* count) {
     HandlePtr handle;
     gf_status status = checked_output(ic_settings::admits_conflict_copy_count_count(count), conflict_copy_count_slot);
-    if (status == GF_STATUS_OK) status = enter_settings(settings, conflict_copy_count_slot, handle);
+    if (status == GF_STATUS_OK) {
+        status = enter_settings(settings, conflict_copy_count_slot, handle);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -1198,7 +1286,9 @@ gf_status GF_CALL settings_discard_conflict_copies(gf_object settings) noexcept 
 gf_status settings_diagnostic_count_body(gf_object settings, std::uint64_t* count) {
     HandlePtr handle;
     gf_status status = checked_output(ic_settings::admits_diagnostic_count_count(count), diagnostic_count_slot);
-    if (status == GF_STATUS_OK) status = enter_settings(settings, diagnostic_count_slot, handle);
+    if (status == GF_STATUS_OK) {
+        status = enter_settings(settings, diagnostic_count_slot, handle);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }
@@ -1276,7 +1366,9 @@ gf_status settings_follow_activation_body(gf_object settings, gf_object window) 
     HandlePtr handle;
     Window* followed = nullptr;
     gf_status status = enter_settings(settings, follow_activation_slot, handle);
-    if (status == GF_STATUS_OK) status = find_window(window, follow_activation_slot, followed);
+    if (status == GF_STATUS_OK) {
+        status = find_window(window, follow_activation_slot, followed);
+    }
     if (status != GF_STATUS_OK) {
         return status;
     }

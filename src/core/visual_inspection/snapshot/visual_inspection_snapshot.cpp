@@ -28,14 +28,18 @@ void append_size(std::ostringstream& output, Size value) {
 void append_viewport_reasons(std::ostringstream& output, const VisualControlLayoutSnapshot& layout) {
     const bool scaled = layout.effective_scale != 1.0;
     const bool framing = !is_identity_frame(layout.content_frame);
-    if (!scaled && !framing && layout.overflows.count() == 0U) return;
+    if (!scaled && !framing && layout.overflows.count() == 0U) {
+        return;
+    }
     output << ",\"viewport\":{\"effective_scale\":" << detail::JsonNumber{layout.effective_scale}
            << ",\"content_frame\":{\"origin\":[" << detail::JsonNumber{layout.content_frame.origin.x} << ','
            << detail::JsonNumber{layout.content_frame.origin.y}
            << "],\"scale\":" << detail::JsonNumber{layout.content_frame.scale} << "},\"overflows\":[";
     for (stxlib::usize index = 0U; index < layout.overflows.count(); ++index) {
         const OverflowRecord& record = layout.overflows[index];
-        if (index != 0U) output << ',';
+        if (index != 0U) {
+            output << ',';
+        }
         output << "{\"cause\":\"" << overflow_cause_name(record.cause) << "\",\"answer\":\""
                << overflow_answer_name(record.answer) << "\",\"answered\":" << (record.answered ? "true" : "false")
                << ",\"scale\":" << detail::JsonNumber{record.effective_scale} << ",\"content\":["
@@ -91,7 +95,9 @@ void append_resolved_text(
            << ",\"missing_clusters\":" << (*resolved).missing_clusters
            << ",\"runs\":[";
     for (std::size_t index = 0U; index < (*resolved).runs.size(); ++index) {
-        if (index != 0U) output << ',';
+        if (index != 0U) {
+            output << ',';
+        }
         const ResolvedFontRun& run = (*resolved).runs[index];
         output << "{\"utf8_start\":" << run.utf8_start
                << ",\"utf8_length\":" << run.utf8_length
@@ -109,7 +115,9 @@ void append_gradient_stops(std::ostringstream& output,
                            const std::vector<GradientStop>& stops) {
     output << '[';
     for (std::size_t index = 0U; index < stops.size(); ++index) {
-        if (index != 0U) output << ',';
+        if (index != 0U) {
+            output << ',';
+        }
         output << "{\"offset\":" << stops[index].offset << ",\"color\":";
         append_color(output, stops[index].color);
         output << '}';
@@ -318,7 +326,9 @@ void append_colour_filter(std::ostringstream& output,
     const MaterialColourMatrix& matrix = *filter;
     output << '[';
     for (std::size_t index = 0U; index < matrix.values.size(); ++index) {
-        if (index != 0U) output << ',';
+        if (index != 0U) {
+            output << ',';
+        }
         output << detail::JsonNumber{matrix.values[index]};
     }
     output << ']';
@@ -422,13 +432,17 @@ void append_material(std::ostringstream& output,
     append_corner_radii(output, material.corner_radii);
     output << ",\"fills\":[";
     for (std::size_t index = 0U; index < material.fills.size(); ++index) {
-        if (index != 0U) output << ',';
+        if (index != 0U) {
+            output << ',';
+        }
         const MaterialFillLayer& fill = material.fills[index];
         append_fill(output, fill);
     }
     output << "],\"shadows\":[";
     for (std::size_t index = 0U; index < material.shadows.size(); ++index) {
-        if (index != 0U) output << ',';
+        if (index != 0U) {
+            output << ',';
+        }
         const MaterialShadow& shadow = material.shadows[index];
         output << "{\"offset\":";
         append_point(output, shadow.offset);
@@ -439,7 +453,9 @@ void append_material(std::ostringstream& output,
     }
     output << "],\"glows\":[";
     for (std::size_t index = 0U; index < material.glows.size(); ++index) {
-        if (index != 0U) output << ',';
+        if (index != 0U) {
+            output << ',';
+        }
         const MaterialGlow& glow = material.glows[index];
         output << "{\"color\":";
         append_color(output, glow.color);
@@ -460,7 +476,9 @@ void append_material(std::ostringstream& output,
     append_border(output, material.border_edges.left);
     output << "},\"keylines\":[";
     for (std::size_t index = 0U; index < material.keylines.size(); ++index) {
-        if (index != 0U) output << ',';
+        if (index != 0U) {
+            output << ',';
+        }
         const MaterialKeyline& keyline = material.keylines[index];
         output << "{\"edge\":";
         append_json_string(output, material_edge_name(keyline.edge));
@@ -477,7 +495,9 @@ void append_material(std::ostringstream& output,
     if (colour_table != nullptr) {
         output << ",\"colour_table\":[";
         for (std::size_t index = 0U; index < (*colour_table).entries.size(); ++index) {
-            if (index != 0U) output << ',';
+            if (index != 0U) {
+                output << ',';
+            }
             output << static_cast<std::uint32_t>((*colour_table).entries[index]);
         }
         output << ']';
@@ -487,7 +507,9 @@ void append_material(std::ostringstream& output,
     output << ",\"filter_blur\":" << material.filter_blur;
     // A finish and a mask (E9.6), only when set, so that other materials'
     // snapshots are unchanged.
-    if (material.finish != 0.0) output << ",\"finish\":" << material.finish;
+    if (material.finish != 0.0) {
+        output << ",\"finish\":" << material.finish;
+    }
     // One alpha layer keeps the single "mask" it always had; several
     // layers, or another mode, are listed bottom first under "masks".
     const bool lone_alpha_mask = material.masks.size() == 1U && material.masks.front().mode == MaterialMaskMode::alpha;
@@ -498,7 +520,9 @@ void append_material(std::ostringstream& output,
         output << ",\"masks\":[";
         for (std::size_t index = 0U; index < material.masks.size(); ++index) {
             const MaterialMaskLayer& layer = material.masks[index];
-            if (index != 0U) output << ',';
+            if (index != 0U) {
+                output << ',';
+            }
             output << "{\"source\":";
             append_fill(output, layer.source);
             output << ",\"mode\":";
@@ -527,7 +551,9 @@ void append_material(std::ostringstream& output,
         append_json_string(output, material.dither == MaterialDither::ordered ? "ordered" : "blue-noise");
     }
     // The stucco cell (SurfaceMaterial::stucco), likewise only when set.
-    if (material.stucco > 0.0) output << ",\"stucco\":" << material.stucco;
+    if (material.stucco > 0.0) {
+        output << ",\"stucco\":" << material.stucco;
+    }
     // The rim relief (SurfaceMaterial::rim_relief), likewise only when set;
     // its colours only where the theme gave them.
     if (material.rim_relief.has_value()) {
@@ -596,8 +622,12 @@ void append_operation(std::ostringstream& output,
     output << ",\"text_orientation\":";
     append_json_string(output, text_orientation_name(operation.text_orientation));
     // Written only for a rotated run, so other snapshots keep their bytes.
-    if (operation.text_degrees != 0.0) output << ",\"text_degrees\":" << detail::JsonNumber{operation.text_degrees};
-    if (operation.element_count != 0U) output << ",\"element_count\":" << operation.element_count;
+    if (operation.text_degrees != 0.0) {
+        output << ",\"text_degrees\":" << detail::JsonNumber{operation.text_degrees};
+    }
+    if (operation.element_count != 0U) {
+        output << ",\"element_count\":" << operation.element_count;
+    }
     // Written only for a group with an effect, so other snapshots keep
     // their bytes.
     if (operation.group_effect) {
@@ -607,7 +637,9 @@ void append_operation(std::ostringstream& output,
                << ",\"blur\":" << effect.blur << ",\"masks\":" << effect.masks.size();
         // Written only for a vector mask, so other snapshots keep their
         // bytes.
-        if (effect.vector_mask) output << ",\"vector_mask_shapes\":" << (*effect.vector_mask).shapes.size();
+        if (effect.vector_mask) {
+            output << ",\"vector_mask_shapes\":" << (*effect.vector_mask).shapes.size();
+        }
         output << '}';
     }
     output << '}';
@@ -619,8 +651,11 @@ void append_control(std::ostringstream& output,
            << ",\"stable_id\":";
     append_json_string(output, control.stable_id);
     output << ",\"parent_runtime_id\":";
-    if (control.parent_runtime_id.present()) output << ((*control.parent_runtime_id.value())).value;
-    else output << "null";
+    if (control.parent_runtime_id.present()) {
+        output << ((*control.parent_runtime_id.value())).value;
+    } else {
+        output << "null";
+    }
     output << ",\"parent_stable_id\":";
     append_json_string(output, control.parent_stable_id);
     output << ",\"depth\":" << control.depth
@@ -706,8 +741,11 @@ void append_control(std::ostringstream& output,
     output << ",\"theme_override\":"
            << (control.theme_override ? "true" : "false")
            << ",\"authored_material\":";
-    if (control.authored_material) append_material(output, *control.authored_material);
-    else output << "null";
+    if (control.authored_material) {
+        append_material(output, *control.authored_material);
+    } else {
+        output << "null";
+    }
     output << ",\"display_chunk\":";
     if (control.display_chunk.present()) {
         output << "{\"generation\":" << ((*control.display_chunk.value())).generation
@@ -728,7 +766,9 @@ void append_control(std::ostringstream& output,
            << (control.display_operations_truncated ? "true" : "false")
            << ",\"display_operations\":[";
     for (std::size_t index = 0U; index < control.display_operations.size(); ++index) {
-        if (index != 0U) output << ',';
+        if (index != 0U) {
+            output << ',';
+        }
         append_operation(output, control.display_operations[index]);
     }
     output << "]}";
@@ -831,7 +871,9 @@ const char* visual_status_name(ControlVisualStatus status) noexcept {
 const VisualControlInspection* VisualInspectionSnapshot::find(
     std::string_view stable_id) const noexcept {
     for (const VisualControlInspection& control : controls) {
-        if (control.stable_id == stable_id) return &control;
+        if (control.stable_id == stable_id) {
+            return &control;
+        }
     }
     return nullptr;
 }
@@ -866,12 +908,16 @@ std::string VisualInspectionSnapshot::to_json() const {
            << (paint_lease.dirty_after_render ? "true" : "false") << "}"
            << ",\"pending_damage\":{";
     for (std::size_t plane = 0U; plane < paint_plane_count; ++plane) {
-        if (plane != 0U) output << ',';
+        if (plane != 0U) {
+            output << ',';
+        }
         append_json_string(output,
             paint_plane_name(static_cast<PaintPlane>(plane)));
         output << ":[";
         for (std::size_t index = 0U; index < pending_damage[plane].size(); ++index) {
-            if (index != 0U) output << ',';
+            if (index != 0U) {
+                output << ',';
+            }
             append_rect(output, pending_damage[plane][index]);
         }
         output << ']';
@@ -881,7 +927,9 @@ std::string VisualInspectionSnapshot::to_json() const {
            << (controls_truncated ? "true" : "false")
            << ",\"controls\":[";
     for (std::size_t index = 0U; index < controls.size(); ++index) {
-        if (index != 0U) output << ',';
+        if (index != 0U) {
+            output << ',';
+        }
         append_control(output, controls[index]);
     }
     output << "]}";

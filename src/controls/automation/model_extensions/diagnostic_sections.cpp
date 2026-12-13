@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "diagnostic_sections.hpp"
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
@@ -56,19 +57,23 @@ std::string count_text(std::uint64_t value) {
 }
 
 std::string colour_text(Color colour) {
-    std::array<char, 16> text{};
+    stx::Array<char, 16> text{};
     const std::int32_t written =
         std::snprintf(text.data(), text.size(), "#%02x%02x%02x%02x", static_cast<std::uint32_t>(colour.red),
                       static_cast<std::uint32_t>(colour.green), static_cast<std::uint32_t>(colour.blue),
                       static_cast<std::uint32_t>(colour.alpha));
-    if (written <= 0) return std::string("#?");
+    if (written <= 0) {
+        return std::string("#?");
+    }
     return std::string(text.data(), static_cast<std::size_t>(written));
 }
 
 std::string number_text(double value) {
-    std::array<char, 32> text{};
+    stx::Array<char, 32> text{};
     const std::int32_t written = std::snprintf(text.data(), text.size(), "%.2f", value);
-    if (written <= 0) return std::string("?");
+    if (written <= 0) {
+        return std::string("?");
+    }
     return std::string(text.data(), static_cast<std::size_t>(written));
 }
 
@@ -76,55 +81,97 @@ std::string states_text(AnatomyStateSet states) {
     std::string text{};
     for (std::size_t index = 0U; index < anatomy_state_count; ++index) {
         const AnatomyState state = static_cast<AnatomyState>(index);
-        if (!states.contains(state)) continue;
-        if (!text.empty()) text += ' ';
+        if (!states.contains(state)) {
+            continue;
+        }
+        if (!text.empty()) {
+            text += ' ';
+        }
         text += anatomy_state_name(state);
     }
     for (std::uint8_t index = 0U; index < 16U; ++index) {
-        if (!states.contains(CustomStateIndex{index})) continue;
-        if (!text.empty()) text += ' ';
+        if (!states.contains(CustomStateIndex{index})) {
+            continue;
+        }
+        if (!text.empty()) {
+            text += ' ';
+        }
         text += "custom" + std::to_string(index);
     }
-    if (text.empty()) text = "rest";
+    if (text.empty()) {
+        text = "rest";
+    }
     return text;
 }
 
 // A selector as a theme writes it, near enough to find the rule.
 std::string selector_text(const RuleSelector& selector) {
     std::string text = selector.control_type;
-    if (!selector.stable_id.empty()) text += "#" + selector.stable_id;
-    for (const std::string& name : selector.classes) text += "." + name;
-    if (!selector.family.empty()) text += ":family(" + selector.family + ")";
-    if (!selector.part.empty()) text += "::part(" + selector.part + ")";
-    if (selector.role.present()) text += ":role(" + std::string(part_role_name(*selector.role.value())) + ")";
-    for (const AnatomyState state : selector.states) text += ":" + std::string(anatomy_state_name(state));
-    for (const CustomStateIndex state : selector.custom_states) text += ":custom" + std::to_string(state.value);
+    if (!selector.stable_id.empty()) {
+        text += "#" + selector.stable_id;
+    }
+    for (const std::string& name : selector.classes) {
+        text += "." + name;
+    }
+    if (!selector.family.empty()) {
+        text += ":family(" + selector.family + ")";
+    }
+    if (!selector.part.empty()) {
+        text += "::part(" + selector.part + ")";
+    }
+    if (selector.role.present()) {
+        text += ":role(" + std::string(part_role_name(*selector.role.value())) + ")";
+    }
+    for (const AnatomyState state : selector.states) {
+        text += ":" + std::string(anatomy_state_name(state));
+    }
+    for (const CustomStateIndex state : selector.custom_states) {
+        text += ":custom" + std::to_string(state.value);
+    }
     if (!selector.item_id.empty() || !selector.item_classes.empty()) {
         text += ":item(";
-        if (!selector.item_id.empty()) text += "#" + selector.item_id;
-        for (const std::string& name : selector.item_classes) text += "." + name;
+        if (!selector.item_id.empty()) {
+            text += "#" + selector.item_id;
+        }
+        for (const std::string& name : selector.item_classes) {
+            text += "." + name;
+        }
         text += ")";
     }
-    if (!selector.ancestors.empty()) text += " (with ancestors)";
-    if (!selector.excluded.empty()) text += " (with :not)";
-    if (text.empty()) text = "*";
+    if (!selector.ancestors.empty()) {
+        text += " (with ancestors)";
+    }
+    if (!selector.excluded.empty()) {
+        text += " (with :not)";
+    }
+    if (text.empty()) {
+        text = "*";
+    }
     return text;
 }
 
 // Where one field came from: the winning rule, or the built-in value.
 std::string field_source(const CompiledThemeRules::FieldProvenance& field) {
-    if (!field.authored) return std::string("built-in");
+    if (!field.authored) {
+        return std::string("built-in");
+    }
     std::string text = std::string(cascade_level_name(field.level)) + " in " +
                        std::string(theme_layer_name(field.layer));
     if (field.source != nullptr) {
         const RuleProvenance& source = *field.source;
         text += " from ";
-        if (!source.pack.empty()) text += source.pack + ":";
+        if (!source.pack.empty()) {
+            text += source.pack + ":";
+        }
         text += source.file.empty() ? std::string("(no file)") : source.file;
         text += ":" + std::to_string(source.line) + ":" + std::to_string(source.column);
-        if (!source.setter.empty()) text += " set by " + source.setter;
+        if (!source.setter.empty()) {
+            text += " set by " + source.setter;
+        }
     }
-    if (field.selector != nullptr) text += " rule " + selector_text(*field.selector);
+    if (field.selector != nullptr) {
+        text += " rule " + selector_text(*field.selector);
+    }
     return text;
 }
 
@@ -152,8 +199,12 @@ std::string drawing_text(const CompiledThemeRules::Resolution& resolution, const
         // An outcome outside the enumeration names no drawing; the flags below still show.
         break;
     }
-    if (record.primitive_refused) text += " (the primitive refused its last paint: the built-in recipe drew it)";
-    if (record.ambient) text += record.ambient_refused ? " (ambient effect, refused)" : " (ambient effect)";
+    if (record.primitive_refused) {
+        text += " (the primitive refused its last paint: the built-in recipe drew it)";
+    }
+    if (record.ambient) {
+        text += record.ambient_refused ? " (ambient effect, refused)" : " (ambient effect)";
+    }
     return text;
 }
 
@@ -173,8 +224,12 @@ std::string material_text(const SurfaceMaterial& material) {
         const MaterialBorder& border = *material.border.value();
         text += ", border " + colour_text(border.color) + " " + number_text(border.width);
     }
-    if (material.corner_radius > 0.0) text += ", radius " + number_text(material.corner_radius);
-    if (!material.shadows.empty()) text += ", shadows " + count_text(material.shadows.size());
+    if (material.corner_radius > 0.0) {
+        text += ", radius " + number_text(material.corner_radius);
+    }
+    if (!material.shadows.empty()) {
+        text += ", shadows " + count_text(material.shadows.size());
+    }
     return text;
 }
 
@@ -187,7 +242,9 @@ void versions_section(void* context, const InspectRequest& request, std::string&
     text += "GUI.Forms " + std::string(stamped_version) + "\n";
     text += "stx " + std::string(stamped_stx_commit) + " (STXlib pinned with it)\n";
     text += automation_diagnostics_built_in() ? "build debug\n" : "build release\n";
-    if (request.window != nullptr) text += "renderer " + (*request.window).metrics_snapshot().renderer_name + "\n";
+    if (request.window != nullptr) {
+        text += "renderer " + (*request.window).metrics_snapshot().renderer_name + "\n";
+    }
 }
 
 void frame_section(void* context, const InspectRequest& request, std::string& text) {
@@ -213,8 +270,12 @@ void frame_section(void* context, const InspectRequest& request, std::string& te
             number_text(static_cast<double>(figures.worst_present_duration_nanoseconds) / 1'000'000.0) + " ms\n";
     const FrameDrawCounts drawn = window.frame_draw_counts();
     std::string route = "walk";
-    if (drawn.through_plan) route = "planned";
-    if (drawn.through_transaction) route = "transaction (recorded, then replayed)";
+    if (drawn.through_plan) {
+        route = "planned";
+    }
+    if (drawn.through_transaction) {
+        route = "transaction (recorded, then replayed)";
+    }
     text += "last frame: route " + route + "; controls scanned " + count_text(drawn.controls_scanned) +
             ", commands " + count_text(drawn.commands) + ", state calls " + count_text(drawn.state_calls) +
             ", items " + count_text(drawn.items) + " (" + count_text(drawn.batch_bytes) + " bytes), runs " +
@@ -242,7 +303,9 @@ std::string style_value_text(const StylePropertyDeclaration& registered, const S
     case StylePropertyKind::angle: return number_text(value.number) + "deg";
     case StylePropertyKind::colour: return colour_text(value.colour);
     case StylePropertyKind::choice:
-        if (value.choice < registered.choices.size()) return std::string(registered.choices[value.choice]);
+        if (value.choice < registered.choices.size()) {
+            return std::string(registered.choices[value.choice]);
+        }
         return std::string("?");
     case StylePropertyKind::boolean: return value.boolean ? std::string("true") : std::string("false");
     }
@@ -256,15 +319,21 @@ std::string style_value_text(const StylePropertyDeclaration& registered, const S
 // answers and no motion is started or stepped.
 void style_properties_text(const Control& control, std::string& text) {
     const ControlAnatomy& anatomy = control.anatomy();
-    if (anatomy.style_properties.empty()) return;
+    if (anatomy.style_properties.empty()) {
+        return;
+    }
     for (const StylePropertyDeclaration& registered : anatomy.style_properties) {
         const ObservedStyleValue observed = product::observe_value(control, registered.part, registered.name);
         text += "style " + std::string(registered.name);
-        if (!registered.part.empty()) text += " of " + std::string(registered.part);
+        if (!registered.part.empty()) {
+            text += " of " + std::string(registered.part);
+        }
         text += " (" + std::string(style_property_kind_name(registered.kind)) + ", " +
                 std::string(style_property_use_name(registered.use)) + "): " +
                 style_value_text(registered, observed.value);
-        if (observed.moving) text += ", moving to " + style_value_text(registered, observed.destination);
+        if (observed.moving) {
+            text += ", moving to " + style_value_text(registered, observed.destination);
+        }
         if (observed.pending) {
             text += ", changed to " + style_value_text(registered, observed.destination) +
                     " (its transition starts when the control next reads it)";
@@ -295,15 +364,21 @@ void parts_section(void* context, const InspectRequest& request, std::string& te
     std::size_t left_out = 0U;
     for (std::size_t slot = 0U; slot < table.slot_count(); ++slot) {
         const EnginePartRecord* const record = table.record_in_slot(slot);
-        if (record == nullptr || (*record).control != id) continue;
+        if (record == nullptr || (*record).control != id) {
+            continue;
+        }
         if (listed == maximum_listed_parts) {
             ++left_out;
             continue;
         }
         ++listed;
         text += "part " + ((*record).part.empty() ? std::string("(unkeyed)") : (*record).part);
-        if (!(*record).item.empty()) text += " item " + (*record).item;
-        if ((*record).item_index.present()) text += " index " + count_text(*(*record).item_index.value());
+        if (!(*record).item.empty()) {
+            text += " item " + (*record).item;
+        }
+        if ((*record).item_index.present()) {
+            text += " index " + count_text(*(*record).item_index.value());
+        }
         text += ": states " + states_text((*record).states) + "; family " +
                 std::string(control_visual_role_name((*record).family)) + ", role " +
                 std::string(part_role_name((*record).role)) + "\n";
@@ -322,29 +397,41 @@ void parts_section(void* context, const InspectRequest& request, std::string& te
         }
         for (std::size_t index = 0U; index < provenance.parameter_count; ++index) {
             const CompiledThemeRules::FieldProvenance& field = provenance.parameters[index];
-            if (!field.authored) continue;
+            if (!field.authored) {
+                continue;
+            }
             std::string name = "parameter " + std::to_string(index);
             if (resolution.primitive != nullptr) {
                 const PrimitiveDescriptor& descriptor = (*resolution.primitive).descriptor();
-                if (index < descriptor.parameters.size()) name = std::string(descriptor.parameters[index].name);
+                if (index < descriptor.parameters.size()) {
+                    name = std::string(descriptor.parameters[index].name);
+                }
             }
             text += "  " + name + ": " + field_source(field) + "\n";
         }
         for (std::size_t index = 0U; index < material_field_count; ++index) {
             const CompiledThemeRules::FieldProvenance& field = provenance.materials[index];
-            if (!field.authored) continue;
+            if (!field.authored) {
+                continue;
+            }
             text += "  " + std::string(material_field_name(static_cast<MaterialField>(index))) + ": " +
                     field_source(field) + "\n";
         }
         for (std::size_t index = 0U; index < recipe_field_count; ++index) {
             const CompiledThemeRules::FieldProvenance& field = provenance.recipe_fields[index];
-            if (!field.authored) continue;
+            if (!field.authored) {
+                continue;
+            }
             text += "  " + std::string(recipe_field_name(static_cast<RecipeField>(index))) + ": " +
                     field_source(field) + "\n";
         }
     }
-    if (listed == 0U) text += "no part painted by the theme engine is recorded for it\n";
-    if (left_out != 0U) text += "... and " + std::to_string(left_out) + " more parts\n";
+    if (listed == 0U) {
+        text += "no part painted by the theme engine is recorded for it\n";
+    }
+    if (left_out != 0U) {
+        text += "... and " + std::to_string(left_out) + " more parts\n";
+    }
     style_properties_text(control, text);
 }
 
@@ -363,7 +450,9 @@ void set_automation_diagnostics_opted_in(bool opted_in) noexcept {
 }
 
 bool automation_diagnostics_served() noexcept {
-    if (automation_diagnostics_built_in()) return true;
+    if (automation_diagnostics_built_in()) {
+        return true;
+    }
     return diagnostics_opted_in.load(std::memory_order_relaxed);
 }
 

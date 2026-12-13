@@ -298,17 +298,23 @@ def source_texts() -> list[str]:
 
 def emitted_interaction(cpp_class: str, method: str) -> str | None:
     """The interaction the raiser's base emits, read from its definition in src/."""
-    pattern: re.Pattern[str] = re.compile(r"void " + cpp_class + "::" + method + r"\([^)]*\)\s*\{([^{}]*)\}")
+    pattern: re.Pattern[str] = re.compile(r"void " + cpp_class + "::" + method + r"\([^)]*\)\s*\{")
     text: str
     for text in source_texts():
         found: re.Match[str] | None = pattern.search(text)
         if found is None:
             continue
-        emitted: re.Match[str] | None = RAISER_BODY.search(found.group(1))
+        # A guarded emission has a nested compound statement. Stop at the
+        # matching close so the next method cannot supply this one's event.
+        end = api_docs_parse.matching_brace(text, found.end() - 1)
+        if end < 0:
+            raise TableError(f"{cpp_class}::{method}: unclosed definition")
+        body = text[found.end():end]
+        emitted: re.Match[str] | None = RAISER_BODY.search(body)
         if emitted is None:
-            emitted = EMIT_BODY.search(found.group(1))
+            emitted = EMIT_BODY.search(body)
         if emitted is None:
-            emitted = CALL_OUT_BODY.search(found.group(1))
+            emitted = CALL_OUT_BODY.search(body)
         return emitted.group(1) if emitted is not None else None
     raise TableError(f"{cpp_class}::{method}: no definition in src/")
 
@@ -989,7 +995,7 @@ def render_registry(model: Model) -> str:
     header: str = ""
     for header in headers:
         lines.append(f'#include "{header}"')
-    lines += ["", "#include <array>", "#include <cstdint>", "#include <span>", "", "namespace gui_forms::abi1 {", ""]
+    lines += ["", '#include "../../../../core/collections/array.hpp"', "#include <cstdint>", "#include <span>", "", "namespace gui_forms::abi1 {", ""]
     name: str = ""
     raisers: list[Raiser] = []
     raiser: Raiser
@@ -1008,16 +1014,16 @@ def render_registry(model: Model) -> str:
         segments: list[str] = table_segments(model, name)
         ids: str = ", ".join(constant(model, segment) for segment in segments)
         lines.append(f"using {name}Layers = {layers_of(model, name)};")
-        lines.append(f"constexpr std::array<gf_class_id, {len(segments)}> {snake}_segments{{{ids}}};")
+        lines.append(f"constexpr stx::Array<gf_class_id, {len(segments)}> {snake}_segments{{{ids}}};")
         lines.append("")
     for name, raisers in model.raisers.items():
         snake = model.classes[name].snake
-        lines.append(f"constexpr std::array<gf_base_raiser, {len(raisers)}> {snake}_base_raisers{{")
+        lines.append(f"constexpr stx::Array<gf_base_raiser, {len(raisers)}> {snake}_base_raisers{{")
         for raiser in raisers:
             lines.append(f"    &base_{snake}_{raiser.method},")
         lines.append("};")
         lines.append("")
-    lines.append(f"constexpr std::array<ClassDescription, {len(model.creatable)}> descriptions{{{{")
+    lines.append(f"constexpr stx::Array<ClassDescription, {len(model.creatable)}> descriptions{{{{")
     for name in model.creatable:
         snake = model.classes[name].snake
         lines.append(f'    {{{constant(model, name)}, "{snake}", std::span<const gf_class_id>({snake}_segments),')

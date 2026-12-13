@@ -88,8 +88,12 @@ struct CompatibilityUser32 final {
         const DWORD flags =
             GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT;
         const LPCWSTR address = reinterpret_cast<LPCWSTR>(&compatibility_module_marker);
-        if (GetModuleHandleExW(flags, address, &module) == 0) module = nullptr;
-        if (module == nullptr) return;
+        if (GetModuleHandleExW(flags, address, &module) == 0) {
+            module = nullptr;
+        }
+        if (module == nullptr) {
+            return;
+        }
         if (const FARPROC value = GetProcAddress(module, "GetDC")) {
             get_dc = reinterpret_cast<GetDc>(value);
         }
@@ -142,8 +146,12 @@ struct SurfaceStaging final {
         if (device != nullptr && previous != nullptr && previous != HGDI_ERROR) {
             SelectObject(device, previous);
         }
-        if (device != nullptr) DeleteDC(device);
-        if (dib != nullptr) DeleteObject(dib);
+        if (device != nullptr) {
+            DeleteDC(device);
+        }
+        if (dib != nullptr) {
+            DeleteObject(dib);
+        }
     }
 
     void ensure(std::uint32_t requested_width, std::uint32_t requested_height) {
@@ -153,8 +161,12 @@ struct SurfaceStaging final {
         if (device != nullptr && previous != nullptr && previous != HGDI_ERROR) {
             SelectObject(device, previous);
         }
-        if (device != nullptr) DeleteDC(device);
-        if (dib != nullptr) DeleteObject(dib);
+        if (device != nullptr) {
+            DeleteDC(device);
+        }
+        if (dib != nullptr) {
+            DeleteObject(dib);
+        }
         device = nullptr;
         dib = nullptr;
         previous = nullptr;
@@ -168,8 +180,12 @@ struct SurfaceStaging final {
         device = dib == nullptr ? nullptr : CreateCompatibleDC(nullptr);
         previous = device == nullptr ? nullptr : SelectObject(device, dib);
         if (pixels == nullptr || previous == nullptr || previous == HGDI_ERROR) {
-            if (device != nullptr) DeleteDC(device);
-            if (dib != nullptr) DeleteObject(dib);
+            if (device != nullptr) {
+                DeleteDC(device);
+            }
+            if (dib != nullptr) {
+                DeleteObject(dib);
+            }
             device = nullptr;
             dib = nullptr;
             previous = nullptr;
@@ -192,7 +208,9 @@ gd_result export_hbitmap(Bitmap& bitmap, Color background, std::uintptr_t& outpu
     HBITMAP native = CreateDIBSection(nullptr, &info, DIB_RGB_COLORS,
                                       &pixels, nullptr, 0U);
     if (native == nullptr || pixels == nullptr) {
-        if (native != nullptr) DeleteObject(native);
+        if (native != nullptr) {
+            DeleteObject(native);
+        }
         throw std::runtime_error("CreateDIBSection failed");
     }
     const std::uint8_t br = background.is_empty() ? 0U : background.red();
@@ -232,7 +250,9 @@ gd_result import_hbitmap(std::uintptr_t source, std::unique_ptr<Bitmap>& output)
     BitmapLockView lock = (*bitmap).lock(BitmapLockMode::write);
     BITMAPINFO info = bitmap_info(width, height);
     HDC device = GetDC(nullptr);
-    if (device == nullptr) throw std::runtime_error("GetDC failed");
+    if (device == nullptr) {
+        throw std::runtime_error("GetDC failed");
+    }
     const int rows = GetDIBits(device, native, 0U, height,
                                lock.writable_data, &info, DIB_RGB_COLORS);
     ReleaseDC(nullptr, device);
@@ -243,7 +263,9 @@ gd_result import_hbitmap(std::uintptr_t source, std::unique_ptr<Bitmap>& output)
     for (std::uint32_t y = 0; y < height; ++y) {
         std::uint8_t* row = reinterpret_cast<std::uint8_t*>(lock.writable_data) +
                     static_cast<std::size_t>(y) * lock.row_bytes;
-        for (std::uint32_t x = 0; x < width; ++x) row[x * 4U + 3U] = 255U;
+        for (std::uint32_t x = 0; x < width; ++x) {
+            row[x * 4U + 3U] = 255U;
+        }
     }
     (*bitmap).unlock(lock.token);
     output = std::move(bitmap);
@@ -290,7 +312,9 @@ EndpointProbe load_endpoint_probe() noexcept {
     const DWORD flags =
         GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT;
     const LPCWSTR address = reinterpret_cast<LPCWSTR>(&compatibility_module_marker);
-    if (GetModuleHandleExW(flags, address, &stable) == 0) stable = nullptr;
+    if (GetModuleHandleExW(flags, address, &stable) == 0) {
+        stable = nullptr;
+    }
     if (stable != nullptr) {
         FARPROC raw = GetProcAddress(stable, "gf_abi_get_table");
         GetStableTable get_table{};
@@ -334,11 +358,15 @@ bool top_down_section(HDC device, HGDIOBJ selected, const DIBSECTION& section) n
         bool top_down{};
     };
     thread_local Remembered remembered{};
-    if (remembered.bitmap == selected && remembered.bits == section.dsBm.bmBits) return remembered.top_down;
+    if (remembered.bitmap == selected && remembered.bits == section.dsBm.bmBits) {
+        return remembered.top_down;
+    }
     bool top_down = true;
     if (section.dsBm.bmHeight > 1) {
         std::uint32_t* const first = static_cast<std::uint32_t*>(section.dsBm.bmBits);
-        if (GdiFlush() == FALSE) return false;
+        if (GdiFlush() == FALSE) {
+            return false;
+        }
         const std::uint32_t original = *first;
         const std::uint32_t probe = original ^ 0x00808080U;
         *first = probe;
@@ -362,13 +390,21 @@ bool borrowable_dib(HDC device, BorrowableDib& dib) noexcept {
     // Read once (B3): getenv walks the environment on every call. A
     // high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
     static const bool borrowing_refused = std::getenv("GUI_DRAWING_NO_BORROW") != nullptr;
-    if (borrowing_refused) return false;
+    if (borrowing_refused) {
+        return false;
+    }
 #endif
-    if (GetObjectType(device) != OBJ_MEMDC) return false;
+    if (GetObjectType(device) != OBJ_MEMDC) {
+        return false;
+    }
     const HGDIOBJ selected = GetCurrentObject(device, OBJ_BITMAP);
-    if (selected == nullptr) return false;
+    if (selected == nullptr) {
+        return false;
+    }
     DIBSECTION section{};
-    if (GetObjectW(selected, sizeof(section), &section) != static_cast<int>(sizeof(section))) return false;
+    if (GetObjectW(selected, sizeof(section), &section) != static_cast<int>(sizeof(section))) {
+        return false;
+    }
     if (section.dsBm.bmBits == nullptr || section.dsBm.bmBitsPixel != 32 ||
         section.dsBmih.biCompression != BI_RGB || section.dsBm.bmWidth <= 0 || section.dsBm.bmHeight <= 0) {
         return false;
@@ -387,8 +423,12 @@ bool borrowable_dib(HDC device, BorrowableDib& dib) noexcept {
     // An endpoint's pixels are read by its publisher on another thread:
     // asked first, so the orientation probe below never writes a pixel of
     // one outside a write lease (A-gf-abi-01-F9).
-    if (is_endpoint_dc(device)) return false;
-    if (!top_down_section(device, selected, section)) return false;
+    if (is_endpoint_dc(device)) {
+        return false;
+    }
+    if (!top_down_section(device, selected, section)) {
+        return false;
+    }
     dib.pixels = static_cast<std::byte*>(section.dsBm.bmBits);
     dib.width = static_cast<std::uint32_t>(section.dsBm.bmWidth);
     dib.height = static_cast<std::uint32_t>(section.dsBm.bmHeight);
@@ -402,7 +442,9 @@ void force_opaque(std::byte* pixels, std::uint32_t width, std::uint32_t height,
                   std::size_t row_bytes) noexcept {
     for (std::uint32_t y = 0; y < height; ++y) {
         std::uint32_t* row = reinterpret_cast<std::uint32_t*>(pixels + static_cast<std::size_t>(y) * row_bytes);
-        for (std::uint32_t x = 0; x < width; ++x) row[x] |= 0xff000000U;
+        for (std::uint32_t x = 0; x < width; ++x) {
+            row[x] |= 0xff000000U;
+        }
     }
 }
 
@@ -411,7 +453,9 @@ gd_result capture_surface(std::uintptr_t source, std::uint32_t kind,
     if (kind != GD_NATIVE_SURFACE_HWND) {
         BorrowableDib dib{};
         if (borrowable_dib(reinterpret_cast<HDC>(source), dib)) {
-            if (GdiFlush() == FALSE) throw std::runtime_error("GdiFlush failed");
+            if (GdiFlush() == FALSE) {
+                throw std::runtime_error("GdiFlush failed");
+            }
             force_opaque(dib.pixels, dib.width, dib.height, dib.row_bytes);
             output.bitmap = Bitmap::borrow(dib.width, dib.height, dib.row_bytes, dib.pixels);
             output.bounds = {0.0, 0.0, static_cast<double>(dib.width), static_cast<double>(dib.height)};
@@ -423,7 +467,9 @@ gd_result capture_surface(std::uintptr_t source, std::uint32_t kind,
     CompatibilityUser32& compatibility = compatibility_user32();
     HDC device = window_surface ? compatibility.get_dc(window) :
                                   reinterpret_cast<HDC>(source);
-    if (device == nullptr) throw std::invalid_argument("surface has no device context");
+    if (device == nullptr) {
+        throw std::invalid_argument("surface has no device context");
+    }
     RECT bounds{};
     bool have_bounds = window_surface ?
         compatibility.get_client_rect(window, &bounds) != 0 :
@@ -434,14 +480,18 @@ gd_result capture_surface(std::uintptr_t source, std::uint32_t kind,
     const std::int64_t width64 = static_cast<std::int64_t>(bounds.right) - bounds.left;
     const std::int64_t height64 = static_cast<std::int64_t>(bounds.bottom) - bounds.top;
     if (width64 <= 0 || height64 <= 0) {
-        if (window_surface) compatibility.release_dc(window, device);
+        if (window_surface) {
+            compatibility.release_dc(window, device);
+        }
         throw std::invalid_argument("native surface has empty bounds");
     }
     // The pixel count too, before anything is allocated: each side may be
     // within the limit while their product is not (A-gf-abi-01-F11).
     if (width64 > Bitmap::maximum_dimension || height64 > Bitmap::maximum_dimension ||
         static_cast<std::uint64_t>(width64) * static_cast<std::uint64_t>(height64) > Bitmap::maximum_pixels) {
-        if (window_surface) compatibility.release_dc(window, device);
+        if (window_surface) {
+            compatibility.release_dc(window, device);
+        }
         throw std::length_error("native surface exceeds bitmap limits");
     }
     const std::uint32_t width = static_cast<std::uint32_t>(width64);
@@ -475,18 +525,28 @@ gd_result capture_surface(std::uintptr_t source, std::uint32_t kind,
     }
     // The window DC is given back before anything below can throw; the
     // capture's DIB and memory DC go with this scope however it leaves.
-    if (window_surface) compatibility.release_dc(window, device);
+    if (window_surface) {
+        compatibility.release_dc(window, device);
+    }
     struct CaptureCleanup final {
         HDC memory;
         HBITMAP dib;
         HGDIOBJ previous;
         ~CaptureCleanup() {
-            if (memory != nullptr && previous != nullptr && previous != HGDI_ERROR) SelectObject(memory, previous);
-            if (memory != nullptr) DeleteDC(memory);
-            if (dib != nullptr) DeleteObject(dib);
+            if (memory != nullptr && previous != nullptr && previous != HGDI_ERROR) {
+                SelectObject(memory, previous);
+            }
+            if (memory != nullptr) {
+                DeleteDC(memory);
+            }
+            if (dib != nullptr) {
+                DeleteObject(dib);
+            }
         }
     } cleanup{memory, dib, previous};
-    if (!ok) throw std::runtime_error("BitBlt failed");
+    if (!ok) {
+        throw std::runtime_error("BitBlt failed");
+    }
     std::unique_ptr<Bitmap> bitmap = std::make_unique<Bitmap>(
         width, height, PixelFormat::bgra32_premultiplied);
     BitmapLockView lock = (*bitmap).lock(BitmapLockMode::write);
@@ -494,7 +554,9 @@ gd_result capture_surface(std::uintptr_t source, std::uint32_t kind,
     for (std::uint32_t y = 0; y < height; ++y) {
         std::uint8_t* row = reinterpret_cast<std::uint8_t*>(lock.writable_data) +
                     static_cast<std::size_t>(y) * lock.row_bytes;
-        for (std::uint32_t x = 0; x < width; ++x) row[x * 4U + 3U] = 255U;
+        for (std::uint32_t x = 0; x < width; ++x) {
+            row[x * 4U + 3U] = 255U;
+        }
     }
     (*bitmap).unlock(lock.token);
     output.bitmap = std::move(bitmap);
@@ -515,7 +577,9 @@ gd_result refresh_surface(std::uintptr_t source, std::uint32_t kind,
             dib.height != bitmap.height()) {
             throw std::invalid_argument("native surface dimensions changed");
         }
-        if (GdiFlush() == FALSE) throw std::runtime_error("GdiFlush failed");
+        if (GdiFlush() == FALSE) {
+            throw std::runtime_error("GdiFlush failed");
+        }
         BitmapLockView lock = bitmap.lock(BitmapLockMode::write);
         force_opaque(reinterpret_cast<std::byte*>(lock.writable_data), dib.width, dib.height, lock.row_bytes);
         bitmap.unlock(lock.token);
@@ -542,12 +606,16 @@ gd_result refresh_surface(std::uintptr_t source, std::uint32_t kind,
     const std::uint32_t height = static_cast<std::uint32_t>(bounds.bottom - bounds.top);
     if (width == 0U || height == 0U ||
         width != bitmap.width() || height != bitmap.height()) {
-        if (window_surface) compatibility.release_dc(window, source_device);
+        if (window_surface) {
+            compatibility.release_dc(window, source_device);
+        }
         throw std::invalid_argument("native surface dimensions changed");
     }
 
     try {
-        if (!staging) staging = SurfaceStagingOwner(new SurfaceStaging());
+        if (!staging) {
+            staging = SurfaceStagingOwner(new SurfaceStaging());
+        }
         (*staging).ensure(width, height);
         if (BitBlt((*staging).device, 0, 0,
                    static_cast<int>(width), static_cast<int>(height),
@@ -582,10 +650,14 @@ gd_result refresh_surface(std::uintptr_t source, std::uint32_t kind,
         }
         bitmap.unlock(lock.token);
     } catch (...) {
-        if (window_surface) compatibility.release_dc(window, source_device);
+        if (window_surface) {
+            compatibility.release_dc(window, source_device);
+        }
         throw;
     }
-    if (window_surface) compatibility.release_dc(window, source_device);
+    if (window_surface) {
+        compatibility.release_dc(window, source_device);
+    }
     output_bounds = {static_cast<double>(bounds.left),
                      static_cast<double>(bounds.top),
                      static_cast<double>(width),
@@ -598,18 +670,24 @@ gd_result publish_retained_surface(std::uintptr_t destination,
     const HWND window = kind == GD_NATIVE_SURFACE_HWND
         ? reinterpret_cast<HWND>(destination)
         : WindowFromDC(reinterpret_cast<HDC>(destination));
-    if (window == nullptr) return GD_ERROR_NOT_AVAILABLE;
+    if (window == nullptr) {
+        return GD_ERROR_NOT_AVAILABLE;
+    }
     // The C ABI's paint endpoint table, resolved by name (the drawing
     // library never links GUI.Forms): submit_bgra publishes to the endpoint
     // behind the window's compatibility handle.
     static const EndpointProbe probe = load_endpoint_probe();
-    if (!probe.table_present || probe.table.submit_bgra == nullptr) return GD_ERROR_NOT_AVAILABLE;
+    if (!probe.table_present || probe.table.submit_bgra == nullptr) {
+        return GD_ERROR_NOT_AVAILABLE;
+    }
     const ImageSnapshot snapshot = bitmap.snapshot();
     const std::uint64_t handle = static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(window));
     const std::uint8_t* const pixels = reinterpret_cast<const std::uint8_t*>(snapshot.pixels().data());
     const gf_status submitted =
         probe.table.submit_bgra(handle, snapshot.width, snapshot.height, snapshot.row_bytes(), pixels);
-    if (submitted != GF_STATUS_OK) return GD_ERROR_NOT_AVAILABLE;
+    if (submitted != GF_STATUS_OK) {
+        return GD_ERROR_NOT_AVAILABLE;
+    }
     return GD_OK;
 }
 
@@ -635,10 +713,15 @@ gd_result present_surface(std::uintptr_t destination, std::uint32_t kind,
     CompatibilityUser32& compatibility = compatibility_user32();
     HDC device = window_surface ? compatibility.get_dc(window) :
                                   reinterpret_cast<HDC>(destination);
-    if (device == nullptr) throw std::invalid_argument("surface has no device context");
+    if (device == nullptr) {
+        throw std::invalid_argument("surface has no device context");
+    }
     RECT bounds{};
-    if (window_surface) compatibility.get_client_rect(window, &bounds);
-    else if (GetClipBox(device, &bounds) == ERROR) bounds = {};
+    if (window_surface) {
+        compatibility.get_client_rect(window, &bounds);
+    } else if (GetClipBox(device, &bounds) == ERROR) {
+        bounds = {};
+    }
     const int width = bounds.right > bounds.left ? bounds.right - bounds.left :
                                                       static_cast<int>(snapshot.width);
     const int height = bounds.bottom > bounds.top ? bounds.bottom - bounds.top :
@@ -647,7 +730,9 @@ gd_result present_surface(std::uintptr_t destination, std::uint32_t kind,
     const int copied = StretchDIBits(device, bounds.left, bounds.top, width, height,
                                      0, 0, snapshot.width, snapshot.height,
                                      pixels, &info, DIB_RGB_COLORS, SRCCOPY);
-    if (window_surface) compatibility.release_dc(window, device);
+    if (window_surface) {
+        compatibility.release_dc(window, device);
+    }
     if (copied == static_cast<int>(GDI_ERROR)) {
         throw std::runtime_error("StretchDIBits failed");
     }
@@ -702,8 +787,12 @@ gd_result acquire_hdc(Bitmap& bitmap, std::uintptr_t& output,
         if (device != nullptr && previous != nullptr && previous != HGDI_ERROR) {
             SelectObject(device, previous);
         }
-        if (device != nullptr) DeleteDC(device);
-        if (dib != nullptr) DeleteObject(dib);
+        if (device != nullptr) {
+            DeleteDC(device);
+        }
+        if (dib != nullptr) {
+            DeleteObject(dib);
+        }
         throw std::runtime_error("bitmap-backed HDC creation failed");
     }
     std::memcpy(pixels, snapshot.pixels().data(), snapshot.pixels().size());
@@ -742,7 +831,9 @@ gd_result release_hdc(Bitmap& bitmap, std::uint64_t lease_token) {
         const stxlib::ScopedLock lock(lease_mutex());
         const std::unordered_map<std::uint64_t, HdcLease>::iterator found =
             leases().find(lease_token);
-        if (found == leases().end()) throw std::invalid_argument("HDC lease token is stale");
+        if (found == leases().end()) {
+            throw std::invalid_argument("HDC lease token is stale");
+        }
         if ((*found).second.bitmap != &bitmap) {
             throw std::invalid_argument("HDC lease belongs to a different bitmap");
         }
@@ -779,7 +870,9 @@ gd_result release_hdc(Bitmap& bitmap, std::uint64_t lease_token) {
 bool has_hdc_lease(Bitmap& bitmap) {
     const stxlib::ScopedLock lock(lease_mutex());
     for (const std::pair<const std::uint64_t, HdcLease>& entry : leases()) {
-        if (entry.second.bitmap == &bitmap) return true;
+        if (entry.second.bitmap == &bitmap) {
+            return true;
+        }
     }
     return false;
 }

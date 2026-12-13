@@ -1,3 +1,6 @@
+#include "../../../core/collections/vector.hpp"
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/tree_list_view.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -64,7 +67,9 @@ bool valid_check_state(CheckState state) noexcept {
 
 // Whole rows of `extent` that fit in `available`, at least one.
 std::size_t fitting_rows(double available, double extent) noexcept {
-    if (extent <= 0.0 || available <= 0.0) return 1U;
+    if (extent <= 0.0 || available <= 0.0) {
+        return 1U;
+    }
     const double rows = std::floor(available / extent);
     const std::size_t result = std::max<std::size_t>(1U, gui_forms::detail::saturating_cast<std::size_t>(rows));
     return result;
@@ -72,15 +77,21 @@ std::size_t fitting_rows(double available, double extent) noexcept {
 
 // Rows of `extent` at least partly visible in `available`.
 std::size_t touched_rows(double available, double extent) noexcept {
-    if (extent <= 0.0 || available <= 0.0) return 0U;
+    if (extent <= 0.0 || available <= 0.0) {
+        return 0U;
+    }
     const double rows = std::ceil(available / extent);
     const std::size_t result = gui_forms::detail::saturating_cast<std::size_t>(rows);
     return result;
 }
 
 PartTextAlignment text_alignment(TreeListAlignment alignment) noexcept {
-    if (alignment == TreeListAlignment::center) return PartTextAlignment::center;
-    if (alignment == TreeListAlignment::right) return PartTextAlignment::end;
+    if (alignment == TreeListAlignment::center) {
+        return PartTextAlignment::center;
+    }
+    if (alignment == TreeListAlignment::right) {
+        return PartTextAlignment::end;
+    }
     return PartTextAlignment::start;
 }
 
@@ -91,10 +102,16 @@ bool valid_alignment(TreeListAlignment alignment) noexcept {
 }
 
 bool valid_node_text(const TreeListNode& node) {
-    if (!validate_utf8(node.text).valid() || !validate_utf8(node.image_key).valid()) return false;
-    if (node.image_key.size() > maximum_image_key_bytes) return false;
+    if (!validate_utf8(node.text).valid() || !validate_utf8(node.image_key).valid()) {
+        return false;
+    }
+    if (node.image_key.size() > maximum_image_key_bytes) {
+        return false;
+    }
     for (const std::string& cell : node.cells) {
-        if (!validate_utf8(cell).valid()) return false;
+        if (!validate_utf8(cell).valid()) {
+            return false;
+        }
     }
     return true;
 }
@@ -102,8 +119,12 @@ bool valid_node_text(const TreeListNode& node) {
 // The text a node shows in one column: its text in the tree column, then
 // its cells; empty past the last cell.
 std::string_view column_text(const TreeListNode& node, std::size_t column) noexcept {
-    if (column == 0U) return node.text;
-    if (column - 1U < node.cells.size()) return node.cells[column - 1U];
+    if (column == 0U) {
+        return node.text;
+    }
+    if (column - 1U < node.cells.size()) {
+        return node.cells[column - 1U];
+    }
     return {};
 }
 
@@ -122,19 +143,29 @@ struct SiblingOrder final {
             const std::string_view b = column_text((*nodes)[right], *column.value());
             const bool before = descending ? details_detail::folded_text_less(b, a)
                                            : details_detail::folded_text_less(a, b);
-            if (before) return true;
+            if (before) {
+                return true;
+            }
             const bool after = descending ? details_detail::folded_text_less(a, b)
                                           : details_detail::folded_text_less(b, a);
-            if (after) return false;
+            if (after) {
+                return false;
+            }
         }
         return left < right;
     }
 };
 
 ImageVisualState image_state(AnatomyStateSet states) noexcept {
-    if (states.contains(AnatomyState::disabled)) return ImageVisualState::disabled;
-    if (states.contains(AnatomyState::selected)) return ImageVisualState::selected;
-    if (states.contains(AnatomyState::hot)) return ImageVisualState::hot;
+    if (states.contains(AnatomyState::disabled)) {
+        return ImageVisualState::disabled;
+    }
+    if (states.contains(AnatomyState::selected)) {
+        return ImageVisualState::selected;
+    }
+    if (states.contains(AnatomyState::hot)) {
+        return ImageVisualState::hot;
+    }
     return ImageVisualState::normal;
 }
 
@@ -155,9 +186,13 @@ std::string cell_identity(std::string_view node_id, std::string_view column_id) 
 // Where a splice moves a row: before `first` it stays, inside the removed
 // rows it is gone, after them it shifts by inserted - removed.
 stxlib::Optional<std::size_t> spliced_row(stxlib::Optional<std::size_t> row, const TreeListRowSplice& splice) noexcept {
-    if (row.absent() || *row.value() < splice.first) return row;
+    if (row.absent() || *row.value() < splice.first) {
+        return row;
+    }
     const std::size_t removed_end = splice.first + splice.removed;
-    if (*row.value() < removed_end) return stxlib::Optional<std::size_t>::none();
+    if (*row.value() < removed_end) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const std::size_t moved = *row.value() - splice.removed + splice.inserted;
     return stxlib::Optional<std::size_t>::of(moved);
 }
@@ -180,14 +215,20 @@ std::size_t TreeListView::row_count() const noexcept {
 }
 
 std::size_t TreeListView::shown_count() const noexcept {
-    if (row_source_) return (*row_heights_).count();
+    if (row_source_) {
+        return (*row_heights_).count();
+    }
     return visible_.size();
 }
 
 const TreeListNode& TreeListView::row_node(std::size_t row, TreeListNode& scratch) const {
-    if (!row_source_) return nodes_[visible_[row]];
+    if (!row_source_) {
+        return nodes_[visible_[row]];
+    }
     (*row_source_).retrieve_row(row, scratch);
-    if (!valid_stable_id(scratch.stable_id)) scratch.stable_id = "#" + std::to_string(row);
+    if (!valid_stable_id(scratch.stable_id)) {
+        scratch.stable_id = "#" + std::to_string(row);
+    }
     if (!valid_node_text(scratch)) {
         scratch.text.clear();
         scratch.cells.clear();
@@ -197,19 +238,29 @@ const TreeListNode& TreeListView::row_node(std::size_t row, TreeListNode& scratc
 }
 
 bool TreeListView::row_can_expand(std::size_t row, const TreeListNode& node) const noexcept {
-    if (row_source_) return node.expandable;
+    if (row_source_) {
+        return node.expandable;
+    }
     return can_expand(visible_[row]);
 }
 
 stxlib::Optional<std::size_t> TreeListView::selected_row() const noexcept {
-    if (row_source_) return selected_row_;
-    if (selected_node_.absent() || row_of_node_[*selected_node_.value()] == no_index) return stxlib::Optional<std::size_t>::none();
+    if (row_source_) {
+        return selected_row_;
+    }
+    if (selected_node_.absent() || row_of_node_[*selected_node_.value()] == no_index) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     return stxlib::Optional<std::size_t>::of(row_of_node_[*selected_node_.value()]);
 }
 
 stxlib::Optional<std::size_t> TreeListView::current_row() const noexcept {
-    if (row_source_) return current_row_;
-    if (current_node_.absent() || row_of_node_[*current_node_.value()] == no_index) return stxlib::Optional<std::size_t>::none();
+    if (row_source_) {
+        return current_row_;
+    }
+    if (current_node_.absent() || row_of_node_[*current_node_.value()] == no_index) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     return stxlib::Optional<std::size_t>::of(row_of_node_[*current_node_.value()]);
 }
 
@@ -246,14 +297,20 @@ void TreeListView::toggle_row(std::size_t row, bool expanded) {
 stxlib::Optional<std::size_t> TreeListView::parent_row(std::size_t row) const {
     if (!row_source_) {
         const std::size_t parent = parent_[visible_[row]];
-        if (parent == no_index) return stxlib::Optional<std::size_t>::none();
+        if (parent == no_index) {
+            return stxlib::Optional<std::size_t>::none();
+        }
         return stxlib::Optional<std::size_t>::of(row_of_node_[parent]);
     }
     TreeListNode scratch;
     const std::size_t depth = row_node(row, scratch).depth;
-    if (depth == 0U) return stxlib::Optional<std::size_t>::none();
+    if (depth == 0U) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     for (std::size_t above = row; above > 0U; --above) {
-        if (row_node(above - 1U, scratch).depth < depth) return stxlib::Optional<std::size_t>::of(above - 1U);
+        if (row_node(above - 1U, scratch).depth < depth) {
+            return stxlib::Optional<std::size_t>::of(above - 1U);
+        }
     }
     return stxlib::Optional<std::size_t>::none();
 }
@@ -265,7 +322,9 @@ void TreeListView::set_row_source(std::shared_ptr<TreeListRowSource> source) {
     std::size_t count = 0U;
     if (source) {
         count = (*source).row_count();
-        if (count > maximum_nodes) throw std::invalid_argument("TreeListView source has more rows than maximum_nodes");
+        if (count > maximum_nodes) {
+            throw std::invalid_argument("TreeListView source has more rows than maximum_nodes");
+        }
     }
     const stxlib::Optional<gui_forms::String> previous = selected_copy();
     // The layout gives the index its estimate; minimum_row_height stands in
@@ -290,7 +349,9 @@ void TreeListView::set_row_source(std::shared_ptr<TreeListRowSource> source) {
     top_row_ = 0U;
     hot_row_.reset();
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
-    if (previous.present()) publish_selection(previous);
+    if (previous.present()) {
+        publish_selection(previous);
+    }
 }
 
 void TreeListView::validate_splice(const TreeListRowSplice& splice) const {
@@ -299,7 +360,9 @@ void TreeListView::validate_splice(const TreeListRowSplice& splice) const {
         throw std::out_of_range("TreeListView splice lies outside the rows");
     }
     const std::size_t next = count - splice.removed + splice.inserted;
-    if (next > maximum_nodes) throw std::invalid_argument("TreeListView source has more rows than maximum_nodes");
+    if (next > maximum_nodes) {
+        throw std::invalid_argument("TreeListView source has more rows than maximum_nodes");
+    }
     if ((*row_source_).row_count() != next) {
         throw std::logic_error("TreeListView source row count does not match the splice");
     }
@@ -318,8 +381,12 @@ void TreeListView::apply_splice(const TreeListRowSplice& splice, stxlib::Optiona
     selected_row_ = selected_row_.present() && selected.absent() ? lift_to : selected;
     const bool current_lost = current_row_.present() && current.absent();
     current_row_ = current_lost ? lift_to : current;
-    if (current_lost && current_row_.present()) place_current(*current_row_.value());
-    if (current_row_.absent()) current_row_id_.clear();
+    if (current_lost && current_row_.present()) {
+        place_current(*current_row_.value());
+    }
+    if (current_row_.absent()) {
+        current_row_id_.clear();
+    }
     const std::size_t removed_end = splice.first + splice.removed;
     if (top_row_ >= removed_end) {
         top_row_ = top_row_ - splice.removed + splice.inserted;
@@ -332,30 +399,46 @@ void TreeListView::apply_splice(const TreeListRowSplice& splice, stxlib::Optiona
 
 void TreeListView::splice_rows(std::size_t first, std::size_t removed, std::size_t inserted) {
     require_mutable();
-    if (!row_source_) throw std::logic_error("TreeListView is not in virtual mode");
+    if (!row_source_) {
+        throw std::logic_error("TreeListView is not in virtual mode");
+    }
     const TreeListRowSplice splice{first, removed, inserted};
     validate_splice(splice);
     const stxlib::Optional<gui_forms::String> previous = selected_copy();
     apply_splice(splice, stxlib::Optional<std::size_t>::none());
-    if (previous != selected_copy()) publish_selection(previous);
+    if (previous != selected_copy()) {
+        publish_selection(previous);
+    }
 }
 
 void TreeListView::refresh_rows() {
     require_mutable();
-    if (!row_source_) throw std::logic_error("TreeListView is not in virtual mode");
+    if (!row_source_) {
+        throw std::logic_error("TreeListView is not in virtual mode");
+    }
     const std::size_t count = (*row_source_).row_count();
-    if (count > maximum_nodes) throw std::invalid_argument("TreeListView source has more rows than maximum_nodes");
+    if (count > maximum_nodes) {
+        throw std::invalid_argument("TreeListView source has more rows than maximum_nodes");
+    }
     const stxlib::Optional<gui_forms::String> previous = selected_copy();
     RowHeightIndex& heights = *row_heights_;
     heights.assign(count, heights.estimated_height());
-    if (selected_row_.present() && *selected_row_.value() >= count) selected_row_.reset();
-    if (current_row_.present() && *current_row_.value() >= count) current_row_.reset();
+    if (selected_row_.present() && *selected_row_.value() >= count) {
+        selected_row_.reset();
+    }
+    if (current_row_.present() && *current_row_.value() >= count) {
+        current_row_.reset();
+    }
     current_row_id_.clear();
-    if (current_row_.present()) place_current(*current_row_.value());
+    if (current_row_.present()) {
+        place_current(*current_row_.value());
+    }
     top_row_ = count == 0U ? 0U : std::min(top_row_, count - 1U);
     hot_row_.reset();
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
-    if (previous != selected_copy()) publish_selection(previous);
+    if (previous != selected_copy()) {
+        publish_selection(previous);
+    }
 }
 
 // A user or program expansion in virtual mode: the source changes its model
@@ -364,7 +447,9 @@ void TreeListView::refresh_rows() {
 void TreeListView::set_virtual_row_expanded(std::size_t row, bool expanded) {
     TreeListNode scratch;
     const TreeListNode& node = row_node(row, scratch);
-    if (!node.expandable || node.expanded == expanded) return;
+    if (!node.expandable || node.expanded == expanded) {
+        return;
+    }
     const std::string node_id = node.stable_id;
     const stxlib::Optional<gui_forms::String> previous = selected_copy();
     const TreeListRowSplice splice = (*row_source_).set_row_expanded(row, expanded);
@@ -375,16 +460,22 @@ void TreeListView::set_virtual_row_expanded(std::size_t row, bool expanded) {
     apply_splice(splice, expanded ? stxlib::Optional<std::size_t>::none() : stxlib::Optional<std::size_t>::of(row));
     const TreeListExpansionChange change{node_id, expanded};
     publish_change(expansion_changed_, change);
-    if (is_alive() && previous != selected_copy()) publish_selection(previous);
+    if (is_alive() && previous != selected_copy()) {
+        publish_selection(previous);
+    }
 }
 
 double TreeListView::row_top(const Layout& placed, std::size_t row) const noexcept {
-    if (row_source_) return (*row_heights_).offset_of(row) * placed.scale;
+    if (row_source_) {
+        return (*row_heights_).offset_of(row) * placed.scale;
+    }
     return static_cast<double>(row) * placed.row_height;
 }
 
 double TreeListView::row_extent(const Layout& placed, std::size_t row) const noexcept {
-    if (row_source_) return (*row_heights_).height_of(row) * placed.scale;
+    if (row_source_) {
+        return (*row_heights_).height_of(row) * placed.scale;
+    }
     return placed.row_height;
 }
 
@@ -417,9 +508,13 @@ void TreeListView::measure_rows_above(std::size_t row, double viewport_height, d
 
 void TreeListView::measure_row(std::size_t row, double estimate) const {
     RowHeightIndex& heights = *row_heights_;
-    if (heights.measured(row)) return;
+    if (heights.measured(row)) {
+        return;
+    }
     double height = (*row_source_).row_height(row, estimate);
-    if (!std::isfinite(height) || height <= 0.0) height = estimate;
+    if (!std::isfinite(height) || height <= 0.0) {
+        height = estimate;
+    }
     static_cast<void>(heights.set_height(row, height));
 }
 
@@ -428,9 +523,13 @@ void TreeListView::measure_row(std::size_t row, double estimate) const {
 std::size_t TreeListView::row_after_offset(double offset) const noexcept {
     const RowHeightIndex& heights = *row_heights_;
     const std::size_t count = heights.count();
-    if (count == 0U) return 0U;
+    if (count == 0U) {
+        return 0U;
+    }
     std::size_t row = heights.row_at(offset);
-    if (heights.offset_of(row) < offset) ++row;
+    if (heights.offset_of(row) < offset) {
+        ++row;
+    }
     const std::size_t result = std::min(row, count);
     return result;
 }
@@ -466,8 +565,12 @@ void TreeListView::rebuild_structure() {
     ancestors.reserve(64U);
     for (std::size_t index = 0; index < count; ++index) {
         const std::size_t depth = nodes_[index].depth;
-        while (ancestors.size() > depth) ancestors.pop_back();
-        if (!ancestors.empty()) parent_[index] = ancestors.back();
+        while (ancestors.size() > depth) {
+            ancestors.pop_back();
+        }
+        if (!ancestors.empty()) {
+            parent_[index] = ancestors.back();
+        }
         ancestors.push_back(index);
         const std::size_t slot = parent_[index] == no_index ? 0U : parent_[index] + 1U;
         ++child_begin_[slot + 1U];
@@ -507,18 +610,17 @@ void TreeListView::rebuild_order() {
     }
     order_.clear();
     order_.reserve(count);
-    std::vector<std::size_t> pending;
-    pending.reserve(count);
+    stx::Vector<std::size_t> pending;
+    pending.reserve_or_throw(count);
     for (std::size_t position = child_begin_[1]; position > child_begin_[0]; --position) {
-        pending.push_back(children_[position - 1U]);
+        pending.append_or_throw(children_[position - 1U]);
     }
     while (!pending.empty()) {
-        const std::size_t index = pending.back();
-        pending.pop_back();
+        const std::size_t index = pending.take_last();
         order_.push_back(index);
         const std::size_t begin = child_begin_[index + 1U];
         for (std::size_t position = child_begin_[index + 2U]; position > begin; --position) {
-            pending.push_back(children_[position - 1U]);
+            pending.append_or_throw(children_[position - 1U]);
         }
     }
     rebuild_rows();
@@ -532,11 +634,15 @@ void TreeListView::rebuild_rows() {
     stxlib::Optional<std::size_t> hidden_below{};
     for (const std::size_t index : order_) {
         const std::size_t depth = nodes_[index].depth;
-        if (hidden_below.present() && depth > *hidden_below.value()) continue;
+        if (hidden_below.present() && depth > *hidden_below.value()) {
+            continue;
+        }
         hidden_below.reset();
         row_of_node_[index] = visible_.size();
         visible_.push_back(index);
-        if (has_children(index) && !nodes_[index].expanded) hidden_below.set(depth);
+        if (has_children(index) && !nodes_[index].expanded) {
+            hidden_below.set(depth);
+        }
     }
     top_row_ = visible_.empty() ? 0U : std::min(top_row_, visible_.size() - 1U);
     advance_layout_revision();
@@ -555,13 +661,17 @@ bool TreeListView::can_expand(std::size_t index) const noexcept {
 
 std::size_t TreeListView::require_index(std::string_view node_id, const char* message) const {
     const NodeIndices::const_iterator found = node_indices_.find(std::string(node_id));
-    if (found == node_indices_.end()) throw std::out_of_range(message);
+    if (found == node_indices_.end()) {
+        throw std::out_of_range(message);
+    }
     return (*found).second;
 }
 
 std::size_t TreeListView::visible_ancestor(std::size_t index) const noexcept {
     std::size_t node = index;
-    while (row_of_node_[node] == no_index && parent_[node] != no_index) node = parent_[node];
+    while (row_of_node_[node] == no_index && parent_[node] != no_index) {
+        node = parent_[node];
+    }
     return node;
 }
 
@@ -569,19 +679,25 @@ bool TreeListView::lift_hidden_selection() {
     if (current_node_.present() && row_of_node_[*current_node_.value()] == no_index) {
         current_node_.set(visible_ancestor(*current_node_.value()));
     }
-    if (selected_node_.absent() || row_of_node_[*selected_node_.value()] != no_index) return false;
+    if (selected_node_.absent() || row_of_node_[*selected_node_.value()] != no_index) {
+        return false;
+    }
     selected_node_.set(visible_ancestor(*selected_node_.value()));
     return true;
 }
 
 stxlib::Optional<gui_forms::String> TreeListView::selected_copy() const {
     if (row_source_) {
-        if (selected_row_.absent()) return stxlib::Optional<gui_forms::String>::none();
+        if (selected_row_.absent()) {
+            return stxlib::Optional<gui_forms::String>::none();
+        }
         TreeListNode scratch;
         std::string identity = row_node(*selected_row_.value(), scratch).stable_id;
         return stxlib::Optional<gui_forms::String>::of(identity);
     }
-    if (selected_node_.absent()) return stxlib::Optional<gui_forms::String>::none();
+    if (selected_node_.absent()) {
+        return stxlib::Optional<gui_forms::String>::none();
+    }
     return stxlib::Optional<gui_forms::String>::of(nodes_[*selected_node_.value()].stable_id);
 }
 
@@ -589,7 +705,9 @@ stxlib::Optional<gui_forms::String> TreeListView::selected_copy() const {
 // The ID was a node's stable ID, so it is well-formed UTF-8.
 stxlib::Optional<String> TreeListView::record_id(const stxlib::Optional<gui_forms::String>& id) {
     stxlib::Optional<String> result{};
-    if (id.present()) result.set(String((*id.value())));
+    if (id.present()) {
+        result.set(String((*id.value())));
+    }
     return result;
 }
 
@@ -602,11 +720,15 @@ void TreeListView::publish_selection(stxlib::Optional<gui_forms::String> previou
 void TreeListView::expand_ancestors(std::size_t index, std::vector<TreeListExpansionChange>& changes) {
     const std::size_t first = changes.size();
     for (std::size_t node = parent_[index]; node != no_index; node = parent_[node]) {
-        if (nodes_[node].expanded) continue;
+        if (nodes_[node].expanded) {
+            continue;
+        }
         nodes_[node].expanded = true;
         changes.push_back({nodes_[node].stable_id, true});
     }
-    if (changes.size() == first) return;
+    if (changes.size() == first) {
+        return;
+    }
     std::reverse(changes.begin() + static_cast<std::ptrdiff_t>(first), changes.end());
     rebuild_rows();
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -616,7 +738,9 @@ void TreeListView::expand_ancestors(std::size_t index, std::vector<TreeListExpan
 // owned copies, and the loop stops once the view is gone.
 void TreeListView::publish_expansions(std::span<const TreeListExpansionChange> changes) {
     for (const TreeListExpansionChange& change : changes) {
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
         publish_change(expansion_changed_, change);
     }
 }
@@ -628,12 +752,12 @@ void TreeListView::set_columns(std::vector<TreeListColumn> columns) {
     if (columns.size() > maximum_columns) {
         throw std::invalid_argument("TreeListView has more columns than maximum_columns");
     }
-    std::vector<std::string_view> identities;
-    identities.reserve(columns.size());
+    stx::Vector<std::string_view> identities;
+    identities.reserve_or_throw(columns.size());
     for (const TreeListColumn& column : columns) {
         if (!valid_stable_id(column.stable_id) ||
             !validate_utf8(column.text).valid() ||
-            std::find(identities.begin(), identities.end(), column.stable_id) != identities.end()) {
+            identities.contains(column.stable_id)) {
             throw std::invalid_argument(
                 "TreeListView columns require unique stable IDs following the StableId segment rule and valid UTF-8");
         }
@@ -641,9 +765,11 @@ void TreeListView::set_columns(std::vector<TreeListColumn> columns) {
             column.width > maximum_column_width || !valid_alignment(column.alignment)) {
             throw std::invalid_argument("TreeListView column width or alignment is invalid");
         }
-        identities.push_back(column.stable_id);
+        identities.append_or_throw(column.stable_id);
     }
-    if ((resizing_column_.present() || pressed_column_.present()) && has_pointer_capture()) set_pointer_capture(false);
+    if ((resizing_column_.present() || pressed_column_.present()) && has_pointer_capture()) {
+        set_pointer_capture(false);
+    }
     resizing_column_.reset();
     pressed_column_.reset();
     dragging_column_ = false;
@@ -660,17 +786,23 @@ void TreeListView::set_columns(std::vector<TreeListColumn> columns) {
     }
     // A kept sort column may now name different text; a lost one returns
     // to the model order.
-    if (!row_source_ && (sort_lost || sort_column_.present())) rebuild_order();
+    if (!row_source_ && (sort_lost || sort_column_.present())) {
+        rebuild_order();
+    }
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
 void TreeListView::set_column_width(std::size_t column, double width) {
     require_mutable();
-    if (column >= columns_.size()) throw std::out_of_range("TreeListView column index is past the end");
+    if (column >= columns_.size()) {
+        throw std::out_of_range("TreeListView column index is past the end");
+    }
     if (!std::isfinite(width) || width < minimum_column_width || width > maximum_column_width) {
         throw std::invalid_argument("TreeListView column width is outside the column width bounds");
     }
-    if (columns_[column].width == width) return;
+    if (columns_[column].width == width) {
+        return;
+    }
     columns_[column].width = width;
     advance_layout_revision();
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -686,7 +818,9 @@ void TreeListView::move_column(std::size_t column, std::size_t display_position)
     if (column == 0U || display_position == 0U) {
         throw std::invalid_argument("TreeListView's tree column stays at display position 0");
     }
-    if (column_position_[column] == display_position) return;
+    if (column_position_[column] == display_position) {
+        return;
+    }
     apply_column_move(column, display_position);
 }
 
@@ -707,8 +841,12 @@ void TreeListView::apply_column_move(std::size_t column, std::size_t display_pos
 
 void TreeListView::set_nodes(std::vector<TreeListNode> nodes) {
     require_mutable();
-    if (row_source_) throw std::logic_error("TreeListView in virtual mode takes its rows from the source");
-    if (nodes.size() > maximum_nodes) throw std::invalid_argument("TreeListView has more nodes than maximum_nodes");
+    if (row_source_) {
+        throw std::logic_error("TreeListView in virtual mode takes its rows from the source");
+    }
+    if (nodes.size() > maximum_nodes) {
+        throw std::invalid_argument("TreeListView has more nodes than maximum_nodes");
+    }
     NodeIndices next_indices{};
     next_indices.reserve(nodes.size());
     for (std::size_t index = 0; index < nodes.size(); ++index) {
@@ -727,7 +865,9 @@ void TreeListView::set_nodes(std::vector<TreeListNode> nodes) {
             throw std::invalid_argument("TreeListView requires a valid preorder depth sequence");
         }
         const std::pair<NodeIndices::iterator, bool> inserted = next_indices.emplace(node.stable_id, index);
-        if (!inserted.second) throw std::invalid_argument("TreeListView node IDs must be unique");
+        if (!inserted.second) {
+            throw std::invalid_argument("TreeListView node IDs must be unique");
+        }
     }
     // Carry the selection and the current node over by stable ID.
     const stxlib::Optional<gui_forms::String> previous = selected_copy();
@@ -735,11 +875,15 @@ void TreeListView::set_nodes(std::vector<TreeListNode> nodes) {
     stxlib::Optional<std::size_t> next_current{};
     if (selected_node_.present()) {
         const NodeIndices::const_iterator found = next_indices.find(nodes_[*selected_node_.value()].stable_id);
-        if (found != next_indices.end()) next_selected.set((*found).second);
+        if (found != next_indices.end()) {
+            next_selected.set((*found).second);
+        }
     }
     if (current_node_.present()) {
         const NodeIndices::const_iterator found = next_indices.find(nodes_[*current_node_.value()].stable_id);
-        if (found != next_indices.end()) next_current.set((*found).second);
+        if (found != next_indices.end()) {
+            next_current.set((*found).second);
+        }
     }
     nodes_.swap(nodes);
     node_indices_.swap(next_indices);
@@ -749,30 +893,44 @@ void TreeListView::set_nodes(std::vector<TreeListNode> nodes) {
     static_cast<void>(lift_hidden_selection());
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
     const stxlib::Optional<gui_forms::String> after = selected_copy();
-    if (previous != after) publish_selection(previous);
+    if (previous != after) {
+        publish_selection(previous);
+    }
 }
 
 stxlib::Optional<std::size_t> TreeListView::index_of(std::string_view node_id) const {
     const NodeIndices::const_iterator found = node_indices_.find(std::string(node_id));
-    if (found == node_indices_.end()) return stxlib::Optional<std::size_t>::none();
+    if (found == node_indices_.end()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     return stxlib::Optional<std::size_t>::of((*found).second);
 }
 
 void TreeListView::set_cell_text(std::string_view node_id, std::size_t column, std::string text) {
     require_mutable();
-    if (row_source_) throw std::logic_error("TreeListView in virtual mode takes its rows from the source");
+    if (row_source_) {
+        throw std::logic_error("TreeListView in virtual mode takes its rows from the source");
+    }
     const std::size_t index = require_index(node_id, "TreeListView cell edit names an unknown node");
-    if (column >= columns_.size()) throw std::out_of_range("TreeListView cell edit column is past the end");
-    if (!validate_utf8(text).valid()) throw std::invalid_argument("TreeListView cell text must be valid UTF-8");
+    if (column >= columns_.size()) {
+        throw std::out_of_range("TreeListView cell edit column is past the end");
+    }
+    if (!validate_utf8(text).valid()) {
+        throw std::invalid_argument("TreeListView cell text must be valid UTF-8");
+    }
     TreeListNode& node = nodes_[index];
     if (column == 0U) {
         node.text = std::move(text);
     } else {
-        if (node.cells.size() < column) node.cells.resize(column);
+        if (node.cells.size() < column) {
+            node.cells.resize(column);
+        }
         node.cells[column - 1U] = std::move(text);
     }
     const bool resort = sort_column_ == stxlib::Optional<std::size_t>::of(column) && sort_order_ != TreeListSortOrder::none;
-    if (resort) rebuild_order();
+    if (resort) {
+        rebuild_order();
+    }
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
@@ -781,7 +939,9 @@ void TreeListView::set_cell_text(std::string_view node_id, std::size_t column, s
 bool TreeListView::is_expanded(std::string_view node_id) const {
     if (row_source_) {
         const stxlib::Optional<std::size_t> row = row_of(node_id);
-        if (row.absent()) throw std::out_of_range("TreeListView expansion names an unknown node");
+        if (row.absent()) {
+            throw std::out_of_range("TreeListView expansion names an unknown node");
+        }
         TreeListNode scratch;
         const TreeListNode& node = row_node(*row.value(), scratch);
         const bool shown_expanded = node.expandable && node.expanded;
@@ -796,12 +956,16 @@ void TreeListView::set_expanded(std::string_view node_id, bool expanded) {
     require_mutable();
     if (row_source_) {
         const stxlib::Optional<std::size_t> row = row_of(node_id);
-        if (row.absent()) throw std::out_of_range("TreeListView expansion names an unknown node");
+        if (row.absent()) {
+            throw std::out_of_range("TreeListView expansion names an unknown node");
+        }
         set_virtual_row_expanded(*row.value(), expanded);
         return;
     }
     const std::size_t index = require_index(node_id, "TreeListView expansion names an unknown node");
-    if (!can_expand(index) || nodes_[index].expanded == expanded) return;
+    if (!can_expand(index) || nodes_[index].expanded == expanded) {
+        return;
+    }
     const stxlib::Optional<gui_forms::String> previous = selected_copy();
     nodes_[index].expanded = expanded;
     rebuild_rows();
@@ -809,7 +973,9 @@ void TreeListView::set_expanded(std::string_view node_id, bool expanded) {
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
     const TreeListExpansionChange change{nodes_[index].stable_id, expanded};
     publish_change(expansion_changed_, change);
-    if (moved && is_alive()) publish_selection(previous);
+    if (moved && is_alive()) {
+        publish_selection(previous);
+    }
 }
 
 void TreeListView::expand_subtree(std::string_view node_id) {
@@ -824,14 +990,20 @@ void TreeListView::expand_subtree(std::string_view node_id) {
     // In model order a node's subtree is the run of deeper nodes after it.
     const std::size_t depth = nodes_[index].depth;
     std::size_t end = index + 1U;
-    while (end < nodes_.size() && nodes_[end].depth > depth) ++end;
+    while (end < nodes_.size() && nodes_[end].depth > depth) {
+        ++end;
+    }
     std::vector<TreeListExpansionChange> changes;
     for (std::size_t node = index; node < end; ++node) {
-        if (!can_expand(node) || nodes_[node].expanded) continue;
+        if (!can_expand(node) || nodes_[node].expanded) {
+            continue;
+        }
         nodes_[node].expanded = true;
         changes.push_back({nodes_[node].stable_id, true});
     }
-    if (changes.empty()) return;
+    if (changes.empty()) {
+        return;
+    }
     rebuild_rows();
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
     publish_expansions(changes);
@@ -842,7 +1014,9 @@ void TreeListView::expand_subtree(std::string_view node_id) {
 CheckState TreeListView::check_state(std::string_view node_id) const {
     if (row_source_) {
         const stxlib::Optional<std::size_t> row = row_of(node_id);
-        if (row.absent()) throw std::out_of_range("TreeListView check state names an unknown node");
+        if (row.absent()) {
+            throw std::out_of_range("TreeListView check state names an unknown node");
+        }
         TreeListNode scratch;
         const CheckState state = row_node(*row.value(), scratch).check_state;
         return state;
@@ -853,10 +1027,14 @@ CheckState TreeListView::check_state(std::string_view node_id) const {
 
 void TreeListView::set_check_state(std::string_view node_id, CheckState state) {
     require_mutable();
-    if (!valid_check_state(state)) throw std::invalid_argument("TreeListView check state is outside CheckState");
+    if (!valid_check_state(state)) {
+        throw std::invalid_argument("TreeListView check state is outside CheckState");
+    }
     if (row_source_) {
         const stxlib::Optional<std::size_t> row = row_of(node_id);
-        if (row.absent()) throw std::out_of_range("TreeListView check state names an unknown node");
+        if (row.absent()) {
+            throw std::out_of_range("TreeListView check state names an unknown node");
+        }
         set_virtual_row_check_state(*row.value(), state);
         return;
     }
@@ -866,7 +1044,9 @@ void TreeListView::set_check_state(std::string_view node_id, CheckState state) {
     }
     std::vector<TreeListCheckChange> changes;
     apply_check_state(index, state, changes);
-    if (changes.empty()) return;
+    if (changes.empty()) {
+        return;
+    }
     invalidate(Dirty::paint | Dirty::semantics);
     publish_checks(changes);
 }
@@ -878,16 +1058,22 @@ void TreeListView::apply_check_state(std::size_t index, CheckState state, std::v
         nodes_[index].check_state = state;
         changes.push_back({nodes_[index].stable_id, state});
     }
-    if (!cascading_checks.read()) return;
+    if (!cascading_checks.read()) {
+        return;
+    }
     const std::size_t depth = nodes_[index].depth;
     for (std::size_t node = index + 1U; node < nodes_.size() && nodes_[node].depth > depth; ++node) {
-        if (nodes_[node].check_state == state) continue;
+        if (nodes_[node].check_state == state) {
+            continue;
+        }
         nodes_[node].check_state = state;
         changes.push_back({nodes_[node].stable_id, state});
     }
     for (std::size_t ancestor = parent_[index]; ancestor != no_index; ancestor = parent_[ancestor]) {
         const CheckState derived = derived_check_state(ancestor);
-        if (nodes_[ancestor].check_state == derived) continue;
+        if (nodes_[ancestor].check_state == derived) {
+            continue;
+        }
         nodes_[ancestor].check_state = derived;
         changes.push_back({nodes_[ancestor].stable_id, derived});
     }
@@ -898,11 +1084,15 @@ void TreeListView::apply_check_state(std::size_t index, CheckState state, std::v
 CheckState TreeListView::derived_check_state(std::size_t index) const noexcept {
     const std::size_t first = child_begin_[index + 1U];
     const std::size_t end = child_begin_[index + 2U];
-    if (first == end) return nodes_[index].check_state;
+    if (first == end) {
+        return nodes_[index].check_state;
+    }
     const CheckState leading = nodes_[children_[first]].check_state;
     std::size_t agreeing = 0U;
     for (std::size_t child = first; child < end; ++child) {
-        if (nodes_[children_[child]].check_state == leading) ++agreeing;
+        if (nodes_[children_[child]].check_state == leading) {
+            ++agreeing;
+        }
     }
     const bool uniform = agreeing == end - first && leading != CheckState::indeterminate;
     return uniform ? leading : CheckState::indeterminate;
@@ -910,7 +1100,9 @@ CheckState TreeListView::derived_check_state(std::size_t index) const noexcept {
 
 void TreeListView::publish_checks(std::span<const TreeListCheckChange> changes) {
     for (const TreeListCheckChange& change : changes) {
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
         publish_change(check_state_changed_, change);
     }
 }
@@ -920,19 +1112,27 @@ void TreeListView::publish_checks(std::span<const TreeListCheckChange> changes) 
 void TreeListView::set_virtual_row_check_state(std::size_t row, CheckState state) {
     TreeListNode scratch;
     const TreeListNode& node = row_node(row, scratch);
-    if (!node.enabled || node.check_state == state) return;
+    if (!node.enabled || node.check_state == state) {
+        return;
+    }
     const std::string node_id = node.stable_id;
-    if (!(*row_source_).set_row_check_state(row, state)) return;
+    if (!(*row_source_).set_row_check_state(row, state)) {
+        return;
+    }
     invalidate(Dirty::paint | Dirty::semantics);
     const TreeListCheckChange change{node_id, state};
     publish_change(check_state_changed_, change);
 }
 
 void TreeListView::toggle_row_check(std::size_t row) {
-    if (row >= shown_count()) return;
+    if (row >= shown_count()) {
+        return;
+    }
     TreeListNode scratch;
     const TreeListNode& node = row_node(row, scratch);
-    if (!node.enabled) return;
+    if (!node.enabled) {
+        return;
+    }
     const CheckState next = node.check_state == CheckState::checked ? CheckState::unchecked : CheckState::checked;
     if (row_source_) {
         set_virtual_row_check_state(row, next);
@@ -940,7 +1140,9 @@ void TreeListView::toggle_row_check(std::size_t row) {
     }
     std::vector<TreeListCheckChange> changes;
     apply_check_state(visible_[row], next, changes);
-    if (changes.empty()) return;
+    if (changes.empty()) {
+        return;
+    }
     invalidate(Dirty::paint | Dirty::semantics);
     publish_checks(changes);
 }
@@ -955,21 +1157,33 @@ stxlib::Optional<std::size_t> TreeListView::row_of(std::string_view node_id) con
         const std::size_t end = end_realized(placed);
         TreeListNode scratch;
         for (std::size_t row = placed.top_row; row < end; ++row) {
-            if (row_node(row, scratch).stable_id == node_id) return stxlib::Optional<std::size_t>::of(row);
+            if (row_node(row, scratch).stable_id == node_id) {
+                return stxlib::Optional<std::size_t>::of(row);
+            }
         }
         const stxlib::Optional<std::size_t> found = (*row_source_).find_row(node_id);
-        if (found.absent() || *found.value() >= shown_count()) return stxlib::Optional<std::size_t>::none();
-        if (row_node(*found.value(), scratch).stable_id != node_id) return stxlib::Optional<std::size_t>::none();
+        if (found.absent() || *found.value() >= shown_count()) {
+            return stxlib::Optional<std::size_t>::none();
+        }
+        if (row_node(*found.value(), scratch).stable_id != node_id) {
+            return stxlib::Optional<std::size_t>::none();
+        }
         return found;
     }
     const stxlib::Optional<std::size_t> index = index_of(node_id);
-    if (index.absent() || row_of_node_[*index.value()] == no_index) return stxlib::Optional<std::size_t>::none();
+    if (index.absent() || row_of_node_[*index.value()] == no_index) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     return stxlib::Optional<std::size_t>::of(row_of_node_[*index.value()]);
 }
 
 std::string_view TreeListView::row_node_id(std::size_t row) const {
-    if (row >= shown_count()) throw std::out_of_range("TreeListView row is past the end");
-    if (!row_source_) return nodes_[visible_[row]].stable_id;
+    if (row >= shown_count()) {
+        throw std::out_of_range("TreeListView row is past the end");
+    }
+    if (!row_source_) {
+        return nodes_[visible_[row]].stable_id;
+    }
     TreeListNode scratch;
     row_id_scratch_ = row_node(row, scratch).stable_id;
     return row_id_scratch_;
@@ -983,7 +1197,9 @@ std::size_t TreeListView::top_row() const {
 void TreeListView::set_top_row(std::size_t row) {
     const Layout placed = layout();
     const std::size_t clamped = std::min(row, maximum_top_row(placed));
-    if (clamped == top_row_ && clamped == placed.top_row) return;
+    if (clamped == top_row_ && clamped == placed.top_row) {
+        return;
+    }
     top_row_ = clamped;
     advance_layout_revision();
     // With no hot row the scroll moves the rows and changes none: the rows
@@ -1021,9 +1237,13 @@ void TreeListView::ensure_row_visible(std::size_t row) {
             measure_rows_above(row, placed.viewport.height, placed.scale);
             const double view = placed.viewport.height / placed.scale;
             const double bottom = heights.offset_of(row) + heights.height_of(row);
-            if (bottom - heights.offset_of(top) > view) top = std::min(row_after_offset(bottom - view), row);
+            if (bottom - heights.offset_of(top) > view) {
+                top = std::min(row_after_offset(bottom - view), row);
+            }
         }
-        if (top != placed.top_row) set_top_row(top);
+        if (top != placed.top_row) {
+            set_top_row(top);
+        }
         return;
     }
     if (row < top) {
@@ -1031,14 +1251,18 @@ void TreeListView::ensure_row_visible(std::size_t row) {
     } else if (row >= top + placed.page_rows) {
         top = row - placed.page_rows + 1U;
     }
-    if (top != placed.top_row) set_top_row(top);
+    if (top != placed.top_row) {
+        set_top_row(top);
+    }
 }
 
 void TreeListView::ensure_visible(std::string_view node_id) {
     require_mutable();
     if (row_source_) {
         const stxlib::Optional<std::size_t> row = row_of(node_id);
-        if (row.absent()) throw std::out_of_range("TreeListView ensure_visible names an unknown node");
+        if (row.absent()) {
+            throw std::out_of_range("TreeListView ensure_visible names an unknown node");
+        }
         ensure_row_visible(*row.value());
         return;
     }
@@ -1051,7 +1275,9 @@ void TreeListView::ensure_visible(std::string_view node_id) {
 
 void TreeListView::set_horizontal_offset(double offset) {
     require_mutable();
-    if (!std::isfinite(offset) || offset < 0.0) throw std::invalid_argument("TreeListView horizontal offset is invalid");
+    if (!std::isfinite(offset) || offset < 0.0) {
+        throw std::invalid_argument("TreeListView horizontal offset is invalid");
+    }
     horizontal_offset_ = offset;
     advance_layout_revision();
     const Layout placed = layout();
@@ -1063,30 +1289,44 @@ void TreeListView::set_horizontal_offset(double offset) {
 
 stxlib::Optional<std::string_view> TreeListView::current_id() const noexcept {
     if (row_source_) {
-        if (current_row_.absent()) return stxlib::Optional<std::string_view>::none();
+        if (current_row_.absent()) {
+            return stxlib::Optional<std::string_view>::none();
+        }
         return stxlib::Optional<std::string_view>::of(std::string_view(current_row_id_));
     }
-    if (current_node_.absent()) return stxlib::Optional<std::string_view>::none();
+    if (current_node_.absent()) {
+        return stxlib::Optional<std::string_view>::none();
+    }
     return stxlib::Optional<std::string_view>::of(std::string_view(nodes_[*current_node_.value()].stable_id));
 }
 
 void TreeListView::choose_row(std::size_t row) {
-    if (row >= shown_count()) return;
+    if (row >= shown_count()) {
+        return;
+    }
     TreeListNode scratch;
-    if (!row_node(row, scratch).enabled) return;
+    if (!row_node(row, scratch).enabled) {
+        return;
+    }
     const stxlib::Optional<gui_forms::String> previous = selected_copy();
     const bool changed = selected_row() != stxlib::Optional<std::size_t>::of(row);
     place_selection(row);
     ensure_row_visible(row);
     invalidate(Dirty::paint | Dirty::semantics);
-    if (changed) publish_selection(previous);
+    if (changed) {
+        publish_selection(previous);
+    }
 }
 
 void TreeListView::activate_row(std::size_t row) {
-    if (row >= shown_count()) return;
+    if (row >= shown_count()) {
+        return;
+    }
     TreeListNode scratch;
     const TreeListNode& node = row_node(row, scratch);
-    if (!node.enabled) return;
+    if (!node.enabled) {
+        return;
+    }
     const TreeListActivation activation{node.stable_id};
     gui_forms::detail::call_out_last(item_activated_, activation);
 }
@@ -1095,7 +1335,9 @@ void TreeListView::activate_row(std::size_t row) {
 
 void TreeListView::set_sort(stxlib::Optional<std::size_t> column, TreeListSortOrder order) {
     require_mutable();
-    if (column.present() && *column.value() >= columns_.size()) throw std::out_of_range("TreeListView sort column is past the end");
+    if (column.present() && *column.value() >= columns_.size()) {
+        throw std::out_of_range("TreeListView sort column is past the end");
+    }
     if (order != TreeListSortOrder::none && order != TreeListSortOrder::ascending &&
         order != TreeListSortOrder::descending) {
         throw std::invalid_argument("TreeListView sort order is invalid");
@@ -1104,7 +1346,9 @@ void TreeListView::set_sort(stxlib::Optional<std::size_t> column, TreeListSortOr
         column.reset();
         order = TreeListSortOrder::none;
     }
-    if (sort_column_ == column && sort_order_ == order) return;
+    if (sort_column_ == column && sort_order_ == order) {
+        return;
+    }
     sort_column_ = column;
     sort_order_ = order;
     const TreeListSortChange change{column, order};
@@ -1113,7 +1357,9 @@ void TreeListView::set_sort(stxlib::Optional<std::size_t> column, TreeListSortOr
         // the rows again.
         invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
         publish_change(sort_changed_, change);
-        if (is_alive() && row_source_) refresh_rows();
+        if (is_alive() && row_source_) {
+            refresh_rows();
+        }
         return;
     }
     rebuild_order();
@@ -1130,7 +1376,9 @@ void TreeListView::toggle_sort(std::size_t column) {
 // -- appearance --------------------------------------------------------------------
 
 void TreeListView::image_list_changed(const ImageListChange&) {
-    if (is_alive()) invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test);
+    if (is_alive()) {
+        invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test);
+    }
 }
 
 void TreeListView::on_attached_to_window() {
@@ -1152,7 +1400,9 @@ Size TreeListView::icon_size() const noexcept {
     const double scale = effective_text_scale();
     Size size{default_icon, default_icon};
     const std::shared_ptr<ImageList>& images = image_list.read();
-    if (images) size = (*images).image_size();
+    if (images) {
+        size = (*images).image_size();
+    }
     const Size result{size.width * scale, size.height * scale};
     return result;
 }
@@ -1164,7 +1414,9 @@ const TreeListView::Layout& TreeListView::layout() const {
     // index without moving the control's key, so the revision is part of
     // the model.
     const std::uint64_t model = row_source_ ? (*row_heights_).revision() : 0U;
-    if (kept_layout_valid_ && kept_layout_key_ == key && kept_layout_model_ == model) return kept_layout_;
+    if (kept_layout_valid_ && kept_layout_key_ == key && kept_layout_model_ == model) {
+        return kept_layout_;
+    }
     // The control's key is taken before the layout is made: a layout that
     // writes what it reads is made again at the next call. The heights'
     // revision is read after it, because the pass measures the rows it
@@ -1189,10 +1441,14 @@ TreeListView::Layout TreeListView::layout_for(Rect client) const {
                        std::max(0.0, client.height - inset * 2.0)};
     const double line = text_line_height();
     double row = std::max(minimum_row_height * scale, line + row_text_padding * scale);
-    if (image_list.read()) row = std::max(row, icon_size().height + cell_padding * scale);
+    if (image_list.read()) {
+        row = std::max(row, icon_size().height + cell_padding * scale);
+    }
     placed.row_height = row;
     double columns_width = 0.0;
-    for (const TreeListColumn& column : columns_) columns_width += column.width * scale;
+    for (const TreeListColumn& column : columns_) {
+        columns_width += column.width * scale;
+    }
     placed.columns_width = columns_width;
     // Without columns there is no tree column to show the nodes in.
     placed.shown_rows = columns_.empty() ? 0U : shown_count();
@@ -1223,12 +1479,16 @@ TreeListView::Layout TreeListView::layout_for(Rect client) const {
             next_vertical = (*row_heights_).total_height() * scale > area.height + 0.5;
         }
         const bool next_horizontal = !columns_.empty() && columns_width > area.width + 0.5;
-        if (next_vertical == vertical && next_horizontal == horizontal) break;
+        if (next_vertical == vertical && next_horizontal == horizontal) {
+            break;
+        }
         vertical = next_vertical;
         horizontal = next_horizontal;
     }
     placed.viewport = area;
-    if (header_height > 0.0) placed.header = {content.x, content.y, area.width, header_height};
+    if (header_height > 0.0) {
+        placed.header = {content.x, content.y, area.width, header_height};
+    }
     const double bar_bottom = horizontal ? scroll_bar_extent : 0.0;
     if (vertical) {
         placed.vertical_bar = {content.x + content.width - scroll_bar_extent, content.y, scroll_bar_extent,
@@ -1253,7 +1513,9 @@ TreeListView::Layout TreeListView::layout_for(Rect client) const {
         measure_rows(placed.top_row, area.height, scale, estimate);
         const std::size_t measured_top = placed.top_row;
         placed.top_row = std::min(top_row_, maximum_top_row(placed));
-        if (placed.top_row != measured_top) measure_rows(placed.top_row, area.height, scale, estimate);
+        if (placed.top_row != measured_top) {
+            measure_rows(placed.top_row, area.height, scale, estimate);
+        }
         placed.visible_rows = end_realized(placed) - placed.top_row;
     }
     const double maximum_offset = std::max(0.0, (columns_width - area.width) / scale);
@@ -1263,14 +1525,20 @@ TreeListView::Layout TreeListView::layout_for(Rect client) const {
 
 std::size_t TreeListView::maximum_top_row(const Layout& placed) const noexcept {
     if (row_source_) {
-        if (placed.shown_rows == 0U) return 0U;
+        if (placed.shown_rows == 0U) {
+            return 0U;
+        }
         const double view = placed.viewport.height / placed.scale;
         const double total = (*row_heights_).total_height();
-        if (total <= view) return 0U;
+        if (total <= view) {
+            return 0U;
+        }
         const std::size_t lowest = std::min(row_after_offset(total - view), placed.shown_rows - 1U);
         return lowest;
     }
-    if (placed.shown_rows <= placed.page_rows) return 0U;
+    if (placed.shown_rows <= placed.page_rows) {
+        return 0U;
+    }
     const std::size_t result = placed.shown_rows - placed.page_rows;
     return result;
 }
@@ -1278,7 +1546,9 @@ std::size_t TreeListView::maximum_top_row(const Layout& placed) const noexcept {
 // The realized rows are [placed.top_row, end_realized(placed)).
 std::size_t TreeListView::end_realized(const Layout& placed) const noexcept {
     if (row_source_) {
-        if (placed.shown_rows == 0U) return 0U;
+        if (placed.shown_rows == 0U) {
+            return 0U;
+        }
         const double bottom = (*row_heights_).offset_of(placed.top_row) + placed.viewport.height / placed.scale;
         const std::size_t end = std::min(placed.shown_rows, row_after_offset(bottom));
         return end;
@@ -1307,7 +1577,9 @@ Rect TreeListView::column_cell(const Layout& placed, std::size_t column) const n
 }
 
 bool TreeListView::column_visible(const Layout& placed, std::size_t column) const noexcept {
-    if (placed.header.empty()) return false;
+    if (placed.header.empty()) {
+        return false;
+    }
     const Rect cell = column_cell(placed, column);
     const bool result = cell.x < placed.viewport.x + placed.viewport.width && cell.x + cell.width > placed.viewport.x;
     return result;
@@ -1316,7 +1588,9 @@ bool TreeListView::column_visible(const Layout& placed, std::size_t column) cons
 std::size_t TreeListView::visible_column_count(const Layout& placed) const noexcept {
     std::size_t count = 0U;
     for (std::size_t column = 0; column < columns_.size(); ++column) {
-        if (column_visible(placed, column)) ++count;
+        if (column_visible(placed, column)) {
+            ++count;
+        }
     }
     return count;
 }
@@ -1325,8 +1599,12 @@ std::size_t TreeListView::visible_column(const Layout& placed, std::size_t posit
     std::size_t seen = 0U;
     for (std::size_t display = 0; display < column_order_.size(); ++display) {
         const std::size_t column = column_order_[display];
-        if (!column_visible(placed, column)) continue;
-        if (seen == position) return column;
+        if (!column_visible(placed, column)) {
+            continue;
+        }
+        if (seen == position) {
+            return column;
+        }
         ++seen;
     }
     return columns_.size();
@@ -1351,7 +1629,9 @@ TreeListView::RowParts TreeListView::row_parts(const Layout& placed, std::size_t
     double x = tree_cell.x + cell_padding * scale + static_cast<double>(node.depth) * step;
     const double side = std::min(step, bounds.height);
     Rect expander{};
-    if (row_can_expand(row, node)) expander = {x, std::floor(middle - side * 0.5), side, side};
+    if (row_can_expand(row, node)) {
+        expander = {x, std::floor(middle - side * 0.5), side, side};
+    }
     x += side + expander_gap * scale;
     Rect check_well{};
     Rect check{};
@@ -1427,12 +1707,24 @@ AnatomyStateSet TreeListView::row_states(std::size_t row) const {
     const TreeListNode& node = row_node(row, scratch);
     const bool current = current_row() == stxlib::Optional<std::size_t>::of(row);
     AnatomyStateSet states;
-    if (selected_row() == stxlib::Optional<std::size_t>::of(row)) states.insert(AnatomyState::selected);
-    if (hot_row_ == stxlib::Optional<std::size_t>::of(row)) states.insert(AnatomyState::hot);
-    if (current) states.insert(AnatomyState::current);
-    if (row_can_expand(row, node)) states.insert(node.expanded ? AnatomyState::open : AnatomyState::closed);
-    if (!node.enabled || !effectively_enabled()) states.insert(AnatomyState::disabled);
-    if (check_boxes.read() && node.check_state == CheckState::checked) states.insert(AnatomyState::checked);
+    if (selected_row() == stxlib::Optional<std::size_t>::of(row)) {
+        states.insert(AnatomyState::selected);
+    }
+    if (hot_row_ == stxlib::Optional<std::size_t>::of(row)) {
+        states.insert(AnatomyState::hot);
+    }
+    if (current) {
+        states.insert(AnatomyState::current);
+    }
+    if (row_can_expand(row, node)) {
+        states.insert(node.expanded ? AnatomyState::open : AnatomyState::closed);
+    }
+    if (!node.enabled || !effectively_enabled()) {
+        states.insert(AnatomyState::disabled);
+    }
+    if (check_boxes.read() && node.check_state == CheckState::checked) {
+        states.insert(AnatomyState::checked);
+    }
     if (check_boxes.read() && node.check_state == CheckState::indeterminate) {
         states.insert(AnatomyState::indeterminate);
     }
@@ -1446,15 +1738,23 @@ AnatomyStateSet TreeListView::cell_states(std::size_t row) const {
     TreeListNode scratch;
     const TreeListNode& node = row_node(row, scratch);
     AnatomyStateSet states;
-    if (selected_row() == stxlib::Optional<std::size_t>::of(row)) states.insert(AnatomyState::selected);
-    if (!node.enabled || !effectively_enabled()) states.insert(AnatomyState::disabled);
+    if (selected_row() == stxlib::Optional<std::size_t>::of(row)) {
+        states.insert(AnatomyState::selected);
+    }
+    if (!node.enabled || !effectively_enabled()) {
+        states.insert(AnatomyState::disabled);
+    }
     return states;
 }
 
 AnatomyStateSet TreeListView::column_states(std::size_t column) const {
     AnatomyStateSet states;
-    if (hot_column_ == stxlib::Optional<std::size_t>::of(column)) states.insert(AnatomyState::hot);
-    if (pressed_column_ == stxlib::Optional<std::size_t>::of(column)) states.insert(AnatomyState::pressed);
+    if (hot_column_ == stxlib::Optional<std::size_t>::of(column)) {
+        states.insert(AnatomyState::hot);
+    }
+    if (pressed_column_ == stxlib::Optional<std::size_t>::of(column)) {
+        states.insert(AnatomyState::pressed);
+    }
     // A column being resized or dragged to a new position holds the pointer.
     if (resizing_column_ == stxlib::Optional<std::size_t>::of(column) || (dragging_column_ && pressed_column_ == stxlib::Optional<std::size_t>::of(column))) {
         states.insert(AnatomyState::captured);
@@ -1496,7 +1796,9 @@ void TreeListView::arrange(Rect final_bounds) {
 }
 
 void TreeListView::sync_scroll_bars(const Layout& placed) {
-    if (!vertical_bar_ || !horizontal_bar_) return;
+    if (!vertical_bar_ || !horizontal_bar_) {
+        return;
+    }
     synchronizing_scroll_ = true;
     const double maximum_row = static_cast<double>(maximum_top_row(placed));
     if (!placed.vertical_bar.empty() && maximum_row > 0.0) {
@@ -1521,13 +1823,17 @@ void TreeListView::sync_scroll_bars(const Layout& placed) {
 }
 
 void TreeListView::on_vertical_scroll(double value) {
-    if (synchronizing_scroll_ || !is_alive()) return;
+    if (synchronizing_scroll_ || !is_alive()) {
+        return;
+    }
     const double row = std::max(0.0, std::round(value));
     set_top_row(gui_forms::detail::saturating_cast<std::size_t>(row));
 }
 
 void TreeListView::on_horizontal_scroll(double value) {
-    if (synchronizing_scroll_ || !is_alive() || same_value(horizontal_offset_, value)) return;
+    if (synchronizing_scroll_ || !is_alive() || same_value(horizontal_offset_, value)) {
+        return;
+    }
     horizontal_offset_ = std::max(0.0, value);
     advance_layout_revision();
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -1663,7 +1969,9 @@ void TreeListView::paint_row(Painter& painter, const Layout& placed, std::size_t
     part.text = {};
     for (std::size_t position = 1; position < column_order_.size(); ++position) {
         const std::size_t column = column_order_[position];
-        if (!column_visible(placed, column)) continue;
+        if (!column_visible(placed, column)) {
+            continue;
+        }
         const CellParts cell = declared_cell_parts(placed, row, column);
         part.bounds = cell.cell_text.drawn_bounds();
         part.states = cell.cell_text.drawn_state_set();
@@ -1755,7 +2063,9 @@ void TreeListView::on_paint(Painter& painter, Rect) {
         painter.save();
         painter.clip_rect(details_detail::shown_rect(placed.header, placed.well, placed.mirrored));
         for (std::size_t column = 0; column < columns_.size(); ++column) {
-            if (column_visible(placed, column)) paint_column(painter, placed, column);
+            if (column_visible(placed, column)) {
+                paint_column(painter, placed, column);
+            }
         }
         painter.restore();
     }
@@ -1767,7 +2077,9 @@ void TreeListView::on_paint(Painter& painter, Rect) {
             // The row is its piece.
             const Rect shown_row = details_detail::shown_rect(row_bounds(placed, row), placed.well, placed.mirrored);
             PartItemScope scope(painter, *this, PartItemIdentity{row, 0U}, shown_row);
-            if (scope.keep()) continue;
+            if (scope.keep()) {
+                continue;
+            }
             paint_row(painter, placed, row);
         }
         painter.restore();
@@ -1799,7 +2111,9 @@ TreeListView::Hit TreeListView::hit_test(const Layout& placed, Point local) cons
     if (!placed.header.empty() && placed.header.contains(local)) {
         const double reach = divider_reach * placed.scale;
         for (std::size_t column = 0; column < columns_.size(); ++column) {
-            if (!column_visible(placed, column)) continue;
+            if (!column_visible(placed, column)) {
+                continue;
+            }
             const Rect cell = column_cell(placed, column);
             if (std::abs(local.x - (cell.x + cell.width)) <= reach) {
                 hit.zone = HitZone::divider;
@@ -1816,22 +2130,32 @@ TreeListView::Hit TreeListView::hit_test(const Layout& placed, Point local) cons
         }
         return hit;
     }
-    if (placed.viewport.empty() || !placed.viewport.contains(local)) return hit;
+    if (placed.viewport.empty() || !placed.viewport.contains(local)) {
+        return hit;
+    }
     const double down = local.y - placed.viewport.y;
     std::size_t row = placed.top_row + gui_forms::detail::saturating_cast<std::size_t>(down / placed.row_height);
     if (row_source_) {
         const RowHeightIndex& heights = *row_heights_;
         const double target = heights.offset_of(placed.top_row) + down / placed.scale;
-        if (placed.shown_rows == 0U || target >= heights.total_height()) return hit;
+        if (placed.shown_rows == 0U || target >= heights.total_height()) {
+            return hit;
+        }
         row = heights.row_at(target);
     }
-    if (row >= placed.shown_rows) return hit;
+    if (row >= placed.shown_rows) {
+        return hit;
+    }
     // The whole width of the viewport selects the row.
     hit.index = row;
     hit.zone = HitZone::row;
     const RowParts parts = row_parts(placed, row, placed.viewport);
-    if (parts.expander.present && parts.expander.bounds.contains(local)) hit.zone = HitZone::expander;
-    if (parts.check_well.present && parts.check_well.bounds.contains(local)) hit.zone = HitZone::check_box;
+    if (parts.expander.present && parts.expander.bounds.contains(local)) {
+        hit.zone = HitZone::expander;
+    }
+    if (parts.check_well.present && parts.check_well.bounds.contains(local)) {
+        hit.zone = HitZone::check_box;
+    }
     return hit;
 }
 
@@ -1841,19 +2165,27 @@ stxlib::Optional<gui_forms::String> TreeListView::node_id_at(Point window_point)
     const Point drawn = frame_to_inner(local_frame, window_point);
     const Point local = details_detail::reading_point(drawn, placed.well, placed.mirrored);
     const Hit hit = hit_test(placed, local);
-    if (hit.zone != HitZone::row && hit.zone != HitZone::expander) return stxlib::Optional<gui_forms::String>::none();
+    if (hit.zone != HitZone::row && hit.zone != HitZone::expander) {
+        return stxlib::Optional<gui_forms::String>::none();
+    }
     TreeListNode scratch;
     std::string identity = row_node(hit.index, scratch).stable_id;
     return stxlib::Optional<gui_forms::String>::of(identity);
 }
 
 void TreeListView::finish_column_resize() {
-    if (resizing_column_.absent()) return;
+    if (resizing_column_.absent()) {
+        return;
+    }
     const std::size_t column = *resizing_column_.value();
     resizing_column_.reset();
-    if (has_pointer_capture()) set_pointer_capture(false);
+    if (has_pointer_capture()) {
+        set_pointer_capture(false);
+    }
     invalidate(Dirty::paint | Dirty::semantics);
-    if (column >= columns_.size() || columns_[column].width == resize_start_width_) return;
+    if (column >= columns_.size() || columns_[column].width == resize_start_width_) {
+        return;
+    }
     const TreeListColumnWidthChange change{column, columns_[column].width};
     gui_forms::detail::call_out_last(column_width_changed_, change);
 }
@@ -1861,23 +2193,31 @@ void TreeListView::finish_column_resize() {
 void TreeListView::end_header_press() {
     pressed_column_.reset();
     dragging_column_ = false;
-    if (has_pointer_capture()) set_pointer_capture(false);
+    if (has_pointer_capture()) {
+        set_pointer_capture(false);
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
 std::size_t TreeListView::drop_position(const Layout& placed, std::size_t column, double local_x) const noexcept {
     std::size_t position = 0U;
     for (std::size_t other = 0; other < columns_.size(); ++other) {
-        if (other == column) continue;
+        if (other == column) {
+            continue;
+        }
         const Rect cell = column_cell(placed, other);
-        if (cell.x + cell.width * 0.5 < local_x) ++position;
+        if (cell.x + cell.width * 0.5 < local_x) {
+            ++position;
+        }
     }
     const std::size_t result = std::max<std::size_t>(1U, position);
     return result;
 }
 
 void TreeListView::handle_pointer(PointerEvent& event) {
-    if (!eligible_for_input()) return;
+    if (!eligible_for_input()) {
+        return;
+    }
     const ScaleFrame local_frame = window_frame();
     const Point drawn = frame_to_inner(local_frame, event.position);
     // In reading order from here on (right to left, the drawn view mirrors);
@@ -1892,7 +2232,9 @@ void TreeListView::handle_pointer(PointerEvent& event) {
         if (event.action == PointerAction::up || !has_pointer_capture()) {
             finish_column_resize();
             event.handled = event.action == PointerAction::up;
-            if (event.handled) return;
+            if (event.handled) {
+                return;
+            }
         } else {
             if (event.action == PointerAction::move && *resizing_column_.value() < columns_.size()) {
                 const double delta = (local.x - resize_start_x_) / effective_text_scale();
@@ -1937,7 +2279,9 @@ void TreeListView::handle_pointer(PointerEvent& event) {
             }
             // A click is a press and release on the same header.
             const Hit released = hit_test(placed, local);
-            if (released.zone == HitZone::header && released.index == column) toggle_sort(column);
+            if (released.zone == HitZone::header && released.index == column) {
+                toggle_sort(column);
+            }
             return;
         }
     }
@@ -1965,7 +2309,9 @@ void TreeListView::handle_pointer(PointerEvent& event) {
         return;
     }
     if (event.action == PointerAction::wheel) {
-        if (event.wheel_delta.y == 0.0 && event.wheel_delta.x == 0.0) return;
+        if (event.wheel_delta.y == 0.0 && event.wheel_delta.x == 0.0) {
+            return;
+        }
         const bool sideways = event.wheel_delta.x != 0.0 || has_modifier(event.modifiers, Modifier::shift);
         if (sideways) {
             const double delta = event.wheel_delta.x != 0.0 ? event.wheel_delta.x : event.wheel_delta.y;
@@ -1976,10 +2322,18 @@ void TreeListView::handle_pointer(PointerEvent& event) {
         event.handled = true;
         return;
     }
-    if (event.action != PointerAction::down) return;
-    if (event.button != PointerButton::primary && event.button != PointerButton::secondary) return;
-    if (window() != nullptr) static_cast<void>((*window()).request_focus(lifetime));
-    if (!is_alive()) return;
+    if (event.action != PointerAction::down) {
+        return;
+    }
+    if (event.button != PointerButton::primary && event.button != PointerButton::secondary) {
+        return;
+    }
+    if (window() != nullptr) {
+        static_cast<void>((*window()).request_focus(lifetime));
+    }
+    if (!is_alive()) {
+        return;
+    }
     event.handled = true;
     // The focus request runs handlers (validation, lost and got focus)
     // that may replace the nodes or columns or collapse rows: the press is
@@ -1991,7 +2345,9 @@ void TreeListView::handle_pointer(PointerEvent& event) {
         // application's).
         const bool on_row =
             target.zone == HitZone::row || target.zone == HitZone::expander || target.zone == HitZone::check_box;
-        if (on_row) choose_row(target.index);
+        if (on_row) {
+            choose_row(target.index);
+        }
         return;
     }
     // A press on no zone only takes focus.
@@ -1999,13 +2355,17 @@ void TreeListView::handle_pointer(PointerEvent& event) {
         resizing_column_.set(target.index);
         resize_start_x_ = local.x;
         resize_start_width_ = columns_[target.index].width;
-        if (window() != nullptr) (*window()).capture_pointer(lifetime, event.pointer_id);
+        if (window() != nullptr) {
+            (*window()).capture_pointer(lifetime, event.pointer_id);
+        }
         invalidate(Dirty::paint | Dirty::semantics);
     } else if (target.zone == HitZone::header) {
         pressed_column_.set(target.index);
         dragging_column_ = false;
         press_x_ = local.x;
-        if (window() != nullptr) (*window()).capture_pointer(lifetime, event.pointer_id);
+        if (window() != nullptr) {
+            (*window()).capture_pointer(lifetime, event.pointer_id);
+        }
         invalidate(Dirty::paint | Dirty::semantics);
     } else if (target.zone == HitZone::expander) {
         // The expander toggles without selecting, as TreeView's does.
@@ -2018,7 +2378,9 @@ void TreeListView::handle_pointer(PointerEvent& event) {
     } else if (target.zone == HitZone::row) {
         if (event.click_count >= 2U) {
             choose_row(target.index);
-            if (is_alive()) activate_row(target.index);
+            if (is_alive()) {
+                activate_row(target.index);
+            }
         } else {
             choose_row(target.index);
         }
@@ -2031,7 +2393,9 @@ void TreeListView::on_mouse_down(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_down(arguments);
 }
 
@@ -2039,7 +2403,9 @@ void TreeListView::on_mouse_up(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_up(arguments);
 }
 
@@ -2047,7 +2413,9 @@ void TreeListView::on_mouse_move(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_move(arguments);
 }
 
@@ -2055,7 +2423,9 @@ void TreeListView::on_mouse_wheel(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_wheel(arguments);
 }
 
@@ -2063,7 +2433,9 @@ void TreeListView::on_mouse_leave() {
     PointerEvent leave{};
     leave.action = PointerAction::leave;
     handle_pointer(leave);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_leave();
 }
 
@@ -2084,26 +2456,38 @@ stxlib::Optional<std::size_t> TreeListView::navigation_target(std::uint32_t key,
                                                            const Layout& placed) const {
     const std::size_t last = placed.shown_rows - 1U;
     const std::size_t page = placed.page_rows;
-    if (key == PhysicalKey::home) return enabled_row_from(0U, 1);
-    if (key == PhysicalKey::end) return enabled_row_from(last, -1);
+    if (key == PhysicalKey::home) {
+        return enabled_row_from(0U, 1);
+    }
+    if (key == PhysicalKey::end) {
+        return enabled_row_from(last, -1);
+    }
     if (key == PhysicalKey::up) {
-        if (from == 0U) return stxlib::Optional<std::size_t>::none();
+        if (from == 0U) {
+            return stxlib::Optional<std::size_t>::none();
+        }
         return enabled_row_from(from - 1U, -1);
     }
     if (key == PhysicalKey::down) {
-        if (from >= last) return stxlib::Optional<std::size_t>::none();
+        if (from >= last) {
+            return stxlib::Optional<std::size_t>::none();
+        }
         return enabled_row_from(from + 1U, 1);
     }
     if (key == PhysicalKey::page_up) {
         const std::size_t target = from >= page ? from - page : 0U;
         const stxlib::Optional<std::size_t> found = enabled_row_from(target, -1);
-        if (found.present()) return found;
+        if (found.present()) {
+            return found;
+        }
         return enabled_row_from(target, 1);
     }
     if (key == PhysicalKey::page_down) {
         const std::size_t target = std::min(from + page, last);
         const stxlib::Optional<std::size_t> found = enabled_row_from(target, 1);
-        if (found.present()) return found;
+        if (found.present()) {
+            return found;
+        }
         return enabled_row_from(target, -1);
     }
     return stxlib::Optional<std::size_t>::none();
@@ -2121,7 +2505,9 @@ void TreeListView::step_into(std::size_t row) {
     const std::size_t depth = node.depth;
     TreeListNode next_scratch;
     const bool child_follows = row + 1U < shown_count() && row_node(row + 1U, next_scratch).depth == depth + 1U;
-    if (child_follows) choose_row(row + 1U);
+    if (child_follows) {
+        choose_row(row + 1U);
+    }
 }
 
 // Left: collapse an expanded node, or move to the parent.
@@ -2133,11 +2519,15 @@ void TreeListView::step_out(std::size_t row) {
         return;
     }
     const stxlib::Optional<std::size_t> parent = parent_row(row);
-    if (parent.present()) choose_row(*parent.value());
+    if (parent.present()) {
+        choose_row(*parent.value());
+    }
 }
 
 void TreeListView::handle_key(KeyEvent& event) {
-    if (!focused_ || !effectively_enabled() || event.action != KeyAction::down) return;
+    if (!focused_ || !effectively_enabled() || event.action != KeyAction::down) {
+        return;
+    }
     const Control::Ptr lifetime = shared_from_this();
     if (event.physical_key == PhysicalKey::escape && resizing_column_.present()) {
         columns_[*resizing_column_.value()].width = resize_start_width_;
@@ -2153,7 +2543,9 @@ void TreeListView::handle_key(KeyEvent& event) {
         return;
     }
     const Layout placed = layout();
-    if (placed.shown_rows == 0U) return;
+    if (placed.shown_rows == 0U) {
+        return;
+    }
     const bool control = has_modifier(event.modifiers, Modifier::control) ||
                          has_modifier(event.modifiers, Modifier::meta);
     const stxlib::Optional<std::size_t> current = current_row();
@@ -2168,7 +2560,9 @@ void TreeListView::handle_key(KeyEvent& event) {
         key = PhysicalKey::left;
     }
     if (key == PhysicalKey::enter) {
-        if (has_current) activate_row(from);
+        if (has_current) {
+            activate_row(from);
+        }
         event.handled = true;
         return;
     }
@@ -2206,9 +2600,13 @@ void TreeListView::handle_key(KeyEvent& event) {
     const bool navigation = key == PhysicalKey::up || key == PhysicalKey::down || key == PhysicalKey::home ||
                             key == PhysicalKey::end || key == PhysicalKey::page_up ||
                             key == PhysicalKey::page_down;
-    if (!navigation) return;
+    if (!navigation) {
+        return;
+    }
     const stxlib::Optional<std::size_t> target = navigation_target(key, from, placed);
-    if (target.present()) choose_row(*target.value());
+    if (target.present()) {
+        choose_row(*target.value());
+    }
     event.handled = true;
 }
 
@@ -2217,21 +2615,29 @@ void TreeListView::handle_key(KeyEvent& event) {
 // form.
 void TreeListView::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     KeyEvent event = key_event_of(arguments, KeyAction::down);
     handle_key(event);
-    if (event.handled) arguments.handled = true;
+    if (event.handled) {
+        arguments.handled = true;
+    }
 }
 
 // A repeated first letter steps to the next match; a longer prefix starts
 // its search at the current row. Only rows (shown nodes) are searched.
 void TreeListView::type_select(std::string_view text) {
     const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
-    if (now - last_type_time_ > collection_detail::type_timeout) type_prefix_.clear();
+    if (now - last_type_time_ > collection_detail::type_timeout) {
+        type_prefix_.clear();
+    }
     last_type_time_ = now;
     type_prefix_ += collection_detail::fold_ascii(text);
     const std::size_t count = shown_count();
-    if (count == 0U || columns_.empty()) return;
+    if (count == 0U || columns_.empty()) {
+        return;
+    }
     const bool single = type_prefix_.size() == 1U;
     const stxlib::Optional<std::size_t> current = current_row();
     const std::size_t focus = current.present() ? *current.value() : count - 1U;
@@ -2239,7 +2645,9 @@ void TreeListView::type_select(std::string_view text) {
     if (row_source_) {
         // Reading every row to search would defeat the source; it searches.
         const stxlib::Optional<std::size_t> found = (*row_source_).find_prefix(type_prefix_, start);
-        if (found.present() && *found.value() < count) choose_row(*found.value());
+        if (found.present() && *found.value() < count) {
+            choose_row(*found.value());
+        }
         return;
     }
     for (std::size_t offset = 0; offset < count; ++offset) {
@@ -2258,7 +2666,9 @@ void TreeListView::on_text_input(TextInputEvent& event) {
         return;
     }
     // Space belongs to handle_key; it never starts a search.
-    if (event.text_utf8 == " " && type_prefix_.empty()) return;
+    if (event.text_utf8 == " " && type_prefix_.empty()) {
+        return;
+    }
     // The asterisk expands everything under the current node, as in Windows
     // Forms' TreeView (the platform reports it as text: there is no keypad
     // asterisk in PhysicalKey).
@@ -2279,8 +2689,12 @@ void TreeListView::on_text_input(TextInputEvent& event) {
 void TreeListView::on_focus_changed(bool focused) {
     focused_ = focused;
     if (!focused) {
-        if (resizing_column_.present()) finish_column_resize();
-        if (pressed_column_.present()) end_header_press();
+        if (resizing_column_.present()) {
+            finish_column_resize();
+        }
+        if (pressed_column_.present()) {
+            end_header_press();
+        }
     }
     if (focused_ && current_row().absent() && shown_count() > 0U) {
         const stxlib::Optional<std::size_t> selected = selected_row();
@@ -2321,7 +2735,9 @@ std::vector<SemanticNode> TreeListView::semantic_virtual_children() const {
     const SemanticState enabled_state = enabled ? SemanticState::enabled : SemanticState::none;
     // Column headers first, in display order; a header's press sorts.
     for (const std::size_t column : column_order_) {
-        if (!column_visible(placed, column)) continue;
+        if (!column_visible(placed, column)) {
+            continue;
+        }
         const Rect bounds = details_detail::shown_rect(Rect::intersection(column_cell(placed, column), placed.header),
                                                        placed.well, placed.mirrored);
         SemanticNode node{};
@@ -2330,8 +2746,12 @@ std::vector<SemanticNode> TreeListView::semantic_virtual_children() const {
         node.role = SemanticRole::column_header;
         node.column_index.set(column_position_[column] + 1U);
         node.name = columns_[column].text;
-        if (sort_column_ == stxlib::Optional<std::size_t>::of(column) && sort_order_ == TreeListSortOrder::ascending) node.value = "ascending";
-        if (sort_column_ == stxlib::Optional<std::size_t>::of(column) && sort_order_ == TreeListSortOrder::descending) node.value = "descending";
+        if (sort_column_ == stxlib::Optional<std::size_t>::of(column) && sort_order_ == TreeListSortOrder::ascending) {
+            node.value = "ascending";
+        }
+        if (sort_column_ == stxlib::Optional<std::size_t>::of(column) && sort_order_ == TreeListSortOrder::descending) {
+            node.value = "descending";
+        }
         node.bounds = frame_to_outer(local_frame, bounds);
         node.states = SemanticState::visible | enabled_state;
         node.actions = {SemanticAction::press};
@@ -2364,14 +2784,26 @@ std::vector<SemanticNode> TreeListView::semantic_virtual_children() const {
         }
         node.bounds = frame_to_outer(local_frame, bounds);
         node.states = SemanticState::visible | SemanticState::focusable;
-        if (enabled && item.enabled) node.states |= SemanticState::enabled;
-        if (selected == stxlib::Optional<std::size_t>::of(row)) node.states |= SemanticState::selected;
-        if (focused_ && current == stxlib::Optional<std::size_t>::of(row)) node.states |= SemanticState::focused;
-        if (expandable && item.expanded) node.states |= SemanticState::expanded;
+        if (enabled && item.enabled) {
+            node.states |= SemanticState::enabled;
+        }
+        if (selected == stxlib::Optional<std::size_t>::of(row)) {
+            node.states |= SemanticState::selected;
+        }
+        if (focused_ && current == stxlib::Optional<std::size_t>::of(row)) {
+            node.states |= SemanticState::focused;
+        }
+        if (expandable && item.expanded) {
+            node.states |= SemanticState::expanded;
+        }
         if (check_boxes.read()) {
             node.states |= SemanticState::checkable;
-            if (item.check_state == CheckState::checked) node.states |= SemanticState::checked;
-            if (item.check_state == CheckState::indeterminate) node.states |= SemanticState::mixed;
+            if (item.check_state == CheckState::checked) {
+                node.states |= SemanticState::checked;
+            }
+            if (item.check_state == CheckState::indeterminate) {
+                node.states |= SemanticState::mixed;
+            }
         }
         node.actions = {SemanticAction::focus, SemanticAction::select, SemanticAction::press};
         if (expandable) {
@@ -2397,7 +2829,9 @@ void TreeListView::append_row_cells(const Layout& placed, std::size_t row, Seman
         const Rect cell_rect{extent.x, line.y, extent.width, line.height};
         const Rect bounds = details_detail::shown_rect(Rect::intersection(cell_rect, placed.viewport), placed.well,
                                                        placed.mirrored);
-        if (bounds.empty()) continue;
+        if (bounds.empty()) {
+            continue;
+        }
         SemanticNode cell{};
         cell.stable_id = item.stable_id + ".cell." + columns_[column].stable_id;
         cell.runtime_id = virtual_semantic_runtime_id(cell.stable_id);
@@ -2413,32 +2847,48 @@ void TreeListView::append_row_cells(const Layout& placed, std::size_t row, Seman
 }
 
 bool TreeListView::on_semantic_child_action(std::string_view id, SemanticAction action, std::string_view) {
-    if (!effectively_enabled()) return false;
+    if (!effectively_enabled()) {
+        return false;
+    }
     const std::string view_id(stable_id().value());
     for (std::size_t column = 0; column < columns_.size(); ++column) {
-        if (id != column_identity(view_id, columns_[column].stable_id)) continue;
-        if (action != SemanticAction::press) return false;
+        if (id != column_identity(view_id, columns_[column].stable_id)) {
+            continue;
+        }
+        if (action != SemanticAction::press) {
+            return false;
+        }
         toggle_sort(column);
         return true;
     }
     const stxlib::Optional<std::size_t> row = row_of(id);
-    if (row.absent()) return false;
+    if (row.absent()) {
+        return false;
+    }
     const Control::Ptr lifetime = shared_from_this();
     if (action == SemanticAction::expand || action == SemanticAction::collapse) {
         TreeListNode scratch;
-        if (!row_can_expand(*row.value(), row_node(*row.value(), scratch))) return false;
+        if (!row_can_expand(*row.value(), row_node(*row.value(), scratch))) {
+            return false;
+        }
         toggle_row(*row.value(), action == SemanticAction::expand);
         return true;
     }
     if (action != SemanticAction::focus && action != SemanticAction::select && action != SemanticAction::press) {
         return false;
     }
-    if (window() != nullptr) static_cast<void>((*window()).request_focus(lifetime));
-    if (!is_alive()) return true;
+    if (window() != nullptr) {
+        static_cast<void>((*window()).request_focus(lifetime));
+    }
+    if (!is_alive()) {
+        return true;
+    }
     // The focus handlers may have changed the rows: the row is looked up
     // again by its identity (A-gf-controls-10-F1).
     const stxlib::Optional<std::size_t> current = row_of(id);
-    if (current.absent()) return true;
+    if (current.absent()) {
+        return true;
+    }
     if (action == SemanticAction::focus) {
         place_current(*current.value());
         ensure_row_visible(*current.value());
@@ -2459,7 +2909,7 @@ bool TreeListView::on_semantic_child_action(std::string_view id, SemanticAction 
 
 namespace {
 
-constexpr std::array<PartField<TreeListView::Parts>, 7> tree_list_view_part_fields{{
+constexpr stx::Array<PartField<TreeListView::Parts>, 7> tree_list_view_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &TreeListView::Parts::region},
     {.declaration = {.name = "well", .role = PartRole::well, .composed_from = {}, .states = {}},
@@ -2479,7 +2929,7 @@ constexpr std::array<PartField<TreeListView::Parts>, 7> tree_list_view_part_fiel
      .member = &TreeListView::Parts::focus},
 }};
 
-constexpr std::array<PartField<TreeListView::RowParts>, 8> tree_list_view_row_part_fields{{
+constexpr stx::Array<PartField<TreeListView::RowParts>, 8> tree_list_view_row_part_fields{{
     {.declaration = {.name = "row", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &TreeListView::RowParts::row},
     {.declaration = {.name = "row_face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -2498,7 +2948,7 @@ constexpr std::array<PartField<TreeListView::RowParts>, 8> tree_list_view_row_pa
      .member = &TreeListView::RowParts::row_focus},
 }};
 
-constexpr std::array<StateField<TreeListView::RowStates>, 9> tree_list_view_row_state_fields{{
+constexpr stx::Array<StateField<TreeListView::RowStates>, 9> tree_list_view_row_state_fields{{
     {.state = AnatomyState::selected, .member = &TreeListView::RowStates::selected},
     {.state = AnatomyState::hot, .member = &TreeListView::RowStates::hot},
     {.state = AnatomyState::current, .member = &TreeListView::RowStates::current},
@@ -2510,19 +2960,19 @@ constexpr std::array<StateField<TreeListView::RowStates>, 9> tree_list_view_row_
     {.state = AnatomyState::indeterminate, .member = &TreeListView::RowStates::indeterminate},
 }};
 
-constexpr std::array<PartField<TreeListView::CellParts>, 2> tree_list_view_cell_part_fields{{
+constexpr stx::Array<PartField<TreeListView::CellParts>, 2> tree_list_view_cell_part_fields{{
     {.declaration = {.name = "cell", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &TreeListView::CellParts::cell},
     {.declaration = {.name = "cell_text", .role = PartRole::content, .composed_from = {}, .states = {}},
      .member = &TreeListView::CellParts::cell_text},
 }};
 
-constexpr std::array<StateField<TreeListView::CellStates>, 2> tree_list_view_cell_state_fields{{
+constexpr stx::Array<StateField<TreeListView::CellStates>, 2> tree_list_view_cell_state_fields{{
     {.state = AnatomyState::selected, .member = &TreeListView::CellStates::selected},
     {.state = AnatomyState::disabled, .member = &TreeListView::CellStates::disabled},
 }};
 
-constexpr std::array<PartField<TreeListView::ColumnParts>, 5> tree_list_view_column_part_fields{{
+constexpr stx::Array<PartField<TreeListView::ColumnParts>, 5> tree_list_view_column_part_fields{{
     {.declaration = {.name = "column_header", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &TreeListView::ColumnParts::column_header},
     {.declaration = {.name = "column_label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -2535,31 +2985,31 @@ constexpr std::array<PartField<TreeListView::ColumnParts>, 5> tree_list_view_col
      .member = &TreeListView::ColumnParts::column_grip},
 }};
 
-constexpr std::array<StateField<TreeListView::ColumnStates>, 3> tree_list_view_column_state_fields{{
+constexpr stx::Array<StateField<TreeListView::ColumnStates>, 3> tree_list_view_column_state_fields{{
     {.state = AnatomyState::hot, .member = &TreeListView::ColumnStates::hot},
     {.state = AnatomyState::pressed, .member = &TreeListView::ColumnStates::pressed},
     {.state = AnatomyState::captured, .member = &TreeListView::ColumnStates::captured},
 }};
 
-constexpr std::array<CustomStateDeclaration, 2> tree_list_view_column_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 2> tree_list_view_column_custom_states{{
     {.name = "sorted_ascending"},
     {.name = "sorted_descending"},
 }};
 
-constexpr std::array<PartDeclaration, 7> tree_list_view_parts = part_declarations(tree_list_view_part_fields);
-constexpr std::array<PartDeclaration, 8> tree_list_view_row_parts =
+constexpr stx::Array<PartDeclaration, 7> tree_list_view_parts = part_declarations(tree_list_view_part_fields);
+constexpr stx::Array<PartDeclaration, 8> tree_list_view_row_parts =
     part_declarations(tree_list_view_row_part_fields);
-constexpr std::array<AnatomyState, 9> tree_list_view_row_states =
+constexpr stx::Array<AnatomyState, 9> tree_list_view_row_states =
     state_declarations(tree_list_view_row_state_fields);
-constexpr std::array<PartDeclaration, 2> tree_list_view_cell_parts =
+constexpr stx::Array<PartDeclaration, 2> tree_list_view_cell_parts =
     part_declarations(tree_list_view_cell_part_fields);
-constexpr std::array<AnatomyState, 2> tree_list_view_cell_states =
+constexpr stx::Array<AnatomyState, 2> tree_list_view_cell_states =
     state_declarations(tree_list_view_cell_state_fields);
-constexpr std::array<PartDeclaration, 5> tree_list_view_column_parts =
+constexpr stx::Array<PartDeclaration, 5> tree_list_view_column_parts =
     part_declarations(tree_list_view_column_part_fields);
-constexpr std::array<AnatomyState, 3> tree_list_view_column_states =
+constexpr stx::Array<AnatomyState, 3> tree_list_view_column_states =
     state_declarations(tree_list_view_column_state_fields);
-constexpr std::array<AnatomyState, 5> tree_list_view_states{
+constexpr stx::Array<AnatomyState, 5> tree_list_view_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
@@ -2568,7 +3018,7 @@ constexpr ItemSystemIndex row_system{0U};
 constexpr ItemSystemIndex cell_system{1U};
 constexpr ItemSystemIndex column_system{2U};
 
-constexpr std::array<ItemSystemDeclaration, 3> tree_list_view_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 3> tree_list_view_item_systems{{
     {.name = "row", .parts = tree_list_view_row_parts, .states = tree_list_view_row_states, .custom_states = {}},
     {.name = "cell", .parts = tree_list_view_cell_parts, .states = tree_list_view_cell_states,
      .custom_states = {}},
@@ -2603,9 +3053,13 @@ void TreeListView::publish_part_geometry(std::span<PartGeometry> geometry) const
     // The view's own focus cue (drawn while no row shows) is focus visible
     // while focused with the cue.
     AnatomyStateSet focus_states;
-    if (focused_ && surface_focus_cue_visible()) focus_states.insert(AnatomyState::focus_visible);
+    if (focused_ && surface_focus_cue_visible()) {
+        focus_states.insert(AnatomyState::focus_visible);
+    }
     record.focus.drawn_states.set(focus_states);
-    if (placed.mirrored) details_detail::mirror_record(tree_list_view_part_fields, record, placed.well);
+    if (placed.mirrored) {
+        details_detail::mirror_record(tree_list_view_part_fields, record, placed.well);
+    }
     write_parts(anatomy(), tree_list_view_part_fields, record, geometry);
 }
 
@@ -2624,9 +3078,13 @@ std::size_t TreeListView::realized_row_count(const Layout& placed) const noexcep
 // Cells are realized row by row, across the visible columns after the tree
 // column (which is always first in display order).
 std::size_t TreeListView::realized_cell_count(const Layout& placed) const noexcept {
-    if (columns_.size() < 2U) return 0U;
+    if (columns_.size() < 2U) {
+        return 0U;
+    }
     std::size_t columns = visible_column_count(placed);
-    if (column_visible(placed, 0U)) --columns;
+    if (column_visible(placed, 0U)) {
+        --columns;
+    }
     const std::size_t result = realized_row_count(placed) * columns;
     return result;
 }
@@ -2685,7 +3143,9 @@ std::string TreeListView::realized_item_stable_id(std::size_t item) const {
     }
     TreeListNode scratch;
     const std::string& node_id = row_node(slot.row, scratch).stable_id;
-    if (slot.system == row_system) return node_id;
+    if (slot.system == row_system) {
+        return node_id;
+    }
     std::string identity = cell_identity(node_id, columns_[slot.column].stable_id);
     return identity;
 }
@@ -2702,15 +3162,21 @@ void TreeListView::publish_realized_item_geometry(std::size_t item, std::span<Pa
     const ItemSystemDeclaration& system = anatomy().item_systems[slot.system.value];
     if (slot.system == row_system) {
         RowParts record = declared_row_parts(placed, slot.row);
-        if (placed.mirrored) details_detail::mirror_record(tree_list_view_row_part_fields, record, placed.well);
+        if (placed.mirrored) {
+            details_detail::mirror_record(tree_list_view_row_part_fields, record, placed.well);
+        }
         write_item_parts(system, tree_list_view_row_part_fields, record, geometry);
     } else if (slot.system == cell_system) {
         CellParts record = declared_cell_parts(placed, slot.row, slot.column);
-        if (placed.mirrored) details_detail::mirror_record(tree_list_view_cell_part_fields, record, placed.well);
+        if (placed.mirrored) {
+            details_detail::mirror_record(tree_list_view_cell_part_fields, record, placed.well);
+        }
         write_item_parts(system, tree_list_view_cell_part_fields, record, geometry);
     } else {
         ColumnParts record = declared_column_parts(placed, slot.column);
-        if (placed.mirrored) details_detail::mirror_record(tree_list_view_column_part_fields, record, placed.well);
+        if (placed.mirrored) {
+            details_detail::mirror_record(tree_list_view_column_part_fields, record, placed.well);
+        }
         write_item_parts(system, tree_list_view_column_part_fields, record, geometry);
     }
 }
@@ -2718,8 +3184,12 @@ void TreeListView::publish_realized_item_geometry(std::size_t item, std::span<Pa
 AnatomyStateSet TreeListView::realized_item_anatomy_states(std::size_t item) const {
     const Layout placed = layout();
     const RealizedSlot slot = realized_slot(placed, item);
-    if (slot.system == row_system) return row_states(slot.row);
-    if (slot.system == cell_system) return cell_states(slot.row);
+    if (slot.system == row_system) {
+        return row_states(slot.row);
+    }
+    if (slot.system == cell_system) {
+        return cell_states(slot.row);
+    }
     return column_states(slot.column);
 }
 
@@ -2790,7 +3260,7 @@ std::vector<TreeListView::Column> TreeListView::realized_columns() const {
 namespace {
 
 // The events TreeListView adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 7> tree_list_view_interactions{{
+constexpr stx::Array<InteractionDeclaration, 7> tree_list_view_interactions{{
     {.name = "selection_changed", .payload = "TreeListSelectionChange", .mutable_payload = false},
     {.name = "expansion_changed", .payload = "TreeListExpansionChange", .mutable_payload = false},
     {.name = "item_activated", .payload = "TreeListActivation", .mutable_payload = false},
@@ -2838,7 +3308,9 @@ void TreeListView::write_view(const decltype(selected_id)&, const std::optional<
     const stxlib::Optional<gui_forms::String> incoming = platform::membrane_optional_text(carried);
     const stxlib::Optional<gui_forms::String> previous = selected_copy();
     if (incoming.absent()) {
-        if (selected_node_.absent() && selected_row_.absent()) return;
+        if (selected_node_.absent() && selected_row_.absent()) {
+            return;
+        }
         selected_node_.reset();
         selected_row_.reset();
         publish_selection(previous);
@@ -2846,12 +3318,16 @@ void TreeListView::write_view(const decltype(selected_id)&, const std::optional<
     }
     if (row_source_) {
         const stxlib::Optional<std::size_t> row = row_of((*incoming.value()));
-        if (row.absent()) throw std::out_of_range("TreeListView selection names an unknown node");
+        if (row.absent()) {
+            throw std::out_of_range("TreeListView selection names an unknown node");
+        }
         const bool changed = selected_row_ != row;
         place_selection(*row.value());
         ensure_row_visible(*row.value());
         invalidate(Dirty::paint | Dirty::semantics);
-        if (changed) publish_selection(previous);
+        if (changed) {
+            publish_selection(previous);
+        }
         return;
     }
     const std::size_t index = require_index((*incoming.value()), "TreeListView selection names an unknown node");
@@ -2863,7 +3339,9 @@ void TreeListView::write_view(const decltype(selected_id)&, const std::optional<
     ensure_row_visible(row_of_node_[index]);
     invalidate(Dirty::paint | Dirty::semantics);
     publish_expansions(changes);
-    if (changed && is_alive()) publish_selection(previous);
+    if (changed && is_alive()) {
+        publish_selection(previous);
+    }
 }
 
 std::optional<std::string> TreeListView::read_view(const decltype(selected_id)&) const {
@@ -2900,7 +3378,7 @@ constexpr PropertySpec tree_list_view_cascading_checks_spec{
 } // namespace
 
 const std::array<PropertyEntry, TreeListView::tree_list_view_property_count>& TreeListView::tree_list_view_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 2U> own{{
+    static constexpr stx::Array<PropertyEntry, 2U> own{{
         {"check_boxes", &describe_property<tree_list_view_check_boxes_spec>,
          &read_cell_entry<TreeListView, decltype(&TreeListView::check_boxes), &TreeListView::check_boxes>,
          &write_cell_entry<TreeListView, decltype(&TreeListView::check_boxes), &TreeListView::check_boxes>,
@@ -2936,7 +3414,9 @@ void TreeListView::written(const decltype(indentation)&) {
 
 void TreeListView::prepare_write(const decltype(font)&, FontSpec& incoming) {
     require_mutable();
-    if (!valid_font_spec(incoming)) throw std::invalid_argument("TreeListView font specification is invalid");
+    if (!valid_font_spec(incoming)) {
+        throw std::invalid_argument("TreeListView font specification is invalid");
+    }
     set_font_from_code(true);
 }
 

@@ -18,7 +18,9 @@ namespace {
 class SkiaSplashBakeRaster final : public gui_forms::detail::SplashBakeRaster {
 public:
     explicit SkiaSplashBakeRaster(const std::shared_ptr<gui_forms::detail::BundledFontSet>& fonts) {
-        if (fonts) static_cast<void>(raster_.register_bundled_fonts(fonts));
+        if (fonts) {
+            static_cast<void>(raster_.register_bundled_fonts(fonts));
+        }
     }
 
     bool bake(const gui_forms::detail::DisplaySnapshot& snapshot, const PartRasterView target) override {
@@ -27,7 +29,9 @@ public:
         const DeviceExtent extent = snapshot.device_extent();
         const std::uint32_t width = std::min(extent.width, raster_.pixel_width());
         const std::uint32_t height = std::min(extent.height, raster_.pixel_height());
-        if (width == 0U || height == 0U) return false;
+        if (width == 0U || height == 0U) {
+            return false;
+        }
         DamageRegion damage;
         damage.add(Rect{0.0, 0.0, logical.width, logical.height});
         raster_.begin_frame(damage);
@@ -40,13 +44,19 @@ public:
         raster_.end_frame();
         const std::uint8_t* const source = static_cast<const std::uint8_t*>(raster_.pixels());
         const std::size_t source_row_bytes = raster_.row_bytes();
-        if (source == nullptr) return false;
+        if (source == nullptr) {
+            return false;
+        }
         // Both are premultiplied BGRA8. The target's rows are tight; a
         // device pixel the raster does not cover (its extent rounded
         // differently) stays transparent, as PartRaster::create left it.
         const std::size_t copied_row = static_cast<std::size_t>(width) * 4U;
-        if (copied_row > source_row_bytes || copied_row > target.row_bytes) return false;
-        if (static_cast<std::size_t>(height) * target.row_bytes > target.pixels.size()) return false;
+        if (copied_row > source_row_bytes || copied_row > target.row_bytes) {
+            return false;
+        }
+        if (static_cast<std::size_t>(height) * target.row_bytes > target.pixels.size()) {
+            return false;
+        }
         for (std::uint32_t row = 0U; row < height; ++row) {
             const std::uint8_t* const from = source + static_cast<std::size_t>(row) * source_row_bytes;
             std::uint8_t* const to = target.pixels.data() + static_cast<std::size_t>(row) * target.row_bytes;

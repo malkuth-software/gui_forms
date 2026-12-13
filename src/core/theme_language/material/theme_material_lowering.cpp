@@ -1,3 +1,5 @@
+#include "../../collections/vector.hpp"
+#include "../../collections/array.hpp"
 #include "theme_material_lowering.hpp"
 
 #include "../source_text/theme_source_text.hpp"
@@ -48,7 +50,7 @@ struct NamedMaterialProperty final {
 };
 
 // Sorted by name.
-constexpr std::array<NamedMaterialProperty, 105> material_properties{{
+constexpr stx::Array<NamedMaterialProperty, 105> material_properties{{
     {.name = "background", .property = MaterialProperty::background},
     {.name = "background-blend-mode", .property = MaterialProperty::background_blend_mode},
     {.name = "background-color", .property = MaterialProperty::background_color},
@@ -162,7 +164,7 @@ struct RecipeLonghand final {
     RecipeField field{RecipeField::text};
 };
 
-constexpr std::array<RecipeLonghand, 42> recipe_longhands{{
+constexpr stx::Array<RecipeLonghand, 42> recipe_longhands{{
     {.property = MaterialProperty::height, .field = RecipeField::block_size},
     {.property = MaterialProperty::min_width, .field = RecipeField::minimum_inline_size},
     {.property = MaterialProperty::padding_inline, .field = RecipeField::padding_inline},
@@ -211,12 +213,12 @@ constexpr std::array<RecipeLonghand, 42> recipe_longhands{{
 // Sorted.
 // The non-separable modes and the plus- modes are left out; the separable
 // ones are admitted (capability review, owner 2026-11-16).
-constexpr std::array<std::string_view, 6> blend_modes_not_admitted{
+constexpr stx::Array<std::string_view, 6> blend_modes_not_admitted{
     "color", "hue", "luminosity", "plus-darker", "plus-lighter", "saturation",
 };
 
 // The CSS names of MaterialBlendMode, in its order.
-constexpr std::array<std::string_view, 12> material_blend_names{
+constexpr stx::Array<std::string_view, 12> material_blend_names{
     "normal", "multiply", "screen", "overlay", "darken", "lighten", "color-dodge", "color-burn", "hard-light", "soft-light", "difference", "exclusion",
 };
 static_assert(std::is_sorted(blend_modes_not_admitted.begin(), blend_modes_not_admitted.end()),
@@ -231,7 +233,7 @@ struct NamedGradient final {
     bool reflecting{};
 };
 
-constexpr std::array<NamedGradient, 9> gradient_functions{{
+constexpr stx::Array<NamedGradient, 9> gradient_functions{{
     {.name = "linear-gradient", .kind = MaterialFillKind::linear_gradient, .repeating = false},
     {.name = "radial-gradient", .kind = MaterialFillKind::radial_gradient, .repeating = false},
     {.name = "conic-gradient", .kind = MaterialFillKind::conic_gradient, .repeating = false},
@@ -256,7 +258,7 @@ struct NamedPattern final {
     HatchStyle hatch_style{HatchStyle::horizontal};
 };
 
-constexpr std::array<NamedPattern, 13> pattern_names{{
+constexpr stx::Array<NamedPattern, 13> pattern_names{{
     {.name = "checker", .pattern = ProceduralPattern::checker, .tile = 2.0},
     {.name = "felt", .pattern = ProceduralPattern::felt, .tile = 64.0},
     {.name = "wood-grain", .pattern = ProceduralPattern::wood_grain, .tile = 64.0},
@@ -287,7 +289,7 @@ struct NamedFinish final {
     GlintPreset glint{GlintPreset::sand_blast};
 };
 
-constexpr std::array<NamedFinish, 15> finish_names{{
+constexpr stx::Array<NamedFinish, 15> finish_names{{
     {.name = "dusty-matte", .kind = FinishKind::dusty_matte},
     {.name = "orange-peel", .kind = FinishKind::orange_peel},
     {.name = "hammertone", .kind = FinishKind::hammertone},
@@ -370,17 +372,23 @@ enum class SvgPathProblem : std::uint8_t {
     clip.points.clear();
     const stxlib::View<char> view(text.data(), text.size());
     const stxlib::path_data::Result measured = stxlib::path_data::measure(view);
-    if (!measured.succeeded() || measured.verb_count == 0U) return SvgPathProblem::syntax;
-    if (measured.point_count > MaterialClipPath::maximum_points) return SvgPathProblem::too_large;
-    std::vector<stxlib::path_data::Verb> verbs(measured.verb_count);
-    std::vector<stxlib::path_data::Point> points(measured.point_count);
-    const stxlib::MutableView<stxlib::path_data::Verb> verb_view(verbs.data(), verbs.size());
-    const stxlib::MutableView<stxlib::path_data::Point> point_view(points.data(), points.size());
+    if (!measured.succeeded() || measured.verb_count == 0U) {
+        return SvgPathProblem::syntax;
+    }
+    if (measured.point_count > MaterialClipPath::maximum_points) {
+        return SvgPathProblem::too_large;
+    }
+    stx::Vector<stxlib::path_data::Verb> verbs(measured.verb_count);
+    stx::Vector<stxlib::path_data::Point> points(measured.point_count);
+    const stxlib::MutableView<stxlib::path_data::Verb> verb_view(verbs.mutable_view().peek(), verbs.size());
+    const stxlib::MutableView<stxlib::path_data::Point> point_view(points.mutable_view().peek(), points.size());
     const stxlib::path_data::Result read = stxlib::path_data::read(view, verb_view, point_view);
-    if (!read.succeeded()) return SvgPathProblem::syntax;
+    if (!read.succeeded()) {
+        return SvgPathProblem::syntax;
+    }
     const bool boxed = box_width > 0.0 && box_height > 0.0;
     clip.verbs.reserve(verbs.size());
-    for (const stxlib::path_data::Verb verb : verbs) {
+    for (const stxlib::path_data::Verb verb : verbs.view()) {
         MaterialClipVerb written = MaterialClipVerb::close;
         switch (verb) {
         case stxlib::path_data::Verb::move: written = MaterialClipVerb::move; break;
@@ -393,20 +401,24 @@ enum class SvgPathProblem : std::uint8_t {
         clip.verbs.push_back(written);
     }
     clip.points.reserve(points.size());
-    for (const stxlib::path_data::Point& point : points) {
+    for (const stxlib::path_data::Point& point : points.view()) {
         MaterialClipPoint written{};
         if (boxed) {
             written.x_fraction = point.x / box_width;
             written.y_fraction = point.y / box_height;
             const bool bounded = std::abs(written.x_fraction) <= MaterialClipPath::maximum_fraction &&
                                  std::abs(written.y_fraction) <= MaterialClipPath::maximum_fraction;
-            if (!bounded) return SvgPathProblem::too_large;
+            if (!bounded) {
+                return SvgPathProblem::too_large;
+            }
         } else {
             written.x_units = point.x;
             written.y_units = point.y;
             const bool bounded = std::abs(point.x) <= MaterialClipPath::maximum_units &&
                                  std::abs(point.y) <= MaterialClipPath::maximum_units;
-            if (!bounded) return SvgPathProblem::too_large;
+            if (!bounded) {
+                return SvgPathProblem::too_large;
+            }
         }
         clip.points.push_back(written);
     }
@@ -428,7 +440,7 @@ struct CanvasTextureKind final {
     HatchStyle hatch_style{HatchStyle::horizontal};
 };
 
-constexpr std::array<CanvasTextureKind, 13> canvas_texture_kinds{{
+constexpr stx::Array<CanvasTextureKind, 13> canvas_texture_kinds{{
     {.name = "felt", .pattern = ProceduralPattern::felt},
     {.name = "wood-grain", .pattern = ProceduralPattern::wood_grain},
     {.name = "paper-fibre", .pattern = ProceduralPattern::paper_fibre},
@@ -452,8 +464,10 @@ constexpr std::string_view procedural_function_name = "procedural";
 constexpr double maximum_texture_seed = 4294967295.0;
 
 [[nodiscard]] const NamedGradient* gradient_function(std::string_view name) noexcept {
-    for (const NamedGradient& gradient : gradient_functions) {
-        if (equals_ascii_folded(name, gradient.name)) return &gradient;
+    for (const NamedGradient& gradient : gradient_functions.view()) {
+        if (equals_ascii_folded(name, gradient.name)) {
+            return &gradient;
+        }
     }
     return nullptr;
 }
@@ -481,7 +495,7 @@ struct NamedFilter final {
     FilterFunction function{FilterFunction::blur};
 };
 
-constexpr std::array<NamedFilter, 13> filter_functions{{
+constexpr stx::Array<NamedFilter, 13> filter_functions{{
     {.name = "blur", .function = FilterFunction::blur},
     {.name = "brightness", .function = FilterFunction::brightness},
     {.name = "contrast", .function = FilterFunction::contrast},
@@ -498,8 +512,10 @@ constexpr std::array<NamedFilter, 13> filter_functions{{
 }};
 
 [[nodiscard]] const NamedFilter* filter_function(std::string_view name) noexcept {
-    for (const NamedFilter& filter : filter_functions) {
-        if (equals_ascii_folded(name, filter.name)) return &filter;
+    for (const NamedFilter& filter : filter_functions.view()) {
+        if (equals_ascii_folded(name, filter.name)) {
+            return &filter;
+        }
     }
     return nullptr;
 }
@@ -510,7 +526,9 @@ constexpr std::array<NamedFilter, 13> filter_functions{{
                                             const std::array<double, 4>& straight) noexcept {
     const std::size_t first = row * MaterialColourMatrix::columns;
     double sum = matrix.values[first + 4U];
-    for (std::size_t column = 0U; column < 4U; ++column) sum = sum + matrix.values[first + column] * straight[column];
+    for (std::size_t column = 0U; column < 4U; ++column) {
+        sum = sum + matrix.values[first + column] * straight[column];
+    }
     const double clamped = std::clamp(sum, 0.0, 1.0);
     const double scaled = std::floor(clamped * 255.0 + 0.5);
     const std::uint8_t channel = static_cast<std::uint8_t>(scaled);
@@ -780,17 +798,31 @@ bool MaterialReader::fail(DiagnosticCode code, std::uint32_t token, std::string 
 bool MaterialReader::drop_unknown_functions(MaterialProperty property) {
     const bool textured = property == MaterialProperty::background_texture;
     for (const ValueComponent& component : value_.components) {
-        if (component.kind != ValueComponentKind::function) continue;
-        if (gradient_function(component.text) != nullptr || filter_function(component.text) != nullptr) continue;
-        if (equals_ascii_folded(component.text, pattern_function_name)) continue;
-        if (equals_ascii_folded(component.text, finish_function_name)) continue;
-        if (textured && equals_ascii_folded(component.text, procedural_function_name)) continue;
+        if (component.kind != ValueComponentKind::function) {
+            continue;
+        }
+        if (gradient_function(component.text) != nullptr || filter_function(component.text) != nullptr) {
+            continue;
+        }
+        if (equals_ascii_folded(component.text, pattern_function_name)) {
+            continue;
+        }
+        if (equals_ascii_folded(component.text, finish_function_name)) {
+            continue;
+        }
+        if (textured && equals_ascii_folded(component.text, procedural_function_name)) {
+            continue;
+        }
         const bool transform_function = equals_ascii_folded(component.text, rotate_function_name) ||
                                         equals_ascii_folded(component.text, scale_function_name);
-        if (property == MaterialProperty::transform && transform_function) continue;
+        if (property == MaterialProperty::transform && transform_function) {
+            continue;
+        }
         const bool clip_function = equals_ascii_folded(component.text, polygon_function_name) ||
                                    equals_ascii_folded(component.text, path_function_name);
-        if (property == MaterialProperty::clip_path && clip_function) continue;
+        if (property == MaterialProperty::clip_path && clip_function) {
+            continue;
+        }
         return fail(DiagnosticCode::unknown_function, component.token, clipped_theme_detail(component.text));
     }
     return true;
@@ -813,7 +845,9 @@ std::uint32_t MaterialReader::after_first_token() const noexcept {
 
 std::size_t MaterialReader::count(ComponentRange range) const noexcept {
     std::size_t components = 0U;
-    for (std::size_t index = range.first; index < range.end; index = next(index)) components = components + 1U;
+    for (std::size_t index = range.first; index < range.end; index = next(index)) {
+        components = components + 1U;
+    }
     return components;
 }
 
@@ -823,7 +857,9 @@ void MaterialReader::split(ComponentRange range, std::vector<ComponentRange>& pa
     parts.clear();
     std::size_t first = range.first;
     for (std::size_t index = range.first; index < range.end; index = next(index)) {
-        if (value_.components[index].kind != ValueComponentKind::comma) continue;
+        if (value_.components[index].kind != ValueComponentKind::comma) {
+            continue;
+        }
         parts.push_back(ComponentRange{first, index});
         first = index + 1U;
     }
@@ -837,11 +873,21 @@ bool MaterialReader::keyword(std::size_t index, std::string_view lower_name) con
 }
 
 PositionWord MaterialReader::position_word(std::size_t index) const noexcept {
-    if (keyword(index, "left")) return PositionWord::left;
-    if (keyword(index, "center")) return PositionWord::center;
-    if (keyword(index, "right")) return PositionWord::right;
-    if (keyword(index, "top")) return PositionWord::top;
-    if (keyword(index, "bottom")) return PositionWord::bottom;
+    if (keyword(index, "left")) {
+        return PositionWord::left;
+    }
+    if (keyword(index, "center")) {
+        return PositionWord::center;
+    }
+    if (keyword(index, "right")) {
+        return PositionWord::right;
+    }
+    if (keyword(index, "top")) {
+        return PositionWord::top;
+    }
+    if (keyword(index, "bottom")) {
+        return PositionWord::bottom;
+    }
     return PositionWord::none;
 }
 
@@ -884,13 +930,17 @@ bool MaterialReader::read_length(std::size_t index, bool percentages, bool negat
     const bool zero = component.unit == ValueUnit::none && component.number == 0.0;
     const bool pixels = component.unit == ValueUnit::px || component.unit == ValueUnit::em;
     const bool percent = percentages && component.unit == ValueUnit::percent;
-    if (!zero && !pixels && !percent) return fail(DiagnosticCode::value_wrong_kind, component.token, expected);
+    if (!zero && !pixels && !percent) {
+        return fail(DiagnosticCode::value_wrong_kind, component.token, expected);
+    }
     if (!negatives && component.number < 0.0) {
         return fail(DiagnosticCode::value_out_of_range, component.token, clipped_theme_detail(component.text));
     }
     length = percent ? BoxLength{component.number / 100.0, 0.0} : BoxLength{0.0, component.number};
     // An em length is read at the lowering's em (P8c).
-    if (component.unit == ValueUnit::em) length = BoxLength{0.0, component.number * lowering_.em};
+    if (component.unit == ValueUnit::em) {
+        length = BoxLength{0.0, component.number * lowering_.em};
+    }
     return true;
 }
 
@@ -910,7 +960,9 @@ bool MaterialReader::read_angle(std::size_t index, double& degrees) {
     const bool number = component.kind == ValueComponentKind::number;
     const bool angle = number && component.unit == ValueUnit::degrees;
     const bool zero = number && component.unit == ValueUnit::none && component.number == 0.0;
-    if (!angle && !zero) return fail(DiagnosticCode::value_wrong_kind, component.token, "an angle");
+    if (!angle && !zero) {
+        return fail(DiagnosticCode::value_wrong_kind, component.token, "an angle");
+    }
     degrees = component.number;
     return true;
 }
@@ -935,8 +987,12 @@ bool MaterialReader::read_turn_fraction(std::size_t index, double& fraction) {
 bool MaterialReader::read_position(ComponentRange range, BoxLength& across, BoxLength& down) {
     const std::size_t values = count(range);
     const std::uint32_t token = range.first < range.end ? value_.components[range.first].token : start_;
-    if (values == 0U) return fail(DiagnosticCode::value_syntax, token, "a position");
-    if (values > 2U) return fail(DiagnosticCode::value_form_not_admitted, token, "a position of three or four values");
+    if (values == 0U) {
+        return fail(DiagnosticCode::value_syntax, token, "a position");
+    }
+    if (values > 2U) {
+        return fail(DiagnosticCode::value_form_not_admitted, token, "a position of three or four values");
+    }
     const std::size_t first = range.first;
     const PositionWord first_word = position_word(first);
     across = BoxLength{0.5, 0.0};
@@ -987,14 +1043,20 @@ bool MaterialReader::read_stops(std::span<const ComponentRange> arguments, Mater
     stops.clear();
     for (const ComponentRange& argument : arguments) {
         const std::size_t values = count(argument);
-        if (values == 0U) return fail(DiagnosticCode::value_syntax, start_, "a color stop");
+        if (values == 0U) {
+            return fail(DiagnosticCode::value_syntax, start_, "a color stop");
+        }
         const ValueComponent& first = value_.components[argument.first];
         if (values == 1U && first.kind == ValueComponentKind::number) {
             return fail(DiagnosticCode::value_form_not_admitted, first.token, "a color hint");
         }
-        if (values > 3U) return fail(DiagnosticCode::value_syntax, first.token, "a color and up to two positions");
+        if (values > 3U) {
+            return fail(DiagnosticCode::value_syntax, first.token, "a color and up to two positions");
+        }
         AuthoredGradientStop stop{};
-        if (!read_colour(argument.first, stop.colour)) return false;
+        if (!read_colour(argument.first, stop.colour)) {
+            return false;
+        }
         if (values == 1U) {
             stops.push_back(stop);
             continue;
@@ -1003,7 +1065,9 @@ bool MaterialReader::read_stops(std::span<const ComponentRange> arguments, Mater
             stop.positioned = true;
             if (kind == MaterialFillKind::conic_gradient) {
                 double fraction = 0.0;
-                if (!read_turn_fraction(index, fraction)) return false;
+                if (!read_turn_fraction(index, fraction)) {
+                    return false;
+                }
                 stop.position = BoxLength{fraction, 0.0};
             } else if (!read_length(index, true, true, stop.position)) {
                 return false;
@@ -1023,19 +1087,31 @@ bool MaterialReader::read_stops(std::span<const ComponentRange> arguments, Mater
 bool MaterialReader::read_linear_configuration(ComponentRange range, AuthoredGradient& gradient, bool& configured) {
     configured = false;
     const std::size_t values = count(range);
-    if (values == 0U) return true;
+    if (values == 0U) {
+        return true;
+    }
     const ValueComponent& first = value_.components[range.first];
     if (keyword(range.first, "to")) {
         configured = true;
-        if (values < 2U || values > 3U) return fail(DiagnosticCode::value_syntax, first.token, "a side or a corner");
+        if (values < 2U || values > 3U) {
+            return fail(DiagnosticCode::value_syntax, first.token, "a side or a corner");
+        }
         const std::size_t side = next(range.first);
         const PositionWord one = position_word(side);
         const PositionWord other = values == 3U ? position_word(next(side)) : PositionWord::none;
         if (values == 2U) {
-            if (one == PositionWord::top) gradient.angle_degrees = 0.0;
-            if (one == PositionWord::right) gradient.angle_degrees = 90.0;
-            if (one == PositionWord::bottom) gradient.angle_degrees = 180.0;
-            if (one == PositionWord::left) gradient.angle_degrees = 270.0;
+            if (one == PositionWord::top) {
+                gradient.angle_degrees = 0.0;
+            }
+            if (one == PositionWord::right) {
+                gradient.angle_degrees = 90.0;
+            }
+            if (one == PositionWord::bottom) {
+                gradient.angle_degrees = 180.0;
+            }
+            if (one == PositionWord::left) {
+                gradient.angle_degrees = 270.0;
+            }
             if (one == PositionWord::none || one == PositionWord::center) {
                 return fail(DiagnosticCode::value_syntax, value_.components[side].token, "a side or a corner");
             }
@@ -1046,20 +1122,34 @@ bool MaterialReader::read_linear_configuration(ComponentRange range, AuthoredGra
         const PositionWord horizontal = one_down ? other : one;
         const bool corner = (vertical == PositionWord::top || vertical == PositionWord::bottom) &&
                             (horizontal == PositionWord::left || horizontal == PositionWord::right);
-        if (!corner) return fail(DiagnosticCode::value_syntax, value_.components[side].token, "a side or a corner");
+        if (!corner) {
+            return fail(DiagnosticCode::value_syntax, value_.components[side].token, "a side or a corner");
+        }
         const bool top = vertical == PositionWord::top;
         const bool left = horizontal == PositionWord::left;
-        if (top && left) gradient.corner = GradientCorner::top_left;
-        if (top && !left) gradient.corner = GradientCorner::top_right;
-        if (!top && !left) gradient.corner = GradientCorner::bottom_right;
-        if (!top && left) gradient.corner = GradientCorner::bottom_left;
+        if (top && left) {
+            gradient.corner = GradientCorner::top_left;
+        }
+        if (top && !left) {
+            gradient.corner = GradientCorner::top_right;
+        }
+        if (!top && !left) {
+            gradient.corner = GradientCorner::bottom_right;
+        }
+        if (!top && left) {
+            gradient.corner = GradientCorner::bottom_left;
+        }
         return true;
     }
     const bool angle = first.kind == ValueComponentKind::number &&
                        (first.unit == ValueUnit::degrees || (first.unit == ValueUnit::none && first.number == 0.0));
-    if (!angle) return true;
+    if (!angle) {
+        return true;
+    }
     configured = true;
-    if (values != 1U) return fail(DiagnosticCode::value_syntax, value_.components[next(range.first)].token, "a comma");
+    if (values != 1U) {
+        return fail(DiagnosticCode::value_syntax, value_.components[next(range.first)].token, "a comma");
+    }
     return read_angle(range.first, gradient.angle_degrees);
 }
 
@@ -1069,13 +1159,17 @@ bool MaterialReader::read_linear_configuration(ComponentRange range, AuthoredGra
 // read as the centre is; a repeating gradient's periods count from it.
 bool MaterialReader::read_radial_configuration(ComponentRange range, AuthoredGradient& gradient, bool& configured) {
     configured = false;
-    if (range.first >= range.end) return true;
+    if (range.first >= range.end) {
+        return true;
+    }
     const ValueComponent& first = value_.components[range.first];
     const bool word = keyword(range.first, "circle") || keyword(range.first, "ellipse") ||
                       keyword(range.first, "closest-side") || keyword(range.first, "farthest-side") ||
                       keyword(range.first, "closest-corner") || keyword(range.first, "farthest-corner") ||
                       keyword(range.first, "at") || keyword(range.first, "focus");
-    if (!word && first.kind != ValueComponentKind::number) return true;
+    if (!word && first.kind != ValueComponentKind::number) {
+        return true;
+    }
     configured = true;
     bool shape = false;
     bool sized = false;
@@ -1085,18 +1179,30 @@ bool MaterialReader::read_radial_configuration(ComponentRange range, AuthoredGra
     for (; index < range.end && !keyword(index, "at") && !keyword(index, "focus"); index = next(index)) {
         const ValueComponent& component = value_.components[index];
         if (keyword(index, "circle") || keyword(index, "ellipse")) {
-            if (shape) return fail(DiagnosticCode::value_syntax, component.token, "one shape");
+            if (shape) {
+                return fail(DiagnosticCode::value_syntax, component.token, "one shape");
+            }
             shape = true;
             gradient.circle = keyword(index, "circle");
             continue;
         }
         std::optional<RadialExtent> extent{};
-        if (keyword(index, "closest-side")) extent = RadialExtent::closest_side;
-        if (keyword(index, "farthest-side")) extent = RadialExtent::farthest_side;
-        if (keyword(index, "closest-corner")) extent = RadialExtent::closest_corner;
-        if (keyword(index, "farthest-corner")) extent = RadialExtent::farthest_corner;
+        if (keyword(index, "closest-side")) {
+            extent = RadialExtent::closest_side;
+        }
+        if (keyword(index, "farthest-side")) {
+            extent = RadialExtent::farthest_side;
+        }
+        if (keyword(index, "closest-corner")) {
+            extent = RadialExtent::closest_corner;
+        }
+        if (keyword(index, "farthest-corner")) {
+            extent = RadialExtent::farthest_corner;
+        }
         if (extent) {
-            if (sized) return fail(DiagnosticCode::value_syntax, component.token, "one size");
+            if (sized) {
+                return fail(DiagnosticCode::value_syntax, component.token, "one size");
+            }
             sized = true;
             gradient.extent = *extent;
             continue;
@@ -1109,26 +1215,42 @@ bool MaterialReader::read_radial_configuration(ComponentRange range, AuthoredGra
         length_count = length_count + 1U;
     }
     if (length_count > 0U) {
-        if (sized) return fail(DiagnosticCode::value_syntax, value_.components[lengths[0]].token, "one size");
+        if (sized) {
+            return fail(DiagnosticCode::value_syntax, value_.components[lengths[0]].token, "one size");
+        }
         gradient.extent = RadialExtent::lengths;
-        if (!shape) gradient.circle = length_count == 1U;
+        if (!shape) {
+            gradient.circle = length_count == 1U;
+        }
         const bool one_for_circle = gradient.circle == (length_count == 1U);
         if (!one_for_circle) {
             const char* const expected = gradient.circle ? "one length for a circle" : "two radii for an ellipse";
             return fail(DiagnosticCode::value_syntax, value_.components[lengths[0]].token, expected);
         }
-        if (!read_length(lengths[0], !gradient.circle, false, gradient.radius_x)) return false;
-        if (length_count == 2U && !read_length(lengths[1], true, false, gradient.radius_y)) return false;
+        if (!read_length(lengths[0], !gradient.circle, false, gradient.radius_x)) {
+            return false;
+        }
+        if (length_count == 2U && !read_length(lengths[1], true, false, gradient.radius_y)) {
+            return false;
+        }
     }
-    if (index >= range.end) return true;
+    if (index >= range.end) {
+        return true;
+    }
     std::size_t focus = index;
     if (keyword(index, "at")) {
         focus = next(index);
-        while (focus < range.end && !keyword(focus, "focus")) focus = next(focus);
+        while (focus < range.end && !keyword(focus, "focus")) {
+            focus = next(focus);
+        }
         const ComponentRange position{next(index), focus};
-        if (!read_position(position, gradient.centre_x, gradient.centre_y)) return false;
+        if (!read_position(position, gradient.centre_x, gradient.centre_y)) {
+            return false;
+        }
     }
-    if (focus >= range.end) return true;
+    if (focus >= range.end) {
+        return true;
+    }
     const ComponentRange focus_position{next(focus), range.end};
     if (focus_position.first >= focus_position.end) {
         return fail(DiagnosticCode::value_syntax, value_.components[focus].token, "a position");
@@ -1141,19 +1263,31 @@ bool MaterialReader::read_radial_configuration(ComponentRange range, AuthoredGra
 // argument that is a colour stop.
 bool MaterialReader::read_conic_configuration(ComponentRange range, AuthoredGradient& gradient, bool& configured) {
     configured = false;
-    if (range.first >= range.end) return true;
-    if (!keyword(range.first, "from") && !keyword(range.first, "at")) return true;
+    if (range.first >= range.end) {
+        return true;
+    }
+    if (!keyword(range.first, "from") && !keyword(range.first, "at")) {
+        return true;
+    }
     configured = true;
     gradient.angle_degrees = 0.0;
     std::size_t index = range.first;
     if (keyword(index, "from")) {
         const std::size_t angle = next(index);
-        if (angle >= range.end) return fail(DiagnosticCode::value_syntax, value_.components[index].token, "an angle");
-        if (!read_angle(angle, gradient.angle_degrees)) return false;
+        if (angle >= range.end) {
+            return fail(DiagnosticCode::value_syntax, value_.components[index].token, "an angle");
+        }
+        if (!read_angle(angle, gradient.angle_degrees)) {
+            return false;
+        }
         index = next(angle);
     }
-    if (index >= range.end) return true;
-    if (!keyword(index, "at")) return fail(DiagnosticCode::value_syntax, value_.components[index].token, "`at`");
+    if (index >= range.end) {
+        return true;
+    }
+    if (!keyword(index, "at")) {
+        return fail(DiagnosticCode::value_syntax, value_.components[index].token, "`at`");
+    }
     const ComponentRange position{next(index), range.end};
     return read_position(position, gradient.centre_x, gradient.centre_y);
 }
@@ -1165,14 +1299,18 @@ bool MaterialReader::read_conic_configuration(ComponentRange range, AuthoredGrad
 bool MaterialReader::read_interpolation(ComponentRange& range, AuthoredGradient& gradient, bool& found) {
     found = false;
     std::vector<std::size_t> words{};
-    for (std::size_t index = range.first; index < range.end; index = next(index)) words.push_back(index);
+    for (std::size_t index = range.first; index < range.end; index = next(index)) {
+        words.push_back(index);
+    }
     std::size_t at = words.size();
     if (!words.empty() && keyword(words.front(), "in")) {
         at = 0U;
     } else if (words.size() >= 2U && keyword(words[words.size() - 2U], "in")) {
         at = words.size() - 2U;
     }
-    if (at == words.size()) return true;
+    if (at == words.size()) {
+        return true;
+    }
     if (at + 1U >= words.size()) {
         return fail(DiagnosticCode::value_syntax, value_.components[words[at]].token, "a color space after `in`");
     }
@@ -1205,7 +1343,9 @@ bool MaterialReader::read_gradient(std::size_t index, AuthoredGradient& gradient
     bool configured = false;
     bool interpolated = false;
     ComponentRange configuration = arguments[0];
-    if (!read_interpolation(configuration, gradient, interpolated)) return false;
+    if (!read_interpolation(configuration, gradient, interpolated)) {
+        return false;
+    }
     bool read = false;
     switch (named.kind) {
     case MaterialFillKind::linear_gradient:
@@ -1225,7 +1365,9 @@ bool MaterialReader::read_gradient(std::size_t index, AuthoredGradient& gradient
     // is read.
     default: break;
     }
-    if (!read) return false;
+    if (!read) {
+        return false;
+    }
     if (interpolated && !configured && configuration.first < configuration.end) {
         // `in srgb red, ...`: the colour space ends its argument.
         return fail(DiagnosticCode::value_syntax, value_.components[configuration.first].token,
@@ -1234,8 +1376,12 @@ bool MaterialReader::read_gradient(std::size_t index, AuthoredGradient& gradient
     configured = configured || interpolated;
     const std::span<const ComponentRange> stop_arguments =
         std::span<const ComponentRange>(arguments).subspan(configured ? 1U : 0U);
-    if (stop_arguments.empty()) return fail(DiagnosticCode::value_syntax, function.token, "a color stop");
-    if (!read_stops(stop_arguments, named.kind, gradient.stops)) return false;
+    if (stop_arguments.empty()) {
+        return fail(DiagnosticCode::value_syntax, function.token, "a color stop");
+    }
+    if (!read_stops(stop_arguments, named.kind, gradient.stops)) {
+        return false;
+    }
     if (!valid_authored_gradient(gradient)) {
         return fail(DiagnosticCode::value_out_of_range, function.token, clipped_theme_detail(function.text));
     }
@@ -1256,11 +1402,15 @@ bool MaterialReader::read_pattern(std::size_t index, MaterialFillLayer& layer) {
         return fail(DiagnosticCode::value_syntax, function.token, "a pattern, two colors and an optional tile");
     }
     for (const ComponentRange& argument : arguments) {
-        if (count(argument) != 1U) return fail(DiagnosticCode::value_syntax, function.token, "one value per argument");
+        if (count(argument) != 1U) {
+            return fail(DiagnosticCode::value_syntax, function.token, "one value per argument");
+        }
     }
     const NamedPattern* named = nullptr;
-    for (const NamedPattern& candidate : pattern_names) {
-        if (keyword(arguments[0].first, candidate.name)) named = &candidate;
+    for (const NamedPattern& candidate : pattern_names.view()) {
+        if (keyword(arguments[0].first, candidate.name)) {
+            named = &candidate;
+        }
     }
     if (named == nullptr) {
         return fail(DiagnosticCode::value_wrong_kind, value_.components[arguments[0].first].token,
@@ -1271,12 +1421,18 @@ bool MaterialReader::read_pattern(std::size_t index, MaterialFillLayer& layer) {
     fill.tile = (*named).tile;
     fill.hatch_style = (*named).hatch_style;
     fill.strength = 1.0;
-    if (!read_colour(arguments[1].first, fill.ground)) return false;
-    if (!read_colour(arguments[2].first, fill.figure)) return false;
+    if (!read_colour(arguments[1].first, fill.ground)) {
+        return false;
+    }
+    if (!read_colour(arguments[2].first, fill.figure)) {
+        return false;
+    }
     fill.accent = fill.ground;
     if (arguments.size() == 4U) {
         BoxLength tile{};
-        if (!read_length(arguments[3].first, false, false, tile)) return false;
+        if (!read_length(arguments[3].first, false, false, tile)) {
+            return false;
+        }
         if (!(tile.units >= minimum_procedural_tile && tile.units <= maximum_procedural_tile)) {
             return fail(DiagnosticCode::value_out_of_range, value_.components[arguments[3].first].token,
                         "a tile from 2px to 256px");
@@ -1304,11 +1460,15 @@ bool MaterialReader::read_finish(std::size_t index, MaterialFillLayer& layer) {
                     "a finish, two colors, and an optional seed and grain");
     }
     for (const ComponentRange& argument : arguments) {
-        if (count(argument) != 1U) return fail(DiagnosticCode::value_syntax, function.token, "one value per argument");
+        if (count(argument) != 1U) {
+            return fail(DiagnosticCode::value_syntax, function.token, "one value per argument");
+        }
     }
     const NamedFinish* named = nullptr;
-    for (const NamedFinish& candidate : finish_names) {
-        if (keyword(arguments[0].first, candidate.name)) named = &candidate;
+    for (const NamedFinish& candidate : finish_names.view()) {
+        if (keyword(arguments[0].first, candidate.name)) {
+            named = &candidate;
+        }
     }
     if (named == nullptr) {
         return fail(DiagnosticCode::value_wrong_kind, value_.components[arguments[0].first].token,
@@ -1318,12 +1478,18 @@ bool MaterialReader::read_finish(std::size_t index, MaterialFillLayer& layer) {
     FinishFill finish{};
     finish.kind = (*named).kind;
     finish.glint = (*named).glint;
-    if (!read_colour(arguments[1].first, finish.paint)) return false;
-    if (!read_colour(arguments[2].first, finish.secondary)) return false;
+    if (!read_colour(arguments[1].first, finish.paint)) {
+        return false;
+    }
+    if (!read_colour(arguments[2].first, finish.secondary)) {
+        return false;
+    }
     if (arguments.size() >= 4U) {
         const ValueComponent& seed = value_.components[arguments[3].first];
         const bool number = seed.kind == ValueComponentKind::number && seed.unit == ValueUnit::none;
-        if (!number) return fail(DiagnosticCode::value_wrong_kind, seed.token, "a whole number seed");
+        if (!number) {
+            return fail(DiagnosticCode::value_wrong_kind, seed.token, "a whole number seed");
+        }
         const bool whole = seed.number >= 0.0 && seed.number <= maximum_finish_seed &&
                            std::floor(seed.number) == seed.number;
         if (!whole) {
@@ -1334,7 +1500,9 @@ bool MaterialReader::read_finish(std::size_t index, MaterialFillLayer& layer) {
     if (arguments.size() == 5U) {
         const ValueComponent& grain = value_.components[arguments[4].first];
         const bool number = grain.kind == ValueComponentKind::number && grain.unit == ValueUnit::none;
-        if (!number) return fail(DiagnosticCode::value_wrong_kind, grain.token, "a number grain");
+        if (!number) {
+            return fail(DiagnosticCode::value_wrong_kind, grain.token, "a number grain");
+        }
         if (!(grain.number >= minimum_finish_grain && grain.number <= maximum_finish_grain)) {
             return fail(DiagnosticCode::value_out_of_range, grain.token, "a grain from 0.5 to 4");
         }
@@ -1349,7 +1517,9 @@ bool MaterialReader::read_image(std::size_t index, WrittenLayer& layer) {
     const ValueComponent& component = value_.components[index];
     const bool gradient_written =
         component.kind == ValueComponentKind::function && gradient_function(component.text) != nullptr;
-    if (gradient_written) return read_gradient(index, layer.gradient);
+    if (gradient_written) {
+        return read_gradient(index, layer.gradient);
+    }
     const bool pattern_written =
         component.kind == ValueComponentKind::function && equals_ascii_folded(component.text, pattern_function_name);
     if (pattern_written) {
@@ -1391,7 +1561,9 @@ bool MaterialReader::read_resource_image(std::size_t index, MaterialFillLayer& l
         return true;
     }
     for (const ThemeImageResource& resource : images_) {
-        if (resource.resource != component.text) continue;
+        if (resource.resource != component.text) {
+            continue;
+        }
         layer = MaterialFillLayer::tiled_image(resource.image, resource.pixel_size, resource.pixels_per_logical_pixel);
         return true;
     }
@@ -1422,11 +1594,17 @@ bool MaterialReader::push_fills(std::span<const WrittenLayer> written) {
             resolve_authored_gradient(source.gradient, Size{100.0, 100.0}, layer);
         }
         checked.fills.push_back(layer);
-        if (!fixed) layer = MaterialFillLayer{};
+        if (!fixed) {
+            layer = MaterialFillLayer{};
+        }
         declaration.fills.push_back(layer);
-        if (!box_relative) continue;
+        if (!box_relative) {
+            continue;
+        }
         AuthoredGradient entry = fixed ? AuthoredGradient{} : source.gradient;
-        if (fixed) entry.kind = MaterialFillKind::solid;
+        if (fixed) {
+            entry.kind = MaterialFillKind::solid;
+        }
         declaration.gradients.push_back(std::move(entry));
     }
     if (!checked.fills.empty() && !valid_surface_material(checked)) {
@@ -1442,9 +1620,11 @@ bool MaterialReader::push_fills(std::span<const WrittenLayer> written) {
 // values, its percentages within [0, 100%] of the room the box leaves
 // around the image and its lengths at most 4096 px.
 bool MaterialReader::read_image_position(ComponentRange range, MaterialImagePosition& position) {
-    if (!read_position(range, position.across, position.down)) return false;
-    const std::array<BoxLength, 2> axes{position.across, position.down};
-    for (const BoxLength axis : axes) {
+    if (!read_position(range, position.across, position.down)) {
+        return false;
+    }
+    const stx::Array<BoxLength, 2> axes{position.across, position.down};
+    for (const BoxLength axis : axes.view()) {
         const bool anchored = axis.fraction >= 0.0 && axis.fraction <= 1.0;
         const bool offset = axis.units >= -4096.0 && axis.units <= 4096.0;
         if (!anchored || !offset) {
@@ -1468,7 +1648,9 @@ bool MaterialReader::read_image_size(ComponentRange range, MaterialImageSize& si
     size = MaterialImageSize{};
     const std::size_t values = count(range);
     const std::uint32_t token = range.first < range.end ? value_.components[range.first].token : start_;
-    if (values == 0U || values > 2U) return fail(DiagnosticCode::value_syntax, token, "one or two sizes");
+    if (values == 0U || values > 2U) {
+        return fail(DiagnosticCode::value_syntax, token, "one or two sizes");
+    }
     const std::size_t first = range.first;
     if (values == 1U && (keyword(first, "cover") || keyword(first, "contain"))) {
         size.sizing = keyword(first, "cover") ? MaterialImageSizing::cover : MaterialImageSizing::contain;
@@ -1477,7 +1659,9 @@ bool MaterialReader::read_image_size(ComponentRange range, MaterialImageSize& si
     const std::size_t second = values == 2U ? next(first) : first;
     const bool first_auto = keyword(first, "auto");
     const bool second_auto = values == 1U || keyword(second, "auto");
-    if (first_auto && second_auto) return true;
+    if (first_auto && second_auto) {
+        return true;
+    }
     if (!first_auto && !second_auto) {
         const ValueComponent& across = value_.components[first];
         const ValueComponent& down = value_.components[second];
@@ -1491,7 +1675,9 @@ bool MaterialReader::read_image_size(ComponentRange range, MaterialImageSize& si
         return true;
     }
     const std::size_t length_index = first_auto ? second : first;
-    if (!read_length(length_index, true, false, size.length)) return false;
+    if (!read_length(length_index, true, false, size.length)) {
+        return false;
+    }
     if (size.length.fraction == 0.0 && size.length.units == 0.0) {
         return fail(DiagnosticCode::value_form_not_admitted, value_.components[length_index].token, "a size of zero");
     }
@@ -1513,10 +1699,14 @@ bool MaterialReader::repeat_word(std::size_t index) const noexcept {
 bool MaterialReader::read_image_repeat(ComponentRange range, MaterialImageRepeat& repeat) {
     const std::size_t values = count(range);
     const std::uint32_t token = range.first < range.end ? value_.components[range.first].token : start_;
-    if (values == 0U || values > 2U) return fail(DiagnosticCode::value_syntax, token, "one or two repetitions");
+    if (values == 0U || values > 2U) {
+        return fail(DiagnosticCode::value_syntax, token, "one or two repetitions");
+    }
     for (std::size_t index = range.first; index < range.end; index = next(index)) {
         const ValueComponent& component = value_.components[index];
-        if (repeat_word(index)) continue;
+        if (repeat_word(index)) {
+            continue;
+        }
         if (component.kind == ValueComponentKind::keyword) {
             return fail(DiagnosticCode::keyword_unknown, component.token, clipped_theme_detail(component.text));
         }
@@ -1533,9 +1723,15 @@ bool MaterialReader::read_image_repeat(ComponentRange range, MaterialImageRepeat
                     clipped_theme_detail(value_.components[first].text));
     }
     repeat = MaterialImageRepeat::repeat;
-    if (both_alone) repeat = MaterialImageRepeat::no_repeat;
-    if (both_mirror) repeat = MaterialImageRepeat::mirror;
-    if (both_extend) repeat = MaterialImageRepeat::extend;
+    if (both_alone) {
+        repeat = MaterialImageRepeat::no_repeat;
+    }
+    if (both_mirror) {
+        repeat = MaterialImageRepeat::mirror;
+    }
+    if (both_extend) {
+        repeat = MaterialImageRepeat::extend;
+    }
     return true;
 }
 
@@ -1551,7 +1747,9 @@ bool MaterialReader::lower_positions(MaterialField field, std::size_t maximum_la
     declaration.field = field;
     declaration.image_positions.resize(layers.size());
     for (std::size_t layer = 0U; layer < layers.size(); ++layer) {
-        if (!read_image_position(layers[layer], declaration.image_positions[layer])) return false;
+        if (!read_image_position(layers[layer], declaration.image_positions[layer])) {
+            return false;
+        }
     }
     lowering_.declarations.push_back(std::move(declaration));
     return true;
@@ -1569,7 +1767,9 @@ bool MaterialReader::lower_sizes(MaterialField field, std::size_t maximum_layers
     declaration.field = field;
     declaration.image_sizes.resize(layers.size());
     for (std::size_t layer = 0U; layer < layers.size(); ++layer) {
-        if (!read_image_size(layers[layer], declaration.image_sizes[layer])) return false;
+        if (!read_image_size(layers[layer], declaration.image_sizes[layer])) {
+            return false;
+        }
     }
     lowering_.declarations.push_back(std::move(declaration));
     return true;
@@ -1587,7 +1787,9 @@ bool MaterialReader::lower_repeats(MaterialField field, std::size_t maximum_laye
     declaration.field = field;
     declaration.image_repeats.resize(layers.size());
     for (std::size_t layer = 0U; layer < layers.size(); ++layer) {
-        if (!read_image_repeat(layers[layer], declaration.image_repeats[layer])) return false;
+        if (!read_image_repeat(layers[layer], declaration.image_repeats[layer])) {
+            return false;
+        }
     }
     lowering_.declarations.push_back(std::move(declaration));
     return true;
@@ -1596,10 +1798,12 @@ bool MaterialReader::lower_repeats(MaterialField field, std::size_t maximum_laye
 // -- borders, radii and shadows --------------------------------------------------
 
 bool MaterialReader::style_word(std::size_t index) const noexcept {
-    constexpr std::array<std::string_view, 10> styles{"none",   "hidden", "solid", "dashed", "dotted",
+    constexpr stx::Array<std::string_view, 10> styles{"none",   "hidden", "solid", "dashed", "dotted",
                                                       "double", "groove", "ridge", "inset",  "outset"};
-    for (const std::string_view style : styles) {
-        if (keyword(index, style)) return true;
+    for (const std::string_view style : styles.view()) {
+        if (keyword(index, style)) {
+            return true;
+        }
     }
     return false;
 }
@@ -1623,7 +1827,9 @@ bool MaterialReader::read_style(std::size_t index, MaterialDeclaration& styled) 
         styled.border_style.reset();
         return true;
     }
-    if (keyword(index, "solid")) return true;
+    if (keyword(index, "solid")) {
+        return true;
+    }
     if (keyword(index, "dashed")) {
         styled.border_style.set(MaterialBorderStyle::dashed);
         return true;
@@ -1666,7 +1872,9 @@ bool MaterialReader::read_width(std::size_t index, double& width) {
         return true;
     }
     BoxLength length{};
-    if (!read_length(index, false, false, length)) return false;
+    if (!read_length(index, false, false, length)) {
+        return false;
+    }
     width = length.units;
     return true;
 }
@@ -1675,7 +1883,9 @@ bool MaterialReader::read_width(std::size_t index, double& width) {
 // shorter side (R2-11).
 bool MaterialReader::read_radius(std::size_t index, MaterialDeclaration& corner) {
     BoxLength length{};
-    if (!read_length(index, true, false, length)) return false;
+    if (!read_length(index, true, false, length)) {
+        return false;
+    }
     corner.relative = length.units == 0.0 && length.fraction != 0.0;
     corner.number = corner.relative ? length.fraction : length.units;
     return true;
@@ -1692,15 +1902,23 @@ bool MaterialReader::lower_edges(std::size_t first_edge, std::size_t edge_count)
         const ValueComponent& component = value_.components[index];
         const bool width = width_word(index) || component.kind == ValueComponentKind::number;
         std::optional<std::size_t>& slot = width ? width_at : (style_word(index) ? style_at : colour_at);
-        if (slot) return fail(DiagnosticCode::value_syntax, component.token, "one width, one style and one color");
+        if (slot) {
+            return fail(DiagnosticCode::value_syntax, component.token, "one width, one style and one color");
+        }
         slot = index;
     }
     MaterialDeclaration style{};
     double width = 0.0;
     Color colour{};
-    if (style_at && !read_style(*style_at, style)) return false;
-    if (width_at && !read_width(*width_at, width)) return false;
-    if (colour_at && !read_colour(*colour_at, colour)) return false;
+    if (style_at && !read_style(*style_at, style)) {
+        return false;
+    }
+    if (width_at && !read_width(*width_at, width)) {
+        return false;
+    }
+    if (colour_at && !read_colour(*colour_at, colour)) {
+        return false;
+    }
     for (std::size_t edge = first_edge; edge < first_edge + edge_count; ++edge) {
         MaterialDeclaration styled = initial_field(edge_field(edge, 0U));
         MaterialDeclaration wide = initial_field(edge_field(edge, 1U));
@@ -1736,9 +1954,15 @@ bool MaterialReader::lower_sides(std::size_t part) {
     std::size_t index = 0U;
     for (std::size_t value = 0U; value < values; ++value) {
         MaterialDeclaration& declaration = read[value];
-        if (part == 0U && !read_style(index, declaration)) return false;
-        if (part == 1U && !read_width(index, declaration.number)) return false;
-        if (part == 2U && !read_colour(index, declaration.colour)) return false;
+        if (part == 0U && !read_style(index, declaration)) {
+            return false;
+        }
+        if (part == 1U && !read_width(index, declaration.number)) {
+            return false;
+        }
+        if (part == 2U && !read_colour(index, declaration.colour)) {
+            return false;
+        }
         index = next(index);
     }
     const std::array<std::size_t, 4>& sides = four_sides[values - 1U];
@@ -1756,9 +1980,15 @@ bool MaterialReader::lower_edge_field(std::size_t edge, std::size_t part) {
     }
     MaterialDeclaration declaration{};
     declaration.field = edge_field(edge, part);
-    if (part == 0U && !read_style(0U, declaration)) return false;
-    if (part == 1U && !read_width(0U, declaration.number)) return false;
-    if (part == 2U && !read_colour(0U, declaration.colour)) return false;
+    if (part == 0U && !read_style(0U, declaration)) {
+        return false;
+    }
+    if (part == 1U && !read_width(0U, declaration.number)) {
+        return false;
+    }
+    if (part == 2U && !read_colour(0U, declaration.colour)) {
+        return false;
+    }
     lowering_.declarations.push_back(std::move(declaration));
     return true;
 }
@@ -1792,20 +2022,28 @@ bool MaterialReader::lower_border_image() {
         const bool source =
             component.kind == ValueComponentKind::function || component.kind == ValueComponentKind::resource;
         if (source || keyword(index, "none")) {
-            if (source_at || no_source) return fail(DiagnosticCode::value_syntax, component.token, "one image");
+            if (source_at || no_source) {
+                return fail(DiagnosticCode::value_syntax, component.token, "one image");
+            }
             no_source = !source;
-            if (source) source_at = index;
+            if (source) {
+                source_at = index;
+            }
             index = next(index);
             continue;
         }
         const bool slice_part = component.kind == ValueComponentKind::number || keyword(index, "fill");
         if (slice_part) {
-            if (slices.end != 0U) return fail(DiagnosticCode::value_syntax, component.token, "one slice");
+            if (slices.end != 0U) {
+                return fail(DiagnosticCode::value_syntax, component.token, "one slice");
+            }
             slices.first = index;
             while (index < end) {
                 const bool part = value_.components[index].kind == ValueComponentKind::number;
                 if (keyword(index, "fill")) {
-                    if (filled) return fail(DiagnosticCode::value_syntax, value_.components[index].token, "one fill");
+                    if (filled) {
+                        return fail(DiagnosticCode::value_syntax, value_.components[index].token, "one fill");
+                    }
                     filled = true;
                 } else if (!part) {
                     break;
@@ -1825,7 +2063,9 @@ bool MaterialReader::lower_border_image() {
             if (index < end && value_.components[index].kind == ValueComponentKind::slash) {
                 index = next(index);
                 outsets.first = index;
-                while (index < end && value_.components[index].kind == ValueComponentKind::number) index = next(index);
+                while (index < end && value_.components[index].kind == ValueComponentKind::number) {
+                    index = next(index);
+                }
                 outsets.end = index;
             }
             continue;
@@ -1833,7 +2073,9 @@ bool MaterialReader::lower_border_image() {
         const bool repeat_part = keyword(index, "stretch") || keyword(index, "repeat") || keyword(index, "round") ||
                                  keyword(index, "space");
         if (repeat_part) {
-            if (repeats.end != 0U) return fail(DiagnosticCode::value_syntax, component.token, "one repetition");
+            if (repeats.end != 0U) {
+                return fail(DiagnosticCode::value_syntax, component.token, "one repetition");
+            }
             repeats.first = index;
             while (index < end && (keyword(index, "stretch") || keyword(index, "repeat") || keyword(index, "round") ||
                                    keyword(index, "space"))) {
@@ -1861,14 +2103,22 @@ bool MaterialReader::lower_border_image() {
     }
     const std::uint32_t whole = source.token;
     for (std::size_t repeat = repeats.first; repeat < repeats.end; repeat = next(repeat)) {
-        if (keyword(repeat, "stretch")) continue;
+        if (keyword(repeat, "stretch")) {
+            continue;
+        }
         return fail(DiagnosticCode::value_form_not_admitted, value_.components[repeat].token,
                     clipped_theme_detail(value_.components[repeat].text));
     }
-    if (repeats.end != 0U && count(repeats) > 2U) return fail(DiagnosticCode::value_syntax, whole, "one or two repetitions");
+    if (repeats.end != 0U && count(repeats) > 2U) {
+        return fail(DiagnosticCode::value_syntax, whole, "one or two repetitions");
+    }
     const std::size_t slice_count = slices.end == 0U ? 0U : count(slices) - (filled ? 1U : 0U);
-    if (slice_count == 0U) return fail(DiagnosticCode::value_form_not_admitted, whole, "a border image without slices");
-    if (slice_count > 4U) return fail(DiagnosticCode::value_syntax, whole, "one to four slices");
+    if (slice_count == 0U) {
+        return fail(DiagnosticCode::value_form_not_admitted, whole, "a border image without slices");
+    }
+    if (slice_count > 4U) {
+        return fail(DiagnosticCode::value_syntax, whole, "one to four slices");
+    }
     if (!filled) {
         return fail(DiagnosticCode::value_form_not_admitted, whole, "a border image without fill (its middle)");
     }
@@ -1876,13 +2126,19 @@ bool MaterialReader::lower_border_image() {
     if (width_count == 0U) {
         return fail(DiagnosticCode::value_form_not_admitted, whole, "a border image without its widths");
     }
-    if (width_count > 4U) return fail(DiagnosticCode::value_syntax, whole, "one to four widths");
+    if (width_count > 4U) {
+        return fail(DiagnosticCode::value_syntax, whole, "one to four widths");
+    }
     for (std::size_t outset = outsets.first; outset < outsets.end; outset = next(outset)) {
-        if (value_.components[outset].number == 0.0) continue;
+        if (value_.components[outset].number == 0.0) {
+            continue;
+        }
         return fail(DiagnosticCode::value_form_not_admitted, value_.components[outset].token, "a border image outset");
     }
     MaterialFillLayer image{};
-    if (!read_resource_image(*source_at, image)) return false;
+    if (!read_resource_image(*source_at, image)) {
+        return false;
+    }
     const double density = image.image_scale;
     // The slices in source pixels and the widths in logical units, in CSS's
     // order: top, right, bottom, left.
@@ -1891,11 +2147,15 @@ bool MaterialReader::lower_border_image() {
     std::array<bool, 4> slice_percent{};
     std::size_t written = 0U;
     for (std::size_t at = slices.first; at < slices.end; at = next(at)) {
-        if (keyword(at, "fill")) continue;
+        if (keyword(at, "fill")) {
+            continue;
+        }
         const ValueComponent& component = value_.components[at];
         const bool plain = component.unit == ValueUnit::none;
         const bool percent = component.unit == ValueUnit::percent;
-        if (!plain && !percent) return fail(DiagnosticCode::value_wrong_kind, component.token, "a slice");
+        if (!plain && !percent) {
+            return fail(DiagnosticCode::value_wrong_kind, component.token, "a slice");
+        }
         if (component.number < 0.0) {
             return fail(DiagnosticCode::value_out_of_range, component.token, clipped_theme_detail(component.text));
         }
@@ -1914,7 +2174,9 @@ bool MaterialReader::lower_border_image() {
                             "a border image width in border widths");
             }
             BoxLength length{};
-            if (!read_length(at, false, false, length)) return false;
+            if (!read_length(at, false, false, length)) {
+                return false;
+            }
             read_widths[written] = length.units;
         }
         written = written + 1U;
@@ -1930,7 +2192,9 @@ bool MaterialReader::lower_border_image() {
         slice_pixels[side] = slice_percent[slice_sides[side]] ? slice * across : slice;
         const std::optional<double> width = read_widths[width_sides[side]];
         const double logical = width ? *width : slice_pixels[side] / density;
-        if (slice_pixels[side] == 0.0 && logical == 0.0) continue;
+        if (slice_pixels[side] == 0.0 && logical == 0.0) {
+            continue;
+        }
         if (slice_pixels[side] == 0.0 || logical == 0.0) {
             return fail(DiagnosticCode::value_form_not_admitted, whole, "a border image width without its slice");
         }
@@ -1946,7 +2210,9 @@ bool MaterialReader::lower_border_image() {
         MaterialFillLayer::nine_patch(image.image, image.image_pixel_size, slice, scale ? *scale : density);
     SurfaceMaterial checked{};
     checked.fills = {patch};
-    if (!valid_surface_material(checked)) return fail(DiagnosticCode::value_out_of_range, whole, "a border image");
+    if (!valid_surface_material(checked)) {
+        return fail(DiagnosticCode::value_out_of_range, whole, "a border image");
+    }
     declaration.border_image = patch;
     lowering_.declarations.push_back(std::move(declaration));
     return true;
@@ -1967,7 +2233,9 @@ bool MaterialReader::lower_radii() {
     std::array<MaterialDeclaration, 4> read{};
     std::size_t index = 0U;
     for (std::size_t value = 0U; value < values; ++value) {
-        if (!read_radius(index, read[value])) return false;
+        if (!read_radius(index, read[value])) {
+            return false;
+        }
         index = next(index);
     }
     const std::array<std::size_t, 4>& sides = four_sides[values - 1U];
@@ -1985,7 +2253,9 @@ bool MaterialReader::lower_corner(std::size_t corner) {
     }
     MaterialDeclaration declaration{};
     declaration.field = corner_field(corner);
-    if (!read_radius(0U, declaration)) return false;
+    if (!read_radius(0U, declaration)) {
+        return false;
+    }
     lowering_.declarations.push_back(std::move(declaration));
     return true;
 }
@@ -2004,7 +2274,9 @@ bool MaterialReader::read_shadow(ComponentRange range, MaterialShadow& shadow) {
     for (std::size_t index = range.first; index < range.end; index = next(index)) {
         const ValueComponent& component = value_.components[index];
         if (keyword(index, "inset")) {
-            if (inset) return fail(DiagnosticCode::value_syntax, component.token, "one inset");
+            if (inset) {
+                return fail(DiagnosticCode::value_syntax, component.token, "one inset");
+            }
             inset = true;
             lengths_done = length_count > 0U;
             continue;
@@ -2015,19 +2287,29 @@ bool MaterialReader::read_shadow(ComponentRange range, MaterialShadow& shadow) {
             }
             BoxLength length{};
             const bool negatives = length_count != 2U;
-            if (!read_length(index, false, negatives, length)) return false;
+            if (!read_length(index, false, negatives, length)) {
+                return false;
+            }
             lengths[length_count] = length.units;
             length_count = length_count + 1U;
             continue;
         }
-        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one color");
+        if (coloured) {
+            return fail(DiagnosticCode::value_syntax, component.token, "one color");
+        }
         coloured = true;
         lengths_done = length_count > 0U;
-        if (!read_colour(index, shadow.color)) return false;
+        if (!read_colour(index, shadow.color)) {
+            return false;
+        }
     }
     const std::uint32_t token = range.first < range.end ? value_.components[range.first].token : start_;
-    if (length_count < 2U) return fail(DiagnosticCode::value_syntax, token, "two to four lengths");
-    if (!coloured) shadow.color = current_colour();
+    if (length_count < 2U) {
+        return fail(DiagnosticCode::value_syntax, token, "two to four lengths");
+    }
+    if (!coloured) {
+        shadow.color = current_colour();
+    }
     shadow.offset = Point{lengths[0], lengths[1]};
     shadow.blur_radius = lengths[2];
     shadow.spread = lengths[3];
@@ -2053,11 +2335,15 @@ bool MaterialReader::lower_shadows() {
     }
     declaration.shadows.resize(shadows.size());
     for (std::size_t shadow = 0U; shadow < shadows.size(); ++shadow) {
-        if (!read_shadow(shadows[shadow], declaration.shadows[shadows.size() - 1U - shadow])) return false;
+        if (!read_shadow(shadows[shadow], declaration.shadows[shadows.size() - 1U - shadow])) {
+            return false;
+        }
     }
     SurfaceMaterial checked{};
     checked.shadows = declaration.shadows;
-    if (!valid_surface_material(checked)) return fail(DiagnosticCode::value_out_of_range, start_, "a shadow");
+    if (!valid_surface_material(checked)) {
+        return fail(DiagnosticCode::value_out_of_range, start_, "a shadow");
+    }
     lowering_.declarations.push_back(std::move(declaration));
     return true;
 }
@@ -2071,8 +2357,12 @@ bool MaterialReader::read_amount(std::size_t function, double& amount) {
     const ComponentRange arguments{function + 1U, written.subtree_end};
     const std::size_t values = count(arguments);
     amount = 1.0;
-    if (values == 0U) return true;
-    if (values > 1U) return fail(DiagnosticCode::value_syntax, written.token, "one amount");
+    if (values == 0U) {
+        return true;
+    }
+    if (values > 1U) {
+        return fail(DiagnosticCode::value_syntax, written.token, "one amount");
+    }
     const ValueComponent& component = value_.components[arguments.first];
     if (component.kind == ValueComponentKind::expression) {
         return fail(DiagnosticCode::value_form_not_admitted, component.token, "an expression that reads inputs");
@@ -2080,7 +2370,9 @@ bool MaterialReader::read_amount(std::size_t function, double& amount) {
     const bool number = component.kind == ValueComponentKind::number;
     const bool plain = number && component.unit == ValueUnit::none;
     const bool percent = number && component.unit == ValueUnit::percent;
-    if (!plain && !percent) return fail(DiagnosticCode::value_wrong_kind, component.token, "a number or a percentage");
+    if (!plain && !percent) {
+        return fail(DiagnosticCode::value_wrong_kind, component.token, "a number or a percentage");
+    }
     if (component.number < 0.0) {
         return fail(DiagnosticCode::value_out_of_range, component.token, clipped_theme_detail(component.text));
     }
@@ -2099,8 +2391,12 @@ bool MaterialReader::read_function_colours(std::size_t function, std::span<Color
                     std::to_string(colours.size()) + " comma-separated colors");
     }
     for (std::size_t index = 0U; index < colours.size(); ++index) {
-        if (count(arguments[index]) != 1U) return fail(DiagnosticCode::value_syntax, written.token, "one color");
-        if (!read_colour(arguments[index].first, colours[index])) return false;
+        if (count(arguments[index]) != 1U) {
+            return fail(DiagnosticCode::value_syntax, written.token, "one color");
+        }
+        if (!read_colour(arguments[index].first, colours[index])) {
+            return false;
+        }
     }
     return true;
 }
@@ -2108,7 +2404,9 @@ bool MaterialReader::read_function_colours(std::size_t function, std::span<Color
 bool MaterialReader::read_colour_function(std::size_t function, FilterFunction kind, MaterialColourMatrix& matrix) {
     if (kind == FilterFunction::fill) {
         std::array<Color, 1> colour{};
-        if (!read_function_colours(function, colour)) return false;
+        if (!read_function_colours(function, colour)) {
+            return false;
+        }
         matrix = MaterialColourMatrix::fill(colour[0]);
         return true;
     }
@@ -2117,13 +2415,19 @@ bool MaterialReader::read_colour_function(std::size_t function, FilterFunction k
         const ComponentRange arguments{function + 1U, written.subtree_end};
         const std::size_t values = count(arguments);
         double degrees = 0.0;
-        if (values > 1U) return fail(DiagnosticCode::value_syntax, written.token, "one angle");
-        if (values == 1U && !read_angle(arguments.first, degrees)) return false;
+        if (values > 1U) {
+            return fail(DiagnosticCode::value_syntax, written.token, "one angle");
+        }
+        if (values == 1U && !read_angle(arguments.first, degrees)) {
+            return false;
+        }
         matrix = MaterialColourMatrix::hue_rotate(degrees);
         return true;
     }
     double amount = 1.0;
-    if (!read_amount(function, amount)) return false;
+    if (!read_amount(function, amount)) {
+        return false;
+    }
     switch (kind) {
     case FilterFunction::brightness: matrix = MaterialColourMatrix::brightness(amount); return true;
     case FilterFunction::contrast: matrix = MaterialColourMatrix::contrast(amount); return true;
@@ -2151,10 +2455,16 @@ bool MaterialReader::read_blur(std::size_t function, double& deviation) {
     const ComponentRange arguments{function + 1U, written.subtree_end};
     const std::size_t values = count(arguments);
     deviation = 0.0;
-    if (values == 0U) return true;
-    if (values > 1U) return fail(DiagnosticCode::value_syntax, written.token, "one length");
+    if (values == 0U) {
+        return true;
+    }
+    if (values > 1U) {
+        return fail(DiagnosticCode::value_syntax, written.token, "one length");
+    }
     BoxLength length{};
-    if (!read_length(arguments.first, false, false, length)) return false;
+    if (!read_length(arguments.first, false, false, length)) {
+        return false;
+    }
     deviation = length.units;
     return true;
 }
@@ -2176,18 +2486,28 @@ bool MaterialReader::read_drop_shadow(std::size_t function, MaterialDropShadow& 
             }
             BoxLength length{};
             const bool negatives = length_count != 2U;
-            if (!read_length(index, false, negatives, length)) return false;
+            if (!read_length(index, false, negatives, length)) {
+                return false;
+            }
             lengths[length_count] = length.units;
             length_count = length_count + 1U;
             continue;
         }
-        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one color");
+        if (coloured) {
+            return fail(DiagnosticCode::value_syntax, component.token, "one color");
+        }
         coloured = true;
         lengths_done = length_count > 0U;
-        if (!read_colour(index, shadow.color)) return false;
+        if (!read_colour(index, shadow.color)) {
+            return false;
+        }
     }
-    if (length_count < 2U) return fail(DiagnosticCode::value_syntax, written.token, "two or three lengths");
-    if (!coloured) shadow.color = current_colour();
+    if (length_count < 2U) {
+        return fail(DiagnosticCode::value_syntax, written.token, "two or three lengths");
+    }
+    if (!coloured) {
+        shadow.color = current_colour();
+    }
     shadow.offset = Point{lengths[0], lengths[1]};
     shadow.blur_radius = lengths[2];
     return true;
@@ -2236,7 +2556,9 @@ bool MaterialReader::lower_filter() {
             // url(#id): a theme-declared @filter, the last of its name.
             const NamedThemeFilter* found = nullptr;
             for (const NamedThemeFilter& declared : lowering_.filters) {
-                if (declared.name == component.text) found = &declared;
+                if (declared.name == component.text) {
+                    found = &declared;
+                }
             }
             if (found == nullptr) {
                 return fail(DiagnosticCode::resource_unknown, component.token,
@@ -2252,7 +2574,9 @@ bool MaterialReader::lower_filter() {
                 table = *stages.table.value();
             } else if (!table) {
                 composed = composed.then(stages.matrix);
-                if (shadowed) after_shadow = after_shadow.then(stages.matrix);
+                if (shadowed) {
+                    after_shadow = after_shadow.then(stages.matrix);
+                }
             } else if (stages.matrix.per_channel()) {
                 table = (*table).then_matrix(stages.matrix);
             } else {
@@ -2264,19 +2588,29 @@ bool MaterialReader::lower_filter() {
         }
         const NamedFilter* const named =
             component.kind == ValueComponentKind::function ? filter_function(component.text) : nullptr;
-        if (named == nullptr) return fail(DiagnosticCode::value_wrong_kind, component.token, "a filter function");
+        if (named == nullptr) {
+            return fail(DiagnosticCode::value_wrong_kind, component.token, "a filter function");
+        }
         const FilterFunction kind = (*named).function;
         if (kind == FilterFunction::blur) {
             double deviation = 0.0;
-            if (!read_blur(index, deviation)) return false;
+            if (!read_blur(index, deviation)) {
+                return false;
+            }
             variance = variance + deviation * deviation;
             blurred = true;
             continue;
         }
         if (kind == FilterFunction::drop_shadow) {
-            if (shadowed) return fail(DiagnosticCode::value_form_not_admitted, component.token, "a second drop-shadow()");
-            if (blurred) return fail(DiagnosticCode::value_form_not_admitted, component.token, "drop-shadow() after blur()");
-            if (!read_drop_shadow(index, shadow)) return false;
+            if (shadowed) {
+                return fail(DiagnosticCode::value_form_not_admitted, component.token, "a second drop-shadow()");
+            }
+            if (blurred) {
+                return fail(DiagnosticCode::value_form_not_admitted, component.token, "drop-shadow() after blur()");
+            }
+            if (!read_drop_shadow(index, shadow)) {
+                return false;
+            }
             shadowed = true;
             continue;
         }
@@ -2295,7 +2629,9 @@ bool MaterialReader::lower_filter() {
             }
             std::array<Color, 3> tones{};
             const std::span<Color> read = three ? std::span<Color>(tones) : std::span<Color>(tones.data(), 2U);
-            if (!read_function_colours(index, read)) return false;
+            if (!read_function_colours(index, read)) {
+                return false;
+            }
             composed = composed.then(MaterialColourMatrix::luminance());
             table = three ? MaterialColourTable::tritone(tones[0], tones[1], tones[2])
                           : MaterialColourTable::duotone(tones[0], tones[1]);
@@ -2303,7 +2639,9 @@ bool MaterialReader::lower_filter() {
             continue;
         }
         MaterialColourMatrix matrix{};
-        if (!read_colour_function(index, kind, matrix)) return false;
+        if (!read_colour_function(index, kind, matrix)) {
+            return false;
+        }
         if (!table) {
             composed = composed.then(matrix);
         } else if (matrix.per_channel()) {
@@ -2313,7 +2651,9 @@ bool MaterialReader::lower_filter() {
                         clipped_theme_detail(component.text) + "() after duotone() or tritone()");
         }
         filtered = true;
-        if (shadowed) after_shadow = after_shadow.then(matrix);
+        if (shadowed) {
+            after_shadow = after_shadow.then(matrix);
+        }
     }
     if (filtered && table) {
         colour.colour_filter = MaterialColourFilter(composed, *table);
@@ -2329,7 +2669,9 @@ bool MaterialReader::lower_filter() {
     checked.colour_filter = colour.colour_filter;
     checked.drop_shadow = drop.drop_shadow;
     checked.filter_blur = blur.number;
-    if (!valid_surface_material(checked)) return fail(DiagnosticCode::value_out_of_range, start_, "a filter");
+    if (!valid_surface_material(checked)) {
+        return fail(DiagnosticCode::value_out_of_range, start_, "a filter");
+    }
     lowering_.declarations.push_back(std::move(colour));
     lowering_.declarations.push_back(std::move(drop));
     lowering_.declarations.push_back(std::move(blur));
@@ -2349,7 +2691,9 @@ bool MaterialReader::lower_finish() {
     const bool number = component.kind == ValueComponentKind::number;
     const bool plain = number && component.unit == ValueUnit::none;
     const bool percent = number && component.unit == ValueUnit::percent;
-    if (!plain && !percent) return fail(DiagnosticCode::value_wrong_kind, component.token, "a number or a percentage");
+    if (!plain && !percent) {
+        return fail(DiagnosticCode::value_wrong_kind, component.token, "a number or a percentage");
+    }
     const double amount = percent ? component.number / 100.0 : component.number;
     if (!(amount >= 0.0 && amount <= 1.0)) {
         return fail(DiagnosticCode::value_out_of_range, component.token, clipped_theme_detail(component.text));
@@ -2378,10 +2722,14 @@ bool MaterialReader::lower_seat() {
         return fail(DiagnosticCode::value_syntax, value_.components[0].token, "a height and a color");
     }
     BoxLength height{};
-    if (!read_length(0U, true, true, height)) return false;
+    if (!read_length(0U, true, true, height)) {
+        return false;
+    }
     declaration.relative = height.units == 0.0 && height.fraction != 0.0;
     declaration.number = declaration.relative ? height.fraction : height.units;
-    if (values == 2U && !read_colour(next(0U), declaration.colour)) return false;
+    if (values == 2U && !read_colour(next(0U), declaration.colour)) {
+        return false;
+    }
     lowering_.declarations.push_back(std::move(declaration));
     return true;
 }
@@ -2425,7 +2773,9 @@ bool MaterialReader::lower_gradient_stucco() {
         return true;
     }
     BoxLength cell{};
-    if (!read_length(0U, false, false, cell)) return false;
+    if (!read_length(0U, false, false, cell)) {
+        return false;
+    }
     if (cell.units < 0.0 || cell.units > SurfaceMaterial::maximum_stucco) {
         return fail(DiagnosticCode::value_out_of_range, value_.components[0].token, "a cell from 0 to 32px");
     }
@@ -2464,7 +2814,9 @@ bool MaterialReader::lower_rim_relief() {
     }
     const std::size_t band_index = next(0U);
     BoxLength band{};
-    if (!read_length(band_index, false, false, band)) return false;
+    if (!read_length(band_index, false, false, band)) {
+        return false;
+    }
     if (!(band.units > 0.0) || band.units > SurfaceMaterial::maximum_rim_band) {
         return fail(DiagnosticCode::value_out_of_range, value_.components[band_index].token,
                     "a band above 0 up to 64px");
@@ -2499,7 +2851,9 @@ bool MaterialReader::lower_rim_colour(MaterialField field) {
     }
     MaterialDeclaration declaration{};
     declaration.field = field;
-    if (!read_colour(0U, declaration.colour)) return false;
+    if (!read_colour(0U, declaration.colour)) {
+        return false;
+    }
     lowering_.declarations.push_back(std::move(declaration));
     return true;
 }
@@ -2525,7 +2879,9 @@ bool MaterialReader::lower_overlay_image() {
         return fail(DiagnosticCode::value_wrong_kind, image.token, "none or an image url()");
     }
     MaterialFillLayer layer{};
-    if (!read_resource_image(0U, layer)) return false;
+    if (!read_resource_image(0U, layer)) {
+        return false;
+    }
     constexpr std::string_view grammar = "overlay-image: none | url(...) <position> [/ <size>] [<blend-mode>]";
     // The position: the components after the image up to a slash, a blend
     // mode or the end.
@@ -2540,20 +2896,31 @@ bool MaterialReader::lower_overlay_image() {
         return fail(DiagnosticCode::value_syntax, token, std::string(grammar));
     }
     MaterialImagePosition position{};
-    if (!read_image_position(ComponentRange{position_first, index}, position)) return false;
+    if (!read_image_position(ComponentRange{position_first, index}, position)) {
+        return false;
+    }
     MaterialImageSize size{};
     if (index < whole.end && value_.components[index].kind == ValueComponentKind::slash) {
         index = next(index);
         const std::size_t size_first = index;
-        while (index < whole.end && size_component(index)) index = next(index);
-        if (!read_image_size(ComponentRange{size_first, index}, size)) return false;
+        while (index < whole.end && size_component(index)) {
+            index = next(index);
+        }
+        if (!read_image_size(ComponentRange{size_first, index}, size)) {
+            return false;
+        }
     }
     MaterialBlendMode blend = MaterialBlendMode::normal;
     if (index < whole.end) {
         const ValueComponent& mode = value_.components[index];
         std::optional<MaterialBlendMode> named{};
-        for (std::size_t named_position = 0U; named_position < material_blend_names.size(); ++named_position) {
-            if (!keyword(index, material_blend_names[named_position])) continue;
+        std::size_t next_material_blend_names_position = 0;
+        for (const std::string_view& material_blend_names_item : material_blend_names.view()) {
+            const std::size_t named_position = next_material_blend_names_position;
+            ++next_material_blend_names_position;
+            if (!keyword(index, material_blend_names_item)) {
+                continue;
+            }
             named = static_cast<MaterialBlendMode>(static_cast<std::uint8_t>(named_position));
         }
         if (named) {
@@ -2597,7 +2964,9 @@ bool MaterialReader::lower_transform() {
         const bool function = component.kind == ValueComponentKind::function;
         const bool rotate = function && equals_ascii_folded(component.text, rotate_function_name);
         const bool scale = function && equals_ascii_folded(component.text, scale_function_name);
-        if (!rotate && !scale) return fail(DiagnosticCode::value_wrong_kind, component.token, "rotate() or scale()");
+        if (!rotate && !scale) {
+            return fail(DiagnosticCode::value_wrong_kind, component.token, "rotate() or scale()");
+        }
         split(ComponentRange{index + 1U, next(index)}, parts);
         MaterialTransform step{};
         if (rotate) {
@@ -2605,16 +2974,22 @@ bool MaterialReader::lower_transform() {
                 return fail(DiagnosticCode::value_syntax, component.token, "one angle");
             }
             double degrees = 0.0;
-            if (!read_angle(parts[0].first, degrees)) return false;
+            if (!read_angle(parts[0].first, degrees)) {
+                return false;
+            }
             step = rotation_transform(degrees);
         } else {
             if (parts.size() != 1U && parts.size() != 2U) {
                 return fail(DiagnosticCode::value_syntax, component.token, "one or two factors");
             }
             double across = 1.0;
-            if (!read_scale_factor(parts[0], across)) return false;
+            if (!read_scale_factor(parts[0], across)) {
+                return false;
+            }
             double down = across;
-            if (parts.size() == 2U && !read_scale_factor(parts[1], down)) return false;
+            if (parts.size() == 2U && !read_scale_factor(parts[1], down)) {
+                return false;
+            }
             step.xx = across;
             step.yy = down;
         }
@@ -2622,7 +2997,9 @@ bool MaterialReader::lower_transform() {
     }
     SurfaceMaterial checked{};
     checked.transform = composed;
-    if (!valid_surface_material(checked)) return fail(DiagnosticCode::value_out_of_range, start_, "a transform");
+    if (!valid_surface_material(checked)) {
+        return fail(DiagnosticCode::value_out_of_range, start_, "a transform");
+    }
     declaration.transform = composed;
     lowering_.declarations.push_back(std::move(declaration));
     return true;
@@ -2639,7 +3016,9 @@ bool MaterialReader::read_scale_factor(ComponentRange part, double& factor) {
     const bool number = component.kind == ValueComponentKind::number;
     const bool plain = number && component.unit == ValueUnit::none;
     const bool percent = number && component.unit == ValueUnit::percent;
-    if (!plain && !percent) return fail(DiagnosticCode::value_wrong_kind, component.token, "a number or a percentage");
+    if (!plain && !percent) {
+        return fail(DiagnosticCode::value_wrong_kind, component.token, "a number or a percentage");
+    }
     factor = percent ? component.number / 100.0 : component.number;
     return true;
 }
@@ -2648,7 +3027,9 @@ bool MaterialReader::read_scale_factor(ComponentRange part, double& factor) {
 // one such keyword; `read` says whether it was.
 bool MaterialReader::read_clip_rule(ComponentRange part, bool& read, MaterialClipRule& rule) {
     read = false;
-    if (count(part) != 1U || value_.components[part.first].kind != ValueComponentKind::keyword) return true;
+    if (count(part) != 1U || value_.components[part.first].kind != ValueComponentKind::keyword) {
+        return true;
+    }
     if (keyword(part.first, "nonzero")) {
         rule = MaterialClipRule::nonzero;
     } else if (keyword(part.first, "evenodd")) {
@@ -2669,21 +3050,27 @@ bool MaterialReader::read_polygon(std::size_t function, MaterialClipPath& clip) 
     std::vector<ComponentRange> parts;
     split(ComponentRange{function + 1U, next(function)}, parts);
     bool ruled = false;
-    if (!read_clip_rule(parts[0], ruled, clip.rule)) return false;
+    if (!read_clip_rule(parts[0], ruled, clip.rule)) {
+        return false;
+    }
     const std::size_t first_vertex = ruled ? 1U : 0U;
     const std::size_t vertices = parts.size() - first_vertex;
-    if (vertices < 3U) return fail(DiagnosticCode::value_syntax, written.token, "at least three vertices");
+    if (vertices < 3U) {
+        return fail(DiagnosticCode::value_syntax, written.token, "at least three vertices");
+    }
     if (vertices > MaterialClipPath::maximum_points) {
         return fail(DiagnosticCode::value_out_of_range, written.token,
                     "at most " + std::to_string(MaterialClipPath::maximum_points) + " vertices");
     }
     for (std::size_t vertex = first_vertex; vertex < parts.size(); ++vertex) {
         const ComponentRange part = parts[vertex];
-        if (count(part) != 2U) return fail(DiagnosticCode::value_syntax, written.token, "a vertex of two lengths");
+        if (count(part) != 2U) {
+            return fail(DiagnosticCode::value_syntax, written.token, "a vertex of two lengths");
+        }
         const std::size_t across_index = part.first;
         const std::size_t down_index = next(part.first);
-        const std::array<std::size_t, 2> indices{across_index, down_index};
-        for (const std::size_t index : indices) {
+        const stx::Array<std::size_t, 2> indices{across_index, down_index};
+        for (const std::size_t index : indices.view()) {
             const ValueComponent& component = value_.components[index];
             if (component.kind == ValueComponentKind::number && component.unit == ValueUnit::em) {
                 return fail(DiagnosticCode::value_form_not_admitted, component.token, "an em length in a clip path");
@@ -2691,8 +3078,12 @@ bool MaterialReader::read_polygon(std::size_t function, MaterialClipPath& clip) 
         }
         BoxLength across{};
         BoxLength down{};
-        if (!read_length(across_index, true, true, across)) return false;
-        if (!read_length(down_index, true, true, down)) return false;
+        if (!read_length(across_index, true, true, across)) {
+            return false;
+        }
+        if (!read_length(down_index, true, true, down)) {
+            return false;
+        }
         MaterialClipPoint point{};
         point.x_units = across.units;
         point.x_fraction = across.fraction;
@@ -2715,7 +3106,9 @@ bool MaterialReader::read_svg_path(std::size_t function, MaterialClipPath& clip)
     std::vector<ComponentRange> parts;
     split(ComponentRange{function + 1U, next(function)}, parts);
     bool ruled = false;
-    if (!read_clip_rule(parts[0], ruled, clip.rule)) return false;
+    if (!read_clip_rule(parts[0], ruled, clip.rule)) {
+        return false;
+    }
     std::size_t data_part = ruled ? 1U : 0U;
     double box_width = 0.0;
     double box_height = 0.0;
@@ -2725,11 +3118,16 @@ bool MaterialReader::read_svg_path(std::size_t function, MaterialClipPath& clip)
         const std::size_t height_index = width_index < box.end ? next(width_index) : box.end;
         const bool shaped = count(box) == 3U && value_.components[box.first].kind == ValueComponentKind::keyword &&
                             keyword(box.first, "box");
-        if (!shaped) return fail(DiagnosticCode::value_syntax, written.token, "box <width> <height>");
-        const std::array<std::size_t, 2> sides{width_index, height_index};
+        if (!shaped) {
+            return fail(DiagnosticCode::value_syntax, written.token, "box <width> <height>");
+        }
+        const stx::Array<std::size_t, 2> sides{width_index, height_index};
         std::array<double, 2> sizes{};
-        for (std::size_t side = 0U; side < sides.size(); ++side) {
-            const ValueComponent& component = value_.components[sides[side]];
+        std::size_t next_sides_position = 0;
+        for (const std::size_t& sides_item : sides.view()) {
+            const std::size_t side = next_sides_position;
+            ++next_sides_position;
+            const ValueComponent& component = value_.components[sides_item];
             const bool plain = component.kind == ValueComponentKind::number &&
                                (component.unit == ValueUnit::none || component.unit == ValueUnit::px);
             if (!plain || !std::isfinite(component.number) || component.number <= 0.0 ||
@@ -2774,7 +3172,9 @@ bool MaterialReader::lower_clip_path() {
         lowering_.declarations.push_back(std::move(declaration));
         return true;
     }
-    if (count(whole) != 1U) return fail(DiagnosticCode::value_syntax, after_first_token(), "one shape");
+    if (count(whole) != 1U) {
+        return fail(DiagnosticCode::value_syntax, after_first_token(), "one shape");
+    }
     const ValueComponent& component = value_.components[0];
     const bool function = component.kind == ValueComponentKind::function;
     const bool polygon = function && equals_ascii_folded(component.text, polygon_function_name);
@@ -2782,13 +3182,19 @@ bool MaterialReader::lower_clip_path() {
     if (component.kind == ValueComponentKind::keyword) {
         return fail(DiagnosticCode::value_form_not_admitted, component.token, "a reference box");
     }
-    if (!polygon && !path) return fail(DiagnosticCode::value_wrong_kind, component.token, "polygon() or path()");
+    if (!polygon && !path) {
+        return fail(DiagnosticCode::value_wrong_kind, component.token, "polygon() or path()");
+    }
     MaterialClipPath clip{};
     const bool read = polygon ? read_polygon(0U, clip) : read_svg_path(0U, clip);
-    if (!read) return false;
+    if (!read) {
+        return false;
+    }
     SurfaceMaterial checked{};
     checked.clip_path = clip;
-    if (!valid_surface_material(checked)) return fail(DiagnosticCode::value_out_of_range, start_, "a clip path");
+    if (!valid_surface_material(checked)) {
+        return fail(DiagnosticCode::value_out_of_range, start_, "a clip path");
+    }
     declaration.clip_path = std::move(clip);
     lowering_.declarations.push_back(std::move(declaration));
     return true;
@@ -2809,19 +3215,29 @@ bool MaterialReader::read_glow(ComponentRange range, MaterialGlow& glow) {
                 return fail(DiagnosticCode::value_syntax, component.token, "one or two adjacent lengths");
             }
             BoxLength length{};
-            if (!read_length(index, false, false, length)) return false;
+            if (!read_length(index, false, false, length)) {
+                return false;
+            }
             lengths[length_count] = length.units;
             length_count = length_count + 1U;
             continue;
         }
-        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one color");
+        if (coloured) {
+            return fail(DiagnosticCode::value_syntax, component.token, "one color");
+        }
         coloured = true;
         lengths_done = length_count > 0U;
-        if (!read_colour(index, glow.color)) return false;
+        if (!read_colour(index, glow.color)) {
+            return false;
+        }
     }
     const std::uint32_t token = range.first < range.end ? value_.components[range.first].token : start_;
-    if (length_count == 0U) return fail(DiagnosticCode::value_syntax, token, "one or two lengths");
-    if (!coloured) glow.color = current_colour();
+    if (length_count == 0U) {
+        return fail(DiagnosticCode::value_syntax, token, "one or two lengths");
+    }
+    if (!coloured) {
+        glow.color = current_colour();
+    }
     glow.blur_radius = lengths[0];
     glow.spread = lengths[1];
     return true;
@@ -2844,11 +3260,15 @@ bool MaterialReader::lower_glows() {
     }
     declaration.glows.resize(glows.size());
     for (std::size_t glow = 0U; glow < glows.size(); ++glow) {
-        if (!read_glow(glows[glow], declaration.glows[glow])) return false;
+        if (!read_glow(glows[glow], declaration.glows[glow])) {
+            return false;
+        }
     }
     SurfaceMaterial checked{};
     checked.glows = declaration.glows;
-    if (!valid_surface_material(checked)) return fail(DiagnosticCode::value_out_of_range, start_, "a glow");
+    if (!valid_surface_material(checked)) {
+        return fail(DiagnosticCode::value_out_of_range, start_, "a glow");
+    }
     lowering_.declarations.push_back(std::move(declaration));
     return true;
 }
@@ -2861,7 +3281,9 @@ bool MaterialReader::lower_glow_placements() {
     MaterialDeclaration declaration{};
     declaration.field = MaterialField::glow_placements;
     for (const ComponentRange& placement : placements) {
-        if (count(placement) != 1U) return fail(DiagnosticCode::value_syntax, start_, "one placement per glow");
+        if (count(placement) != 1U) {
+            return fail(DiagnosticCode::value_syntax, start_, "one placement per glow");
+        }
         const ValueComponent& component = value_.components[placement.first];
         if (keyword(placement.first, "under")) {
             declaration.glow_placements.push_back(MaterialGlowPlacement::under);
@@ -2912,14 +3334,22 @@ bool MaterialReader::lower_keylines() {
         std::array<Color, ring_lines> sides{};
         std::size_t index = range.first;
         for (std::size_t side = 0U; side < written; ++side) {
-            if (!read_colour(index, sides[side])) return false;
+            if (!read_colour(index, sides[side])) {
+                return false;
+            }
             index = next(index);
         }
         // CSS's box expansion: the top's for the bottom, the right's for
         // the left.
-        if (written < 2U) sides[1] = sides[0];
-        if (written < 3U) sides[2] = sides[0];
-        if (written < 4U) sides[3] = sides[1];
+        if (written < 2U) {
+            sides[1] = sides[0];
+        }
+        if (written < 3U) {
+            sides[2] = sides[0];
+        }
+        if (written < 4U) {
+            sides[3] = sides[1];
+        }
         const double inset = 1.0 + static_cast<double>(ring);
         for (std::size_t line = 0U; line < ring_lines; ++line) {
             const MaterialKeyline keyline{drawn_order[line], sides[side_of_drawn[line]], 1.0, inset};
@@ -2959,12 +3389,18 @@ bool MaterialReader::lower_mask() {
     checked.masks.resize(layer_count);
     for (std::size_t from_top = 0U; from_top < layer_count; ++from_top) {
         const ComponentRange range = layers[from_top];
-        if (count(range) != 1U) return fail(DiagnosticCode::value_syntax, start_, "one image in each mask layer");
+        if (count(range) != 1U) {
+            return fail(DiagnosticCode::value_syntax, start_, "one image in each mask layer");
+        }
         WrittenLayer written{};
-        if (!read_image(range.first, written)) return false;
+        if (!read_image(range.first, written)) {
+            return false;
+        }
         const std::size_t bottom_first = layer_count - 1U - from_top;
         MaterialFillLayer layer = written.image;
-        if (!written.imaged) resolve_authored_gradient(written.gradient, Size{100.0, 100.0}, layer);
+        if (!written.imaged) {
+            resolve_authored_gradient(written.gradient, Size{100.0, 100.0}, layer);
+        }
         checked.masks[bottom_first].source = layer;
         if (written.imaged || fixed_gradient(written.gradient)) {
             // Kept as written: its gradient entry is the solid placeholder
@@ -2980,10 +3416,14 @@ bool MaterialReader::lower_mask() {
         gradients[bottom_first] = std::move(written.gradient);
         deferred = true;
     }
-    if (!valid_surface_material(checked)) return fail(DiagnosticCode::value_out_of_range, start_, "a mask");
+    if (!valid_surface_material(checked)) {
+        return fail(DiagnosticCode::value_out_of_range, start_, "a mask");
+    }
     // One authored gradient per layer when any waits for the part's box;
     // a layer kept as written has a solid entry (MaterialDeclaration).
-    if (deferred) declaration.gradients = std::move(gradients);
+    if (deferred) {
+        declaration.gradients = std::move(gradients);
+    }
     lowering_.declarations.push_back(std::move(declaration));
     return true;
 }
@@ -3003,7 +3443,9 @@ bool MaterialReader::lower_mask_modes() {
     declaration.mask_modes.reserve(layers.size());
     for (const ComponentRange range : layers) {
         const ValueComponent& component = value_.components[range.first];
-        if (count(range) != 1U) return fail(DiagnosticCode::value_syntax, component.token, "one mask mode");
+        if (count(range) != 1U) {
+            return fail(DiagnosticCode::value_syntax, component.token, "one mask mode");
+        }
         MaterialMaskMode mode = MaterialMaskMode::alpha;
         if (keyword(range.first, "alpha") || keyword(range.first, "match-source")) {
             mode = MaterialMaskMode::alpha;
@@ -3037,7 +3479,9 @@ bool MaterialReader::lower_mask_composites() {
     declaration.mask_composites.reserve(layers.size());
     for (const ComponentRange range : layers) {
         const ValueComponent& component = value_.components[range.first];
-        if (count(range) != 1U) return fail(DiagnosticCode::value_syntax, component.token, "one mask composite");
+        if (count(range) != 1U) {
+            return fail(DiagnosticCode::value_syntax, component.token, "one mask composite");
+        }
         MaterialMaskComposite composite = MaterialMaskComposite::add;
         if (keyword(range.first, "add")) {
             composite = MaterialMaskComposite::add;
@@ -3116,27 +3560,39 @@ bool MaterialReader::lower_reflection() {
                 return fail(DiagnosticCode::value_syntax, component.token, "two lengths, then two opacities");
             }
             BoxLength length{};
-            if (!read_length(index, false, false, length)) return false;
+            if (!read_length(index, false, false, length)) {
+                return false;
+            }
             lengths[length_count] = length.units;
             length_count = length_count + 1U;
             continue;
         }
         const bool plain = component.unit == ValueUnit::none;
         const bool percent = component.unit == ValueUnit::percent;
-        if (!plain && !percent) return fail(DiagnosticCode::value_wrong_kind, component.token, "a length or an opacity");
+        if (!plain && !percent) {
+            return fail(DiagnosticCode::value_wrong_kind, component.token, "a length or an opacity");
+        }
         if (opacity_count == opacities.size()) {
             return fail(DiagnosticCode::value_syntax, component.token, "at most two opacities");
         }
         opacities[opacity_count] = percent ? component.number / 100.0 : component.number;
         opacity_count = opacity_count + 1U;
     }
-    if (length_count > 0U) reflection.gap = lengths[0];
+    if (length_count > 0U) {
+        reflection.gap = lengths[0];
+    }
     reflection.reach = length_count > 1U ? lengths[1] : SurfaceMaterial::maximum_reflection_reach - reflection.gap;
-    if (opacity_count > 0U) reflection.start_opacity = opacities[0];
-    if (opacity_count > 1U) reflection.end_opacity = opacities[1];
+    if (opacity_count > 0U) {
+        reflection.start_opacity = opacities[0];
+    }
+    if (opacity_count > 1U) {
+        reflection.end_opacity = opacities[1];
+    }
     SurfaceMaterial checked{};
     checked.reflection.set(reflection);
-    if (!valid_surface_material(checked)) return fail(DiagnosticCode::value_out_of_range, start_, "a reflection");
+    if (!valid_surface_material(checked)) {
+        return fail(DiagnosticCode::value_out_of_range, start_, "a reflection");
+    }
     declaration.reflection.set(reflection);
     lowering_.declarations.push_back(std::move(declaration));
     return true;
@@ -3150,7 +3606,9 @@ bool MaterialReader::lower_background_colour() {
     }
     MaterialDeclaration declaration{};
     declaration.field = MaterialField::background_colour;
-    if (!read_colour(0U, declaration.colour)) return false;
+    if (!read_colour(0U, declaration.colour)) {
+        return false;
+    }
     lowering_.declarations.push_back(std::move(declaration));
     return true;
 }
@@ -3158,7 +3616,9 @@ bool MaterialReader::lower_background_colour() {
 bool MaterialReader::lower_background_image() {
     const ComponentRange whole{0U, value_.components.size()};
     std::vector<WrittenLayer> written{};
-    if (count(whole) == 1U && keyword(0U, "none")) return push_fills(written);
+    if (count(whole) == 1U && keyword(0U, "none")) {
+        return push_fills(written);
+    }
     std::vector<ComponentRange> layers{};
     split(whole, layers);
     if (layers.size() > SurfaceMaterial::maximum_fill_layers) {
@@ -3167,13 +3627,17 @@ bool MaterialReader::lower_background_image() {
     written.resize(layers.size());
     for (std::size_t layer = 0U; layer < layers.size(); ++layer) {
         const ComponentRange range = layers[layer];
-        if (count(range) != 1U) return fail(DiagnosticCode::value_syntax, start_, "one image per layer");
+        if (count(range) != 1U) {
+            return fail(DiagnosticCode::value_syntax, start_, "one image per layer");
+        }
         if (keyword(range.first, "none")) {
             // Kept out so that the blend modes count the drawn layers.
             return fail(DiagnosticCode::value_form_not_admitted, value_.components[range.first].token,
                         "none among other layers");
         }
-        if (!read_image(range.first, written[layer])) return false;
+        if (!read_image(range.first, written[layer])) {
+            return false;
+        }
     }
     return push_fills(written);
 }
@@ -3184,11 +3648,18 @@ bool MaterialReader::lower_blend_modes() {
     MaterialDeclaration declaration{};
     declaration.field = MaterialField::fill_blend_modes;
     for (const ComponentRange& mode : modes) {
-        if (count(mode) != 1U) return fail(DiagnosticCode::value_syntax, start_, "one blend mode per layer");
+        if (count(mode) != 1U) {
+            return fail(DiagnosticCode::value_syntax, start_, "one blend mode per layer");
+        }
         const ValueComponent& component = value_.components[mode.first];
         std::optional<MaterialBlendMode> named{};
-        for (std::size_t position = 0U; position < material_blend_names.size(); ++position) {
-            if (!keyword(mode.first, material_blend_names[position])) continue;
+        std::size_t next_material_blend_names_position_position = 0;
+        for (const std::string_view& material_blend_names_item : material_blend_names.view()) {
+            const std::size_t position = next_material_blend_names_position_position;
+            ++next_material_blend_names_position_position;
+            if (!keyword(mode.first, material_blend_names_item)) {
+                continue;
+            }
             named = static_cast<MaterialBlendMode>(static_cast<std::uint8_t>(position));
         }
         if (named) {
@@ -3211,7 +3682,9 @@ bool MaterialReader::lower_blend_modes() {
 // every layer over the whole box, as it scrolls.
 bool MaterialReader::read_background_layer(ComponentRange range, bool last, MaterialDeclaration& colour,
                                            std::vector<WrittenLayer>& written, BackgroundLayer& layer) {
-    if (range.first >= range.end) return fail(DiagnosticCode::value_syntax, start_, "a background layer");
+    if (range.first >= range.end) {
+        return fail(DiagnosticCode::value_syntax, start_, "a background layer");
+    }
     bool coloured = false;
     std::size_t index = range.first;
     while (index < range.end) {
@@ -3226,25 +3699,37 @@ bool MaterialReader::read_background_layer(ComponentRange range, bool last, Mate
             layer.imaged = image;
             if (image) {
                 written.emplace_back();
-                if (!read_image(index, written.back())) return false;
+                if (!read_image(index, written.back())) {
+                    return false;
+                }
             }
             index = next(index);
             continue;
         }
         if (component.kind == ValueComponentKind::number || position_word(index) != PositionWord::none) {
-            if (layer.positioned) return fail(DiagnosticCode::value_syntax, component.token, "one position");
+            if (layer.positioned) {
+                return fail(DiagnosticCode::value_syntax, component.token, "one position");
+            }
             const std::size_t first = index;
             while (index < range.end && (value_.components[index].kind == ValueComponentKind::number ||
                                          position_word(index) != PositionWord::none)) {
                 index = next(index);
             }
-            if (!read_image_position(ComponentRange{first, index}, layer.position)) return false;
+            if (!read_image_position(ComponentRange{first, index}, layer.position)) {
+                return false;
+            }
             layer.positioned = true;
-            if (index >= range.end || value_.components[index].kind != ValueComponentKind::slash) continue;
+            if (index >= range.end || value_.components[index].kind != ValueComponentKind::slash) {
+                continue;
+            }
             index = next(index);
             const std::size_t size_first = index;
-            while (index < range.end && size_component(index)) index = next(index);
-            if (!read_image_size(ComponentRange{size_first, index}, layer.size)) return false;
+            while (index < range.end && size_component(index)) {
+                index = next(index);
+            }
+            if (!read_image_size(ComponentRange{size_first, index}, layer.size)) {
+                return false;
+            }
             layer.sized = true;
             continue;
         }
@@ -3252,10 +3737,16 @@ bool MaterialReader::read_background_layer(ComponentRange range, bool last, Mate
             return fail(DiagnosticCode::value_syntax, component.token, "a size after a position");
         }
         if (repeat_word(index)) {
-            if (layer.repeated) return fail(DiagnosticCode::value_syntax, component.token, "one repetition");
+            if (layer.repeated) {
+                return fail(DiagnosticCode::value_syntax, component.token, "one repetition");
+            }
             const std::size_t first = index;
-            while (index < range.end && repeat_word(index)) index = next(index);
-            if (!read_image_repeat(ComponentRange{first, index}, layer.repeat)) return false;
+            while (index < range.end && repeat_word(index)) {
+                index = next(index);
+            }
+            if (!read_image_repeat(ComponentRange{first, index}, layer.repeat)) {
+                return false;
+            }
             layer.repeated = true;
             continue;
         }
@@ -3267,7 +3758,9 @@ bool MaterialReader::read_background_layer(ComponentRange range, bool last, Mate
                 return fail(DiagnosticCode::value_syntax, component.token, "a color only in the last layer");
             }
             coloured = true;
-            if (!read_colour(index, colour.colour)) return false;
+            if (!read_colour(index, colour.colour)) {
+                return false;
+            }
             index = next(index);
             continue;
         }
@@ -3306,7 +3799,9 @@ bool MaterialReader::lower_background() {
         const bool last = index + 1U == ranges.size();
         const std::size_t before = written.size();
         BackgroundLayer layer{};
-        if (!read_background_layer(ranges[index], last, colour, written, layer)) return false;
+        if (!read_background_layer(ranges[index], last, colour, written, layer)) {
+            return false;
+        }
         if (layer.none && ranges.size() > 1U) {
             return fail(DiagnosticCode::value_form_not_admitted, value_.components[ranges[index].first].token,
                         "none among other layers");
@@ -3318,7 +3813,9 @@ bool MaterialReader::lower_background() {
             return fail(DiagnosticCode::value_form_not_admitted, value_.components[ranges[index].first].token,
                         "a gradient or pattern layer's position, size or repetition");
         }
-        if (written.size() == before) continue;
+        if (written.size() == before) {
+            continue;
+        }
         positions.image_positions.push_back(layer.position);
         sizes.image_sizes.push_back(layer.size);
         repeats.image_repeats.push_back(layer.repeat);
@@ -3376,7 +3873,9 @@ bool MaterialReader::read_outline_style(std::size_t index, RecipeOutlineStyle& s
 
 // An outline's width: a <line-width>, at most maximum_recipe_outline_width.
 bool MaterialReader::read_outline_width(std::size_t index, double& width) {
-    if (!read_width(index, width)) return false;
+    if (!read_width(index, width)) {
+        return false;
+    }
     if (width > maximum_recipe_outline_width) {
         const ValueComponent& component = value_.components[index];
         return fail(DiagnosticCode::value_out_of_range, component.token, clipped_theme_detail(component.text));
@@ -3390,7 +3889,9 @@ bool MaterialReader::lower_text_colour() {
         return fail(DiagnosticCode::value_syntax, after_first_token(), "one color");
     }
     RecipeDeclaration declaration = recipe_declaration(RecipeField::text);
-    if (!read_colour(0U, declaration.colour)) return false;
+    if (!read_colour(0U, declaration.colour)) {
+        return false;
+    }
     lowering_.recipe_fields.push_back(declaration);
     return true;
 }
@@ -3402,7 +3903,9 @@ bool MaterialReader::lower_recipe_colour(RecipeField field) {
         return fail(DiagnosticCode::value_syntax, after_first_token(), "one color");
     }
     RecipeDeclaration declaration = recipe_declaration(field);
-    if (!read_colour(0U, declaration.colour)) return false;
+    if (!read_colour(0U, declaration.colour)) {
+        return false;
+    }
     lowering_.recipe_fields.push_back(declaration);
     return true;
 }
@@ -3414,7 +3917,9 @@ bool MaterialReader::lower_stroke_width() {
         return fail(DiagnosticCode::value_syntax, after_first_token(), "one width");
     }
     RecipeDeclaration declaration = recipe_declaration(RecipeField::stroke_width);
-    if (!read_width(0U, declaration.number)) return false;
+    if (!read_width(0U, declaration.number)) {
+        return false;
+    }
     if (declaration.number > maximum_recipe_stroke_width) {
         const ValueComponent& component = value_.components[0U];
         return fail(DiagnosticCode::value_out_of_range, component.token, clipped_theme_detail(component.text));
@@ -3479,14 +3984,22 @@ bool MaterialReader::lower_default_outline() {
     for (std::size_t index = 0U; index < value_.components.size(); index = next(index)) {
         const ValueComponent& component = value_.components[index];
         if (component.kind == ValueComponentKind::number || width_word(index)) {
-            if (sized) return fail(DiagnosticCode::value_syntax, component.token, "one width");
+            if (sized) {
+                return fail(DiagnosticCode::value_syntax, component.token, "one width");
+            }
             sized = true;
-            if (!read_outline_width(index, width.number)) return false;
+            if (!read_outline_width(index, width.number)) {
+                return false;
+            }
             continue;
         }
-        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one color");
+        if (coloured) {
+            return fail(DiagnosticCode::value_syntax, component.token, "one color");
+        }
         coloured = true;
-        if (!read_colour(index, colour.colour)) return false;
+        if (!read_colour(index, colour.colour)) {
+            return false;
+        }
     }
     width.initial = !sized;
     colour.initial = !coloured;
@@ -3508,20 +4021,32 @@ bool MaterialReader::lower_outline() {
     for (std::size_t index = 0U; index < value_.components.size(); index = next(index)) {
         const ValueComponent& component = value_.components[index];
         if (outline_style_word(index)) {
-            if (styled) return fail(DiagnosticCode::value_syntax, component.token, "one outline style");
+            if (styled) {
+                return fail(DiagnosticCode::value_syntax, component.token, "one outline style");
+            }
             styled = true;
-            if (!read_outline_style(index, style.outline_style)) return false;
+            if (!read_outline_style(index, style.outline_style)) {
+                return false;
+            }
             continue;
         }
         if (component.kind == ValueComponentKind::number || width_word(index)) {
-            if (sized) return fail(DiagnosticCode::value_syntax, component.token, "one outline width");
+            if (sized) {
+                return fail(DiagnosticCode::value_syntax, component.token, "one outline width");
+            }
             sized = true;
-            if (!read_outline_width(index, width.number)) return false;
+            if (!read_outline_width(index, width.number)) {
+                return false;
+            }
             continue;
         }
-        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one outline color");
+        if (coloured) {
+            return fail(DiagnosticCode::value_syntax, component.token, "one outline color");
+        }
         coloured = true;
-        if (!read_colour(index, colour.colour)) return false;
+        if (!read_colour(index, colour.colour)) {
+            return false;
+        }
     }
     style.initial = !styled;
     colour.initial = !coloured;
@@ -3537,7 +4062,9 @@ bool MaterialReader::lower_outline_style() {
         return fail(DiagnosticCode::value_syntax, after_first_token(), "one outline style");
     }
     RecipeDeclaration declaration = recipe_declaration(RecipeField::outline_style);
-    if (!read_outline_style(0U, declaration.outline_style)) return false;
+    if (!read_outline_style(0U, declaration.outline_style)) {
+        return false;
+    }
     lowering_.recipe_fields.push_back(declaration);
     return true;
 }
@@ -3547,7 +4074,9 @@ bool MaterialReader::lower_outline_colour() {
         return fail(DiagnosticCode::value_syntax, after_first_token(), "one color");
     }
     RecipeDeclaration declaration = recipe_declaration(RecipeField::outline_colour);
-    if (!read_colour(0U, declaration.colour)) return false;
+    if (!read_colour(0U, declaration.colour)) {
+        return false;
+    }
     lowering_.recipe_fields.push_back(declaration);
     return true;
 }
@@ -3557,7 +4086,9 @@ bool MaterialReader::lower_outline_width() {
         return fail(DiagnosticCode::value_syntax, after_first_token(), "one width");
     }
     RecipeDeclaration declaration = recipe_declaration(RecipeField::outline_width);
-    if (!read_outline_width(0U, declaration.number)) return false;
+    if (!read_outline_width(0U, declaration.number)) {
+        return false;
+    }
     lowering_.recipe_fields.push_back(declaration);
     return true;
 }
@@ -3569,7 +4100,9 @@ bool MaterialReader::lower_outline_offset() {
         return fail(DiagnosticCode::value_syntax, after_first_token(), "one length");
     }
     BoxLength length{};
-    if (!read_length(0U, false, true, length)) return false;
+    if (!read_length(0U, false, true, length)) {
+        return false;
+    }
     if (std::abs(length.units) > maximum_recipe_outline_offset) {
         const ValueComponent& component = value_.components[0];
         return fail(DiagnosticCode::value_out_of_range, component.token, clipped_theme_detail(component.text));
@@ -3592,7 +4125,9 @@ bool MaterialReader::lower_part_length(RecipeField field, double minimum, double
     }
     BoxLength length{};
     const bool negatives = minimum < 0.0;
-    if (!read_length(0U, false, negatives, length)) return false;
+    if (!read_length(0U, false, negatives, length)) {
+        return false;
+    }
     if (length.units < minimum || length.units > maximum) {
         const ValueComponent& component = value_.components[0];
         return fail(DiagnosticCode::value_out_of_range, component.token, clipped_theme_detail(component.text));
@@ -3616,7 +4151,9 @@ bool MaterialReader::lower_stripe_pitch() {
         return true;
     }
     BoxLength length{};
-    if (!read_length(0U, false, false, length)) return false;
+    if (!read_length(0U, false, false, length)) {
+        return false;
+    }
     if (length.units < minimum_stripe_pitch || length.units > maximum_stripe_pitch) {
         const ValueComponent& component = value_.components[0U];
         return fail(DiagnosticCode::value_out_of_range, component.token, clipped_theme_detail(component.text));
@@ -3634,7 +4171,9 @@ bool MaterialReader::lower_stripe_number(RecipeField field, double minimum, doub
     }
     const ValueComponent& component = value_.components[0U];
     const bool plain = component.kind == ValueComponentKind::number && component.unit == ValueUnit::none;
-    if (!plain) return fail(DiagnosticCode::value_wrong_kind, component.token, "a number");
+    if (!plain) {
+        return fail(DiagnosticCode::value_wrong_kind, component.token, "a number");
+    }
     if (!(component.number >= minimum && component.number <= maximum)) {
         return fail(DiagnosticCode::value_out_of_range, component.token, clipped_theme_detail(component.text));
     }
@@ -3651,7 +4190,9 @@ bool MaterialReader::lower_stripe_angle() {
         return fail(DiagnosticCode::value_syntax, after_first_token(), "one angle");
     }
     RecipeDeclaration declaration = recipe_declaration(RecipeField::stripe_angle);
-    if (!read_angle(0U, declaration.number)) return false;
+    if (!read_angle(0U, declaration.number)) {
+        return false;
+    }
     if (!(declaration.number >= minimum_stripe_angle && declaration.number <= maximum_stripe_angle)) {
         const ValueComponent& component = value_.components[0U];
         return fail(DiagnosticCode::value_out_of_range, component.token, clipped_theme_detail(component.text));
@@ -3744,8 +4285,12 @@ bool MaterialReader::lower_stroke_dash() {
     }
     BoxLength dash_length{};
     BoxLength gap_length{};
-    if (!read_length(0U, false, false, dash_length)) return false;
-    if (!read_length(second_index, false, false, gap_length)) return false;
+    if (!read_length(0U, false, false, dash_length)) {
+        return false;
+    }
+    if (!read_length(second_index, false, false, gap_length)) {
+        return false;
+    }
     const bool dash_short = dash_length.units > 0.0 && dash_length.units < minimum_canvas_dash;
     if (dash_length.units > maximum_canvas_dash || dash_short) {
         return fail(DiagnosticCode::value_out_of_range, first.token, clipped_theme_detail(first.text));
@@ -3782,19 +4327,27 @@ bool MaterialReader::lower_halo() {
     for (std::size_t index = 0U; index < value_.components.size(); index = next(index)) {
         const ValueComponent& component = value_.components[index];
         if (component.kind == ValueComponentKind::number) {
-            if (sized) return fail(DiagnosticCode::value_syntax, component.token, "one width");
+            if (sized) {
+                return fail(DiagnosticCode::value_syntax, component.token, "one width");
+            }
             sized = true;
             BoxLength read{};
-            if (!read_length(index, false, false, read)) return false;
+            if (!read_length(index, false, false, read)) {
+                return false;
+            }
             if (read.units > maximum_canvas_halo_width) {
                 return fail(DiagnosticCode::value_out_of_range, component.token, clipped_theme_detail(component.text));
             }
             width.number = read.units;
             continue;
         }
-        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one color");
+        if (coloured) {
+            return fail(DiagnosticCode::value_syntax, component.token, "one color");
+        }
         coloured = true;
-        if (!read_colour(index, colour.colour)) return false;
+        if (!read_colour(index, colour.colour)) {
+            return false;
+        }
     }
     if (!sized || !coloured) {
         return fail(DiagnosticCode::value_syntax, value_.components[0U].token, "none or a width and a color");
@@ -3852,7 +4405,9 @@ bool MaterialReader::lower_background_texture() {
     }
     for (const ComponentRange& range : layers) {
         CanvasTextureLayer& layer = texture.texture.items[texture.texture.count];
-        if (!read_texture_layer(range, layer)) return false;
+        if (!read_texture_layer(range, layer)) {
+            return false;
+        }
         texture.texture.count = texture.texture.count + 1U;
     }
     lowering_.recipe_fields.push_back(texture);
@@ -3880,10 +4435,14 @@ bool MaterialReader::read_texture_layer(ComponentRange range, CanvasTextureLayer
     }
     if (procedural) {
         layer.source = CanvasTextureSource::procedural;
-        if (!read_procedural(function_index, layer)) return false;
+        if (!read_procedural(function_index, layer)) {
+            return false;
+        }
     } else {
         MaterialFillLayer read{};
-        if (!read_finish(function_index, read)) return false;
+        if (!read_finish(function_index, read)) {
+            return false;
+        }
         if (read.finish.kind == FinishKind::glint) {
             const std::size_t kind_index = function_index + 1U;
             return fail(DiagnosticCode::value_wrong_kind, value_.components[kind_index].token,
@@ -3901,7 +4460,9 @@ bool MaterialReader::read_texture_layer(ComponentRange range, CanvasTextureLayer
     }
     const ValueComponent& amount = value_.components[contrast_index];
     const bool percentage = amount.kind == ValueComponentKind::number && amount.unit == ValueUnit::percent;
-    if (!percentage) return fail(DiagnosticCode::value_wrong_kind, amount.token, "a percentage");
+    if (!percentage) {
+        return fail(DiagnosticCode::value_wrong_kind, amount.token, "a percentage");
+    }
     const double fraction = amount.number / 100.0;
     if (!(fraction >= 0.0 && fraction <= maximum_canvas_texture_contrast)) {
         return fail(DiagnosticCode::value_out_of_range, amount.token, clipped_theme_detail(amount.text));
@@ -3922,11 +4483,15 @@ bool MaterialReader::read_procedural(std::size_t index, CanvasTextureLayer& laye
         return fail(DiagnosticCode::value_syntax, function.token, "a kind, a seed, a tile and a strength");
     }
     for (const ComponentRange& argument : arguments) {
-        if (count(argument) != 1U) return fail(DiagnosticCode::value_syntax, function.token, "one value per argument");
+        if (count(argument) != 1U) {
+            return fail(DiagnosticCode::value_syntax, function.token, "one value per argument");
+        }
     }
     const CanvasTextureKind* named = nullptr;
-    for (const CanvasTextureKind& candidate : canvas_texture_kinds) {
-        if (keyword(arguments[0].first, candidate.name)) named = &candidate;
+    for (const CanvasTextureKind& candidate : canvas_texture_kinds.view()) {
+        if (keyword(arguments[0].first, candidate.name)) {
+            named = &candidate;
+        }
     }
     if (named == nullptr) {
         return fail(DiagnosticCode::value_wrong_kind, value_.components[arguments[0].first].token,
@@ -3935,12 +4500,16 @@ bool MaterialReader::read_procedural(std::size_t index, CanvasTextureLayer& laye
     const ValueComponent& seed = value_.components[arguments[1].first];
     const bool whole = seed.kind == ValueComponentKind::number && seed.unit == ValueUnit::none &&
                        std::isfinite(seed.number) && std::floor(seed.number) == seed.number;
-    if (!whole) return fail(DiagnosticCode::value_wrong_kind, seed.token, "a whole seed");
+    if (!whole) {
+        return fail(DiagnosticCode::value_wrong_kind, seed.token, "a whole seed");
+    }
     if (!(seed.number >= 0.0 && seed.number <= maximum_texture_seed)) {
         return fail(DiagnosticCode::value_out_of_range, seed.token, clipped_theme_detail(seed.text));
     }
     BoxLength tile{};
-    if (!read_length(arguments[2].first, false, false, tile)) return false;
+    if (!read_length(arguments[2].first, false, false, tile)) {
+        return false;
+    }
     if (!(tile.units >= minimum_procedural_tile && tile.units <= maximum_canvas_texture_tile)) {
         return fail(DiagnosticCode::value_out_of_range, value_.components[arguments[2].first].token,
                     "a tile from 2px to 96px");
@@ -3971,21 +4540,31 @@ bool MaterialReader::lower_part_shape(RecipeField length_field, RecipeField colo
     for (std::size_t index = 0U; index < value_.components.size(); index = next(index)) {
         const ValueComponent& component = value_.components[index];
         if (component.kind == ValueComponentKind::number) {
-            if (sized) return fail(DiagnosticCode::value_syntax, component.token, "one length");
+            if (sized) {
+                return fail(DiagnosticCode::value_syntax, component.token, "one length");
+            }
             sized = true;
             BoxLength read{};
-            if (!read_length(index, false, false, read)) return false;
+            if (!read_length(index, false, false, read)) {
+                return false;
+            }
             if (read.units > maximum_part_shape) {
                 return fail(DiagnosticCode::value_out_of_range, component.token, clipped_theme_detail(component.text));
             }
             length.number = read.units;
             continue;
         }
-        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one color");
+        if (coloured) {
+            return fail(DiagnosticCode::value_syntax, component.token, "one color");
+        }
         coloured = true;
-        if (!read_colour(index, colour.colour)) return false;
+        if (!read_colour(index, colour.colour)) {
+            return false;
+        }
     }
-    if (!sized) return fail(DiagnosticCode::value_syntax, after_first_token(), "a length");
+    if (!sized) {
+        return fail(DiagnosticCode::value_syntax, after_first_token(), "a length");
+    }
     if (colour_required && !coloured) {
         return fail(DiagnosticCode::value_syntax, after_first_token(), "a length and a color");
     }
@@ -4052,7 +4631,9 @@ bool MaterialReader::lower_font_family() {
                 // Last, `monospace` is the role (as before generics); elsewhere the generic.
                 written_role = FontRole::monospace;
             }
-            if (written_role) continue;
+            if (written_role) {
+                continue;
+            }
         }
         // A family name: one string, or words joined by single spaces.
         std::string name{};
@@ -4064,7 +4645,9 @@ bool MaterialReader::lower_font_family() {
                 if (component.kind != ValueComponentKind::keyword) {
                     return fail(DiagnosticCode::value_wrong_kind, component.token, "a bundled font family or role");
                 }
-                if (index != entry.first) name += ' ';
+                if (index != entry.first) {
+                    name += ' ';
+                }
                 name += component.text;
             }
         }
@@ -4076,12 +4659,18 @@ bool MaterialReader::lower_font_family() {
         // mapping); `emoji` names none, since the emoji fallback face serves every font.
         const GenericFontFamily* const generic =
             words == 1U && first.kind == ValueComponentKind::keyword ? generic_font_family(name) : nullptr;
-        if (generic != nullptr && (*generic).family.value == 0U) continue;
+        if (generic != nullptr && (*generic).family.value == 0U) {
+            continue;
+        }
         const FontFamilyRecord* const record =
             generic != nullptr ? font_family_record((*generic).family) : font_family_named(name);
         FontFamilyId family{};
-        if (record != nullptr) family = (*record).id;
-        if (record == nullptr && generic == nullptr && lowering_.admit_app_fonts) family = app_font_family_named(name);
+        if (record != nullptr) {
+            family = (*record).id;
+        }
+        if (record == nullptr && generic == nullptr && lowering_.admit_app_fonts) {
+            family = app_font_family_named(name);
+        }
         if (family.value == 0U) {
             std::string detail = clipped_theme_detail(name);
             if (first_unavailable.empty()) {
@@ -4094,15 +4683,21 @@ bool MaterialReader::lower_font_family() {
         }
         bool listed = false;
         for (std::size_t index = 0U; index < available_count; ++index) {
-            if (available[index] == family) listed = true;
+            if (available[index] == family) {
+                listed = true;
+            }
         }
-        if (listed) continue;
+        if (listed) {
+            continue;
+        }
         available[available_count] = family;
         available_count = available_count + 1U;
     }
     if (available_count == 0U) {
         // Only `emoji`: nothing to set, and nothing to warn about.
-        if (!written_role && first_unavailable.empty()) return true;
+        if (!written_role && first_unavailable.empty()) {
+            return true;
+        }
         if (!written_role) {
             return fail(DiagnosticCode::font_family_unavailable, first_unavailable_token, first_unavailable);
         }
@@ -4113,7 +4708,9 @@ bool MaterialReader::lower_font_family() {
     // Null for an application family, which has no role.
     const FontFamilyRecord* const first_family = font_family_record(available[0]);
     stxlib::Optional<FontRole> first_role{};
-    if (first_family != nullptr) first_role = (*first_family).role;
+    if (first_family != nullptr) {
+        first_role = (*first_family).role;
+    }
     FontRole role = FontRole::content;
     if (written_role) {
         role = *written_role;
@@ -4122,7 +4719,9 @@ bool MaterialReader::lower_font_family() {
     }
     declaration.font_role = role;
     const bool role_alone = available_count == 1U && first_role.present() && (*first_role.value()) == role;
-    if (!role_alone) declaration.font_family = available[0];
+    if (!role_alone) {
+        declaration.font_family = available[0];
+    }
     if (available_count > 1U) {
         const std::span<const FontFamilyId> rest(available.data() + 1U, available_count - 1U);
         // A full stack registry leaves the font its first family and its role.
@@ -4140,7 +4739,9 @@ bool MaterialReader::lower_font_size() {
         return fail(DiagnosticCode::value_syntax, after_first_token(), "one length");
     }
     BoxLength length{};
-    if (!read_length(0U, false, false, length)) return false;
+    if (!read_length(0U, false, false, length)) {
+        return false;
+    }
     const ValueComponent& component = value_.components[0];
     const bool in_em = component.unit == ValueUnit::em;
     const bool sized = in_em ? component.number > 0.0
@@ -4224,7 +4825,9 @@ bool MaterialReader::lower_letter_spacing() {
         return true;
     }
     BoxLength length{};
-    if (!read_length(0U, false, true, length)) return false;
+    if (!read_length(0U, false, true, length)) {
+        return false;
+    }
     const ValueComponent& component = value_.components[0];
     const bool in_em = component.unit == ValueUnit::em;
     const bool bounded = in_em || (length.units >= -maximum_rule_font_size * 0.25 &&
@@ -4249,7 +4852,9 @@ bool MaterialReader::lower_text_shadow() {
     }
     std::vector<ComponentRange> shadows{};
     split(whole, shadows);
-    if (shadows.size() > 1U) return fail(DiagnosticCode::too_many_layers, start_, "1 text shadow");
+    if (shadows.size() > 1U) {
+        return fail(DiagnosticCode::too_many_layers, start_, "1 text shadow");
+    }
     std::array<double, 3> lengths{};
     std::size_t length_count = 0U;
     bool lengths_done = false;
@@ -4261,18 +4866,28 @@ bool MaterialReader::lower_text_shadow() {
                 return fail(DiagnosticCode::value_syntax, component.token, "two or three adjacent lengths");
             }
             BoxLength length{};
-            if (!read_length(index, false, length_count != 2U, length)) return false;
+            if (!read_length(index, false, length_count != 2U, length)) {
+                return false;
+            }
             lengths[length_count] = length.units;
             length_count = length_count + 1U;
             continue;
         }
-        if (coloured) return fail(DiagnosticCode::value_syntax, component.token, "one color");
+        if (coloured) {
+            return fail(DiagnosticCode::value_syntax, component.token, "one color");
+        }
         coloured = true;
         lengths_done = length_count > 0U;
-        if (!read_colour(index, declaration.colour)) return false;
+        if (!read_colour(index, declaration.colour)) {
+            return false;
+        }
     }
-    if (length_count < 2U) return fail(DiagnosticCode::value_syntax, start_, "two or three lengths");
-    if (!coloured) declaration.colour = current_colour();
+    if (length_count < 2U) {
+        return fail(DiagnosticCode::value_syntax, start_, "two or three lengths");
+    }
+    if (!coloured) {
+        declaration.colour = current_colour();
+    }
     declaration.shadowed = true;
     declaration.shadow_offset = Point{lengths[0], lengths[1]};
     declaration.shadow_blur = lengths[2];
@@ -4294,7 +4909,9 @@ void MaterialReader::lower(MaterialProperty property) {
         fail(DiagnosticCode::value_syntax, start_, "a value");
         return;
     }
-    if (!drop_unknown_functions(property)) return;
+    if (!drop_unknown_functions(property)) {
+        return;
+    }
     switch (property) {
     case MaterialProperty::background: static_cast<void>(lower_background()); return;
     case MaterialProperty::background_color: static_cast<void>(lower_background_colour()); return;
@@ -4459,8 +5076,10 @@ void MaterialReader::lower(MaterialProperty property) {
 } // namespace
 
 std::optional<MaterialProperty> material_property(std::string_view name) noexcept {
-    for (const NamedMaterialProperty& named : material_properties) {
-        if (named.name == name) return named.property;
+    for (const NamedMaterialProperty& named : material_properties.view()) {
+        if (named.name == name) {
+            return named.property;
+        }
     }
     return std::nullopt;
 }
@@ -4468,15 +5087,21 @@ std::optional<MaterialProperty> material_property(std::string_view name) noexcep
 // Compares without folding into a string (the list is short and lower
 // case), so the test allocates nothing (STXC A5).
 bool css_blend_mode_not_admitted(std::string_view name) noexcept {
-    for (const std::string_view listed : blend_modes_not_admitted) {
-        if (listed.size() != name.size()) continue;
+    for (const std::string_view listed : blend_modes_not_admitted.view()) {
+        if (listed.size() != name.size()) {
+            continue;
+        }
         bool same = true;
         for (std::size_t index = 0U; index < name.size() && same; ++index) {
             char character = name[index];
-            if (character >= 'A' && character <= 'Z') character = static_cast<char>(character - 'A' + 'a');
+            if (character >= 'A' && character <= 'Z') {
+                character = static_cast<char>(character - 'A' + 'a');
+            }
             same = character == listed[index];
         }
-        if (same) return true;
+        if (same) {
+            return true;
+        }
     }
     return false;
 }
@@ -4499,29 +5124,45 @@ void material_property_fields(MaterialProperty property, std::vector<MaterialFie
     case MaterialProperty::background_repeat: fields.push_back(MaterialField::fill_repeats); return;
     case MaterialProperty::border:
         for (std::size_t edge = 0U; edge < 4U; ++edge) {
-            for (std::size_t part = 0U; part < 3U; ++part) fields.push_back(edge_field(edge, part));
+            for (std::size_t part = 0U; part < 3U; ++part) {
+                fields.push_back(edge_field(edge, part));
+            }
         }
         return;
     case MaterialProperty::border_top:
-        for (std::size_t part = 0U; part < 3U; ++part) fields.push_back(edge_field(0U, part));
+        for (std::size_t part = 0U; part < 3U; ++part) {
+            fields.push_back(edge_field(0U, part));
+        }
         return;
     case MaterialProperty::border_right:
-        for (std::size_t part = 0U; part < 3U; ++part) fields.push_back(edge_field(1U, part));
+        for (std::size_t part = 0U; part < 3U; ++part) {
+            fields.push_back(edge_field(1U, part));
+        }
         return;
     case MaterialProperty::border_bottom:
-        for (std::size_t part = 0U; part < 3U; ++part) fields.push_back(edge_field(2U, part));
+        for (std::size_t part = 0U; part < 3U; ++part) {
+            fields.push_back(edge_field(2U, part));
+        }
         return;
     case MaterialProperty::border_left:
-        for (std::size_t part = 0U; part < 3U; ++part) fields.push_back(edge_field(3U, part));
+        for (std::size_t part = 0U; part < 3U; ++part) {
+            fields.push_back(edge_field(3U, part));
+        }
         return;
     case MaterialProperty::border_style:
-        for (std::size_t edge = 0U; edge < 4U; ++edge) fields.push_back(edge_field(edge, 0U));
+        for (std::size_t edge = 0U; edge < 4U; ++edge) {
+            fields.push_back(edge_field(edge, 0U));
+        }
         return;
     case MaterialProperty::border_width:
-        for (std::size_t edge = 0U; edge < 4U; ++edge) fields.push_back(edge_field(edge, 1U));
+        for (std::size_t edge = 0U; edge < 4U; ++edge) {
+            fields.push_back(edge_field(edge, 1U));
+        }
         return;
     case MaterialProperty::border_color:
-        for (std::size_t edge = 0U; edge < 4U; ++edge) fields.push_back(edge_field(edge, 2U));
+        for (std::size_t edge = 0U; edge < 4U; ++edge) {
+            fields.push_back(edge_field(edge, 2U));
+        }
         return;
     case MaterialProperty::border_top_style: fields.push_back(edge_field(0U, 0U)); return;
     case MaterialProperty::border_top_width: fields.push_back(edge_field(0U, 1U)); return;
@@ -4537,7 +5178,9 @@ void material_property_fields(MaterialProperty property, std::vector<MaterialFie
     case MaterialProperty::border_left_color: fields.push_back(edge_field(3U, 2U)); return;
     case MaterialProperty::border_image: fields.push_back(MaterialField::border_image); return;
     case MaterialProperty::border_radius:
-        for (std::size_t corner = 0U; corner < 4U; ++corner) fields.push_back(corner_field(corner));
+        for (std::size_t corner = 0U; corner < 4U; ++corner) {
+            fields.push_back(corner_field(corner));
+        }
         return;
     case MaterialProperty::border_top_left_radius: fields.push_back(corner_field(0U)); return;
     case MaterialProperty::border_top_right_radius: fields.push_back(corner_field(1U)); return;
@@ -4708,8 +5351,10 @@ RecipePropertyFields recipe_property_fields(MaterialProperty property) noexcept 
         result.count = 1U;
         return result;
     }
-    for (const RecipeLonghand& longhand : recipe_longhands) {
-        if (longhand.property != property) continue;
+    for (const RecipeLonghand& longhand : recipe_longhands.view()) {
+        if (longhand.property != property) {
+            continue;
+        }
         result.fields[0] = longhand.field;
         result.count = 1U;
     }
@@ -4764,15 +5409,21 @@ bool FilterRuleReader::fail(const DiagnosticCode code, const std::uint32_t token
 
 std::size_t FilterRuleReader::after(const std::size_t index) const noexcept {
     const ValueComponent& component = value_.components[index];
-    if (component.kind == ValueComponentKind::function) return component.subtree_end;
+    if (component.kind == ValueComponentKind::function) {
+        return component.subtree_end;
+    }
     return index + 1U;
 }
 
 bool FilterRuleReader::plain_number(const std::size_t index, double& number) {
     const ValueComponent& component = value_.components[index];
     const bool plain = component.kind == ValueComponentKind::number && component.unit == ValueUnit::none;
-    if (!plain) return fail(DiagnosticCode::value_wrong_kind, component.token, "a number");
-    if (!std::isfinite(component.number)) return fail(DiagnosticCode::value_out_of_range, component.token, "a number");
+    if (!plain) {
+        return fail(DiagnosticCode::value_wrong_kind, component.token, "a number");
+    }
+    if (!std::isfinite(component.number)) {
+        return fail(DiagnosticCode::value_out_of_range, component.token, "a number");
+    }
     number = component.number;
     return true;
 }
@@ -4782,13 +5433,17 @@ bool FilterRuleReader::function_numbers(const std::size_t index, const std::size
     const ValueComponent& function = value_.components[index];
     numbers.clear();
     for (std::size_t argument = index + 1U; argument < function.subtree_end; argument = after(argument)) {
-        if (value_.components[argument].kind == ValueComponentKind::comma) continue;
+        if (value_.components[argument].kind == ValueComponentKind::comma) {
+            continue;
+        }
         if (numbers.size() == most) {
             return fail(DiagnosticCode::value_syntax, value_.components[argument].token,
                         "at most " + std::to_string(most) + " numbers");
         }
         double number = 0.0;
-        if (!plain_number(argument, number)) return false;
+        if (!plain_number(argument, number)) {
+            return false;
+        }
         numbers.push_back(number);
     }
     if (numbers.size() < least) {
@@ -4805,13 +5460,17 @@ bool FilterRuleReader::colour_matrix() {
     MaterialColourMatrix matrix{};
     const ValueComponent& first = components[0];
     if (first.kind == ValueComponentKind::keyword && equals_ascii_folded(first.text, "luminance-to-alpha")) {
-        if (components.size() != 1U) return fail(DiagnosticCode::value_syntax, components[1].token, "one keyword");
+        if (components.size() != 1U) {
+            return fail(DiagnosticCode::value_syntax, components[1].token, "one keyword");
+        }
         // SVG's luminanceToAlpha: colour 0, alpha the luminance.
         matrix.values = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0,
                          0.0, 0.0, 0.0, 0.0, 0.0, 0.2125, 0.7154, 0.0721, 0.0, 0.0};
     } else if (first.kind == ValueComponentKind::function && equals_ascii_folded(first.text, "saturate")) {
         std::vector<double> numbers{};
-        if (!function_numbers(0U, 1U, 1U, numbers)) return false;
+        if (!function_numbers(0U, 1U, 1U, numbers)) {
+            return false;
+        }
         if (after(0U) != components.size()) {
             return fail(DiagnosticCode::value_syntax, components[after(0U)].token, "one function");
         }
@@ -4823,23 +5482,33 @@ bool FilterRuleReader::colour_matrix() {
         const ValueComponent& angle = components[1];
         const bool degrees = angle.kind == ValueComponentKind::number &&
                              (angle.unit == ValueUnit::degrees || (angle.unit == ValueUnit::none && angle.number == 0.0));
-        if (!degrees) return fail(DiagnosticCode::value_wrong_kind, angle.token, "an angle");
+        if (!degrees) {
+            return fail(DiagnosticCode::value_wrong_kind, angle.token, "an angle");
+        }
         matrix = MaterialColourMatrix::hue_rotate(angle.number);
     } else {
         std::size_t written = 0U;
         for (std::size_t index = 0U; index < components.size(); index = after(index)) {
-            if (components[index].kind == ValueComponentKind::comma) continue;
+            if (components[index].kind == ValueComponentKind::comma) {
+                continue;
+            }
             if (written == matrix.values.size()) {
                 return fail(DiagnosticCode::value_syntax, components[index].token, "20 numbers");
             }
             double number = 0.0;
-            if (!plain_number(index, number)) return false;
+            if (!plain_number(index, number)) {
+                return false;
+            }
             matrix.values[written] = number;
             written = written + 1U;
         }
-        if (written != matrix.values.size()) return fail(DiagnosticCode::value_syntax, start_, "20 numbers");
+        if (written != matrix.values.size()) {
+            return fail(DiagnosticCode::value_syntax, start_, "20 numbers");
+        }
     }
-    if (!valid_colour_matrix(matrix)) return fail(DiagnosticCode::value_out_of_range, start_, "a color matrix");
+    if (!valid_colour_matrix(matrix)) {
+        return fail(DiagnosticCode::value_out_of_range, start_, "a color matrix");
+    }
     filter_.stages.matrix = filter_.stages.matrix.then(matrix);
     return true;
 }
@@ -4856,17 +5525,23 @@ bool FilterRuleReader::transfer_function(const std::size_t index, MaterialTransf
     std::vector<double> numbers{};
     function = MaterialTransferFunction{};
     if (equals_ascii_folded(written.text, "table") || equals_ascii_folded(written.text, "discrete")) {
-        if (!function_numbers(index, 1U, MaterialTransferFunction::maximum_values, numbers)) return false;
+        if (!function_numbers(index, 1U, MaterialTransferFunction::maximum_values, numbers)) {
+            return false;
+        }
         function.kind = equals_ascii_folded(written.text, "table") ? MaterialTransferKind::table
                                                                      : MaterialTransferKind::discrete;
         function.values = numbers;
     } else if (equals_ascii_folded(written.text, "linear")) {
-        if (!function_numbers(index, 2U, 2U, numbers)) return false;
+        if (!function_numbers(index, 2U, 2U, numbers)) {
+            return false;
+        }
         function.kind = MaterialTransferKind::linear;
         function.slope = numbers[0];
         function.intercept = numbers[1];
     } else if (equals_ascii_folded(written.text, "gamma")) {
-        if (!function_numbers(index, 3U, 3U, numbers)) return false;
+        if (!function_numbers(index, 3U, 3U, numbers)) {
+            return false;
+        }
         function.kind = MaterialTransferKind::gamma;
         function.amplitude = numbers[0];
         function.exponent = numbers[1];
@@ -4881,30 +5556,41 @@ bool FilterRuleReader::transfer_function(const std::size_t index, MaterialTransf
 }
 
 bool FilterRuleReader::component_transfer() {
-    if (filter_.stages.table.present()) return fail(DiagnosticCode::value_form_not_admitted, start_, "a second component-transfer");
+    if (filter_.stages.table.present()) {
+        return fail(DiagnosticCode::value_form_not_admitted, start_, "a second component-transfer");
+    }
     const std::vector<ValueComponent>& components = value_.components;
     std::array<MaterialTransferFunction, 4> functions{};
     std::array<bool, 4> named{};
-    constexpr std::array<std::string_view, 4> channel_names{"red", "green", "blue", "alpha"};
+    constexpr stx::Array<std::string_view, 4> channel_names{"red", "green", "blue", "alpha"};
     std::size_t index = 0U;
     while (index < components.size()) {
         const ValueComponent& channel = components[index];
         std::size_t position = channel_names.size();
-        for (std::size_t candidate = 0U; candidate < channel_names.size(); ++candidate) {
+        std::size_t next_channel_names_position = 0;
+        for (const std::string_view& channel_names_item : channel_names.view()) {
+            const std::size_t candidate = next_channel_names_position;
+            ++next_channel_names_position;
             const bool matches =
-                channel.kind == ValueComponentKind::keyword && equals_ascii_folded(channel.text, channel_names[candidate]);
-            if (matches) position = candidate;
+                channel.kind == ValueComponentKind::keyword && equals_ascii_folded(channel.text, channel_names_item);
+            if (matches) {
+                position = candidate;
+            }
         }
         if (position == channel_names.size()) {
             return fail(DiagnosticCode::value_wrong_kind, channel.token, "red, green, blue or alpha");
         }
-        if (named[position]) return fail(DiagnosticCode::value_syntax, channel.token, "a channel named twice");
+        if (named[position]) {
+            return fail(DiagnosticCode::value_syntax, channel.token, "a channel named twice");
+        }
         named[position] = true;
         const std::size_t function = index + 1U;
         if (function >= components.size()) {
             return fail(DiagnosticCode::value_syntax, channel.token, "a transfer function after the channel");
         }
-        if (!transfer_function(function, functions[position])) return false;
+        if (!transfer_function(function, functions[position])) {
+            return false;
+        }
         index = after(function);
     }
     filter_.stages.table.set(MaterialColourTable::transfer(functions[0], functions[1], functions[2], functions[3]));
@@ -4922,8 +5608,12 @@ bool lower_theme_filter_declaration(const std::string_view property, const Theme
         return false;
     }
     FilterRuleReader reader(value, start, filter, problem);
-    if (property == "color-matrix") return reader.colour_matrix();
-    if (property == "component-transfer") return reader.component_transfer();
+    if (property == "color-matrix") {
+        return reader.colour_matrix();
+    }
+    if (property == "component-transfer") {
+        return reader.component_transfer();
+    }
     problem.code = DiagnosticCode::property_not_admitted;
     problem.token = start;
     problem.detail = std::string(property) + " in @filter";

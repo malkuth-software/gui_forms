@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 3709 | 694 | 1590 | 947 | 2546 |
+| 3712 | 694 | 1590 | 952 | 2554 |
 
 ## GUI.Forms types
 
@@ -36,6 +36,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `EmptyState` | GUI.Forms-only | 5 | 0 | 0 | 0 | 5 |
 | `Toast` | GUI.Forms-only | 4 | 0 | 0 | 1 | 5 |
 | `PictureBox` | `PictureBox` | 11 | 2 | 19 | 9 | 7 |
+| `SvgItem` | GUI.Forms-only | 0 | 0 | 0 | 3 | 3 |
 | `ProgressBar` | `ProgressBar` | 20 | 2 | 11 | 10 | 11 |
 | `ProgressRing` | GUI.Forms-only | 10 | 0 | 0 | 0 | 10 |
 | `Spinner` | GUI.Forms-only | 4 | 0 | 0 | 0 | 4 |
@@ -151,7 +152,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `DrawingSurface` | GUI.Forms-only | 2 | 0 | 0 | 0 | 2 |
 | `RasterCanvas` | GUI.Forms-only | 8 | 0 | 0 | 2 | 10 |
 | `NodeCanvas` | GUI.Forms-only | 55 | 0 | 0 | 14 | 69 |
-| `LiveSurface` | GUI.Forms-only | 10 | 0 | 0 | 0 | 10 |
+| `LiveSurface` | GUI.Forms-only | 12 | 0 | 0 | 1 | 13 |
 | `SubSurfaceHost` | GUI.Forms-only | 15 | 0 | 0 | 1 | 16 |
 | `ContentSurface` | GUI.Forms-only | 18 | 0 | 0 | 2 | 20 |
 | `ContentTextEditor` | GUI.Forms-only | 26 | 0 | 0 | 2 | 28 |
@@ -177,7 +178,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ListControl` | `ListControl` | 2 | 23 | 8 | 2 | 1 |
 | `UpDownBase` | `UpDownBase` | 9 | 3 | 12 | 6 | 0 |
 | `BusinessCard` | GUI.Forms-only | 17 | 0 | 0 | 1 | 18 |
-| `Window` | `Form` | 314 | 27 | 52 | 44 | 297 |
+| `Window` | `Form` | 315 | 27 | 52 | 45 | 299 |
 
 ## Windows Forms types without a GUI.Forms type
 
@@ -317,7 +318,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `carried` | 125 |
 | `open` | 1 |
 | `review` | 13 |
-| `untested` | 688 |
+| `untested` | 693 |
 | `untested-mapped` | 115 |
 | `w-open` | 5 |
 

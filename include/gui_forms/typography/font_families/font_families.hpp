@@ -156,7 +156,9 @@ inline constexpr std::array<FontFamilyRecord, 8> bundled_font_families{{
 // Whether `left` and `right` are the same ASCII text, ignoring the case of
 // Latin letters.
 [[nodiscard]] constexpr bool same_font_family_name(std::string_view left, std::string_view right) noexcept {
-    if (left.size() != right.size()) return false;
+    if (left.size() != right.size()) {
+        return false;
+    }
     for (std::size_t index = 0U; index < left.size(); ++index) {
         char left_character = left[index];
         char right_character = right[index];
@@ -166,7 +168,9 @@ inline constexpr std::array<FontFamilyRecord, 8> bundled_font_families{{
         if (right_character >= 'A' && right_character <= 'Z') {
             right_character = static_cast<char>(right_character - 'A' + 'a');
         }
-        if (left_character != right_character) return false;
+        if (left_character != right_character) {
+            return false;
+        }
     }
     return true;
 }
@@ -174,7 +178,9 @@ inline constexpr std::array<FontFamilyRecord, 8> bundled_font_families{{
 // The family numbered `family`, or null for zero or a number no family has.
 [[nodiscard]] constexpr const FontFamilyRecord* font_family_record(FontFamilyId family) noexcept {
     for (const FontFamilyRecord& record : bundled_font_families) {
-        if (record.id == family) return &record;
+        if (record.id == family) {
+            return &record;
+        }
     }
     return nullptr;
 }
@@ -210,7 +216,9 @@ inline constexpr std::array<GenericFontFamily, 13> generic_font_families{{
 // The generic family called `name` (ASCII case ignored), or null.
 [[nodiscard]] constexpr const GenericFontFamily* generic_font_family(std::string_view name) noexcept {
     for (const GenericFontFamily& generic : generic_font_families) {
-        if (same_font_family_name(generic.name, name)) return &generic;
+        if (same_font_family_name(generic.name, name)) {
+            return &generic;
+        }
     }
     return nullptr;
 }
@@ -226,7 +234,9 @@ inline constexpr std::array<GenericFontFamily, 13> generic_font_families{{
 // the C ABI resolves them through it (fonts.family_id).
 [[nodiscard]] constexpr const FontFamilyRecord* font_family_named(std::string_view name) noexcept {
     for (const FontFamilyRecord& record : bundled_font_families) {
-        if (same_font_family_name(record.name, name)) return &record;
+        if (same_font_family_name(record.name, name)) {
+            return &record;
+        }
     }
     return nullptr;
 }
@@ -239,7 +249,9 @@ inline constexpr std::array<GenericFontFamily, 13> generic_font_families{{
 [[nodiscard]] constexpr const FontFamilyRecord* font_family_with_face(std::string_view file_name) noexcept {
     for (const FontFamilyRecord& record : bundled_font_families) {
         for (const FontFamilyFace& face : record.faces) {
-            if (face.file_name == file_name) return &record;
+            if (face.file_name == file_name) {
+                return &record;
+            }
         }
     }
     return nullptr;
@@ -248,7 +260,9 @@ inline constexpr std::array<GenericFontFamily, 13> generic_font_families{{
 // The family whose faces are `role`'s.
 [[nodiscard]] constexpr FontFamilyId role_font_family(FontRole role) noexcept {
     for (const FontFamilyRecord& record : bundled_font_families) {
-        if (record.role.present() && (*record.role.value()) == role) return record.id;
+        if (record.role.present() && (*record.role.value()) == role) {
+            return record.id;
+        }
     }
     return FontFamilyId{};
 }
@@ -264,11 +278,17 @@ inline constexpr std::array<GenericFontFamily, 13> generic_font_families{{
                                               std::uint16_t weight, bool italic) noexcept {
     const bool left_slant = left_italic == italic;
     const bool right_slant = right_italic == italic;
-    if (left_slant != right_slant) return left_slant;
+    if (left_slant != right_slant) {
+        return left_slant;
+    }
     const std::int32_t left_distance = left_weight > weight ? left_weight - weight : weight - left_weight;
     const std::int32_t right_distance = right_weight > weight ? right_weight - weight : weight - right_weight;
-    if (left_distance != right_distance) return left_distance < right_distance;
-    if (left_weight == right_weight) return false;
+    if (left_distance != right_distance) {
+        return left_distance < right_distance;
+    }
+    if (left_weight == right_weight) {
+        return false;
+    }
     const bool lighter = left_weight < right_weight;
     const bool nearer = weight <= 500U ? lighter : !lighter;
     return nearer;
@@ -336,7 +356,9 @@ struct GUI_FORMS_API FontFamilyOrder final {
 [[nodiscard]] constexpr stxlib::Optional<std::size_t> font_family_position(const FontFamilyOrder& order,
                                                                         FontFamilyId family) noexcept {
     stxlib::Optional<std::size_t> result{};
-    if (family.value == 0U) return result;
+    if (family.value == 0U) {
+        return result;
+    }
     for (std::size_t index = 0U; index < order.count; ++index) {
         if (order.families[index] == family) {
             result.set(index);

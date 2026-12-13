@@ -58,11 +58,21 @@ inline constexpr std::size_t semantic_role_count = static_cast<std::size_t>(Sema
 // document, with its level in SemanticNode::level). Every other role is its
 // own fallback.
 [[nodiscard]] constexpr SemanticRole semantic_role_fallback(SemanticRole role) noexcept {
-    if (role == SemanticRole::toggle_switch) return SemanticRole::check_box;
-    if (role == SemanticRole::search_box) return SemanticRole::text_box;
-    if (role == SemanticRole::figure) return SemanticRole::image;
-    if (role == SemanticRole::document) return SemanticRole::pane;
-    if (role == SemanticRole::heading) return SemanticRole::static_text;
+    if (role == SemanticRole::toggle_switch) {
+        return SemanticRole::check_box;
+    }
+    if (role == SemanticRole::search_box) {
+        return SemanticRole::text_box;
+    }
+    if (role == SemanticRole::figure) {
+        return SemanticRole::image;
+    }
+    if (role == SemanticRole::document) {
+        return SemanticRole::pane;
+    }
+    if (role == SemanticRole::heading) {
+        return SemanticRole::static_text;
+    }
     // Every other role is its own fallback.
     return role;
 }

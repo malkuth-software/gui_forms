@@ -19,7 +19,9 @@ public:
         : registry_(std::move(registry)), image_(image), pixel_size_(pixel_size) {}
     ~ThemeImageLease() {
         const std::shared_ptr<ImageRegistryLiveness> live = registry_.lock();
-        if (live != nullptr && (*live).registry != nullptr) static_cast<void>((*(*live).registry).remove(image_));
+        if (live != nullptr && (*live).registry != nullptr) {
+            static_cast<void>((*(*live).registry).remove(image_));
+        }
     }
     ThemeImageLease(const ThemeImageLease&) = delete;
     ThemeImageLease& operator=(const ThemeImageLease&) = delete;

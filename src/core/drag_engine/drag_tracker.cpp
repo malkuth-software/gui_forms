@@ -69,7 +69,9 @@ Point centre_of(Rect rect) noexcept {
 // extent) on it.
 double axis_velocity(double position, double low, double extent, double band, double speed) noexcept {
     const double width = std::min(band, extent * 0.5);
-    if (!(width > 0.0)) return 0.0;
+    if (!(width > 0.0)) {
+        return 0.0;
+    }
     const double near_edge = low + width;
     const double far_edge = low + extent - width;
     if (position < near_edge) {
@@ -135,9 +137,15 @@ bool drag_end_commits(DragEnd end) noexcept {
 
 Point drag_auto_scroll_velocity(const DragAutoScroll& scroll, Point pointer) noexcept {
     const Point still{};
-    if (!finite_point(pointer) || !finite_rect(scroll.viewport) || empty_rect(scroll.viewport)) return still;
-    if (!std::isfinite(scroll.band) || !std::isfinite(scroll.speed)) return still;
-    if (!(scroll.band > 0.0) || !(scroll.speed > 0.0)) return still;
+    if (!finite_point(pointer) || !finite_rect(scroll.viewport) || empty_rect(scroll.viewport)) {
+        return still;
+    }
+    if (!std::isfinite(scroll.band) || !std::isfinite(scroll.speed)) {
+        return still;
+    }
+    if (!(scroll.band > 0.0) || !(scroll.speed > 0.0)) {
+        return still;
+    }
     const Rect view = scroll.viewport;
     const double x = axis_velocity(pointer.x, view.x, view.width, scroll.band, scroll.speed);
     const double y = axis_velocity(pointer.y, view.y, view.height, scroll.band, scroll.speed);
@@ -204,7 +212,9 @@ private:
     public:
         explicit CallbackScope(std::int32_t& depth) noexcept : depth_(&depth) { ++(*depth_); }
         ~CallbackScope() {
-            if (depth_ != nullptr) --(*depth_);
+            if (depth_ != nullptr) {
+                --(*depth_);
+            }
         }
         CallbackScope(const CallbackScope&) = delete;
         CallbackScope& operator=(const CallbackScope&) = delete;
@@ -291,16 +301,22 @@ private:
 
 DragEngine* DragTrackerSession::made_engine() const {
     const Control::Ptr owner = observed_.lock();
-    if (!owner || !(*owner).is_alive()) return nullptr;
+    if (!owner || !(*owner).is_alive()) {
+        return nullptr;
+    }
     SurfaceRoot* const root = (*owner).attached_surface_root();
-    if (root == nullptr || (*root).drag_engine_if_made() == nullptr) return nullptr;
+    if (root == nullptr || (*root).drag_engine_if_made() == nullptr) {
+        return nullptr;
+    }
     DragEngine* const engine = &(*root).drag_engine();
     return engine;
 }
 
 DragEngine* DragTrackerSession::running_engine() const {
     DragEngine* const engine = made_engine();
-    if (engine == nullptr || !(*engine).runs(*this)) return nullptr;
+    if (engine == nullptr || !(*engine).runs(*this)) {
+        return nullptr;
+    }
     return engine;
 }
 
@@ -372,7 +388,9 @@ DragPlanRefusal DragTrackerSession::plan_drag(DragPlanBuilder& builder, const Dr
         }
     }
     // The callback may have cancelled the session; the engine stops there.
-    if (running_engine() == nullptr) return DragPlanRefusal::client_refused;
+    if (running_engine() == nullptr) {
+        return DragPlanRefusal::client_refused;
+    }
     DragPlanFault found = DragPlanFault::none;
     DragNodeIndex root = no_drag_node;
     if (plan.refused) {
@@ -394,15 +412,21 @@ DragPlanRefusal DragTrackerSession::plan_drag(DragPlanBuilder& builder, const Dr
             break;
         }
     }
-    if (found == DragPlanFault::none && root == no_drag_node) found = fault_of(builder.refusal());
-    if (found == DragPlanFault::none && root == no_drag_node) found = DragPlanFault::bad_value;
+    if (found == DragPlanFault::none && root == no_drag_node) {
+        found = fault_of(builder.refusal());
+    }
+    if (found == DragPlanFault::none && root == no_drag_node) {
+        found = DragPlanFault::bad_value;
+    }
     if (found != DragPlanFault::none) {
         fault = found;
         ++statistics.refused_plans;
         const DragPlanRefusal refusal = refusal_of(found);
         return refusal;
     }
-    if (plan.container != nullptr) builder.group_container(DragGroup{}, *plan.container);
+    if (plan.container != nullptr) {
+        builder.group_container(DragGroup{}, *plan.container);
+    }
     builder.drop_motion(plan.settles);
     kind_ = plan.kind;
     updates_ = plan.updates;
@@ -446,8 +470,12 @@ DragNodeIndex DragTrackerSession::build_placement(DragPlanBuilder& builder, cons
     if (empty_rect(bounds) && subject.control != nullptr) {
         SurfaceRoot* const root = (*subject.control).attached_surface_root();
         Control::Ptr top{};
-        if (root != nullptr) top = (*root).root();
-        if (top) bounds = (*top).absolute_bounds();
+        if (root != nullptr) {
+            top = (*root).root();
+        }
+        if (top) {
+            bounds = (*top).absolute_bounds();
+        }
     }
     // The axis lock: dominant is resolved once, at the first plan, and kept.
     DragAxisLock lock = terms.axis_lock;
@@ -463,8 +491,12 @@ DragNodeIndex DragTrackerSession::build_placement(DragPlanBuilder& builder, cons
     }
     lock_ = lock;
     const Rect source = subject.source;
-    if (lock == DragAxisLock::horizontal) bounds = Rect{bounds.x, source.y, bounds.width, source.height};
-    if (lock == DragAxisLock::vertical) bounds = Rect{source.x, bounds.y, source.width, bounds.height};
+    if (lock == DragAxisLock::horizontal) {
+        bounds = Rect{bounds.x, source.y, bounds.width, source.height};
+    }
+    if (lock == DragAxisLock::vertical) {
+        bounds = Rect{source.x, bounds.y, source.width, bounds.height};
+    }
 
     DragFreeArea plain{};
     plain.bounds = bounds;
@@ -486,7 +518,9 @@ DragNodeIndex DragTrackerSession::build_placement(DragPlanBuilder& builder, cons
 
     landings_.clear();
     for (const DragTarget& target : terms.targets) {
-        if (withdrawn(target.id)) continue;
+        if (withdrawn(target.id)) {
+            continue;
+        }
         DragLanding landing{};
         landing.rect = target.bounds;
         landing.anchor = centre_of(target.bounds);
@@ -505,12 +539,18 @@ DragNodeIndex DragTrackerSession::build_placement(DragPlanBuilder& builder, cons
         } else {
             hit = builder.target(range);
         }
-        if (terms.targets_suppressed_by != Modifier::none) hit = builder.suppress(hit, terms.targets_suppressed_by);
+        if (terms.targets_suppressed_by != Modifier::none) {
+            hit = builder.suppress(hit, terms.targets_suppressed_by);
+        }
     }
     // Without free_drop only the targets are accepted; once every target is
     // withdrawn the plan selects nothing and is refused.
-    if (!terms.free_drop) return hit;
-    if (hit == no_drag_node) return area;
+    if (!terms.free_drop) {
+        return hit;
+    }
+    if (hit == no_drag_node) {
+        return area;
+    }
     // A held target lies within the release radius, so the gap is that.
     const DragNodeIndex root = builder.fallback(hit, area, release);
     return root;
@@ -528,7 +568,9 @@ DragNodeIndex DragTrackerSession::build_value(DragPlanBuilder& builder, const Dr
     projection.keyboard_step = terms.keyboard_step;
     // The builder checks the terms (finite, ordered, a non-zero scale).
     const DragNodeIndex root = builder.project(projection);
-    if (root == no_drag_node) found = fault_of(builder.refusal());
+    if (root == no_drag_node) {
+        found = fault_of(builder.refusal());
+    }
     return root;
 }
 
@@ -548,7 +590,9 @@ DragNodeIndex DragTrackerSession::build_reorder(DragPlanBuilder& builder, const 
     list.subject = terms.subject;
     const DragCandidateRange range = builder.add_list(list);
     const DragNodeIndex root = builder.nearest(range, metric_along(terms.axis), 0.0);
-    if (root == no_drag_node) found = fault_of(builder.refusal());
+    if (root == no_drag_node) {
+        found = fault_of(builder.refusal());
+    }
     return root;
 }
 
@@ -569,21 +613,29 @@ void DragTrackerSession::preview_drag(const DragFrame& frame) {
     }
     // The preview may have cancelled the session: a cancelled session
     // applies nothing more.
-    if (running_engine() == nullptr) return;
+    if (running_engine() == nullptr) {
+        return;
+    }
     apply_live(shown);
 }
 
 void DragTrackerSession::apply_live(const DragTrackerFrame& frame) {
-    if (updates_ != DragUpdates::live) return;
+    if (updates_ != DragUpdates::live) {
+        return;
+    }
     ++statistics.live_updates;
     CallbackScope scope(depth_);
     const Delegate<const DragTrackerFrame&> callback = (*tracker_).callbacks.update;
-    if (callback && !detail::call_out_to(owner_caller(), callback, frame)) scope.abandon();
+    if (callback && !detail::call_out_to(owner_caller(), callback, frame)) {
+        scope.abandon();
+    }
 }
 
 void DragTrackerSession::announce_drag(const DragFrame& frame, DragAnnouncement& announcement) {
     const Delegate<DragAnnouncementRequest&> callback = (*tracker_).callbacks.announce;
-    if (!callback) return;
+    if (!callback) {
+        return;
+    }
     DragAnnouncementRequest request{};
     if (announce_withdrawal_) {
         request.reason = DragAnnouncementReason::target_withdrawn;
@@ -600,13 +652,17 @@ void DragTrackerSession::announce_drag(const DragFrame& frame, DragAnnouncement&
             return;
         }
     }
-    if (!request.text.empty()) announcement.assign(request.text);
+    if (!request.text.empty()) {
+        announcement.assign(request.text);
+    }
 }
 
 void DragTrackerSession::rewrite_drag_outcome(DragOutcome& outcome) {
     // A release on a target withdrawn since the last plan accepts nothing.
     const bool target = outcome.selection.kind == DragSelectionKind::candidate && kind_ != DragKind::reorder;
-    if (target && withdrawn(outcome.selection.token.value)) outcome.end = DragEnd::rejected;
+    if (target && withdrawn(outcome.selection.token.value)) {
+        outcome.end = DragEnd::rejected;
+    }
 }
 
 void DragTrackerSession::end_drag(const DragOutcome& outcome) {
@@ -618,7 +674,9 @@ void DragTrackerSession::end_drag(const DragOutcome& outcome) {
     const DragEngine* const engine = made_engine();
     if (engine != nullptr && outcome.selection.kind == DragSelectionKind::candidate) {
         const std::span<const DragLanding> landings = (*engine).landings();
-        if (outcome.selection.landing < landings.size()) landing = landings[outcome.selection.landing].rect;
+        if (outcome.selection.landing < landings.size()) {
+            landing = landings[outcome.selection.landing].rect;
+        }
     }
     const DragPhase phase = outcome.animate ? DragPhase::settling : DragPhase::idle;
     DragTrackerFrame last = frame_of(phase, outcome.mode, outcome.epoch.value, outcome.pointer, outcome.selection,
@@ -632,7 +690,9 @@ void DragTrackerSession::end_drag(const DragOutcome& outcome) {
     }
     CallbackScope scope(depth_);
     const Delegate<const DragTrackerFrame&> callback = (*tracker_).callbacks.finished;
-    if (!detail::call_out_to(owner_caller(), callback, last)) scope.abandon();
+    if (!detail::call_out_to(owner_caller(), callback, last)) {
+        scope.abandon();
+    }
 }
 
 // -- operations ---------------------------------------------------------------------
@@ -648,13 +708,17 @@ DragStartResult DragTrackerSession::start(const DragStart& start, DragInputMode 
         const bool down = press != nullptr && (*press).action == PointerAction::down && finite_point((*press).position);
         const bool threshold = std::isfinite(start.threshold) && start.threshold >= 0.0;
         const bool source = start.source.absent() || finite_rect((*start.source.value()));
-        if (!down || !threshold || !source) problem = DragStartResult::bad_input;
+        if (!down || !threshold || !source) {
+            problem = DragStartResult::bad_input;
+        }
     }
     Control& subject = start.subject != nullptr ? *start.subject : *owner_;
     SurfaceRoot* const root = (*owner_).attached_surface_root();
     if (problem == DragStartResult::started) {
         SurfaceRoot* const subject_root = subject.attached_surface_root();
-        if (root == nullptr || subject_root != root) problem = DragStartResult::detached;
+        if (root == nullptr || subject_root != root) {
+            problem = DragStartResult::detached;
+        }
     }
     if (problem == DragStartResult::started && (*root).drag_engine().phase() != DragPhase::idle) {
         problem = DragStartResult::busy;
@@ -666,7 +730,9 @@ DragStartResult DragTrackerSession::start(const DragStart& start, DragInputMode 
     DragEngine& engine = (*root).drag_engine();
     observed_ = (*owner_).weak_from_this();
     // Reserved once, at the cap (the engine's own storage likewise).
-    if (landings_.capacity() < maximum_drag_targets) landings_.reserve(maximum_drag_targets);
+    if (landings_.capacity() < maximum_drag_targets) {
+        landings_.reserve(maximum_drag_targets);
+    }
     stop_scroll();
     key_ = start.key;
     kind_ = DragKind::placement;
@@ -701,11 +767,17 @@ DragStartResult DragTrackerSession::start(const DragStart& start, DragInputMode 
 }
 
 bool DragTrackerSession::pointer(const PointerEvent& event) {
-    if (depth_ > 0) return false;
+    if (depth_ > 0) {
+        return false;
+    }
     // Refused before it is kept as the session's pointer (A-gf-core-04-F2).
-    if (!finite_point(event.position)) return false;
+    if (!finite_point(event.position)) {
+        return false;
+    }
     DragEngine* engine = running_engine();
-    if (engine == nullptr) return false;
+    if (engine == nullptr) {
+        return false;
+    }
     if (event.action == PointerAction::move || event.action == PointerAction::up) {
         pointer_ = event.position;
         modifiers_ = event.modifiers;
@@ -714,7 +786,9 @@ bool DragTrackerSession::pointer(const PointerEvent& event) {
         replan_now(*engine, Point{});
         engine = running_engine();
         // The redone plan was refused: the session ended, and took this event.
-        if (engine == nullptr) return true;
+        if (engine == nullptr) {
+            return true;
+        }
     }
     const std::uint64_t previews_before = statistics.previews;
     const bool taken = (*engine).pointer(event);
@@ -733,21 +807,29 @@ bool DragTrackerSession::pointer(const PointerEvent& event) {
             last_frame_ = moved;
             apply_live(moved);
         }
-        if (running_engine() != nullptr) update_scroll(event.position);
+        if (running_engine() != nullptr) {
+            update_scroll(event.position);
+        }
     }
     return taken;
 }
 
 void DragTrackerSession::cancel(DragEnd end) {
-    if (end != DragEnd::model_changed && end != DragEnd::escaped) return;
+    if (end != DragEnd::model_changed && end != DragEnd::escaped) {
+        return;
+    }
     DragEngine* const engine = running_engine();
-    if (engine == nullptr) return;
+    if (engine == nullptr) {
+        return;
+    }
     (*engine).cancel(end);
 }
 
 bool DragTrackerSession::withdraw(std::uint32_t id) {
     DragEngine* const engine = running_engine();
-    if (engine == nullptr || (*engine).phase() != DragPhase::dragging || withdrawn(id)) return false;
+    if (engine == nullptr || (*engine).phase() != DragPhase::dragging || withdrawn(id)) {
+        return false;
+    }
     if (withdrawn_count_ >= withdrawn_.size()) {
         (*engine).cancel(DragEnd::model_changed);
         return false;
@@ -775,13 +857,17 @@ bool DragTrackerSession::withdraw(std::uint32_t id) {
 
 void DragTrackerSession::finish_settling() {
     DragEngine* const engine = made_engine();
-    if (engine == nullptr || !(*engine).runs(*this)) return;
+    if (engine == nullptr || !(*engine).runs(*this)) {
+        return;
+    }
     (*engine).finish_settling();
 }
 
 void DragTrackerSession::detaching(SurfaceRoot& former_root) noexcept {
     stop_scroll();
-    if (former_root.drag_engine_if_made() == nullptr) return;
+    if (former_root.drag_engine_if_made() == nullptr) {
+        return;
+    }
     try {
         former_root.drag_engine().client_gone(*this);
     } catch (...) {
@@ -793,7 +879,9 @@ void DragTrackerSession::abandon() noexcept {
     stop_scroll();
     try {
         DragEngine* const engine = made_engine();
-        if (engine != nullptr) (*engine).client_gone(*this);
+        if (engine != nullptr) {
+            (*engine).client_gone(*this);
+        }
     } catch (...) {
         // Only a destruction off the root's thread throws here; the engine
         // then still observes the owner, and stops calling once it is gone.
@@ -802,14 +890,18 @@ void DragTrackerSession::abandon() noexcept {
 
 DragPhase DragTrackerSession::phase() const {
     const DragEngine* const engine = running_engine();
-    if (engine == nullptr) return DragPhase::idle;
+    if (engine == nullptr) {
+        return DragPhase::idle;
+    }
     const DragPhase current = (*engine).phase();
     return current;
 }
 
 void DragTrackerSession::announce_withdrawn(DragEngine& engine, std::uint32_t id) {
     const Delegate<DragAnnouncementRequest&> callback = (*tracker_).callbacks.announce;
-    if (!callback) return;
+    if (!callback) {
+        return;
+    }
     if (depth_ > 0) {
         announce_withdrawal_ = true;
         announced_id_ = id;
@@ -836,7 +928,9 @@ void DragTrackerSession::announce_withdrawn(DragEngine& engine, std::uint32_t id
             return;
         }
     }
-    if (!request.text.empty()) static_cast<void>(engine.set_announcement(*this, request.text));
+    if (!request.text.empty()) {
+        static_cast<void>(engine.set_announcement(*this, request.text));
+    }
 }
 
 void DragTrackerSession::replan_now(DragEngine& engine, Point moved) {
@@ -860,11 +954,17 @@ void DragTrackerSession::update_scroll(Point pointer) {
         stop_scroll();
         return;
     }
-    if (scroll_frames_.connected()) return;
+    if (scroll_frames_.connected()) {
+        return;
+    }
     const Control::Ptr owner = observed_.lock();
-    if (!owner) return;
+    if (!owner) {
+        return;
+    }
     const BorrowedPointer<Window> window = (*owner).attached_window();
-    if (window == nullptr) return;
+    if (window == nullptr) {
+        return;
+    }
     last_tick_ = FrameClock::now();
     // Every refresh of the window's display, on its grid, each tick at the
     // time its frame is shown (SurfaceRoot::schedule_animation_frames); the
@@ -886,7 +986,9 @@ void DragTrackerSession::scroll_tick(FrameTime now) {
     }
     // A frame that arrives during one of the owner's callbacks waits for
     // the next.
-    if (depth_ > 0) return;
+    if (depth_ > 0) {
+        return;
+    }
     ++statistics.scroll_ticks;
     if (replan_pending_) {
         replan_now(*engine, Point{});
@@ -900,7 +1002,9 @@ void DragTrackerSession::scroll_tick(FrameTime now) {
     const double elapsed = std::chrono::duration<double>(now - last_tick_).count();
     const double seconds = std::clamp(elapsed, 0.0, frame_seconds * maximum_scroll_frames);
     // A tick on the clock's phase may fall at the start time: no time, no step.
-    if (!(seconds > 0.0)) return;
+    if (!(seconds > 0.0)) {
+        return;
+    }
     last_tick_ = now;
     velocity = drag_auto_scroll_velocity(scroll_, pointer_);
     if (velocity.x == 0.0 && velocity.y == 0.0) {

@@ -36,14 +36,20 @@ CursorImagesPtr CursorImages::create(std::vector<CursorImage> images, double x, 
     return CursorImagesPtr(new CursorImages(std::move(images), x, y));
 }
 const CursorImage& CursorImages::select(double scale) const noexcept {
-    if (!std::isfinite(scale) || scale <= 0) scale = 1;
+    if (!std::isfinite(scale) || scale <= 0) {
+        scale = 1;
+    }
     for (const CursorImage& image : images_) {
-        if (image.scale >= scale) return image;
+        if (image.scale >= scale) {
+            return image;
+        }
     }
     return images_.back();
 }
 CursorImage CursorImages::rasterize(double scale) const {
-    if (!std::isfinite(scale) || scale <= 0) scale = 1;
+    if (!std::isfinite(scale) || scale <= 0) {
+        scale = 1;
+    }
     const double logical_width = images_.front().width / images_.front().scale;
     const double logical_height = images_.front().height / images_.front().scale;
     scale = std::clamp(scale, 0.5, std::min(8.0, 256.0 / std::max(logical_width, logical_height)));

@@ -30,7 +30,9 @@ std::uint64_t kept_text_key(const std::uint64_t identity, const std::string_view
 
 void SurfaceRoot::set_text_metrics_provider(TextMetricsProvider* provider) {
     require_root_thread("set_text_metrics_provider");
-    if (text_metrics_provider_ == provider) return;
+    if (text_metrics_provider_ == provider) {
+        return;
+    }
     text_metrics_provider_ = provider;
     kept_text_extents_.clear();
     kept_text_bytes_ = 0U;
@@ -64,10 +66,14 @@ TextExtent SurfaceRoot::measure_text_extent_utf8(
     const std::pair<KeptExtents::iterator, KeptExtents::iterator> range = kept_text_extents_.equal_range(key);
     for (KeptExtents::iterator entry = range.first; entry != range.second; ++entry) {
         const KeptTextExtent& kept = (*entry).second;
-        if (kept.identity == identity && kept.font == effective_font && kept.text == utf8) return kept.extent;
+        if (kept.identity == identity && kept.font == effective_font && kept.text == utf8) {
+            return kept.extent;
+        }
     }
     const TextExtent extent = (*text_metrics_provider_).measure_text_extent_utf8(utf8, effective_font);
-    if (extent.status != TextResolutionStatus::exact) return extent;
+    if (extent.status != TextResolutionStatus::exact) {
+        return extent;
+    }
     try {
         if (kept_text_extents_.size() >= maximum_kept_text_extents ||
             kept_text_bytes_ + utf8.size() > maximum_kept_text_bytes) {

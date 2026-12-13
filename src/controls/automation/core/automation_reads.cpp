@@ -1,3 +1,4 @@
+#include "../../../core/collections/vector.hpp"
 #include "automation_calls.hpp"
 
 #include "../../../core/host/session/session_directory.hpp"
@@ -27,8 +28,12 @@ std::string number_text(double value) {
     // to_string writes six decimals: trim the zeros it pads with.
     const std::size_t dot = text.find('.');
     if (dot != std::string::npos) {
-        while (!text.empty() && text.back() == '0') text.pop_back();
-        if (!text.empty() && text.back() == '.') text.pop_back();
+        while (!text.empty() && text.back() == '0') {
+            text.pop_back();
+        }
+        if (!text.empty() && text.back() == '.') {
+            text.pop_back();
+        }
     }
     return text;
 }
@@ -46,7 +51,9 @@ bool resolve_optional_target(std::span<const FlatNode> nodes, const JsonValue& a
                              ToolReply& reply) {
     index = no_parent;
     const std::optional<std::string> target = text_member(arguments, "target");
-    if (!target.has_value()) return true;
+    if (!target.has_value()) {
+        return true;
+    }
     const std::optional<std::string> within = text_member(arguments, "within");
     const ResolvedTarget resolved = resolve_target(nodes, *target, within.has_value() ? *within : std::string{});
     if (resolved.resolution == Resolution::found) {
@@ -65,7 +72,9 @@ const VisualControlInspection* find_record(const VisualInspectionSnapshot&& snap
 
 const VisualControlInspection* find_record(const VisualInspectionSnapshot& snapshot, std::uint64_t runtime) {
     for (const VisualControlInspection& record : snapshot.controls) {
-        if (record.runtime_id.value == runtime) return &record;
+        if (record.runtime_id.value == runtime) {
+            return &record;
+        }
     }
     return nullptr;
 }
@@ -96,8 +105,12 @@ void state_section(void* context, const InspectRequest& request, std::string& te
     // (MCP round 1).
     const bool node_focusable = has_semantic_state((*request.node).states, SemanticState::focusable);
     std::string focusable = yes_no(state.focusable || node_focusable);
-    if (node_focusable && !state.focusable) focusable += " (through an inner part; the control itself is not)";
-    if (!node_focusable && state.focusable) focusable += " (the control; its node does not take focus)";
+    if (node_focusable && !state.focusable) {
+        focusable += " (through an inner part; the control itself is not)";
+    }
+    if (!node_focusable && state.focusable) {
+        focusable += " (the control; its node does not take focus)";
+    }
     text += "visible " + std::string(yes_no(state.effectively_visible)) + ", enabled " +
             yes_no(state.effectively_enabled) + ", focusable " + focusable + ", hovered " +
             yes_no(state.hovered) + ", pressed " + yes_no(state.pressed) + ", captured " +
@@ -191,7 +204,9 @@ void invalidation_section(void* context, const InspectRequest& request, std::str
         text += "the invalidation trace is off: start the program with GUI_FORMS_TRACE_INVALIDATION=1\n";
         return;
     }
-    for (const std::string& line : (*request.window).invalidation_trace()) text += line + "\n";
+    for (const std::string& line : (*request.window).invalidation_trace()) {
+        text += line + "\n";
+    }
 }
 
 void interaction_section(void* context, const InspectRequest& request, std::string& text) {
@@ -229,15 +244,23 @@ void schema_section(void* context, const InspectRequest& request, std::string& t
         text += " (falls back to " + std::string(semantic_role_name(semantic_role_fallback(node.role))) + ")";
     }
     text += "; actions";
-    if (node.actions.empty()) text += " none";
+    if (node.actions.empty()) {
+        text += " none";
+    }
     for (const SemanticAction action : node.actions) {
         text += ' ';
         text += semantic_action_name(action);
-        if (automation::detail::action_destructive_mark(node.stable_id, action)) text += "(destructive)";
+        if (automation::detail::action_destructive_mark(node.stable_id, action)) {
+            text += "(destructive)";
+        }
     }
     text += '\n';
-    if (!node.description.empty()) text += "description: " + node.description + "\n";
-    if (!node.tool_tip.empty()) text += "tooltip: " + node.tool_tip + "\n";
+    if (!node.description.empty()) {
+        text += "description: " + node.description + "\n";
+    }
+    if (!node.tool_tip.empty()) {
+        text += "tooltip: " + node.tool_tip + "\n";
+    }
 }
 
 void clipboard_section(void* context, const InspectRequest& request, std::string& text) {
@@ -266,7 +289,9 @@ void clipboard_section(void* context, const InspectRequest& request, std::string
 void paint_out_protected(std::span<const FlatNode> nodes, Point origin, WindowCapture& capture) {
     const double scale = capture.scale > 0.0 ? capture.scale : 1.0;
     for (const FlatNode& node : nodes) {
-        if (!node.protected_content()) continue;
+        if (!node.protected_content()) {
+            continue;
+        }
         const double left = std::floor((node.bounds.x - origin.x) * scale);
         const double top = std::floor((node.bounds.y - origin.y) * scale);
         const double right = std::ceil((node.bounds.x + node.bounds.width - origin.x) * scale);
@@ -296,13 +321,19 @@ void compose_over(WindowCapture& canvas, const WindowCapture& layer, std::int64_
     const std::int64_t canvas_width = static_cast<std::int64_t>(canvas.pixel_width);
     const std::int64_t canvas_height = static_cast<std::int64_t>(canvas.pixel_height);
     const std::size_t needed = static_cast<std::size_t>(layer.pixel_width) * layer.pixel_height * 4U;
-    if (layer.bgra.size() < needed) return;
+    if (layer.bgra.size() < needed) {
+        return;
+    }
     for (std::uint32_t row = 0U; row < layer.pixel_height; ++row) {
         const std::int64_t target_row = top + static_cast<std::int64_t>(row);
-        if (target_row < 0 || target_row >= canvas_height) continue;
+        if (target_row < 0 || target_row >= canvas_height) {
+            continue;
+        }
         for (std::uint32_t column = 0U; column < layer.pixel_width; ++column) {
             const std::int64_t target_column = left + static_cast<std::int64_t>(column);
-            if (target_column < 0 || target_column >= canvas_width) continue;
+            if (target_column < 0 || target_column >= canvas_width) {
+                continue;
+            }
             const std::byte* const source =
                 layer.bgra.data() + (static_cast<std::size_t>(row) * layer.pixel_width + column) * 4U;
             std::byte* const target =
@@ -359,13 +390,17 @@ std::size_t composite_popups(AutomationCore& core, Window& window, WindowCapture
     for (std::size_t slot = 0U; slot < Window::shown_popup_window_count; ++slot) {
         const ShownPopupWindow shown = window.shown_popup_window(slot);
         Window* const model = shown.model;
-        if (model == nullptr) continue;
+        if (model == nullptr) {
+            continue;
+        }
         const Rect* const placed = &shown.bounds;
         WindowCaptureOptions options{};
         options.include_overlays = true;
         options.scale = scale;
         std::optional<WindowCapture> popup = (*model).capture_window(options);
-        if (!popup.has_value()) continue;
+        if (!popup.has_value()) {
+            continue;
+        }
         std::vector<FlatNode> nodes{};
         core.flatten_window(*model, nodes);
         paint_out_protected(nodes, Point{}, *popup);
@@ -375,7 +410,9 @@ std::size_t composite_popups(AutomationCore& core, Window& window, WindowCapture
         layer.slot = slot;
         layers.push_back(std::move(layer));
     }
-    if (layers.empty()) return 0U;
+    if (layers.empty()) {
+        return 0U;
+    }
     std::int64_t left = 0;
     std::int64_t top = 0;
     std::int64_t right = static_cast<std::int64_t>(capture.pixel_width);
@@ -388,9 +425,13 @@ std::size_t composite_popups(AutomationCore& core, Window& window, WindowCapture
         right = std::max(right, x + static_cast<std::int64_t>(layer.capture.pixel_width));
         bottom = std::max(bottom, y + static_cast<std::int64_t>(layer.capture.pixel_height));
     }
-    if (right - left > maximum_composite_pixels || bottom - top > maximum_composite_pixels) return 0U;
+    if (right - left > maximum_composite_pixels || bottom - top > maximum_composite_pixels) {
+        return 0U;
+    }
     const double composite_area = static_cast<double>(right - left) * static_cast<double>(bottom - top);
-    if (composite_area > maximum_capture_area) return 0U;
+    if (composite_area > maximum_capture_area) {
+        return 0U;
+    }
     WindowCapture canvas{};
     canvas.scale = capture.scale;
     canvas.pixel_width = static_cast<std::uint32_t>(right - left);
@@ -417,13 +458,18 @@ const SemanticNode* find_semantic_node(const SemanticSnapshot&& snapshot, std::u
 // The SemanticNode a flat node came from, by runtime ID, in `snapshot`
 // (an explicit work list).
 const SemanticNode* find_semantic_node(const SemanticSnapshot& snapshot, std::uint64_t runtime) {
-    std::vector<const SemanticNode*> work{};
-    for (const SemanticNode& root : snapshot.roots) work.push_back(&root);
+    stx::Vector<const SemanticNode*> work{};
+    for (const SemanticNode& root : snapshot.roots) {
+        work.append_or_throw(&root);
+    }
     while (!work.empty()) {
-        const SemanticNode* const node = work.back();
-        work.pop_back();
-        if ((*node).runtime_id == runtime) return node;
-        for (const SemanticNode& child : (*node).children) work.push_back(&child);
+        const SemanticNode* const node = work.take_last();
+        if ((*node).runtime_id == runtime) {
+            return node;
+        }
+        for (const SemanticNode& child : (*node).children) {
+            work.append_or_throw(&child);
+        }
     }
     return nullptr;
 }
@@ -472,7 +518,9 @@ void append_window_line(AutomationCore& core, Window& window, std::string& text)
         append_json_string(title, text);
     }
     text += " [" + core.window_stable_id(window) + "]";
-    if (core.window_active(window)) text += " active";
+    if (core.window_active(window)) {
+        text += " active";
+    }
     text += " " + number_text(size.width) + "x" + number_text(size.height) + "\n";
 }
 
@@ -493,7 +541,9 @@ ToolReply snapshot_tool(AutomationCore& core, Window& window, const JsonValue& a
     OutlineOptions options{};
     options.root = root;
     const std::optional<std::string> filter = text_member(arguments, "filter");
-    if (filter.has_value()) options.filter = *filter;
+    if (filter.has_value()) {
+        options.filter = *filter;
+    }
     const std::optional<double> limit = number_member(arguments, "limit");
     const AutomationSettings& settings = core.settings();
     options.node_limit = settings.default_node_limit;
@@ -516,8 +566,12 @@ ToolReply text_read_tool(AutomationCore& core, Window& window, const JsonValue& 
     core.flatten_window(window, nodes);
     ToolReply refusal{};
     std::size_t index = no_parent;
-    if (!resolve_optional_target(nodes, arguments, index, refusal)) return refusal;
-    if (index == no_parent) return ToolReply::failure(ToolError::invalid_arguments, "text names a target");
+    if (!resolve_optional_target(nodes, arguments, index, refusal)) {
+        return refusal;
+    }
+    if (index == no_parent) {
+        return ToolReply::failure(ToolError::invalid_arguments, "text names a target");
+    }
     const FlatNode& node = nodes[index];
     if (node.protected_content()) {
         return ToolReply::failure(ToolError::protected_content, node_reference(node) + " is a password field",
@@ -619,11 +673,17 @@ ToolReply sample_capture(const WindowCapture& capture, const JsonValue& points, 
                                 std::to_integer<std::uint32_t>(capture.bgra[offset])};
         // The capture is premultiplied; the colour named is straight.
         if (alpha != 0U && alpha != 255U) {
-            for (std::uint32_t& channel : channels) channel = std::min(255U, (channel * 255U + alpha / 2U) / alpha);
+            for (std::uint32_t& channel : channels) {
+                channel = std::min(255U, (channel * 255U + alpha / 2U) / alpha);
+            }
         }
         text += '#';
-        for (const std::uint32_t channel : channels) append_hex_byte(channel, text);
-        if (alpha != 255U) text += " alpha " + std::to_string(alpha);
+        for (const std::uint32_t channel : channels) {
+            append_hex_byte(channel, text);
+        }
+        if (alpha != 255U) {
+            text += " alpha " + std::to_string(alpha);
+        }
         text += '\n';
     }
     return ToolReply::success(std::move(text));
@@ -642,7 +702,9 @@ ToolReply capture_tool(AutomationCore& core, Window& window, const JsonValue& ar
     core.flatten_window(window, nodes);
     ToolReply refusal{};
     std::size_t index = no_parent;
-    if (!resolve_optional_target(nodes, arguments, index, refusal)) return refusal;
+    if (!resolve_optional_target(nodes, arguments, index, refusal)) {
+        return refusal;
+    }
     const std::optional<double> scale = number_member(arguments, "scale");
     const std::optional<bool> overlays = boolean_member(arguments, "include_overlays");
     // The in-use sign (the band, AI mode's stripes) only when asked: by
@@ -657,7 +719,9 @@ ToolReply capture_tool(AutomationCore& core, Window& window, const JsonValue& ar
         WindowCaptureOptions options{};
         options.include_overlays = !overlays.has_value() || *overlays;
         options.include_model_sign = sign;
-        if (scale.has_value() && *scale > 0.0 && *scale <= 8.0) options.scale = *scale;
+        if (scale.has_value() && *scale > 0.0 && *scale <= 8.0) {
+            options.scale = *scale;
+        }
         const double drawn_scale = options.scale > 0.0 ? options.scale : window.scale();
         if (!capture_area_admitted(window.client_size(), drawn_scale)) {
             return ToolReply::failure(ToolError::invalid_arguments,
@@ -685,9 +749,13 @@ ToolReply capture_tool(AutomationCore& core, Window& window, const JsonValue& ar
         ControlCaptureOptions options{};
         options.include_overlays = !overlays.has_value() || *overlays;
         options.include_model_sign = sign;
-        if (scale.has_value() && *scale > 0.0 && *scale <= 8.0) options.scale = *scale;
+        if (scale.has_value() && *scale > 0.0 && *scale <= 8.0) {
+            options.scale = *scale;
+        }
         const std::optional<double> margin = number_member(arguments, "margin");
-        if (margin.has_value() && *margin >= 0.0 && *margin <= 64.0) options.margin = *margin;
+        if (margin.has_value() && *margin >= 0.0 && *margin <= 64.0) {
+            options.margin = *margin;
+        }
         const double drawn_scale = options.scale > 0.0 ? options.scale : window.scale();
         const Size drawn{node.bounds.width + 2.0 * options.margin, node.bounds.height + 2.0 * options.margin};
         if (!capture_area_admitted(drawn, drawn_scale)) {
@@ -718,7 +786,9 @@ ToolReply capture_tool(AutomationCore& core, Window& window, const JsonValue& ar
     // The colours at given points instead of the image (round 3: a model
     // checking its drawing needs a few pixels, not a PNG).
     const JsonValue* const points = kind_member(arguments, "points", JsonKind::array);
-    if (points != nullptr) return sample_capture(*capture, *points, what);
+    if (points != nullptr) {
+        return sample_capture(*capture, *points, what);
+    }
     ToolImage image{};
     if (!encode_window_capture_png(*capture, image.bytes)) {
         return ToolReply::failure(ToolError::internal, "the capture could not be encoded");
@@ -727,7 +797,9 @@ ToolReply capture_tool(AutomationCore& core, Window& window, const JsonValue& ar
     success.text = "capture of " + what + ": " + std::to_string((*capture).pixel_width) + "x" +
                    std::to_string((*capture).pixel_height) + " px at scale " + number_text((*capture).scale) +
                    (sign ? " (rendered, with the in-use sign)" : " (rendered, without the in-use sign)");
-    if (composited != 0U) success.text += " with its popup windows over it: " + popups;
+    if (composited != 0U) {
+        success.text += " with its popup windows over it: " + popups;
+    }
     success.images.push_back(std::move(image));
     ToolReply reply = ToolReply::success(std::move(success));
     return reply;
@@ -739,12 +811,16 @@ ToolReply inspect_tool(AutomationCore& core, Window& window, const JsonValue& ar
     core.flatten_window(window, nodes);
     ToolReply refusal{};
     std::size_t index = no_parent;
-    if (!resolve_optional_target(nodes, arguments, index, refusal)) return refusal;
+    if (!resolve_optional_target(nodes, arguments, index, refusal)) {
+        return refusal;
+    }
     std::vector<std::string> sections{};
     const JsonValue* const what = kind_member(arguments, "what", JsonKind::array);
     if (what != nullptr) {
         for (const JsonValue& item : (*what).items) {
-            if (item.kind == JsonKind::string) sections.push_back(item.text);
+            if (item.kind == JsonKind::string) {
+                sections.push_back(item.text);
+            }
         }
     }
     if (sections.empty()) {
@@ -777,7 +853,9 @@ ToolReply inspect_tool(AutomationCore& core, Window& window, const JsonValue& ar
             std::vector<InspectSectionEntry> known{};
             core.tools().fill_inspect_sections(known);
             std::string hint = "sections:";
-            for (const InspectSectionEntry& section : known) hint += " " + section.name;
+            for (const InspectSectionEntry& section : known) {
+                hint += " " + section.name;
+            }
             return ToolReply::failure(ToolError::invalid_arguments, "no inspect section " + name, hint);
         }
         text += "== " + name + "\n";
@@ -794,11 +872,17 @@ ToolReply inspect_tool(AutomationCore& core, Window& window, const JsonValue& ar
 
 void read_condition(const JsonValue& arguments, NodeCondition& condition) {
     const std::optional<std::string> target = text_member(arguments, "target");
-    if (target.has_value()) condition.target = *target;
+    if (target.has_value()) {
+        condition.target = *target;
+    }
     const std::optional<std::string> within = text_member(arguments, "within");
-    if (within.has_value()) condition.within = *within;
+    if (within.has_value()) {
+        condition.within = *within;
+    }
     const std::optional<std::string> state = text_member(arguments, "state");
-    if (state.has_value()) condition.state = *state;
+    if (state.has_value()) {
+        condition.state = *state;
+    }
     condition.exists = boolean_member(arguments, "exists");
     condition.value = text_member(arguments, "value");
 }
@@ -832,7 +916,9 @@ bool condition_holds(std::span<const FlatNode> nodes, const NodeCondition& condi
                 const std::string state_name = state == SemanticState::protected_content
                                                    ? std::string("protected")
                                                    : std::string(semantic_state_name(state));
-                if (state_name != name) continue;
+                if (state_name != name) {
+                    continue;
+                }
                 known = true;
                 // Focus on a password field is never exposed (study 9.1).
                 has = !(state == SemanticState::focused && node.protected_content()) &&

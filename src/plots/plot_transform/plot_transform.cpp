@@ -62,7 +62,9 @@ std::size_t PlotTransform::column_count() const noexcept {
 
 std::size_t PlotTransform::map_points(std::span<const double> xs, std::span<const double> ys,
                                       std::span<Point> out) const noexcept {
-    if (xs.size() != ys.size() || out.size() < xs.size()) return 0U;
+    if (xs.size() != ys.size() || out.size() < xs.size()) {
+        return 0U;
+    }
     for (std::size_t index = 0U; index < xs.size(); ++index) {
         out[index] = Point{x_.forward(xs[index]), y_.forward(ys[index])};
     }

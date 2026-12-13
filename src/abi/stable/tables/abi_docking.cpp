@@ -127,7 +127,9 @@ public:
     // The given control of panel, replacing any before; null forgets it.
     void set(const DockPanelId& panel, Control::Ptr content) {
         for (PanelContent& entry : panels_) {
-            if (!(entry.panel == panel)) continue;
+            if (!(entry.panel == panel)) {
+                continue;
+            }
             entry.content = std::move(content);
             return;
         }
@@ -141,7 +143,9 @@ public:
     // control, or none (an empty area).
     void create(DockPanelCreation& creation) {
         for (const PanelContent& entry : panels_) {
-            if (entry.panel == creation.panel) creation.content = entry.content;
+            if (entry.panel == creation.panel) {
+                creation.content = entry.content;
+            }
         }
     }
 
@@ -178,7 +182,9 @@ WorkspaceContents& contents_of(const WorkspacePtr& workspace) {
         std::remove_if(all.begin(), all.end(), &is_expired);
     all.erase(gone, all.end());
     for (const std::unique_ptr<WorkspaceContents>& held : all) {
-        if ((*held).belongs_to(*workspace)) return *held;
+        if ((*held).belongs_to(*workspace)) {
+            return *held;
+        }
     }
     all.push_back(std::make_unique<WorkspaceContents>(workspace));
     return *all.back();
@@ -290,7 +296,9 @@ gf_status read_descriptor(const gf_dock_panel* record, SlotIdentity slot, DockPa
     std::string_view id;
     std::string_view title_text;
     gf_status read = read_text((*record).id, slot, id);
-    if (read == GF_STATUS_OK) read = read_text((*record).title, slot, title_text);
+    if (read == GF_STATUS_OK) {
+        read = read_text((*record).title, slot, title_text);
+    }
     if (read != GF_STATUS_OK) {
         return read;
     }
@@ -449,10 +457,16 @@ gf_status read_edit(const DockWorkspace& workspace, const gf_dock_edit* record, 
 // a few hundred bytes of stack per level.
 // recursion-bound: dock_maximum_depth; stack 48 bytes per level
 bool contains(const DockLayout& layout, DockNodeId node_id, DockNodeId target) {
-    if (node_id == DockNodeId{}) return false;
-    if (node_id == target) return true;
+    if (node_id == DockNodeId{}) {
+        return false;
+    }
+    if (node_id == target) {
+        return true;
+    }
     const DockNode* const node = layout.find_node(node_id);
-    if (node == nullptr) return false;
+    if (node == nullptr) {
+        return false;
+    }
     if ((*node).kind == DockNodeKind::split) {
         const bool found = contains(layout, (*node).first, target) || contains(layout, (*node).second, target);
         return found;
@@ -474,14 +488,20 @@ gf_dock_side document_side(const DockLayout& layout, DockNodeId stack) {
     while (node != nullptr && !((*node).parent == DockNodeId{})) {
         const DockNodeId parent_id = (*node).parent;
         const DockNode* const parent = layout.find_node(parent_id);
-        if (parent == nullptr) break;
-        if ((*parent).kind == DockNodeKind::document_area) return GF_DOCK_SIDE_NONE;
+        if (parent == nullptr) {
+            break;
+        }
+        if ((*parent).kind == DockNodeKind::document_area) {
+            return GF_DOCK_SIDE_NONE;
+        }
         if ((*parent).kind == DockNodeKind::split) {
             const bool first = (*parent).first == child;
             const DockNodeId other = first ? (*parent).second : (*parent).first;
             if (contains(layout, other, area)) {
                 const bool horizontal = (*parent).axis == DockAxis::horizontal;
-                if (horizontal) return first ? GF_DOCK_SIDE_LEFT : GF_DOCK_SIDE_RIGHT;
+                if (horizontal) {
+                    return first ? GF_DOCK_SIDE_LEFT : GF_DOCK_SIDE_RIGHT;
+                }
                 return first ? GF_DOCK_SIDE_TOP : GF_DOCK_SIDE_BOTTOM;
             }
         }
@@ -650,7 +670,9 @@ gf_status docking_apply_edit_body(gf_object workspace, const gf_dock_edit* edit,
     }
     }
     const gf_dock_refusal reason = static_cast<gf_dock_refusal>(result.refusal.reason);
-    if (refusal != nullptr) *refusal = result.applied ? GF_DOCK_REFUSAL_NONE : reason;
+    if (refusal != nullptr) {
+        *refusal = result.applied ? GF_DOCK_REFUSAL_NONE : reason;
+    }
     if (!result.applied) {
         return fail(GF_STATUS_INVALID_STATE, apply_edit_slot, "the layout refused the edit");
     }
@@ -690,11 +712,17 @@ gf_status docking_locate_body(gf_object workspace, gf_utf8_view panel, gf_dock_l
         made.selected = (*stack).selected == found.index ? 1U : 0U;
         made.stack_panel_count = static_cast<std::uint32_t>((*stack).panels.size());
     }
-    if (found.placement == DockPlacementKind::floating) made.site = found.site.value;
-    if (found.placement == DockPlacementKind::docked) made.side = document_side(layout, found.stack);
+    if (found.placement == DockPlacementKind::floating) {
+        made.site = found.site.value;
+    }
+    if (found.placement == DockPlacementKind::docked) {
+        made.side = document_side(layout, found.stack);
+    }
     if (found.placement == DockPlacementKind::auto_hidden) {
         for (const DockAutoHideEntry& entry : layout.state().auto_hidden) {
-            if (entry.stack == found.stack) made.side = static_cast<gf_dock_side>(entry.edge);
+            if (entry.stack == found.stack) {
+                made.side = static_cast<gf_dock_side>(entry.edge);
+            }
         }
     }
     // The caller's record may be larger; only the 1.1 fields are ours.
@@ -739,7 +767,9 @@ gf_status docking_load_layout_body(gf_object workspace, gf_utf8_view xml, std::u
         return read;
     }
     const DockRestoreResult result = (*typed).load_layout(text);
-    if (diagnostic_count != nullptr) *diagnostic_count = result.diagnostics.size();
+    if (diagnostic_count != nullptr) {
+        *diagnostic_count = result.diagnostics.size();
+    }
     if (result.status != DockRestoreStatus::restored) {
         return fail(GF_STATUS_INVALID_ARGUMENT, load_layout_slot, "the layout was unreadable or refused; kept");
     }
@@ -989,8 +1019,12 @@ gf_status docking_set_floating_window_visibility_body(gf_object workspace, std::
         return fail(GF_STATUS_NOT_FOUND, set_floating_window_visibility_slot, "no floating site of that number");
     }
     stxlib::Optional<bool> shown{};
-    if (visibility == GF_DOCK_WINDOW_VISIBILITY_SHOWN) shown.set(true);
-    if (visibility == GF_DOCK_WINDOW_VISIBILITY_POLICY) shown.set(false);
+    if (visibility == GF_DOCK_WINDOW_VISIBILITY_SHOWN) {
+        shown.set(true);
+    }
+    if (visibility == GF_DOCK_WINDOW_VISIBILITY_POLICY) {
+        shown.set(false);
+    }
     (*typed).set_floating_window_shown_while_inactive(DockSiteId{site}, shown);
     return GF_STATUS_OK;
 }
@@ -1045,7 +1079,9 @@ gf_status docking_arrange_frames_body(gf_object workspace, gf_dock_frame_arrange
     const DockTransactionResult result =
         (*typed).arrange_frames(static_cast<DockFrameArrangement>(arrangement), DockEditOrigin::program);
     const gf_dock_refusal reason = static_cast<gf_dock_refusal>(result.refusal.reason);
-    if (refusal != nullptr) *refusal = result.applied ? GF_DOCK_REFUSAL_NONE : reason;
+    if (refusal != nullptr) {
+        *refusal = result.applied ? GF_DOCK_REFUSAL_NONE : reason;
+    }
     if (!result.applied) {
         return fail(GF_STATUS_INVALID_STATE, arrange_frames_slot, "the layout refused the arrangement");
     }

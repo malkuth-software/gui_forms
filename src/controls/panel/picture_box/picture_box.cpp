@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/picture_box.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../basic/basic_control_rendering.hpp"
@@ -48,7 +50,9 @@ void PictureBox::clear_image() {
 bool PictureBox::has_valid_image() const noexcept {
     // A stock icon (E10) is valid attached or not: it names no registry
     // entry.
-    if (is_stock_icon_image(image.read())) return true;
+    if (is_stock_icon_image(image.read())) {
+        return true;
+    }
     return window() != nullptr && image.read().value != 0U &&
            (*window()).image_resources().find(image.read()).present();
 }
@@ -130,7 +134,9 @@ void PictureBox::on_paint(Painter& painter, Rect) {
         return;
     }
     const Rect destination = image_bounds();
-    if (destination.empty()) return;
+    if (destination.empty()) {
+        return;
+    }
     if (is_stock_icon_image(image.read())) {
         // A stock icon in the theme's glyph colour for the box's role, so
         // dark schemes and high contrast follow.
@@ -152,9 +158,11 @@ SemanticDescriptor PictureBox::semantic_descriptor() const {
     descriptor.description = accessible_description.read();
     const Size source = image_size();
     if (source.width > 0.0 && source.height > 0.0) {
-        descriptor.value = std::to_string(gui_forms::detail::saturating_cast<std::uint32_t>(source.width)) +
+        const std::uint32_t source_width_pixels = gui_forms::detail::saturating_cast<std::uint32_t>(source.width);
+        const std::uint32_t source_height_pixels = gui_forms::detail::saturating_cast<std::uint32_t>(source.height);
+        descriptor.value = std::to_string(source_width_pixels) +
                            " x " +
-                           std::to_string(gui_forms::detail::saturating_cast<std::uint32_t>(source.height));
+                           std::to_string(source_height_pixels);
     }
     descriptor.exposed = has_valid_image() || !descriptor.name.empty() ||
                          !descriptor.description.empty();
@@ -163,7 +171,7 @@ SemanticDescriptor PictureBox::semantic_descriptor() const {
 
 namespace {
 
-constexpr std::array<PartField<PictureBox::Parts>, 3> picture_box_extra_fields{{
+constexpr stx::Array<PartField<PictureBox::Parts>, 3> picture_box_extra_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &PictureBox::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
@@ -172,7 +180,7 @@ constexpr std::array<PartField<PictureBox::Parts>, 3> picture_box_extra_fields{{
      .member = &PictureBox::Parts::image},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 3>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 3>
     picture_box_parts = joined_declarations(scrollable_detail::parts,
                                             part_declarations(picture_box_extra_fields));
 
@@ -215,7 +223,7 @@ PictureBox::Parts PictureBox::parts() const {
 namespace {
 
 // The events PictureBox adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> picture_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> picture_box_interactions{{
     {.name = "image_changed", .payload = "ImageId", .mutable_payload = false},
 }};
 
@@ -282,7 +290,7 @@ PictureBoxSizeMode PropertyValueTraits<PictureBoxSizeMode>::from_binding(const B
 }
 
 const std::array<PropertyEntry, PictureBox::picture_box_property_count>& PictureBox::picture_box_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 3U> own{{
+    static constexpr stx::Array<PropertyEntry, 3U> own{{
         {"image", &describe_property<picture_box_image_spec>,
          &read_cell_entry<PictureBox, decltype(&PictureBox::image), &PictureBox::image>,
          &write_cell_entry<PictureBox, decltype(&PictureBox::image), &PictureBox::image>,

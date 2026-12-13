@@ -60,13 +60,17 @@ namespace {
 }
 
 void require_edit(const stxlib::OperationStatus& status) {
-    if (status.failed()) throw_refused_edit(*status.error());
+    if (status.failed()) {
+        throw_refused_edit(*status.error());
+    }
 }
 
 // A refusal a set_height or set_heights reports as false (a limit, or an
 // argument the adapter let through); an allocation failure still throws.
 [[nodiscard]] bool refused_or_throw(const stxlib::ErrorRecord& record) {
-    if (record.kind() == stxlib::ErrorKind::out_of_memory) throw std::bad_alloc();
+    if (record.kind() == stxlib::ErrorKind::out_of_memory) {
+        throw std::bad_alloc();
+    }
     return false;
 }
 
@@ -75,7 +79,9 @@ void require_edit(const stxlib::OperationStatus& status) {
 [[nodiscard]] stxlib::RowHeightIndex create_index(double estimated_height) {
     stxlib::OperationResult<stxlib::RowHeightIndex> created =
         stxlib::RowHeightIndex::create(estimate_units(estimated_height));
-    if (created.failed()) throw std::bad_alloc();
+    if (created.failed()) {
+        throw std::bad_alloc();
+    }
     stxlib::RowHeightIndex index = std::move(created).take_value();
     return index;
 }
@@ -118,7 +124,9 @@ RowHeightIndex::RowHeightIndex(RowHeightIndex&& other) noexcept
 }
 
 RowHeightIndex& RowHeightIndex::operator=(RowHeightIndex&& other) noexcept {
-    if (this == &other) return *this;
+    if (this == &other) {
+        return *this;
+    }
     index_ = std::move(other.index_);
     batch_ = std::move(other.batch_);
     revision_ = std::max(revision_, other.revision_) + 1U;
@@ -135,7 +143,9 @@ stxlib::i64 RowHeightIndex::height_units(double height) noexcept {
 }
 
 double RowHeightIndex::stored_height(double height) noexcept {
-    if (!std::isfinite(height) || height < 0.0) return 0.0;
+    if (!std::isfinite(height) || height < 0.0) {
+        return 0.0;
+    }
     return logical(height_units(height));
 }
 
@@ -144,11 +154,17 @@ double RowHeightIndex::stored_estimate(double estimated_height) noexcept {
 }
 
 stxlib::i64 RowHeightIndex::offset_units(double offset) const noexcept {
-    if (std::isnan(offset)) return 0;
+    if (std::isnan(offset)) {
+        return 0;
+    }
     const stxlib::i64 total = index_.total();
     const double scaled = std::floor(offset * units_per_logical);
-    if (scaled < 0.0) return -1;
-    if (scaled >= static_cast<double>(total)) return total;
+    if (scaled < 0.0) {
+        return -1;
+    }
+    if (scaled >= static_cast<double>(total)) {
+        return total;
+    }
     // 0 <= scaled < total < 2^62 and scaled is integral: exact.
     const stxlib::i64 units = gui_forms::detail::saturating_cast<stxlib::i64>(scaled);
     return units;
@@ -191,7 +207,9 @@ double RowHeightIndex::height_of(std::size_t row) const noexcept {
 }
 
 bool RowHeightIndex::measured(std::size_t row) const noexcept {
-    if (row >= count()) return false;
+    if (row >= count()) {
+        return false;
+    }
     const stxlib::RowExtent extent = index_.extent_of(row_index(row));
     const bool is_measured = extent.state == stxlib::RowState::measured;
     return is_measured;
@@ -205,18 +223,26 @@ std::size_t RowHeightIndex::measured_count() const noexcept {
 // -- edits --------------------------------------------------------------------------
 
 bool RowHeightIndex::set_height(std::size_t row, double height) {
-    if (!std::isfinite(height) || height < 0.0 || row >= count()) return false;
+    if (!std::isfinite(height) || height < 0.0 || row >= count()) {
+        return false;
+    }
     const stxlib::OperationResult<bool> set = index_.set_height(row_index(row), height_units(height));
-    if (set.failed()) return refused_or_throw(*set.error());
+    if (set.failed()) {
+        return refused_or_throw(*set.error());
+    }
     const bool changed = *set.value();
-    if (changed) ++revision_;
+    if (changed) {
+        ++revision_;
+    }
     return changed;
 }
 
 bool RowHeightIndex::set_heights(std::size_t row, std::span<const double> heights) {
     // Validates the whole batch before staging any of it.
     for (const double height : heights) {
-        if (!std::isfinite(height) || height < 0.0) return false;
+        if (!std::isfinite(height) || height < 0.0) {
+            return false;
+        }
     }
     clear_staged();
     batch_.reserve(heights.size());
@@ -232,7 +258,9 @@ void RowHeightIndex::clear_staged() noexcept {
 }
 
 bool RowHeightIndex::stage_height(double height) {
-    if (!std::isfinite(height) || height < 0.0) return false;
+    if (!std::isfinite(height) || height < 0.0) {
+        return false;
+    }
     batch_.push_back(height_units(height));
     return true;
 }
@@ -265,28 +293,36 @@ bool RowHeightIndex::store_staged(std::size_t row, std::size_t length) {
 }
 
 void RowHeightIndex::insert(std::size_t row, std::size_t count) {
-    if (count == 0U) return;
+    if (count == 0U) {
+        return;
+    }
     const stxlib::OperationStatus inserted = index_.insert(row_index(row), row_index(count));
     require_edit(inserted);
     ++revision_;
 }
 
 void RowHeightIndex::erase(std::size_t row, std::size_t rows) {
-    if (rows == 0U || row >= count()) return;
+    if (rows == 0U || row >= count()) {
+        return;
+    }
     const stxlib::OperationStatus erased = index_.erase(row_index(row), row_index(rows));
     require_edit(erased);
     ++revision_;
 }
 
 void RowHeightIndex::forget(std::size_t row, std::size_t rows) {
-    if (rows == 0U || row >= count()) return;
+    if (rows == 0U || row >= count()) {
+        return;
+    }
     const stxlib::OperationStatus forgotten = index_.forget(row_index(row), row_index(rows));
     require_edit(forgotten);
     ++revision_;
 }
 
 void RowHeightIndex::coarsen(std::size_t row, std::size_t rows) {
-    if (rows == 0U || row >= count()) return;
+    if (rows == 0U || row >= count()) {
+        return;
+    }
     const stxlib::OperationStatus coarsened = index_.coarsen(row_index(row), row_index(rows));
     require_edit(coarsened);
     ++revision_;
@@ -330,7 +366,9 @@ std::size_t RowHeightIndex::storage_bytes() const noexcept {
 
 const char* RowHeightIndex::invariant_failure() const noexcept {
     const stxlib::TextView failure = index_.invariant_failure();
-    if (failure.empty()) return nullptr;
+    if (failure.empty()) {
+        return nullptr;
+    }
     // STXlib's text has static storage and a NUL after it.
     return failure.data();
 }

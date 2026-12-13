@@ -43,7 +43,9 @@ DateTimeValue civil_from_days(std::int64_t serial, DateTimeValue time) noexcept 
     const std::uint32_t month = month_prime < 10U ? month_prime + 3U : month_prime - 9U;
     year += static_cast<std::int64_t>(month <= 2U);
     if (year < std::numeric_limits<std::int32_t>::min() ||
-        year > std::numeric_limits<std::int32_t>::max()) return time;
+        year > std::numeric_limits<std::int32_t>::max()) {
+        return time;
+    }
     time.year = static_cast<std::int32_t>(year);
     time.month = static_cast<std::uint8_t>(month);
     time.day = static_cast<std::uint8_t>(day);
@@ -108,16 +110,26 @@ bool civil_in_range(DateTimeValue value, DateTimeValue minimum,
                 : padded(static_cast<std::uint32_t>(std::abs(value.year)), 4U);
             break;
         case 'M':
-            if (count >= 4U) result += provider.month_names[value.month - 1U];
-            else if (count == 3U) result += provider.abbreviated_month_names[value.month - 1U];
-            else if (count == 2U) result += padded(value.month, 2U);
-            else result += std::to_string(value.month);
+            if (count >= 4U) {
+                result += provider.month_names[value.month - 1U];
+            } else if (count == 3U) {
+                result += provider.abbreviated_month_names[value.month - 1U];
+            } else if (count == 2U) {
+                result += padded(value.month, 2U);
+            } else {
+                result += std::to_string(value.month);
+            }
             break;
         case 'd':
-            if (count >= 4U) result += provider.day_names[day_of_week(value)];
-            else if (count == 3U) result += provider.abbreviated_day_names[day_of_week(value)];
-            else if (count == 2U) result += padded(value.day, 2U);
-            else result += std::to_string(value.day);
+            if (count >= 4U) {
+                result += provider.day_names[day_of_week(value)];
+            } else if (count == 3U) {
+                result += provider.abbreviated_day_names[day_of_week(value)];
+            } else if (count == 2U) {
+                result += padded(value.day, 2U);
+            } else {
+                result += std::to_string(value.day);
+            }
             break;
         case 'H':
             result += count >= 2U ? padded(value.hour, 2U)
@@ -160,7 +172,9 @@ const DateTimeFormatProvider& locale_format_provider(const Control& control,
                                                      stxlib::Optional<std::uint64_t>& generation,
                                                      DateTimeFormatProvider& cache) {
     const std::uint64_t current = control.effective_locale_generation();
-    if (generation.present() && (*generation.value()) == current) return cache;
+    if (generation.present() && (*generation.value()) == current) {
+        return cache;
+    }
     cache = DateTimeFormatProvider::from_locale(control.effective_locale());
     generation.set(current);
     return cache;
@@ -168,20 +182,24 @@ const DateTimeFormatProvider& locale_format_provider(const Control& control,
 
 void validate_provider(const DateTimeFormatProvider& provider) {
     for (const std::string& value : provider.month_names) {
-        if (!valid_provider_text(value))
+        if (!valid_provider_text(value)) {
             throw std::invalid_argument("DateTime month name");
+        }
     }
     for (const std::string& value : provider.abbreviated_month_names) {
-        if (!valid_provider_text(value))
+        if (!valid_provider_text(value)) {
             throw std::invalid_argument("DateTime abbreviated month name");
+        }
     }
     for (const std::string& value : provider.day_names) {
-        if (!valid_provider_text(value))
+        if (!valid_provider_text(value)) {
             throw std::invalid_argument("DateTime day name");
+        }
     }
     for (const std::string& value : provider.abbreviated_day_names) {
-        if (!valid_provider_text(value))
+        if (!valid_provider_text(value)) {
             throw std::invalid_argument("DateTime abbreviated day name");
+        }
     }
     if (!valid_provider_text(provider.long_date_pattern) ||
         !valid_provider_text(provider.short_date_pattern) ||
@@ -193,7 +211,9 @@ void validate_provider(const DateTimeFormatProvider& provider) {
 }
 
 bool parse_iso_date(std::string_view text, DateTimeValue& value) {
-    if (text.size() != 10U || text[4] != '-' || text[7] != '-') return false;
+    if (text.size() != 10U || text[4] != '-' || text[7] != '-') {
+        return false;
+    }
     std::int32_t year{};
     std::uint32_t month{};
     std::uint32_t day{};
@@ -207,7 +227,9 @@ bool parse_iso_date(std::string_view text, DateTimeValue& value) {
     // (A-gf-controls-08-F6).
     if (year_result.ec != std::errc{} || year_result.ptr != text.data() + 4U ||
         month_result.ec != std::errc{} || month_result.ptr != text.data() + 7U ||
-        day_result.ec != std::errc{} || day_result.ptr != text.data() + 10U) return false;
+        day_result.ec != std::errc{} || day_result.ptr != text.data() + 10U) {
+        return false;
+    }
     value.year = year;
     value.month = static_cast<std::uint8_t>(month);
     value.day = static_cast<std::uint8_t>(day);

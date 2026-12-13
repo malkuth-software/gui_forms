@@ -324,6 +324,10 @@ private:
     std::atomic<std::size_t> decoded_groups_{};
 };
 
+// Hold the active host's sealed fonts for one SVG read. Empty before
+// any host or offscreen renderer has opened a font set.
+[[nodiscard]] std::shared_ptr<BundledFontSet> active_svg_fonts();
+
 // The process's bundled font set for `directory`. Every window that renders bundled text
 // holds it, and so does an application run for its length, so all of them share one copy of
 // each face; when the last holder lets go, the set and its pages go too, and the next request

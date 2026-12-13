@@ -34,7 +34,9 @@ public:
         fixed_workspace_.acquire(ledger, MaskResource::workspace, sizeof(NativeMaskJob));
         lines_.resize(256);
         const MaskKey& input = *key_;
-        if (!input.text.empty()) text_ = std::string_view(input.text.data(), input.text.size());
+        if (!input.text.empty()) {
+            text_ = std::string_view(input.text.data(), input.text.size());
+        }
         breaks_.resize(text_.size());
         cluster_edges_.resize(text_.size() + 1U);
         if (!text_.empty()) {
@@ -43,10 +45,14 @@ public:
             // the default here).
             const stxlib::OperationResult<stxlib::TextView> validated = stxlib::validate_utf8(text_.data(), text_.size());
             const stxlib::TextView* const text = validated.value();
-            if (text == nullptr) throw NativeFailure(TextMaskStatus::invalid_input);
+            if (text == nullptr) {
+                throw NativeFailure(TextMaskStatus::invalid_input);
+            }
             const stxlib::MutableView<stxlib::textlayout::LineBreak> output(breaks_.data(), breaks_.size());
             const stxlib::OperationStatus found = stxlib::textlayout::find_line_breaks(output, *text);
-            if (found.failed()) throw NativeFailure(TextMaskStatus::native_failure);
+            if (found.failed()) {
+                throw NativeFailure(TextMaskStatus::native_failure);
+            }
         }
     }
 
@@ -56,15 +62,21 @@ public:
             const std::size_t newline = text_.find('\n', begin);
             const bool hard_break = newline != std::string_view::npos;
             std::size_t end = text_.size();
-            if (hard_break) end = newline;
-            if (hard_break && end > begin && text_[end - 1U] == '\r') --end;
+            if (hard_break) {
+                end = newline;
+            }
+            if (hard_break && end > begin && text_[end - 1U] == '\r') {
+                --end;
+            }
             const std::string_view content = text_.substr(begin, end - begin);
             prepare_paragraph(begin, content);
             if (hard_break) {
                 lines_[line_count_ - 1U].consumed_end = static_cast<std::uint32_t>(newline + 1U);
                 lines_[line_count_ - 1U].hard_break = true;
                 begin = newline + 1U;
-            } else break;
+            } else {
+                break;
+            }
         }
         const MaskOptions& options = (*key_).options;
         const std::span<const NativeGlyph> glyphs(glyphs_.data(), glyph_count_);
@@ -110,11 +122,17 @@ private:
 
     [[nodiscard]] std::size_t trimmed_soft_end(const std::string_view text,
         const std::size_t begin, const std::size_t end) const noexcept {
-        if (end == text.size()) return end;
+        if (end == text.size()) {
+            return end;
+        }
         std::size_t trimmed = end;
-        while (trimmed > begin && text[trimmed - 1U] == ' ') --trimmed;
+        while (trimmed > begin && text[trimmed - 1U] == ' ') {
+            --trimmed;
+        }
         // A line made entirely of leading spaces retains its advance.
-        if (trimmed == begin) return end;
+        if (trimmed == begin) {
+            return end;
+        }
         return trimmed;
     }
     [[nodiscard]] LineChoice choose_line(NativeParagraph& paragraph, const std::size_t origin,
@@ -125,40 +143,60 @@ private:
         std::size_t first_overflow = content.size();
         for (std::size_t index = 1; index < edges.size(); ++index) {
             const std::size_t end = edges[index];
-            if (end <= begin || cluster_edges_[origin + end] == 0) continue;
+            if (end <= begin || cluster_edges_[origin + end] == 0) {
+                continue;
+            }
             const stxlib::textlayout::LineBreak decision = breaks_[origin + end - 1U];
             const bool may_end = decision == stxlib::textlayout::LineBreak::allowed ||
                                  decision == stxlib::textlayout::LineBreak::mandatory;
-            if (end != content.size() && !may_end) continue;
+            if (end != content.size() && !may_end) {
+                continue;
+            }
             const std::size_t visible_end = trimmed_soft_end(content, begin, end);
             const NativeShape shape = paragraph.shape(begin, visible_end, trial_);
             if (shape.advance > width) { first_overflow = end; break; }
             best = {visible_end, end, false};
         }
-        if (best.consumed_end != 0) return best;
+        if (best.consumed_end != 0) {
+            return best;
+        }
         // No legal word break fits: use only whole EGC + shaped cluster units.
         // The first indivisible overwide unit is kept intact and flagged.
         for (std::size_t index = 1; index < edges.size(); ++index) {
             const std::size_t end = edges[index];
-            if (end <= begin || cluster_edges_[origin + end] == 0) continue;
-            if (end > first_overflow) break;
+            if (end <= begin || cluster_edges_[origin + end] == 0) {
+                continue;
+            }
+            if (end > first_overflow) {
+                break;
+            }
             const NativeShape shape = paragraph.shape(begin, end, trial_);
             if (shape.advance > width) {
-                if (best.consumed_end == 0) best = {end, end, true};
+                if (best.consumed_end == 0) {
+                    best = {end, end, true};
+                }
                 break;
             }
             best = {end, end, false};
         }
-        if (best.consumed_end == 0) throw NativeFailure(TextMaskStatus::native_failure);
+        if (best.consumed_end == 0) {
+            throw NativeFailure(TextMaskStatus::native_failure);
+        }
         return best;
     }
     void append_line(NativeParagraph& paragraph, const std::size_t origin,
         const std::size_t begin, const LineChoice choice) {
-        if (line_count_ == lines_.size()) throw MaskLimitFailure(TextMaskLimit::line_count);
+        if (line_count_ == lines_.size()) {
+            throw MaskLimitFailure(TextMaskLimit::line_count);
+        }
         const NativeShape shape = paragraph.shape(begin, choice.text_end, trial_);
-        if (shape.glyph_count > 65536U - glyph_count_) throw MaskLimitFailure(TextMaskLimit::shaping_payload);
+        if (shape.glyph_count > 65536U - glyph_count_) {
+            throw MaskLimitFailure(TextMaskLimit::shaping_payload);
+        }
         resize_native_glyphs(glyphs_, glyph_count_ + shape.glyph_count);
-        if (line_count_ != 0) logical_height_ += static_cast<double>((*key_).options.gap_64) / 64.0;
+        if (line_count_ != 0) {
+            logical_height_ += static_cast<double>((*key_).options.gap_64) / 64.0;
+        }
         const double baseline = logical_height_ + shape.ascent;
         TextMaskLine& line = lines_[line_count_];
         line.source_begin = static_cast<std::uint32_t>(origin + begin);

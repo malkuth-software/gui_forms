@@ -79,7 +79,9 @@ public:
     // the settle writes, between frames too (an input's hit test, a
     // metrics read and a geometry read each settle first).
     [[nodiscard]] static bool resolution_writing(const SurfaceRoot& root) noexcept {
-        if (root.frame_.resolution_writing > 0U) return true;
+        if (root.frame_.resolution_writing > 0U) {
+            return true;
+        }
         const bool settling = root.frame_phases_.within(detail::FramePhase::settling) ||
                               root.frame_phases_.within(detail::FramePhase::laying_out);
         return settling;
@@ -182,7 +184,9 @@ public:
     // returns whether it was. ScrollableControl asks it when its position
     // moves, the one holder besides Control.
     static bool report_if_arranging(SurfaceRoot& root, const Control& control, LayoutDiagnosticCode code) noexcept {
-        if (!root.arranging_in_layout_pass(control)) return false;
+        if (!root.arranging_in_layout_pass(control)) {
+            return false;
+        }
         root.report_layout_liveness(control, code);
         return true;
     }

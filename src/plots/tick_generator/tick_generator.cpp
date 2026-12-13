@@ -1,6 +1,7 @@
 #include "gui_forms/plots/tick_generator/tick_generator.hpp"
 
 #include "gui_forms/binding/number_format/number_format.hpp"
+#include "../../core/collections/array.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -28,24 +29,30 @@ constexpr double shortest_calendar_span = 2.0;
 constexpr double exact_integer_limit = 9007199254740992.0;
 
 // The label thinning multipliers' mantissas: 1, 2, 5, 10, 20, 50, ...
-constexpr std::array<std::size_t, 3> thinning_mantissas{1U, 2U, 5U};
+constexpr stx::Array<std::size_t, 3> thinning_mantissas{1U, 2U, 5U};
 
 double power_of_ten(std::int32_t exponent) noexcept {
-    std::array<char, 16> text{};
-    text[0] = '1';
-    text[1] = 'e';
+    stx::Array<char, 16> text{};
+    text.at<0>() = '1';
+    text.at<1>() = 'e';
     const std::to_chars_result written = std::to_chars(text.data() + 2, text.data() + text.size(), exponent);
     double value = 1.0;
     const std::from_chars_result read = std::from_chars(text.data(), written.ptr, value);
-    if (read.ec != std::errc{}) return std::numeric_limits<double>::infinity();
+    if (read.ec != std::errc{}) {
+        return std::numeric_limits<double>::infinity();
+    }
     return value;
 }
 
 // The exponent of `step` (= mantissa × 10^exponent, mantissa 1, 2 or 5).
 std::int32_t step_exponent(double step) noexcept {
     std::int32_t exponent = static_cast<std::int32_t>(std::floor(engine_log10(step)));
-    if (power_of_ten(exponent) > step) exponent = exponent - 1;
-    if (power_of_ten(exponent + 1) <= step) exponent = exponent + 1;
+    if (power_of_ten(exponent) > step) {
+        exponent = exponent - 1;
+    }
+    if (power_of_ten(exponent + 1) <= step) {
+        exponent = exponent + 1;
+    }
     return exponent;
 }
 
@@ -56,7 +63,9 @@ void set_label(TickLabel& label, std::string_view text) noexcept {
     // (10xxxxxx), that sequence is left out whole. A category name is the
     // application's text and may hold multi-byte characters.
     if (length < text.size()) {
-        while (length > 0U && (static_cast<unsigned char>(text[length]) & 0xC0U) == 0x80U) length = length - 1U;
+        while (length > 0U && (static_cast<unsigned char>(text[length]) & 0xC0U) == 0x80U) {
+            length = length - 1U;
+        }
     }
     std::copy(text.begin(), text.begin() + static_cast<std::ptrdiff_t>(length), label.bytes.begin());
     label.bytes[length] = '\0';
@@ -130,7 +139,7 @@ void append_two_digits(std::string& text, std::int64_t value) {
 }
 
 void append_integer(std::string& text, std::int64_t value) {
-    std::array<char, 24> digits{};
+    stx::Array<char, 24> digits{};
     const std::to_chars_result written = std::to_chars(digits.data(), digits.data() + digits.size(), value);
     text.append(digits.data(), written.ptr);
 }
@@ -174,7 +183,9 @@ void label_time(TickLabel& label, std::int64_t seconds, TimeLabel form, std::str
 
 // Adds one major tick unless the set is full; false when full.
 bool add_major(TickSet& out, double value, double device) noexcept {
-    if (out.major_count == maximum_major_ticks) return false;
+    if (out.major_count == maximum_major_ticks) {
+        return false;
+    }
     MajorTick& tick = out.major[out.major_count];
     tick = MajorTick{};
     tick.value = value;
@@ -185,7 +196,9 @@ bool add_major(TickSet& out, double value, double device) noexcept {
 }
 
 void add_minor(TickSet& out, double device) noexcept {
-    if (out.minor_count == maximum_minor_ticks) return;
+    if (out.minor_count == maximum_minor_ticks) {
+        return;
+    }
     out.minor[out.minor_count] = device;
     out.minor_count = out.minor_count + 1U;
 }
@@ -197,7 +210,9 @@ void add_minor(TickSet& out, double device) noexcept {
 void thin_labels(TickSet& out, const TickRequest& request, const TickLabelMetrics* metrics,
                  std::span<const std::int64_t> ordinals) {
     out.label_every = 1U;
-    if (metrics == nullptr || out.major_count < 2U) return;
+    if (metrics == nullptr || out.major_count < 2U) {
+        return;
+    }
     double widest = 0.0;
     for (std::size_t index = 0U; index < out.major_count; ++index) {
         widest = std::max(widest, (*metrics).label_extent(out.major[index].label.text()));
@@ -235,7 +250,9 @@ TickOutcome linear_ticks(const ScaleMapping& mapping, double low, double high, d
                          const TickRequest& request, const TickLabelMetrics* metrics, TickSet& out,
                          std::string& scratch) {
     const double raw = (high - low) * request.minimum_spacing / extent;
-    if (!(raw > 0.0) || !std::isfinite(raw)) return TickOutcome::too_small;
+    if (!(raw > 0.0) || !std::isfinite(raw)) {
+        return TickOutcome::too_small;
+    }
     const double step = nice_step(raw);
     const std::int32_t exponent = step_exponent(step);
     out.step = step;
@@ -285,7 +302,9 @@ TickOutcome linear_ticks(const ScaleMapping& mapping, double low, double high, d
     const double divisions = mantissa > 1.5 && mantissa < 2.5 ? 4.0 : 5.0;
     const double minor_step = step / divisions;
     const double minor_device = minor_step * extent / (high - low);
-    if (minor_device < minimum_minor_spacing) return outcome;
+    if (minor_device < minimum_minor_spacing) {
+        return outcome;
+    }
     const double minor_first = std::ceil(low / minor_step);
     const double minor_last = std::floor(high / minor_step);
     // As for the majors: the minor positions must stay exact integers for
@@ -297,10 +316,14 @@ TickOutcome linear_ticks(const ScaleMapping& mapping, double low, double high, d
     const std::int64_t minor_last_ordinal = static_cast<std::int64_t>(minor_last);
     for (std::int64_t ordinal = minor_first_ordinal; ordinal <= minor_last_ordinal; ++ordinal) {
         const double position = static_cast<double>(ordinal);
-        if (std::fmod(position, divisions) == 0.0) continue;
+        if (std::fmod(position, divisions) == 0.0) {
+            continue;
+        }
         const double value = mapping.untransform(position * minor_step);
         add_minor(out, mapping.forward(value));
-        if (out.minor_count == maximum_minor_ticks) break;
+        if (out.minor_count == maximum_minor_ticks) {
+            break;
+        }
     }
     return outcome;
 }
@@ -314,7 +337,9 @@ TickOutcome log_ticks(const ScaleMapping& mapping, double extent, const TickRequ
     // space, placed through the log mapping.
     if (high - low < 1.0) {
         const double raw = domain.extent() * request.minimum_spacing / extent;
-        if (!(raw > 0.0)) return TickOutcome::too_small;
+        if (!(raw > 0.0)) {
+            return TickOutcome::too_small;
+        }
         const double step = nice_step(raw);
         const std::int32_t exponent = step_exponent(step);
         out.step = step;
@@ -324,10 +349,14 @@ TickOutcome log_ticks(const ScaleMapping& mapping, double extent, const TickRequ
         const double first_position = std::ceil(domain.minimum / step);
         for (std::int64_t offset = 0;; ++offset) {
             const double position = first_position + static_cast<double>(offset);
-            if (!(position * step <= domain.maximum)) break;
+            if (!(position * step <= domain.maximum)) {
+                break;
+            }
             const double value = position * step;
             const std::size_t index = out.major_count;
-            if (!add_major(out, value, mapping.forward(value))) return TickOutcome::truncated;
+            if (!add_major(out, value, mapping.forward(value))) {
+                return TickOutcome::truncated;
+            }
             ordinals[index] = static_cast<std::int64_t>(position);
             label_number(out.major[index].label, value, std::max(0, -exponent), scratch);
         }
@@ -345,7 +374,9 @@ TickOutcome log_ticks(const ScaleMapping& mapping, double extent, const TickRequ
     const std::int64_t first = static_cast<std::int64_t>(std::ceil(low));
     const std::int64_t last = static_cast<std::int64_t>(std::floor(high));
     for (std::int64_t decade = first; decade <= last; ++decade) {
-        if (decade % stride != 0) continue;
+        if (decade % stride != 0) {
+            continue;
+        }
         const double value = engine_exp10(static_cast<double>(decade));
         const std::size_t index = out.major_count;
         if (!add_major(out, value, mapping.forward(value))) {
@@ -362,12 +393,16 @@ TickOutcome log_ticks(const ScaleMapping& mapping, double extent, const TickRequ
         }
     }
     thin_labels(out, request, metrics, std::span<const std::int64_t>(ordinals.data(), out.major_count));
-    if (stride != 1 || decade_device < minimum_decade_for_minors) return outcome;
+    if (stride != 1 || decade_device < minimum_decade_for_minors) {
+        return outcome;
+    }
     for (std::int64_t decade = first - 1; decade <= last; ++decade) {
         const double base = engine_exp10(static_cast<double>(decade));
         for (std::int32_t multiple = 2; multiple <= 9; ++multiple) {
             const double value = base * static_cast<double>(multiple);
-            if (value < domain.minimum || value > domain.maximum) continue;
+            if (value < domain.minimum || value > domain.maximum) {
+                continue;
+            }
             add_minor(out, mapping.forward(value));
         }
     }
@@ -386,7 +421,9 @@ TickOutcome symlog_ticks(const ScaleMapping& mapping, const TickRequest& request
     std::size_t count = 0U;
     for (int exponent = first + 39; exponent >= first; --exponent) {
         const double value = -engine_exp10(static_cast<double>(exponent));
-        if (value < domain.minimum || value > domain.maximum) continue;
+        if (value < domain.minimum || value > domain.maximum) {
+            continue;
+        }
         candidates[count] = value;
         count = count + 1U;
     }
@@ -396,7 +433,9 @@ TickOutcome symlog_ticks(const ScaleMapping& mapping, const TickRequest& request
     }
     for (std::int32_t exponent = first; exponent <= first + 39; ++exponent) {
         const double value = engine_exp10(static_cast<double>(exponent));
-        if (value < domain.minimum || value > domain.maximum) continue;
+        if (value < domain.minimum || value > domain.maximum) {
+            continue;
+        }
         candidates[count] = value;
         count = count + 1U;
     }
@@ -404,9 +443,13 @@ TickOutcome symlog_ticks(const ScaleMapping& mapping, const TickRequest& request
     double last_device = std::numeric_limits<double>::quiet_NaN();
     for (std::size_t index = 0U; index < count; ++index) {
         const double device = mapping.forward(candidates[index]);
-        if (!std::isnan(last_device) && std::fabs(device - last_device) < request.minimum_spacing) continue;
+        if (!std::isnan(last_device) && std::fabs(device - last_device) < request.minimum_spacing) {
+            continue;
+        }
         const std::size_t slot = out.major_count;
-        if (!add_major(out, candidates[index], device)) return TickOutcome::truncated;
+        if (!add_major(out, candidates[index], device)) {
+            return TickOutcome::truncated;
+        }
         ordinals[slot] = static_cast<std::int64_t>(slot);
         label_number(out.major[slot].label, candidates[index], first < 0 ? -first : 0, scratch);
         last_device = device;
@@ -417,10 +460,10 @@ TickOutcome symlog_ticks(const ScaleMapping& mapping, const TickRequest& request
 }
 
 // The calendar steps of fixed length, in seconds.
-constexpr std::array<std::int64_t, 20> fixed_time_steps{
+constexpr stx::Array<std::int64_t, 20> fixed_time_steps{
     1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600, 7200, 10800, 21600, 43200, 86400, 172800, 604800,
 };
-constexpr std::array<std::int64_t, 3> month_steps{1, 3, 6};
+constexpr stx::Array<std::int64_t, 3> month_steps{1, 3, 6};
 constexpr std::int64_t average_month_seconds = 2629746;  // 365.2425 days / 12
 constexpr std::int64_t average_year_seconds = 31556952;
 // Seconds a time axis may reach (about ±31,000 years): beyond it the
@@ -440,7 +483,9 @@ TickOutcome time_ticks(const ScaleMapping& mapping, double extent, const TickReq
     std::array<std::int64_t, maximum_major_ticks> ordinals{};
     TickOutcome outcome = TickOutcome::generated;
     for (const std::int64_t step : fixed_time_steps) {
-        if (static_cast<double>(step) * seconds_device < request.minimum_spacing) continue;
+        if (static_cast<double>(step) * seconds_device < request.minimum_spacing) {
+            continue;
+        }
         out.step = static_cast<double>(step);
         const TimeLabel form = step < 60 ? TimeLabel::seconds : (step < 86400 ? TimeLabel::minutes : TimeLabel::days);
         // Multiples of the step from the epoch: days at UTC midnight.
@@ -461,7 +506,9 @@ TickOutcome time_ticks(const ScaleMapping& mapping, double extent, const TickReq
     const CivilTime start = civil_from_seconds(low);
     const CivilTime end = civil_from_seconds(high);
     for (const std::int64_t months : month_steps) {
-        if (static_cast<double>(months * average_month_seconds) * seconds_device < request.minimum_spacing) continue;
+        if (static_cast<double>(months * average_month_seconds) * seconds_device < request.minimum_spacing) {
+            continue;
+        }
         out.step = static_cast<double>(months * average_month_seconds);
         const std::int64_t first_index = start.year * 12 + (start.month - 1);
         const std::int64_t last_index = end.year * 12 + (end.month - 1);
@@ -471,7 +518,9 @@ TickOutcome time_ticks(const ScaleMapping& mapping, double extent, const TickReq
             civil.year = index >= 0 ? index / 12 : -((-index + 11) / 12);
             civil.month = static_cast<std::int32_t>(index - civil.year * 12 + 1);
             const std::int64_t seconds = seconds_from_civil(civil);
-            if (seconds < low || seconds > high) continue;
+            if (seconds < low || seconds > high) {
+                continue;
+            }
             const std::size_t slot = out.major_count;
             if (!add_major(out, static_cast<double>(seconds), mapping.forward(static_cast<double>(seconds)))) {
                 outcome = TickOutcome::truncated;
@@ -504,7 +553,9 @@ TickOutcome time_ticks(const ScaleMapping& mapping, double extent, const TickReq
         CivilTime civil{};
         civil.year = year;
         const std::int64_t seconds = seconds_from_civil(civil);
-        if (seconds < low || seconds > high) continue;
+        if (seconds < low || seconds > high) {
+            continue;
+        }
         const std::size_t slot = out.major_count;
         if (!add_major(out, static_cast<double>(seconds), mapping.forward(static_cast<double>(seconds)))) {
             outcome = TickOutcome::truncated;
@@ -526,7 +577,9 @@ TickOutcome category_ticks(const ScaleMapping& mapping, const TickRequest& reque
     // An integer counter (CERT FLP30-C); add_major's capacity ends the walk.
     for (std::int64_t offset = 0;; ++offset) {
         const double position = first + static_cast<double>(offset);
-        if (!(position <= domain.maximum)) break;
+        if (!(position <= domain.maximum)) {
+            break;
+        }
         const std::size_t index = out.major_count;
         if (!add_major(out, position, mapping.forward(position))) {
             thin_labels(out, request, metrics, std::span<const std::int64_t>(ordinals.data(), out.major_count));
@@ -562,9 +615,15 @@ double nice_step(double raw) noexcept {
         exponent = exponent + 1;
         power = power_of_ten(exponent);
     }
-    if (power >= raw) return power;
-    if (2.0 * power >= raw) return 2.0 * power;
-    if (5.0 * power >= raw) return 5.0 * power;
+    if (power >= raw) {
+        return power;
+    }
+    if (2.0 * power >= raw) {
+        return 2.0 * power;
+    }
+    if (5.0 * power >= raw) {
+        return 5.0 * power;
+    }
     const double result = power_of_ten(exponent + 1);
     return result;
 }
@@ -577,7 +636,9 @@ TickOutcome generate_ticks(const ScaleMapping& mapping, const TickRequest& reque
     out.label_every = 1U;
     const Scale& scale = mapping.scale();
     const double extent = std::fabs(scale.device_end - scale.device_start);
-    if (extent < 1.0 || !(request.minimum_spacing > 0.0)) return TickOutcome::too_small;
+    if (extent < 1.0 || !(request.minimum_spacing > 0.0)) {
+        return TickOutcome::too_small;
+    }
     std::string scratch;
     switch (scale.kind) {
     case ScaleKind::linear:

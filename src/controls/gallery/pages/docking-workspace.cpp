@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "pages.hpp"
 #include "gui_forms/controls/dock_site.hpp"
 #include "gui_forms/controls/dock_workspace.hpp"
@@ -53,21 +54,24 @@ private:
         workspace_ = std::make_unique<DockWorkspace>("gallery.docking.workspace");
         const Delegate<DockPanelCreation&> factory =
             Delegate<DockPanelCreation&>::bind<DockingWorkspacePage, &DockingWorkspacePage::make_panel>(*this);
-        constexpr std::array<std::string_view, 6> tool_ids{"solution", "classes", "properties",
+        constexpr stx::Array<std::string_view, 6> tool_ids{"solution", "classes", "properties",
                                                            "output",   "errors",  "toolbox"};
         constexpr std::array<std::string_view, 6> tool_titles{"Solution Explorer", "Class View", "Properties",
                                                               "Output",            "Error List", "Toolbox"};
         constexpr std::array<DockSide, 6> tool_sides{DockSide::left,   DockSide::left,   DockSide::right,
                                                      DockSide::bottom, DockSide::bottom, DockSide::left};
         constexpr std::array<std::int32_t, 6> tool_priorities{2, 2, 1, 0, 0, 3};
-        for (std::size_t index = 0U; index < tool_ids.size(); ++index) {
+        std::size_t next_tool_ids_position = 0;
+        for (const std::string_view& tool_ids_item : tool_ids.view()) {
+            const std::size_t index = next_tool_ids_position;
+            ++next_tool_ids_position;
             DockPanelRegistration registration{};
-            registration.descriptor.id = DockPanelId(std::string(tool_ids[index]));
+            registration.descriptor.id = DockPanelId(std::string(tool_ids_item));
             registration.descriptor.default_placement.side = tool_sides[index];
             registration.descriptor.default_placement.ratio = 0.24;
             registration.descriptor.collapse_priority = tool_priorities[index];
             registration.descriptor.minimum_size = {120.0, 70.0};
-            registration.descriptor.dock_as_document = tool_ids[index] == "properties";
+            registration.descriptor.dock_as_document = tool_ids_item == "properties";
             registration.title = std::string(tool_titles[index]);
             registration.factory = factory;
             static_cast<void>((*workspace_).register_panel(registration));
@@ -144,7 +148,9 @@ private:
     void on_closing(DockDocumentClosing& closing) {
         std::string text = "Asked about ";
         for (std::size_t index = 0U; index < closing.documents.size(); ++index) {
-            if (index != 0U) text += ", ";
+            if (index != 0U) {
+                text += ", ";
+            }
             text += (*workspace_).panel_title(closing.documents[index]);
         }
         closing.cancel = (*document_.gallery_docking_keep).checked.read();
@@ -166,31 +172,43 @@ private:
 
     void on_save() {
         const DockLayoutWriteResult written = (*workspace_).save_layout();
-        if (!written) return;
+        if (!written) {
+            return;
+        }
         saved_ = written.text;
         (*document_.gallery_docking_restore).enabled = true;
         (*document_.gallery_docking_closing).text = "Layout saved";
     }
 
     void on_restore() {
-        if (saved_.empty()) return;
+        if (saved_.empty()) {
+            return;
+        }
         const DockRestoreResult result = (*workspace_).load_layout(saved_);
         report_restore(result);
     }
 
     void on_save_named() {
         const std::string name((*document_.gallery_docking_name).text.read());
-        if (name.empty()) return;
-        if (!(*workspace_).save_named_layout(name)) return;
+        if (name.empty()) {
+            return;
+        }
+        if (!(*workspace_).save_named_layout(name)) {
+            return;
+        }
         std::vector<std::string> names{};
-        for (const DockNamedLayout& layout : (*workspace_).named_layouts()) names.push_back(layout.name);
+        for (const DockNamedLayout& layout : (*workspace_).named_layouts()) {
+            names.push_back(layout.name);
+        }
         (*document_.gallery_docking_named).items = std::move(names);
     }
 
     void on_apply_named() {
         const stxlib::Optional<std::size_t> selected = (*document_.gallery_docking_named).selected_index();
         const std::span<const DockNamedLayout> layouts = (*workspace_).named_layouts();
-        if (selected.absent() || *selected.value() >= layouts.size()) return;
+        if (selected.absent() || *selected.value() >= layouts.size()) {
+            return;
+        }
         // The name is copied: the restore may not touch the list, but the
         // borrow would end with any change to it.
         const std::string name = layouts[*selected.value()].name;

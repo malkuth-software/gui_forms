@@ -198,12 +198,16 @@ struct PropertyValueTraits<std::optional<Value>> {
         return described;
     }
     static BindingValue to_binding(const std::optional<Value>& value) {
-        if (!value) return BindingValue{};
+        if (!value) {
+            return BindingValue{};
+        }
         const BindingValue present = PropertyValueTraits<Value>::to_binding(*value);
         return present;
     }
     static std::optional<Value> from_binding(const BindingValue& value) {
-        if (std::holds_alternative<std::monostate>(value)) return std::nullopt;
+        if (std::holds_alternative<std::monostate>(value)) {
+            return std::nullopt;
+        }
         std::optional<Value> present = PropertyValueTraits<Value>::from_binding(value);
         return present;
     }
@@ -221,12 +225,16 @@ struct PropertyValueTraits<stxlib::Optional<Value>> {
     }
     static BindingValue to_binding(const stxlib::Optional<Value>& value) {
         const Value* present = value.value();
-        if (present == nullptr) return BindingValue{};
+        if (present == nullptr) {
+            return BindingValue{};
+        }
         const BindingValue converted = PropertyValueTraits<Value>::to_binding(*present);
         return converted;
     }
     static stxlib::Optional<Value> from_binding(const BindingValue& value) {
-        if (std::holds_alternative<std::monostate>(value)) return stxlib::Optional<Value>::none();
+        if (std::holds_alternative<std::monostate>(value)) {
+            return stxlib::Optional<Value>::none();
+        }
         Value converted = PropertyValueTraits<Value>::from_binding(value);
         stxlib::Optional<Value> present = stxlib::Optional<Value>::of(static_cast<Value&&>(converted));
         return present;
@@ -390,7 +398,9 @@ struct PropertyValueFit<stxlib::Optional<Value>> {
 template <typename Target>
 [[nodiscard]] std::optional<Target> as_type(const BindingValue& value, TypeTag<Target>) {
     const std::optional<BindingValue> converted = convert_to_property_type(value, PropertyValueTraits<Target>::type());
-    if (!converted || !detail::PropertyValueFit<Target>::fits(*converted)) return std::nullopt;
+    if (!converted || !detail::PropertyValueFit<Target>::fits(*converted)) {
+        return std::nullopt;
+    }
     std::optional<Target> read = PropertyValueTraits<Target>::from_binding(*converted);
     return read;
 }

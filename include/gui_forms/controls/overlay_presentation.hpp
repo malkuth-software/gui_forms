@@ -100,12 +100,16 @@ public:
     // Opening or open: the record of the presentation that is shown.
     [[nodiscard]] Held* shown_state() noexcept {
         Held* const opening_held = opening_state();
-        if (opening_held != nullptr) return opening_held;
+        if (opening_held != nullptr) {
+            return opening_held;
+        }
         return open_state();
     }
     [[nodiscard]] const Held* shown_state() const noexcept {
         const Opening* const phase = std::get_if<Opening>(&state_);
-        if (phase != nullptr) return &(*phase).held;
+        if (phase != nullptr) {
+            return &(*phase).held;
+        }
         return open_state();
     }
 
@@ -113,12 +117,16 @@ public:
     // (for the queries that report a closing presentation as still there).
     [[nodiscard]] Held* held_state() noexcept {
         Held* const shown = shown_state();
-        if (shown != nullptr) return shown;
+        if (shown != nullptr) {
+            return shown;
+        }
         return closing_state();
     }
     [[nodiscard]] const Held* held_state() const noexcept {
         const Held* const shown = shown_state();
-        if (shown != nullptr) return shown;
+        if (shown != nullptr) {
+            return shown;
+        }
         return closing_state();
     }
 
@@ -126,7 +134,9 @@ public:
     // in any other phase (a handler closed the presentation meanwhile).
     bool settle_open() noexcept {
         Opening* const phase = std::get_if<Opening>(&state_);
-        if (phase == nullptr) return false;
+        if (phase == nullptr) {
+            return false;
+        }
         Held held = std::move((*phase).held);
         state_ = Open{std::move(held)};
         return true;
@@ -135,7 +145,9 @@ public:
     // teardown. False, changing nothing, when closed or closing already.
     bool begin_closing() noexcept {
         Held* const shown = shown_state();
-        if (shown == nullptr) return false;
+        if (shown == nullptr) {
+            return false;
+        }
         Held held = std::move(*shown);
         state_ = Closing{std::move(held)};
         return true;

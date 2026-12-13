@@ -72,7 +72,9 @@ void note_window_session(const SurfaceRoot& window, HostSession& session) {
     SessionDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
     for (WindowSessionEntry& entry : table.entries) {
-        if (entry.window != &window) continue;
+        if (entry.window != &window) {
+            continue;
+        }
         entry.session = &session;
         return;
     }
@@ -87,7 +89,9 @@ GestureVerdict admit_model_pointer(const SurfaceRoot& window, const bool button_
     SessionDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
     for (WindowSessionEntry& entry : table.entries) {
-        if (entry.window != &window) continue;
+        if (entry.window != &window) {
+            continue;
+        }
         if (button_down) {
             // A new press starts a new gesture, whatever ended the last.
             entry.model_gesture = true;
@@ -98,10 +102,14 @@ GestureVerdict admit_model_pointer(const SurfaceRoot& window, const bool button_
             // The user took over: the rest of the gesture is dropped, and
             // the release ends it.
             ++entry.model_events_dropped;
-            if (button_up) entry.model_gesture_cancelled = false;
+            if (button_up) {
+                entry.model_gesture_cancelled = false;
+            }
             return GestureVerdict::drop;
         }
-        if (button_up) entry.model_gesture = false;
+        if (button_up) {
+            entry.model_gesture = false;
+        }
         return GestureVerdict::deliver;
     }
     return GestureVerdict::deliver;
@@ -111,10 +119,18 @@ GestureVerdict admit_user_input(const SurfaceRoot& window, const bool idle_point
     SessionDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
     for (WindowSessionEntry& entry : table.entries) {
-        if (entry.window != &window) continue;
-        if (!entry.model_gesture) return GestureVerdict::deliver;
-        if (idle_pointer) return GestureVerdict::drop;
-        if (!press) return GestureVerdict::deliver;
+        if (entry.window != &window) {
+            continue;
+        }
+        if (!entry.model_gesture) {
+            return GestureVerdict::deliver;
+        }
+        if (idle_pointer) {
+            return GestureVerdict::drop;
+        }
+        if (!press) {
+            return GestureVerdict::deliver;
+        }
         entry.model_gesture = false;
         entry.model_gesture_cancelled = true;
         return GestureVerdict::cancel_model_gesture;
@@ -126,7 +142,9 @@ std::uint64_t model_events_dropped(const SurfaceRoot& window) noexcept {
     SessionDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
     for (const WindowSessionEntry& entry : table.entries) {
-        if (entry.window == &window) return entry.model_events_dropped;
+        if (entry.window == &window) {
+            return entry.model_events_dropped;
+        }
     }
     return 0U;
 }
@@ -135,7 +153,9 @@ void note_shown_modally(const SurfaceRoot& window, const bool modal) noexcept {
     SessionDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
     for (WindowSessionEntry& entry : table.entries) {
-        if (entry.window == &window) entry.shown_modally = modal;
+        if (entry.window == &window) {
+            entry.shown_modally = modal;
+        }
     }
 }
 
@@ -143,7 +163,9 @@ bool shown_modally(const SurfaceRoot& window) noexcept {
     SessionDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
     for (const WindowSessionEntry& entry : table.entries) {
-        if (entry.window == &window) return entry.shown_modally;
+        if (entry.window == &window) {
+            return entry.shown_modally;
+        }
     }
     return false;
 }
@@ -166,7 +188,9 @@ HostSession* window_session(const SurfaceRoot& window) noexcept {
     SessionDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
     for (const WindowSessionEntry& entry : table.entries) {
-        if (entry.window == &window) return entry.session;
+        if (entry.window == &window) {
+            return entry.session;
+        }
     }
     return nullptr;
 }
@@ -180,8 +204,12 @@ void install_user_input_gate(UserInputGate gate, void* context) noexcept {
 void remove_user_input_gate(void* context) noexcept {
     SessionDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
-    if (table.gate.gate != nullptr && table.gate.context == context) table.gate = InputGateEntry{};
-    if (table.native_gate.gate != nullptr && table.native_gate.context == context) table.native_gate = NativeGateEntry{};
+    if (table.gate.gate != nullptr && table.gate.context == context) {
+        table.gate = InputGateEntry{};
+    }
+    if (table.native_gate.gate != nullptr && table.native_gate.context == context) {
+        table.native_gate = NativeGateEntry{};
+    }
 }
 
 void install_native_input_gate(NativeInputGate gate, void* context) noexcept {
@@ -198,7 +226,9 @@ bool native_input_held(const bool press) noexcept {
         gate = table.native_gate;
     }
     // Called after the lock is released, as user_input_held.
-    if (gate.gate == nullptr) return false;
+    if (gate.gate == nullptr) {
+        return false;
+    }
     const bool held = gate.gate(gate.context, press);
     return held;
 }
@@ -212,7 +242,9 @@ bool user_input_held(const SurfaceRoot& window, const bool press) noexcept {
     }
     // Called after the lock is released: the gate changes only its own state
     // (session_directory.hpp), on the thread that installed it.
-    if (gate.gate == nullptr) return false;
+    if (gate.gate == nullptr) {
+        return false;
+    }
     const bool held = gate.gate(gate.context, window, press);
     return held;
 }
@@ -231,7 +263,9 @@ void notify_window_ready(SurfaceRoot& window, std::string_view stable_id,
         const stxlib::ScopedLock lock(table.mutex);
         ready = table.ready;
     }
-    if (ready.hook == nullptr) return;
+    if (ready.hook == nullptr) {
+        return;
+    }
     ready.hook(ready.context, window, stable_id, handle);
 }
 
@@ -254,7 +288,9 @@ void notify_route(const SurfaceRoot& window, const RouteRecord& record) noexcept
         const stxlib::ScopedLock lock(table.mutex);
         route = table.route;
     }
-    if (route.observer == nullptr) return;
+    if (route.observer == nullptr) {
+        return;
+    }
     route.observer(route.context, window, record);
 }
 
@@ -291,10 +327,16 @@ bool buttons_offer(HostMessageButtons buttons, HostDialogChoice choice) noexcept
 // Yes), discard is No; anything else, or a choice the buttons lack,
 // cancels. A message with only OK is acknowledged.
 HostDialogChoice model_choice(HostMessageButtons buttons, ModelQuestionAnswer answer) noexcept {
-    if (buttons == HostMessageButtons::ok) return HostDialogChoice::ok;
+    if (buttons == HostMessageButtons::ok) {
+        return HostDialogChoice::ok;
+    }
     if (answer == ModelQuestionAnswer::save) {
-        if (buttons_offer(buttons, HostDialogChoice::yes)) return HostDialogChoice::yes;
-        if (buttons_offer(buttons, HostDialogChoice::ok)) return HostDialogChoice::ok;
+        if (buttons_offer(buttons, HostDialogChoice::yes)) {
+            return HostDialogChoice::yes;
+        }
+        if (buttons_offer(buttons, HostDialogChoice::ok)) {
+            return HostDialogChoice::ok;
+        }
     }
     if (answer == ModelQuestionAnswer::discard && buttons_offer(buttons, HostDialogChoice::no)) {
         return HostDialogChoice::no;
@@ -313,7 +355,9 @@ void begin_model_questions(const std::uint64_t call, const ModelQuestionAnswer a
 
 void end_model_questions(const std::uint64_t call, std::vector<ModelQuestion>& asked) noexcept {
     ModelQuestions& questions = model_questions();
-    if (questions.call == 0U || (call != 0U && call != questions.call)) return;
+    if (questions.call == 0U || (call != 0U && call != questions.call)) {
+        return;
+    }
     asked = std::move(questions.asked);
     questions.asked.clear();
     questions.call = 0U;
@@ -335,7 +379,9 @@ ModelQuestionScope::ModelQuestionScope(ModelQuestionScope&& other) noexcept : ca
 }
 
 ModelQuestionScope& ModelQuestionScope::operator=(ModelQuestionScope&& other) noexcept {
-    if (this == &other) return *this;
+    if (this == &other) {
+        return *this;
+    }
     std::vector<ModelQuestion> dropped{};
     end(dropped);
     call_ = other.call_;
@@ -351,7 +397,9 @@ void ModelQuestionScope::open(const std::uint64_t call, const ModelQuestionAnswe
 }
 
 void ModelQuestionScope::end(std::vector<ModelQuestion>& asked) noexcept {
-    if (call_ == 0U) return;
+    if (call_ == 0U) {
+        return;
+    }
     end_model_questions(call_, asked);
     call_ = 0U;
 }
@@ -367,7 +415,9 @@ bool ModelQuestionScope::held() const noexcept {
 
 bool answer_model_question(const HostDialogRequest& request, HostDialogResult& result) {
     ModelQuestions& questions = model_questions();
-    if (questions.call == 0U) return false;
+    if (questions.call == 0U) {
+        return false;
+    }
     ModelQuestion asked{};
     result.status = {};
     result.request_id = request.request_id;

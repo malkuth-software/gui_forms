@@ -38,7 +38,9 @@ struct TabControlAlignmentCapability {
     static void assign(TabControlAlignmentCapability& capability, TabAlignment incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.alignment), incoming);
-        if (!capability.alignment.replace(std::move(incoming))) return;
+        if (!capability.alignment.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.alignment));
     }
 };
@@ -51,7 +53,9 @@ struct TabControlAppearanceCapability {
     static void assign(TabControlAppearanceCapability& capability, TabAppearance incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.appearance), incoming);
-        if (!capability.appearance.replace(std::move(incoming))) return;
+        if (!capability.appearance.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.appearance));
     }
 };
@@ -64,7 +68,9 @@ struct TabControlSizeModeCapability {
     static void assign(TabControlSizeModeCapability& capability, TabSizeMode incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.size_mode), incoming);
-        if (!capability.size_mode.replace(std::move(incoming))) return;
+        if (!capability.size_mode.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.size_mode));
     }
 };
@@ -77,7 +83,9 @@ struct TabControlItemSizeCapability {
     static void assign(TabControlItemSizeCapability& capability, Size incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.item_size), incoming);
-        if (!capability.item_size.replace(std::move(incoming))) return;
+        if (!capability.item_size.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.item_size));
     }
 };
@@ -90,7 +98,9 @@ struct TabControlImageListCapability {
     static void assign(TabControlImageListCapability& capability, std::shared_ptr<ImageList> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.image_list), incoming);
-        if (!capability.image_list.replace(std::move(incoming))) return;
+        if (!capability.image_list.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.image_list));
     }
 };

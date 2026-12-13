@@ -79,9 +79,15 @@ inline constexpr double overlay_gap = 1.0;
 
 // The application's control a command holds, or null.
 [[nodiscard]] inline Control::Ptr authored_control(const RibbonCommandSpec& command) {
-    if (command.kind == RibbonCommandKind::gallery) return command.gallery;
-    if (command.kind == RibbonCommandKind::font_control) return command.font_control;
-    if (command.kind == RibbonCommandKind::color_picker) return command.color_picker;
+    if (command.kind == RibbonCommandKind::gallery) {
+        return command.gallery;
+    }
+    if (command.kind == RibbonCommandKind::font_control) {
+        return command.font_control;
+    }
+    if (command.kind == RibbonCommandKind::color_picker) {
+        return command.color_picker;
+    }
     return {};
 }
 
@@ -111,7 +117,9 @@ inline constexpr double overlay_gap = 1.0;
 
 // A square glyph of `side` centred in `area`, on whole units.
 [[nodiscard]] inline Rect centred_square(Rect area, double side) noexcept {
-    if (area.width < side || area.height < side) return {};
+    if (area.width < side || area.height < side) {
+        return {};
+    }
     const Rect square{std::floor(area.x + (area.width - side) * 0.5),
                       std::floor(area.y + (area.height - side) * 0.5), side, side};
     return square;

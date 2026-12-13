@@ -1,3 +1,4 @@
+#include "../../collections/vector.hpp"
 #include "gui_forms/window.hpp"
 
 #include "../../control/control/control_tree_access.hpp"
@@ -117,7 +118,9 @@ VisualPaintOperationSnapshot inspect_operation(
         const std::size_t listed = marks.points.size() + marks.rects.size() + marks.segments.size();
         result.element_count = listed;
     }
-    if (include_text) result.text = command.text;
+    if (include_text) {
+        result.text = command.text;
+    }
     if (command.operation == detail::DisplayOperation::draw_prepared_text &&
         command.prepared_text && (*command.prepared_text).input) {
         const detail::PreparedInputStorage& input = *(*command.prepared_text).input;
@@ -156,7 +159,9 @@ struct PendingInspectionNode final {
     switch (item.kind) {
     case detail::PaintItemKind::pixels: {
         const detail::PixelsPayload& pixels = list.pixels(item);
-        if (!pixels.part_raster) return false;
+        if (!pixels.part_raster) {
+            return false;
+        }
         command.operation = pixels.in_place || pixels.material ? detail::DisplayOperation::draw_part_raster
                                                                : detail::DisplayOperation::draw_part_raster_scaled;
         command.part_raster = pixels.part_raster;
@@ -206,7 +211,9 @@ struct SideCommand final {
         for (std::uint32_t at = placed.first; at < placed.end && at < list.size(); ++at) {
             SideCommand side{};
             side.before = placed.command;
-            if (side_item_command(list, list.item(at), side.command)) sides.push_back(std::move(side));
+            if (side_item_command(list, list.item(at), side.command)) {
+                sides.push_back(std::move(side));
+            }
         }
     }
     return sides;
@@ -254,22 +261,23 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
                                        stable_ids_.size() + overlays_.size()));
 
     const Rect window_clip{0.0, 0.0, client_extent_.width(), client_extent_.height()};
-    std::vector<PendingInspectionNode> pending;
+    stx::Vector<PendingInspectionNode> pending;
     if (root_) {
-        pending.push_back({root_, stxlib::Optional<RuntimeId>::none(), {}, 0U, false, window_clip, 0U});
+        pending.append_or_throw({root_, stxlib::Optional<RuntimeId>::none(), {}, 0U, false, window_clip, 0U});
     }
     for (OverlayList::reverse_iterator iterator = overlays_.rbegin();
          iterator != overlays_.rend(); ++iterator) {
-        if (!*iterator || !(*(*iterator)).connected()) continue;
+        if (!*iterator || !(*(*iterator)).connected()) {
+            continue;
+        }
         const Control::Ptr overlay = (*(*iterator)).overlay();
         if (overlay) {
-            pending.push_back({overlay, stxlib::Optional<RuntimeId>::none(), {}, 0U, true, window_clip, 0U});
+            pending.append_or_throw({overlay, stxlib::Optional<RuntimeId>::none(), {}, 0U, true, window_clip, 0U});
         }
     }
 
     while (!pending.empty()) {
-        PendingInspectionNode current = std::move(pending.back());
-        pending.pop_back();
+        PendingInspectionNode current = pending.take_last();
         const Control::Ptr& control = current.control;
         if (!control || !(*control).is_alive() || !detail::ControlTreeAccess::indexed_by(*control, segment())) {
             continue;
@@ -320,7 +328,9 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
             inspected.layout.effective_scale = frame.scale;
             inspected.layout.content_frame = detail::ControlTreeAccess::root_content_frame(*control);
             for (stxlib::usize record = 0U; record < overflow_records_.count(); ++record) {
-                if (overflow_records_[record].owner != detail::ControlTreeAccess::runtime_id_(*control)) continue;
+                if (overflow_records_[record].owner != detail::ControlTreeAccess::runtime_id_(*control)) {
+                    continue;
+                }
                 // Diagnostic: a record the snapshot cannot hold is left out.
                 const stxlib::OperationStatus kept = inspected.layout.overflows.push_copy(overflow_records_[record]);
                 static_cast<void>(kept);
@@ -383,7 +393,9 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
                                 text_metrics_provider_));
                             ++side;
                         }
-                        if (index == commands.size() || inspected.display_operations.size() >= count) break;
+                        if (index == commands.size() || inspected.display_operations.size() >= count) {
+                            break;
+                        }
                         inspected.display_operations.push_back(inspect_operation(
                             commands[index], index, options.include_text, options.include_resolved_text,
                             text_metrics_provider_));
@@ -405,7 +417,7 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
                 detail::ControlTreeAccess::parent_(*child).lock().get() != control.get()) {
                 continue;
             }
-            pending.push_back({child,
+            pending.append_or_throw({child,
                                stxlib::Optional<RuntimeId>::of(detail::ControlTreeAccess::runtime_id_(*control)),
                                std::string(detail::ControlTreeAccess::stable_id_(*control).value()),
                                current.depth + 1U,

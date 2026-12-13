@@ -109,7 +109,9 @@ public:
             }
             stxlib::OperationResult<stxlib::Thread> started =
                 stxlib::Thread::start(&CompatibilityPublisher::thread_main, this);
-            if (started.failed()) return false;
+            if (started.failed()) {
+                return false;
+            }
             thread_ = static_cast<stxlib::OperationResult<stxlib::Thread>&&>(started).take_value();
         }
         endpoints_ = endpoints_ + 1U;
@@ -119,15 +121,21 @@ public:
     // An endpoint was released after leave(): the last one stops the thread.
     void unregister_endpoint() noexcept {
         const stxlib::ScopedLock lifecycle(lifecycle_mutex_);
-        if (endpoints_ == 0U) return;
+        if (endpoints_ == 0U) {
+            return;
+        }
         endpoints_ = endpoints_ - 1U;
-        if (endpoints_ != 0U) return;
+        if (endpoints_ != 0U) {
+            return;
+        }
         {
             const stxlib::ScopedLock lock(mutex_);
             stop_ = true;
         }
         wake_.notify_all();
-        if (thread_.identity().present()) static_cast<void>(thread_.join());
+        if (thread_.identity().present()) {
+            static_cast<void>(thread_.join());
+        }
     }
 
     // `endpoint` asks to be published once; `publish` runs on the thread.
@@ -153,7 +161,9 @@ public:
         stxlib::ScopedLock lock(mutex_);
         std::size_t kept = 0U;
         for (std::size_t index = 0; index < queue_.size(); ++index) {
-            if (queue_[index].endpoint == endpoint) continue;
+            if (queue_[index].endpoint == endpoint) {
+                continue;
+            }
             queue_[kept] = queue_[index];
             kept = kept + 1U;
         }
@@ -197,7 +207,9 @@ private:
             {
                 stxlib::ScopedLock lock(mutex_);
                 wake_.wait(lock, &CompatibilityPublisher::work_or_stop, this);
-                if (stop_) return;
+                if (stop_) {
+                    return;
+                }
                 next = queue_.front();
                 queue_.erase(queue_.begin());
                 current_ = next.endpoint;
@@ -284,7 +296,9 @@ struct WindowsCompatibilityPaintEndpoint::Implementation final {
     // surface_publish_mutex (the lease is the only writer). False when the
     // lease's size is not the DIB's.
     bool copy_opaque(LiveSurfaceWriteLease& lease) const noexcept {
-        if (!lease_matches(lease)) return false;
+        if (!lease_matches(lease)) {
+            return false;
+        }
         std::span<std::byte> destination = lease.pixels();
         const std::size_t pixel_count = static_cast<std::size_t>(width) * height;
         std::uint32_t* target = reinterpret_cast<std::uint32_t*>(destination.data());
@@ -303,10 +317,16 @@ struct WindowsCompatibilityPaintEndpoint::Implementation final {
         LiveSurfaceDescription description = opaque_description(width, height);
         description.origin = LiveSurfaceOrigin::compatibility_paint;
         surface = LiveSurface::create(description);
-        if (!surface || !create_backing(width, height)) return false;
+        if (!surface || !create_backing(width, height)) {
+            return false;
+        }
         compatibility_handle = allocate_compatibility_handle();
-        if (compatibility_handle == 0U) return false;
-        if (!CompatibilityPublisher::instance().register_endpoint()) return false;
+        if (compatibility_handle == 0U) {
+            return false;
+        }
+        if (!CompatibilityPublisher::instance().register_endpoint()) {
+            return false;
+        }
         publisher_registered = true;
         metrics_registered = true;
         compatibility_paint_metrics.active.fetch_add(
@@ -325,8 +345,12 @@ struct WindowsCompatibilityPaintEndpoint::Implementation final {
     bool prepare_backing(std::uint32_t requested_width,
                          std::uint32_t requested_height,
                          PreparedBacking& prepared) noexcept {
-        if (memory_dc == nullptr) memory_dc = CreateCompatibleDC(nullptr);
-        if (memory_dc == nullptr) return false;
+        if (memory_dc == nullptr) {
+            memory_dc = CreateCompatibleDC(nullptr);
+        }
+        if (memory_dc == nullptr) {
+            return false;
+        }
         BITMAPINFO info{};
         info.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
         info.bmiHeader.biWidth = static_cast<LONG>(requested_width);
@@ -338,7 +362,9 @@ struct WindowsCompatibilityPaintEndpoint::Implementation final {
         HBITMAP next_bitmap = CreateDIBSection(
             memory_dc, &info, DIB_RGB_COLORS, &next_pixels, nullptr, 0);
         if (next_bitmap == nullptr || next_pixels == nullptr) {
-            if (next_bitmap != nullptr) DeleteObject(next_bitmap);
+            if (next_bitmap != nullptr) {
+                DeleteObject(next_bitmap);
+            }
             return false;
         }
         std::memset(next_pixels, 0,
@@ -358,8 +384,11 @@ struct WindowsCompatibilityPaintEndpoint::Implementation final {
             prepared = PreparedBacking{};
             return false;
         }
-        if (bitmap != nullptr) DeleteObject(bitmap);
-        else stock_bitmap = replaced;
+        if (bitmap != nullptr) {
+            DeleteObject(bitmap);
+        } else {
+            stock_bitmap = replaced;
+        }
         bitmap = prepared.bitmap;
         pixels = prepared.pixels;
         prepared = PreparedBacking{};
@@ -369,7 +398,9 @@ struct WindowsCompatibilityPaintEndpoint::Implementation final {
     bool create_backing(std::uint32_t requested_width,
                         std::uint32_t requested_height) noexcept {
         PreparedBacking prepared;
-        if (!prepare_backing(requested_width, requested_height, prepared)) return false;
+        if (!prepare_backing(requested_width, requested_height, prepared)) {
+            return false;
+        }
         return adopt_backing(prepared);
     }
 
@@ -392,10 +423,14 @@ struct WindowsCompatibilityPaintEndpoint::Implementation final {
         explicit StateLock(const Implementation& owner) noexcept
             : owner_(owner),
               held_(owner.write_thread.load(std::memory_order_acquire) != GetCurrentThreadId()) {
-            if (held_) owner_.state_mutex.lock();
+            if (held_) {
+                owner_.state_mutex.lock();
+            }
         }
         ~StateLock() {
-            if (held_) owner_.state_mutex.unlock();
+            if (held_) {
+                owner_.state_mutex.unlock();
+            }
         }
         StateLock(const StateLock&) = delete;
         StateLock& operator=(const StateLock&) = delete;
@@ -410,15 +445,23 @@ struct WindowsCompatibilityPaintEndpoint::Implementation final {
     // that can refuse runs before anything it would leave behind.
     bool configure(std::uint32_t requested_width,
                    std::uint32_t requested_height) noexcept {
-        if (GetCurrentThreadId() != owner_thread) return false;
+        if (GetCurrentThreadId() != owner_thread) {
+            return false;
+        }
         const unsigned int next_width = std::max<std::uint32_t>(1U, requested_width);
         const unsigned int next_height = std::max<std::uint32_t>(1U, requested_height);
         const StateLock lock(*this);
-        if (released || compatibility_handle == 0U) return false;
-        if (width == next_width && height == next_height) return true;
+        if (released || compatibility_handle == 0U) {
+            return false;
+        }
+        if (width == next_width && height == next_height) {
+            return true;
+        }
         const stxlib::ScopedLock publish_lock(surface_publish_mutex);
         PreparedBacking prepared;
-        if (!prepare_backing(next_width, next_height, prepared)) return false;
+        if (!prepare_backing(next_width, next_height, prepared)) {
+            return false;
+        }
         if (!reconfigure_surface(next_width, next_height)) {
             DeleteObject(prepared.bitmap);
             return false;
@@ -438,13 +481,19 @@ struct WindowsCompatibilityPaintEndpoint::Implementation final {
     }
 
     bool publish_locked() noexcept {
-        if (released || pixels == nullptr || !surface) return false;
+        if (released || pixels == nullptr || !surface) {
+            return false;
+        }
         const std::chrono::steady_clock::time_point started =
             std::chrono::steady_clock::now();
         const stxlib::ScopedLock publish_lock(surface_publish_mutex);
         LiveSurfaceWriteLease lease = (*surface).try_acquire_write(false);
-        if (!lease) return false;
-        if (!copy_opaque(lease)) return false;
+        if (!lease) {
+            return false;
+        }
+        if (!copy_opaque(lease)) {
+            return false;
+        }
         const bool result = lease.publish() != 0U;
         record_compatibility_copy_duration(
             static_cast<std::uint64_t>(
@@ -454,12 +503,16 @@ struct WindowsCompatibilityPaintEndpoint::Implementation final {
     }
 
     bool request_publish_locked(bool explicit_boundary = false) noexcept {
-        if (released || pixels == nullptr || !surface) return false;
+        if (released || pixels == nullptr || !surface) {
+            return false;
+        }
         ++content_revision;
         ++publish_requests;
         compatibility_paint_metrics.requests.fetch_add(
             1U, std::memory_order_relaxed);
-        if (explicit_boundary) explicit_present = true;
+        if (explicit_boundary) {
+            explicit_present = true;
+        }
         if (publish_requested) {
             ++publish_coalesced;
             compatibility_paint_metrics.coalesced.fetch_add(
@@ -470,7 +523,9 @@ struct WindowsCompatibilityPaintEndpoint::Implementation final {
         if (!publish_requested) {
             publish_requested = true;
             const bool queued = CompatibilityPublisher::instance().enqueue(this, &Implementation::publish_queued);
-            if (!queued) publish_requested = false;
+            if (!queued) {
+                publish_requested = false;
+            }
         }
         return true;
     }
@@ -486,7 +541,9 @@ struct WindowsCompatibilityPaintEndpoint::Implementation final {
     // meanwhile, publishes nothing.
     void publish_requested_frame() noexcept {
         stxlib::UniqueLock lock(state_mutex);
-        if (released || !publish_requested) return;
+        if (released || !publish_requested) {
+            return;
+        }
         publish_requested = false;
         const std::chrono::steady_clock::time_point started =
             std::chrono::steady_clock::now();
@@ -523,7 +580,9 @@ struct WindowsCompatibilityPaintEndpoint::Implementation final {
 
     bool drain() noexcept {
         const StateLock lock(*this);
-        if (released) return false;
+        if (released) {
+            return false;
+        }
         publish_requested = false;
         const bool result = publish_locked();
         if (result) {
@@ -545,7 +604,9 @@ struct WindowsCompatibilityPaintEndpoint::Implementation final {
     // that thread stores its own identity there, so a thread that reads its
     // own identity back knows it already holds the mutex.
     bool begin_write(std::uintptr_t requested_dc) noexcept {
-        if (requested_dc == 0U) return false;
+        if (requested_dc == 0U) {
+            return false;
+        }
         const DWORD current = GetCurrentThreadId();
         if (write_thread.load(std::memory_order_acquire) == current) {
             // The previous write on this thread never reached end_write (a
@@ -577,7 +638,9 @@ struct WindowsCompatibilityPaintEndpoint::Implementation final {
         // every path, and the mismatch is reported after.
         const bool matches =
             requested_dc == reinterpret_cast<std::uintptr_t>(memory_dc);
-        if (!matches) ++mismatched_write_ends;
+        if (!matches) {
+            ++mismatched_write_ends;
+        }
         const bool result = matches && (!should_publish || request_publish_locked());
         write_thread.store(0U, std::memory_order_release);
         state_mutex.unlock();
@@ -597,13 +660,19 @@ struct WindowsCompatibilityPaintEndpoint::Implementation final {
         }
         const StateLock lock(*this);
         if (released || pixels == nullptr || submitted_width != width ||
-            submitted_height != height) return false;
+            submitted_height != height) {
+            return false;
+        }
         const stxlib::ScopedLock publish_lock(surface_publish_mutex);
         LiveSurfaceWriteLease lease = (*surface).try_acquire_write(false);
-        if (!lease) return false;
+        if (!lease) {
+            return false;
+        }
         // The lease is the surface's size, which its owner can change behind
         // the DIB (S4): checked before the first byte is written.
-        if (!lease_matches(lease)) return false;
+        if (!lease_matches(lease)) {
+            return false;
+        }
         const std::size_t packed_row = static_cast<std::size_t>(width) * 4U;
         for (std::uint32_t row = 0; row < height; ++row) {
             std::memcpy(reinterpret_cast<std::byte*>(pixels) + row * packed_row,
@@ -662,7 +731,9 @@ struct WindowsCompatibilityPaintEndpoint::Implementation final {
         }
         {
             const StateLock lock(*this);
-            if (released) return;
+            if (released) {
+                return;
+            }
             released = true;
             compatibility_handle = 0U;
         }
@@ -682,8 +753,12 @@ struct WindowsCompatibilityPaintEndpoint::Implementation final {
         if (memory_dc != nullptr && stock_bitmap != nullptr) {
             SelectObject(memory_dc, stock_bitmap);
         }
-        if (bitmap != nullptr) DeleteObject(bitmap);
-        if (memory_dc != nullptr) DeleteDC(memory_dc);
+        if (bitmap != nullptr) {
+            DeleteObject(bitmap);
+        }
+        if (memory_dc != nullptr) {
+            DeleteDC(memory_dc);
+        }
         bitmap = nullptr;
         memory_dc = nullptr;
         stock_bitmap = nullptr;
@@ -735,33 +810,43 @@ WindowsCompatibilityPaintEndpoint::acquire(
     std::uint32_t width, std::uint32_t height) {
     std::unique_ptr<Implementation> implementation =
         std::make_unique<Implementation>();
-    if (!(*implementation).create(width, height)) return {};
+    if (!(*implementation).create(width, height)) {
+        return {};
+    }
     return std::shared_ptr<WindowsCompatibilityPaintEndpoint>(
         new WindowsCompatibilityPaintEndpoint(std::move(implementation)));
 }
 
 std::uintptr_t WindowsCompatibilityPaintEndpoint::compatibility_handle() const noexcept {
-    if (!implementation_) return 0;
+    if (!implementation_) {
+        return 0;
+    }
     const Implementation::StateLock lock(*implementation_);
     return (*implementation_).compatibility_handle;
 }
 
 std::uintptr_t WindowsCompatibilityPaintEndpoint::device_context() const noexcept {
-    if (!implementation_) return 0;
+    if (!implementation_) {
+        return 0;
+    }
     const Implementation::StateLock lock(*implementation_);
     return reinterpret_cast<std::uintptr_t>((*implementation_).memory_dc);
 }
 
 std::shared_ptr<LiveSurface>
 WindowsCompatibilityPaintEndpoint::live_surface() const noexcept {
-    if (!implementation_) return {};
+    if (!implementation_) {
+        return {};
+    }
     const Implementation::StateLock lock(*implementation_);
     return (*implementation_).surface;
 }
 
 bool WindowsCompatibilityPaintEndpoint::publish_device_context(
     std::uintptr_t device_context) noexcept {
-    if (!implementation_ || device_context == 0U) return false;
+    if (!implementation_ || device_context == 0U) {
+        return false;
+    }
     const Implementation::StateLock lock(*implementation_);
     if (device_context !=
         reinterpret_cast<std::uintptr_t>((*implementation_).memory_dc)) {
@@ -821,7 +906,9 @@ void WindowsCompatibilityPaintEndpoint::touch(bool explicit_boundary) noexcept {
 
 bool WindowsCompatibilityPaintEndpoint::drain_now() noexcept {
     if (!implementation_ ||
-        GetCurrentThreadId() != (*implementation_).owner_thread) return false;
+        GetCurrentThreadId() != (*implementation_).owner_thread) {
+        return false;
+    }
     return (*implementation_).drain();
 }
 
@@ -830,7 +917,9 @@ std::string WindowsCompatibilityPaintEndpoint::snapshot() const {
 }
 
 void WindowsCompatibilityPaintEndpoint::release() noexcept {
-    if (implementation_) (*implementation_).release();
+    if (implementation_) {
+        (*implementation_).release();
+    }
 }
 
 

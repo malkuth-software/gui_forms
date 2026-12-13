@@ -11,12 +11,16 @@ constexpr std::uint64_t most_units = std::numeric_limits<std::uint64_t>::max();
 
 // a * b, held at most_units.
 [[nodiscard]] std::uint64_t saturating_product(const std::uint64_t a, const std::uint64_t b) noexcept {
-    if (a != 0U && b > most_units / a) return most_units;
+    if (a != 0U && b > most_units / a) {
+        return most_units;
+    }
     return a * b;
 }
 
 [[nodiscard]] std::uint64_t saturating_sum(const std::uint64_t a, const std::uint64_t b) noexcept {
-    if (b > most_units - a) return most_units;
+    if (b > most_units - a) {
+        return most_units;
+    }
     return a + b;
 }
 
@@ -47,7 +51,9 @@ constexpr std::uint64_t most_units = std::numeric_limits<std::uint64_t>::max();
                                           const std::uint64_t device_pixels, const std::uint64_t device_rows) noexcept {
     const PaintKeepWeights& weights = paint_keep_weights;
     std::uint64_t units = saturating_product(device_pixels, weights.coverage);
-    if (geometry.outline != PaintOutline::path) return units;
+    if (geometry.outline != PaintOutline::path) {
+        return units;
+    }
     const std::uint64_t sides = stroked ? 4U : 1U;
     const std::uint64_t edges = saturating_product(flattened_edges(geometry), sides);
     const std::uint64_t edge_rows = saturating_product(edges, device_rows);
@@ -66,8 +72,12 @@ bool simple_shape(const ShapePayload& shape) noexcept {
     const PaintOutline outline = shape.geometry.outline;
     const bool simple_kind =
         outline == PaintOutline::rect || outline == PaintOutline::rounded_rect || outline == PaintOutline::line;
-    if (!simple_kind) return false;
-    if (shape.stroked && trims_or_dashes(shape.stroke)) return false;
+    if (!simple_kind) {
+        return false;
+    }
+    if (shape.stroked && trims_or_dashes(shape.stroke)) {
+        return false;
+    }
     return true;
 }
 
@@ -105,9 +115,13 @@ std::uint64_t shadow_regeneration_units(const ShadowPayload& shadow, const std::
         const PaintCornerRadii& radii = shadow.radii;
         const bool rounded =
             radii.top_left > 0.0 || radii.top_right > 0.0 || radii.bottom_right > 0.0 || radii.bottom_left > 0.0;
-        if (rounded) per_pixel = saturating_sum(per_pixel, weights.shadow_corner);
+        if (rounded) {
+            per_pixel = saturating_sum(per_pixel, weights.shadow_corner);
+        }
     }
-    if (shadow.blur > 0.0) per_pixel = saturating_sum(per_pixel, weights.shadow_blur);
+    if (shadow.blur > 0.0) {
+        per_pixel = saturating_sum(per_pixel, weights.shadow_blur);
+    }
     const std::uint64_t units = saturating_product(device_pixels, per_pixel);
     return units;
 }
@@ -115,17 +129,23 @@ std::uint64_t shadow_regeneration_units(const ShadowPayload& shadow, const std::
 PaintKeepDecision decide_paint_keep(const PaintKeepInputs& inputs) noexcept {
     const bool keepable_kind = inputs.kind == PaintItemKind::shape || inputs.kind == PaintItemKind::gradient ||
                                inputs.kind == PaintItemKind::shadow;
-    if (!keepable_kind || !inputs.axis_aligned || inputs.device_pixels == 0U) return PaintKeepDecision::draw;
+    if (!keepable_kind || !inputs.axis_aligned || inputs.device_pixels == 0U) {
+        return PaintKeepDecision::draw;
+    }
     // Rectangles and simple rounded rectangles are never kept: a shape item
     // of one is its own cheapest form. A gradient or a shadow over one is
     // judged by its ramp or its blur.
-    if (inputs.kind == PaintItemKind::shape && inputs.simple_outline) return PaintKeepDecision::draw;
+    if (inputs.kind == PaintItemKind::shape && inputs.simple_outline) {
+        return PaintKeepDecision::draw;
+    }
     if (inputs.product_bytes == 0U || inputs.product_bytes > maximum_kept_product_bytes ||
         inputs.product_bytes > inputs.budget_left) {
         return PaintKeepDecision::draw;
     }
     // A blur is a kept product: made once, then only blended.
-    if (inputs.kind == PaintItemKind::shadow && inputs.blurred) return PaintKeepDecision::keep;
+    if (inputs.kind == PaintItemKind::shadow && inputs.blurred) {
+        return PaintKeepDecision::keep;
+    }
     // What one draw of the kept product costs, against regenerating it.
     const std::uint64_t blit_units = saturating_product(inputs.device_pixels, paint_keep_weights.blit);
     if (inputs.regeneration_units >= saturating_product(blit_units, keep_at_once_ratio)) {

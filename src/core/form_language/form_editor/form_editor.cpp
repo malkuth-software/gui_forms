@@ -1,3 +1,5 @@
+#include "../../collections/bounded.hpp"
+#include "../../collections/array.hpp"
 // A form document's editor (stage FD, phase FD4; XML since cp34; binding
 // elements since 2026-11-21). Each edit is a few splices of the text,
 // worked out from where the XML reader found each element and attribute,
@@ -41,12 +43,18 @@ struct Splice final {
 // Whether `name` is a kebab-case name: lowercase ASCII letters and digits
 // in runs joined by single '-'.
 [[nodiscard]] bool kebab_name(std::string_view name) noexcept {
-    if (name.empty() || name.front() == '-' || name.back() == '-') return false;
+    if (name.empty() || name.front() == '-' || name.back() == '-') {
+        return false;
+    }
     char previous = '\0';
     for (const char character : name) {
         const bool alphanumeric = (character >= 'a' && character <= 'z') || (character >= '0' && character <= '9');
-        if (character == '-' && previous == '-') return false;
-        if (!alphanumeric && character != '-') return false;
+        if (character == '-' && previous == '-') {
+            return false;
+        }
+        if (!alphanumeric && character != '-') {
+            return false;
+        }
         previous = character;
     }
     return true;
@@ -55,7 +63,9 @@ struct Splice final {
 // Whether `name` is a property's spelling: kebab case, and neither of the
 // two attributes a form reserves.
 [[nodiscard]] bool property_name(std::string_view name) noexcept {
-    if (name == form_identity_attribute || name == form_namespace_attribute) return false;
+    if (name == form_identity_attribute || name == form_namespace_attribute) {
+        return false;
+    }
     const bool kebab = kebab_name(name);
     return kebab;
 }
@@ -102,7 +112,9 @@ struct Splice final {
     ThemeSource source{};
     source.file = document.file;
     source.text = document.text;
-    if (read_form_syntax(source, document.syntax, diagnostics) != FormSyntaxOutcome::read) return false;
+    if (read_form_syntax(source, document.syntax, diagnostics) != FormSyntaxOutcome::read) {
+        return false;
+    }
     if (syntax_only) {
         document.syntax.release();
         return true;
@@ -119,7 +131,9 @@ struct Splice final {
     FormDocument scratch{};
     scratch.file = document.file;
     scratch.text = std::move(text);
-    if (!read_document(scratch, schema, false, diagnostics)) return FormEditOutcome::refused;
+    if (!read_document(scratch, schema, false, diagnostics)) {
+        return FormEditOutcome::refused;
+    }
     document = std::move(scratch);
     return FormEditOutcome::edited;
 }
@@ -137,7 +151,9 @@ struct Splice final {
 // that begins at the same byte.
 struct SpliceOrder final {
     bool operator()(const Splice& left, const Splice& right) const noexcept {
-        if (left.begin != right.begin) return left.begin < right.begin;
+        if (left.begin != right.begin) {
+            return left.begin < right.begin;
+        }
         return left.end < right.end;
     }
 };
@@ -192,7 +208,9 @@ struct DocumentElement final {
 // element.
 [[nodiscard]] const std::string* attribute_value(const DocumentElement& element, std::string_view name) noexcept {
     for (const XmlAttribute& attribute : element.attributes) {
-        if (attribute.name == name) return &attribute.value;
+        if (attribute.name == name) {
+            return &attribute.value;
+        }
     }
     return nullptr;
 }
@@ -201,21 +219,24 @@ struct DocumentElement final {
 // Walk over the flat document: no recursion, no work list).
 [[nodiscard]] std::vector<DocumentElement> document_elements(const FormSyntax& syntax) {
     std::vector<DocumentElement> elements{};
-    if (!syntax.read()) return elements;
+    if (!syntax.read()) {
+        return elements;
+    }
     const stxlib::xml::Document& document = syntax.document();
     elements.reserve(document.element_count());
     // The position of the open element at each walk depth (1 for the root),
     // reserved to the reader's bound.
-    std::vector<std::uint32_t> open{};
-    open.reserve(static_cast<std::size_t>(form_xml_maximum_depth) + 1U);
+    stx::Bounded<std::uint32_t, form_xml_maximum_depth + 1U> open{};
     stxlib::xml::Walk walk(document, document.root());
     for (stxlib::xml::WalkStep step = walk.next(); step.event != stxlib::xml::WalkEvent::finished;
          step = walk.next()) {
         if (step.event == stxlib::xml::WalkEvent::end_element) {
-            open.pop_back();
+            open.take_last();
             continue;
         }
-        if (step.event != stxlib::xml::WalkEvent::start_element) continue;
+        if (step.event != stxlib::xml::WalkEvent::start_element) {
+            continue;
+        }
         DocumentElement element{};
         element.name = std::string(detail::xml_name(document, step.node));
         const std::size_t attribute_count = document.attribute_count(step.node);
@@ -240,8 +261,10 @@ struct DocumentElement final {
         element.location.end_offset = where.end_offset;
         element.location.empty_element_tag = where.empty_element_tag;
         element.index = static_cast<std::uint32_t>(elements.size());
-        if (!open.empty()) element.parent = open.back();
-        open.push_back(element.index);
+        if (!open.empty()) {
+            element.parent = open.last();
+        }
+        open.append_or_throw(element.index);
         elements.push_back(std::move(element));
     }
     return elements;
@@ -265,7 +288,9 @@ struct DocumentElement final {
     source.text = document.text;
     FormSyntax syntax{};
     std::vector<DocumentElement> elements{};
-    if (read_form_syntax(source, syntax, diagnostics) != FormSyntaxOutcome::read) return elements;
+    if (read_form_syntax(source, syntax, diagnostics) != FormSyntaxOutcome::read) {
+        return elements;
+    }
     elements = document_elements(syntax);
     syntax.release();
     return elements;
@@ -295,9 +320,13 @@ public:
     // The object whose `id` is `stable_id`.
     [[nodiscard]] std::optional<std::uint32_t> find_object(std::string_view stable_id) const {
         for (const DocumentElement& candidate : elements_) {
-            if (!object_element(candidate)) continue;
+            if (!object_element(candidate)) {
+                continue;
+            }
             const std::string* identity = attribute_value(candidate, form_identity_attribute);
-            if (identity != nullptr && *identity == stable_id) return candidate.index;
+            if (identity != nullptr && *identity == stable_id) {
+                return candidate.index;
+            }
         }
         return std::nullopt;
     }
@@ -306,8 +335,12 @@ public:
     [[nodiscard]] std::vector<std::uint32_t> children(std::uint32_t parent, bool objects_only) const {
         std::vector<std::uint32_t> found{};
         for (const DocumentElement& candidate : elements_) {
-            if (!candidate.parent || *candidate.parent != parent) continue;
-            if (objects_only && !object_element(candidate)) continue;
+            if (!candidate.parent || *candidate.parent != parent) {
+                continue;
+            }
+            if (objects_only && !object_element(candidate)) {
+                continue;
+            }
             found.push_back(candidate.index);
         }
         return found;
@@ -316,7 +349,9 @@ public:
     [[nodiscard]] std::optional<std::uint32_t> find_attribute(std::uint32_t index, std::string_view name) const {
         const std::vector<XmlAttribute>& attributes = element(index).attributes;
         for (std::uint32_t attribute = 0U; attribute < attributes.size(); ++attribute) {
-            if (attributes[attribute].name == name) return attribute;
+            if (attributes[attribute].name == name) {
+                return attribute;
+            }
         }
         return std::nullopt;
     }
@@ -326,9 +361,13 @@ public:
         const std::vector<std::uint32_t> held = children(object, false);
         for (const std::uint32_t child : held) {
             const DocumentElement& candidate = element(child);
-            if (candidate.name != form_bind_type_name) continue;
+            if (candidate.name != form_bind_type_name) {
+                continue;
+            }
             const std::string* bound = attribute_value(candidate, form_bind_property_attribute);
-            if (bound != nullptr && *bound == property) return child;
+            if (bound != nullptr && *bound == property) {
+                return child;
+            }
         }
         return std::nullopt;
     }
@@ -346,14 +385,18 @@ public:
     std::string_view newline() const&& = delete;
     [[nodiscard]] std::size_t line_start(std::size_t offset) const noexcept {
         const std::size_t previous = document_.text.rfind('\n', offset == 0U ? 0U : offset - 1U);
-        if (offset == 0U || previous == std::string::npos) return 0U;
+        if (offset == 0U || previous == std::string::npos) {
+            return 0U;
+        }
         return previous + 1U;
     }
     // The blanks before `offset` on its line, when nothing else is there.
     [[nodiscard]] std::optional<std::string_view> indentation(std::size_t offset) const noexcept {
         const std::size_t start = line_start(offset);
         for (std::size_t index = start; index < offset; ++index) {
-            if (!is_blank(document_.text[index])) return std::nullopt;
+            if (!is_blank(document_.text[index])) {
+                return std::nullopt;
+            }
         }
         return text_slice(std::string_view(document_.text), start, offset - start);
     }
@@ -361,16 +404,24 @@ public:
     [[nodiscard]] std::string_view leading_blanks(std::size_t offset) const noexcept {
         const std::size_t start = line_start(offset);
         std::size_t end = start;
-        while (end < document_.text.size() && is_blank(document_.text[end])) ++end;
+        while (end < document_.text.size() && is_blank(document_.text[end])) {
+            ++end;
+        }
         return text_slice(std::string_view(document_.text), start, end - start);
     }
     // Where the line after `offset` begins, when only blanks and the line
     // ending follow it; the text's end when it ends there.
     [[nodiscard]] std::optional<std::size_t> blank_rest_of_line(std::size_t offset) const noexcept {
         std::size_t index = offset;
-        while (index < document_.text.size() && is_blank(document_.text[index])) ++index;
-        if (index == document_.text.size()) return index;
-        if (document_.text[index] == '\n') return index + 1U;
+        while (index < document_.text.size() && is_blank(document_.text[index])) {
+            ++index;
+        }
+        if (index == document_.text.size()) {
+            return index;
+        }
+        if (document_.text[index] == '\n') {
+            return index + 1U;
+        }
         if (document_.text[index] == '\r' && index + 1U < document_.text.size() && document_.text[index + 1U] == '\n') {
             return index + 2U;
         }
@@ -440,7 +491,9 @@ void remove_attributes(const TextLayout& layout, std::uint32_t element, const st
             continue;
         }
         std::size_t last = first;
-        while (last + 1U < removed.size() && removed[last + 1U]) ++last;
+        while (last + 1U < removed.size() && removed[last + 1U]) {
+            ++last;
+        }
         Splice splice{};
         if (first > 0U) {
             splice.begin = attribute_end(attributes[first - 1U]);
@@ -523,7 +576,9 @@ void remove_attributes(const TextLayout& layout, std::uint32_t element, const st
         return splice;
     }
     std::size_t from = where.start_offset;
-    while (from > 0U && is_blank(document.text[from - 1U])) --from;
+    while (from > 0U && is_blank(document.text[from - 1U])) {
+        --from;
+    }
     splice.begin = from;
     splice.end = where.end_offset;
     return splice;
@@ -535,10 +590,16 @@ void remove_attributes(const TextLayout& layout, std::uint32_t element, const st
     const std::vector<std::uint32_t> children = layout.children(object, false);
     std::optional<std::uint32_t> last_bind{};
     for (const std::uint32_t child : children) {
-        if (layout.element(child).name == form_bind_type_name) last_bind = child;
+        if (layout.element(child).name == form_bind_type_name) {
+            last_bind = child;
+        }
     }
-    if (last_bind) return insert_after(layout, *last_bind, item);
-    if (!children.empty()) return insert_before(layout, children.front(), item);
+    if (last_bind) {
+        return insert_after(layout, *last_bind, item);
+    }
+    if (!children.empty()) {
+        return insert_before(layout, children.front(), item);
+    }
     return insert_first(layout, object, item);
 }
 
@@ -551,8 +612,8 @@ struct BindAttributeText final {
 
 // The attributes set_form_binding writes, in the order a new element
 // writes them after `property`.
-[[nodiscard]] std::array<BindAttributeText, 4> bind_attribute_texts(const FormBindingText& binding) noexcept {
-    const std::array<BindAttributeText, 4> texts{{
+[[nodiscard]] stx::Array<BindAttributeText, 4> bind_attribute_texts(const FormBindingText& binding) noexcept {
+    const stx::Array<BindAttributeText, 4> texts{{
         {form_bind_source_attribute, binding.to},
         {form_bind_field_attribute, binding.field},
         {form_bind_mode_attribute, binding.mode},
@@ -560,15 +621,17 @@ struct BindAttributeText final {
     }};
     return texts;
 }
-std::array<BindAttributeText, 4> bind_attribute_texts(const FormBindingText&& binding) = delete;
+stx::Array<BindAttributeText, 4> bind_attribute_texts(const FormBindingText&& binding) = delete;
 
 // A new `bind` element of `property` writing `binding`.
 [[nodiscard]] std::string bind_element_text(std::string_view property, const FormBindingText& binding) {
     std::string item = "<" + std::string(form_bind_type_name) + " " + std::string(form_bind_property_attribute) +
                        "=\"" + attribute_text(property, '"') + "\"";
-    const std::array<BindAttributeText, 4> texts = bind_attribute_texts(binding);
-    for (const BindAttributeText& text : texts) {
-        if (text.value.empty()) continue;
+    const stx::Array<BindAttributeText, 4> texts = bind_attribute_texts(binding);
+    for (const BindAttributeText& text : texts.view()) {
+        if (text.value.empty()) {
+            continue;
+        }
         item += " " + std::string(text.name) + "=\"" + attribute_text(text.value, '"') + "\"";
     }
     item += "/>";
@@ -586,11 +649,13 @@ void rewrite_bind(const FormDocument& document, const TextLayout& layout, std::u
     Splice appended{};
     appended.begin = attribute_end(where.attributes.back());
     appended.end = appended.begin;
-    const std::array<BindAttributeText, 4> texts = bind_attribute_texts(binding);
-    for (const BindAttributeText& text : texts) {
+    const stx::Array<BindAttributeText, 4> texts = bind_attribute_texts(binding);
+    for (const BindAttributeText& text : texts.view()) {
         const std::optional<std::uint32_t> found = layout.find_attribute(bind, text.name);
         if (!found) {
-            if (text.value.empty()) continue;
+            if (text.value.empty()) {
+                continue;
+            }
             const std::string item = std::string(text.name) + "=\"" + attribute_text(text.value, '"') + "\"";
             appended.text += append_attribute(layout, bind, item).text;
             continue;
@@ -599,7 +664,9 @@ void rewrite_bind(const FormDocument& document, const TextLayout& layout, std::u
             removed[*found] = true;
             continue;
         }
-        if (element.attributes[*found].value == text.value) continue;
+        if (element.attributes[*found].value == text.value) {
+            continue;
+        }
         const XmlAttributeLocation& written = where.attributes[*found];
         const char quote = document.text[written.value_end];
         Splice replaced{};
@@ -609,7 +676,9 @@ void rewrite_bind(const FormDocument& document, const TextLayout& layout, std::u
         splices.push_back(std::move(replaced));
     }
     remove_attributes(layout, bind, removed, splices);
-    if (!appended.text.empty()) splices.push_back(std::move(appended));
+    if (!appended.text.empty()) {
+        splices.push_back(std::move(appended));
+    }
 }
 
 // Where an element goes among `parent`'s child objects at `position`; none
@@ -617,10 +686,16 @@ void rewrite_bind(const FormDocument& document, const TextLayout& layout, std::u
 [[nodiscard]] std::optional<Splice> place_object(const TextLayout& layout, std::uint32_t parent,
                                                  std::size_t position, std::string_view item) {
     const std::vector<std::uint32_t> objects = layout.children(parent, true);
-    if (position > objects.size()) return std::nullopt;
-    if (position < objects.size()) return insert_before(layout, objects[position], item);
+    if (position > objects.size()) {
+        return std::nullopt;
+    }
+    if (position < objects.size()) {
+        return insert_before(layout, objects[position], item);
+    }
     const std::vector<std::uint32_t> children = layout.children(parent, false);
-    if (children.empty()) return insert_first(layout, parent, item);
+    if (children.empty()) {
+        return insert_first(layout, parent, item);
+    }
     return insert_after(layout, children.back(), item);
 }
 
@@ -631,18 +706,26 @@ FormEditOutcome open_form_document(FormDocument& document, std::string file, std
     FormDocument scratch{};
     scratch.file = std::move(file);
     scratch.text = std::move(text);
-    if (!read_document(scratch, schema, false, diagnostics)) return FormEditOutcome::refused;
+    if (!read_document(scratch, schema, false, diagnostics)) {
+        return FormEditOutcome::refused;
+    }
     document = std::move(scratch);
     return FormEditOutcome::edited;
 }
 
 FormEditOutcome set_form_property(FormDocument& document, std::string_view object_id, std::string_view property,
                                   std::string_view value, const FormSchema& schema, ThemeDiagnosticList& diagnostics) {
-    if (!property_name(property)) return FormEditOutcome::not_admitted;
+    if (!property_name(property)) {
+        return FormEditOutcome::not_admitted;
+    }
     const TextLayout layout(document, diagnostics);
-    if (!layout.read()) return FormEditOutcome::refused;
+    if (!layout.read()) {
+        return FormEditOutcome::refused;
+    }
     const std::optional<std::uint32_t> object = layout.find_object(object_id);
-    if (!object) return FormEditOutcome::object_missing;
+    if (!object) {
+        return FormEditOutcome::object_missing;
+    }
     const std::optional<std::uint32_t> attribute = layout.find_attribute(*object, property);
     std::vector<Splice> splices{};
     if (attribute) {
@@ -660,7 +743,9 @@ FormEditOutcome set_form_property(FormDocument& document, std::string_view objec
     }
     // A set property is no longer bound.
     const std::optional<std::uint32_t> bind = layout.find_bind(*object, property);
-    if (bind) splices.push_back(remove_element(document, layout, *bind));
+    if (bind) {
+        splices.push_back(remove_element(document, layout, *bind));
+    }
     const FormEditOutcome outcome =
         commit(document, spliced_text(document.text, std::move(splices)), schema, diagnostics);
     return outcome;
@@ -669,22 +754,32 @@ FormEditOutcome set_form_property(FormDocument& document, std::string_view objec
 FormEditOutcome set_form_binding(FormDocument& document, std::string_view object_id, std::string_view property,
                                  const FormBindingText& binding, const FormSchema& schema,
                                  ThemeDiagnosticList& diagnostics) {
-    if (!property_name(property) || binding.to.empty()) return FormEditOutcome::not_admitted;
+    if (!property_name(property) || binding.to.empty()) {
+        return FormEditOutcome::not_admitted;
+    }
     const TextLayout layout(document, diagnostics);
-    if (!layout.read()) return FormEditOutcome::refused;
+    if (!layout.read()) {
+        return FormEditOutcome::refused;
+    }
     const std::optional<std::uint32_t> object = layout.find_object(object_id);
-    if (!object) return FormEditOutcome::object_missing;
+    if (!object) {
+        return FormEditOutcome::object_missing;
+    }
     std::vector<Splice> splices{};
     // A bound property is no longer set.
     const std::optional<std::uint32_t> attribute = layout.find_attribute(*object, property);
-    if (attribute) splices.push_back(remove_attribute(layout, *object, *attribute));
+    if (attribute) {
+        splices.push_back(remove_attribute(layout, *object, *attribute));
+    }
     const std::optional<std::uint32_t> bind = layout.find_bind(*object, property);
     if (bind) {
         rewrite_bind(document, layout, *bind, binding, splices);
     } else {
         splices.push_back(place_bind(layout, *object, bind_element_text(property, binding)));
     }
-    if (splices.empty()) return FormEditOutcome::unchanged;
+    if (splices.empty()) {
+        return FormEditOutcome::unchanged;
+    }
     const FormEditOutcome outcome =
         commit(document, spliced_text(document.text, std::move(splices)), schema, diagnostics);
     return outcome;
@@ -692,17 +787,29 @@ FormEditOutcome set_form_binding(FormDocument& document, std::string_view object
 
 FormEditOutcome reset_form_property(FormDocument& document, std::string_view object_id, std::string_view property,
                                     const FormSchema& schema, ThemeDiagnosticList& diagnostics) {
-    if (!property_name(property)) return FormEditOutcome::not_admitted;
+    if (!property_name(property)) {
+        return FormEditOutcome::not_admitted;
+    }
     const TextLayout layout(document, diagnostics);
-    if (!layout.read()) return FormEditOutcome::refused;
+    if (!layout.read()) {
+        return FormEditOutcome::refused;
+    }
     const std::optional<std::uint32_t> object = layout.find_object(object_id);
-    if (!object) return FormEditOutcome::object_missing;
+    if (!object) {
+        return FormEditOutcome::object_missing;
+    }
     const std::optional<std::uint32_t> attribute = layout.find_attribute(*object, property);
     const std::optional<std::uint32_t> bind = layout.find_bind(*object, property);
     std::vector<Splice> splices{};
-    if (attribute) splices.push_back(remove_attribute(layout, *object, *attribute));
-    if (bind) splices.push_back(remove_element(document, layout, *bind));
-    if (splices.empty()) return FormEditOutcome::unchanged;
+    if (attribute) {
+        splices.push_back(remove_attribute(layout, *object, *attribute));
+    }
+    if (bind) {
+        splices.push_back(remove_element(document, layout, *bind));
+    }
+    if (splices.empty()) {
+        return FormEditOutcome::unchanged;
+    }
     const FormEditOutcome outcome =
         commit(document, spliced_text(document.text, std::move(splices)), schema, diagnostics);
     return outcome;
@@ -716,12 +823,18 @@ FormEditOutcome add_form_object(FormDocument& document, std::string_view parent_
         return FormEditOutcome::not_admitted;
     }
     const TextLayout layout(document, diagnostics);
-    if (!layout.read()) return FormEditOutcome::refused;
+    if (!layout.read()) {
+        return FormEditOutcome::refused;
+    }
     const std::optional<std::uint32_t> parent = layout.find_object(parent_id);
-    if (!parent) return FormEditOutcome::object_missing;
+    if (!parent) {
+        return FormEditOutcome::object_missing;
+    }
     const std::string item = "<" + std::string(type) + " id=\"" + attribute_text(stable_id, '"') + "\"/>";
     const std::optional<Splice> splice = place_object(layout, *parent, position, item);
-    if (!splice) return FormEditOutcome::not_admitted;
+    if (!splice) {
+        return FormEditOutcome::not_admitted;
+    }
     const FormEditOutcome outcome = commit(document, spliced_text(document.text, *splice), schema, diagnostics);
     return outcome;
 }
@@ -729,10 +842,16 @@ FormEditOutcome add_form_object(FormDocument& document, std::string_view parent_
 FormEditOutcome remove_form_object(FormDocument& document, std::string_view object_id, const FormSchema& schema,
                                    ThemeDiagnosticList& diagnostics) {
     const TextLayout layout(document, diagnostics);
-    if (!layout.read()) return FormEditOutcome::refused;
+    if (!layout.read()) {
+        return FormEditOutcome::refused;
+    }
     const std::optional<std::uint32_t> object = layout.find_object(object_id);
-    if (!object) return FormEditOutcome::object_missing;
-    if (*object == 0U) return FormEditOutcome::not_admitted;
+    if (!object) {
+        return FormEditOutcome::object_missing;
+    }
+    if (*object == 0U) {
+        return FormEditOutcome::not_admitted;
+    }
     const Splice splice = remove_element(document, layout, *object);
     const FormEditOutcome outcome = commit(document, spliced_text(document.text, splice), schema, diagnostics);
     return outcome;
@@ -741,11 +860,17 @@ FormEditOutcome remove_form_object(FormDocument& document, std::string_view obje
 FormEditOutcome move_form_object(FormDocument& document, std::string_view object_id, std::string_view parent_id,
                                  std::size_t position, const FormSchema& schema, ThemeDiagnosticList& diagnostics) {
     const TextLayout layout(document, diagnostics);
-    if (!layout.read()) return FormEditOutcome::refused;
+    if (!layout.read()) {
+        return FormEditOutcome::refused;
+    }
     const std::optional<std::uint32_t> object = layout.find_object(object_id);
     const std::optional<std::uint32_t> parent = layout.find_object(parent_id);
-    if (!object || !parent) return FormEditOutcome::object_missing;
-    if (*object == 0U || layout.within(*parent, *object)) return FormEditOutcome::not_admitted;
+    if (!object || !parent) {
+        return FormEditOutcome::object_missing;
+    }
+    if (*object == 0U || layout.within(*parent, *object)) {
+        return FormEditOutcome::not_admitted;
+    }
     const XmlElementLocation& moved = layout.location(*object);
     const std::string item = document.text.substr(moved.start_offset, moved.end_offset - moved.start_offset);
 
@@ -755,13 +880,21 @@ FormEditOutcome move_form_object(FormDocument& document, std::string_view object
     FormDocument without{};
     without.file = document.file;
     without.text = spliced_text(document.text, remove_element(document, layout, *object));
-    if (!read_document(without, schema, true, diagnostics)) return FormEditOutcome::refused;
+    if (!read_document(without, schema, true, diagnostics)) {
+        return FormEditOutcome::refused;
+    }
     const TextLayout without_layout(without, diagnostics);
-    if (!without_layout.read()) return FormEditOutcome::refused;
+    if (!without_layout.read()) {
+        return FormEditOutcome::refused;
+    }
     const std::optional<std::uint32_t> new_parent = without_layout.find_object(parent_id);
-    if (!new_parent) return FormEditOutcome::object_missing;
+    if (!new_parent) {
+        return FormEditOutcome::object_missing;
+    }
     const std::optional<Splice> splice = place_object(without_layout, *new_parent, position, item);
-    if (!splice) return FormEditOutcome::not_admitted;
+    if (!splice) {
+        return FormEditOutcome::not_admitted;
+    }
     const FormEditOutcome outcome = commit(document, spliced_text(without.text, *splice), schema, diagnostics);
     return outcome;
 }

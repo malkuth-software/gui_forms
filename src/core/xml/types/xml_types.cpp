@@ -1,3 +1,4 @@
+#include "../../collections/chunked.hpp"
 #include "gui_forms/xml/types/xml_types.hpp"
 
 #include "../../algorithm/tree_teardown.hpp"
@@ -78,11 +79,10 @@ XmlElement::XmlElement(const XmlElement& other)
     // source's own fields, then queues each child pair. A destination's
     // child list is reserved before it is filled, so the queued pointers
     // into it stay valid.
-    std::vector<XmlCopyStep> pending{};
-    pending.push_back(XmlCopyStep{&other, this});
+    stx::Chunked<XmlCopyStep> pending{};
+    pending.append_or_throw(XmlCopyStep{&other, this});
     while (!pending.empty()) {
-        const XmlCopyStep step = pending.back();
-        pending.pop_back();
+        const XmlCopyStep step = pending.take_last();
         const std::vector<XmlElement>& source_children = (*step.source).children;
         std::vector<XmlElement>& destination_children = (*step.destination).children;
         destination_children.reserve(source_children.size());
@@ -94,8 +94,10 @@ XmlElement::XmlElement(const XmlElement& other)
             destination_children.push_back(std::move(shallow));
         }
         for (std::size_t index = 0U; index < source_children.size(); ++index) {
-            if (source_children[index].children.empty()) continue;
-            pending.push_back(XmlCopyStep{&source_children[index], &destination_children[index]});
+            if (source_children[index].children.empty()) {
+                continue;
+            }
+            pending.append_or_throw(XmlCopyStep{&source_children[index], &destination_children[index]});
         }
     }
 }
@@ -113,18 +115,23 @@ XmlElement::~XmlElement() {
 }
 
 bool operator==(const XmlElement& left, const XmlElement& right) {
-    if (!same_fields(left, right)) return false;
-    std::vector<XmlComparePair> pending{};
-    pending.push_back(XmlComparePair{&left, &right});
+    if (!same_fields(left, right)) {
+        return false;
+    }
+    stx::Chunked<XmlComparePair> pending{};
+    pending.append_or_throw(XmlComparePair{&left, &right});
     while (!pending.empty()) {
-        const XmlComparePair pair = pending.back();
-        pending.pop_back();
+        const XmlComparePair pair = pending.take_last();
         const std::vector<XmlElement>& left_children = (*pair.left).children;
         const std::vector<XmlElement>& right_children = (*pair.right).children;
         for (std::size_t index = 0U; index < left_children.size(); ++index) {
-            if (!same_fields(left_children[index], right_children[index])) return false;
-            if (left_children[index].children.empty()) continue;
-            pending.push_back(XmlComparePair{&left_children[index], &right_children[index]});
+            if (!same_fields(left_children[index], right_children[index])) {
+                return false;
+            }
+            if (left_children[index].children.empty()) {
+                continue;
+            }
+            pending.append_or_throw(XmlComparePair{&left_children[index], &right_children[index]});
         }
     }
     return true;

@@ -67,17 +67,23 @@ void AnimationTimer::start(Control& owner, FrameInterval interval, Tick tick) {
     if (interval < minimum_ui_timer_interval) {
         throw std::invalid_argument("an animation timer interval must be at least 1 ms");
     }
-    if (!tick) throw std::invalid_argument("an animation timer needs a tick target");
+    if (!tick) {
+        throw std::invalid_argument("an animation timer needs a tick target");
+    }
     begin(owner, interval, std::move(tick));
 }
 
 void AnimationTimer::start_every_frame(Control& owner, Tick tick) {
-    if (!tick) throw std::invalid_argument("an animation timer needs a tick target");
+    if (!tick) {
+        throw std::invalid_argument("an animation timer needs a tick target");
+    }
     begin(owner, FrameInterval::zero(), std::move(tick));
 }
 
 void AnimationTimer::begin(Control& owner, FrameInterval interval, Tick tick) {
-    if (!state_) state_ = gui_forms::detail::make_library_shared<State>();
+    if (!state_) {
+        state_ = gui_forms::detail::make_library_shared<State>();
+    }
     State& state = *state_;
     state.owner = owner.shared_from_this();
     state.interval = interval;
@@ -97,7 +103,9 @@ void AnimationTimer::begin(Control& owner, FrameInterval interval, Tick tick) {
 }
 
 void AnimationTimer::stop() noexcept {
-    if (!state_) return;
+    if (!state_) {
+        return;
+    }
     State& state = *state_;
     state.request.disconnect();
     ++state.generation;
@@ -106,15 +114,21 @@ void AnimationTimer::stop() noexcept {
 }
 
 void AnimationTimer::note_painted() {
-    if (!state_) return;
+    if (!state_) {
+        return;
+    }
     State& state = *state_;
     state.painted_since_tick = true;
-    if (!state.started) return;
+    if (!state.started) {
+        return;
+    }
     if (cancelled_by_window(state)) {
         stop();
         return;
     }
-    if (state.waiting_for_paint) schedule(state_);
+    if (state.waiting_for_paint) {
+        schedule(state_);
+    }
 }
 
 bool AnimationTimer::started() const noexcept {
@@ -130,12 +144,16 @@ bool AnimationTimer::cancelled_by_window(const State& state) noexcept {
         return ended;
     }
     const std::shared_ptr<Control> owner = state.owner.lock();
-    if (!owner) return false;
+    if (!owner) {
+        return false;
+    }
     const Window* const window = (*owner).attached_window();
     const std::shared_ptr<detail::WindowLifetime> recorded = state.window.lock();
     // Waiting outside any window, or since in another one: no cancellation
     // of the owner's present window can have passed the timer by.
-    if (window == nullptr || !recorded || !detail::SurfaceLifetimeAccess::is_lifetime_of(*window, recorded)) return false;
+    if (window == nullptr || !recorded || !detail::SurfaceLifetimeAccess::is_lifetime_of(*window, recorded)) {
+        return false;
+    }
     const bool cancelled =
         detail::SurfaceScheduleAccess::frame_request_cancellations(*window) != state.window_cancellations;
     return cancelled;
@@ -190,7 +208,9 @@ void AnimationTimer::schedule(const std::shared_ptr<State>& shared) {
 
 void AnimationTimer::Callback::operator()(FrameTime now) const {
     const std::shared_ptr<State> live = state.lock();
-    if (live) on_tick(live, now);
+    if (live) {
+        on_tick(live, now);
+    }
 }
 
 void AnimationTimer::on_tick(const std::shared_ptr<State>& shared, FrameTime now) {
@@ -213,8 +233,12 @@ void AnimationTimer::on_tick(const std::shared_ptr<State>& shared, FrameTime now
     // The state is held by `shared` across the tick (held); the timer itself
     // is not read after it.
     const AnimationTickResult result = detail::call_out_held_gated("animation_timer.tick", *tick, now);
-    if (state.generation != generation) return;
-    if (result == AnimationTickResult::damaged) state.painted_since_tick = false;
+    if (state.generation != generation) {
+        return;
+    }
+    if (result == AnimationTickResult::damaged) {
+        state.painted_since_tick = false;
+    }
 }
 
 } // namespace gui_forms

@@ -1,3 +1,5 @@
+#include "../../collections/bounded.hpp"
+#include "../../collections/array.hpp"
 #include "stock_icon_cache.hpp"
 
 #include "gui_forms/control/control/control.hpp"
@@ -16,6 +18,8 @@
 #include <string>
 #include <string_view>
 #include <stxlib/threads.hpp>
+#include <stxlib/casts.hpp>
+#include <stxlib/vector.hpp>
 #include <stxlib/optional.hpp>
 #include <utility>
 #include <vector>
@@ -43,41 +47,102 @@ struct RasterEntry final {
     std::shared_ptr<const PartRaster> raster;
 };
 
+// An entry retains its vectors, so their address is stable until eviction.
+// Fold the pointer above its alignment bits and mix all four channels.
+// Equality still uses the whole key, including the exact scale.
+std::size_t icon_bucket(const StockIconVectors* vectors, std::uint32_t side, Color colour = {}) noexcept {
+    const std::uint64_t rgba = (static_cast<std::uint64_t>(colour.red) << 24U) |
+        (static_cast<std::uint64_t>(colour.green) << 16U) |
+        (static_cast<std::uint64_t>(colour.blue) << 8U) | colour.alpha;
+    const std::uint64_t address = stxlib::address_value(vectors);
+    const std::uint64_t key = (address >> 4U) ^ (address >> 19U) ^ rgba ^ (rgba >> 8U) ^
+                              (rgba >> 16U) ^ (rgba >> 24U) ^ side;
+    return static_cast<std::size_t>(key & 511U);
+}
+
+// Fixed index, lazy payload storage. Links are slot + 1, zero terminates
+// a chain. A hit never changes insertion order. At capacity only the
+// oldest slot changes, without relocating the other shared owners.
+template<class Entry, std::size_t Capacity>
+class IconTable final {
+public:
+    [[nodiscard]] std::size_t size() const noexcept { return entries_.count(); }
+    [[nodiscard]] std::uint16_t first(std::size_t bucket) const noexcept { return heads_.elements[bucket]; }
+    [[nodiscard]] std::uint16_t next(std::uint16_t link) const noexcept { return links_.elements[link - 1U]; }
+    [[nodiscard]] const Entry& at(std::uint16_t link) const noexcept { return entries_[link - 1U]; }
+
+    const Entry& insert(std::size_t bucket, Entry entry) {
+        std::size_t index = entries_.count();
+        if (index < Capacity) {
+            if (entries_.push(std::move(entry)).failed()) { throw std::bad_alloc(); }
+        } else {
+            index = oldest_;
+            std::uint16_t* edge = &heads_.elements[buckets_.elements[index]];
+            while (*edge != index + 1U) {
+                edge = &links_.elements[*edge - 1U];
+            }
+            *edge = links_.elements[index];
+            entries_[index] = std::move(entry);
+            oldest_ = (index + 1U) % Capacity;
+        }
+        buckets_.elements[index] = static_cast<std::uint16_t>(bucket);
+        links_.elements[index] = heads_.elements[bucket];
+        heads_.elements[bucket] = static_cast<std::uint16_t>(index + 1U);
+        return entries_[index];
+    }
+private:
+    static_assert(Capacity > 0 && Capacity <= UINT16_MAX);
+    stxlib::Vector<Entry> entries_{};
+    stx::Array<std::uint16_t, 512> heads_{};
+    stx::Array<std::uint16_t, Capacity> links_{};
+    stx::Array<std::uint16_t, Capacity> buckets_{};
+    std::size_t oldest_{};
+};
+
 class StockIconCache final {
 public:
     std::shared_ptr<const PartRaster> raster(const std::shared_ptr<const StockIconVectors>& vectors,
                                              std::uint32_t side, DeviceScale scale, Color colour) {
         const stxlib::ScopedLock lock(mutex_);
-        for (const RasterEntry& entry : rasters_) {
+        const std::size_t bucket = icon_bucket(vectors.get(), side, colour);
+        for (std::uint16_t link = rasters_.first(bucket); link != 0U; link = rasters_.next(link)) {
+            const RasterEntry& entry = rasters_.at(link);
             if (entry.vectors == vectors && entry.side == side && entry.scale == scale.value &&
                 entry.colour == colour) {
                 return entry.raster;
             }
         }
         const CoverageEntry* const coverage = coverage_locked(vectors, side);
-        if (coverage == nullptr) return nullptr;
+        if (coverage == nullptr) {
+            return nullptr;
+        }
         std::shared_ptr<const PartRaster> made = detail::coloured_stock_icon((*coverage).coverage, side, scale, colour);
-        if (!made) return nullptr;
+        if (!made) {
+            return nullptr;
+        }
         ++raster_bakes_;
-        if (rasters_.size() >= maximum_cached_rasters) rasters_.erase(rasters_.begin());
-        rasters_.push_back(RasterEntry{vectors, side, scale.value, colour, made});
+        rasters_.insert(bucket, RasterEntry{vectors, side, scale.value, colour, made});
         return made;
     }
 
     void prebake(double scale) {
         const stxlib::ScopedLock lock(mutex_);
-        if (std::find(prebaked_scales_.begin(), prebaked_scales_.end(), scale) != prebaked_scales_.end()) return;
+        if (std::find(prebaked_scales_.begin(), prebaked_scales_.end(), scale) != prebaked_scales_.end()) {
+            return;
+        }
         prebaked_scales_.push_back(scale);
-        static constexpr std::array<std::string_view, 5> status{stock_icon_information, stock_icon_warning,
+        static constexpr stx::Array<std::string_view, 5> status{stock_icon_information, stock_icon_warning,
                                                                 stock_icon_error, stock_icon_question,
                                                                 stock_icon_success};
-        static constexpr std::array<StockIconSize, 3> sizes{StockIconSize::grid_16, StockIconSize::grid_20,
+        static constexpr stx::Array<StockIconSize, 3> sizes{StockIconSize::grid_16, StockIconSize::grid_20,
                                                             StockIconSize::grid_24};
-        for (const std::string_view name : status) {
-            for (const StockIconSize size : sizes) {
+        for (const std::string_view name : status.view()) {
+            for (const StockIconSize size : sizes.view()) {
                 const StockIcon icon{std::string(name), StockIconStyle::solid, size};
                 const std::shared_ptr<const StockIconVectors> vectors = stock_icon_vectors(icon);
-                if (!vectors) continue;
+                if (!vectors) {
+                    continue;
+                }
                 const double device = std::round(static_cast<double>(size) * scale);
                 const std::uint32_t side = static_cast<std::uint32_t>(std::clamp(device, 1.0, 4096.0));
                 static_cast<void>(coverage_locked(vectors, side));
@@ -101,21 +166,28 @@ private:
     // null when it cannot be. Under mutex_. The pointer is valid until the
     // next change to coverage_.
     const CoverageEntry* coverage_locked(const std::shared_ptr<const StockIconVectors>& vectors, std::uint32_t side) {
-        if (!vectors) return nullptr;
-        for (const CoverageEntry& entry : coverage_) {
-            if (entry.vectors == vectors && entry.side == side) return &entry;
+        if (!vectors) {
+            return nullptr;
+        }
+        const std::size_t bucket = icon_bucket(vectors.get(), side);
+        for (std::uint16_t link = coverage_.first(bucket); link != 0U; link = coverage_.next(link)) {
+            const CoverageEntry& entry = coverage_.at(link);
+            if (entry.vectors == vectors && entry.side == side) {
+                return &entry;
+            }
         }
         std::vector<std::uint8_t> coverage(static_cast<std::size_t>(side) * side);
-        if (!rasterize_stock_icon(*vectors, side, coverage)) return nullptr;
+        if (!rasterize_stock_icon(*vectors, side, coverage)) {
+            return nullptr;
+        }
         ++coverage_bakes_;
-        if (coverage_.size() >= maximum_cached_coverage) coverage_.erase(coverage_.begin());
-        coverage_.push_back(CoverageEntry{vectors, side, std::move(coverage)});
-        return &coverage_.back();
+        const CoverageEntry& held = coverage_.insert(bucket, CoverageEntry{vectors, side, std::move(coverage)});
+        return &held;
     }
 
     stxlib::Mutex mutex_;
-    std::vector<CoverageEntry> coverage_;
-    std::vector<RasterEntry> rasters_;
+    IconTable<CoverageEntry, maximum_cached_coverage> coverage_;
+    IconTable<RasterEntry, maximum_cached_rasters> rasters_;
     std::vector<double> prebaked_scales_;
     std::uint64_t coverage_bakes_{};
     std::uint64_t raster_bakes_{};
@@ -142,16 +214,27 @@ void paint_vectors(Painter& painter, const StockIconVectors& vectors, Rect squar
     const double factor = square.width / vectors.grid();
     Color drawn = colour;
     drawn.alpha = static_cast<std::uint8_t>(std::lround(static_cast<double>(colour.alpha) * opacity));
-    std::vector<Point> mapped;
+    struct Place final {
+        Rect box;
+        double scale;
+        Point operator()(Point point) const noexcept {
+            return Point{box.x + point.x * scale, box.y + point.y * scale};
+        }
+    };
+    std::size_t largest = 0;
+    for (std::size_t index = 0U; index < vectors.layer_count(); ++index) {
+        largest = std::max(largest, vectors.layer_path(index).points.size());
+    }
+    stx::Bounded<Point> mapped(largest);
     for (std::size_t index = 0U; index < vectors.layer_count(); ++index) {
         const StockIconLayer& layer = vectors.layer(index);
         const PaintPathView path = vectors.layer_path(index);
         mapped.clear();
-        mapped.reserve(path.points.size());
-        for (const Point point : path.points) {
-            mapped.push_back(Point{square.x + point.x * factor, square.y + point.y * factor});
+        if (!mapped.write(std::span<const Point>(path.points), Place{square, factor})) {
+            throw std::length_error("stock icon layer exceeds measured extent");
         }
-        const PaintPathView placed{path.verbs, std::span<const Point>(mapped.data(), mapped.size())};
+        const stx::Bounded<Point>::Read points = mapped.view();
+        const PaintPathView placed{path.verbs, points.unchecked_span()};
         switch (layer.paint) {
         case StockIconPaint::fill_nonzero:
             painter.fill_path(placed, drawn, PolygonFillRule::nonzero);
@@ -180,25 +263,37 @@ void paint_vectors(Painter& painter, const StockIconVectors& vectors, Rect squar
 
 std::shared_ptr<const PartRaster> detail::cached_stock_icon(const std::shared_ptr<const StockIconVectors>& vectors,
                                                             std::uint32_t side, DeviceScale scale, Color colour) {
-    if (!vectors) return nullptr;
+    if (!vectors) {
+        return nullptr;
+    }
     std::shared_ptr<const PartRaster> raster = process_cache().raster(vectors, side, scale, colour);
     return raster;
 }
 
 void detail::prebake_stock_icons(double scale) {
-    if (!std::isfinite(scale) || scale < minimum_device_scale || scale > maximum_device_scale) return;
+    if (!std::isfinite(scale) || scale < minimum_device_scale || scale > maximum_device_scale) {
+        return;
+    }
     process_cache().prebake(scale);
 }
 
 void paint_stock_icon(Painter& painter, const Control& control, ImageId image, Rect destination, Color colour,
                       double opacity) {
     const Rect square = centred_square(destination);
-    if (!std::isfinite(square.width) || square.width <= 0.0 || !std::isfinite(opacity) || opacity <= 0.0) return;
+    if (!std::isfinite(square.width) || square.width <= 0.0 || !std::isfinite(opacity) || opacity <= 0.0) {
+        return;
+    }
     const stxlib::Optional<StockIcon> icon = stock_icon_for_image(image, square.width);
-    if (icon.absent()) return;
+    if (icon.absent()) {
+        return;
+    }
     std::shared_ptr<const StockIconVectors> vectors = control.effective_theme().stock_icon_replacement((*icon.value()));
-    if (!vectors) vectors = stock_icon_vectors((*icon.value()));
-    if (!vectors) return;
+    if (!vectors) {
+        vectors = stock_icon_vectors((*icon.value()));
+    }
+    if (!vectors) {
+        return;
+    }
     const Window* const window = control.attached_window();
     if (window == nullptr) {
         paint_vectors(painter, *vectors, square, colour, std::min(opacity, 1.0));
@@ -208,7 +303,9 @@ void paint_stock_icon(Painter& painter, const Control& control, ImageId image, R
     const double device = std::round(square.width * scale);
     const std::uint32_t side = static_cast<std::uint32_t>(std::clamp(device, 1.0, 4096.0));
     const std::shared_ptr<const PartRaster> raster = detail::cached_stock_icon(vectors, side, DeviceScale{scale}, colour);
-    if (!raster) return;
+    if (!raster) {
+        return;
+    }
     painter.draw_part_raster(raster, Point{square.x, square.y}, std::min(opacity, 1.0));
 }
 
@@ -250,26 +347,36 @@ std::optional<HostImage> stock_alert_icon_image(const Window& window, HostMessag
         return std::nullopt;
     }
     const Control::Ptr root = window.root();
-    if (!root) return std::nullopt;
+    if (!root) {
+        return std::nullopt;
+    }
     constexpr double alert_icon_side = 32.0;
     const stxlib::Optional<StockIcon> chosen = nearest_stock_icon(name, StockIconStyle::solid, alert_icon_side);
-    if (chosen.absent()) return std::nullopt;
+    if (chosen.absent()) {
+        return std::nullopt;
+    }
     std::shared_ptr<const StockIconVectors> vectors = (*root).effective_theme().stock_icon_replacement((*chosen.value()));
-    if (!vectors) vectors = stock_icon_vectors((*chosen.value()));
+    if (!vectors) {
+        vectors = stock_icon_vectors((*chosen.value()));
+    }
     ControlVisualContext context = (*root).visual_context();
     context.surface = surface;
     const Color colour = (*root).effective_theme().resolve(ControlVisualRole::panel, context).glyph;
     const double scale = window.scale();
     const std::uint32_t side = static_cast<std::uint32_t>(std::clamp(std::round(alert_icon_side * scale), 1.0, 4096.0));
     const std::shared_ptr<const PartRaster> raster = detail::cached_stock_icon(vectors, side, DeviceScale{scale}, colour);
-    if (!raster) return std::nullopt;
+    if (!raster) {
+        return std::nullopt;
+    }
     HostImage image;
     image.width = side;
     image.height = side;
     image.row_bytes = (*raster).row_bytes();
     const BorrowedSpan<std::uint8_t> pixels = (*raster).pixels();
     image.pixels.resize(pixels.size());
-    for (std::size_t index = 0U; index < pixels.size(); ++index) image.pixels[index] = static_cast<std::byte>(pixels[index]);
+    for (std::size_t index = 0U; index < pixels.size(); ++index) {
+        image.pixels[index] = static_cast<std::byte>(pixels[index]);
+    }
     return image;
 }
 

@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/callout.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../dialog_presentation/provisional_child.hpp"
@@ -41,9 +43,9 @@ constexpr double beak_width = 16.0;
 constexpr double target_gap = 2.0;
 constexpr double title_size_increase = 1.0;
 
-constexpr std::array<AnatomyState, 2> close_part_states{{AnatomyState::hot, AnatomyState::pressed}};
+constexpr stx::Array<AnatomyState, 2> close_part_states{{AnatomyState::hot, AnatomyState::pressed}};
 
-constexpr std::array<PartField<Callout::Parts>, 5> callout_part_fields{{
+constexpr stx::Array<PartField<Callout::Parts>, 5> callout_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Callout::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -56,9 +58,9 @@ constexpr std::array<PartField<Callout::Parts>, 5> callout_part_fields{{
      .member = &Callout::Parts::actuator},
 }};
 
-constexpr std::array<PartDeclaration, 5> callout_parts = part_declarations(callout_part_fields);
+constexpr stx::Array<PartDeclaration, 5> callout_parts = part_declarations(callout_part_fields);
 
-constexpr std::array<AnatomyState, 3> callout_states{
+constexpr stx::Array<AnatomyState, 3> callout_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
 };
 
@@ -91,20 +93,28 @@ public:
         // instead of placing it against an empty anchor. The layer is held
         // across the close, which takes it out of the window.
         const Control::Ptr held = shared_from_this();
-        if (callout_.close_if_target_lost()) return;
+        if (callout_.close_if_target_lost()) {
+            return;
+        }
         const std::vector<Control::Ptr> children = snapshot_layout_children();
         const Control::Ptr target = callout_.target();
         Rect anchor{};
-        if (target) anchor = (*target).absolute_bounds();
+        if (target) {
+            anchor = (*target).absolute_bounds();
+        }
         const Rect own = absolute_bounds();
         // The anchor in the layer's coordinates (the layer fills the client).
         anchor.x -= own.x;
         anchor.y -= own.y;
         const Size client{final_bounds.width, final_bounds.height};
         for (const Control::Ptr& child : children) {
-            if (!is_current_layout_child(child)) continue;
+            if (!is_current_layout_child(child)) {
+                continue;
+            }
             Size wanted{};
-            if (!detail::call_out_for(detail::CallOutCaller::of(*this), wanted, &Control::measure, *child, client)) return;
+            if (!detail::call_out_for(detail::CallOutCaller::of(*this), wanted, &Control::measure, *child, client)) {
+                return;
+            }
             AnchoredOverlayPlacement placement{};
             placement.preferred_size = wanted;
             placement.horizontal_alignment = OverlayHorizontalAlignment::start;
@@ -255,9 +265,15 @@ Size Callout::measure(Size available) {
     // the beak's strip when the beak points up.
     const double top = placed.face.y;
     double bottom = top + card_padding + close_side;
-    if (!placed.title.empty()) bottom = std::max(bottom, placed.title.y + placed.title.height);
-    if (!placed.text.empty()) bottom = std::max(bottom, placed.text.y + placed.text.height);
-    if (!placed.action.empty()) bottom = std::max(bottom, placed.action.y + placed.action.height);
+    if (!placed.title.empty()) {
+        bottom = std::max(bottom, placed.title.y + placed.title.height);
+    }
+    if (!placed.text.empty()) {
+        bottom = std::max(bottom, placed.text.y + placed.text.height);
+    }
+    if (!placed.action.empty()) {
+        bottom = std::max(bottom, placed.action.y + placed.action.height);
+    }
     const double height = bottom - top + card_padding + beak_depth;
     const Size measured{width, std::min(available.height, height)};
     return measured;
@@ -267,9 +283,15 @@ void Callout::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     measure_rows(final_bounds.width);
     const Placement placed = placement(Size{final_bounds.width, final_bounds.height});
-    if (!title.read().empty()) set_child_layout(title_label_, placed.title);
-    if (!text.read().empty()) set_child_layout(text_label_, placed.text);
-    if (action_) set_child_layout(action_, placed.action);
+    if (!title.read().empty()) {
+        set_child_layout(title_label_, placed.title);
+    }
+    if (!text.read().empty()) {
+        set_child_layout(text_label_, placed.text);
+    }
+    if (action_) {
+        set_child_layout(action_, placed.action);
+    }
 }
 
 void Callout::on_paint(Painter& painter, Rect) {
@@ -315,7 +337,9 @@ bool Callout::hit_test_local(Point local) const {
 
 void Callout::place_beak(bool pointing_down, double target_centre) {
     const bool moved = pointing_down != beak_down_ || target_centre != beak_centre_;
-    if (!moved) return;
+    if (!moved) {
+        return;
+    }
     const bool side_changed = pointing_down != beak_down_;
     beak_down_ = pointing_down;
     beak_centre_ = target_centre;
@@ -351,7 +375,9 @@ void Callout::on_mouse_leave() {
 }
 
 void Callout::on_mouse_wheel(MouseEventArgs& arguments) {
-    if (eligible_for_input()) arguments.handled = true;
+    if (eligible_for_input()) {
+        arguments.handled = true;
+    }
     Control::on_mouse_wheel(arguments);
 }
 
@@ -378,7 +404,9 @@ void Callout::on_mouse_up(MouseEventArgs& arguments) {
             pressed_close_ = false;
             set_pointer_capture(false);
             invalidate(Dirty::paint);
-            if (placed.close.contains(arguments.location)) finish(CalloutCloseReason::close_button);
+            if (placed.close.contains(arguments.location)) {
+                finish(CalloutCloseReason::close_button);
+            }
         }
     }
     Control::on_mouse_up(arguments);
@@ -386,13 +414,17 @@ void Callout::on_mouse_up(MouseEventArgs& arguments) {
 
 void Callout::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled || arguments.physical_key != PhysicalKey::escape || !presentation_.shown()) return;
+    if (arguments.handled || arguments.physical_key != PhysicalKey::escape || !presentation_.shown()) {
+        return;
+    }
     arguments.handled = true;
     finish(CalloutCloseReason::escape_key);
 }
 
 void Callout::on_key_bubble(KeyEvent& event) {
-    if (event.action != KeyAction::down || event.physical_key != PhysicalKey::escape || !presentation_.shown()) return;
+    if (event.action != KeyAction::down || event.physical_key != PhysicalKey::escape || !presentation_.shown()) {
+        return;
+    }
     event.handled = true;
     finish(CalloutCloseReason::escape_key);
 }
@@ -434,15 +466,25 @@ void Callout::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.face = PartGeometry::from_bounds(placed.face);
     record.beak = PartGeometry::from_bounds(placed.beak);
     record.close = PartGeometry::from_bounds(placed.close);
-    if (hot_close_) record.close.states.insert(AnatomyState::hot);
-    if (pressed_close_) record.close.states.insert(AnatomyState::pressed);
-    if (action_) record.actuator = PartGeometry::from_bounds(placed.action);
+    if (hot_close_) {
+        record.close.states.insert(AnatomyState::hot);
+    }
+    if (pressed_close_) {
+        record.close.states.insert(AnatomyState::pressed);
+    }
+    if (action_) {
+        record.actuator = PartGeometry::from_bounds(placed.action);
+    }
     const AnatomyStateSet drawn_states = anatomy_states();
     record.face.drawn_states.set(drawn_states);
     record.beak.drawn_states.set(drawn_states);
     AnatomyStateSet close_states = drawn_states;
-    if (hot_close_) close_states.insert(AnatomyState::hot);
-    if (pressed_close_) close_states.insert(AnatomyState::pressed);
+    if (hot_close_) {
+        close_states.insert(AnatomyState::hot);
+    }
+    if (pressed_close_) {
+        close_states.insert(AnatomyState::pressed);
+    }
     record.close.drawn_states.set(close_states);
     write_parts(anatomy(), callout_part_fields, record, geometry);
 }
@@ -459,7 +501,9 @@ Callout::Parts Callout::parts() const {
 bool Callout::show(const Control::Ptr& target) {
     require_mutable();
     Window* const window = target ? (*target).attached_window() : nullptr;
-    if (presentation_.shown() || window == nullptr || parent()) return false;
+    if (presentation_.shown() || window == nullptr || parent()) {
+        return false;
+    }
     Window& host = *window;
     const Size client = host.client_size();
     // Held across the focus handlers begin_focus_scope runs.
@@ -506,7 +550,9 @@ bool Callout::show(const Control::Ptr& target) {
     // A focus handler run by begin_focus_scope may have closed the callout
     // (finish found no scope to end): the scope is ended here.
     if (!presentation_.adopt_scope(*layer, started)) {
-        if (started) static_cast<void>(host.end_focus_scope(started));
+        if (started) {
+            static_cast<void>(host.end_focus_scope(started));
+        }
         return true;
     }
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::semantics);
@@ -515,7 +561,9 @@ bool Callout::show(const Control::Ptr& target) {
 
 bool Callout::close() {
     require_mutable();
-    if (!presentation_.shown()) return false;
+    if (!presentation_.shown()) {
+        return false;
+    }
     finish(CalloutCloseReason::programmatic);
     return true;
 }
@@ -525,20 +573,30 @@ void Callout::on_overlay_revoked() {
 }
 
 void Callout::on_press_outside() {
-    if (light_dismiss.read()) finish(CalloutCloseReason::click_away);
+    if (light_dismiss.read()) {
+        finish(CalloutCloseReason::click_away);
+    }
 }
 
 void Callout::on_action(ButtonBase&) {
-    if (!presentation_.shown()) return;
+    if (!presentation_.shown()) {
+        return;
+    }
     // Held across the handler and finish: see finish.
     const Control::Ptr retained = weak_from_this().lock();
-    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), action_clicked_)) return;
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), action_clicked_)) {
+        return;
+    }
     // The handler may have closed the callout already.
-    if (presentation_.shown()) finish(CalloutCloseReason::action);
+    if (presentation_.shown()) {
+        finish(CalloutCloseReason::action);
+    }
 }
 
 void Callout::finish(CalloutCloseReason reason) {
-    if (!presentation_.shown()) return;
+    if (!presentation_.shown()) {
+        return;
+    }
     // While shown, the layer may hold the only reference to the callout (a
     // one-shot tip whose program let it go): removing it from the layer
     // would then destroy it mid-function. Held to the end, so the members
@@ -570,13 +628,17 @@ void Callout::abandon_show() noexcept {
 bool Callout::agrees_with_itself() const noexcept {
     // Shown: in the presentation's layer, with a target. Closed: no
     // parent, no target, nothing pressed.
-    if (!presentation_.shown()) return !parent() && target_.expired() && !pressed_close_;
+    if (!presentation_.shown()) {
+        return !parent() && target_.expired() && !pressed_close_;
+    }
     const Control::Ptr layer = presentation_.layer();
     return layer && parent() == layer && !target_.expired();
 }
 
 bool Callout::close_if_target_lost() {
-    if (!presentation_.shown() || !target_.expired()) return false;
+    if (!presentation_.shown() || !target_.expired()) {
+        return false;
+    }
     finish(CalloutCloseReason::owner_unavailable);
     return true;
 }
@@ -594,7 +656,9 @@ void Callout::on_dispose() noexcept {
 
 void Callout::prepare_write(const decltype(title)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("Callout title must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("Callout title must be valid UTF-8");
+    }
 }
 
 void Callout::written(const decltype(title)&) {
@@ -604,7 +668,9 @@ void Callout::written(const decltype(title)&) {
 
 void Callout::prepare_write(const decltype(text)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("Callout text must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("Callout text must be valid UTF-8");
+    }
 }
 
 void Callout::written(const decltype(text)&) {
@@ -614,7 +680,9 @@ void Callout::written(const decltype(text)&) {
 
 void Callout::prepare_write(const decltype(action_text)&, std::string& incoming) {
     require_mutable();
-    if (!validate_utf8(incoming).valid()) throw std::invalid_argument("Callout action text must be valid UTF-8");
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("Callout action text must be valid UTF-8");
+    }
 }
 
 void Callout::written(const decltype(action_text)&) {
@@ -699,7 +767,7 @@ constexpr PropertySpec callout_prefers_above_spec{
 } // namespace
 
 const std::array<PropertyEntry, Callout::callout_property_count>& Callout::callout_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 5U> own{{
+    static constexpr stx::Array<PropertyEntry, 5U> own{{
         {"title", &describe_property<callout_title_spec>,
          &read_cell_entry<Callout, decltype(&Callout::title), &Callout::title>,
          &write_cell_entry<Callout, decltype(&Callout::title), &Callout::title>,
@@ -758,7 +826,7 @@ void Callout::written(const decltype(prefers_above)&) {
 namespace {
 
 // The events Callout adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 2> callout_interactions{{
+constexpr stx::Array<InteractionDeclaration, 2> callout_interactions{{
     {.name = "closed", .payload = "CalloutCloseReason", .mutable_payload = false},
     {.name = "action_clicked", .payload = "", .mutable_payload = false},
 }};

@@ -1,5 +1,6 @@
 // The registry behind the C ABI tables. See abi_registry.hpp.
 
+#include "../../../core/collections/vector.hpp"
 #include "abi_registry.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -233,7 +234,12 @@ gf_status HandleRegistry::enter_ui(SlotIdentity slot, bool bind) {
     bool bound = false;
     {
         const stxlib::ScopedLock lock(mutex_);
-        sub_surface = calling_domain_locked().value != ui_domain.value;
+        const ThreadDomain domain = calling_domain_locked();
+        sub_surface = domain.value != ui_domain.value;
+        if (sub_surface && ((bind && slot.table_id == GF_TABLE_OBJECTS) || slot.table_id == GF_TABLE_DISPATCH) &&
+            domains_[domain.value - 1U].ending) {
+            return fail(GF_STATUS_INVALID_STATE, slot, "the sub-surface is stopping");
+        }
         if (sub_surface && !admitted_on_sub_surface(slot.table_id)) {
             return fail(GF_STATUS_WRONG_THREAD, slot, "this function runs on the GUI.Forms UI thread only, "
                                                       "not on a sub-surface's thread");
@@ -336,6 +342,11 @@ void HandleRegistry::hold_binding() noexcept {
 
 bool HandleRegistry::idle_at_module_end() noexcept {
     const stxlib::ScopedLock lock(mutex_);
+    for (const SubSurfaceDomain& domain : domains_) {
+        if (domain.occupied || !domain.deferred.empty() || !domain.posted.empty()) {
+            return false;
+        }
+    }
     const bool idle = live_objects_ == 0U && live_subscriptions_ == 0U && posted_.empty() && deferred_.empty() &&
                       !running_ && !run_wake_;
     return idle;
@@ -352,7 +363,9 @@ WindowDispatcher HandleRegistry::wake_locked(ThreadDomain domain) noexcept {
         // The run's wake is the host's callback: its exception is a defect,
         // reported and stopped at the fail-fast gate (STXC A5, class (b)).
         // The registry outlives every run (process-wide): held by its caller.
-        if (run_wake_) detail::call_out_held_gated("abi_registry.run_wake", run_wake_);
+        if (run_wake_) {
+            detail::call_out_held_gated("abi_registry.run_wake", run_wake_);
+        }
         return WindowDispatcher{};
     }
     SubSurfaceDomain& owner = domains_[domain.value - 1U];
@@ -412,6 +425,7 @@ ThreadDomain HandleRegistry::begin_domain() {
     }
     SubSurfaceDomain& owner = domains_[index];
     owner.occupied = true;
+    owner.ending = false;
     owner.thread = stxlib::current_thread();
     owner.drain_pending = false;
     const ThreadDomain domain{static_cast<std::uint32_t>(index + 1U)};
@@ -445,6 +459,16 @@ void HandleRegistry::drain_domain(ThreadDomain domain) {
 }
 
 void HandleRegistry::end_domain(ThreadDomain domain) noexcept {
+    // A destructor can reuse an earlier slot. A posted callback's release
+    // can even create an object after the object sweep. Close admission
+    // under the same lock as post before either call-out. Handle release
+    // still works, and a foreign last release can still move an unswept
+    // object to deferred. Once every slot is empty or orphaned no further
+    // release can enqueue a payload for this domain.
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        domains_[domain.value - 1U].ending = true;
+    }
     // One object, deferred release or posted callback at a time, each ended
     // without the lock (their destructors may call back in), so nothing is
     // allocated here.
@@ -539,7 +563,8 @@ gf_status HandleRegistry::find_component_locked(gf_object object, SlotIdentity s
     if (found == nullptr) {
         return fail(GF_STATUS_STALE_HANDLE, slot, "the object has ended (its last reference was released)");
     }
-    if ((*found).orphaned) {
+    if ((*found).orphaned || ((*found).domain.value != ui_domain.value &&
+                              domains_[(*found).domain.value - 1U].ending)) {
         return fail(GF_STATUS_STALE_HANDLE, slot, "the object's sub-surface has stopped");
     }
     if ((*found).domain.value != calling_domain_locked().value) {
@@ -574,6 +599,13 @@ gf_object HandleRegistry::add_reference(const Component::Ptr& component) {
         const gf_object reused = encode_identity(Identity{(*existing).second, slot.generation});
         return reused;
     }
+    // All paths publishing a fresh identity converge here. In particular
+    // an object obtained through a relation must not bypass the creation
+    // gate during teardown. The ABI boundary translates the refusal.
+    const ThreadDomain domain = calling_domain_locked();
+    if (domain.value != ui_domain.value && domains_[domain.value - 1U].ending) {
+        throw std::logic_error("cannot publish an object on a stopping sub-surface");
+    }
     // Reserve every allocation before changing anything, so std::bad_alloc
     // leaves the registry as it was. Growth is geometric (N4), and the free
     // list keeps room for every slot so freeing one never allocates.
@@ -595,7 +627,7 @@ gf_object HandleRegistry::add_reference(const Component::Ptr& component) {
     ObjectSlot& slot = objects_[index - 1U];
     slot.occupied = true;
     slot.orphaned = false;
-    slot.domain = calling_domain_locked();
+    slot.domain = domain;
     slot.references = 1U;
     slot.object = component;
     ++live_objects_;
@@ -850,7 +882,7 @@ void HandleRegistry::end_disposed_subscriptions(std::span<const Component* const
     std::vector<SubscriptionToken> ended;
     // Held past the lock: a source whose last reference is here must not end
     // under it.
-    std::vector<Component::Ptr> held;
+    stx::Vector<Component::Ptr> held;
     {
         const stxlib::ScopedLock lock(mutex_);
         std::size_t listed = 0U;
@@ -863,7 +895,7 @@ void HandleRegistry::end_disposed_subscriptions(std::span<const Component* const
             }
         }
         ended.reserve(listed);
-        held.reserve(listed);
+        held.reserve_or_throw(listed);
         for (source_index = 0U; source_index < sources.size(); ++source_index) {
             // Freeing a slot edits this list (and erases it when it empties),
             // so the slot at the back is taken until none ended is left.
@@ -885,7 +917,7 @@ void HandleRegistry::end_disposed_subscriptions(std::span<const Component* const
                 free_subscription_locked(index, token);
                 ended.push_back(std::move(token));
                 if (source) {
-                    held.push_back(std::move(source));
+                    held.append_or_throw(std::move(source));
                 }
             }
         }
@@ -911,7 +943,8 @@ gf_status HandleRegistry::post(gf_object target, std::unique_ptr<CallbackBinding
         if (found == nullptr) {
             return fail(GF_STATUS_STALE_HANDLE, slot, "the target has ended (its last reference was released)");
         }
-        if ((*found).orphaned) {
+        if ((*found).orphaned || ((*found).domain.value != ui_domain.value &&
+                                  domains_[(*found).domain.value - 1U].ending)) {
             return fail(GF_STATUS_STALE_HANDLE, slot, "the target's sub-surface has stopped");
         }
         owner = (*found).domain;
@@ -966,7 +999,9 @@ std::uint64_t HandleRegistry::run_posted(std::size_t maximum) {
             // call is dropped (its callback still released) and the stale
             // identity never dereferenced (N5).
             reference_live = found != nullptr;
-            if (reference_live) target = (*found).object;
+            if (reference_live) {
+                target = (*found).object;
+            }
         }
         if (target && (*target).is_alive()) {
             gf_event event{};
@@ -982,7 +1017,9 @@ std::uint64_t HandleRegistry::run_posted(std::size_t maximum) {
         call.callback.reset();
         target.reset();
         // Gives back the posted reference, when it still exists.
-        if (reference_live) static_cast<void>(release(call.target, SlotIdentity{GF_TABLE_DISPATCH, 1U}));
+        if (reference_live) {
+            static_cast<void>(release(call.target, SlotIdentity{GF_TABLE_DISPATCH, 1U}));
+        }
     }
     WindowDispatcher wake;
     {
@@ -1074,9 +1111,13 @@ struct RegistryEnd final {
     RegistryEnd& operator=(const RegistryEnd&) = delete;
     ~RegistryEnd() {
         HandleRegistry* const found = registry_instance.load(std::memory_order_acquire);
-        if (found == nullptr || !(*found).idle_at_module_end()) return;
+        if (found == nullptr || !(*found).idle_at_module_end()) {
+            return;
+        }
         HandleRegistry* expected = found;
-        if (registry_instance.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel)) delete found;
+        if (registry_instance.compare_exchange_strong(expected, nullptr, std::memory_order_acq_rel)) {
+            delete found;
+        }
     }
 };
 
@@ -1098,10 +1139,14 @@ HandleRegistry* make_registry() {
 // end and a later use makes a new one (gui_forms_abi_module_unload).
 HandleRegistry& registry() noexcept {
     HandleRegistry* const found = registry_instance.load(std::memory_order_acquire);
-    if (found != nullptr) return *found;
+    if (found != nullptr) {
+        return *found;
+    }
     HandleRegistry* const made = gui_forms::detail::call_failing_fast("abi.registry.make", &make_registry);
     HandleRegistry* expected = nullptr;
-    if (registry_instance.compare_exchange_strong(expected, made, std::memory_order_acq_rel)) return *made;
+    if (registry_instance.compare_exchange_strong(expected, made, std::memory_order_acq_rel)) {
+        return *made;
+    }
     delete made;
     return *expected;
 }

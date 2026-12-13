@@ -32,7 +32,9 @@ struct SplitterPanelBackgroundCapability {
     static void assign(SplitterPanelBackgroundCapability& capability, Color incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.background), incoming);
-        if (!capability.background.replace(std::move(incoming))) return;
+        if (!capability.background.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.background));
     }
 };

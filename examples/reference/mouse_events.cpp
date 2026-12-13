@@ -22,7 +22,9 @@ namespace gf = gui_forms;
 namespace {
 
 void require(const bool condition, const char* const message) {
-    if (!condition) throw std::runtime_error(message);
+    if (!condition) {
+        throw std::runtime_error(message);
+    }
 }
 
 // Owns its subscriptions: disposing it disconnects them all. `log` gets one

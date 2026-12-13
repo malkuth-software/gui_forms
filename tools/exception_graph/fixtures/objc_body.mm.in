@@ -1,0 +1,12 @@
+// C++ throw inside an Objective-C++ method, reached by a message.
+// expect: N	*objc*raiseValue*	0	*	*	*raiseValue*
+// expect: T	*objc*raiseValue*	0	int
+// expect: C	*invokeValue*	0	*objc*raiseValue*
+__attribute__((objc_root_class))
+@interface Probe
+- (void)raiseValue;
+@end
+@implementation Probe
+- (void)raiseValue { throw 1; }
+@end
+void invokeValue(Probe *probe) noexcept { [probe raiseValue]; }

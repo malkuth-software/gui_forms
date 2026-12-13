@@ -1,3 +1,4 @@
+#include "../../core/collections/array.hpp"
 #include "gui_forms/controls/command_bar.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/text.hpp"
@@ -43,15 +44,21 @@ struct CommandBar::ItemAvailability final {
 };
 
 void CommandBar::refresh_tab_stop() {
-    if (!revision_ || replacing_) return;
+    if (!revision_ || replacing_) {
+        return;
+    }
     const Control::Ptr retained = shared_from_this();
     const std::shared_ptr<Revision> revision = revision_;
     const Control::Ptr focused = window() == nullptr ? Control::Ptr{} : (*window()).focused_control();
     std::int32_t selected = -1;
     for (std::size_t index = 0U; index < (*revision).entries.size(); ++index) {
         const std::shared_ptr<Button> button = (*(*revision).entries[index]).button;
-        if (!(*button).enabled.read() || !(*button).visible.read()) continue;
-        if (selected < 0 || (*button).tab_stop.read()) selected = static_cast<std::int32_t>(index);
+        if (!(*button).enabled.read() || !(*button).visible.read()) {
+            continue;
+        }
+        if (selected < 0 || (*button).tab_stop.read()) {
+            selected = static_cast<std::int32_t>(index);
+        }
         if (button == focused) { selected = static_cast<std::int32_t>(index); break; }
     }
     for (std::size_t index = 0U; index < (*revision).entries.size(); ++index) {
@@ -66,7 +73,9 @@ CommandBar::CommandBar(StableId id) : Panel(std::move(id)) {
 CommandBar::~CommandBar() = default;
 
 BorrowedSpan<CommandItem> CommandBar::items() const noexcept {
-    if (!revision_) return BorrowedSpan<CommandItem>();
+    if (!revision_) {
+        return BorrowedSpan<CommandItem>();
+    }
     const std::vector<CommandItem>& current = (*revision_).items;
     BorrowedSpan<CommandItem> view = detail::lend_view(current.data(), current.size(), (*revision_).lender);
     return view;
@@ -82,14 +91,18 @@ Button& CommandBar::item(const std::int32_t index) const {
 }
 
 Control* CommandBar::part(const std::string_view name, const std::int32_t index) const {
-    if (name != "item") return nullptr;
+    if (name != "item") {
+        return nullptr;
+    }
     Control* const control = &item(index);
     return control;
 }
 
 void CommandBar::set_items(std::vector<CommandItem> items) {
     require_mutable();
-    if (replacing_) throw std::logic_error("CommandBar cannot replace items recursively");
+    if (replacing_) {
+        throw std::logic_error("CommandBar cannot replace items recursively");
+    }
     if (items.size() > static_cast<std::size_t>(std::numeric_limits<std::int32_t>::max())) {
         throw std::length_error("too many CommandBar items");
     }
@@ -100,7 +113,9 @@ void CommandBar::set_items(std::vector<CommandItem> items) {
             throw std::invalid_argument("CommandBar item text must be UTF-8");
         }
         for (std::size_t earlier = 0U; earlier < index; ++earlier) {
-            if (items[earlier].id == value.id) throw std::invalid_argument("duplicate CommandBar item id");
+            if (items[earlier].id == value.id) {
+                throw std::invalid_argument("duplicate CommandBar item id");
+            }
         }
         if (value.shortcut.present() && value.command == nullptr) {
             throw std::invalid_argument("CommandBar shortcuts require a Command");
@@ -133,7 +148,9 @@ void CommandBar::set_items(std::vector<CommandItem> items) {
         const std::shared_ptr<Revision> previous = std::exchange(revision_, next);
         // The items lent from the previous revision end here, even while a
         // callback still holds that revision.
-        if (previous) (*previous).lender.invalidate();
+        if (previous) {
+            (*previous).lender.invalidate();
+        }
         if (previous) {
             for (const std::shared_ptr<Entry>& entry : (*previous).entries) {
                 const std::vector<std::shared_ptr<Entry>>::const_iterator found =
@@ -158,10 +175,14 @@ void CommandBar::set_items(std::vector<CommandItem> items) {
             button.accessible_name = value.accessible_name.empty() ? value.label : value.accessible_name;
             button.tab_stop = index == 0U;
             button.tab_index = static_cast<std::uint32_t>(index);
-            if (value.command != nullptr) button.bind(*value.command);
+            if (value.command != nullptr) {
+                button.bind(*value.command);
+            }
             (*(*next).entries[index]).click = button.clicked().subscribe(
                 *this, ItemClick{*this, value.id});
-            if (!button.parent()) add_child((*(*next).entries[index]).button);
+            if (!button.parent()) {
+                add_child((*(*next).entries[index]).button);
+            }
         }
         for (std::size_t index = 0U; index < (*next).entries.size(); ++index) {
             const Button& button = *(*(*next).entries[index]).button;
@@ -186,7 +207,9 @@ void CommandBar::set_items(std::vector<CommandItem> items) {
 void CommandBar::invoke_item(const std::int32_t id) {
     const Control::Ptr retained = shared_from_this();
     const std::shared_ptr<Revision> revision = revision_;
-    if (!revision || replacing_) return;
+    if (!revision || replacing_) {
+        return;
+    }
     for (const CommandItem& value : (*revision).items) {
         if (value.id == id) {
             // The revision keeps this reference valid if a handler replaces items.
@@ -198,10 +221,14 @@ void CommandBar::invoke_item(const std::int32_t id) {
 
 void CommandBar::arrange(const Rect bounds) {
     arrange_self(bounds);
-    if (!revision_) return;
+    if (!revision_) {
+        return;
+    }
     const std::shared_ptr<Revision> revision = revision_;
     const double count = static_cast<double>((*revision).entries.size());
-    if (count == 0.0) return;
+    if (count == 0.0) {
+        return;
+    }
     const double width = bounds.width / count;
     for (std::size_t index = 0U; index < (*revision).entries.size(); ++index) {
         set_child_layout((*(*revision).entries[index]).button,
@@ -211,23 +238,36 @@ void CommandBar::arrange(const Rect bounds) {
 
 void CommandBar::on_key_bubble(KeyEvent& event) { handle_key(event); }
 void CommandBar::handle_key(KeyEvent& event) {
-    if (event.handled || event.action != KeyAction::down || !enabled.read() || !revision_) return;
+    if (event.handled || event.action != KeyAction::down || !enabled.read() || !revision_) {
+        return;
+    }
     const bool backward = event.physical_key == PhysicalKey::left || event.physical_key == PhysicalKey::up;
     const bool forward = event.physical_key == PhysicalKey::right || event.physical_key == PhysicalKey::down;
-    if (!backward && !forward) return; // Tab stays with the Window focus traversal.
+    if (!backward && !forward) {
+        return; // Tab stays with the Window focus traversal.
+    }
     const std::shared_ptr<Revision> revision = revision_;
     const std::int32_t count = static_cast<std::int32_t>((*revision).entries.size());
-    if (count == 0 || window() == nullptr) return;
+    if (count == 0 || window() == nullptr) {
+        return;
+    }
     const Control::Ptr focused = (*window()).focused_control();
     std::int32_t current = 0;
     for (std::int32_t index = 0; index < count; ++index) {
-        if ((*(*revision).entries[static_cast<std::size_t>(index)]).button == focused) current = index;
+        if ((*(*revision).entries[static_cast<std::size_t>(index)]).button == focused) {
+            current = index;
+        }
     }
     for (std::int32_t attempt = 0; attempt < count; ++attempt) {
-        if (backward) current = current == 0 ? count - 1 : current - 1;
-        else current = current + 1 == count ? 0 : current + 1;
+        if (backward) {
+            current = current == 0 ? count - 1 : current - 1;
+        } else {
+            current = current + 1 == count ? 0 : current + 1;
+        }
         const std::shared_ptr<Button> button = (*(*revision).entries[static_cast<std::size_t>(current)]).button;
-        if (!(*button).enabled.read() || !(*button).visible.read()) continue;
+        if (!(*button).enabled.read() || !(*button).visible.read()) {
+            continue;
+        }
         for (std::int32_t index = 0; index < count; ++index) {
             (*(*(*revision).entries[static_cast<std::size_t>(index)]).button).tab_stop = index == current;
         }
@@ -241,10 +281,14 @@ void CommandBar::handle_key(KeyEvent& event) {
 // form.
 void CommandBar::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     KeyEvent event = key_event_of(arguments, KeyAction::down);
     handle_key(event);
-    if (event.handled) arguments.handled = true;
+    if (event.handled) {
+        arguments.handled = true;
+    }
 }
 
 SemanticDescriptor CommandBar::semantic_descriptor() const {
@@ -255,11 +299,17 @@ SemanticDescriptor CommandBar::semantic_descriptor() const {
 }
 
 void CommandBar::clear_shortcuts() noexcept {
-    if (!revision_) return;
-    for (const std::shared_ptr<Entry>& entry : (*revision_).entries) (*entry).shortcut.disconnect();
+    if (!revision_) {
+        return;
+    }
+    for (const std::shared_ptr<Entry>& entry : (*revision_).entries) {
+        (*entry).shortcut.disconnect();
+    }
 }
 void CommandBar::install_shortcuts() {
-    if (window() == nullptr || !revision_) return;
+    if (window() == nullptr || !revision_) {
+        return;
+    }
     for (std::size_t index = 0U; index < (*revision_).items.size(); ++index) {
         const CommandItem& value = (*revision_).items[index];
         Entry& entry = *(*revision_).entries[index];
@@ -298,7 +348,7 @@ const ControlAnatomy& CommandBar::anatomy() const noexcept {
 namespace {
 
 // The events CommandBar adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> command_bar_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> command_bar_interactions{{
     {.name = "invoked", .payload = "CommandItem", .mutable_payload = false},
 }};
 

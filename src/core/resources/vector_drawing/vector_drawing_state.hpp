@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <memory>
 #include <stxlib/threads.hpp>
+#include <stxlib/vector.hpp>
 #include <span>
 #include <vector>
 
@@ -57,11 +58,15 @@ struct VectorDrawingState final {
     // drawing's value.
     mutable stxlib::Mutex fallback_lock{};
     mutable std::vector<VectorFallbackRaster> fallbacks{};
+    // Local path bounds, prepared only if a transform or gradient needs
+    // them. Clip intersections and stroke expansion stay in the player.
+    stxlib::Vector<Rect> bounds{};
+    bool text_present{};
 };
 
 struct VectorDrawingAccess final {
     // A drawing over `owned` (succeeded), its paths converted.
-    [[nodiscard]] static std::shared_ptr<const VectorDrawing> make(stx_svg::OwnedDrawing owned);
+    [[nodiscard]] static std::shared_ptr<const VectorDrawing> make(stx_svg::OwnedDrawing owned, bool text_present = false);
     [[nodiscard]] static const VectorDrawingState& state(const VectorDrawing& drawing) noexcept {
         return *drawing.state_;
     }

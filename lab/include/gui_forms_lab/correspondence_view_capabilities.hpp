@@ -102,7 +102,9 @@ struct CorrespondenceViewStatusRailWidthCapability {
     static void assign(CorrespondenceViewStatusRailWidthCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.status_rail_width), incoming);
-        if (!capability.status_rail_width.replace(std::move(incoming))) return;
+        if (!capability.status_rail_width.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.status_rail_width));
     }
 };
@@ -115,7 +117,9 @@ struct CorrespondenceViewHoverIntentDelayCapability {
     static void assign(CorrespondenceViewHoverIntentDelayCapability& capability, std::chrono::milliseconds incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.hover_intent_delay), incoming);
-        if (!capability.hover_intent_delay.replace(std::move(incoming))) return;
+        if (!capability.hover_intent_delay.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.hover_intent_delay));
     }
 };

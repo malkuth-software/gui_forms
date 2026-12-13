@@ -46,7 +46,9 @@ TextRole resolved_text_role(const Control& control, FontDeclaration font) {
     // its place (style_place.hpp), in its own facts and states.
     Control::Ptr parent = control.parent();
     while (font.inherit) {
-        if (parent == nullptr) return TextRole::ui;
+        if (parent == nullptr) {
+            return TextRole::ui;
+        }
         const Control& above = *parent;
         CompiledThemeRules::PartFacts facts{};
         facts.control_type = above.anatomy().control_id;
@@ -56,8 +58,12 @@ TextRole resolved_text_role(const Control& control, FontDeclaration font) {
         facts.look_rules = above.look_rules();
         facts.states = detail::ControlTreeAccess::published_states(above);
         const SurfaceRoot* const window = above.attached_surface_root();
-        if (window != nullptr) facts.media = window_media_facts(*window);
-        if (window != nullptr) facts.user_rules = (*window).user_theme_rules();
+        if (window != nullptr) {
+            facts.media = window_media_facts(*window);
+        }
+        if (window != nullptr) {
+            facts.user_rules = (*window).user_theme_rules();
+        }
         std::vector<AncestorFacts> ancestors{};
         CompiledThemeRules::Resolution fresh{};
         // The font is copied out: the row is good until the next ask of
@@ -97,7 +103,9 @@ ThemeEngine::PartPlan ThemeEngine::plan(const Control& control, const PartPaint&
                               entry.context == context && entry.width == part.bounds.width &&
                               entry.height == part.bounds.height && entry.control_type == control_type &&
                               entry.part == part_name;
-            if (!same) continue;
+            if (!same) {
+                continue;
+            }
             // What the ancestors pass down: no style change in the root
             // since, and their states as they were.
             if (entry.reads_ancestor_states && (!detail::same_style_generation(entry.placement, placement) ||
@@ -117,7 +125,9 @@ ThemeEngine::PartPlan ThemeEngine::plan(const Control& control, const PartPaint&
             return made;
         }
         detail::KeptResolutions& kept = detail::kept_storage_of(control);
-        if (kept.plans.size() >= detail::maximum_kept_plans) detail::clear_full_entries(kept, kept.plans);
+        if (kept.plans.size() >= detail::maximum_kept_plans) {
+            detail::clear_full_entries(kept, kept.plans);
+        }
         detail::KeptPlan entry{};
         entry.resolver = this;
         entry.placement = placement;
@@ -130,7 +140,9 @@ ThemeEngine::PartPlan ThemeEngine::plan(const Control& control, const PartPaint&
         entry.width = part.bounds.width;
         entry.height = part.bounds.height;
         entry.reads_ancestor_states = reads_ancestor_states;
-        if (reads_ancestor_states) detail::fill_ancestor_states(control, entry.ancestor_states);
+        if (reads_ancestor_states) {
+            detail::fill_ancestor_states(control, entry.ancestor_states);
+        }
         entry.plan = made;
         // Whether the window's activity enters this plan (kept_resolutions.hpp).
         if (detail::activity_shows(part.states)) {
@@ -160,7 +172,9 @@ ThemeEngine::PartPlan ThemeEngine::plan_from_rules(const Control& control, const
     try {
         reads_ancestor_states = false;
         PartPlan result{};
-        if (rules_.empty()) return result;
+        if (rules_.empty()) {
+            return result;
+        }
         const SurfaceRoot* const window = control.attached_surface_root();
         if (window == nullptr || !part_bounds_paintable(part.bounds)) {
             result.drawing = PartDrawing::not_paintable;
@@ -172,7 +186,9 @@ ThemeEngine::PartPlan ThemeEngine::plan_from_rules(const Control& control, const
         facts.classes = control.classes.read();
         facts.inline_rules = control.inline_style_rules();
         facts.look_rules = control.look_rules();
-        if (part.key.present()) facts.part = (*part.key.value()).part;
+        if (part.key.present()) {
+            facts.part = (*part.key.value()).part;
+        }
         facts.role = part.role;
         facts.states = part.states;
         facts.family = control_visual_role_name(part.family);
@@ -202,17 +218,23 @@ ThemeEngine::PartPlan ThemeEngine::plan_from_rules(const Control& control, const
             return result;
         }
         if (result.resolution.outcome != CompiledThemeRules::Outcome::primitive) {
-            if (context.high_contrast) result.drawing = PartDrawing::forced_high_contrast;
+            if (context.high_contrast) {
+                result.drawing = PartDrawing::forced_high_contrast;
+            }
             return result;
         }
         if (result.resolution.parameters_read_em) {
             // A number parameter in em, at the part's em within its range (P8c).
-            if (result.resolution.font.inherit) reads_ancestor_states = true;
+            if (result.resolution.font.inherit) {
+                reads_ancestor_states = true;
+            }
             const double em = text_role_em(control, resolved_text_role(control, result.resolution.font));
             const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
             for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
                 const double coefficient = result.resolution.parameter_em[index];
-                if (coefficient == 0.0 || index >= described.parameters.size()) continue;
+                if (coefficient == 0.0 || index >= described.parameters.size()) {
+                    continue;
+                }
                 const PrimitiveParameterDeclaration& declared = described.parameters[index];
                 PrimitiveParameterValue& value = result.resolution.parameters.values[index];
                 const double taken = value.number + em * coefficient;
@@ -225,8 +247,12 @@ ThemeEngine::PartPlan ThemeEngine::plan_from_rules(const Control& control, const
             // a fill.
             const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
             for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
-                if (index >= described.parameters.size()) break;
-                if (described.parameters[index].kind != PrimitiveParameterKind::colour) continue;
+                if (index >= described.parameters.size()) {
+                    break;
+                }
+                if (described.parameters[index].kind != PrimitiveParameterKind::colour) {
+                    continue;
+                }
                 result.resolution.parameters.values[index].colour =
                     high_contrast_colour(result.resolution.parameter_origins[index], ColourPosition::fill,
                                          context.surface, context.selected);
@@ -236,8 +262,12 @@ ThemeEngine::PartPlan ThemeEngine::plan_from_rules(const Control& control, const
             // rules in light terms, and each colour parameter darkens by rule.
             const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
             for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
-                if (index >= described.parameters.size()) break;
-                if (described.parameters[index].kind != PrimitiveParameterKind::colour) continue;
+                if (index >= described.parameters.size()) {
+                    break;
+                }
+                if (described.parameters[index].kind != PrimitiveParameterKind::colour) {
+                    continue;
+                }
                 PrimitiveParameterValue& value = result.resolution.parameters.values[index];
                 value.colour =
                     detail::dark_parameter_colour(value.colour, result.resolution.parameter_origins[index], part.family);

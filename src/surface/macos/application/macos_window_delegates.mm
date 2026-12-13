@@ -56,7 +56,9 @@ void run_activation_application_did_resign_active(GUIFormsActivationObserver* ob
 namespace gui_forms::host {
 
 void finish_run(MacRunEnd& end) {
-    if (end.finished || end.finish == nullptr) return;
+    if (end.finished || end.finish == nullptr) {
+        return;
+    }
     end.finished = true;
     (*end.finish)(end.context);
 }
@@ -86,14 +88,18 @@ void stop_application_now() {
                                          subtype:0
                                            data1:0
                                            data2:0];
-    if (wake != nil) [NSApp postEvent:wake atStart:NO];
+    if (wake != nil) {
+        [NSApp postEvent:wake atStart:NO];
+    }
 }
 
 // post_default_mode_work's function: the main loop has resumed, so stop:
 // now reaches it. Nothing when no run is going any more.
 void stop_application_in_main_loop(void* context) {
     static_cast<void>(context);
-    if ([NSApp isRunning]) stop_application_now();
+    if ([NSApp isRunning]) {
+        stop_application_now();
+    }
 }
 } // namespace
 
@@ -116,7 +122,9 @@ void run_window_delegate_window_will_start_live_resize(GUIFormsWindowDelegate* o
 // nothing is placed against (Windows reports the same windows, WM_MOVE and
 // WM_ENTERSIZEMOVE).
 bool reports_frame_moves(NSWindow* window) {
-    if (![window isKindOfClass:[GUIFormsPopupPanel class]]) return true;
+    if (![window isKindOfClass:[GUIFormsPopupPanel class]]) {
+        return true;
+    }
     GUIFormsPopupPanel* popup = static_cast<GUIFormsPopupPanel*>(window);
     const bool takes_focus = [popup answerCanBecomeKeyWindow] == YES;
     return takes_focus;
@@ -199,10 +207,14 @@ void run_window_delegate_window_did_exit_full_screen(GUIFormsWindowDelegate* obj
     // Asked directly rather than through performClose:, whose
     // windowShouldClose: reports a user close, and which beeps and does
     // nothing for a window without a close box.
-    if (_view != nil && ![_view requestCloseHiding:_hideOnClose reason:HostCloseReason::application]) return;
+    if (_view != nil && ![_view requestCloseHiding:_hideOnClose reason:HostCloseReason::application]) {
+        return;
+    }
     if (_hideOnClose) {
         // A close before the first show leaves the window off screen.
-        if (_view != nil) [_view cancelFirstShow];
+        if (_view != nil) {
+            [_view cancelFirstShow];
+        }
         [window orderOut:nil];
         gui_forms::host::mac_run_hidden_on_close(_run, _windowId);
         return;
@@ -227,13 +239,17 @@ void run_window_delegate_window_did_exit_full_screen(GUIFormsWindowDelegate* obj
     // since the last notification (a resize from the left or top edge moves
     // it too; the live resize has already reported).
     NSWindow* window = notification.object;
-    if (window == nil || !reports_frame_moves(window)) return;
+    if (window == nil || !reports_frame_moves(window)) {
+        return;
+    }
     const NSPoint origin = content_top_left(window);
     const BOOL moved = _frameOriginKnown == YES &&
                        (origin.x != _reportedContentOrigin.x || origin.y != _reportedContentOrigin.y);
     _reportedContentOrigin = origin;
     _frameOriginKnown = YES;
-    if (moved == YES) [_view notifyFrameMoved];
+    if (moved == YES) {
+        [_view notifyFrameMoved];
+    }
 }
 // A move by the title bar (or performWindowDragWithEvent:) begins: what is
 // placed against the window closes before it moves (WM_ENTERSIZEMOVE on
@@ -245,7 +261,9 @@ void run_window_delegate_window_did_exit_full_screen(GUIFormsWindowDelegate* obj
 
 - (void)answerWindowWillMove:(NSNotification*)notification {
     NSWindow* window = notification.object;
-    if (window == nil || !reports_frame_moves(window)) return;
+    if (window == nil || !reports_frame_moves(window)) {
+        return;
+    }
     _reportedContentOrigin = content_top_left(window);
     _frameOriginKnown = YES;
     [_view notifyFrameMoved];
@@ -260,7 +278,9 @@ void run_window_delegate_window_did_exit_full_screen(GUIFormsWindowDelegate* obj
 
 - (void)answerWindowWillStartLiveResize:(NSNotification*)notification {
     NSWindow* window = notification.object;
-    if (window == nil || !reports_frame_moves(window)) return;
+    if (window == nil || !reports_frame_moves(window)) {
+        return;
+    }
     [_view notifyFrameMoved];
 }
 - (void)windowDidResize:(NSNotification*)notification {
@@ -277,10 +297,14 @@ void run_window_delegate_window_did_exit_full_screen(GUIFormsWindowDelegate* obj
 }
 
 - (BOOL)answerWindowShouldClose:(NSWindow*)sender {
-    if (_view != nil && ![_view requestCloseHiding:_hideOnClose reason:HostCloseReason::user]) return NO;
+    if (_view != nil && ![_view requestCloseHiding:_hideOnClose reason:HostCloseReason::user]) {
+        return NO;
+    }
     if (_hideOnClose) {
         // A close before the first show leaves the window off screen.
-        if (_view != nil) [_view cancelFirstShow];
+        if (_view != nil) {
+            [_view cancelFirstShow];
+        }
         [sender orderOut:nil];
         gui_forms::host::mac_run_hidden_on_close(_run, _windowId);
         return NO;
@@ -311,7 +335,9 @@ void run_window_delegate_window_did_exit_full_screen(GUIFormsWindowDelegate* obj
         gui_forms::detail::call_failing_fast("macos.window_will_close", &run_closed_handler, callback);
     }
     gui_forms::host::mac_run_close_finished(_run, _windowId);
-    if (!_stopsApplicationOnClose) return;
+    if (!_stopsApplicationOnClose) {
+        return;
+    }
     // Inside a modal loop (a run_modal session, a native alert or panel)
     // stop: would end that loop, not [NSApp run], and the run would never
     // return. The stop then waits for the main loop: default-mode work,
@@ -399,7 +425,9 @@ void run_window_delegate_window_did_exit_full_screen(GUIFormsWindowDelegate* obj
 }
 - (gui_forms::host::MacTerminationClose)closeForTermination:(NSWindow*)window
                                                      reason:(HostCloseReason)reason {
-    if (!_stopsApplicationOnClose) return gui_forms::host::MacTerminationClose::not_ending;
+    if (!_stopsApplicationOnClose) {
+        return gui_forms::host::MacTerminationClose::not_ending;
+    }
     // Asked directly rather than through performClose:, which beeps and does
     // nothing for a window without a close button, or windowShouldClose:,
     // which would report a user close.
@@ -414,7 +442,9 @@ void run_window_delegate_window_did_exit_full_screen(GUIFormsWindowDelegate* obj
     return gui_forms::host::MacTerminationClose::closed;
 }
 - (BOOL)refusesTermination:(HostCloseReason)reason {
-    if (_stopsApplicationOnClose || _view == nil) return NO;
+    if (_stopsApplicationOnClose || _view == nil) {
+        return NO;
+    }
     const BOOL refused = [_view closeRefusedForReason:reason];
     return refused;
 }
@@ -435,7 +465,9 @@ void stop_run_after_quit() {
                                         subtype:0
                                           data1:0
                                           data2:0];
-    if (wake != nil) [NSApp postEvent:wake atStart:NO];
+    if (wake != nil) {
+        [NSApp postEvent:wake atStart:NO];
+    }
 }
 
 // The named targets the fail-fast boundary (call_failing_fast) calls for
@@ -462,17 +494,25 @@ NSApplicationTerminateReply run_termination_application_should_terminate(
 }
 - (void)application:(NSApplication*)application openURLs:(NSArray<NSURL*>*)urls {
     static_cast<void>(application);
-    if (_openFiles == nullptr || !(*_openFiles)) return;
+    if (_openFiles == nullptr || !(*_openFiles)) {
+        return;
+    }
     std::vector<std::string> paths{};
     paths.reserve(static_cast<std::size_t>([urls count]));
     for (NSURL* url in urls) {
-        if (![url isFileURL]) continue;
+        if (![url isFileURL]) {
+            continue;
+        }
         // The file system's own spelling of the path, in UTF-8 on macOS.
         const char* path = [url fileSystemRepresentation];
-        if (path == nullptr) continue;
+        if (path == nullptr) {
+            continue;
+        }
         paths.emplace_back(path);
     }
-    if (paths.empty()) return;
+    if (paths.empty()) {
+        return;
+    }
     // Application code (audit P1): through the fail-fast boundary.
     gui_forms::detail::call_failing_fast("macos.open_urls", &run_open_files, *_openFiles, paths);
 }
@@ -482,12 +522,18 @@ NSApplicationTerminateReply run_termination_application_should_terminate(
 // Dock, another application's plain quit event, or no Apple event at all).
 static HostCloseReason termination_close_reason() {
     NSAppleEventDescriptor* event = [[NSAppleEventManager sharedAppleEventManager] currentAppleEvent];
-    if (event == nil) return HostCloseReason::quit;
+    if (event == nil) {
+        return HostCloseReason::quit;
+    }
     NSAppleEventDescriptor* reason = [event attributeDescriptorForKeyword:kAEQuitReason];
-    if (reason == nil) return HostCloseReason::quit;
+    if (reason == nil) {
+        return HostCloseReason::quit;
+    }
     // The reason is an enumerated value; some senders type it as a type code.
     OSType code = [reason enumCodeValue];
-    if (code == 0) code = [reason typeCodeValue];
+    if (code == 0) {
+        code = [reason typeCodeValue];
+    }
     switch (code) {
         case kAELogOut:
         case kAEReallyLogOut:
@@ -514,18 +560,28 @@ static HostCloseReason termination_close_reason() {
     NSArray<NSWindow*>* asked = [NSArray arrayWithArray:[sender windows]];
     for (NSWindow* window in asked) {
         const id delegate = [window delegate];
-        if (![delegate isKindOfClass:[GUIFormsWindowDelegate class]]) continue;
+        if (![delegate isKindOfClass:[GUIFormsWindowDelegate class]]) {
+            continue;
+        }
         GUIFormsWindowDelegate* windowDelegate = static_cast<GUIFormsWindowDelegate*>(delegate);
-        if ([windowDelegate refusesTermination:reason]) return NSTerminateCancel;
+        if ([windowDelegate refusesTermination:reason]) {
+            return NSTerminateCancel;
+        }
     }
     for (NSWindow* window in [sender windows]) {
         const id delegate = [window delegate];
-        if (![delegate isKindOfClass:[GUIFormsWindowDelegate class]]) continue;
+        if (![delegate isKindOfClass:[GUIFormsWindowDelegate class]]) {
+            continue;
+        }
         GUIFormsWindowDelegate* windowDelegate = static_cast<GUIFormsWindowDelegate*>(delegate);
         const gui_forms::host::MacTerminationClose outcome =
             [windowDelegate closeForTermination:window reason:reason];
-        if (outcome == gui_forms::host::MacTerminationClose::not_ending) continue;
-        if (outcome == gui_forms::host::MacTerminationClose::refused) return NSTerminateCancel;
+        if (outcome == gui_forms::host::MacTerminationClose::not_ending) {
+            continue;
+        }
+        if (outcome == gui_forms::host::MacTerminationClose::refused) {
+            return NSTerminateCancel;
+        }
         if (reason == HostCloseReason::quit) {
             // A plain quit (Cmd-Q, the Dock, a quit Apple event) ends the
             // run, not the process: closing the window stopped [NSApp run]
@@ -540,7 +596,9 @@ static HostCloseReason termination_close_reason() {
         // A session end (log out, restart, shut down) lets the termination
         // proceed: cancelling it would cancel the log-out. The run ends in
         // place first.
-        if (_end != nullptr) gui_forms::host::finish_run(*_end);
+        if (_end != nullptr) {
+            gui_forms::host::finish_run(*_end);
+        }
         return NSTerminateNow;
     }
     return NSTerminateNow;
@@ -561,7 +619,9 @@ BOOL run_popup_panel_can_become_key_window(GUIFormsPopupPanel* object) {
     // ignore the mouse (MacApplicationRun::open).
     const NSWindowStyleMask style = NSWindowStyleMaskBorderless | NSWindowStyleMaskNonactivatingPanel;
     self = [super initWithContentRect:contentRect styleMask:style backing:NSBackingStoreBuffered defer:NO];
-    if (self != nil) _takesFocus = takesFocus;
+    if (self != nil) {
+        _takesFocus = takesFocus;
+    }
     return self;
 }
 - (BOOL)canBecomeKeyWindow {

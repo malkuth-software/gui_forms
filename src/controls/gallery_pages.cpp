@@ -1,3 +1,5 @@
+#include "../core/collections/array.hpp"
+#include "../core/collections/vector.hpp"
 #include "gallery_pages.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "stxlib/math.hpp"
@@ -102,14 +104,14 @@ struct FormPage final {
 void populate_page_body(std::string_view page_id,
                         const std::shared_ptr<Surface>& body,
                         const std::shared_ptr<PageContext>& context,
-                        const std::array<FormPage, 4>& form_pages) {
-    for (const FormPage& form_page : form_pages) {
+                        const stx::Array<FormPage, 4>& form_pages) {
+    for (const FormPage& form_page : form_pages.view()) {
         if (form_page.page == page_id) {
             (*body).add_at(form_page.control, {0.0, 0.0, form_page.size.width, form_page.size.height});
             return;
         }
     }
-    for (const PageBuilderEntry& builder : page_builders) {
+    for (const PageBuilderEntry& builder : page_builders.view()) {
         if (builder.id == page_id) {
             builder.build(body, context);
             return;
@@ -148,21 +150,31 @@ public:
 
     void navigation_activated(const ListViewItemActivation& activation) {
         const std::shared_ptr<PageContext> context = context_.lock();
-        if (!context) return;
+        if (!context) {
+            return;
+        }
         (*context).select_page(activation.index);
     }
 
     void shell_key_down(KeyEventArgs& arguments) {
-        if (arguments.handled || arguments.physical_key != PhysicalKey::f6) return;
+        if (arguments.handled || arguments.physical_key != PhysicalKey::f6) {
+            return;
+        }
         const bool forward = arguments.modifiers == Modifier::none;
-        if (!forward && arguments.modifiers != Modifier::shift) return;
+        if (!forward && arguments.modifiers != Modifier::shift) {
+            return;
+        }
         const Control::Ptr focused = (*window_).focused_control();
-        if (focused && in_page_region(*focused)) return;
+        if (focused && in_page_region(*focused)) {
+            return;
+        }
         const std::size_t count = panes_.size();
         std::size_t current = count;
         for (std::size_t index = 0U; index < count && focused; ++index) {
             const Control::Ptr pane = panes_[index].lock();
-            if (pane && holds(*pane, *focused)) current = index;
+            if (pane && holds(*pane, *focused)) {
+                current = index;
+            }
         }
         for (std::size_t step = 1U; step <= count; ++step) {
             std::size_t index = 0U;
@@ -172,7 +184,9 @@ public:
                 index = forward ? (current + step) % count : (current + count - step) % count;
             }
             const Control::Ptr pane = panes_[index].lock();
-            if (!pane || !(*pane).eligible_for_input()) continue;
+            if (!pane || !(*pane).eligible_for_input()) {
+                continue;
+            }
             const Control::Ptr first = first_tab_stop(pane);
             if (first && (*window_).request_focus(first)) {
                 arguments.handled = true;
@@ -187,7 +201,9 @@ private:
     [[nodiscard]] bool in_page_region(const Control& control) const {
         const std::vector<Control::Ptr> regions = (*window_).focus_regions();
         for (const Control::Ptr& region : regions) {
-            if (region && (*region).eligible_for_input() && holds(*region, control)) return true;
+            if (region && (*region).eligible_for_input() && holds(*region, control)) {
+                return true;
+            }
         }
         return false;
     }
@@ -196,7 +212,9 @@ private:
     [[nodiscard]] static bool holds(const Control& pane, const Control& control) noexcept {
         const Control* walker = &control;
         while (walker != nullptr) {
-            if (walker == &pane) return true;
+            if (walker == &pane) {
+                return true;
+            }
             const Control::Ptr up = (*walker).parent();
             walker = up.get();
         }
@@ -208,13 +226,22 @@ private:
     // Recurses once per control level: bounded by maximum_control_tree_depth.
     // recursion-bound: maximum_control_tree_depth; stack 112 bytes per level
     [[nodiscard]] static Control::Ptr first_tab_stop(const Control::Ptr& root) {
-        if (!(*root).eligible_for_input()) return nullptr;
-        if ((*root).focusable.read() && (*root).tab_stop.read()) return root;
-        std::vector<Control::Ptr> children((*root).children().begin(), (*root).children().end());
-        std::stable_sort(children.begin(), children.end(), &ShellActions::tab_order_less);
-        for (const Control::Ptr& child : children) {
+        if (!(*root).eligible_for_input()) {
+            return nullptr;
+        }
+        if ((*root).focusable.read() && (*root).tab_stop.read()) {
+            return root;
+        }
+        stx::Vector<Control::Ptr> children = stx::Vector<Control::Ptr>::snapshot((*root).children());
+        {
+            const stx::Vector<Control::Ptr>::Write order = children.mutable_view();
+            std::stable_sort(order.begin(), order.end(), &ShellActions::tab_order_less);
+        }
+        for (const Control::Ptr& child : children.view()) {
             Control::Ptr found = first_tab_stop(child);
-            if (found) return found;
+            if (found) {
+                return found;
+            }
         }
         return nullptr;
     }
@@ -231,11 +258,15 @@ private:
 std::shared_ptr<PageContext> retained_page_context(const Window& window) {
     const std::shared_ptr<gui_forms::Panel> root =
         std::dynamic_pointer_cast<Panel>(window.root());
-    if (!root) return nullptr;
+    if (!root) {
+        return nullptr;
+    }
     const std::any held = (*root).tag.read();
     const std::shared_ptr<PageContext>* const retained =
         std::any_cast<std::shared_ptr<PageContext>>(&held);
-    if (retained == nullptr) return nullptr;
+    if (retained == nullptr) {
+        return nullptr;
+    }
     return *retained;
 }
 
@@ -255,7 +286,9 @@ public:
 
 private:
     void on_clicked() {
-        if (!viewer_) build_viewer();
+        if (!viewer_) {
+            build_viewer();
+        }
         showing_ = !showing_;
         (*body_).visible = !showing_;
         (*viewer_).visible = showing_;
@@ -299,7 +332,9 @@ private:
     }
 
     void show_file(std::int32_t index) {
-        if (index < 0 || static_cast<std::size_t>(index) >= files_.size()) return;
+        if (index < 0 || static_cast<std::size_t>(index) >= files_.size()) {
+            return;
+        }
         const page_sources::EmbeddedSource& file = *files_[static_cast<std::size_t>(index)];
         (*path_).text = std::string(file.path) + " · " + std::to_string(file.size) + " bytes";
         (*text_).text = page_sources::file_text(file);
@@ -338,14 +373,14 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
     // bodies; the boundary was never attached, so each group is attached
     // once, in its page body.
     GalleryFormPagesDocument<GalleryModel>& own_pages = (*(*context).compiled).pages;
-    const std::array<FormPage, 4> form_pages{{
+    const stx::Array<FormPage, 4> form_pages{{
         {"basics", own_pages.gallery_backplane, {660.0, 200.0}},
         {"values", own_pages.gallery_values_group, {660.0, 116.0}},
         {"retained-rows", own_pages.gallery_collection_group, {660.0, 144.0}},
         {"instrument", own_pages.gallery_instrument_group, {660.0, 150.0}},
     }};
     Panel& boundary = *own_pages.gallery_form_pages;
-    for (const FormPage& form_page : form_pages) {
+    for (const FormPage& form_page : form_pages.view()) {
         static_cast<void>(boundary.remove_child((*form_page.control).runtime_id()));
     }
 
@@ -420,7 +455,9 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
             std::string(surface_id_prefix) + std::string(spec.id);
         std::vector<const CatalogEntry*> demonstrated;
         for (const CatalogEntry& entry : control_catalog) {
-            if (entry.gallery_page == spec.id) demonstrated.push_back(&entry);
+            if (entry.gallery_page == spec.id) {
+                demonstrated.push_back(&entry);
+            }
         }
         // Header strip: title, then one line per registry record this page
         // demonstrates (or the page's own summary when none names it), 16
@@ -509,7 +546,9 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
 
 bool attach_gallery_window(Window& window, const ApplicationWindowHandle& handle, std::string_view stable_id) {
     const std::shared_ptr<PageContext> context = retained_page_context(window);
-    if (!context || !handle.active() || stable_id.empty() || (*context).main_window.active()) return false;
+    if (!context || !handle.active() || stable_id.empty() || (*context).main_window.active()) {
+        return false;
+    }
     (*context).main_window = handle;
     (*context).main_window_id = std::string(stable_id);
     gui_forms::detail::call_out_last((*context).window_attached, (*context).main_window, (*context).main_window_id);
@@ -518,7 +557,9 @@ bool attach_gallery_window(Window& window, const ApplicationWindowHandle& handle
 
 bool select_gallery_page(Window& window, std::string_view page_id) {
     const std::shared_ptr<PageContext> context = retained_page_context(window);
-    if (!context) return false;
+    if (!context) {
+        return false;
+    }
     for (std::size_t index = 0; index < (*context).page_ids.size(); ++index) {
         if ((*context).page_ids[index] == page_id) {
             (*context).select_page(index);
@@ -536,10 +577,14 @@ namespace {
 // (control.hpp), within its stack budget of 4 KiB per level.
 // recursion-bound: maximum_control_tree_depth; stack 80 bytes per level
 Control::Ptr find_gallery_control(const Control::Ptr& control, std::string_view stable_id) {
-    if ((*control).stable_id().value() == stable_id) return control;
+    if ((*control).stable_id().value() == stable_id) {
+        return control;
+    }
     for (const Control::Ptr& child : (*control).children()) {
         Control::Ptr found = find_gallery_control(child, stable_id);
-        if (found) return found;
+        if (found) {
+            return found;
+        }
     }
     return nullptr;
 }
@@ -548,12 +593,18 @@ Control::Ptr find_gallery_control(const Control::Ptr& control, std::string_view 
 
 bool reveal_gallery_control(Window& window, std::string_view stable_id) {
     const std::shared_ptr<PageContext> context = retained_page_context(window);
-    if (!context || (*context).selected_page >= (*context).pages.size()) return false;
+    if (!context || (*context).selected_page >= (*context).pages.size()) {
+        return false;
+    }
     const std::shared_ptr<ScrollableControl> viewport =
         std::dynamic_pointer_cast<ScrollableControl>((*context).pages[(*context).selected_page]);
-    if (!viewport) return false;
+    if (!viewport) {
+        return false;
+    }
     const Control::Ptr target = find_gallery_control(viewport, stable_id);
-    if (!target || target == viewport) return false;
+    if (!target || target == viewport) {
+        return false;
+    }
     // The pages are drawn at their design size, unscaled, so the target's
     // offset in the viewport's content is the sum of its requested origins
     // up to the viewport.
@@ -566,7 +617,9 @@ bool reveal_gallery_control(Window& window, std::string_view stable_id) {
     const double target_y = std::max(0.0, offset - 8.0);
     static_cast<void>((*viewport).scroll_to({0.0, target_y}));
     const double shown_y = (*viewport).scroll_position().y;
-    if (shown_y == target_y) return true;
+    if (shown_y == target_y) {
+        return true;
+    }
     // A control near the page's end cannot come to the top: the page stops
     // at its furthest position, which still shows it.
     static_cast<void>((*viewport).scroll_to({0.0, std::numeric_limits<double>::max()}));
@@ -578,14 +631,20 @@ bool reveal_gallery_control(Window& window, std::string_view stable_id) {
 
 bool open_gallery_menu(Window& window, std::string_view stable_id, std::string_view item) {
     const Control::Ptr root = window.root();
-    if (!root) return false;
+    if (!root) {
+        return false;
+    }
     const Control::Ptr target = find_gallery_control(root, stable_id);
-    if (!target) return false;
+    if (!target) {
+        return false;
+    }
     const std::shared_ptr<MenuStrip> menu = std::dynamic_pointer_cast<MenuStrip>(target);
     if (menu) {
         std::size_t index = 0U;
         for (const char digit : item) {
-            if (digit < '0' || digit > '9') return false;
+            if (digit < '0' || digit > '9') {
+                return false;
+            }
             index = index * 10U + static_cast<std::size_t>(digit - '0');
         }
         const bool opened = (*menu).open(index);
@@ -606,10 +665,14 @@ bool open_gallery_menu(Window& window, std::string_view stable_id, std::string_v
 
 bool check_gallery_control(Window& window, std::string_view stable_id) {
     const std::shared_ptr<PageContext> context = retained_page_context(window);
-    if (!context || (*context).selected_page >= (*context).pages.size()) return false;
+    if (!context || (*context).selected_page >= (*context).pages.size()) {
+        return false;
+    }
     const Control::Ptr target = find_gallery_control((*context).pages[(*context).selected_page], stable_id);
     const std::shared_ptr<CheckBox> box = std::dynamic_pointer_cast<CheckBox>(target);
-    if (!box) return false;
+    if (!box) {
+        return false;
+    }
     (*box).checked = true;
     window.perform_layout();
     return true;
@@ -617,7 +680,9 @@ bool check_gallery_control(Window& window, std::string_view stable_id) {
 
 std::string_view selected_gallery_page(const Window& window) {
     const std::shared_ptr<PageContext> context = retained_page_context(window);
-    if (!context || (*context).selected_page >= (*context).page_ids.size()) return {};
+    if (!context || (*context).selected_page >= (*context).page_ids.size()) {
+        return {};
+    }
     return (*context).page_ids[(*context).selected_page];
 }
 
@@ -644,7 +709,9 @@ public:
 
     void update_binding_status() {
         const std::shared_ptr<PageContext> context = context_.lock();
-        if (!context || !(*context).binding_source || !(*context).binding_status) return;
+        if (!context || !(*context).binding_source || !(*context).binding_status) {
+            return;
+        }
         const BindingSourceSnapshot snapshot = (*(*context).binding_source).snapshot();
         (*(*context).binding_status).text = "Current " + std::to_string(snapshot.position + 1) + " / " +
             std::to_string(snapshot.count) + " · " + snapshot.current_stable_id +
@@ -654,27 +721,38 @@ public:
     // Bound value: -1 moves to the previous record, +1 to the next.
     void navigate_binding(const std::int32_t direction) {
         const std::shared_ptr<PageContext> context = context_.lock();
-        if (!context || !(*context).binding_source) return;
-        if (direction < 0) static_cast<void>((*(*context).binding_source).move_previous());
-        else static_cast<void>((*(*context).binding_source).move_next());
+        if (!context || !(*context).binding_source) {
+            return;
+        }
+        if (direction < 0) {
+            static_cast<void>((*(*context).binding_source).move_previous());
+        } else {
+            static_cast<void>((*(*context).binding_source).move_next());
+        }
     }
 
     void help_requested(HelpRequestEvent& request) {
         const std::shared_ptr<PageContext> context = context_.lock();
-        if (!context) return;
+        if (!context) {
+            return;
+        }
         (*(*context).status).text = "Help · " + request.help_string;
         request.handled = true;
     }
 
     void ribbon_help_requested(const RibbonToolTipHelpRequest& request) {
         const std::shared_ptr<PageContext> context = context_.lock();
-        if (!context) return;
+        if (!context) {
+            return;
+        }
         (*(*context).status).text = "Help topic · " + request.help_topic;
     }
 
     void toggle_provider_error() {
         const std::shared_ptr<PageContext> context = context_.lock();
-        if (!context) return;
+        if (!context) {
+            return;
+        }
         if ((*(*context).error_provider).error(*(*context).provider_error_target).empty()) {
             (*(*context).error_provider).set_error(
                 (*context).provider_error_target,
@@ -688,7 +766,9 @@ public:
 
     void timer_tick() {
         const std::shared_ptr<PageContext> context = context_.lock();
-        if (!context) return;
+        if (!context) {
+            return;
+        }
         ++(*context).timer_ticks;
         const double cycle = static_cast<double>((*context).timer_ticks % 20U) / 19.0;
         (*(*context).timer_progress).value = cycle * 100.0;
@@ -704,7 +784,9 @@ public:
     void show_persistent_tooltip() {
         const std::shared_ptr<PageContext> context = context_.lock();
         const std::shared_ptr<Button> target = persistent_.lock();
-        if (!context || !target) return;
+        if (!context || !target) {
+            return;
+        }
         (*(*context).tooltips).show(target, 0ms);
     }
 
@@ -726,7 +808,9 @@ void initialize_gallery_runtime(Window& window) {
     if (!context) {
         throw std::logic_error("gallery runtime requires a retained context tag");
     }
-    if ((*context).ui_timer) return;
+    if ((*context).ui_timer) {
+        return;
+    }
     const std::shared_ptr<RuntimeActions> actions = gui_forms::detail::make_library_shared<RuntimeActions>(context);
     (*context).components.add(actions);
 

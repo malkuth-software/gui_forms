@@ -113,7 +113,9 @@ struct FormsTarget final {
     for (std::size_t index = 0U; index < diagnostics.records().size(); ++index) {
         const std::string line = theme_diagnostic_line(diagnostics.records()[index]);
         text += line + "\n";
-        if (index != 0U) listed.push_back(',');
+        if (index != 0U) {
+            listed.push_back(',');
+        }
         listed += json_string(line);
     }
     listed += "]";
@@ -135,10 +137,14 @@ struct FormsTarget final {
 ToolReply forms_export_tool(void* context, const ModelToolCall& call) {
     static_cast<void>(context);
     Arguments arguments{};
-    if (!read(call, arguments)) return bad_arguments(arguments.error);
+    if (!read(call, arguments)) {
+        return bad_arguments(arguments.error);
+    }
     FormsTarget target{};
     ToolReply failure{};
-    if (!forms_target(call, arguments, target, failure)) return failure;
+    if (!forms_target(call, arguments, target, failure)) {
+        return failure;
+    }
     std::string document{};
     static_cast<void>(form_language::process_form_exports().export_document(*target.root, document));
     const form_language::FormExportState state = form_language::process_form_exports().state(*target.root);
@@ -157,12 +163,18 @@ ToolReply forms_export_tool(void* context, const ModelToolCall& call) {
 ToolReply forms_validate_tool(void* context, const ModelToolCall& call) {
     static_cast<void>(context);
     Arguments arguments{};
-    if (!read(call, arguments)) return bad_arguments(arguments.error);
+    if (!read(call, arguments)) {
+        return bad_arguments(arguments.error);
+    }
     const std::optional<std::string> document = detail::text_member(arguments.object, "document");
-    if (!document) return bad_arguments("document is required");
+    if (!document) {
+        return bad_arguments("document is required");
+    }
     FormsTarget target{};
     ToolReply failure{};
-    if (!forms_target(call, arguments, target, failure)) return failure;
+    if (!forms_target(call, arguments, target, failure)) {
+        return failure;
+    }
     theme_language::ThemeDiagnosticList diagnostics{};
     const form_language::FormExportOutcome outcome = form_language::process_form_exports().validate(
         *target.root, model_tools_schema(), "candidate.form", *document, diagnostics);
@@ -172,12 +184,18 @@ ToolReply forms_validate_tool(void* context, const ModelToolCall& call) {
 ToolReply forms_apply_tool(void* context, const ModelToolCall& call) {
     static_cast<void>(context);
     Arguments arguments{};
-    if (!read(call, arguments)) return bad_arguments(arguments.error);
+    if (!read(call, arguments)) {
+        return bad_arguments(arguments.error);
+    }
     const std::optional<std::string> document = detail::text_member(arguments.object, "document");
-    if (!document) return bad_arguments("document is required");
+    if (!document) {
+        return bad_arguments("document is required");
+    }
     FormsTarget target{};
     ToolReply failure{};
-    if (!forms_target(call, arguments, target, failure)) return failure;
+    if (!forms_target(call, arguments, target, failure)) {
+        return failure;
+    }
     const std::string part = text_or_empty(arguments, "target");
     theme_language::ThemeDiagnosticList diagnostics{};
     const form_language::FormExportOutcome outcome = form_language::process_form_exports().apply(
@@ -188,10 +206,14 @@ ToolReply forms_apply_tool(void* context, const ModelToolCall& call) {
 ToolReply forms_revert_tool(void* context, const ModelToolCall& call) {
     static_cast<void>(context);
     Arguments arguments{};
-    if (!read(call, arguments)) return bad_arguments(arguments.error);
+    if (!read(call, arguments)) {
+        return bad_arguments(arguments.error);
+    }
     FormsTarget target{};
     ToolReply failure{};
-    if (!forms_target(call, arguments, target, failure)) return failure;
+    if (!forms_target(call, arguments, target, failure)) {
+        return failure;
+    }
     theme_language::ThemeDiagnosticList diagnostics{};
     const form_language::FormExportOutcome outcome =
         form_language::process_form_exports().revert(*target.root, model_tools_schema(), diagnostics);
@@ -224,7 +246,9 @@ void reply_tool(void* context, const ModelToolCall& call, ModelToolReply& reply)
         return;
     }
     const ToolSuccess* const success = made.success_value();
-    if (success == nullptr) return;
+    if (success == nullptr) {
+        return;
+    }
     static_cast<void>(reply.text((*success).text.data(), (*success).text.size()));
     if (!(*success).structured_json.empty()) {
         static_cast<void>(reply.structured((*success).structured_json.data(), (*success).structured_json.size()));

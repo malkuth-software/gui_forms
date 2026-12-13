@@ -74,7 +74,9 @@ void SurfaceRoot::release_tree() noexcept {
     // each behind its gate: a throw past them here is a defect, stopped at
     // the gate.
     releasing_tree_ = true;
-    if (root_) detail::call_failing_fast("surface_root.release_tree", &SurfaceRoot::detach_subtree, *this, root_);
+    if (root_) {
+        detail::call_failing_fast("surface_root.release_tree", &SurfaceRoot::detach_subtree, *this, root_);
+    }
     shutdown_dispatcher();
 }
 
@@ -85,9 +87,13 @@ void SurfaceRoot::release_tree() noexcept {
 SurfaceRoot::~SurfaceRoot() {
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
         const Control::Ptr overlay_root = (*overlay).overlay();
-        if (overlay_root && detail::ControlTreeAccess::indexed_by(*overlay_root, segment())) forget_destroyed_subtree(*overlay_root);
+        if (overlay_root && detail::ControlTreeAccess::indexed_by(*overlay_root, segment())) {
+            forget_destroyed_subtree(*overlay_root);
+        }
     }
-    if (root_ && detail::ControlTreeAccess::indexed_by(*root_, segment())) forget_destroyed_subtree(*root_);
+    if (root_ && detail::ControlTreeAccess::indexed_by(*root_, segment())) {
+        forget_destroyed_subtree(*root_);
+    }
 }
 
 void SurfaceRoot::shutdown_dispatcher() noexcept {
@@ -193,7 +199,9 @@ Rect SurfaceRoot::root_slot() const noexcept {
 
 Rect SurfaceRoot::root_layout_rectangle() const {
     const Rect slot = root_slot();
-    if (!root_) return slot;
+    if (!root_) {
+        return slot;
+    }
     const Control& root = *root_;
     const Size design = root.design_size.read();
     const bool designed = design.width > 0.0 && design.height > 0.0;
@@ -201,7 +209,9 @@ Rect SurfaceRoot::root_layout_rectangle() const {
     const bool scales = answer == OverflowAnswer::contain || answer == OverflowAnswer::cover;
     // A root that maps its own design space (decision 10's stretch) fills
     // the slot; VA's designed contain is for the roots that declare none.
-    if (!designed || !scales || detail::ControlTreeAccess::type_constants(root).scales_design_space) return slot;
+    if (!designed || !scales || detail::ControlTreeAccess::type_constants(root).scales_design_space) {
+        return slot;
+    }
     const Rect laid_out{slot.x, slot.y, design.width, design.height};
     return laid_out;
 }
@@ -223,7 +233,9 @@ void SurfaceRoot::set_safe_insets(SafeInsets insets) {
     if (!valid_safe_insets(insets)) {
         throw std::invalid_argument("GUI.Forms safe insets must be finite and not negative");
     }
-    if (safe_insets_ == insets) return;
+    if (safe_insets_ == insets) {
+        return;
+    }
     // Pending touches place their damage where the controls were.
     settle_dirty();
     const Rect old_slot = root_slot();
@@ -242,7 +254,9 @@ void SurfaceRoot::set_chrome_insets(Insets insets) {
     if (!finite || !not_negative) {
         throw std::invalid_argument("GUI.Forms chrome insets must be finite and not negative");
     }
-    if (same_value(chrome_insets_, insets)) return;
+    if (same_value(chrome_insets_, insets)) {
+        return;
+    }
     // Pending touches place their damage where the controls were.
     settle_dirty();
     const Rect old_slot = root_slot();
@@ -271,9 +285,13 @@ void SurfaceRoot::mark_resized_measure(Control& control, bool width_reaches, boo
     detail::ControlTreeAccess::root_subtree_dirty(control) |= Dirty::measure;
     const bool child_width_reaches = width_reaches && detail::ControlTreeAccess::requested_bounds_(control).width <= 0.0;
     const bool child_height_reaches = height_reaches && detail::ControlTreeAccess::requested_bounds_(control).height <= 0.0;
-    if (!child_width_reaches && !child_height_reaches) return;
+    if (!child_width_reaches && !child_height_reaches) {
+        return;
+    }
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
-        if (!child) continue;
+        if (!child) {
+            continue;
+        }
         mark_resized_measure(*child, child_width_reaches, child_height_reaches);
     }
 }
@@ -292,7 +310,9 @@ bool SurfaceRoot::set_surface_scale(double scale) {
     // A resolution media query may give the window another backdrop. A
     // backdrop_changed handler that destroyed the window: changed, and
     // nothing more of it is touched.
-    if (!lower_theme_backdrop_chain()) return true;
+    if (!lower_theme_backdrop_chain()) {
+        return true;
+    }
     // The band is snapped to whole device pixels of the new scale.
     refresh_band();
     ++frame_.surface_epoch;
@@ -362,29 +382,47 @@ void validate_presentation_settings(const PresentationSettings& settings) {
 
 PresentationSettings overridden_presentation(PresentationSettings settings,
                                              const PresentationOverrides& overrides) noexcept {
-    if (overrides.text_scale.present()) settings.text_scale = *overrides.text_scale.value();
-    if (overrides.high_contrast.present()) settings.high_contrast = *overrides.high_contrast.value();
-    if (overrides.reduced_motion.present()) settings.reduced_motion = *overrides.reduced_motion.value();
-    if (overrides.sound_enabled.present()) settings.sound_enabled = *overrides.sound_enabled.value();
-    if (overrides.ambient_motion.present()) settings.ambient_motion = *overrides.ambient_motion.value();
+    if (overrides.text_scale.present()) {
+        settings.text_scale = *overrides.text_scale.value();
+    }
+    if (overrides.high_contrast.present()) {
+        settings.high_contrast = *overrides.high_contrast.value();
+    }
+    if (overrides.reduced_motion.present()) {
+        settings.reduced_motion = *overrides.reduced_motion.value();
+    }
+    if (overrides.sound_enabled.present()) {
+        settings.sound_enabled = *overrides.sound_enabled.value();
+    }
+    if (overrides.ambient_motion.present()) {
+        settings.ambient_motion = *overrides.ambient_motion.value();
+    }
     if (overrides.reduced_transparency.present()) {
         settings.reduced_transparency = *overrides.reduced_transparency.value();
     }
-    if (overrides.colour_scheme.present()) settings.colour_scheme = *overrides.colour_scheme.value();
+    if (overrides.colour_scheme.present()) {
+        settings.colour_scheme = *overrides.colour_scheme.value();
+    }
     return settings;
 }
 
 WindowOverrides& SurfaceRoot::edit_overrides() {
-    if (!overrides_) overrides_ = std::make_unique<WindowOverrides>();
+    if (!overrides_) {
+        overrides_ = std::make_unique<WindowOverrides>();
+    }
     return *overrides_;
 }
 
 void SurfaceRoot::release_empty_overrides() noexcept {
-    if (overrides_ && (*overrides_).empty()) overrides_.reset();
+    if (overrides_ && (*overrides_).empty()) {
+        overrides_.reset();
+    }
 }
 
 const PresentationOverrides* SurfaceRoot::presentation_overrides() const noexcept {
-    if (!overrides_ || (*overrides_).presentation.empty()) return nullptr;
+    if (!overrides_ || (*overrides_).presentation.empty()) {
+        return nullptr;
+    }
     return &(*overrides_).presentation;
 }
 
@@ -392,7 +430,9 @@ void SurfaceRoot::set_presentation_settings(PresentationSettings settings) {
     require_root_thread("presentation settings mutation");
     validate_presentation_settings(settings);
     PresentationSettings effective = settings;
-    if (overrides_) effective = overridden_presentation(settings, (*overrides_).presentation);
+    if (overrides_) {
+        effective = overridden_presentation(settings, (*overrides_).presentation);
+    }
     validate_presentation_settings(effective);
     presentation_base_ = settings;
     // Last: a presentation_changed handler may destroy the window.
@@ -404,7 +444,9 @@ void SurfaceRoot::set_presentation_overrides(const PresentationOverrides& overri
     const PresentationSettings effective = overridden_presentation(presentation_base_, overrides);
     validate_presentation_settings(effective);
     if (overrides.empty()) {
-        if (overrides_) (*overrides_).presentation = PresentationOverrides{};
+        if (overrides_) {
+            (*overrides_).presentation = PresentationOverrides{};
+        }
         release_empty_overrides();
     } else {
         edit_overrides().presentation = overrides;
@@ -466,35 +508,53 @@ bool SurfaceRoot::apply_presentation(PresentationSettings settings) {
     }
     // Reduced motion (GIVEN D2-1, design language §9.5): every value jumps
     // to its end in this call, and later moves jump at once.
-    if (motion_reduced_now) motion_clock_.finish_all(MotionStepCause::reduced_motion);
+    if (motion_reduced_now) {
+        motion_clock_.finish_all(MotionStepCause::reduced_motion);
+    }
     // The application's motion switch (E7): ambient effects stop. Every
     // part repaints above, at its pose; one resuming is repainted too, and
     // its paint starts its effect again.
-    if (ambient_switched_off) motion_clock_.stop_ambient(false);
+    if (ambient_switched_off) {
+        motion_clock_.stop_ambient(false);
+    }
     // Reduced transparency (stage T5, PLAN.md §4.5): glass draws flattened,
     // so every part that sampled the backplane is baked again.
-    if (transparency_switched) damage_backplane_readers(nullptr);
-    if (!detail::call_out(call_out_caller(), presentation_changed_, presentation_settings_)) return false;
+    if (transparency_switched) {
+        damage_backplane_readers(nullptr);
+    }
+    if (!detail::call_out(call_out_caller(), presentation_changed_, presentation_settings_)) {
+        return false;
+    }
     // Nothing drawn reads the input settings: no backdrop, theme or band
     // follows them.
-    if (!drawing_changed) return true;
+    if (!drawing_changed) {
+        return true;
+    }
     // High contrast and reduced transparency withdraw a backdrop (stage T5).
-    if (!refresh_backdrop()) return false;
+    if (!refresh_backdrop()) {
+        return false;
+    }
     // The theme for the new scheme: the application's where it has the
     // variant, else GUI.Forms' own (T4 theme variants). A handler above may
     // have changed the scheme again; the scheme in force decides.
-    if (scheme_switched && resources_ && !show_theme(scheme_theme(followed_theme()))) return false;
+    if (scheme_switched && resources_ && !show_theme(scheme_theme(followed_theme()))) {
+        return false;
+    }
     // The window's media changed: its rules may give another backdrop, or
     // another colour for a role in tint(). Where a theme shown above has
     // lowered it already, this changes nothing.
-    if (!lower_theme_backdrop_chain()) return false;
+    if (!lower_theme_backdrop_chain()) {
+        return false;
+    }
     // High contrast, the scheme and the motion settings change the band.
     refresh_band();
     return true;
 }
 
 const Theme& SurfaceRoot::application_theme() const noexcept {
-    if (!resources_) return *detail::call_failing_fast("surface_root.default_theme", &default_theme);
+    if (!resources_) {
+        return *detail::call_failing_fast("surface_root.default_theme", &default_theme);
+    }
     const Theme& chosen = (*resources_).theme();
     return chosen;
 }
@@ -514,7 +574,9 @@ std::shared_ptr<const Theme> SurfaceRoot::scheme_theme(const std::shared_ptr<con
 }
 
 void SurfaceRoot::follow_host_colour_scheme(bool automatic) {
-    if (!automatic || presentation_base_.colour_scheme == host_colour_scheme_) return;
+    if (!automatic || presentation_base_.colour_scheme == host_colour_scheme_) {
+        return;
+    }
     PresentationSettings settings = presentation_base_;
     settings.colour_scheme = host_colour_scheme_;
     set_host_presentation(settings);
@@ -527,7 +589,9 @@ const CompiledThemeRules* SurfaceRoot::user_theme_rules() const noexcept {
 
 void SurfaceRoot::set_theme(std::shared_ptr<const Theme> theme) {
     require_root_thread("theme mutation");
-    if (!theme) throw std::invalid_argument("window theme may not be null");
+    if (!theme) {
+        throw std::invalid_argument("window theme may not be null");
+    }
     // Every window sharing the resources takes the theme, this one included.
     (*resources_).set_theme(std::move(theme));
 }
@@ -536,13 +600,17 @@ void SurfaceRoot::apply_theme(const std::shared_ptr<const Theme>& theme) {
     // A public entry (stage C, 2.5: the check its subtree mark made).
     require_root_thread("theme application");
     // A window showing its own theme keeps it.
-    if (overrides_ && (*overrides_).theme) return;
+    if (overrides_ && (*overrides_).theme) {
+        return;
+    }
     // Last: a theme_changed handler may destroy the window.
     static_cast<void>(show_theme(scheme_theme(theme)));
 }
 
 std::shared_ptr<const Theme> SurfaceRoot::followed_theme() const {
-    if (overrides_ && (*overrides_).theme) return (*overrides_).theme;
+    if (overrides_ && (*overrides_).theme) {
+        return (*overrides_).theme;
+    }
     const std::shared_ptr<const Theme> shared = (*resources_).theme_ptr();
     return shared;
 }
@@ -557,19 +625,27 @@ void SurfaceRoot::set_theme_override(std::shared_ptr<const Theme> theme) {
     }
     // The header's theme choice follows at once (stage C, 2.8).
     publish_surface_facts();
-    if (!resources_) return;
+    if (!resources_) {
+        return;
+    }
     // Last: a theme_changed handler may destroy the window.
     static_cast<void>(show_theme(scheme_theme(followed_theme())));
 }
 
 bool SurfaceRoot::show_theme(const std::shared_ptr<const Theme>& shown) {
-    if (theme_ == shown) return true;
+    if (theme_ == shown) {
+        return true;
+    }
     theme_ = shown;
     // Composite looks are compiled for the new theme here, before anything
     // resolves them (detail::CompositeLook::prepare).
-    if (root_) detail::ControlTreeAccess::prepare_composite_looks(*root_);
+    if (root_) {
+        detail::ControlTreeAccess::prepare_composite_looks(*root_);
+    }
     for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
-        if (const Control::Ptr overlay_root = (*overlay).overlay()) detail::ControlTreeAccess::prepare_composite_looks(*overlay_root);
+        if (const Control::Ptr overlay_root = (*overlay).overlay()) {
+            detail::ControlTreeAccess::prepare_composite_looks(*overlay_root);
+        }
     }
     // Another theme draws parts differently: no cached part raster is
     // current.
@@ -578,7 +654,9 @@ bool SurfaceRoot::show_theme(const std::shared_ptr<const Theme>& shown) {
     damage_backplane_readers(nullptr);
     // The new theme's window backdrop chain first: the request below is
     // implied by it.
-    if (!lower_theme_backdrop_chain()) return false;
+    if (!lower_theme_backdrop_chain()) {
+        return false;
+    }
     // The new theme's `window` band rule.
     refresh_band();
     // A window following its theme's backdrop request takes the new
@@ -586,7 +664,9 @@ bool SurfaceRoot::show_theme(const std::shared_ptr<const Theme>& shown) {
     // raised, so handlers see the grant the theme brings.
     if (!application_backdrop_request_) {
         backdrop_request_ = implied_backdrop_request();
-        if (!refresh_backdrop()) return false;
+        if (!refresh_backdrop()) {
+            return false;
+        }
     }
     // Themes include structural spacing/geometry/type tokens as well as paint
     // recipes, so replacement must remeasure and re-hit-test inherited content.
@@ -619,26 +699,36 @@ void SurfaceRoot::announce_menu_opening() {
 
 void SurfaceRoot::set_active(bool active) {
     require_root_thread("activation mutation");
-    if (active_ == active) return;
+    if (active_ == active) {
+        return;
+    }
     if (!active && host_services_ != nullptr) { (*host_services_).revoke_cursor_interaction(); }
     // Deactivation gives a relative pointer back first (relative_pointer.hpp);
     // its ended handler may close and destroy this window.
     const detail::CallOutCaller caller = call_out_caller();
-    if (!active) static_cast<void>(end_relative_pointer(RelativePointerEnd::deactivated));
-    if (!caller.survived()) return;
+    if (!active) {
+        static_cast<void>(end_relative_pointer(RelativePointerEnd::deactivated));
+    }
+    if (!caller.survived()) {
+        return;
+    }
     // Keys and buttons released while the window was inactive never reach
     // it: forget them, raising the held keys' releases (key_events.hpp).
     if (!active && interaction_) {
         const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
         Window* const presenting = (*lifetime).window;
         release_held_keys();
-        if ((*lifetime).window != presenting) return;
+        if ((*lifetime).window != presenting) {
+            return;
+        }
     }
     active_ = active;
     publish_surface_facts();
     // A modal window over this one (or the platform taking the keyboard)
     // ends the pointer sequences in progress (input order rule 5).
-    if (!active) break_pointer_sequences();
+    if (!active) {
+        break_pointer_sequences();
+    }
     // A drag does not survive the window's deactivation (DK's rule).
     if (!active && drag_engine_) {
         // The drag's end calls its client, whose change event may close
@@ -646,7 +736,9 @@ void SurfaceRoot::set_active(bool active) {
         const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
         Window* const presenting = (*lifetime).window;
         (*drag_engine_).cancel(DragEnd::deactivated);
-        if ((*lifetime).window != presenting) return;
+        if ((*lifetime).window != presenting) {
+            return;
+        }
     }
     // The window's backplane material follows activation (E9-B).
     damage_backplane_readers(nullptr);
@@ -659,10 +751,14 @@ void SurfaceRoot::set_active(bool active) {
                                detail::tracker::StateOnlyMark::activity);
         }
     }
-    if (!detail::call_out(call_out_caller(), active_changed_, active_)) return;
+    if (!detail::call_out(call_out_caller(), active_changed_, active_)) {
+        return;
+    }
     // Reactivated (a modal window over it closed, or the platform gave it
     // back the keyboard): its last focused control takes focus again.
-    if (active && active_ && root_) static_cast<void>(restore_focus());
+    if (active && active_ && root_) {
+        static_cast<void>(restore_focus());
+    }
 }
 
 // Nothing a control shows depends on the key map yet (no control displays a
@@ -711,20 +807,32 @@ const std::shared_ptr<KeyBindings>& no_key_bindings() noexcept {
 } // namespace
 
 const KeyMap& SurfaceRoot::key_map() const noexcept {
-    if (overrides_ && (*overrides_).key_bindings) return (*(*overrides_).key_bindings).map();
-    if (inherited_key_bindings_) return (*inherited_key_bindings_).map();
+    if (overrides_ && (*overrides_).key_bindings) {
+        return (*(*overrides_).key_bindings).map();
+    }
+    if (inherited_key_bindings_) {
+        return (*inherited_key_bindings_).map();
+    }
     return pc_key_bindings().map();
 }
 
 const std::shared_ptr<KeyBindings>& SurfaceRoot::key_bindings() const noexcept {
-    if (overrides_ && (*overrides_).key_bindings) return (*overrides_).key_bindings;
-    if (inherited_key_bindings_) return inherited_key_bindings_;
+    if (overrides_ && (*overrides_).key_bindings) {
+        return (*overrides_).key_bindings;
+    }
+    if (inherited_key_bindings_) {
+        return inherited_key_bindings_;
+    }
     return no_key_bindings();
 }
 
 KeyBindings& SurfaceRoot::held_key_bindings() {
-    if (overrides_ && (*overrides_).key_bindings) return *(*overrides_).key_bindings;
-    if (inherited_key_bindings_) return *inherited_key_bindings_;
+    if (overrides_ && (*overrides_).key_bindings) {
+        return *(*overrides_).key_bindings;
+    }
+    if (inherited_key_bindings_) {
+        return *inherited_key_bindings_;
+    }
     WindowOverrides& overrides = edit_overrides();
     overrides.key_bindings = gui_forms::detail::make_library_shared<KeyBindings>();
     return *overrides.key_bindings;
@@ -739,11 +847,15 @@ std::shared_ptr<KeyBindings> SurfaceRoot::share_key_bindings() {
 
 void SurfaceRoot::set_key_bindings(std::shared_ptr<KeyBindings> bindings) {
     require_root_thread("key binding mutation");
-    if (!bindings) throw std::invalid_argument("GUI.Forms window key bindings may not be null");
+    if (!bindings) {
+        throw std::invalid_argument("GUI.Forms window key bindings may not be null");
+    }
     // Sharing the application's table, which the window reads already,
     // stores nothing.
     const bool held = overrides_ && (*overrides_).key_bindings;
-    if (!held && bindings == inherited_key_bindings_) return;
+    if (!held && bindings == inherited_key_bindings_) {
+        return;
+    }
     edit_overrides().key_bindings = std::move(bindings);
 }
 
@@ -777,7 +889,9 @@ void SurfaceRoot::restore_key_command(KeyCommand command) {
 
 void SurfaceRoot::clear_key_bindings() {
     require_root_thread("key binding mutation");
-    if (!overrides_) return;
+    if (!overrides_) {
+        return;
+    }
     (*overrides_).key_bindings = nullptr;
     release_empty_overrides();
 }

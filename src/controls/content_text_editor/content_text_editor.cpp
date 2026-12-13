@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/content_text_editor.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -38,8 +40,12 @@ namespace {
 // it is empty or does not fit (as ContentSurface sizes its region).
 [[nodiscard]] std::uint32_t editor_device_extent(double logical, double scale) noexcept {
     const double extent = std::ceil(logical * scale);
-    if (!std::isfinite(extent) || extent < 1.0) return 0U;
-    if (extent > static_cast<double>(std::numeric_limits<std::int32_t>::max())) return 0U;
+    if (!std::isfinite(extent) || extent < 1.0) {
+        return 0U;
+    }
+    if (extent > static_cast<double>(std::numeric_limits<std::int32_t>::max())) {
+        return 0U;
+    }
     return gui_forms::detail::saturating_cast<std::uint32_t>(extent);
 }
 
@@ -87,7 +93,9 @@ struct CaretBefore final {
 [[nodiscard]] const ContentCaretStop* find_caret_stop(const ContentTextLayout& layout, Utf8Offset offset) noexcept {
     const std::vector<ContentCaretStop>::const_iterator found =
         std::lower_bound(layout.carets.begin(), layout.carets.end(), offset, CaretBefore{});
-    if (found == layout.carets.end() || (*found).offset != offset) return nullptr;
+    if (found == layout.carets.end() || (*found).offset != offset) {
+        return nullptr;
+    }
     const ContentCaretStop* result = &*found;
     return result;
 }
@@ -96,14 +104,14 @@ struct CaretBefore final {
 constexpr double editor_caret_width = 1.0;
 
 // The events ContentTextEditor adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 4> content_text_editor_interactions{{
+constexpr stx::Array<InteractionDeclaration, 4> content_text_editor_interactions{{
     {.name = "layout_requested", .payload = "std::uint64_t", .mutable_payload = false},
     {.name = "text_changed", .payload = "std::string", .mutable_payload = false},
     {.name = "selection_changed", .payload = "TextSelection", .mutable_payload = false},
     {.name = "user_edit", .payload = "ContentUserEdit", .mutable_payload = false},
 }};
 
-constexpr std::array<PartField<ContentTextEditor::Parts>, 3> content_text_editor_extra_part_fields{{
+constexpr stx::Array<PartField<ContentTextEditor::Parts>, 3> content_text_editor_extra_part_fields{{
     {.declaration = {.name = "content", .role = PartRole::image, .composed_from = {}, .states = {}},
      .member = &ContentTextEditor::Parts::content},
     {.declaration = {.name = "caret", .role = PartRole::caret, .composed_from = {}, .states = {}},
@@ -112,7 +120,7 @@ constexpr std::array<PartField<ContentTextEditor::Parts>, 3> content_text_editor
      .member = &ContentTextEditor::Parts::selection},
 }};
 
-constexpr std::array<StateField<ContentTextEditor::States>, 6> content_text_editor_state_fields{{
+constexpr stx::Array<StateField<ContentTextEditor::States>, 6> content_text_editor_state_fields{{
     {.state = AnatomyState::normal, .member = &ContentTextEditor::States::normal},
     {.state = AnatomyState::enabled, .member = &ContentTextEditor::States::enabled},
     {.state = AnatomyState::disabled, .member = &ContentTextEditor::States::disabled},
@@ -121,9 +129,9 @@ constexpr std::array<StateField<ContentTextEditor::States>, 6> content_text_edit
     {.state = AnatomyState::read_only, .member = &ContentTextEditor::States::read_only},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 3> content_text_editor_parts =
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 3> content_text_editor_parts =
     joined_declarations(scrollable_detail::parts, part_declarations(content_text_editor_extra_part_fields));
-constexpr std::array<AnatomyState, 6> content_text_editor_states =
+constexpr stx::Array<AnatomyState, 6> content_text_editor_states =
     state_declarations(content_text_editor_state_fields);
 
 constexpr ControlAnatomy content_text_editor_anatomy{
@@ -176,7 +184,9 @@ public:
     }
     [[nodiscard]] HostServices* editing_host_services() const override {
         Window* const owner = editor_.window();
-        if (owner == nullptr) return nullptr;
+        if (owner == nullptr) {
+            return nullptr;
+        }
         HostServices* const services = (*owner).host_services();
         return services;
     }
@@ -196,7 +206,9 @@ public:
     void operator()(FrameTime now) const {
         static_cast<void>(now);
         const std::shared_ptr<ContentTextEditor> live = editor_.lock();
-        if (live) (*live).toggle_caret();
+        if (live) {
+            (*live).toggle_caret();
+        }
     }
 
 private:
@@ -228,7 +240,9 @@ ContentTextEditor::ContentTextEditor(StableId stable_id, std::string initial_tex
 
 ContentTextEditor::~ContentTextEditor() {
     caret_timer_.disconnect();
-    if (channel_) detail::revoke_content_channel(*channel_);
+    if (channel_) {
+        detail::revoke_content_channel(*channel_);
+    }
 }
 
 std::string ContentTextEditor::text() const {
@@ -250,7 +264,9 @@ std::uint64_t ContentTextEditor::text_revision() const noexcept {
 
 void ContentTextEditor::set_read_only(bool read_only) {
     require_mutable();
-    if ((*editing_).read_only() == read_only) return;
+    if ((*editing_).read_only() == read_only) {
+        return;
+    }
     (*editing_).set_read_only(read_only);
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -262,7 +278,9 @@ bool ContentTextEditor::read_only() const noexcept {
 
 void ContentTextEditor::set_multiline(bool multiline) {
     require_mutable();
-    if (multiline_ == multiline) return;
+    if (multiline_ == multiline) {
+        return;
+    }
     multiline_ = multiline;
     (*editing_).set_multiline(multiline);
     invalidate(Dirty::semantics);
@@ -281,7 +299,9 @@ bool ContentTextEditor::can_redo() const noexcept {
 ContentLayoutResult ContentTextEditor::submit_layout(ContentTextLayout layout) {
     require_mutable();
     const ContentLayoutResult result = validate_content_text_layout(layout, (*editing_).store(), text_revision());
-    if (result != ContentLayoutResult::accepted) return result;
+    if (result != ContentLayoutResult::accepted) {
+        return result;
+    }
     layout_ = std::move(layout);
     has_layout_ = true;
     invalidate(Dirty::paint | Dirty::semantics);
@@ -296,12 +316,18 @@ bool ContentTextEditor::layout_current() const noexcept {
 ContentFrameSink ContentTextEditor::open_frames(bool opaque) {
     require_mutable();
     std::shared_ptr<detail::ContentChannel> fresh = detail::make_content_channel(ContentPixelSize{}, opaque);
-    if (!fresh) throw std::bad_alloc();
-    if (channel_) detail::revoke_content_channel(*channel_);
+    if (!fresh) {
+        throw std::bad_alloc();
+    }
+    if (channel_) {
+        detail::revoke_content_channel(*channel_);
+    }
     channel_ = std::move(fresh);
     surface_ = (*channel_).surface;
     Window* const window = attached_window();
-    if (window != nullptr) detail::set_content_listener(*channel_, (*window).dispatcher(), notices_);
+    if (window != nullptr) {
+        detail::set_content_listener(*channel_, (*window).dispatcher(), notices_);
+    }
     register_presentation();
     update_request();
     invalidate(Dirty::paint);
@@ -310,24 +336,34 @@ ContentFrameSink ContentTextEditor::open_frames(bool opaque) {
 }
 
 stxlib::Optional<Rect> ContentTextEditor::caret_rectangle() const {
-    if (!layout_current()) return stxlib::Optional<Rect>::none();
+    if (!layout_current()) {
+        return stxlib::Optional<Rect>::none();
+    }
     const stxlib::Optional<Rect> caret = caret_at((*editing_).selection().caret);
-    if (caret.absent()) return stxlib::Optional<Rect>::none();
+    if (caret.absent()) {
+        return stxlib::Optional<Rect>::none();
+    }
     const Rect local = local_bounds((*caret.value()));
     return stxlib::Optional<Rect>::of(local);
 }
 
 stxlib::Optional<ContentQuad> ContentTextEditor::caret_quad() const {
-    if (!layout_current()) return stxlib::Optional<ContentQuad>::none();
+    if (!layout_current()) {
+        return stxlib::Optional<ContentQuad>::none();
+    }
     const stxlib::Optional<Rect> caret = caret_at((*editing_).selection().caret);
-    if (caret.absent()) return stxlib::Optional<ContentQuad>::none();
+    if (caret.absent()) {
+        return stxlib::Optional<ContentQuad>::none();
+    }
     const ContentQuad quad = local_quad((*caret.value()));
     return stxlib::Optional<ContentQuad>::of(quad);
 }
 
 std::vector<Rect> ContentTextEditor::range_boxes(Utf8Offset start, Utf8Offset end) const {
     std::vector<Rect> boxes{};
-    if (!layout_current() || !(start < end)) return boxes;
+    if (!layout_current() || !(start < end)) {
+        return boxes;
+    }
     std::vector<ContentTextCluster>::const_iterator cluster =
         std::upper_bound(layout_.clusters.begin(), layout_.clusters.end(), start, EndsAfter{});
     for (; cluster != layout_.clusters.end() && (*cluster).range.start < end; ++cluster) {
@@ -351,14 +387,18 @@ ContentQuad ContentTextEditor::local_quad(Rect box) const {
 
 Rect ContentTextEditor::local_bounds(Rect box) const {
     // Without a transform the box is local already, exactly as given.
-    if (layout_.transform.absent()) return box;
+    if (layout_.transform.absent()) {
+        return box;
+    }
     const Rect bounds = local_quad(box).bounds();
     return bounds;
 }
 
 Point ContentTextEditor::layout_point(Point local) const {
     const ContentLayoutTransform* const mapping = layout_.transform.value();
-    if (mapping == nullptr) return local;
+    if (mapping == nullptr) {
+        return local;
+    }
     // The inverse of a validated transform: its determinant is finite and
     // not zero (validate_content_text_layout).
     const ContentLayoutTransform& transform = *mapping;
@@ -381,7 +421,9 @@ bool ContentTextEditor::paints_selection() const noexcept {
 std::vector<Rect> ContentTextEditor::selection_rectangles() const {
     const TextSelection selection = (*editing_).selection();
     std::vector<Rect> boxes = range_boxes(selection.start(), selection.end());
-    for (Rect& box : boxes) box = local_bounds(box);
+    for (Rect& box : boxes) {
+        box = local_bounds(box);
+    }
     return boxes;
 }
 
@@ -390,7 +432,9 @@ std::vector<ContentQuad> ContentTextEditor::selection_quads() const {
     const std::vector<Rect> boxes = range_boxes(selection.start(), selection.end());
     std::vector<ContentQuad> quads{};
     quads.reserve(boxes.size());
-    for (const Rect& box : boxes) quads.push_back(local_quad(box));
+    for (const Rect& box : boxes) {
+        quads.push_back(local_quad(box));
+    }
     return quads;
 }
 
@@ -402,25 +446,35 @@ stxlib::Optional<Utf8Range> ContentTextEditor::composition_range() const {
 std::vector<Rect> ContentTextEditor::composition_rectangles() const {
     std::vector<Rect> boxes{};
     const stxlib::Optional<Utf8Range> range = (*editing_).composition_range();
-    if (range.absent()) return boxes;
+    if (range.absent()) {
+        return boxes;
+    }
     boxes = range_boxes(((*range.value())).start, ((*range.value())).end);
-    for (Rect& box : boxes) box = local_bounds(box);
+    for (Rect& box : boxes) {
+        box = local_bounds(box);
+    }
     return boxes;
 }
 
 std::vector<ContentQuad> ContentTextEditor::composition_quads() const {
     std::vector<ContentQuad> quads{};
     const stxlib::Optional<Utf8Range> range = (*editing_).composition_range();
-    if (range.absent()) return quads;
+    if (range.absent()) {
+        return quads;
+    }
     const std::vector<Rect> boxes = range_boxes(((*range.value())).start, ((*range.value())).end);
     quads.reserve(boxes.size());
-    for (const Rect& box : boxes) quads.push_back(local_quad(box));
+    for (const Rect& box : boxes) {
+        quads.push_back(local_quad(box));
+    }
     return quads;
 }
 
 Utf8Offset ContentTextEditor::position_at(Point at) const {
     const Utf8Offset end = (*editing_).store().utf8_size();
-    if (!layout_current() || layout_.lines.empty()) return end;
+    if (!layout_current() || layout_.lines.empty()) {
+        return end;
+    }
     const Point local = layout_point(at);
     // The nearest line by its vertical distance from the point (0 inside
     // it); the first such line wins a tie.
@@ -430,13 +484,19 @@ Utf8Offset ContentTextEditor::position_at(Point at) const {
     for (std::size_t index = 0U; index < line_count; ++index) {
         const Rect& box = layout_.lines[index].bounds;
         double distance = 0.0;
-        if (local.y < box.y) distance = box.y - local.y;
-        if (local.y >= box.bottom()) distance = local.y - box.bottom();
+        if (local.y < box.y) {
+            distance = box.y - local.y;
+        }
+        if (local.y >= box.bottom()) {
+            distance = local.y - box.bottom();
+        }
         if (distance < nearest_distance) {
             nearest = index;
             nearest_distance = distance;
         }
-        if (distance == 0.0) break;
+        if (distance == 0.0) {
+            break;
+        }
     }
     const Utf8Offset position = position_on_line(nearest, local.x);
     return position;
@@ -468,7 +528,9 @@ void ContentTextEditor::set_edit_filter(Delegate<TextEdit&> filter) noexcept {
 
 void ContentTextEditor::set_draws_selection(bool draws) {
     require_mutable();
-    if (draws_selection_ == draws) return;
+    if (draws_selection_ == draws) {
+        return;
+    }
     draws_selection_ = draws;
     invalidate(Dirty::paint);
 }
@@ -495,7 +557,7 @@ void ContentTextEditor::write_draws_selection_property(const BindingValue& value
 
 const std::array<PropertyEntry, ContentTextEditor::content_text_editor_property_count>&
 ContentTextEditor::content_text_editor_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 2U> own{{
+    static constexpr stx::Array<PropertyEntry, 2U> own{{
         {"draws_selection", &describe_property<editor_draws_selection_spec>,
          &read_member_entry<ContentTextEditor, decltype(&ContentTextEditor::draws_selection_property),
                             &ContentTextEditor::draws_selection_property>,
@@ -542,7 +604,9 @@ void ContentTextEditor::text_edited() {
 
 void ContentTextEditor::set_selection(TextSelection selection) {
     const bool moved = !((*editing_).selection() == selection);
-    if (moved) (*editing_).set_selection_value(selection);
+    if (moved) {
+        (*editing_).set_selection_value(selection);
+    }
     reset_caret_blink();
     if (!moved) {
         invalidate(Dirty::paint);
@@ -553,7 +617,9 @@ void ContentTextEditor::set_selection(TextSelection selection) {
 }
 
 stxlib::Optional<std::size_t> ContentTextEditor::line_of(Utf8Offset offset) const {
-    if (!layout_current() || layout_.lines.empty()) return stxlib::Optional<std::size_t>::none();
+    if (!layout_current() || layout_.lines.empty()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     // A line holds the offsets from its start to before its end; its end
     // belongs to it only when no later line starts there (a wrapped line's
     // end is the next line's start, where the caret goes).
@@ -563,9 +629,13 @@ stxlib::Optional<std::size_t> ContentTextEditor::line_of(Utf8Offset offset) cons
         const std::size_t index = static_cast<std::size_t>(after - layout_.lines.begin());
         return stxlib::Optional<std::size_t>::of(index);
     }
-    if (after == layout_.lines.begin()) return stxlib::Optional<std::size_t>::none();
+    if (after == layout_.lines.begin()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const std::vector<ContentTextLine>::const_iterator before = after - 1;
-    if ((*before).range.end != offset) return stxlib::Optional<std::size_t>::none();
+    if ((*before).range.end != offset) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const std::size_t index = static_cast<std::size_t>(before - layout_.lines.begin());
     return stxlib::Optional<std::size_t>::of(index);
 }
@@ -597,14 +667,18 @@ double ContentTextEditor::boundary_x_on_line(std::size_t line, Utf8Offset offset
 }
 
 stxlib::Optional<Rect> ContentTextEditor::caret_at(Utf8Offset offset) const {
-    if (!layout_current()) return stxlib::Optional<Rect>::none();
+    if (!layout_current()) {
+        return stxlib::Optional<Rect>::none();
+    }
     const ContentCaretStop* const stop = find_caret_stop(layout_, offset);
     if (stop != nullptr) {
         const Rect caret = (*stop).caret;
         return stxlib::Optional<Rect>::of(caret);
     }
     const stxlib::Optional<std::size_t> line = line_of(offset);
-    if (line.absent()) return stxlib::Optional<Rect>::none();
+    if (line.absent()) {
+        return stxlib::Optional<Rect>::none();
+    }
     const double x = boundary_x_on_line((*line.value()), offset);
     const Rect& box = layout_.lines[(*line.value())].bounds;
     const Rect caret{x - editor_caret_width / 2.0, box.y, editor_caret_width, box.height};
@@ -632,13 +706,17 @@ bool ContentTextEditor::move_by_line(KeyEvent& event) {
     const std::uint32_t key = event.physical_key;
     const bool vertical = key == PhysicalKey::up || key == PhysicalKey::down;
     const bool home_end = key == PhysicalKey::home || key == PhysicalKey::end;
-    if (!multiline_ || (!vertical && !home_end)) return false;
+    if (!multiline_ || (!vertical && !home_end)) {
+        return false;
+    }
     const TextSelection selection = (*editing_).selection();
     const stxlib::Optional<std::size_t> row = line_of(selection.caret);
     if (row.absent()) {
         // Without a current layout Up and Down do nothing (the engine's Home
         // and End still go to the ends of the text).
-        if (vertical) event.handled = true;
+        if (vertical) {
+            event.handled = true;
+        }
         return vertical;
     }
     const bool extend = includes(event.modifiers, Modifier::shift);
@@ -654,25 +732,37 @@ bool ContentTextEditor::move_by_line(KeyEvent& event) {
             next = first ? line.range.start : line.range.end;
         }
     } else {
-        if (goal < 0.0) goal = boundary_x_on_line((*row.value()), selection.caret);
+        if (goal < 0.0) {
+            goal = boundary_x_on_line((*row.value()), selection.caret);
+        }
         const bool up = key == PhysicalKey::up;
         const std::size_t last = layout_.lines.size() - 1U;
         std::size_t target = (*row.value());
-        if (up && target > 0U) target -= 1U;
-        if (!up && target < last) target += 1U;
+        if (up && target > 0U) {
+            target -= 1U;
+        }
+        if (!up && target < last) {
+            target += 1U;
+        }
         next = position_on_line(target, goal);
     }
     const TextSelection moved = extend ? TextSelection{selection.anchor, next} : TextSelection{next, next};
     set_selection(moved);
     // set_selection forgets the goal; Up and Down keep it.
-    if (vertical) preferred_x_ = goal;
+    if (vertical) {
+        preferred_x_ = goal;
+    }
     event.handled = true;
     return true;
 }
 
 void ContentTextEditor::handle_key(KeyEvent& event) {
-    if (!focused_ || !enabled.read() || event.action != KeyAction::down) return;
-    if (move_by_line(event)) return;
+    if (!focused_ || !enabled.read() || event.action != KeyAction::down) {
+        return;
+    }
+    if (move_by_line(event)) {
+        return;
+    }
     if (event.physical_key == PhysicalKey::enter) {
         if ((*editing_).composing()) {
             // The composition is the input method's to commit.
@@ -680,7 +770,9 @@ void ContentTextEditor::handle_key(KeyEvent& event) {
             return;
         }
         if (multiline_) {
-            if (!(*editing_).read_only()) static_cast<void>((*editing_).replace_selection("\n"));
+            if (!(*editing_).read_only()) {
+                static_cast<void>((*editing_).replace_selection("\n"));
+            }
             event.handled = true;
         }
         // A single-line editor lets Enter go on to the accept button.
@@ -693,7 +785,9 @@ void ContentTextEditor::handle_key(KeyEvent& event) {
         // the window's.
         const bool command = command_modifier(event.modifiers);
         if (multiline_ && accepts_tab_ && !command && !(*editing_).composing()) {
-            if (!(*editing_).read_only()) static_cast<void>((*editing_).replace_selection("\t"));
+            if (!(*editing_).read_only()) {
+                static_cast<void>((*editing_).replace_selection("\t"));
+            }
             event.handled = true;
         }
         return;
@@ -717,17 +811,23 @@ void ContentTextEditor::handle_key(KeyEvent& event) {
 }
 
 void ContentTextEditor::handle_pointer(PointerEvent& event) {
-    if (!eligible_for_input()) return;
+    if (!eligible_for_input()) {
+        return;
+    }
     const ScaleFrame local_frame = window_frame();
     const Point local = frame_to_inner(local_frame, event.position);
     if (event.action == PointerAction::down && event.button == PointerButton::primary) {
         const Control::Ptr lifetime = shared_from_this();
         event.handled = true;
-        if (window() != nullptr) static_cast<void>((*window()).request_focus(lifetime));
+        if (window() != nullptr) {
+            static_cast<void>((*window()).request_focus(lifetime));
+        }
         // The focus handlers may detach or dispose the box: nothing below
         // runs on a box that left its window (`lifetime` keeps it until the
         // press is done).
-        if (!is_alive() || window() == nullptr) return;
+        if (!is_alive() || window() == nullptr) {
+            return;
+        }
         const Utf8Offset position = position_at(local);
         const bool extend = includes(event.modifiers, Modifier::shift);
         const TextSelection placed = extend ? TextSelection{(*editing_).selection().anchor, position}
@@ -736,15 +836,21 @@ void ContentTextEditor::handle_pointer(PointerEvent& event) {
         // The selection drag starts with the capture and only if it was
         // taken: a refused capture, or handlers that drop the box, leave no
         // drag waiting for a release that may never come.
-        if (!is_alive() || window() == nullptr) return;
+        if (!is_alive() || window() == nullptr) {
+            return;
+        }
         set_pointer_capture(true);
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
         selecting_ = has_pointer_capture();
         return;
     }
     const bool dragging = event.action == PointerAction::move && selecting_ && has_pointer_capture();
     const bool releasing = event.action == PointerAction::up && event.button == PointerButton::primary && selecting_;
-    if (!dragging && !releasing) return;
+    if (!dragging && !releasing) {
+        return;
+    }
     const Utf8Offset position = position_at(local);
     const TextSelection extended{.anchor = (*editing_).selection().anchor, .caret = position};
     set_selection(extended);
@@ -759,7 +865,9 @@ void ContentTextEditor::on_mouse_down(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_down(arguments);
 }
 
@@ -767,7 +875,9 @@ void ContentTextEditor::on_mouse_up(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_up(arguments);
 }
 
@@ -775,21 +885,29 @@ void ContentTextEditor::on_mouse_move(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_move(arguments);
 }
 
 // The key event is raised first; an unhandled key reaches handle_key.
 void ContentTextEditor::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     KeyEvent event = key_event_of(arguments, KeyAction::down);
     handle_key(event);
-    if (event.handled) arguments.handled = true;
+    if (event.handled) {
+        arguments.handled = true;
+    }
 }
 
 void ContentTextEditor::on_text_input(TextInputEvent& event) {
-    if (!focused_ || !enabled.read()) return;
+    if (!focused_ || !enabled.read()) {
+        return;
+    }
     (*editing_).handle_text_input(event);
 }
 
@@ -810,11 +928,15 @@ void ContentTextEditor::reset_caret_blink() {
     preferred_x_ = -1.0;
     caret_visible_ = true;
     caret_timer_.disconnect();
-    if (!focused_ || !attached() || window() == nullptr) return;
+    if (!focused_ || !attached() || window() == nullptr) {
+        return;
+    }
     // A UI timer that rests while the window is occluded (ADR-016), replaced
     // on every caret movement so the caret stays shown for a whole phase.
     const std::optional<FrameInterval> phase = detail::caret_blink_phase(*window());
-    if (!phase) return;
+    if (!phase) {
+        return;
+    }
     const FrameTime now = FrameClock::now();
     const std::shared_ptr<ContentTextEditor> self = std::static_pointer_cast<ContentTextEditor>(shared_from_this());
     const detail::CaretBlinkSchedule schedule{window()};
@@ -822,7 +944,9 @@ void ContentTextEditor::reset_caret_blink() {
 }
 
 void ContentTextEditor::toggle_caret() {
-    if (!focused_) return;
+    if (!focused_) {
+        return;
+    }
     caret_visible_ = !caret_visible_;
     const stxlib::Optional<Rect> caret = caret_rectangle();
     if (caret.present()) {
@@ -839,7 +963,9 @@ stxlib::Optional<Rect> ContentTextEditor::text_input_caret() const {
 
 void ContentTextEditor::register_presentation() {
     Window* const window = attached_window();
-    if (window == nullptr) return;
+    if (window == nullptr) {
+        return;
+    }
     std::shared_ptr<LiveSurface> shown = surface_;
     if (!shown) {
         // The window keeps a control's registration until it leaves, so an
@@ -852,15 +978,21 @@ void ContentTextEditor::register_presentation() {
         }
         shown = placeholder_;
     }
-    if (!shown) return;
+    if (!shown) {
+        return;
+    }
     const Control::Ptr self = shared_from_this();
     static_cast<void>((*window).queue_live_surface_presentation(self, std::move(shown)));
 }
 
 void ContentTextEditor::update_request() {
-    if (!channel_) return;
+    if (!channel_) {
+        return;
+    }
     Window* const window = attached_window();
-    if (window == nullptr) return;
+    if (window == nullptr) {
+        return;
+    }
     const Rect bounds = committed_arranged_bounds();
     const double scale = (*window).scale();
     const ContentPixelSize size{editor_device_extent(bounds.width, scale), editor_device_extent(bounds.height, scale)};
@@ -878,7 +1010,9 @@ void ContentTextEditor::arrange(Rect final_bounds) {
     const Rect bounds = committed_arranged_bounds();
     const Size size{bounds.width, bounds.height};
     update_request();
-    if (size == arranged_size_) return;
+    if (size == arranged_size_) {
+        return;
+    }
     arranged_size_ = size;
     // A new size may wrap the text differently: the consumer lays it out
     // again for the same revision.
@@ -900,7 +1034,9 @@ void ContentTextEditor::on_paint(Painter& painter, Rect local_damage) {
         frame.live_surface = surface_;
         paint_part(painter, *this, frame);
     }
-    if (!paints_selection() || !layout_current()) return;
+    if (!paints_selection() || !layout_current()) {
+        return;
+    }
     const std::vector<Rect> highlight = selection_rectangles();
     for (std::size_t line = 0U; line < highlight.size(); ++line) {
         PartPaint plate;
@@ -913,8 +1049,12 @@ void ContentTextEditor::on_paint(Painter& painter, Rect local_damage) {
         plate.key.set(PartKey{"selection", {}, stxlib::Optional<std::size_t>::of(line)});
         paint_part(painter, *this, plate);
     }
-    if (!focused_ || !caret_visible_ || !(*editing_).selection().empty()) return;
-    if (!declared.caret.present) return;
+    if (!focused_ || !caret_visible_ || !(*editing_).selection().empty()) {
+        return;
+    }
+    if (!declared.caret.present) {
+        return;
+    }
     PartPaint bar;
     bar.family = ControlVisualRole::editor;
     bar.role = PartRole::caret;
@@ -934,12 +1074,16 @@ SemanticDescriptor ContentTextEditor::semantic_descriptor() const {
     descriptor.name = accessible_name.read();
     descriptor.value = std::string((*editing_).text());
     descriptor.description = accessible_description.read();
-    if ((*editing_).read_only()) descriptor.states |= SemanticState::read_only;
+    if ((*editing_).read_only()) {
+        descriptor.states |= SemanticState::read_only;
+    }
     const TextSelection selection = (*editing_).selection();
     descriptor.text_selection.set(SemanticTextSelection{.anchor = selection.anchor, .caret = selection.caret});
     descriptor.multiline = multiline_;
     descriptor.actions = {SemanticAction::focus};
-    if (!(*editing_).read_only()) descriptor.actions.push_back(SemanticAction::set_value);
+    if (!(*editing_).read_only()) {
+        descriptor.actions.push_back(SemanticAction::set_value);
+    }
     descriptor.exposed = true;
     return descriptor;
 }
@@ -1010,15 +1154,21 @@ void ContentTextEditor::publish_part_geometry(std::span<PartGeometry> geometry) 
     const Panel::Parts panel = panel_parts();
     Parts record;
     record.scrollable = panel.scrollable;
-    if (surface_) record.content = PartGeometry::from_bounds(bounds);
+    if (surface_) {
+        record.content = PartGeometry::from_bounds(bounds);
+    }
     if (focused_ && caret_visible_ && (*editing_).selection().empty()) {
         const stxlib::Optional<Rect> caret = caret_rectangle();
-        if (caret.present()) record.caret = PartGeometry::from_bounds(*caret.value());
+        if (caret.present()) {
+            record.caret = PartGeometry::from_bounds(*caret.value());
+        }
     }
     const std::vector<Rect> highlight = selection_rectangles();
     if (!highlight.empty()) {
         Rect united = highlight.front();
-        for (const Rect& box : highlight) united = Rect::united(united, box);
+        for (const Rect& box : highlight) {
+            united = Rect::united(united, box);
+        }
         record.selection = PartGeometry::from_bounds(united);
         AnatomyStateSet selection_states = anatomy_states();
         selection_states.insert(AnatomyState::selected);
@@ -1050,7 +1200,9 @@ ContentTextEditor::States ContentTextEditor::states() const {
 
 AnatomyStateSet ContentTextEditor::anatomy_states() const {
     AnatomyStateSet states = Panel::anatomy_states();
-    if ((*editing_).read_only()) states.insert(AnatomyState::read_only);
+    if ((*editing_).read_only()) {
+        states.insert(AnatomyState::read_only);
+    }
     return states;
 }
 
@@ -1062,7 +1214,9 @@ void ContentTextEditor::on_attached_to_window() {
     }
     register_presentation();
     update_request();
-    if (focused_) reset_caret_blink();
+    if (focused_) {
+        reset_caret_blink();
+    }
 }
 
 void ContentTextEditor::on_detaching_from_window(SurfaceRoot& former_window) noexcept {

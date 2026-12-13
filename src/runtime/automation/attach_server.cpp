@@ -38,6 +38,7 @@
 // that stop; then the server waits for each stream's ended event, which
 // the loop delivers for the close. No timer and no fail-fast.
 
+#include "../../core/collections/vector.hpp"
 #include "automation_run_internal.hpp"
 #include "../../controls/automation/help/automation_help.hpp"
 
@@ -86,9 +87,13 @@ private:
 // A connection's label in the console record: the client's name, else
 // "console" or "client" with the connecting process's ID.
 std::string connection_label(const AttachClient& client, std::int64_t process) {
-    if (!client.console && !client.name.empty()) return console_clip(client.name, label_name_bytes);
+    if (!client.console && !client.name.empty()) {
+        return console_clip(client.name, label_name_bytes);
+    }
     std::string label = client.console ? std::string("console") : std::string("client");
-    if (process > 0) label += " pid " + std::to_string(process);
+    if (process > 0) {
+        label += " pid " + std::to_string(process);
+    }
     return label;
 }
 
@@ -165,7 +170,9 @@ void connection_thread_main(const stxlib::StopSignal& signal, void* argument) no
 AttachConnection* find(AttachServer::State& state, io::StreamId stream) {
     const stxlib::ScopedLock lock(state.mutex);
     for (const std::unique_ptr<AttachConnection>& connection : state.connections) {
-        if (same((*connection).stream, stream)) return connection.get();
+        if (same((*connection).stream, stream)) {
+            return connection.get();
+        }
     }
     return nullptr;
 }
@@ -173,22 +180,24 @@ AttachConnection* find(AttachServer::State& state, io::StreamId stream) {
 // Joins the threads of connections that ended (the loop's thread: each
 // thread's done is its last store, so the join is prompt).
 void reap(AttachServer::State& state) {
-    std::vector<std::unique_ptr<AttachConnection>> finished{};
+    stx::Vector<std::unique_ptr<AttachConnection>> finished{};
     {
         const stxlib::ScopedLock lock(state.mutex);
         // A stopping server's destructor owns the list from here.
-        if (state.stop.load()) return;
+        if (state.stop.load()) {
+            return;
+        }
         for (std::size_t index = 0U; index < state.connections.size();) {
             AttachConnection& connection = *state.connections[index];
             if (!connection.done.load() || !connection.ended.load()) {
                 ++index;
                 continue;
             }
-            finished.push_back(std::move(state.connections[index]));
+            finished.append_or_throw(std::move(state.connections[index]));
             state.connections.erase(state.connections.begin() + static_cast<std::ptrdiff_t>(index));
         }
     }
-    for (const std::unique_ptr<AttachConnection>& connection : finished) {
+    for (const std::unique_ptr<AttachConnection>& connection : finished.view()) {
         // stxc-wait: join a thread whose done flag, its last store, is already set
         static_cast<void>((*connection).thread.join());
     }
@@ -229,9 +238,13 @@ void on_accepted(void* context, io::ListenerId, io::StreamId stream, stxlib::i64
             // the mutex and then owns the list, so nothing is added after.
             const stxlib::ScopedLock lock(state.mutex);
             stopped = state.stop.load();
-            if (!stopped) state.connections.push_back(std::move(connection));
+            if (!stopped) {
+                state.connections.push_back(std::move(connection));
+            }
         }
-        if (stopped) static_cast<void>((*state.loop).close(stream, io::CloseMode::discard));
+        if (stopped) {
+            static_cast<void>((*state.loop).close(stream, io::CloseMode::discard));
+        }
     } catch (const std::exception&) {
         static_cast<void>(std::fputs("GUI.Forms: attach: a connection could not be taken\n", stderr));
         static_cast<void>((*state.loop).close(stream, io::CloseMode::discard));
@@ -277,14 +290,18 @@ io::Take open_connection(AttachConnection& connection, const io::Message& messag
     }
     connection.phase = Phase::console;
     static_cast<void>(connection.inbox.push(loop, connection.stream, line));
-    if (!start_thread(connection)) connection.phase = Phase::closing;
+    if (!start_thread(connection)) {
+        connection.phase = Phase::closing;
+    }
     return io::Take::taken;
 }
 
 io::Take on_message(void* context, const io::Message& message) noexcept {
     AttachServer::State& state = *static_cast<AttachServer::State*>(context);
     AttachConnection* const found = find(state, message.grant.stream);
-    if (found == nullptr) return io::Take::taken;
+    if (found == nullptr) {
+        return io::Take::taken;
+    }
     AttachConnection& connection = *found;
     try {
         const stxlib::ScopedLock lock(connection.forward);
@@ -322,7 +339,9 @@ io::Take on_message(void* context, const io::Message& message) noexcept {
 void on_writable(void* context, io::StreamId stream) noexcept {
     AttachServer::State& state = *static_cast<AttachServer::State*>(context);
     AttachConnection* const found = find(state, stream);
-    if (found == nullptr) return;
+    if (found == nullptr) {
+        return;
+    }
     AttachConnection& connection = *found;
     {
         const stxlib::ScopedLock lock(connection.forward);
@@ -340,13 +359,17 @@ void on_writable(void* context, io::StreamId stream) noexcept {
 void on_receive_ended(void* context, io::StreamId stream) noexcept {
     AttachServer::State& state = *static_cast<AttachServer::State*>(context);
     AttachConnection* const found = find(state, stream);
-    if (found == nullptr) return;
+    if (found == nullptr) {
+        return;
+    }
     AttachConnection& connection = *found;
     const stxlib::ScopedLock lock(connection.forward);
     connection.receive_ended = true;
     switch (connection.phase) {
     case Phase::mcp:
-        if (connection.mcp.receive_ended != nullptr) connection.mcp.receive_ended(connection.mcp.context, stream);
+        if (connection.mcp.receive_ended != nullptr) {
+            connection.mcp.receive_ended(connection.mcp.context, stream);
+        }
         break;
     case Phase::console:
         connection.inbox.end();
@@ -367,7 +390,9 @@ void on_receive_ended(void* context, io::StreamId stream) noexcept {
 void on_ended(void* context, io::StreamId stream, const io::StreamEnd& end) noexcept {
     AttachServer::State& state = *static_cast<AttachServer::State*>(context);
     AttachConnection* const found = find(state, stream);
-    if (found == nullptr) return;
+    if (found == nullptr) {
+        return;
+    }
     AttachConnection& connection = *found;
     {
         const stxlib::ScopedLock lock(connection.forward);
@@ -429,18 +454,24 @@ bool send_text(AttachConnection& connection, std::string_view text) {
             sent += piece;
             continue;
         }
-        if (result != io::SendResult::would_block) return false;
+        if (result != io::SendResult::would_block) {
+            return false;
+        }
         // Ended by the writable event, the stream's end or the stop.
         stxlib::ScopedLock lock(connection.send_mutex);
         connection.send_changed.wait(lock, &send_wait_over, &connection);
-        if (connection.send_ended || (*connection.server).stop.load()) return false;
+        if (connection.send_ended || (*connection.server).stop.load()) {
+            return false;
+        }
     }
     return true;
 }
 
 // Writes `text`, a line break when it lacks one, and the prompt.
 bool console_answer(AttachConnection& connection, std::string text) {
-    if (!text.empty() && text.back() != '\n') text += '\n';
+    if (!text.empty() && text.back() != '\n') {
+        text += '\n';
+    }
     text += console_prompt;
     return send_text(connection, text);
 }
@@ -448,7 +479,9 @@ bool console_answer(AttachConnection& connection, std::string text) {
 void set_phase(AttachConnection& connection, Phase phase) {
     const stxlib::ScopedLock lock(connection.forward);
     connection.phase = phase;
-    if (phase == Phase::closing) connection.mcp = io::StreamEvents{};
+    if (phase == Phase::closing) {
+        connection.mcp = io::StreamEvents{};
+    }
 }
 
 // The route McpTransport::serve calls before its server starts.
@@ -462,7 +495,9 @@ void route_mcp(void* context, const io::StreamEvents& events) noexcept {
 // Tells a server that just started what the router saw before it ran.
 void catch_up(AttachConnection& connection) {
     const stxlib::ScopedLock lock(connection.forward);
-    if (connection.phase != Phase::mcp) return;
+    if (connection.phase != Phase::mcp) {
+        return;
+    }
     if (connection.ended_seen && connection.mcp.ended != nullptr) {
         connection.mcp.ended(connection.mcp.context, connection.stream, io::StreamEnd::closed());
     } else if (connection.receive_ended && connection.mcp.receive_ended != nullptr) {
@@ -525,7 +560,9 @@ void serve_mcp(AttachConnection& connection) {
         connection.live = transport.get();
     }
     // A stop asked before the transport was published is honoured here.
-    if (state.stop.load()) (*transport).request_stop();
+    if (state.stop.load()) {
+        (*transport).request_stop();
+    }
     catch_up(connection);
     (*transport).wait();
     // The router forwards nothing more; the server can go.
@@ -544,7 +581,9 @@ void serve_console(AttachConnection& connection) {
     AttachServer::State& state = *connection.server;
     AutomationRun& run = *state.run;
     std::string line{};
-    if (connection.inbox.pop(line, -1) != DoorWait::line) return;
+    if (connection.inbox.pop(line, -1) != DoorWait::line) {
+        return;
+    }
     AttachClient client{};
     client.console = true;
     const FlagStop stop(state.stop);
@@ -558,10 +597,14 @@ void serve_console(AttachConnection& connection) {
     run.console_log().set_session(label);
     bool first = true;
     for (;;) {
-        if (state.stop.load()) break;
+        if (state.stop.load()) {
+            break;
+        }
         // Ended by a line, the input's end, or the server's stop
         // (interrupt).
-        if (!first && connection.inbox.pop(line, -1) != DoorWait::line) break;
+        if (!first && connection.inbox.pop(line, -1) != DoorWait::line) {
+            break;
+        }
         first = false;
         bool quit = false;
         std::size_t failed_at = 0U;
@@ -570,7 +613,9 @@ void serve_console(AttachConnection& connection) {
             static_cast<void>(send_text(connection, "closed\n"));
             break;
         }
-        if (!console_answer(connection, answer)) break;
+        if (!console_answer(connection, answer)) {
+            break;
+        }
     }
     run.end_attached(nullptr);
     close_unserved(connection);
@@ -604,7 +649,9 @@ void connection_thread_main(const stxlib::StopSignal&, void* argument) noexcept 
 bool all_ended(const void* context) noexcept {
     const AttachServer::State& state = *static_cast<const AttachServer::State*>(context);
     for (const std::unique_ptr<AttachConnection>& connection : state.connections) {
-        if (!(*connection).ended.load()) return false;
+        if (!(*connection).ended.load()) {
+            return false;
+        }
     }
     return true;
 }
@@ -621,7 +668,9 @@ std::unique_ptr<AttachServer> AttachServer::start(AutomationRun& run, io::Loop& 
     program.access = run.access_line();
     program.door = run.door_id();
     (*state).endpoint = AttachEndpoint::listen(loop, program, listener_options(*state), error);
-    if (!(*state).endpoint) return nullptr;
+    if (!(*state).endpoint) {
+        return nullptr;
+    }
     // Where the endpoint is, for a person or an agent reading the program's
     // output (talk-to-a-program.md).
     static_cast<void>(std::fprintf(stderr, "GUI.Forms: MCP socket: %s\n", (*(*state).endpoint).address().c_str()));
@@ -640,7 +689,9 @@ std::string AttachServer::address() const {
 }
 
 AttachServer::~AttachServer() {
-    if (!state_) return;
+    if (!state_) {
+        return;
+    }
     State& state = *state_;
     {
         // Under the mutex, so a reap on the loop's thread either finished
@@ -664,7 +715,9 @@ AttachServer::~AttachServer() {
         const stxlib::ScopedLock lock(state.mutex);
         for (const std::unique_ptr<AttachConnection>& connection : state.connections) {
             (*connection).inbox.interrupt();
-            if ((*connection).live != nullptr) (*(*connection).live).request_stop();
+            if ((*connection).live != nullptr) {
+                (*(*connection).live).request_stop();
+            }
         }
     }
     for (const std::unique_ptr<AttachConnection>& connection : state.connections) {
@@ -727,7 +780,9 @@ void serve_door_line(DoorServer::State& state, const std::string& line) {
     bool quit = false;
     std::size_t failed_at = 0U;
     std::string answer = run.console_chain(read.command, &stop, client.name, quit, failed_at);
-    if (quit) answer += std::string(answer.empty() ? "" : "\n") + "the folder stays: quit closes only a socket connection";
+    if (quit) {
+        answer += std::string(answer.empty() ? "" : "\n") + "the folder stays: quit closes only a socket connection";
+    }
     run.end_attached(nullptr);
     const bool chained = split_console_chain(read.command).size() > 1U;
     door.reply(door_reply_frame(answer, read.request, failed_at != 0U, chained ? failed_at : 0U));
@@ -736,12 +791,18 @@ void serve_door_line(DoorServer::State& state, const std::string& line) {
 void door_thread_main(const stxlib::StopSignal&, void* argument) noexcept {
     DoorServer::State& state = *static_cast<DoorServer::State*>(argument);
     for (;;) {
-        if (state.stop.load()) return;
+        if (state.stop.load()) {
+            return;
+        }
         std::string line{};
         // Ended by a line or the door's interrupt (the server's stop).
         const DoorWait waited = (*state.door).read_command(line, -1);
-        if (waited == DoorWait::timed_out) continue;
-        if (waited != DoorWait::line) return;
+        if (waited == DoorWait::timed_out) {
+            continue;
+        }
+        if (waited != DoorWait::line) {
+            return;
+        }
         try {
             serve_door_line(state, line);
         } catch (const std::exception& failure) {
@@ -773,12 +834,16 @@ std::unique_ptr<DoorServer> DoorServer::start(AutomationRun& run, CommandDoor& d
 }
 
 DoorServer::~DoorServer() {
-    if (!state_) return;
+    if (!state_) {
+        return;
+    }
     State& state = *state_;
     state.stop.store(true);
     (*state.door).interrupt();
-    // stxc-wait: join stop then join: the door's interrupt ends read_command
-    if (state.joinable) static_cast<void>(state.thread.join());
+    if (state.joinable) {
+        // stxc-wait: join stop then join: the door's interrupt ends read_command
+        static_cast<void>(state.thread.join());
+    }
 }
 
 } // namespace gui_forms::automation

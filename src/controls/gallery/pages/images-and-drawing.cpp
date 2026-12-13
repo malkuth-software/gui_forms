@@ -40,11 +40,7 @@ void ImagesPage::mount_document(const std::shared_ptr<Surface>& body) {
     // where each is placed by its bounds in design coordinates. The copy of
     // the child list keeps the iteration valid while the root shrinks.
     Control& root = *document_.gallery_images_document;
-    const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-    for (const Control::Ptr& child : children) {
-        Control::Ptr moved = root.remove_child((*child).runtime_id());
-        (*body).add_child(std::move(moved));
-    }
+    mount_form_children(root, *body);
 }
 
 void ImagesPage::fill_primitives() {

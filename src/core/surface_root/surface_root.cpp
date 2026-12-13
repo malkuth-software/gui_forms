@@ -53,7 +53,9 @@ SurfaceRoot::SurfaceRoot(Control::Ptr root, Size client_size, std::shared_ptr<Ap
     // segment's header (stage C, 2.7).
     segment_.set_recording_services(this);
     // A theme with no light variant shows GUI.Forms' own light theme.
-    if (resources_) theme_ = scheme_theme((*resources_).theme_ptr());
+    if (resources_) {
+        theme_ = scheme_theme((*resources_).theme_ptr());
+    }
     // The part raster cache is sized for the client area it starts with.
     refresh_raster_cache_budget();
     publish_surface_facts();
@@ -81,7 +83,9 @@ void SurfaceRoot::note_focused_record(const Control* const focused) noexcept {
 
 Window* WindowRef::get() const noexcept {
     const std::shared_ptr<detail::WindowLifetime> locked = lifetime_.lock();
-    if (!locked) return nullptr;
+    if (!locked) {
+        return nullptr;
+    }
     Window* const window = (*locked).window;
     return window;
 }
@@ -122,7 +126,9 @@ void SurfaceRoot::require_root_thread(std::string_view operation) {
 
 DragEngine& SurfaceRoot::drag_engine() {
     require_root_thread("drag engine");
-    if (!drag_engine_) drag_engine_ = std::make_unique<DragEngine>(*this);
+    if (!drag_engine_) {
+        drag_engine_ = std::make_unique<DragEngine>(*this);
+    }
     return *drag_engine_;
 }
 

@@ -29,7 +29,9 @@ public:
     DescribeUnwind(DescribeUnwind&&) = delete;
     DescribeUnwind& operator=(DescribeUnwind&&) = delete;
     ~DescribeUnwind() {
-        if (dismissed_) return;
+        if (dismissed_) {
+            return;
+        }
         if (!detail::ControlTreeAccess::indexed_by(control_, root_.segment_) ||
             !(detail::ControlTreeAccess::link_slot(control_) == slot_)) {
             return;
@@ -61,10 +63,14 @@ public:
     SnapshotUnwind(SnapshotUnwind&&) = delete;
     SnapshotUnwind& operator=(SnapshotUnwind&&) = delete;
     ~SnapshotUnwind() {
-        if (dismissed_) return;
+        if (dismissed_) {
+            return;
+        }
         for (std::size_t later = position_ + 1U; later < root_.frame_.engine_indices.size(); ++later) {
             detail::tracker::Record* const owing = root_.segment_.record_at_index(root_.frame_.engine_indices[later]);
-            if (owing == nullptr) continue;
+            if (owing == nullptr) {
+                continue;
+            }
             root_.segment_.set_frame_bit(
                 detail::ControlTreeAccess::link_slot(detail::ControlTreeAccess::control_of(*owing)),
                 detail::tracker::FrameBit::describe_owed);

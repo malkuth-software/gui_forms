@@ -48,7 +48,9 @@ void model_entries(const ControlModel& model, std::vector<LockEntry>& entries) {
             event.payload ? std::string(control_property_kind_name(*event.payload)) : std::string("none");
         entries.push_back(LockEntry{"event", event.name, payload});
     }
-    for (const ControlCommand& command : model.commands) entries.push_back(LockEntry{"command", command.name, {}});
+    for (const ControlCommand& command : model.commands) {
+        entries.push_back(LockEntry{"command", command.name, {}});
+    }
     for (const ControlState& state : model.states) {
         const std::string category = state.custom ? std::string("state") : std::string("publish");
         entries.push_back(LockEntry{category, state.name, {}});
@@ -67,24 +69,38 @@ void split_words(const std::string_view line, std::vector<std::string_view>& wor
     words.clear();
     std::size_t at = 0U;
     while (at < line.size()) {
-        while (at < line.size() && (line[at] == ' ' || line[at] == '\t' || line[at] == '\r')) ++at;
+        while (at < line.size() && (line[at] == ' ' || line[at] == '\t' || line[at] == '\r')) {
+            ++at;
+        }
         const std::size_t start = at;
-        while (at < line.size() && line[at] != ' ' && line[at] != '\t' && line[at] != '\r') ++at;
-        if (at > start) words.push_back(line.substr(start, at - start));
+        while (at < line.size() && line[at] != ' ' && line[at] != '\t' && line[at] != '\r') {
+            ++at;
+        }
+        if (at > start) {
+            words.push_back(line.substr(start, at - start));
+        }
     }
 }
 
 // `<major>.<minor>`, each one to six digits.
 bool read_version(const std::string_view text, std::uint32_t& major, std::uint32_t& minor) {
     const std::size_t dot = text.find('.');
-    if (dot == std::string_view::npos || dot == 0U || dot + 1U >= text.size()) return false;
+    if (dot == std::string_view::npos || dot == 0U || dot + 1U >= text.size()) {
+        return false;
+    }
     const std::string_view major_text = text.substr(0U, dot);
     const std::string_view minor_text = text.substr(dot + 1U);
-    if (major_text.size() > 6U || minor_text.size() > 6U) return false;
-    for (const char character : text) {
-        if (character != '.' && (character < '0' || character > '9')) return false;
+    if (major_text.size() > 6U || minor_text.size() > 6U) {
+        return false;
     }
-    if (text.find('.', dot + 1U) != std::string_view::npos) return false;
+    for (const char character : text) {
+        if (character != '.' && (character < '0' || character > '9')) {
+            return false;
+        }
+    }
+    if (text.find('.', dot + 1U) != std::string_view::npos) {
+        return false;
+    }
     major = static_cast<std::uint32_t>(std::strtoul(std::string(major_text).c_str(), nullptr, 10));
     minor = static_cast<std::uint32_t>(std::strtoul(std::string(minor_text).c_str(), nullptr, 10));
     return true;
@@ -155,13 +171,17 @@ ControlLockOutcome check_control_lock(const ControlModel& model, const std::stri
     std::uint32_t line_number = 0U;
     while (line_start < lock.size()) {
         std::size_t line_end = lock.find('\n', line_start);
-        if (line_end == std::string_view::npos) line_end = lock.size();
+        if (line_end == std::string_view::npos) {
+            line_end = lock.size();
+        }
         const std::string_view line = lock.substr(line_start, line_end - line_start);
         const std::size_t offset = line_start;
         line_start = line_end + 1U;
         ++line_number;
         split_words(line, words);
-        if (words.empty() || words[0].starts_with("#")) continue;
+        if (words.empty() || words[0].starts_with("#")) {
+            continue;
+        }
         if (!header_seen) {
             header_seen = true;
             std::uint32_t major = 0U;
@@ -185,7 +205,9 @@ ControlLockOutcome check_control_lock(const ControlModel& model, const std::stri
                 break;
             }
             same_major = model.version_major == major;
-            if (!same_major) break;
+            if (!same_major) {
+                break;
+            }
             continue;
         }
         const std::string_view category = words[0];
@@ -201,7 +223,9 @@ ControlLockOutcome check_control_lock(const ControlModel& model, const std::stri
         const std::string_view kind = expected_words == 3U ? words[2] : std::string_view{};
         const LockEntry* found = nullptr;
         for (const LockEntry& entry : entries) {
-            if (entry.category == category && entry.name == name) found = &entry;
+            if (entry.category == category && entry.name == name) {
+                found = &entry;
+            }
         }
         if (found == nullptr) {
             checker.report(offset, line_number, name,
@@ -215,7 +239,9 @@ ControlLockOutcome check_control_lock(const ControlModel& model, const std::stri
                                "; it is now " + (*found).kind);
         }
     }
-    if (!header_seen) checker.report(0U, 1U, "control", "the lock is empty");
+    if (!header_seen) {
+        checker.report(0U, 1U, "control", "the lock is empty");
+    }
     const ControlLockOutcome outcome =
         checker.violations() == 0U ? ControlLockOutcome::kept : ControlLockOutcome::violated;
     return outcome;

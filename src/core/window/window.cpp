@@ -49,11 +49,17 @@ namespace gui_forms {
 
 void Window::set_content_wash(double saturation) {
     require_root_thread("content wash");
-    if (!std::isfinite(saturation)) throw std::invalid_argument("GUI.Forms content wash must be finite");
+    if (!std::isfinite(saturation)) {
+        throw std::invalid_argument("GUI.Forms content wash must be finite");
+    }
     const double clamped = std::clamp(saturation, 0.0, 1.0);
-    if (same_value(clamped, owned_content_wash())) return;
+    if (same_value(clamped, owned_content_wash())) {
+        return;
+    }
     owned_content_wash() = clamped;
-    if (owned_model_sign()) (*owned_model_sign()).wash_effect.reset();
+    if (owned_model_sign()) {
+        (*owned_model_sign()).wash_effect.reset();
+    }
     add_damage_all_planes({0.0, 0.0, owned_client_extent().width(), owned_client_extent().height()});
 }
 

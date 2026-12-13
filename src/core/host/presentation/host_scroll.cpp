@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "host_scroll.hpp"
 
 #include <algorithm>
@@ -12,8 +13,12 @@ namespace {
 
 // Whether a device value is a whole pixel within the shim's range.
 bool whole_device_value(const double value) noexcept {
-    if (!std::isfinite(value)) return false;
-    if (std::abs(value - std::round(value)) > 1.0e-6) return false;
+    if (!std::isfinite(value)) {
+        return false;
+    }
+    if (std::abs(value - std::round(value)) > 1.0e-6) {
+        return false;
+    }
     const double limit = static_cast<double>(maximum_present_side);
     const bool in_range = std::abs(value) <= limit;
     return in_range;
@@ -22,28 +27,32 @@ bool whole_device_value(const double value) noexcept {
 } // namespace
 
 bool device_present_scroll(const ScrollCopy& copy, const double scale, PresentScroll& scroll) noexcept {
-    const std::array<double, 6> values{copy.clip.x * scale,       copy.clip.y * scale,
+    const stx::Array<double, 6> values{copy.clip.x * scale,       copy.clip.y * scale,
                                        copy.clip.right() * scale, copy.clip.bottom() * scale,
                                        copy.offset.x * scale,     copy.offset.y * scale};
-    for (std::size_t index = 0U; index < values.size(); ++index) {
-        if (!whole_device_value(values[index])) return false;
+    for (const double& values_item : values.view()) {
+        if (!whole_device_value(values_item)) {
+            return false;
+        }
     }
     // Every value is a whole number of at most maximum_present_side in
     // magnitude, so each lround is exact and fits an int32_t.
     PresentScroll made{};
-    made.area.left = std::max(static_cast<std::int32_t>(std::lround(values[0])), 0);
-    made.area.top = std::max(static_cast<std::int32_t>(std::lround(values[1])), 0);
-    made.area.right = std::max(static_cast<std::int32_t>(std::lround(values[2])), made.area.left);
-    made.area.bottom = std::max(static_cast<std::int32_t>(std::lround(values[3])), made.area.top);
-    made.dx = static_cast<std::int32_t>(std::lround(values[4]));
-    made.dy = static_cast<std::int32_t>(std::lround(values[5]));
+    made.area.left = std::max(static_cast<std::int32_t>(std::lround(values.at<0>())), 0);
+    made.area.top = std::max(static_cast<std::int32_t>(std::lround(values.at<1>())), 0);
+    made.area.right = std::max(static_cast<std::int32_t>(std::lround(values.at<2>())), made.area.left);
+    made.area.bottom = std::max(static_cast<std::int32_t>(std::lround(values.at<3>())), made.area.top);
+    made.dx = static_cast<std::int32_t>(std::lround(values.at<4>()));
+    made.dy = static_cast<std::int32_t>(std::lround(values.at<5>()));
     scroll = made;
     return true;
 }
 
 PresentOffset present_scroll_offset(const PresentScrollPlan& plan) noexcept {
     PresentOffset offset{};
-    if (!plan.moves()) return offset;
+    if (!plan.moves()) {
+        return offset;
+    }
     // Both rectangles lie inside the area (plan_present_scroll), so the
     // differences fit an int32_t.
     offset.dx = plan.destination.left - plan.source.left;
@@ -53,10 +62,14 @@ PresentOffset present_scroll_offset(const PresentScrollPlan& plan) noexcept {
 
 HostScrollMove classify_host_scroll_move(const PresentScrollPlan& plan,
                                          std::span<const PresentRect> uncovered) noexcept {
-    if (!plan.moves()) return HostScrollMove::partial;
+    if (!plan.moves()) {
+        return HostScrollMove::partial;
+    }
     for (std::size_t index = 0U; index < uncovered.size(); ++index) {
         const PresentRect reported = uncovered[index];
-        if (reported.empty()) continue;
+        if (reported.empty()) {
+            continue;
+        }
         // The exposed bands are disjoint (plan_present_scroll), so the
         // reported rectangle lies inside their union exactly when its
         // overlaps with them add up to its own area.
@@ -64,7 +77,9 @@ HostScrollMove classify_host_scroll_move(const PresentScrollPlan& plan,
         for (std::size_t band = 0U; band < plan.exposed_count; ++band) {
             inside += present_rect_intersection(reported, plan.exposed[band]).area();
         }
-        if (inside != reported.area()) return HostScrollMove::partial;
+        if (inside != reported.area()) {
+            return HostScrollMove::partial;
+        }
     }
     return HostScrollMove::whole;
 }

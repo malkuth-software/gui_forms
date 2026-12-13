@@ -33,7 +33,9 @@ bool LiveSurfaceWakeConnection::connected() const noexcept {
 }
 
 void LiveSurfaceWakeConnection::disconnect() noexcept {
-    if (!wake_) return;
+    if (!wake_) {
+        return;
+    }
     (*wake_).connected.store(false, std::memory_order_release);
     if (const std::shared_ptr<gui_forms::detail::LiveSurfaceState> state = state_.lock()) {
         const stxlib::ScopedLock lock((*state).mutex);

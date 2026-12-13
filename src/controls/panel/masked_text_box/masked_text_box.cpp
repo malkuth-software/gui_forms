@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/masked_text_box.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -19,9 +21,15 @@ namespace {
 // validate_utf8 has accepted.
 std::size_t scalar_length(std::string_view text, std::size_t index) noexcept {
     const unsigned char lead = static_cast<unsigned char>(text[index]);
-    if (lead >= 0xF0U) return 4U;
-    if (lead >= 0xE0U) return 3U;
-    if (lead >= 0xC0U) return 2U;
+    if (lead >= 0xF0U) {
+        return 4U;
+    }
+    if (lead >= 0xE0U) {
+        return 3U;
+    }
+    if (lead >= 0xC0U) {
+        return 2U;
+    }
     return 1U;
 }
 
@@ -57,18 +65,26 @@ MaskedTextBox::MaskedTextBox(StableId stable_id, std::string initial_mask)
 MaskedTextBox::~MaskedTextBox() {
     // The editor may outlive this box (anyone may hold editor()); its filter
     // must not call into a destroyed box.
-    if (editor_) (*editor_).set_edit_filter(Delegate<TextEdit&>{});
+    if (editor_) {
+        (*editor_).set_edit_filter(Delegate<TextEdit&>{});
+    }
 }
 
 void MaskedTextBox::EditorChangeCallback::operator()(const std::string& text) const {
     const std::shared_ptr<MaskedTextBox> box = target.lock();
-    if (box) (*box).editor_text_changed(text);
+    if (box) {
+        (*box).editor_text_changed(text);
+    }
 }
 
 void MaskedTextBox::EditorReadOnlyCallback::operator()() const {
     const std::shared_ptr<MaskedTextBox> box = target.lock();
-    if (!box || !(*box).is_alive() || !(*box).editor_) return;
-    if ((*(*box).editor_).read_only.read() != (*box).read_only.read()) (*box).invalidate(Dirty::arrange);
+    if (!box || !(*box).is_alive() || !(*box).editor_) {
+        return;
+    }
+    if ((*(*box).editor_).read_only.read() != (*box).read_only.read()) {
+        (*box).invalidate(Dirty::arrange);
+    }
 }
 
 void MaskedTextBox::initialize_control_tree() {
@@ -100,7 +116,9 @@ void MaskedTextBox::filter_edit(TextEdit& edit) {
         return;
     }
     // An empty mask takes any text.
-    if (provider_.length() == 0U) return;
+    if (provider_.length() == 0U) {
+        return;
+    }
     const MaskPosition start = provider_.display_position(edit.start);
     const MaskPosition end = provider_.display_position(edit.end);
     switch (edit.kind) {
@@ -236,7 +254,9 @@ void MaskedTextBox::propose(TextEdit& edit, MaskedTextProvider candidate, MaskPo
 MaskPosition MaskedTextBox::caret_after(const MaskedTextProvider& candidate, MaskPosition last) const {
     const MaskPosition after(last.value() + 1U);
     const stxlib::Optional<MaskPosition> edit = candidate.find_edit_position(after, true);
-    if (edit.present()) return (*edit.value());
+    if (edit.present()) {
+        return (*edit.value());
+    }
     const MaskPosition end(candidate.length());
     return end;
 }
@@ -244,7 +264,9 @@ MaskPosition MaskedTextBox::caret_after(const MaskedTextProvider& candidate, Mas
 // -- synchronizing the editor and the provider ---------------------------------
 
 void MaskedTextBox::editor_text_changed(const std::string& display) {
-    if (synchronizing_) return;
+    if (synchronizing_) {
+        return;
+    }
     if (pending_ && (*pending_).display_text() == display) {
         provider_ = std::move(*pending_);
     } else {
@@ -255,19 +277,27 @@ void MaskedTextBox::editor_text_changed(const std::string& display) {
 }
 
 void MaskedTextBox::adopt_display_text(std::string_view display) {
-    if (provider_.length() == 0U) return;
+    if (provider_.length() == 0U) {
+        return;
+    }
     std::vector<std::string_view> pieces;
     split_scalars(display, pieces);
-    if (pieces.size() != provider_.length()) return;
+    if (pieces.size() != provider_.length()) {
+        return;
+    }
     MaskedTextProvider candidate = provider_;
     candidate.clear();
     // A prompt shown in the field is an unassigned position.
     const std::string prompt = input_control_detail::utf8_scalar(provider_.prompt_character());
     for (std::size_t index = 0U; index < pieces.size(); ++index) {
         const MaskPosition position(index);
-        if (!candidate.is_edit_position(position) || pieces[index] == prompt) continue;
+        if (!candidate.is_edit_position(position) || pieces[index] == prompt) {
+            continue;
+        }
         const MaskEditResult placed = candidate.replace_at(pieces[index], position);
-        if (!placed.succeeded()) return;
+        if (!placed.succeeded()) {
+            return;
+        }
     }
     provider_ = std::move(candidate);
 }
@@ -285,7 +315,9 @@ void MaskedTextBox::show_provider() {
 }
 
 void MaskedTextBox::place_caret() {
-    if (!editor_ || provider_.length() == 0U) return;
+    if (!editor_ || provider_.length() == 0U) {
+        return;
+    }
     MaskPosition caret(provider_.length());
     for (std::size_t index = 0U; index < provider_.length(); ++index) {
         const MaskPosition position(index);
@@ -305,7 +337,9 @@ void MaskedTextBox::place_caret() {
 
 void MaskedTextBox::publish_text_if_changed() {
     std::string now = text.read();
-    if (now == published_text_) return;
+    if (now == published_text_) {
+        return;
+    }
     published_text_ = std::move(now);
     invalidate(Dirty::paint | Dirty::semantics);
     publish_change(text_changed_, published_text_);
@@ -345,7 +379,9 @@ void MaskedTextBox::replace_provider(MaskedTextProvider next) {
         return;
     }
     const MaskEditResult placed = next.set_text(kept);
-    if (!placed.succeeded()) next.clear();
+    if (!placed.succeeded()) {
+        next.clear();
+    }
     provider_ = std::move(next);
     show_provider();
 }
@@ -357,7 +393,9 @@ std::string MaskedTextBox::read_view(const decltype(mask)&) const {
 
 void MaskedTextBox::write_view(const decltype(mask)&, std::string incoming) {
     require_mutable();
-    if (incoming == provider_.mask()) return;
+    if (incoming == provider_.mask()) {
+        return;
+    }
     MaskedTextProvider next = configured_provider(std::move(incoming), provider_.culture());
     replace_provider(std::move(next));
     on_mask_changed();
@@ -370,7 +408,9 @@ MaskCulture MaskedTextBox::read_view(const decltype(culture)&) const {
 
 void MaskedTextBox::write_view(const decltype(culture)&, MaskCulture incoming) {
     require_mutable();
-    if (incoming == provider_.culture()) return;
+    if (incoming == provider_.culture()) {
+        return;
+    }
     MaskedTextProvider next = configured_provider(std::string(provider_.mask()), std::move(incoming));
     replace_provider(std::move(next));
 }
@@ -420,14 +460,18 @@ MaskEditResult MaskedTextBox::place_text(std::string_view incoming) {
 }
 
 detail::TextEditingEngine* MaskedTextBox::editing_engine() const noexcept {
-    if (!editor_) return nullptr;
+    if (!editor_) {
+        return nullptr;
+    }
     detail::TextEditingEngine* const engine = engine_of(*editor_);
     return engine;
 }
 
 void MaskedTextBox::apply_selection(TextSelection selection) {
     // The field shows the selection and raises its own selection_changed.
-    if (editor_) (*editor_).select(selection.anchor, selection.caret);
+    if (editor_) {
+        (*editor_).select(selection.anchor, selection.caret);
+    }
 }
 
 void MaskedTextBox::clear() {
@@ -438,7 +482,9 @@ void MaskedTextBox::clear() {
 
 void MaskedTextBox::prepare_write(const decltype(text_mask_format)&, MaskTextFormat& incoming) {
     require_mutable();
-    if (!valid_format(incoming)) throw std::invalid_argument("MaskedTextBox text mask format is invalid");
+    if (!valid_format(incoming)) {
+        throw std::invalid_argument("MaskedTextBox text mask format is invalid");
+    }
 }
 
 void MaskedTextBox::written(const decltype(text_mask_format)&) {
@@ -452,7 +498,9 @@ char32_t MaskedTextBox::read_view(const decltype(prompt_character)&) const {
 
 void MaskedTextBox::write_view(const decltype(prompt_character)&, char32_t incoming) {
     require_mutable();
-    if (incoming == provider_.prompt_character()) return;
+    if (incoming == provider_.prompt_character()) {
+        return;
+    }
     provider_.set_prompt_character(incoming);
     show_provider();
 }
@@ -521,7 +569,9 @@ void MaskedTextBox::prepare_write(const decltype(read_only)&, bool&) {
 }
 
 void MaskedTextBox::written(const decltype(read_only)&) {
-    if (editor_) (*editor_).read_only = read_only.read();
+    if (editor_) {
+        (*editor_).read_only = read_only.read();
+    }
     invalidate(Dirty::paint | Dirty::semantics);
     on_read_only_changed();
 }
@@ -532,8 +582,12 @@ MaskValidation MaskedTextBox::run_validation() {
     MaskValidation validation;
     validation.text = text.read();
     validation.mask_completed = provider_.mask_completed();
-    if (!validator_) return validation;
-    if (!detail::call_out_to(detail::CallOutCaller::of(*this), validator_, validation)) return validation;
+    if (!validator_) {
+        return validation;
+    }
+    if (!detail::call_out_to(detail::CallOutCaller::of(*this), validator_, validation)) {
+        return validation;
+    }
     gui_forms::detail::call_out_last(type_validation_completed_, validation);
     return validation;
 }
@@ -546,7 +600,9 @@ bool MaskedTextBox::validate_text() {
 
 void MaskedTextBox::check_mask_on_validating(ControlValidationEvent& event) {
     const MaskValidation validation = run_validation();
-    if (!validation.valid && validation.cancel) event.cancel = true;
+    if (!validation.valid && validation.cancel) {
+        event.cancel = true;
+    }
 }
 
 // -- layout, input and semantics ---------------------------------------------------
@@ -557,18 +613,24 @@ void MaskedTextBox::check_mask_on_validating(ControlValidationEvent& event) {
 // which may drop the box.
 void MaskedTextBox::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
-    if (!editor_) return;
+    if (!editor_) {
+        return;
+    }
     if ((*editor_).read_only.read() != read_only.read()) {
         const Control::Ptr lifetime = shared_from_this();
         const std::shared_ptr<TextBox> editor = editor_;
         (*editor).read_only = read_only.read();
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
     }
     set_child_layout(editor_, {0.0, 0.0, final_bounds.width, final_bounds.height});
 }
 
 void MaskedTextBox::on_key_preview(KeyEvent& event) {
-    if (!enabled.read() || event.action != KeyAction::down) return;
+    if (!enabled.read() || event.action != KeyAction::down) {
+        return;
+    }
     if (event.physical_key == PhysicalKey::insert && event.modifiers == Modifier::none) {
         overwrite_mode = !overwrite_mode.read();
         event.handled = true;
@@ -601,7 +663,9 @@ SemanticDescriptor MaskedTextBox::semantic_descriptor() const {
 
 bool MaskedTextBox::on_semantic_action(SemanticAction action, std::string_view value) {
     if (action == SemanticAction::set_value) {
-        if (read_only.read()) return false;
+        if (read_only.read()) {
+            return false;
+        }
         const MaskEditResult result = place_text(value);
         return result.succeeded();
     }
@@ -614,19 +678,25 @@ bool MaskedTextBox::on_semantic_action(SemanticAction action, std::string_view v
 }
 
 bool MaskedTextBox::editor_shows_published_value() const {
-    if (!editor_) return false;
+    if (!editor_) {
+        return false;
+    }
     const std::string published = provider_.length() == 0U ? text.read() : provider_.display_text();
     const bool same = (*editor_).text.read() == published;
     return same;
 }
 
 SemanticTextResult MaskedTextBox::on_semantic_text_layout(SemanticTextLayout& layout) {
-    if (!editor_shows_published_value()) return SemanticTextResult::no_text;
+    if (!editor_shows_published_value()) {
+        return SemanticTextResult::no_text;
+    }
     return detail::call_out_last_to(&Control::on_semantic_text_layout, *editor_, layout);
 }
 
 SemanticTextResult MaskedTextBox::on_set_semantic_text_selection(SemanticTextSelection selection) {
-    if (!editor_shows_published_value()) return SemanticTextResult::no_text;
+    if (!editor_shows_published_value()) {
+        return SemanticTextResult::no_text;
+    }
     return detail::call_out_last_to(&Control::on_set_semantic_text_selection, *editor_, selection);
 }
 
@@ -634,7 +704,7 @@ SemanticTextResult MaskedTextBox::on_set_semantic_text_selection(SemanticTextSel
 
 namespace {
 
-constexpr std::array<PartField<MaskedTextBox::Parts>, 3> masked_text_box_extra_part_fields{{
+constexpr stx::Array<PartField<MaskedTextBox::Parts>, 3> masked_text_box_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &MaskedTextBox::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
@@ -643,7 +713,7 @@ constexpr std::array<PartField<MaskedTextBox::Parts>, 3> masked_text_box_extra_p
      .member = &MaskedTextBox::Parts::field},
 }};
 
-constexpr std::array<StateField<MaskedTextBox::States>, 10> masked_text_box_state_fields{{
+constexpr stx::Array<StateField<MaskedTextBox::States>, 10> masked_text_box_state_fields{{
     {.state = AnatomyState::normal, .member = &MaskedTextBox::States::normal},
     {.state = AnatomyState::pressed, .member = &MaskedTextBox::States::pressed},
     {.state = AnatomyState::captured, .member = &MaskedTextBox::States::captured},
@@ -656,9 +726,9 @@ constexpr std::array<StateField<MaskedTextBox::States>, 10> masked_text_box_stat
     {.state = AnatomyState::pending, .member = &MaskedTextBox::States::pending},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 3> masked_text_box_parts =
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 3> masked_text_box_parts =
     joined_declarations(scrollable_detail::parts, part_declarations(masked_text_box_extra_part_fields));
-constexpr std::array<AnatomyState, 10> masked_text_box_states =
+constexpr stx::Array<AnatomyState, 10> masked_text_box_states =
     state_declarations(masked_text_box_state_fields);
 
 constexpr ControlAnatomy masked_text_box_anatomy{
@@ -696,14 +766,18 @@ void MaskedTextBox::publish_part_geometry(std::span<PartGeometry> geometry) cons
     record.face = panel.face;
     record.edge = panel.edge;
     // The field is the child text box, which draws the prompts and literals.
-    if (editor_) record.field = PartGeometry::from_bounds((*editor_).committed_arranged_bounds());
+    if (editor_) {
+        record.field = PartGeometry::from_bounds((*editor_).committed_arranged_bounds());
+    }
     write_parts(anatomy(), scrollable_detail::part_fields, record.scrollable, geometry);
     write_parts(anatomy(), masked_text_box_extra_part_fields, record, geometry);
 }
 
 AnatomyStateSet MaskedTextBox::anatomy_states() const {
     AnatomyStateSet states = ScrollableControl::anatomy_states();
-    if (read_only.read()) states.insert(AnatomyState::read_only);
+    if (read_only.read()) {
+        states.insert(AnatomyState::read_only);
+    }
     const ControlVisualStatus status = visual_status();
     if (status == ControlVisualStatus::invalid) {
         states.insert(AnatomyState::invalid);
@@ -716,7 +790,7 @@ AnatomyStateSet MaskedTextBox::anatomy_states() const {
 namespace {
 
 // The events MaskedTextBox adds to those of Panel, in declaration order.
-constexpr std::array<InteractionDeclaration, 5> masked_text_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 5> masked_text_box_interactions{{
     {.name = "mask_input_rejected", .payload = "MaskInputRejection", .mutable_payload = false},
     {.name = "text_changed", .payload = "std::string", .mutable_payload = false},
     {.name = "mask_changed", .payload = "std::string", .mutable_payload = false},
@@ -762,7 +836,7 @@ constexpr PropertySpec masked_text_box_text_spec{
 } // namespace
 
 const std::array<PropertyEntry, MaskedTextBox::masked_text_box_property_count>& MaskedTextBox::masked_text_box_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 2U> own{{
+    static constexpr stx::Array<PropertyEntry, 2U> own{{
         {"mask", &describe_property<masked_text_box_mask_spec>,
          &read_cell_entry<MaskedTextBox, decltype(&MaskedTextBox::mask), &MaskedTextBox::mask>,
          &write_cell_entry<MaskedTextBox, decltype(&MaskedTextBox::mask), &MaskedTextBox::mask>,

@@ -1,3 +1,5 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/dial.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "stxlib/math.hpp"
@@ -35,7 +37,7 @@ constexpr double mark_share = 0.035;
 constexpr double knob_share = 0.56;
 constexpr double needle_inset_share = 0.1;
 
-constexpr std::array<PartField<Dial::Parts>, 7> dial_part_fields{{
+constexpr stx::Array<PartField<Dial::Parts>, 7> dial_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &Dial::Parts::region},
     {.declaration = {.name = "track", .role = PartRole::arc, .composed_from = {}, .states = {}},
@@ -52,9 +54,9 @@ constexpr std::array<PartField<Dial::Parts>, 7> dial_part_fields{{
      .member = &Dial::Parts::focus},
 }};
 
-constexpr std::array<PartDeclaration, 7> dial_parts = part_declarations(dial_part_fields);
+constexpr stx::Array<PartDeclaration, 7> dial_parts = part_declarations(dial_part_fields);
 
-constexpr std::array<AnatomyState, 9> dial_states{
+constexpr stx::Array<AnatomyState, 9> dial_states{
     AnatomyState::normal,  AnatomyState::pressed, AnatomyState::captured,
     AnatomyState::enabled, AnatomyState::disabled, AnatomyState::focused,
     AnatomyState::focus_visible, AnatomyState::selected, AnatomyState::hot,
@@ -69,8 +71,12 @@ constexpr ControlAnatomy dial_anatomy{
 };
 
 Rect joined(Rect left, Rect right) noexcept {
-    if (left.empty()) return right;
-    if (right.empty()) return left;
+    if (left.empty()) {
+        return right;
+    }
+    if (right.empty()) {
+        return left;
+    }
     const double x = std::min(left.x, right.x);
     const double y = std::min(left.y, right.y);
     const double right_edge = std::max(left.x + left.width, right.x + right.width);
@@ -97,7 +103,9 @@ Dial::Dial(StableId stable_id) : RangeControl(std::move(stable_id)) {
 
 double Dial::ratio() const noexcept {
     const double span = maximum.read() - minimum.read();
-    if (!(span > 0.0)) return 0.0;
+    if (!(span > 0.0)) {
+        return 0.0;
+    }
     const double result = std::clamp((value.read() - minimum.read()) / span, 0.0, 1.0);
     return result;
 }
@@ -111,7 +119,9 @@ Dial::Face Dial::face() const noexcept {
     Face placed;
     const Rect bounds = local_bounds();
     const double side = std::floor(std::min(bounds.width, bounds.height));
-    if (!(side > 0.0)) return placed;
+    if (!(side > 0.0)) {
+        return placed;
+    }
     placed.centre = Point{bounds.x + bounds.width * 0.5, bounds.y + bounds.height * 0.5};
     placed.mark = std::max(2.0, std::round(side * mark_share));
     // The marks ring the outside, a mark in from the edge; the arc lies
@@ -151,12 +161,16 @@ Rect Dial::needle_bounds() const noexcept {
 double Dial::value_from_window_point(Point point, double previous) const noexcept {
     // A disposed dial is hit by nothing: the value stays.
     const stxlib::Optional<Point> mapped = hit_point_from_window(point);
-    if (mapped.absent()) return previous;
+    if (mapped.absent()) {
+        return previous;
+    }
     const Point local = (*mapped.value());
     const Face placed = face();
     const double dx = local.x - placed.centre.x;
     const double dy = local.y - placed.centre.y;
-    if (dx == 0.0 && dy == 0.0) return previous;
+    if (dx == 0.0 && dy == 0.0) {
+        return previous;
+    }
     // Clockwise from twelve o'clock, from -pi to pi.
     // 0.0 - dy, never -0: STXlib's atan2 follows Annex F at signed zeros
     // (atan2(+0, -0) = pi), and the centre keeps angle 0.
@@ -194,7 +208,9 @@ Size Dial::measure(Size available) {
 
 void Dial::on_paint(Painter& painter, Rect) {
     const Face placed = face();
-    if (placed.arc.empty()) return;
+    if (placed.arc.empty()) {
+        return;
+    }
     const Dial::Parts declared = parts();
     const double reading = ratio();
 
@@ -300,14 +316,18 @@ void Dial::on_mouse_up(MouseEventArgs& arguments) {
 // hover move does not set the value (A-gf-controls-05-F4).
 void Dial::on_mouse_capture_changed() {
     RangeControl::on_mouse_capture_changed();
-    if (!tracking_) return;
+    if (!tracking_) {
+        return;
+    }
     tracking_ = false;
     invalidate_states();
 }
 
 void Dial::on_key_down(KeyEventArgs& arguments) {
     RangeControl::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     double next = value.read();
     RangeAction action = RangeAction::thumb_position;
     bool recognized = true;
@@ -351,7 +371,9 @@ void Dial::on_key_down(KeyEventArgs& arguments) {
 void Dial::on_focus_changed(bool focused) {
     Dirty changed = Dirty::semantics;
     if (!focused) {
-        if (tracking_) changed |= Dirty::paint;
+        if (tracking_) {
+            changed |= Dirty::paint;
+        }
         tracking_ = false;
     }
     invalidate(changed);
@@ -386,7 +408,9 @@ bool Dial::on_semantic_action(SemanticAction action, std::string_view value_text
     }
     if (action == SemanticAction::set_value) {
         double parsed{};
-        if (!number_text::parse_finite_decimal(value_text, parsed)) return false;
+        if (!number_text::parse_finite_decimal(value_text, parsed)) {
+            return false;
+        }
         // A refusal by a bound value's validation fails the client's request.
         try {
             const bool changed = set_value_from_input(parsed, RangeAction::thumb_position);
@@ -408,7 +432,9 @@ void Dial::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.region = PartGeometry::from_bounds(local_bounds());
     if (!placed.arc.empty()) {
         record.track = PartGeometry::from_bounds(placed.arc);
-        if (show_arc.read() && ratio() > 0.0) record.value_arc = PartGeometry::from_bounds(placed.arc);
+        if (show_arc.read() && ratio() > 0.0) {
+            record.value_arc = PartGeometry::from_bounds(placed.arc);
+        }
         if (tick_frequency.read() > 0.0) {
             // The marks' extent: the ends, twelve o'clock and the sides.
             const Rect low = mark_at(placed.centre, placed.mark_radius, 0.0, placed.mark);
@@ -477,7 +503,7 @@ constexpr PropertySpec dial_show_arc_spec{
 } // namespace
 
 const std::array<PropertyEntry, Dial::dial_property_count>& Dial::dial_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 2U> own{{
+    static constexpr stx::Array<PropertyEntry, 2U> own{{
         {"tick_frequency", &describe_property<dial_tick_frequency_spec>,
          &read_cell_entry<Dial, decltype(&Dial::tick_frequency), &Dial::tick_frequency>,
          &write_cell_entry<Dial, decltype(&Dial::tick_frequency), &Dial::tick_frequency>,
@@ -502,7 +528,9 @@ std::span<const PropertyEntry> Dial::property_table() const noexcept {
 
 void Dial::prepare_write(const decltype(tick_frequency)&, double& incoming) {
     require_mutable();
-    if (!ic::admits_tick_frequency(incoming)) throw std::invalid_argument("dial tick frequency must be finite and not negative");
+    if (!ic::admits_tick_frequency(incoming)) {
+        throw std::invalid_argument("dial tick frequency must be finite and not negative");
+    }
 }
 
 void Dial::written(const decltype(tick_frequency)&) {

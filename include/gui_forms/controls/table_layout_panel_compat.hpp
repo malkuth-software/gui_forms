@@ -58,7 +58,9 @@ struct TableCellCapability {
     static void assign(TableCellCapability& capability, const Control& child, GridCell value) {
         Declaring& container = static_cast<Declaring&>(capability);
         container.prepare_write(child);
-        if (!container.replace_cell(child, value)) return;
+        if (!container.replace_cell(child, value)) {
+            return;
+        }
         container.written(child);
     }
 
@@ -82,7 +84,9 @@ struct TableColumnSpanCapability {
     static void assign(TableColumnSpanCapability& capability, const Control& child, std::uint32_t value) {
         Declaring& container = static_cast<Declaring&>(capability);
         container.prepare_write(child);
-        if (!container.replace_span(child, TableSpanAxis::columns, value)) return;
+        if (!container.replace_span(child, TableSpanAxis::columns, value)) {
+            return;
+        }
         container.written(child);
     }
 
@@ -100,7 +104,9 @@ struct TableRowSpanCapability {
     static void assign(TableRowSpanCapability& capability, const Control& child, std::uint32_t value) {
         Declaring& container = static_cast<Declaring&>(capability);
         container.prepare_write(child);
-        if (!container.replace_span(child, TableSpanAxis::rows, value)) return;
+        if (!container.replace_span(child, TableSpanAxis::rows, value)) {
+            return;
+        }
         container.written(child);
     }
 

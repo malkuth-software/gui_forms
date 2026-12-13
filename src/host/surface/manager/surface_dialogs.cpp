@@ -5,6 +5,7 @@
 // until the host answers. A folder dialog the host does not offer (the
 // browser has none) is the manager's own, drawn like the message box.
 #include "surface_manager_internal.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 #include "gui_forms/controls/list_box.hpp"
 #include "gui_forms/controls/text_box.hpp"
 #include "../../../platform/library_files.hpp"
@@ -17,6 +18,7 @@
 #include <span>
 #include <string>
 #include <stxlib/ascii.hpp>
+#include <stxlib/gate.hpp>
 #include <stxlib/optional.hpp>
 #include <system_error>
 #include <variant>
@@ -67,7 +69,9 @@ struct MessageState final {
         done = true;
     }
     void help(bool keyboard_initiated) {
-        if (!owner.services) return;
+        if (!owner.services) {
+            return;
+        }
         HostDialogHelpEvent event{};
         event.request_id = request.request_id;
         event.keyboard_initiated = keyboard_initiated;
@@ -83,9 +87,13 @@ bool MessageHelpKey::operator()() const {
 }
 
 std::string choice_label(HostDialogChoice choice) {
-    if (choice == HostDialogChoice::try_again) return "Try Again";
+    if (choice == HostDialogChoice::try_again) {
+        return "Try Again";
+    }
     std::string text = host_dialog_choice_name(choice);
-    if (!text.empty()) text[0] = stxlib::ascii_upper(text[0]);
+    if (!text.empty()) {
+        text[0] = stxlib::ascii_upper(text[0]);
+    }
     return text;
 }
 
@@ -117,21 +125,33 @@ std::vector<HostDialogChoice> message_choices(const HostMessageDialogRequest& me
         choices = {HostDialogChoice::ok};
         break;
     }
-    if (message.help_button) choices.push_back(HostDialogChoice::help);
+    if (message.help_button) {
+        choices.push_back(HostDialogChoice::help);
+    }
     return choices;
 }
 
 // "#rrggbb" as 0xRRGGBBAA with alpha 255; none for anything else.
 std::optional<std::uint32_t> parse_color(std::string_view text) {
-    if (text.size() != 7U || text.front() != '#') return std::nullopt;
+    if (text.size() != 7U || text.front() != '#') {
+        return std::nullopt;
+    }
     std::uint32_t value = 0U;
     for (std::size_t index = 1U; index < text.size(); ++index) {
         const char digit = text[index];
         std::int32_t number = -1;
-        if (digit >= '0' && digit <= '9') number = digit - '0';
-        if (digit >= 'a' && digit <= 'f') number = digit - 'a' + 10;
-        if (digit >= 'A' && digit <= 'F') number = digit - 'A' + 10;
-        if (number < 0) return std::nullopt;
+        if (digit >= '0' && digit <= '9') {
+            number = digit - '0';
+        }
+        if (digit >= 'a' && digit <= 'f') {
+            number = digit - 'a' + 10;
+        }
+        if (digit >= 'A' && digit <= 'F') {
+            number = digit - 'A' + 10;
+        }
+        if (number < 0) {
+            return std::nullopt;
+        }
         value = (value << 4U) | static_cast<std::uint32_t>(number);
     }
     const std::uint32_t rgba = (value << 8U) | 0xFFU;
@@ -221,7 +241,9 @@ struct FolderState final {
         std::vector<platform::ListedEntry> listed;
         const bool listing_read = platform::list_directory_entries(directory, listed);
         for (std::size_t index = 0U; index < listed.size(); ++index) {
-            if (listed[index].kind == stxlib::FileKind::directory) folders.push_back(listed[index].path);
+            if (listed[index].kind == stxlib::FileKind::directory) {
+                folders.push_back(listed[index].path);
+            }
         }
         std::vector<std::string> names;
         names.reserve(folders.size());
@@ -234,7 +256,9 @@ struct FolderState final {
     void choose() {
         std::filesystem::path chosen = directory;
         const std::span<const std::size_t> selected = (*list).selected_indices();
-        if (!selected.empty() && selected[0] < folders.size()) chosen = folders[selected[0]];
+        if (!selected.empty() && selected[0] < folders.size()) {
+            chosen = folders[selected[0]];
+        }
         if (chosen.empty() || !platform::names_directory(chosen)) {
             (*status).text = "Choose an existing folder.";
             return;
@@ -261,10 +285,52 @@ void FolderAction::operator()(ButtonBase&) const {
     }
 }
 void FolderActivate::operator()(std::size_t index) const {
-    if (index < (*state).folders.size()) (*state).show((*state).folders[index]);
+    if (index < (*state).folders.size()) {
+        (*state).show((*state).folders[index]);
+    }
 }
 void FolderEnterPath::operator()(const std::string& text) const { (*state).show(std::filesystem::path(text)); }
 void FolderClosed::operator()() const { (*state).done = true; }
+
+struct OpenFolderWindow final {
+    Runtime& runtime;
+    SurfaceApplicationWindow& entry;
+    HostWindowId id;
+    Rect bounds;
+
+    std::shared_ptr<NativeWindow> operator()() {
+        return runtime.add(std::move(entry), id, bounds, false);
+    }
+};
+
+// The closed callback borrows FolderState. Close the modal window before
+// that state leaves scope, including when focus or a nested turn throws.
+struct FolderModal final {
+    Runtime& runtime;
+    HostWindowId id;
+    NativeWindow& native;
+
+    FolderModal(Runtime& held_runtime, const HostWindowId window, NativeWindow& held_native) noexcept
+        : runtime(held_runtime), id(window), native(held_native) {}
+    FolderModal(const FolderModal&) = delete;
+    FolderModal& operator=(const FolderModal&) = delete;
+    FolderModal(FolderModal&&) = delete;
+    FolderModal& operator=(FolderModal&&) = delete;
+    void close() const {
+        runtime.desk.end_modal(id);
+        native.close(HostCloseReason::application, true);
+    }
+    ~FolderModal() {
+        if (!finished) {
+            const stxlib::OperationStatus result = stxlib::call_as_result("folder.cleanup", *this);
+            if (result.failed()) {
+                gui_forms::fail_fast("folder.cleanup", "modal window could not release its borrowed state");
+            }
+        }
+    }
+    void operator()() const { close(); }
+    bool finished{};
+};
 
 } // namespace
 
@@ -277,7 +343,9 @@ HostDialogResult message_dialog(NativeWindow& owner, const HostDialogRequest& re
     (*text).font = stxlib::Optional<FontSpec>::of(FontSpec{FontRole::content, 15, 400, false});
     (*text).text_wrapping = TextWrapping::word;
     (*text).set_bounds({22.0, 20.0, 516.0, 164.0});
-    if (message.right_align || message.rtl_reading) (*text).alignment = HorizontalAlignment::end;
+    if (message.right_align || message.rtl_reading) {
+        (*text).alignment = HorizontalAlignment::end;
+    }
     (*state.root).add_child(text);
     const std::vector<HostDialogChoice> choices = message_choices(message);
     for (std::size_t index = 0U; index < choices.size(); ++index) {
@@ -290,7 +358,9 @@ HostDialogResult message_dialog(NativeWindow& owner, const HostDialogRequest& re
         // Open on a modified picture.
         std::string name = host_dialog_choice_name(choice);
         for (std::size_t letter = 0U; letter < name.size(); ++letter) {
-            if (name[letter] == '_') name[letter] = '-';
+            if (name[letter] == '_') {
+                name[letter] = '-';
+            }
         }
         const std::shared_ptr<Button> button =
             make_control<Button>(StableId("host.dialog.choice." + name), choice_label(choice));
@@ -299,8 +369,12 @@ HostDialogResult message_dialog(NativeWindow& owner, const HostDialogRequest& re
         (*button).font = FontSpec{FontRole::control, 14, 400, false};
         (*state.root).add_child(button);
         state.tokens.push_back((*button).clicked().subscribe(ChoiceAction{&state, choice}));
-        if (choice == message.default_choice) state.accept_button = button;
-        if (choice == HostDialogChoice::cancel) state.cancel_button = button;
+        if (choice == message.default_choice) {
+            state.accept_button = button;
+        }
+        if (choice == HostDialogChoice::cancel) {
+            state.cancel_button = button;
+        }
     }
     SurfaceApplicationWindow entry;
     entry.stable_id = "host.dialog";
@@ -316,7 +390,9 @@ HostDialogResult message_dialog(NativeWindow& owner, const HostDialogRequest& re
         (*entry.model).set_accept_button(state.accept_button);
         (*state.accept_button).default_button = true;
     }
-    if (state.cancel_button) (*entry.model).set_cancel_button(state.cancel_button);
+    if (state.cancel_button) {
+        (*entry.model).set_cancel_button(state.cancel_button);
+    }
     AcceleratorToken help_key = (*entry.model).register_accelerator(
         *state.root, KeyGesture{PhysicalKey::f1, Modifier::none}, MessageHelpKey{&state});
     // A layer of its own, owned by the dialog's owner and outside the run's
@@ -355,7 +431,9 @@ HostDialogResult message_dialog(NativeWindow& owner, const HostDialogRequest& re
     // points at state, and Runtime's destructor would otherwise call it on
     // the unwound stack (A-gf-host-02-F9).
     try {
-        while (!state.done && !owner.closed && !runtime.quitting) runtime.step();
+        while (!state.done && !owner.closed && !runtime.quitting) {
+            runtime.step();
+        }
     } catch (...) {
         help_key.disconnect();
         runtime.desk.end_modal(id);
@@ -366,7 +444,9 @@ HostDialogResult message_dialog(NativeWindow& owner, const HostDialogRequest& re
     runtime.desk.end_modal(id);
     // Closed here; Runtime::reclaim releases it.
     (*native).close(HostCloseReason::application, true);
-    if (!owner.closed) runtime.activate(owner.window_id, true);
+    if (!owner.closed) {
+        runtime.activate(owner.window_id, true);
+    }
     state.tokens.clear();
     return state.result;
 }
@@ -397,7 +477,9 @@ HostDialogResult folder_dialog(NativeWindow& owner, const HostDialogRequest& req
     std::filesystem::path start = folder.initial_directory.empty()
                                       ? std::filesystem::path(home == nullptr ? "/" : home)
                                       : std::filesystem::path(folder.initial_directory);
-    if (!platform::names_directory(start)) start = "/";
+    if (!platform::names_directory(start)) {
+        start = "/";
+    }
     state.show(start);
     SurfaceApplicationWindow entry;
     entry.stable_id = "host.dialog";
@@ -429,31 +511,29 @@ HostDialogResult folder_dialog(NativeWindow& owner, const HostDialogRequest& req
         return refused;
     }
     const std::optional<Rect> placed = runtime.desk.content(id);
-    std::shared_ptr<NativeWindow> native;
-    try {
-        native = runtime.add(std::move(entry), id, placed.has_value() ? *placed : layer.content, false);
-    } catch (...) {
+    OpenFolderWindow open{runtime, entry, id, placed.value_or(layer.content)};
+    const stxlib::OperationResult<std::shared_ptr<NativeWindow>> opened =
+        stxlib::call_as_result("folder.open", open);
+    if (opened.failed()) {
         runtime.desk.remove(id);
         HostDialogResult failed;
         failed.request_id = request.request_id;
         failed.status.error = HostServiceError::backend_failure;
         return failed;
     }
+    NativeWindow& native = **opened.value();
+    FolderModal modal{runtime, id, native};
     runtime.begin_modal_scope(id);
     runtime.activate(id, true);
-    static_cast<void>((*(*native).entry.model).request_focus(state.list));
-    // A turn that throws closes the dialog's window before this frame
-    // unwinds (its closed callback points at state; A-gf-host-02-F9).
-    try {
-        while (!state.done && !owner.closed && !runtime.quitting) runtime.step();
-    } catch (...) {
-        runtime.desk.end_modal(id);
-        (*native).close(HostCloseReason::application, true);
-        throw;
+    static_cast<void>((*native.entry.model).request_focus(state.list));
+    while (!state.done && !owner.closed && !runtime.quitting) {
+        runtime.step();
     }
-    runtime.desk.end_modal(id);
-    (*native).close(HostCloseReason::application, true);
-    if (!owner.closed) runtime.activate(owner.window_id, true);
+    modal.finished = true;
+    modal.close();
+    if (!owner.closed) {
+        runtime.activate(owner.window_id, true);
+    }
     state.tokens.clear();
     return state.result;
 }
@@ -484,7 +564,9 @@ HostDialogResult host_dialog(NativeWindow& owner, const HostDialogRequest& reque
             chosen.outcome = HostDialogOutcome::accepted;
             chosen.rgba = *rgba;
         }
-        if (answer.outcome == SurfaceDialogOutcome::failed) result.status.error = HostServiceError::backend_failure;
+        if (answer.outcome == SurfaceDialogOutcome::failed) {
+            result.status.error = HostServiceError::backend_failure;
+        }
         result.payload = chosen;
         return result;
     }

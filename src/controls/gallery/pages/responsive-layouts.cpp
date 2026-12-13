@@ -65,11 +65,7 @@ private:
         // size. The copy of the child list keeps the iteration valid while
         // the root shrinks.
         Control& root = *document_.gallery_responsive_document;
-        const std::vector<Control::Ptr> children(root.children().begin(), root.children().end());
-        for (const Control::Ptr& child : children) {
-            Control::Ptr moved = root.remove_child((*child).runtime_id());
-            (*body).add_child(std::move(moved));
-        }
+        mount_form_children(root, *body);
     }
 
     void bind_width_control() {
@@ -139,12 +135,15 @@ private:
     }
 
     void describe_width(const double width) {
+        const std::int32_t width_pixels = gui_forms::detail::saturating_cast<std::int32_t>(width);
+        const std::int32_t stage_minimum_pixels = gui_forms::detail::saturating_cast<std::int32_t>(stage_minimum);
+        const std::int32_t stage_maximum_pixels = gui_forms::detail::saturating_cast<std::int32_t>(stage_maximum);
         (*document_.gallery_responsive_width_value).text =
-            "Stage " + std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(width)) +
+            "Stage " + std::to_string(width_pixels) +
                                   " px · minimum " +
-                                  std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(stage_minimum)) +
+                                  std::to_string(stage_minimum_pixels) +
                                   " · maximum " +
-                                  std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(stage_maximum));
+                                  std::to_string(stage_maximum_pixels);
     }
 
     void describe_tracks() {
@@ -183,8 +182,12 @@ private:
         const CommandOverflowSnapshot snapshot = (*document_.gallery_responsive_shelf).layout_snapshot();
         std::string collapsed;
         for (const CommandOverflowGroupResult& group : snapshot.groups) {
-            if (!group.collapsed) continue;
-            if (!collapsed.empty()) collapsed += ", ";
+            if (!group.collapsed) {
+                continue;
+            }
+            if (!collapsed.empty()) {
+                collapsed += ", ";
+            }
             collapsed += group.stable_id;
         }
         (*document_.gallery_responsive_shelf_status).text = collapsed.empty()
@@ -193,7 +196,9 @@ private:
     }
 
     void on_folder_selected(const ListSelectionChange& change) {
-        if (change.active_index.absent() || *change.active_index.value() >= folder_names.size()) return;
+        if (change.active_index.absent() || *change.active_index.value() >= folder_names.size()) {
+            return;
+        }
         (*detail_text_).text = std::string(folder_names[*change.active_index.value()]) +
                                  " · detail pane follows the master selection";
     }

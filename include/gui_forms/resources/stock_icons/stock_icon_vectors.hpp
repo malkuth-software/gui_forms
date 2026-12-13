@@ -112,8 +112,12 @@ struct GUI_FORMS_API StockIconReplacement final {
     std::shared_ptr<const StockIconVectors> vectors{};
 
     friend bool operator==(const StockIconReplacement& left, const StockIconReplacement& right) noexcept {
-        if (!(left.icon == right.icon)) return false;
-        if (left.vectors == right.vectors) return true;
+        if (!(left.icon == right.icon)) {
+            return false;
+        }
+        if (left.vectors == right.vectors) {
+            return true;
+        }
         return left.vectors != nullptr && right.vectors != nullptr && *left.vectors == *right.vectors;
     }
 };

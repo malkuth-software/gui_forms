@@ -11,14 +11,18 @@ namespace gui_forms {
 const PropertyEntry* find_property_entry(const Component& owner, std::string_view registered) {
     const std::span<const PropertyEntry> table = owner.property_table();
     for (const PropertyEntry& entry : table) {
-        if (entry.name == registered) return &entry;
+        if (entry.name == registered) {
+            return &entry;
+        }
     }
     return nullptr;
 }
 
 std::optional<BindingValue> read_property_entry(const Component& owner, const PropertyEntry& entry) {
     const PropertyDescriptor& descriptor = entry.describe();
-    if (!descriptor.readable || entry.read == nullptr) return std::nullopt;
+    if (!descriptor.readable || entry.read == nullptr) {
+        return std::nullopt;
+    }
     const BindingValue value = entry.read(owner);
     std::optional<BindingValue> normalized = convert_property_value(value, descriptor);
     if (!normalized || !valid_property_value_tree(*normalized)) {
@@ -46,23 +50,35 @@ bool reset_property_entry(Component& owner, const PropertyEntry& entry) {
         return true;
     }
     const PropertyDescriptor& descriptor = entry.describe();
-    if (!descriptor.writable || entry.write == nullptr || !descriptor.default_value) return false;
+    if (!descriptor.writable || entry.write == nullptr || !descriptor.default_value) {
+        return false;
+    }
     entry.write(owner, *descriptor.default_value);
     return true;
 }
 
 bool property_entry_should_serialize(const Component& owner, const PropertyEntry& entry) {
     const PropertyDescriptor& descriptor = entry.describe();
-    if (descriptor.serialization_visibility == PropertySerializationVisibility::hidden) return false;
-    if (entry.should_serialize != nullptr) return entry.should_serialize(owner);
-    if (!descriptor.readable || entry.read == nullptr) return false;
-    if (!descriptor.default_value) return true;
+    if (descriptor.serialization_visibility == PropertySerializationVisibility::hidden) {
+        return false;
+    }
+    if (entry.should_serialize != nullptr) {
+        return entry.should_serialize(owner);
+    }
+    if (!descriptor.readable || entry.read == nullptr) {
+        return false;
+    }
+    if (!descriptor.default_value) {
+        return true;
+    }
     const bool differs = entry.read(owner) != *descriptor.default_value;
     return differs;
 }
 
 PropertyValueOrigin property_entry_origin(const Component& owner, const PropertyEntry& entry) {
-    if (entry.origin != nullptr) return entry.origin(owner);
+    if (entry.origin != nullptr) {
+        return entry.origin(owner);
+    }
     const PropertyDescriptor& descriptor = entry.describe();
     if (!descriptor.readable || entry.read == nullptr || !descriptor.default_value) {
         return PropertyValueOrigin::computed;
@@ -74,7 +90,9 @@ PropertyValueOrigin property_entry_origin(const Component& owner, const Property
 
 SubscriptionToken connect_property_entry(Component& owner, const PropertyEntry& entry, Component& subscriber,
                                          std::function<void()> changed) {
-    if (entry.connect_changed == nullptr || !changed) return SubscriptionToken{};
+    if (entry.connect_changed == nullptr || !changed) {
+        return SubscriptionToken{};
+    }
     SubscriptionToken token = entry.connect_changed(owner, subscriber, std::move(changed));
     return token;
 }
@@ -111,7 +129,9 @@ bool reset_child_property_entry(Component& container, const Control& child, cons
         return true;
     }
     const PropertyDescriptor& descriptor = entry.describe();
-    if (!descriptor.writable || entry.write == nullptr || !descriptor.default_value) return false;
+    if (!descriptor.writable || entry.write == nullptr || !descriptor.default_value) {
+        return false;
+    }
     entry.write(container, child, *descriptor.default_value);
     return true;
 }
@@ -119,9 +139,15 @@ bool reset_child_property_entry(Component& container, const Control& child, cons
 bool child_property_entry_should_serialize(const Component& container, const Control& child,
                                            const ChildPropertyEntry& entry) {
     const PropertyDescriptor& descriptor = entry.describe();
-    if (descriptor.serialization_visibility == PropertySerializationVisibility::hidden) return false;
-    if (entry.should_serialize != nullptr) return entry.should_serialize(container, child);
-    if (!descriptor.default_value) return true;
+    if (descriptor.serialization_visibility == PropertySerializationVisibility::hidden) {
+        return false;
+    }
+    if (entry.should_serialize != nullptr) {
+        return entry.should_serialize(container, child);
+    }
+    if (!descriptor.default_value) {
+        return true;
+    }
     const bool differs = entry.read(container, child) != *descriptor.default_value;
     return differs;
 }

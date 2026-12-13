@@ -31,7 +31,9 @@ struct MetricsViewTitleCapability {
     static void assign(MetricsViewTitleCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.title), incoming);
-        if (!capability.title.replace(std::move(incoming))) return;
+        if (!capability.title.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.title));
     }
 };
@@ -44,7 +46,9 @@ struct MetricsViewAccentWidthCapability {
     static void assign(MetricsViewAccentWidthCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.accent_width), incoming);
-        if (!capability.accent_width.replace(std::move(incoming))) return;
+        if (!capability.accent_width.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.accent_width));
     }
 };

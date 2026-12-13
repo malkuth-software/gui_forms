@@ -6,7 +6,9 @@
 namespace gui_forms {
 
 bool grid_span_extent_valid(const GridSpan& span) noexcept {
-    if (span.rows == 0U || span.columns == 0U) return false;
+    if (span.rows == 0U || span.columns == 0U) {
+        return false;
+    }
     // Summed in 64 bits, so the ends cannot wrap.
     const std::uint64_t row_end = std::uint64_t{span.anchor.row} + std::uint64_t{span.rows};
     const std::uint64_t column_end = std::uint64_t{span.anchor.column} + std::uint64_t{span.columns};

@@ -38,9 +38,15 @@ void decode_scalars(std::string_view text, std::vector<char32_t>& scalars) {
 }
 
 [[nodiscard]] std::size_t utf8_length(char32_t value) noexcept {
-    if (value <= U'\u007f') return 1U;
-    if (value <= U'\u07ff') return 2U;
-    if (value <= U'\uffff') return 3U;
+    if (value <= U'\u007f') {
+        return 1U;
+    }
+    if (value <= U'\u07ff') {
+        return 2U;
+    }
+    if (value <= U'\uffff') {
+        return 3U;
+    }
     return 4U;
 }
 
@@ -175,7 +181,9 @@ bool MaskedTextProvider::required(SlotKind kind) noexcept {
 std::size_t MaskedTextProvider::edit_position_count() const noexcept {
     std::size_t count = 0U;
     for (const MaskSlot& slot : slots_) {
-        if (slot.kind != SlotKind::literal) ++count;
+        if (slot.kind != SlotKind::literal) {
+            ++count;
+        }
     }
     return count;
 }
@@ -183,7 +191,9 @@ std::size_t MaskedTextProvider::edit_position_count() const noexcept {
 std::size_t MaskedTextProvider::assigned_edit_position_count() const noexcept {
     std::size_t count = 0U;
     for (const MaskSlotValue& value : values_) {
-        if (value.assigned) ++count;
+        if (value.assigned) {
+            ++count;
+        }
     }
     return count;
 }
@@ -195,14 +205,18 @@ std::size_t MaskedTextProvider::available_edit_position_count() const noexcept {
 
 bool MaskedTextProvider::mask_completed() const noexcept {
     for (std::size_t index = 0U; index < slots_.size(); ++index) {
-        if (required(slots_[index].kind) && !values_[index].assigned) return false;
+        if (required(slots_[index].kind) && !values_[index].assigned) {
+            return false;
+        }
     }
     return true;
 }
 
 bool MaskedTextProvider::mask_full() const noexcept {
     for (std::size_t index = 0U; index < slots_.size(); ++index) {
-        if (slots_[index].kind != SlotKind::literal && !values_[index].assigned) return false;
+        if (slots_[index].kind != SlotKind::literal && !values_[index].assigned) {
+            return false;
+        }
     }
     return true;
 }
@@ -220,10 +234,14 @@ bool MaskedTextProvider::is_assigned(MaskPosition position) const noexcept {
 
 stxlib::Optional<MaskPosition> MaskedTextProvider::find_edit_position(MaskPosition from,
                                                                    bool forward) const noexcept {
-    if (slots_.empty()) return stxlib::Optional<MaskPosition>::none();
+    if (slots_.empty()) {
+        return stxlib::Optional<MaskPosition>::none();
+    }
     if (forward) {
         for (std::size_t index = from.value(); index < slots_.size(); ++index) {
-            if (slots_[index].kind != SlotKind::literal) return stxlib::Optional<MaskPosition>::of(MaskPosition(index));
+            if (slots_[index].kind != SlotKind::literal) {
+                return stxlib::Optional<MaskPosition>::of(MaskPosition(index));
+            }
         }
         return stxlib::Optional<MaskPosition>::none();
     }
@@ -231,14 +249,18 @@ stxlib::Optional<MaskPosition> MaskedTextProvider::find_edit_position(MaskPositi
     std::size_t index = from.value() < last ? from.value() : last;
     for (std::size_t step = index + 1U; step > 0U; --step) {
         index = step - 1U;
-        if (slots_[index].kind != SlotKind::literal) return stxlib::Optional<MaskPosition>::of(MaskPosition(index));
+        if (slots_[index].kind != SlotKind::literal) {
+            return stxlib::Optional<MaskPosition>::of(MaskPosition(index));
+        }
     }
     return stxlib::Optional<MaskPosition>::none();
 }
 
 stxlib::Optional<MaskPosition> MaskedTextProvider::last_assigned_position() const noexcept {
     for (std::size_t step = values_.size(); step > 0U; --step) {
-        if (values_[step - 1U].assigned) return stxlib::Optional<MaskPosition>::of(MaskPosition(step - 1U));
+        if (values_[step - 1U].assigned) {
+            return stxlib::Optional<MaskPosition>::of(MaskPosition(step - 1U));
+        }
     }
     return stxlib::Optional<MaskPosition>::none();
 }
@@ -258,9 +280,13 @@ void MaskedTextProvider::set_prompt_character(char32_t character) {
 MaskResultHint MaskedTextProvider::test(char32_t character, std::size_t position,
                                         MaskSlotValue& value) const noexcept {
     const MaskSlot& slot = slots_[position];
-    if (slot.kind == SlotKind::literal) return MaskResultHint::non_edit_position;
+    if (slot.kind == SlotKind::literal) {
+        return MaskResultHint::non_edit_position;
+    }
     if (character == prompt_character_) {
-        if (!allow_prompt_as_input_) return MaskResultHint::prompt_character_not_allowed;
+        if (!allow_prompt_as_input_) {
+            return MaskResultHint::prompt_character_not_allowed;
+        }
         if (reset_on_prompt_) {
             value = MaskSlotValue{};
             return MaskResultHint::character_escaped;
@@ -278,7 +304,9 @@ MaskResultHint MaskedTextProvider::test(char32_t character, std::size_t position
         candidate.character = static_cast<char32_t>(character - 0x20U);
     }
     const MaskResultHint hint = test_moved(candidate, position);
-    if (hint == MaskResultHint::success) value = candidate;
+    if (hint == MaskResultHint::success) {
+        value = candidate;
+    }
     return hint;
 }
 
@@ -286,10 +314,16 @@ MaskResultHint MaskedTextProvider::test(char32_t character, std::size_t position
 // resets: used for typed characters after those and for characters an edit
 // moves to another position.
 MaskResultHint MaskedTextProvider::test_moved(MaskSlotValue value, std::size_t position) const noexcept {
-    if (!value.assigned) return MaskResultHint::success;
+    if (!value.assigned) {
+        return MaskResultHint::success;
+    }
     const char32_t character = value.character;
-    if (control_character(character)) return MaskResultHint::invalid_input;
-    if (ascii_only_ && character > U'\u007f') return MaskResultHint::ascii_character_expected;
+    if (control_character(character)) {
+        return MaskResultHint::invalid_input;
+    }
+    if (ascii_only_ && character > U'\u007f') {
+        return MaskResultHint::ascii_character_expected;
+    }
     switch (slots_[position].kind) {
     case SlotKind::literal:
         return MaskResultHint::non_edit_position;
@@ -335,7 +369,9 @@ MaskEditResult MaskedTextProvider::verify_character(char32_t character, MaskPosi
 MaskEditResult MaskedTextProvider::shift_right(std::vector<MaskSlotValue>& values, std::size_t position) const {
     std::vector<std::size_t> edits;
     for (std::size_t index = position; index < slots_.size(); ++index) {
-        if (slots_[index].kind != SlotKind::literal) edits.push_back(index);
+        if (slots_[index].kind != SlotKind::literal) {
+            edits.push_back(index);
+        }
     }
     if (edits.empty() || values[edits.back()].assigned) {
         return MaskEditResult{MaskResultHint::unavailable_edit_position, MaskPosition(position)};
@@ -387,7 +423,9 @@ MaskEditResult MaskedTextProvider::place(std::vector<MaskSlotValue>& values, std
         }
         if (placement == Placement::insert) {
             const MaskEditResult shifted = shift_right(values, next);
-            if (!shifted.succeeded()) return shifted;
+            if (!shifted.succeeded()) {
+                return shifted;
+            }
         }
         values[next] = value;
         result = MaskEditResult{hint, MaskPosition(next)};
@@ -406,13 +444,19 @@ MaskEditResult MaskedTextProvider::remove(std::vector<MaskSlotValue>& values, st
     std::vector<std::size_t> edits;
     std::vector<MaskSlotValue> kept;
     for (std::size_t index = start; index < slots_.size(); ++index) {
-        if (slots_[index].kind == SlotKind::literal) continue;
+        if (slots_[index].kind == SlotKind::literal) {
+            continue;
+        }
         edits.push_back(index);
-        if (index >= end) kept.push_back(values[index]);
+        if (index >= end) {
+            kept.push_back(values[index]);
+        }
     }
     for (std::size_t step = 0U; step < edits.size(); ++step) {
         MaskSlotValue value;
-        if (step < kept.size()) value = kept[step];
+        if (step < kept.size()) {
+            value = kept[step];
+        }
         const MaskResultHint hint = test_moved(value, edits[step]);
         if (hint != MaskResultHint::success) {
             return MaskEditResult{hint, MaskPosition(edits[step])};
@@ -427,14 +471,18 @@ MaskEditResult MaskedTextProvider::remove(std::vector<MaskSlotValue>& values, st
 MaskEditResult MaskedTextProvider::insert_at(std::string_view text, MaskPosition position) {
     std::vector<MaskSlotValue> working = values_;
     const MaskEditResult result = place(working, text, position.value(), Placement::insert);
-    if (result.succeeded()) values_ = std::move(working);
+    if (result.succeeded()) {
+        values_ = std::move(working);
+    }
     return result;
 }
 
 MaskEditResult MaskedTextProvider::replace_at(std::string_view text, MaskPosition position) {
     std::vector<MaskSlotValue> working = values_;
     const MaskEditResult result = place(working, text, position.value(), Placement::overwrite);
-    if (result.succeeded()) values_ = std::move(working);
+    if (result.succeeded()) {
+        values_ = std::move(working);
+    }
     return result;
 }
 
@@ -442,23 +490,31 @@ MaskEditResult MaskedTextProvider::replace_range(std::string_view text, MaskPosi
                                                  MaskPosition end) {
     std::vector<MaskSlotValue> working = values_;
     const MaskEditResult removed = remove(working, start.value(), end.value());
-    if (!removed.succeeded()) return removed;
+    if (!removed.succeeded()) {
+        return removed;
+    }
     const MaskEditResult result = place(working, text, start.value(), Placement::insert);
-    if (result.succeeded()) values_ = std::move(working);
+    if (result.succeeded()) {
+        values_ = std::move(working);
+    }
     return result;
 }
 
 MaskEditResult MaskedTextProvider::remove_range(MaskPosition start, MaskPosition end) {
     std::vector<MaskSlotValue> working = values_;
     const MaskEditResult result = remove(working, start.value(), end.value());
-    if (result.succeeded()) values_ = std::move(working);
+    if (result.succeeded()) {
+        values_ = std::move(working);
+    }
     return result;
 }
 
 MaskEditResult MaskedTextProvider::set_text(std::string_view text) {
     std::vector<MaskSlotValue> working(slots_.size(), MaskSlotValue{});
     const MaskEditResult result = place(working, text, 0U, Placement::overwrite);
-    if (result.succeeded()) values_ = std::move(working);
+    if (result.succeeded()) {
+        values_ = std::move(working);
+    }
     return result;
 }
 
@@ -472,8 +528,12 @@ void MaskedTextProvider::clear() noexcept {
 
 char32_t MaskedTextProvider::shown(std::size_t position) const noexcept {
     const MaskSlot& slot = slots_[position];
-    if (slot.kind == SlotKind::literal) return slot.literal;
-    if (values_[position].assigned) return values_[position].character;
+    if (slot.kind == SlotKind::literal) {
+        return slot.literal;
+    }
+    if (values_[position].assigned) {
+        return values_[position].character;
+    }
     return prompt_character_;
 }
 
@@ -491,7 +551,9 @@ std::string MaskedTextProvider::to_string(MaskTextFormat format) const {
     for (std::size_t index = 0U; index < end; ++index) {
         const MaskSlot& slot = slots_[index];
         if (slot.kind == SlotKind::literal) {
-            if (literals) text += input_control_detail::utf8_scalar(slot.literal);
+            if (literals) {
+                text += input_control_detail::utf8_scalar(slot.literal);
+            }
         } else if (values_[index].assigned) {
             text += input_control_detail::utf8_scalar(values_[index].character);
         } else if (prompts) {
@@ -525,7 +587,9 @@ MaskPosition MaskedTextProvider::display_position(Utf8Offset offset) const {
     std::size_t start = 0U;
     for (std::size_t index = 0U; index < slots_.size(); ++index) {
         const std::size_t next = start + utf8_length(shown(index));
-        if (offset.value() < next) return MaskPosition(index);
+        if (offset.value() < next) {
+            return MaskPosition(index);
+        }
         start = next;
     }
     const MaskPosition end(slots_.size());

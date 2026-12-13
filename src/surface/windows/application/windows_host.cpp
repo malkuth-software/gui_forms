@@ -1,9 +1,11 @@
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "../../../host/offscreen_font_lookup.hpp"
 #include "../../../host/draw/draw_reentry_guard.hpp"
 #include "windows_host.hpp"
 #include "windows_host_start.hpp"
+#include "../../../core/host/windowing/frame_turn.hpp"
 #include "../../../core/host/windowing/first_frame_show_log.hpp"
 #include "../../../core/application/application_state.hpp"
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -120,12 +122,16 @@ constexpr UINT invalidation_overlay_period_milliseconds = 33;
 // frame to `target`; false when GDI refuses. The frame is borrowed.
 bool present_bgra_area(HDC target, const std::byte* pixels, std::size_t row_bytes, int width, int height,
                        const RECT& area) noexcept {
-    if (target == nullptr || pixels == nullptr || width <= 0 || height <= 0 || row_bytes % 4U != 0U) return false;
+    if (target == nullptr || pixels == nullptr || width <= 0 || height <= 0 || row_bytes % 4U != 0U) {
+        return false;
+    }
     const int left = std::clamp<int>(area.left, 0, width);
     const int top = std::clamp<int>(area.top, 0, height);
     const int right = std::clamp<int>(area.right, left, width);
     const int bottom = std::clamp<int>(area.bottom, top, height);
-    if (right == left || bottom == top) return true;
+    if (right == left || bottom == top) {
+        return true;
+    }
     // Through present_dib_band, which describes exactly the box's rows: a
     // partial-height source rectangle of a whole-frame top-down DIB is read
     // from the top rows when its y is 0 (dib_band_present.hpp), so a box
@@ -282,11 +288,17 @@ std::uint64_t now_nanoseconds() noexcept {
 }
 
 std::wstring wide_from_utf8(std::string_view text) {
-    if (text.empty()) return {};
-    if (text.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) return {};
+    if (text.empty()) {
+        return {};
+    }
+    if (text.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+        return {};
+    }
     const int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(),
                                           static_cast<int>(text.size()), nullptr, 0);
-    if (count <= 0) return {};
+    if (count <= 0) {
+        return {};
+    }
     std::wstring result(static_cast<std::size_t>(count), L'\0');
     if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(),
                             static_cast<int>(text.size()), result.data(), count) != count) {
@@ -296,12 +308,18 @@ std::wstring wide_from_utf8(std::string_view text) {
 }
 
 std::string utf8_from_wide(std::wstring_view text) {
-    if (text.empty()) return {};
-    if (text.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) return {};
+    if (text.empty()) {
+        return {};
+    }
+    if (text.size() > static_cast<std::size_t>(std::numeric_limits<int>::max())) {
+        return {};
+    }
     const int count = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text.data(),
                                           static_cast<int>(text.size()), nullptr, 0,
                                           nullptr, nullptr);
-    if (count <= 0) return {};
+    if (count <= 0) {
+        return {};
+    }
     std::string result(static_cast<std::size_t>(count), '\0');
     if (WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, text.data(),
                             static_cast<int>(text.size()), result.data(), count,
@@ -316,14 +334,18 @@ std::string utf8_from_wide(std::wstring_view text) {
 // dialog shows its own "All files", which is no filter of the request.
 DWORD native_filter_index(const std::vector<HostFileDialogFilter>& filters,
                           std::size_t initial_filter) {
-    if (filters.empty() || initial_filter >= filters.size()) return 1U;
+    if (filters.empty() || initial_filter >= filters.size()) {
+        return 1U;
+    }
     const DWORD index = static_cast<DWORD>(initial_filter + 1U);
     return index;
 }
 
 stxlib::Optional<std::size_t> chosen_filter(
     const std::vector<HostFileDialogFilter>& filters, DWORD native_index) {
-    if (native_index == 0U || native_index > filters.size()) return stxlib::Optional<std::size_t>::none();
+    if (native_index == 0U || native_index > filters.size()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const std::size_t chosen = static_cast<std::size_t>(native_index) - 1U;
     return stxlib::Optional<std::size_t>::of(chosen);
 }
@@ -341,7 +363,9 @@ public:
     ComReference(const ComReference&) = delete;
     ComReference& operator=(const ComReference&) = delete;
     ~ComReference() {
-        if (pointer != nullptr) (*pointer).Release();
+        if (pointer != nullptr) {
+            (*pointer).Release();
+        }
     }
     Interface* pointer{};
 };
@@ -360,9 +384,13 @@ public:
 // (an unpaired surrogate, legal in an NTFS name) or is empty: the dialog
 // then reports a failure, never an empty accepted path (audit N65).
 std::optional<std::string> dialog_path_utf8(std::wstring_view path) {
-    if (path.empty()) return std::nullopt;
+    if (path.empty()) {
+        return std::nullopt;
+    }
     std::string converted = utf8_from_wide(path);
-    if (converted.empty()) return std::nullopt;
+    if (converted.empty()) {
+        return std::nullopt;
+    }
     return converted;
 }
 
@@ -392,18 +420,26 @@ void fill_dialog_file_types(const std::vector<HostFileDialogFilter>& filters, Di
     types.specs.reserve(filters.size());
     for (const gui_forms::HostFileDialogFilter& filter : filters) {
         std::wstring label = wide_from_utf8(filter.label);
-        if (label.empty()) label = L"Files";
+        if (label.empty()) {
+            label = L"Files";
+        }
         std::wstring pattern;
         for (const std::basic_string<char>& extension_utf8 : filter.extensions) {
             std::wstring extension = wide_from_utf8(extension_utf8);
             while (!extension.empty() && (extension.front() == L'.' || extension.front() == L'*')) {
                 extension.erase(extension.begin());
             }
-            if (extension.empty()) continue;
-            if (!pattern.empty()) pattern.push_back(L';');
+            if (extension.empty()) {
+                continue;
+            }
+            if (!pattern.empty()) {
+                pattern.push_back(L';');
+            }
             pattern.append(L"*.").append(extension);
         }
-        if (pattern.empty()) pattern = L"*.*";
+        if (pattern.empty()) {
+            pattern = L"*.*";
+        }
         types.labels.push_back(std::move(label));
         types.patterns.push_back(std::move(pattern));
     }
@@ -422,16 +458,22 @@ void configure_path_dialog(IFileDialog& dialog, const std::string& title_utf8,
                            const DialogFileTypes& types, const std::vector<HostFileDialogFilter>& filters,
                            std::size_t initial_filter) {
     const std::wstring title = wide_from_utf8(title_utf8);
-    if (!title.empty()) static_cast<void>(dialog.SetTitle(title.c_str()));
+    if (!title.empty()) {
+        static_cast<void>(dialog.SetTitle(title.c_str()));
+    }
     const std::wstring directory = wide_from_utf8(directory_utf8);
     if (!directory.empty()) {
         ComReference<IShellItem> folder;
         const HRESULT parsed = SHCreateItemFromParsingName(
             directory.c_str(), nullptr, IID_IShellItem, reinterpret_cast<void**>(&folder.pointer));
-        if (SUCCEEDED(parsed) && folder.pointer != nullptr) static_cast<void>(dialog.SetFolder(folder.pointer));
+        if (SUCCEEDED(parsed) && folder.pointer != nullptr) {
+            static_cast<void>(dialog.SetFolder(folder.pointer));
+        }
     }
     const std::wstring suggested = wide_from_utf8(suggested_utf8);
-    if (!suggested.empty()) static_cast<void>(dialog.SetFileName(suggested.c_str()));
+    if (!suggested.empty()) {
+        static_cast<void>(dialog.SetFileName(suggested.c_str()));
+    }
     if (!types.specs.empty()) {
         static_cast<void>(dialog.SetFileTypes(static_cast<UINT>(types.specs.size()), types.specs.data()));
         static_cast<void>(dialog.SetFileTypeIndex(native_filter_index(filters, initial_filter)));
@@ -443,8 +485,12 @@ enum class DialogShown : std::uint8_t { accepted, cancelled, failed };
 
 DialogShown show_path_dialog(IFileDialog& dialog, HWND owner) {
     const HRESULT shown = dialog.Show(owner);
-    if (SUCCEEDED(shown)) return DialogShown::accepted;
-    if (shown == HRESULT_FROM_WIN32(ERROR_CANCELLED)) return DialogShown::cancelled;
+    if (SUCCEEDED(shown)) {
+        return DialogShown::accepted;
+    }
+    if (shown == HRESULT_FROM_WIN32(ERROR_CANCELLED)) {
+        return DialogShown::cancelled;
+    }
     return DialogShown::failed;
 }
 
@@ -456,7 +502,9 @@ HostDialogResult path_dialog_cancelled(std::uint64_t request_id) {
 stxlib::Optional<std::size_t> dialog_chosen_filter(IFileDialog& dialog,
                                                    const std::vector<HostFileDialogFilter>& filters) {
     UINT index = 0U;
-    if (FAILED(dialog.GetFileTypeIndex(&index))) return stxlib::Optional<std::size_t>::none();
+    if (FAILED(dialog.GetFileTypeIndex(&index))) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const stxlib::Optional<std::size_t> chosen = chosen_filter(filters, static_cast<DWORD>(index));
     return chosen;
 }
@@ -519,14 +567,20 @@ HostDialogResult native_open_dialog(HWND owner, std::uint64_t request_id,
     static_cast<void>(open.GetOptions(&shell_defaults));
     const FILEOPENDIALOGOPTIONS options = open_dialog_options(shell_defaults, request);
     // Refused options would leave the shell's checks, not the request's.
-    if (FAILED(open.SetOptions(options))) return path_dialog_failure(request_id, HostServiceError::backend_failure);
+    if (FAILED(open.SetOptions(options))) {
+        return path_dialog_failure(request_id, HostServiceError::backend_failure);
+    }
     DialogFileTypes types;
     fill_dialog_file_types(request.filters, types);
     configure_path_dialog(open, request.title, request.initial_directory, request.suggested_name, types,
                           request.filters, request.initial_filter);
     const DialogShown shown = show_path_dialog(open, owner);
-    if (shown == DialogShown::cancelled) return path_dialog_cancelled(request_id);
-    if (shown == DialogShown::failed) return path_dialog_failure(request_id, HostServiceError::backend_failure);
+    if (shown == DialogShown::cancelled) {
+        return path_dialog_cancelled(request_id);
+    }
+    if (shown == DialogShown::failed) {
+        return path_dialog_failure(request_id, HostServiceError::backend_failure);
+    }
     ComReference<IShellItemArray> items;
     if (FAILED(open.GetResults(&items.pointer)) || items.pointer == nullptr) {
         return path_dialog_failure(request_id, HostServiceError::backend_failure);
@@ -546,7 +600,9 @@ HostDialogResult native_open_dialog(HWND owner, std::uint64_t request_id,
             return path_dialog_failure(request_id, HostServiceError::backend_failure);
         }
         std::optional<std::string> path = shell_item_path(*item.pointer);
-        if (!path) return path_dialog_failure(request_id, HostServiceError::backend_failure);
+        if (!path) {
+            return path_dialog_failure(request_id, HostServiceError::backend_failure);
+        }
         value.paths.push_back(std::move(*path));
     }
     return {{}, request_id, std::move(value)};
@@ -564,23 +620,35 @@ HostDialogResult native_save_dialog(HWND owner, std::uint64_t request_id,
     FILEOPENDIALOGOPTIONS shell_defaults = 0;
     static_cast<void>(save.GetOptions(&shell_defaults));
     const FILEOPENDIALOGOPTIONS options = save_dialog_options(shell_defaults, request);
-    if (FAILED(save.SetOptions(options))) return path_dialog_failure(request_id, HostServiceError::backend_failure);
+    if (FAILED(save.SetOptions(options))) {
+        return path_dialog_failure(request_id, HostServiceError::backend_failure);
+    }
     DialogFileTypes types;
     fill_dialog_file_types(request.filters, types);
     configure_path_dialog(save, request.title, request.initial_directory, request.suggested_name, types,
                           request.filters, request.initial_filter);
     std::wstring extension = wide_from_utf8(request.default_extension);
-    while (!extension.empty() && extension.front() == L'.') extension.erase(extension.begin());
-    if (!extension.empty()) static_cast<void>(save.SetDefaultExtension(extension.c_str()));
+    while (!extension.empty() && extension.front() == L'.') {
+        extension.erase(extension.begin());
+    }
+    if (!extension.empty()) {
+        static_cast<void>(save.SetDefaultExtension(extension.c_str()));
+    }
     const DialogShown shown = show_path_dialog(save, owner);
-    if (shown == DialogShown::cancelled) return path_dialog_cancelled(request_id);
-    if (shown == DialogShown::failed) return path_dialog_failure(request_id, HostServiceError::backend_failure);
+    if (shown == DialogShown::cancelled) {
+        return path_dialog_cancelled(request_id);
+    }
+    if (shown == DialogShown::failed) {
+        return path_dialog_failure(request_id, HostServiceError::backend_failure);
+    }
     ComReference<IShellItem> item;
     if (FAILED(save.GetResult(&item.pointer)) || item.pointer == nullptr) {
         return path_dialog_failure(request_id, HostServiceError::backend_failure);
     }
     std::optional<std::string> path = shell_item_path(*item.pointer);
-    if (!path) return path_dialog_failure(request_id, HostServiceError::backend_failure);
+    if (!path) {
+        return path_dialog_failure(request_id, HostServiceError::backend_failure);
+    }
     HostPathDialogResult value;
     value.outcome = HostDialogOutcome::accepted;
     value.chosen_filter = dialog_chosen_filter(save, request.filters);
@@ -605,14 +673,20 @@ HostDialogResult native_folder_dialog(HWND owner, std::uint64_t request_id,
     const std::vector<HostFileDialogFilter> no_filters;
     configure_path_dialog(folder, request.title, request.initial_directory, std::string(), none, no_filters, 0U);
     const DialogShown shown = show_path_dialog(folder, owner);
-    if (shown == DialogShown::cancelled) return path_dialog_cancelled(request_id);
-    if (shown == DialogShown::failed) return path_dialog_failure(request_id, HostServiceError::backend_failure);
+    if (shown == DialogShown::cancelled) {
+        return path_dialog_cancelled(request_id);
+    }
+    if (shown == DialogShown::failed) {
+        return path_dialog_failure(request_id, HostServiceError::backend_failure);
+    }
     ComReference<IShellItem> item;
     if (FAILED(folder.GetResult(&item.pointer)) || item.pointer == nullptr) {
         return path_dialog_failure(request_id, HostServiceError::backend_failure);
     }
     std::optional<std::string> path = shell_item_path(*item.pointer);
-    if (!path) return path_dialog_failure(request_id, HostServiceError::backend_failure);
+    if (!path) {
+        return path_dialog_failure(request_id, HostServiceError::backend_failure);
+    }
     HostPathDialogResult value;
     value.outcome = HostDialogOutcome::accepted;
     value.paths.push_back(std::move(*path));
@@ -649,7 +723,9 @@ UINT message_icon_style(HostMessageIcon icon) noexcept {
 
 // The number of buttons of a set, as MessageBoxW shows them.
 std::size_t message_button_count(HostMessageButtons buttons) noexcept {
-    if (buttons == HostMessageButtons::ok) return 1U;
+    if (buttons == HostMessageButtons::ok) {
+        return 1U;
+    }
     const bool three = buttons == HostMessageButtons::yes_no_cancel ||
                        buttons == HostMessageButtons::abort_retry_ignore ||
                        buttons == HostMessageButtons::cancel_try_continue;
@@ -677,12 +753,21 @@ UINT message_default_style(const HostMessageDialogRequest& request) noexcept {
         const bool second = (cancel_second && choice == HostDialogChoice::cancel) || choice == HostDialogChoice::no ||
                             (buttons == HostMessageButtons::abort_retry_ignore && choice == HostDialogChoice::retry) ||
                             choice == HostDialogChoice::try_again;
-        if (third) position = 2U;
-        else if (second) position = 1U;
+        if (third) {
+            position = 2U;
+        } else if (second) {
+            position = 1U;
+        }
     }
-    if (position == 3U) return MB_DEFBUTTON4;
-    if (position == 2U) return MB_DEFBUTTON3;
-    if (position == 1U) return MB_DEFBUTTON2;
+    if (position == 3U) {
+        return MB_DEFBUTTON4;
+    }
+    if (position == 2U) {
+        return MB_DEFBUTTON3;
+    }
+    if (position == 1U) {
+        return MB_DEFBUTTON2;
+    }
     return MB_DEFBUTTON1;
 }
 
@@ -691,12 +776,18 @@ UINT native_message_style(const HostMessageDialogRequest& request) noexcept {
     style |= message_button_style(request.buttons);
     style |= message_icon_style(request.icon);
     style |= message_default_style(request);
-    if (request.right_align) style |= MB_RIGHT;
-    if (request.rtl_reading) style |= MB_RTLREADING;
+    if (request.right_align) {
+        style |= MB_RIGHT;
+    }
+    if (request.rtl_reading) {
+        style |= MB_RTLREADING;
+    }
     // MB_HELP: the Help button sends WM_HELP to the owner; F1 does so with
     // or without it (DefWindowProc passes a top-level window's WM_HELP to
     // its owner).
-    if (request.help_button) style |= MB_HELP;
+    if (request.help_button) {
+        style |= MB_HELP;
+    }
     return style;
 }
 
@@ -732,10 +823,14 @@ constexpr std::wstring_view dialog_class_name{L"#32770"};
 constexpr int maximum_class_name = 257;
 
 bool window_class_is(HWND window, std::wstring_view expected) noexcept {
-    if (expected.size() > static_cast<std::size_t>(maximum_class_name)) return false;
-    std::array<wchar_t, maximum_class_name> name{};
+    if (expected.size() > static_cast<std::size_t>(maximum_class_name)) {
+        return false;
+    }
+    stx::Array<wchar_t, maximum_class_name> name{};
     const int length = GetClassNameW(window, name.data(), maximum_class_name);
-    if (length <= 0) return false;
+    if (length <= 0) {
+        return false;
+    }
     const std::wstring_view actual(name.data(), static_cast<std::size_t>(length));
     // expected is at most maximum_class_name characters (checked above), so its size fits an int.
     const int expected_length = static_cast<int>(expected.size());
@@ -748,7 +843,9 @@ BOOL CALLBACK find_message_icon_control(HWND child, LPARAM found) noexcept {
     const LONG_PTR style = GetWindowLongPtrW(child, GWL_STYLE);
     const bool icon_static = window_class_is(child, std::wstring_view(L"Static")) &&
                              (style & SS_TYPEMASK) == SS_ICON;
-    if (!icon_static) return TRUE;
+    if (!icon_static) {
+        return TRUE;
+    }
     *reinterpret_cast<HWND*>(found) = child;
     return FALSE;
 }
@@ -757,16 +854,22 @@ BOOL CALLBACK find_message_icon_control(HWND child, LPARAM found) noexcept {
 void apply_message_icon(HWND box, MessageIconReplacement& replacement) noexcept {
     HWND control = nullptr;
     EnumChildWindows(box, find_message_icon_control, reinterpret_cast<LPARAM>(&control));
-    if (control == nullptr) return;
+    if (control == nullptr) {
+        return;
+    }
     RECT area{};
-    if (GetClientRect(control, &area) == FALSE) return;
+    if (GetClientRect(control, &area) == FALSE) {
+        return;
+    }
     const int width = area.right - area.left;
     const int height = area.bottom - area.top;
     HICON shown = replacement.picture;
     const bool sized = width > 0 && height > 0;
     if (sized && (width != replacement.picture_width || height != replacement.picture_height)) {
         replacement.fitted = static_cast<HICON>(CopyImage(replacement.picture, IMAGE_ICON, width, height, 0U));
-        if (replacement.fitted != nullptr) shown = replacement.fitted;
+        if (replacement.fitted != nullptr) {
+            shown = replacement.fitted;
+        }
     }
     // The previous icon is the system's shared one; it is not destroyed.
     SendMessageW(control, STM_SETICON, reinterpret_cast<WPARAM>(shown), 0);
@@ -790,29 +893,47 @@ LRESULT CALLBACK message_icon_hook(int code, WPARAM wparam, LPARAM lparam) noexc
 class MessageIconScope final {
 public:
     explicit MessageIconScope(const HostMessageDialogRequest& request) noexcept : outer_(active_message_icon) {
-        if (!request.icon_image.has_value() || message_icon_style(request.icon) == 0U) return;
+        if (!request.icon_image.has_value() || message_icon_style(request.icon) == 0U) {
+            return;
+        }
         const HostImage& image = *request.icon_image;
-        if (image.width == 0U || image.height == 0U) return;
-        if (validate_host_image(image.view()) != HostImageError::none) return;
+        if (image.width == 0U || image.height == 0U) {
+            return;
+        }
+        if (validate_host_image(image.view()) != HostImageError::none) {
+            return;
+        }
         // A message icon is small; a larger image is not an icon.
-        if (image.width > maximum_message_icon_side || image.height > maximum_message_icon_side) return;
+        if (image.width > maximum_message_icon_side || image.height > maximum_message_icon_side) {
+            return;
+        }
         const std::span<const HostImage> images(&image, 1U);
         replacement_.picture =
             gui_forms::host::detail::create_notify_icon_handle(images, static_cast<int>(image.width));
-        if (replacement_.picture == nullptr) return;
+        if (replacement_.picture == nullptr) {
+            return;
+        }
         replacement_.picture_width = static_cast<int>(image.width);
         replacement_.picture_height = static_cast<int>(image.height);
         hook_ = SetWindowsHookExW(WH_CBT, message_icon_hook, nullptr, GetCurrentThreadId());
-        if (hook_ == nullptr) return;
+        if (hook_ == nullptr) {
+            return;
+        }
         active_message_icon = &replacement_;
     }
     MessageIconScope(const MessageIconScope&) = delete;
     MessageIconScope& operator=(const MessageIconScope&) = delete;
     ~MessageIconScope() {
-        if (hook_ != nullptr) UnhookWindowsHookEx(hook_);
+        if (hook_ != nullptr) {
+            UnhookWindowsHookEx(hook_);
+        }
         active_message_icon = outer_;
-        if (replacement_.fitted != nullptr) DestroyIcon(replacement_.fitted);
-        if (replacement_.picture != nullptr) DestroyIcon(replacement_.picture);
+        if (replacement_.fitted != nullptr) {
+            DestroyIcon(replacement_.fitted);
+        }
+        if (replacement_.picture != nullptr) {
+            DestroyIcon(replacement_.picture);
+        }
     }
 
     // The largest side accepted, in pixels: a 32-unit icon at 800 % scale.
@@ -860,7 +981,9 @@ void unmark_outside_modality(HWND window) noexcept {
 
 // Whether `window` (or the top-level window holding it) is outside modality.
 bool outside_modality_window(HWND window) noexcept {
-    if (window == nullptr) return false;
+    if (window == nullptr) {
+        return false;
+    }
     const HWND top_level = GetAncestor(window, GA_ROOT);
     return top_level != nullptr && GetPropW(top_level, outside_modality_property) != nullptr;
 }
@@ -930,7 +1053,9 @@ public:
     MessageInputHoldScope(const MessageInputHoldScope&) = delete;
     MessageInputHoldScope& operator=(const MessageInputHoldScope&) = delete;
     ~MessageInputHoldScope() {
-        if (hook_ != nullptr) UnhookWindowsHookEx(hook_);
+        if (hook_ != nullptr) {
+            UnhookWindowsHookEx(hook_);
+        }
     }
 
 private:
@@ -963,7 +1088,9 @@ HostDialogResult native_message_dialog(HWND owner, std::uint64_t request_id,
         return {{HostServiceError::backend_failure}, request_id,
                 HostMessageDialogResult{}};
     }
-    if (native_result != IDCANCEL) value.outcome = HostDialogOutcome::accepted;
+    if (native_result != IDCANCEL) {
+        value.outcome = HostDialogOutcome::accepted;
+    }
     return {{}, request_id, value};
 }
 
@@ -1030,7 +1157,9 @@ HCURSOR load_system_cursor(LPCWSTR identifier) noexcept {
 bool apply_system_cursor(CursorKind kind) noexcept {
     const LPCWSTR identifier = native_cursor_identifier(kind);
     HCURSOR cursor = load_system_cursor(identifier);
-    if (cursor == nullptr) return false;
+    if (cursor == nullptr) {
+        return false;
+    }
     HCURSOR previous = SetCursor(cursor);
     HCURSOR installed = GetCursor();
     const bool applied = installed != nullptr;
@@ -1053,7 +1182,9 @@ using GetDpiForMonitorFunction = decltype(&::GetDpiForMonitor);
 
 GetDpiForMonitorFunction load_get_dpi_for_monitor() noexcept {
     HMODULE library = LoadLibraryExW(L"Shcore.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (library == nullptr) return nullptr;
+    if (library == nullptr) {
+        return nullptr;
+    }
     const FARPROC symbol = GetProcAddress(library, "GetDpiForMonitor");
     GetDpiForMonitorFunction function{};
     static_assert(sizeof(function) == sizeof(symbol));
@@ -1084,7 +1215,9 @@ double development_scale_override() noexcept {
     return 0.0;
 #else
     const char* const value = std::getenv("GUI_FORMS_WINDOWS_SCALE");
-    if (value == nullptr) return 0.0;
+    if (value == nullptr) {
+        return 0.0;
+    }
     char* end = nullptr;
     const double scale = std::strtod(value, &end);
     const bool valid = end != value && *end == '\0' && std::isfinite(scale) && scale >= 1.0 && scale <= 4.0;
@@ -1093,7 +1226,9 @@ double development_scale_override() noexcept {
 }
 
 double native_monitor_scale(HMONITOR monitor) noexcept {
-    if (run_scale_override() > 0.0) return run_scale_override();
+    if (run_scale_override() > 0.0) {
+        return run_scale_override();
+    }
     static const GetDpiForMonitorFunction get_dpi_for_monitor =
         load_get_dpi_for_monitor();
     UINT x = 96U;
@@ -1109,11 +1244,19 @@ double native_monitor_scale(HMONITOR monitor) noexcept {
 
 Modifier modifiers() noexcept {
     Modifier result = Modifier::none;
-    if ((GetKeyState(VK_SHIFT) & 0x8000) != 0) result = result | Modifier::shift;
-    if ((GetKeyState(VK_CONTROL) & 0x8000) != 0) result = result | Modifier::control;
-    if ((GetKeyState(VK_MENU) & 0x8000) != 0) result = result | Modifier::alt;
+    if ((GetKeyState(VK_SHIFT) & 0x8000) != 0) {
+        result = result | Modifier::shift;
+    }
+    if ((GetKeyState(VK_CONTROL) & 0x8000) != 0) {
+        result = result | Modifier::control;
+    }
+    if ((GetKeyState(VK_MENU) & 0x8000) != 0) {
+        result = result | Modifier::alt;
+    }
     if ((GetKeyState(VK_LWIN) & 0x8000) != 0 ||
-        (GetKeyState(VK_RWIN) & 0x8000) != 0) result = result | Modifier::meta;
+        (GetKeyState(VK_RWIN) & 0x8000) != 0) {
+        result = result | Modifier::meta;
+    }
     return result;
 }
 
@@ -1129,9 +1272,15 @@ PointerButton pointer_button(UINT message, WPARAM state) noexcept {
         // WM_MOUSEMOVE identifies held buttons through wParam rather than the
         // message number. Preserve that state so WinForms-compatible custom
         // sliders can continue a drag by checking MouseEventArgs.Button.
-        if ((state & MK_LBUTTON) != 0U) return PointerButton::primary;
-        if ((state & MK_RBUTTON) != 0U) return PointerButton::secondary;
-        if ((state & MK_MBUTTON) != 0U) return PointerButton::middle;
+        if ((state & MK_LBUTTON) != 0U) {
+            return PointerButton::primary;
+        }
+        if ((state & MK_RBUTTON) != 0U) {
+            return PointerButton::secondary;
+        }
+        if ((state & MK_MBUTTON) != 0U) {
+            return PointerButton::middle;
+        }
         return PointerButton::none;
     }
 }
@@ -1155,12 +1304,16 @@ double query_system_scale(HWND window) noexcept {
             user32, "GetDpiForWindow");
         if (function != nullptr && window != nullptr) {
             const UINT dpi = function(window);
-            if (dpi != 0U) return std::max(1.0, dpi / 96.0);
+            if (dpi != 0U) {
+                return std::max(1.0, dpi / 96.0);
+            }
         }
     }
     HDC dc = GetDC(window);
     const int dpi = dc == nullptr ? 96 : GetDeviceCaps(dc, LOGPIXELSX);
-    if (dc != nullptr) ReleaseDC(window, dc);
+    if (dc != nullptr) {
+        ReleaseDC(window, dc);
+    }
     return std::max(1.0, dpi / 96.0);
 }
 
@@ -1170,7 +1323,9 @@ double query_system_scale(HWND window) noexcept {
 void refresh_windows_capabilities() noexcept;
 
 double query_scale(HWND window) noexcept {
-    if (run_scale_override() > 0.0) return run_scale_override();
+    if (run_scale_override() > 0.0) {
+        return run_scale_override();
+    }
     return query_system_scale(window);
 }
 
@@ -1189,7 +1344,9 @@ void adjust_client_frame(RECT& frame, DWORD style, DWORD extended_style,
         const AdjustForDpiFunction function = load_function<AdjustForDpiFunction>(
             user32, "AdjustWindowRectExForDpi");
         if (function != nullptr && function(&frame, style, FALSE, extended_style,
-                static_cast<UINT>(std::lround(frame_scale * 96.0)))) return;
+                static_cast<UINT>(std::lround(frame_scale * 96.0)))) {
+            return;
+        }
     }
     AdjustWindowRectEx(&frame, style, FALSE, extended_style);
 }
@@ -1201,10 +1358,14 @@ void enable_best_dpi_awareness() noexcept {
         const SetContextFunction set_context =
             load_function<SetContextFunction>(
             user32, "SetProcessDpiAwarenessContext");
-        if (set_context != nullptr && set_context(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)) return;
+        if (set_context != nullptr && set_context(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)) {
+            return;
+        }
         const SetAwareFunction set_aware = load_function<SetAwareFunction>(
             user32, "SetProcessDPIAware");
-        if (set_aware != nullptr) static_cast<void>(set_aware());
+        if (set_aware != nullptr) {
+            static_cast<void>(set_aware());
+        }
     }
 }
 
@@ -1217,7 +1378,9 @@ static_assert(std::is_trivially_destructible_v<CloakAttributeFunction>);
 
 CloakAttributeFunction load_cloak_attribute() noexcept {
     HMODULE library = LoadLibraryExW(L"dwmapi.dll", nullptr, LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (library == nullptr) return nullptr;
+    if (library == nullptr) {
+        return nullptr;
+    }
     const CloakAttributeFunction function = load_function<CloakAttributeFunction>(library, "DwmSetWindowAttribute");
     return function;
 }
@@ -1230,7 +1393,9 @@ CloakAttributeFunction load_cloak_attribute() noexcept {
 // refuses, and the show is then as before.
 bool set_window_cloak(HWND window, bool cloaked) noexcept {
     static const CloakAttributeFunction set_attribute = load_cloak_attribute();
-    if (set_attribute == nullptr || window == nullptr) return false;
+    if (set_attribute == nullptr || window == nullptr) {
+        return false;
+    }
     const BOOL value = cloaked ? TRUE : FALSE;
     const bool accepted = SUCCEEDED(set_attribute(window, DWMWA_CLOAK, &value, sizeof(value)));
     return accepted;
@@ -1259,7 +1424,9 @@ gui_forms::detail::BundledFontLocation resolve_bundled_font_location() {
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
     const wchar_t* override_directory = _wgetenv(L"GUI_FORMS_FONT_DIR");
-    if (override_directory != nullptr) candidates[0].directory = std::filesystem::path(override_directory);
+    if (override_directory != nullptr) {
+        candidates[0].directory = std::filesystem::path(override_directory);
+    }
 #endif
     candidates[1].source = gui_forms::BundledFontSource::source_tree;
     candidates[1].directory = gui_forms::detail::development_source_font_directory();
@@ -1323,7 +1490,9 @@ DeviceArea device_area(const Rect rect, const double scale, const int width, con
 void copy_raster_area(const std::byte* const source, const std::size_t source_row_bytes,
                       std::uint32_t* const target, const int target_width,
                       const DeviceArea area, const bool opaque) noexcept {
-    if (area.right <= area.left || area.bottom <= area.top) return;
+    if (area.right <= area.left || area.bottom <= area.top) {
+        return;
+    }
     const std::size_t columns = static_cast<std::size_t>(area.right - area.left);
     const std::size_t stride = static_cast<std::size_t>(target_width);
     const std::size_t first_column = static_cast<std::size_t>(area.left);
@@ -1342,7 +1511,9 @@ void copy_raster_area(const std::byte* const source, const std::size_t source_ro
         const std::byte* const from = source + row_index * source_row_bytes + first_column * 4U;
         std::uint32_t* const to = target + row_index * stride + first_column;
         std::memcpy(to, from, columns * 4U);
-        for (std::size_t column = 0; column < columns; ++column) to[column] |= opaque_alpha;
+        for (std::size_t column = 0; column < columns; ++column) {
+            to[column] |= opaque_alpha;
+        }
     }
 }
 #endif
@@ -1416,12 +1587,16 @@ public:
         const double limit = static_cast<double>(detail::DibFrameStore::pixel_limit);
         const double columns = static_cast<double>(device.width);
         const double rows = static_cast<double>(device.height);
-        if (columns > limit || rows > limit || (rows > 0.0 && columns > limit / rows)) return false;
+        if (columns > limit || rows > limit || (rows > 0.0 && columns > limit / rows)) {
+            return false;
+        }
         extent_ = extent;
 #if !defined(GUI_FORMS_WINDOWS_PREPARED_TEXT)
         // The painter's surface is replaced, clear, when its extent changes;
         // the next frame then copies all of it.
-        if (device.width > 0U && device.height > 0U && canvas_.resize(extent)) dib_synchronized_ = false;
+        if (device.width > 0U && device.height > 0U && canvas_.resize(extent)) {
+            dib_synchronized_ = false;
+        }
 #endif
         return true;
 #else
@@ -1460,16 +1635,22 @@ public:
     bool begin_frame(const DamageRegion& damage) {
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         abort_frame();
-        if (!extent_ || width() <= 0 || height() <= 0) return false;
+        if (!extent_ || width() <= 0 || height() <= 0) {
+            return false;
+        }
 #endif
         frame_damage_ = damage;
 #if defined(GUI_FORMS_WINDOWS_PREPARED_TEXT)
         // Admission may widen the damage to the whole raster (a new extent or
         // a revoked front); the copy into the DIB follows the widened damage.
         const PreparedTextStatus admitted = canvas_.begin_prepared_frame(*extent_, frame_damage_);
-        if (admitted != PreparedTextStatus::success) return false;
+        if (admitted != PreparedTextStatus::success) {
+            return false;
+        }
 #else
-        if (canvas_.pixels() == nullptr) return false;
+        if (canvas_.pixels() == nullptr) {
+            return false;
+        }
         canvas_.begin_frame(frame_damage_);
 #endif
         frame_open_ = true;
@@ -1487,7 +1668,9 @@ public:
     // whole raster.
     void abort_frame() noexcept {
         frames_.abort();
-        if (!frame_open_) return;
+        if (!frame_open_) {
+            return;
+        }
         frame_open_ = false;
         dib_synchronized_ = false;
         canvas_.end_frame();
@@ -1512,7 +1695,9 @@ public:
     // presenting exactly `damage` (stage DP partial present). The swap stays
     // all-or-nothing: on any failure the front and its key are unchanged.
     [[nodiscard]] bool commit_frame(HDC target, std::span<const RECT> damage, PaintReceipt receipt) {
-        if (!frame_open_) return false;
+        if (!frame_open_) {
+            return false;
+        }
         canvas_.end_frame();
 #if defined(GUI_FORMS_WINDOWS_PREPARED_TEXT)
         const PreparedTextStatus published = canvas_.commit_prepared_frame(receipt);
@@ -1543,7 +1728,9 @@ public:
 #else
     // Ends the open frame; its pixels reach the window through present.
     void end_frame() {
-        if (!frame_open_) return;
+        if (!frame_open_) {
+            return;
+        }
         frame_open_ = false;
         canvas_.end_frame();
     }
@@ -1566,7 +1753,9 @@ public:
         area.top = std::clamp<int>(damage.top, 0, height());
         area.right = std::clamp<int>(damage.right, area.left, width());
         area.bottom = std::clamp<int>(damage.bottom, area.top, height());
-        if (area.right == area.left || area.bottom == area.top) return true;
+        if (area.right == area.left || area.bottom == area.top) {
+            return true;
+        }
         // One present: the area outside the outer band's strips straight
         // from the painter's frame, and each part of a strip it reaches
         // through a strip-sized scratch with the band composed (Windows
@@ -1594,7 +1783,9 @@ public:
     // decision 2). Retained painting can follow in the same frame.
     [[nodiscard]] bool compose_live_surface_frame(const LiveSurfaceFrame& frame,
                                                   const Rect destination, const Rect region) {
-        if (!frame || destination.empty() || region.empty() || !frame_open_) return false;
+        if (!frame || destination.empty() || region.empty() || !frame_open_) {
+            return false;
+        }
         canvas_.save();
         canvas_.clip_rect(region);
         const bool drawn = canvas_.draw_live_surface_frame(frame, destination, 1.0);
@@ -1615,7 +1806,9 @@ public:
         DamageRegion clip;
         clip.add(presentation.clip);
         // A live drain is housekeeping: nothing here is caught.
-        if (!begin_frame(clip)) return false;
+        if (!begin_frame(clip)) {
+            return false;
+        }
         canvas_.save();
         canvas_.clip_rect(presentation.clip);
         canvas_.draw_live_surface(presentation.surface, presentation.destination, 1.0);
@@ -1638,10 +1831,14 @@ public:
 
     bool save_bmp(std::wstring_view path) const {
         const PresentedPixels saved = presented_pixels();
-        if (saved.pixels == nullptr || saved.width <= 0 || saved.height <= 0 || path.empty()) return false;
+        if (saved.pixels == nullptr || saved.width <= 0 || saved.height <= 0 || path.empty()) {
+            return false;
+        }
         const std::uint64_t pixel_bytes = static_cast<std::uint64_t>(saved.width) *
             static_cast<std::uint64_t>(saved.height) * 4U;
-        if (pixel_bytes > std::numeric_limits<DWORD>::max()) return false;
+        if (pixel_bytes > std::numeric_limits<DWORD>::max()) {
+            return false;
+        }
         BITMAPFILEHEADER file{};
         BITMAPINFOHEADER bitmap{};
         file.bfType = 0x4d42;
@@ -1656,7 +1853,9 @@ public:
         bitmap.biSizeImage = static_cast<DWORD>(pixel_bytes);
         HANDLE output = CreateFileW(std::wstring(path).c_str(), GENERIC_WRITE, 0, nullptr,
                                     CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-        if (output == INVALID_HANDLE_VALUE) return false;
+        if (output == INVALID_HANDLE_VALUE) {
+            return false;
+        }
         DWORD written{};
         bool ok = WriteFile(output, &file, sizeof(file), &written, nullptr) && written == sizeof(file) &&
                   WriteFile(output, &bitmap, sizeof(bitmap), &written, nullptr) && written == sizeof(bitmap);
@@ -1683,7 +1882,9 @@ public:
     [[nodiscard]] bool encode_png(std::vector<std::byte>& output) const {
         output.clear();
         const PresentedPixels saved = presented_pixels();
-        if (saved.pixels == nullptr || saved.width <= 0 || saved.height <= 0) return false;
+        if (saved.pixels == nullptr || saved.width <= 0 || saved.height <= 0) {
+            return false;
+        }
         gui_forms::image::PngEncodeInput input;
         input.width = static_cast<std::uint32_t>(saved.width);
         input.height = static_cast<std::uint32_t>(saved.height);
@@ -1777,7 +1978,9 @@ private:
         frames_.abort();
         const bool committed = status == detail::DibFrameStatus::success;
         dib_synchronized_ = committed;
-        if (committed) front_band_strips_ = band;
+        if (committed) {
+            front_band_strips_ = band;
+        }
         return committed;
     }
 
@@ -1788,21 +1991,27 @@ public:
     // presenting `damage` (the band's changed strips) once. False, changing
     // nothing, when the front is not the painter's frame.
     [[nodiscard]] bool publish_band(HDC target, std::span<const RECT> damage) {
-        if (!dib_synchronized_ || frame_open_ || !frames_.has_front()) return false;
+        if (!dib_synchronized_ || frame_open_ || !frames_.has_front()) {
+            return false;
+        }
         const std::byte* const source = static_cast<const std::byte*>(canvas_.pixels());
         if (source == nullptr || canvas_.pixel_width() != static_cast<std::uint32_t>(width()) ||
             canvas_.pixel_height() != static_cast<std::uint32_t>(height())) {
             return false;
         }
         const detail::DibFrameStatus begun = frames_.begin(width(), height());
-        if (begun != detail::DibFrameStatus::success) return false;
+        if (begun != detail::DibFrameStatus::success) {
+            return false;
+        }
         const detail::DibSurfaceView candidate = frames_.candidate();
         const std::array<DevicePixelRect, 4> band =
             compose_band_into_candidate(candidate, source, canvas_.row_bytes(), !frame_alpha_);
         const detail::DibFrameStatus status = frames_.commit(target, damage, frames_.front_key());
         frames_.abort();
         const bool committed = status == detail::DibFrameStatus::success;
-        if (committed) front_band_strips_ = band;
+        if (committed) {
+            front_band_strips_ = band;
+        }
         return committed;
     }
 
@@ -1842,7 +2051,9 @@ private:
         band_pieces_.interior.push_back(area);
         const std::array<DevicePixelRect, 4> strips = band_strips();
         for (const DevicePixelRect& strip : strips) {
-            if (strip.right <= strip.left || strip.bottom <= strip.top) continue;
+            if (strip.right <= strip.left || strip.bottom <= strip.top) {
+                continue;
+            }
             band_pieces_.remaining.clear();
             for (const DeviceArea& piece : band_pieces_.interior) {
                 const int left = std::max(piece.left, strip.left);
@@ -1854,12 +2065,18 @@ private:
                     continue;
                 }
                 band_pieces_.strips.push_back(DeviceArea{left, top, right, bottom});
-                if (piece.top < top) band_pieces_.remaining.push_back(DeviceArea{piece.left, piece.top, piece.right, top});
+                if (piece.top < top) {
+                    band_pieces_.remaining.push_back(DeviceArea{piece.left, piece.top, piece.right, top});
+                }
                 if (bottom < piece.bottom) {
                     band_pieces_.remaining.push_back(DeviceArea{piece.left, bottom, piece.right, piece.bottom});
                 }
-                if (piece.left < left) band_pieces_.remaining.push_back(DeviceArea{piece.left, top, left, bottom});
-                if (right < piece.right) band_pieces_.remaining.push_back(DeviceArea{right, top, piece.right, bottom});
+                if (piece.left < left) {
+                    band_pieces_.remaining.push_back(DeviceArea{piece.left, top, left, bottom});
+                }
+                if (right < piece.right) {
+                    band_pieces_.remaining.push_back(DeviceArea{right, top, piece.right, bottom});
+                }
             }
             band_pieces_.interior.swap(band_pieces_.remaining);
         }
@@ -1876,8 +2093,12 @@ private:
         const std::size_t rows = static_cast<std::size_t>(piece.bottom - piece.top);
         const std::size_t piece_row_bytes = columns * 4U;
         std::size_t piece_bytes = 0U;
-        if (__builtin_mul_overflow(piece_row_bytes, rows, &piece_bytes)) return false;
-        if (band_scratch_.size() < piece_bytes) band_scratch_.resize(piece_bytes);
+        if (__builtin_mul_overflow(piece_row_bytes, rows, &piece_bytes)) {
+            return false;
+        }
+        if (band_scratch_.size() < piece_bytes) {
+            band_scratch_.resize(piece_bytes);
+        }
         const std::size_t column_offset = static_cast<std::size_t>(piece.left) * 4U;
         for (std::size_t row = 0U; row < rows; ++row) {
             const std::size_t from = (static_cast<std::size_t>(piece.top) + row) * row_bytes + column_offset;
@@ -1927,7 +2148,9 @@ private:
             target.width = static_cast<std::uint32_t>(width());
             target.height = static_cast<std::uint32_t>(height());
             target.row_bytes = static_cast<std::size_t>(width()) * 4U;
-            for (const DevicePixelRect& strip : strips) (*band_window_).compose_band(target, scale(), strip);
+            for (const DevicePixelRect& strip : strips) {
+                (*band_window_).compose_band(target, scale(), strip);
+            }
         }
         return strips;
     }
@@ -1971,14 +2194,24 @@ struct RequestWindowTitle final {
     std::weak_ptr<TitleCallbackState> owner{};
     HostServiceStatus operator()(const std::string_view title) const {
         const std::shared_ptr<TitleCallbackState> state = owner.lock();
-        if (!state) return {HostServiceError::after_shutdown};
-        if ((*state).thread != GetCurrentThreadId()) return {HostServiceError::wrong_thread};
-        if ((*state).window == nullptr) return {HostServiceError::after_shutdown};
+        if (!state) {
+            return {HostServiceError::after_shutdown};
+        }
+        if ((*state).thread != GetCurrentThreadId()) {
+            return {HostServiceError::wrong_thread};
+        }
+        if ((*state).window == nullptr) {
+            return {HostServiceError::after_shutdown};
+        }
         try {
             if (title.size() > 65536U || title.find('\0') != std::string_view::npos ||
-                !validate_utf8(title).valid()) return {HostServiceError::invalid_argument};
+                !validate_utf8(title).valid()) {
+                return {HostServiceError::invalid_argument};
+            }
             const std::wstring native = wide_from_utf8(title);
-            if (!SetWindowTextW((*state).window, native.c_str())) return {HostServiceError::backend_failure};
+            if (!SetWindowTextW((*state).window, native.c_str())) {
+                return {HostServiceError::backend_failure};
+            }
             return {};
         } catch (...) { return {HostServiceError::backend_failure}; }
     }
@@ -2002,13 +2235,19 @@ public:
     [[nodiscard]] bool scrolls() const noexcept override { return true; }
 
     bool scroll(const presentation::PresentScrollPlan& plan) override {
-        if (window == nullptr || target == nullptr) return false;
+        if (window == nullptr || target == nullptr) {
+            return false;
+        }
         // The invalidation overlay draws on the window outside the raster:
         // its outlines would move with the pixels.
-        if (overlay_shown) return false;
+        if (overlay_shown) {
+            return false;
+        }
         // A child window keeps its own pixels; ScrollWindowEx without
         // SW_SCROLLCHILDREN neither moves it nor reports what lies under it.
-        if (GetWindow(window, GW_CHILD) != nullptr) return false;
+        if (GetWindow(window, GW_CHILD) != nullptr) {
+            return false;
+        }
         const bool moved = detail::scroll_window_pixels(window, plan);
         return moved;
     }
@@ -2016,17 +2255,23 @@ public:
     presentation::PresentOutcome copy(const presentation::PresentSourcePixels& source,
                                       std::span<const presentation::PresentRect> rects) override {
         static_cast<void>(source);
-        if (target == nullptr) return presentation::PresentOutcome::failed;
+        if (target == nullptr) {
+            return presentation::PresentOutcome::failed;
+        }
         bool presented = true;
         for (std::size_t index = 0U; index < rects.size(); ++index) {
             const presentation::PresentRect rect = rects[index];
             const RECT device{rect.left, rect.top, rect.right, rect.bottom};
-            if (device.right <= device.left || device.bottom <= device.top) continue;
+            if (device.right <= device.left || device.bottom <= device.top) {
+                continue;
+            }
             if (!raster_.present(target, device)) {
                 presented = false;
                 continue;
             }
-            if (window != nullptr) ValidateRect(window, &device);
+            if (window != nullptr) {
+                ValidateRect(window, &device);
+            }
             if (copied != nullptr) {
                 (*copied).device_pixels += rect.area();
                 ++(*copied).rectangles;
@@ -2168,7 +2413,9 @@ public:
     }
 
     void bind_window(HWND window) noexcept {
-        if (native_phase_ != NativePhase::creating) return;
+        if (native_phase_ != NativePhase::creating) {
+            return;
+        }
         hwnd_ = window;
         (*title_state_).window = window;
         (*size_state_).host = this;
@@ -2184,7 +2431,9 @@ public:
         // The monitors DWM does not time are timed by their own vertical
         // blanks (report_display_timing); without DXGI they keep their mode
         // rate. A run's shared clock is started by the run.
-        if (vblank_clock_ == &own_vblank_clock_) static_cast<void>(own_vblank_clock_.start());
+        if (vblank_clock_ == &own_vblank_clock_) {
+            static_cast<void>(own_vblank_clock_.start());
+        }
         const std::optional<gui_forms::detail::PositiveFiniteScale> own = gui_forms::detail::PositiveFiniteScale::of(options_.scale_override);
         scale_ = own ? (*own).value() : query_scale(window);
         const gui_forms::detail::BundledFontLocation font_location = bundled_font_location();
@@ -2222,7 +2471,9 @@ public:
         const NativeWindowState state = detail::read_windows_window_state(hwnd_);
         attach.window_state.set(state);
         const HostDispatchResult attached = dispatch(std::move(attach));
-        if (!attached.accepted()) return false;
+        if (!attached.accepted()) {
+            return false;
+        }
         native_phase_ = NativePhase::attached;
         compositor_generation_ = first_generation;
         reported_input_settings_ = input;
@@ -2303,7 +2554,9 @@ public:
         // One FIFO initialization turn runs before presentation. Work posted by
         // those callbacks stays deferred to the ordinary next host turn.
         static_cast<void>((*model_).drain_posted_work());
-        if (options_.dispatch_pending) options_.dispatch_pending();
+        if (options_.dispatch_pending) {
+            options_.dispatch_pending();
+        }
         collect_damage();
         return true;
     }
@@ -2321,9 +2574,13 @@ public:
     // requests.
     void report_window_state() {
         const NativeWindowState state = detail::read_windows_window_state(hwnd_);
-        if (reported_window_state_ == state) return;
+        if (reported_window_state_ == state) {
+            return;
+        }
         const HostDispatchResult reported = dispatch(HostWindowStateEvent{state});
-        if (!reported.accepted()) return;
+        if (!reported.accepted()) {
+            return;
+        }
         reported_window_state_ = state;
         collect_damage();
     }
@@ -2337,7 +2594,9 @@ public:
         const CompositorState state = detail::read_windows_compositor_state(hwnd_, next);
         CompositorState unchanged = state;
         unchanged.generation = (*model_).compositor_state().generation;
-        if (compositor_generation_.value != 0U && unchanged == (*model_).compositor_state()) return;
+        if (compositor_generation_.value != 0U && unchanged == (*model_).compositor_state()) {
+            return;
+        }
         compositor_generation_ = next;
         static_cast<void>(dispatch(HostCompositorEvent{state}));
         collect_damage();
@@ -2350,7 +2609,9 @@ public:
     }
 
     bool will_show() noexcept {
-        if (native_phase_ != NativePhase::ready) return false;
+        if (native_phase_ != NativePhase::ready) {
+            return false;
+        }
         native_phase_ = NativePhase::visible;
         return true;
     }
@@ -2371,7 +2632,9 @@ public:
     // The run's vertical-blank clock, shared by its windows, in place of
     // this window's own. Before initialize; `clock` outlives this state.
     void use_vblank_clock(windows_detail::WindowsVBlankClock& clock) noexcept {
-        if (native_phase_ != NativePhase::creating) return;
+        if (native_phase_ != NativePhase::creating) {
+            return;
+        }
         vblank_clock_ = &clock;
     }
     [[nodiscard]] HWND native_window() const noexcept { return hwnd_; }
@@ -2389,7 +2652,9 @@ public:
     // (paint_before_show), so that the window appears with it and its
     // first WM_PAINT only copies it.
     void show_with(int ordinary) noexcept {
-        if (hwnd_ == nullptr || closed_) return;
+        if (hwnd_ == nullptr || closed_) {
+            return;
+        }
         const int command = services_.show_command(ordinary);
         if (!shown_once_) {
             shown_once_ = true;
@@ -2398,11 +2663,15 @@ public:
             gui_forms::detail::call_failing_fast("windows.first_show", &WindowsHostState::paint_before_show,
                                                  *this, command);
             // A handler in that frame may have closed the window.
-            if (hwnd_ == nullptr || closed_) return;
+            if (hwnd_ == nullptr || closed_) {
+                return;
+            }
             // Shown cloaked: ShowWindow alone lets DWM compose the window
             // before its first WM_PAINT (the staged frame's copy, or a paint
             // when nothing was staged) has run; paint() uncloaks it after.
-            if (!minimizing_show(command)) first_show_cloaked_ = set_window_cloak(hwnd_, true);
+            if (!minimizing_show(command)) {
+                first_show_cloaked_ = set_window_cloak(hwnd_, true);
+            }
             first_paint_pending_ = true;
         }
         // first-frame-show: the first frame is painted into the raster
@@ -2417,7 +2686,9 @@ public:
     // Windows' touch and pen feedback turned off, and OLE with the drop
     // target. Nothing after the window is gone.
     void finish_start_up() {
-        if (!start_up_pending_ || hwnd_ == nullptr) return;
+        if (!start_up_pending_ || hwnd_ == nullptr) {
+            return;
+        }
         start_up_pending_ = false;
         accessibility_.attach(hwnd_, *model_, scale_);
         // Touch and pen are the window's own (touch_pointer): Windows'
@@ -2437,7 +2708,9 @@ public:
     // Full screen, maximized and minimized windows refuse frame requests, as
     // they refuse client size requests.
     [[nodiscard]] bool frame_fixed() const noexcept {
-        if (hwnd_ == nullptr) return true;
+        if (hwnd_ == nullptr) {
+            return true;
+        }
         const NativeWindowState state = detail::read_windows_window_state(hwnd_);
         const bool fixed = state != NativeWindowState::normal && state != NativeWindowState::snapped;
         return fixed;
@@ -2450,7 +2723,9 @@ public:
     // HostWindowing::destroy_window: closes without asking the closing
     // handler; WM_DESTROY publishes the closed event with reason application.
     void destroy_for_application() noexcept {
-        if (hwnd_ == nullptr || closed_) return;
+        if (hwnd_ == nullptr || closed_) {
+            return;
+        }
         destroy_reason_ = HostCloseReason::application;
         native_phase_ = NativePhase::closing;
         DestroyWindow(hwnd_);
@@ -2461,10 +2736,14 @@ public:
     // surface's margin: inside the client, where the model hits no control
     // but its root.
     [[nodiscard]] bool popup_margin_at(LPARAM lparam) noexcept {
-        if (!model_ || !(*model_).content_surface_declared()) return false;
+        if (!model_ || !(*model_).content_surface_declared()) {
+            return false;
+        }
         POINT point{static_cast<LONG>(static_cast<short>(LOWORD(lparam))),
                     static_cast<LONG>(static_cast<short>(HIWORD(lparam)))};
-        if (!ScreenToClient(hwnd_, &point)) return false;
+        if (!ScreenToClient(hwnd_, &point)) {
+            return false;
+        }
         const Point logical{point.x / scale_, point.y / scale_};
         const Control::Ptr hit = (*model_).hit_test(logical);
         const bool margin = !hit || hit.get() == (*model_).root().get();
@@ -2474,13 +2753,17 @@ public:
     // the screen changed (not for a Popup or Splash window, which nothing
     // is placed against).
     void report_moved_to_model(LPARAM lparam) {
-        if (passive_popup_ || splash_ || model_ == nullptr) return;
+        if (passive_popup_ || splash_ || model_ == nullptr) {
+            return;
+        }
         const POINT origin{static_cast<LONG>(static_cast<short>(LOWORD(lparam))),
                            static_cast<LONG>(static_cast<short>(HIWORD(lparam)))};
         const bool first = !last_client_origin_.has_value();
         const bool moved = !first && ((*last_client_origin_).x != origin.x || (*last_client_origin_).y != origin.y);
         last_client_origin_ = origin;
-        if (moved) (*model_).report_frame_moved();
+        if (moved) {
+            (*model_).report_frame_moved();
+        }
     }
     void retire_from_run() noexcept;
     void report_application_active_to_run(bool active);
@@ -2511,7 +2794,9 @@ public:
     void mark_live_frame_due() noexcept {
         ++live_clock_signals_;
         live_frame_due_ = true;
-        if (live_clock_armed_) arm_live_clock();
+        if (live_clock_armed_) {
+            arm_live_clock();
+        }
     }
 
     LRESULT message(UINT message, WPARAM wparam, LPARAM lparam) {
@@ -2564,7 +2849,9 @@ public:
                 services_.report_host_locale();
             }
             report_input_settings();
-            if (detail::windows_compositor_message(message, wparam, lparam)) report_compositor_state();
+            if (detail::windows_compositor_message(message, wparam, lparam)) {
+                report_compositor_state();
+            }
             break;
         case WM_INPUTLANGCHANGE:
             // The input language changed: the capabilities are read again
@@ -2575,12 +2862,16 @@ public:
             break;
         case WM_THEMECHANGED:
         case WM_DWMCOMPOSITIONCHANGED:
-            if (detail::windows_compositor_message(message, wparam, lparam)) report_compositor_state();
+            if (detail::windows_compositor_message(message, wparam, lparam)) {
+                report_compositor_state();
+            }
             break;
         case WM_HELP:
             // A message box this window owns asks for help (its Help button
             // or F1); the box stays open.
-            if (services_.publish_message_help()) return TRUE;
+            if (services_.publish_message_help()) {
+                return TRUE;
+            }
             break;
         case WM_ACTIVATEAPP:
             // Sent to every top-level window of the thread; the windowing
@@ -2602,7 +2893,9 @@ public:
             }
             if (reported_window_state_ == NativeWindowState::minimized) {
                 report_window_state();
-                if (hwnd_ == nullptr) return 0;
+                if (hwnd_ == nullptr) {
+                    return 0;
+                }
             }
             manipulation_.resize(LOWORD(lparam), HIWORD(lparam));
             // Inside the native size/move loop the sizes arriving between two
@@ -2650,19 +2943,25 @@ public:
             // that loop would wait for a second click to end.
             const int primary = GetSystemMetrics(SM_SWAPBUTTON) != 0 ? VK_RBUTTON : VK_LBUTTON;
             const bool primary_down = (GetAsyncKeyState(primary) & 0x8000) != 0;
-            if (!detail::frame_press_may_drag(wparam, primary_down)) return 0;
+            if (!detail::frame_press_may_drag(wparam, primary_down)) {
+                return 0;
+            }
             break;
         }
         case WM_NCHITTEST:
             // A Splash is never hit: the message goes to the window beneath
             // it on this thread (its owner, for a tooltip).
-            if (splash_) return HTTRANSPARENT;
+            if (splash_) {
+                return HTTRANSPARENT;
+            }
             // A Popup window drawing its own content (a menu panel, a list)
             // is larger than its face by the shadow around it; the shadow
             // takes no input, so a point there reaches the window beneath
             // (the owner) as if the Popup were not there (owner,
             // 2026-11-10: the dead margin round a menu).
-            if (passive_popup_ && popup_margin_at(lparam)) return HTTRANSPARENT;
+            if (passive_popup_ && popup_margin_at(lparam)) {
+                return HTTRANSPARENT;
+            }
             break;
         case WM_MOUSEACTIVATE:
             if (trace_win32_input()) {
@@ -2675,7 +2974,9 @@ public:
             }
             // A passive popup leaves its owner active; the click still
             // reaches the popup.
-            if (passive_popup_) return MA_NOACTIVATE;
+            if (passive_popup_) {
+                return MA_NOACTIVATE;
+            }
             break;
         case WM_SETCURSOR:
             if (LOWORD(lparam) == HTCLIENT) {
@@ -2691,7 +2992,9 @@ public:
                 // Only consume WM_SETCURSOR after installing a valid cursor.
                 // Returning TRUE after SetCursor(nullptr) leaves the cursor
                 // hidden and prevents DefWindowProc from restoring hCursor.
-                if (applied) return TRUE;
+                if (applied) {
+                    return TRUE;
+                }
             }
             services_.revoke_cursor_interaction();
             break;
@@ -2736,7 +3039,9 @@ public:
             in_size_move_ = true;
             // A native move or size loop starts: menus placed against the
             // window close before it moves under them.
-            if (!passive_popup_ && !splash_ && model_ != nullptr) (*model_).report_frame_moved();
+            if (!passive_popup_ && !splash_ && model_ != nullptr) {
+                (*model_).report_frame_moved();
+            }
             if ((*model_).has_live_surface_presentations() && !start_modal_live_clock()) {
                 SetTimer(hwnd_, modal_live_surface_timer,
                          live_surface_period_milliseconds, nullptr);
@@ -2758,12 +3063,16 @@ public:
         case modal_live_clock_message:
             // A late post after the loop ended is ignored: the outer loop
             // waits on the clock again.
-            if (!in_size_move_ || modal_live_clock_ == nullptr) return 0;
+            if (!in_size_move_ || modal_live_clock_ == nullptr) {
+                return 0;
+            }
             apply_pending_resize();
             mark_live_frame_due();
             present_live_surface_updates();
             live_frame_due_ = false;
-            if (live_clock_armed_) SetThreadpoolWait(modal_live_clock_, live_frame_clock_, nullptr);
+            if (live_clock_armed_) {
+                SetThreadpoolWait(modal_live_clock_, live_frame_clock_, nullptr);
+            }
             return 0;
         case live_surface_wake_message:
             leave_live_idle();
@@ -2773,7 +3082,9 @@ public:
             return 0;
         case managed_dispatch_message: {
             static_cast<void>((*model_).drain_posted_work());
-            if (options_.dispatch_pending) options_.dispatch_pending();
+            if (options_.dispatch_pending) {
+                options_.dispatch_pending();
+            }
             collect_damage();
             return 0;
         }
@@ -2783,7 +3094,7 @@ public:
             // continuously animated surface must not monopolize the posted-
             // message lane ahead of pointer and keyboard input.
             render_dispatch_pending_ = false;
-            collect_damage();
+            collect_damage(gui_forms::detail::FrameTurn::repaint);
             presentation_pending_ =
                 GetUpdateRect(hwnd_, nullptr, FALSE) != FALSE;
             return 0;
@@ -2794,7 +3105,7 @@ public:
             // native size/move loop and by modal loops, so this also runs
             // inside them.
             ++schedule_wakes_handled_;
-            collect_damage();
+            collect_damage(gui_forms::detail::FrameTurn::schedule);
             return 0;
         case WM_TIMER:
             if (wparam == invalidation_overlay_timer) {
@@ -2827,30 +3138,46 @@ public:
             // Touch and pen are the window's own (no promotion to mouse
             // messages, WM_GESTURE or press-and-hold); mouse and touchpad
             // pointers go on to DefWindowProc as before.
-            if (touch_pointer(message, wparam)) return 0;
+            if (touch_pointer(message, wparam)) {
+                return 0;
+            }
             break;
         case tablet_query_system_gesture_status_message: return tablet_system_gestures_off;
         case WM_MOUSEMOVE:
-            if (promoted_mouse_message()) return 0;
+            if (promoted_mouse_message()) {
+                return 0;
+            }
             pointer(message, PointerAction::move, wparam, lparam); return 0;
         // A passive popup (a menu panel, a list) never takes the native
         // focus: SetFocus would activate it and deactivate its owner, whose
         // open menu then closes under the press.
         case WM_LBUTTONDOWN: case WM_RBUTTONDOWN: case WM_MBUTTONDOWN:
-            if (promoted_mouse_message()) return 0;
-            if (!passive_popup_ && !splash_) SetFocus(hwnd_);
+            if (promoted_mouse_message()) {
+                return 0;
+            }
+            if (!passive_popup_ && !splash_) {
+                SetFocus(hwnd_);
+            }
             pointer(message, PointerAction::down, wparam, lparam); return 0;
         case WM_LBUTTONDBLCLK: case WM_RBUTTONDBLCLK: case WM_MBUTTONDBLCLK:
-            if (promoted_mouse_message()) return 0;
-            if (!passive_popup_ && !splash_) SetFocus(hwnd_);
+            if (promoted_mouse_message()) {
+                return 0;
+            }
+            if (!passive_popup_ && !splash_) {
+                SetFocus(hwnd_);
+            }
             pointer(message, PointerAction::down, wparam, lparam); return 0;
         case WM_LBUTTONUP: case WM_MBUTTONUP:
-            if (promoted_mouse_message()) return 0;
+            if (promoted_mouse_message()) {
+                return 0;
+            }
             pointer(message, PointerAction::up, wparam, lparam); return 0;
         case WM_RBUTTONUP:
             // A promoted release raises no WM_CONTEXTMENU either: the
             // touch rules made the contact's context request.
-            if (promoted_mouse_message()) return 0;
+            if (promoted_mouse_message()) {
+                return 0;
+            }
             // DefWindowProc turns the right button's release into
             // WM_CONTEXTMENU, Windows' own context request.
             pointer(message, PointerAction::up, wparam, lparam);
@@ -2864,14 +3191,22 @@ public:
             // Preserve the native close gesture. Swallowing all system keys
             // prevents DefWindowProc from producing the ordinary WM_CLOSE,
             // including its existing cancellation and owned-window policy.
-            if (wparam == VK_F4 && (lparam & (1LL << 29)) != 0) break;
-            if (!key(KeyAction::down, wparam, lparam) && context_key(message, wparam)) break;
+            if (wparam == VK_F4 && (lparam & (1LL << 29)) != 0) {
+                break;
+            }
+            if (!key(KeyAction::down, wparam, lparam) && context_key(message, wparam)) {
+                break;
+            }
             return 0;
         case WM_KEYDOWN:
-            if (!key(KeyAction::down, wparam, lparam) && context_key(message, wparam)) break;
+            if (!key(KeyAction::down, wparam, lparam) && context_key(message, wparam)) {
+                break;
+            }
             return 0;
         case WM_KEYUP: case WM_SYSKEYUP:
-            if (!key(KeyAction::up, wparam, lparam) && context_key(message, wparam)) break;
+            if (!key(KeyAction::up, wparam, lparam) && context_key(message, wparam)) {
+                break;
+            }
             return 0;
         case WM_CHAR: character(static_cast<wchar_t>(wparam)); return 0;
         case WM_IME_SETCONTEXT:
@@ -2901,7 +3236,7 @@ public:
                 cancel.composing = true;
                 static_cast<void>(dispatch(std::move(cancel)));
                 ime_composing_ = false;
-                collect_damage();
+                collect_damage(gui_forms::detail::FrameTurn::input);
             }
             return 0;
         case WM_GETOBJECT:
@@ -2941,7 +3276,9 @@ public:
                 // Retired before the closed callback, so the callback may open
                 // a replacement under the same stable id.
                 retire_from_run();
-                if (options_.closed) options_.closed();
+                if (options_.closed) {
+                    options_.closed();
+                }
             }
             (*model_).set_live_surface_idle_wake_handler({});
             (*model_).set_paint_wake_handler({});
@@ -2955,7 +3292,9 @@ public:
             session_.shutdown();
             native_phase_ = NativePhase::shutdown;
             services_.shutdown();
-            if (options_.quit_thread_on_close) PostQuitMessage(0);
+            if (options_.quit_thread_on_close) {
+                PostQuitMessage(0);
+            }
             return 0;
         default: break; // Every other message takes the default handling below.
         }
@@ -2998,22 +3337,34 @@ public:
     // composed into it (transactional). Then the overlay over them.
     void present_band_presentation() {
         const DamageRegion band = (*model_).take_band_presentation();
-        if (band.empty() || hwnd_ == nullptr) return;
+        if (band.empty() || hwnd_ == nullptr) {
+            return;
+        }
 #if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
-        if (!raster_holds_frame_) return;
+        if (!raster_holds_frame_) {
+            return;
+        }
 #endif
         band_rects_.clear();
         for (const Rect rectangle : band.rectangles()) {
             const RECT device = device_rect(rectangle);
-            if (device.right > device.left && device.bottom > device.top) band_rects_.push_back(device);
+            if (device.right > device.left && device.bottom > device.top) {
+                band_rects_.push_back(device);
+            }
         }
-        if (band_rects_.empty()) return;
+        if (band_rects_.empty()) {
+            return;
+        }
         HDC dc = GetDC(hwnd_);
-        if (dc == nullptr) return;
+        if (dc == nullptr) {
+            return;
+        }
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         static_cast<void>(raster_.publish_band(dc, band_rects_));
 #else
-        for (const RECT& area : band_rects_) static_cast<void>(raster_.present(dc, area));
+        for (const RECT& area : band_rects_) {
+            static_cast<void>(raster_.present(dc, area));
+        }
 #endif
         ReleaseDC(hwnd_, dc);
         present_invalidation_overlay();
@@ -3027,14 +3378,18 @@ public:
     // the raster's pixels behind. Off, with nothing left drawn, this is one
     // relaxed load and a size test.
     void present_invalidation_overlay() {
-        if (hwnd_ == nullptr || !model_) return;
+        if (hwnd_ == nullptr || !model_) {
+            return;
+        }
         InvalidationOverlay* const overlay = (*model_).invalidation_overlay();
         if (overlay == nullptr && overlay_drawn_.empty()) {
             disarm_invalidation_overlay_timer();
             return;
         }
         const WindowsRaster::PresentedPixels source = raster_.presented_pixels();
-        if (source.pixels == nullptr || source.width <= 0 || source.height <= 0) return;
+        if (source.pixels == nullptr || source.width <= 0 || source.height <= 0) {
+            return;
+        }
         const std::uint32_t width = static_cast<std::uint32_t>(source.width);
         const std::uint32_t height = static_cast<std::uint32_t>(source.height);
         const InvalidationClock::time_point now = InvalidationClock::now();
@@ -3050,7 +3405,9 @@ public:
             return;
         }
         const std::size_t frame_bytes = source.row_bytes * static_cast<std::size_t>(height);
-        if (overlay_scratch_.size() != frame_bytes) overlay_scratch_.assign(frame_bytes, std::byte{0});
+        if (overlay_scratch_.size() != frame_bytes) {
+            overlay_scratch_.assign(frame_bytes, std::byte{0});
+        }
         InvalidationOverlayTarget target{};
         target.pixels = std::span<std::byte>(overlay_scratch_);
         target.width = width;
@@ -3079,11 +3436,17 @@ public:
         // The outer band beneath the outlines, as every present shows it:
         // the painter's frame lacks it; the transactional front holds it.
 #if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
-        if ((*model_).band_presented()) (*model_).compose_band(target, scale_, box);
+        if ((*model_).band_presented()) {
+            (*model_).compose_band(target, scale_, box);
+        }
 #endif
-        if (overlay != nullptr) (*overlay).compose(target, scale_, now, box);
+        if (overlay != nullptr) {
+            (*overlay).compose(target, scale_, now, box);
+        }
         HDC dc = GetDC(hwnd_);
-        if (dc == nullptr) return;
+        if (dc == nullptr) {
+            return;
+        }
         const RECT area{box.left, box.top, box.right, box.bottom};
         static_cast<void>(present_bgra_area(dc, overlay_scratch_.data(), source.row_bytes, source.width,
                                             source.height, area));
@@ -3100,9 +3463,13 @@ public:
     }
 
     void disarm_invalidation_overlay_timer() noexcept {
-        if (!overlay_timer_armed_) return;
+        if (!overlay_timer_armed_) {
+            return;
+        }
         overlay_timer_armed_ = false;
-        if (hwnd_ != nullptr) KillTimer(hwnd_, invalidation_overlay_timer);
+        if (hwnd_ != nullptr) {
+            KillTimer(hwnd_, invalidation_overlay_timer);
+        }
     }
 
     // The frame the turn owes, after its message batch: outside the window
@@ -3114,10 +3481,14 @@ public:
     }
 
     void present_pending_frame_steps() {
-        if (hwnd_ == nullptr) return;
+        if (hwnd_ == nullptr) {
+            return;
+        }
         if (presentation_pending_) {
             presentation_pending_ = false;
-            if (GetUpdateRect(hwnd_, nullptr, FALSE) != FALSE) paint();
+            if (GetUpdateRect(hwnd_, nullptr, FALSE) != FALSE) {
+                paint();
+            }
         }
         if (live_frame_due_) {
             live_frame_due_ = false;
@@ -3133,7 +3504,9 @@ private:
     }
 
     void post_close() noexcept {
-        if (hwnd_ != nullptr) PostMessageW(hwnd_, program_close_message, 0, 0);
+        if (hwnd_ != nullptr) {
+            PostMessageW(hwnd_, program_close_message, 0, 0);
+        }
     }
 
     void show_window() noexcept {
@@ -3147,13 +3520,17 @@ private:
     // while in full screen keeps its restore, and a request whose
     // SetWindowPos failed is undone and not held (THROW_INVENTORY W1).
     void toggle_full_screen() noexcept {
-        if (hwnd_ == nullptr || closed_) return;
+        if (hwnd_ == nullptr || closed_) {
+            return;
+        }
         if (!holds_full_screen_restore_) {
             MONITORINFO monitor{};
             monitor.cbSize = sizeof(MONITORINFO);
             restore_placement_.length = sizeof(WINDOWPLACEMENT);
             if (!GetWindowPlacement(hwnd_, &restore_placement_) ||
-                !GetMonitorInfoW(MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST), &monitor)) return;
+                !GetMonitorInfoW(MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONEAREST), &monitor)) {
+                return;
+            }
             restore_style_ = GetWindowLongPtrW(hwnd_, GWL_STYLE);
             SetWindowLongPtrW(hwnd_, GWL_STYLE, restore_style_ & ~WS_OVERLAPPEDWINDOW);
             const BOOL placed = SetWindowPos(hwnd_, HWND_TOP, monitor.rcMonitor.left, monitor.rcMonitor.top,
@@ -3177,14 +3554,18 @@ private:
     }
 
     void hide_window() noexcept {
-        if (hwnd_ != nullptr && !closed_) ShowWindow(hwnd_, SW_HIDE);
+        if (hwnd_ != nullptr && !closed_) {
+            ShowWindow(hwnd_, SW_HIDE);
+        }
     }
 
     // Asks for a client area of `client_size` logical units. SetWindowPos
     // sends WM_SIZE before it returns, and the model is resized through the
     // ordinary resize event (deferred while a host callback is running).
     HostServiceStatus request_client_size(const Size client_size) {
-        if (hwnd_ == nullptr || closed_) return {HostServiceError::after_shutdown};
+        if (hwnd_ == nullptr || closed_) {
+            return {HostServiceError::after_shutdown};
+        }
         const Size minimum = minimum_size();
         if (client_size.width < minimum.width || client_size.height < minimum.height) {
             return {HostServiceError::invalid_argument};
@@ -3201,7 +3582,9 @@ private:
         const BOOL moved = SetWindowPos(hwnd_, nullptr, 0, 0,
             frame.right - frame.left, frame.bottom - frame.top,
             SWP_NOMOVE | SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE);
-        if (moved == FALSE) return {HostServiceError::backend_failure};
+        if (moved == FALSE) {
+            return {HostServiceError::backend_failure};
+        }
         return {};
     }
 
@@ -3223,9 +3606,13 @@ private:
                                (*reported_input_settings_).double_click_milliseconds == input.double_click_milliseconds &&
                                (*reported_input_settings_).pointer == input.pointer &&
                                (*reported_input_settings_).caret == input.caret;
-        if (unchanged) return;
+        if (unchanged) {
+            return;
+        }
         const HostDispatchResult reported = dispatch(input);
-        if (reported.accepted()) reported_input_settings_ = input;
+        if (reported.accepted()) {
+            reported_input_settings_ = input;
+        }
     }
 
     // The platform's input settings, read whole: the double-click interval,
@@ -3234,8 +3621,12 @@ private:
     [[nodiscard]] HostInputSettingsEvent read_input_settings() const {
         const UINT read = GetDoubleClickTime();
         std::uint32_t interval = static_cast<std::uint32_t>(read);
-        if (interval == 0U) interval = 1U;
-        if (interval > maximum_double_click_milliseconds) interval = maximum_double_click_milliseconds;
+        if (interval == 0U) {
+            interval = 1U;
+        }
+        if (interval > maximum_double_click_milliseconds) {
+            interval = maximum_double_click_milliseconds;
+        }
         HostInputSettingsEvent input{interval, SettingOrigin::host, PointerSettings{}};
         PointerSettings& pointer = input.pointer;
         pointer.drag_width = clamp_pointer_distance(GetSystemMetrics(SM_CXDRAG) / scale_);
@@ -3249,8 +3640,12 @@ private:
                                 SystemParametersInfoW(SPI_GETMOUSEHOVERHEIGHT, 0U, &hover_height, 0U) != FALSE;
         if (hover_read) {
             std::uint32_t hover = static_cast<std::uint32_t>(hover_time);
-            if (hover == 0U) hover = 1U;
-            if (hover > maximum_hover_milliseconds) hover = maximum_hover_milliseconds;
+            if (hover == 0U) {
+                hover = 1U;
+            }
+            if (hover > maximum_hover_milliseconds) {
+                hover = maximum_hover_milliseconds;
+            }
             pointer.hover_milliseconds = hover;
             pointer.hover_width = clamp_pointer_distance(static_cast<double>(hover_width) / scale_);
             pointer.hover_height = clamp_pointer_distance(static_cast<double>(hover_height) / scale_);
@@ -3267,7 +3662,9 @@ private:
             input.caret = CaretSettings{0U, SettingOrigin::host};
         } else if (blink != 0U) {
             std::uint32_t phase = static_cast<std::uint32_t>(blink);
-            if (phase > maximum_caret_blink_milliseconds) phase = maximum_caret_blink_milliseconds;
+            if (phase > maximum_caret_blink_milliseconds) {
+                phase = maximum_caret_blink_milliseconds;
+            }
             input.caret = CaretSettings{phase, SettingOrigin::host};
         }
         return input;
@@ -3277,18 +3674,24 @@ private:
     // nothing and the window keeps its last set.
     void report_displays() {
         HostMonitorResult monitors = services_.query_monitors();
-        if (!monitors.status.accepted()) return;
+        if (!monitors.status.accepted()) {
+            return;
+        }
         static_cast<void>(dispatch(HostDisplayEvent{std::move(monitors.monitors)}));
     }
 
     static double clamp_pointer_distance(double distance) noexcept {
-        if (!(distance >= 0.0)) return 0.0;
+        if (!(distance >= 0.0)) {
+            return 0.0;
+        }
         return distance > maximum_pointer_distance ? maximum_pointer_distance : distance;
     }
 
     void resize() {
         // A minimised window keeps its size (WM_SIZE, SIZE_MINIMIZED).
-        if (IsIconic(hwnd_)) return;
+        if (IsIconic(hwnd_)) {
+            return;
+        }
         RECT client{};
         GetClientRect(hwnd_, &client);
         // The first show's WM_SIZE at the size the first frame was painted
@@ -3315,7 +3718,9 @@ private:
         // A resize handler may have closed this window through the
         // windowing, which destroys it before dispatch returns; a null
         // window would invalidate the whole desktop (A-gf-host-03-F8).
-        if (hwnd_ == nullptr) return;
+        if (hwnd_ == nullptr) {
+            return;
+        }
         collect_damage();
 #if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         // The raster now holds the whole client: the pixels it carried and the
@@ -3332,7 +3737,9 @@ private:
 
     // Lays out the newest size coalesced during the size/move loop, if any.
     void apply_pending_resize() {
-        if (!resize_pending_) return;
+        if (!resize_pending_) {
+            return;
+        }
         resize_pending_ = false;
         resize();
     }
@@ -3367,12 +3774,18 @@ private:
         // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
         static_cast<void>(painted);
 #else
-        if (frame_capture_completed_ || options_.capture_path.empty() || hwnd_ == nullptr) return;
+        if (frame_capture_completed_ || options_.capture_path.empty() || hwnd_ == nullptr) {
+            return;
+        }
         RECT client{};
         if (!GetClientRect(hwnd_, &client) || client.right <= client.left ||
-            client.bottom <= client.top) return;
+            client.bottom <= client.top) {
+            return;
+        }
         if (painted.left > client.left || painted.top > client.top ||
-            painted.right < client.right || painted.bottom < client.bottom) return;
+            painted.right < client.right || painted.bottom < client.bottom) {
+            return;
+        }
         frame_capture_completed_ = true;
         std::vector<std::byte> encoded;
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
@@ -3454,7 +3867,9 @@ private:
 
     // The device pixels a native rectangle covers; zero when it is empty.
     [[nodiscard]] static std::uint64_t device_pixels(const RECT& device) noexcept {
-        if (device.right <= device.left || device.bottom <= device.top) return 0U;
+        if (device.right <= device.left || device.bottom <= device.top) {
+            return 0U;
+        }
         return static_cast<std::uint64_t>(device.right - device.left) *
                static_cast<std::uint64_t>(device.bottom - device.top);
     }
@@ -3473,7 +3888,9 @@ private:
     // when the region cannot be read; the caller then falls back to rcPaint.
     bool add_update_region_damage() {
         HRGN region = CreateRectRgn(0, 0, 0, 0);
-        if (region == nullptr) return false;
+        if (region == nullptr) {
+            return false;
+        }
         bool added = false;
         const int kind = GetUpdateRgn(hwnd_, region, FALSE);
         if (kind == SIMPLEREGION || kind == COMPLEXREGION) {
@@ -3530,25 +3947,37 @@ private:
     void apply_scroll_copies(const bool frame_begun) {
         applied_copy_clips_.clear();
         present_scrolls_.clear();
-        if (pending_copies_.empty()) return;
+        if (pending_copies_.empty()) {
+            return;
+        }
         bool applied = frame_begun;
         bool host_scrolling = host_scroll_presenter() != nullptr;
         for (const ScrollCopy& copy : pending_copies_) {
-            if (applied) applied = raster_.painter().scroll_copy(copy.clip, copy.offset);
+            if (applied) {
+                applied = raster_.painter().scroll_copy(copy.clip, copy.offset);
+            }
             applied_copy_clips_.push_back(copy.clip);
             presentation::PresentScroll scroll{};
-            if (host_scrolling) host_scrolling = presentation::device_present_scroll(copy, scale_, scroll);
-            if (host_scrolling) present_scrolls_.push_back(scroll);
+            if (host_scrolling) {
+                host_scrolling = presentation::device_present_scroll(copy, scale_, scroll);
+            }
+            if (host_scrolling) {
+                present_scrolls_.push_back(scroll);
+            }
         }
         pending_copies_.clear();
-        if (!host_scrolling || !applied) present_scrolls_.clear();
+        if (!host_scrolling || !applied) {
+            present_scrolls_.clear();
+        }
         if (applied) {
             scroll_copies_applied_ += applied_copy_clips_.size();
             return;
         }
         for (const Rect clip : applied_copy_clips_) {
             pending_damage_.add(clip);
-            if (frame_begun) continue;
+            if (frame_begun) {
+                continue;
+            }
             const RECT native_clip = device_rect(clip);
             InvalidateRect(hwnd_, &native_clip, FALSE);
         }
@@ -3569,7 +3998,9 @@ private:
         present_scrolls_.clear();
         // The window no longer shows the frame before: the next scrolls are
         // copied instead of moved.
-        if (presenter_) (*presenter_).notify_copy_contents_lost();
+        if (presenter_) {
+            (*presenter_).notify_copy_contents_lost();
+        }
     }
 
     // The window's presentation shim while host scroll is on: made at the
@@ -3584,7 +4015,9 @@ private:
             const presentation::PresentPolicy policy = presentation::present_policy_from_environment();
             host_scroll_policy_ = policy.host_scroll;
         }
-        if (!host_scroll_policy_) return nullptr;
+        if (!host_scroll_policy_) {
+            return nullptr;
+        }
         if (!presenter_) {
             copy_path_ = std::make_unique<WindowsCopyPath>(raster_);
             presenter_ = std::make_unique<presentation::PresentationShim>(copy_path_.get(), nullptr, nullptr);
@@ -3602,7 +4035,9 @@ private:
     bool present_through_shim(presentation::PresentationShim& presenter, HDC target,
                               std::span<const RECT> rectangles, PresentedArea& copied) {
         const WindowsRaster::PresentedPixels pixels = raster_.presented_pixels();
-        if (pixels.pixels == nullptr || pixels.width <= 0 || pixels.height <= 0) return false;
+        if (pixels.pixels == nullptr || pixels.width <= 0 || pixels.height <= 0) {
+            return false;
+        }
         present_device_rects_.clear();
         present_device_rects_.reserve(rectangles.size());
         for (std::size_t index = 0; index < rectangles.size(); ++index) {
@@ -3631,13 +4066,22 @@ private:
     }
 #endif
 
-    void collect_damage() {
+    void collect_damage(gui_forms::detail::FrameTurn turn = gui_forms::detail::FrameTurn::lifecycle) {
         // Nothing to collect for a destroyed window (A-gf-host-03-F8).
-        if (hwnd_ == nullptr) return;
+        if (hwnd_ == nullptr) {
+            return;
+        }
         follow_caption_scheme();
         report_display_timing();
         sync_manipulation();
-        static_cast<void>((*model_).poll_frame_schedule(FrameClock::now()));
+        // Native move and size loops cannot wait on the scheduler handle.
+        // Keep their timer bridge and recover if both wake routes failed.
+        const bool poll = gui_forms::detail::advances_frame_schedule(
+            turn, !in_size_move_ && !schedule_wake_failed_);
+        if (poll) {
+            schedule_wake_failed_ = false;
+            static_cast<void>((*model_).poll_frame_schedule(FrameClock::now()));
+        }
         accessibility_.notify(scale_);
         DamageRegion damage = (*model_).take_damage();
         take_scroll_copies();
@@ -3656,11 +4100,15 @@ private:
                 InvalidateRect(hwnd_, &native_damage, FALSE);
             }
         }
-        arm_scheduled_wake();
+        if (poll) {
+            arm_scheduled_wake();
+        }
         // New retained damage may move or uncover a live surface: an idle
         // clock runs one more drain, which rests it again if nothing is
         // published (audit E4).
-        if (!rectangles.empty() && live_idle_) leave_live_idle();
+        if (!rectangles.empty() && live_idle_) {
+            leave_live_idle();
+        }
         const bool needs_live_clock = (*model_).has_live_surface_presentations() && !live_idle_;
         if (needs_live_clock && !live_clock_armed_) {
             arm_live_clock();
@@ -3683,7 +4131,9 @@ private:
     void follow_caption_scheme() noexcept {
         const PresentationSettings& settings = (*model_).presentation_settings();
         const bool dark = settings.colour_scheme == ColourScheme::dark && !settings.high_contrast;
-        if (dark == caption_dark_) return;
+        if (dark == caption_dark_) {
+            return;
+        }
         caption_dark_ = dark;
         gui_forms::host::detail::apply_windows_caption_scheme(hwnd_, dark);
     }
@@ -3695,14 +4145,18 @@ private:
     void arm_scheduled_wake() {
         // SetTimer with a null window makes a thread timer nobody kills
         // (A-gf-host-03-F8).
-        if (hwnd_ == nullptr) return;
+        if (hwnd_ == nullptr) {
+            return;
+        }
         KillTimer(hwnd_, scheduler_timer);
         if (scheduler_clock_armed_) {
             CancelWaitableTimer(scheduler_clock_);
             scheduler_clock_armed_ = false;
         }
         const stxlib::Optional<FrameTime> wake = (*model_).next_wake();
-        if (wake.absent()) return;
+        if (wake.absent()) {
+            return;
+        }
         const FrameInterval remaining = *wake.value() - FrameClock::now();
         const bool soon = remaining < near_wake_limit;
         if (soon && scheduler_clock_ != nullptr && !in_size_move_) {
@@ -3712,7 +4166,9 @@ private:
             LARGE_INTEGER due{};
             due.QuadPart = -(std::max<LONGLONG>)(static_cast<LONGLONG>(nanoseconds / 100), 1);
             scheduler_clock_armed_ = SetWaitableTimer(scheduler_clock_, &due, 0, nullptr, nullptr, FALSE) != FALSE;
-            if (scheduler_clock_armed_) return;
+            if (scheduler_clock_armed_) {
+                return;
+            }
         }
         const std::chrono::milliseconds::rep milliseconds =
             std::chrono::duration_cast<std::chrono::milliseconds>(remaining).count();
@@ -3724,7 +4180,7 @@ private:
     // polls its schedule and its damage is collected. Housekeeping: nothing
     // is caught here; the window procedure is the fail-fast boundary.
     void scheduled_wake() {
-        collect_damage();
+        collect_damage(gui_forms::detail::FrameTurn::schedule);
     }
 
     // The live clock rests (audit E4): a drain found no new publication, so
@@ -3732,7 +4188,9 @@ private:
     // next publication posts live_surface_wake_message. An idle window with
     // live surfaces registered schedules no frames.
     void enter_live_idle() {
-        if (live_clock_armed_) CancelWaitableTimer(live_frame_clock_);
+        if (live_clock_armed_) {
+            CancelWaitableTimer(live_frame_clock_);
+        }
         live_clock_armed_ = false;
         live_frame_due_ = false;
         live_clock_deadline_ = 0;
@@ -3746,10 +4204,14 @@ private:
     // A publication or retained damage ends the rest: the clock runs again
     // while live presentations remain.
     void leave_live_idle() {
-        if (!live_idle_) return;
+        if (!live_idle_) {
+            return;
+        }
         live_idle_ = false;
         (*model_).set_live_surface_idle_waiting(false);
-        if (!(*model_).has_live_surface_presentations() || live_clock_armed_) return;
+        if (!(*model_).has_live_surface_presentations() || live_clock_armed_) {
+            return;
+        }
         arm_live_clock();
         if (in_size_move_ && modal_live_clock_ != nullptr && live_clock_armed_) {
             SetThreadpoolWait(modal_live_clock_, live_frame_clock_, nullptr);
@@ -3766,7 +4228,9 @@ private:
     // the deadlines keep a 60 Hz cadence from the previous one.
     void arm_live_clock() noexcept {
         live_clock_armed_ = false;
-        if (live_frame_clock_ == nullptr || qpc_frequency_ <= 0) return;
+        if (live_frame_clock_ == nullptr || qpc_frequency_ <= 0) {
+            return;
+        }
         LARGE_INTEGER now{};
         QueryPerformanceCounter(&now);
         LONGLONG period = qpc_frequency_ * 1000 / live_clock_fallback_millihertz;
@@ -3818,7 +4282,9 @@ private:
         }
         // The first deadline at or after `earliest` in the anchor's phase.
         LONGLONG offset = (earliest - anchor) % period;
-        if (offset < 0) offset += period;
+        if (offset < 0) {
+            offset += period;
+        }
         const LONGLONG deadline = offset == 0 ? earliest : earliest + (period - offset);
         // Relative due times are in 100 ns units, negative.
         const LONGLONG hundreds = (deadline - now.QuadPart) * 10'000'000LL / qpc_frequency_;
@@ -3826,7 +4292,9 @@ private:
         due.QuadPart = -(std::max)(hundreds, static_cast<LONGLONG>(1));
         live_clock_armed_ = SetWaitableTimer(live_frame_clock_, &due, 0, nullptr, nullptr,
                                              FALSE) != FALSE;
-        if (live_clock_armed_) live_clock_deadline_ = deadline;
+        if (live_clock_armed_) {
+            live_clock_deadline_ = deadline;
+        }
     }
 
     // Reports the display's timing to the model before each poll (design
@@ -3842,7 +4310,9 @@ private:
     // wanted only while the window wants display frames on such a monitor.
     // A refused report changes nothing.
     void report_display_timing() {
-        if (hwnd_ == nullptr || qpc_frequency_ <= 0) return;
+        if (hwnd_ == nullptr || qpc_frequency_ <= 0) {
+            return;
+        }
         LARGE_INTEGER now{};
         QueryPerformanceCounter(&now);
         const FrameTime steady_now = FrameClock::now();
@@ -3873,7 +4343,9 @@ private:
             static_cast<void>((*model_).set_display_timing(*blanks.value()));
             return;
         }
-        if (!other_rate) return;
+        if (!other_rate) {
+            return;
+        }
         const FrameInterval period =
             std::chrono::duration_cast<FrameInterval>(std::chrono::nanoseconds(qpc_nanoseconds(window_period)));
         const DisplayTiming held = (*model_).display_timing();
@@ -3887,18 +4359,28 @@ private:
     // primary display or when the rate is unknown (0 or 1 Hz: the
     // hardware default).
     [[nodiscard]] LONGLONG window_monitor_period() const noexcept {
-        if (hwnd_ == nullptr || qpc_frequency_ <= 0) return 0;
+        if (hwnd_ == nullptr || qpc_frequency_ <= 0) {
+            return 0;
+        }
         const HMONITOR monitor = MonitorFromWindow(hwnd_, MONITOR_DEFAULTTONULL);
         const POINT origin{0, 0};
         const HMONITOR primary = MonitorFromPoint(origin, MONITOR_DEFAULTTOPRIMARY);
-        if (monitor == nullptr || monitor == primary) return 0;
+        if (monitor == nullptr || monitor == primary) {
+            return 0;
+        }
         MONITORINFOEXW info{};
         info.cbSize = sizeof(info);
-        if (GetMonitorInfoW(monitor, &info) == FALSE) return 0;
+        if (GetMonitorInfoW(monitor, &info) == FALSE) {
+            return 0;
+        }
         DEVMODEW mode{};
         mode.dmSize = sizeof(mode);
-        if (EnumDisplaySettingsW(info.szDevice, ENUM_CURRENT_SETTINGS, &mode) == FALSE) return 0;
-        if (mode.dmDisplayFrequency <= 1U) return 0;
+        if (EnumDisplaySettingsW(info.szDevice, ENUM_CURRENT_SETTINGS, &mode) == FALSE) {
+            return 0;
+        }
+        if (mode.dmDisplayFrequency <= 1U) {
+            return 0;
+        }
         const LONGLONG ticks = qpc_frequency_ / static_cast<LONGLONG>(mode.dmDisplayFrequency);
         return ticks;
     }
@@ -3908,7 +4390,9 @@ private:
     // empty before the clock was first armed.
     [[nodiscard]] LiveDisplayTiming live_display_timing() const noexcept {
         LiveDisplayTiming timing;
-        if (qpc_frequency_ <= 0 || live_timing_period_ <= 0) return timing;
+        if (qpc_frequency_ <= 0 || live_timing_period_ <= 0) {
+            return timing;
+        }
         LARGE_INTEGER now{};
         QueryPerformanceCounter(&now);
         const FrameTime steady_now = FrameClock::now();
@@ -3944,13 +4428,21 @@ private:
     // clock and waits on it from the threadpool. False when there is no
     // clock or the wait cannot be made, and the caller falls back.
     bool start_modal_live_clock() noexcept {
-        if (live_frame_clock_ == nullptr || hwnd_ == nullptr) return false;
+        if (live_frame_clock_ == nullptr || hwnd_ == nullptr) {
+            return false;
+        }
         if (modal_live_clock_ == nullptr) {
             modal_live_clock_ = CreateThreadpoolWait(&modal_live_clock_signalled, static_cast<PVOID>(hwnd_), nullptr);
-            if (modal_live_clock_ == nullptr) return false;
+            if (modal_live_clock_ == nullptr) {
+                return false;
+            }
         }
-        if (!live_clock_armed_) arm_live_clock();
-        if (!live_clock_armed_) return false;
+        if (!live_clock_armed_) {
+            arm_live_clock();
+        }
+        if (!live_clock_armed_) {
+            return false;
+        }
         SetThreadpoolWait(modal_live_clock_, live_frame_clock_, nullptr);
         return true;
     }
@@ -3959,24 +4451,32 @@ private:
     // none runs after this returns; the wait object is kept for the next
     // size/move loop.
     void stop_modal_live_clock() noexcept {
-        if (modal_live_clock_ == nullptr) return;
+        if (modal_live_clock_ == nullptr) {
+            return;
+        }
         SetThreadpoolWait(modal_live_clock_, nullptr, nullptr);
         WaitForThreadpoolWaitCallbacks(modal_live_clock_, TRUE);
     }
 
-    // The schedule wake seam's target (SurfaceRoot::set_schedule_wake_handler).
-    // It runs inside model calls, painting included, so it only posts; the
-    // model coalesces its calls until the next frame poll. A refused post
-    // (a full queue, a destroyed window) leaves the model's wake owed until
-    // the next poll, which any later message that collects damage makes.
+    // Called inside model operations, including paint. Never poll here.
+    // If the queue refuses a post, use the existing scheduler timer to
+    // answer the owed wake even if no more input arrives.
     void post_schedule_wake() noexcept {
-        if (hwnd_ == nullptr) return;
-        if (PostMessageW(hwnd_, schedule_wake_message, 0, 0) != FALSE) ++schedule_wakes_posted_;
+        if (hwnd_ == nullptr) {
+            return;
+        }
+        if (PostMessageW(hwnd_, schedule_wake_message, 0, 0) != FALSE) {
+            ++schedule_wakes_posted_;
+        } else if (SetTimer(hwnd_, scheduler_timer, 1U, nullptr) == 0U) {
+            schedule_wake_failed_ = true;
+        }
     }
 
     void request_render_wake() noexcept {
         if (hwnd_ == nullptr || render_dispatch_pending_ ||
-            presentation_pending_) return;
+            presentation_pending_) {
+            return;
+        }
         render_dispatch_pending_ = true;
         if (!PostMessageW(hwnd_, render_dispatch_message, 0, 0)) {
             render_dispatch_pending_ = false;
@@ -4020,7 +4520,9 @@ private:
         const bool host_scrolling = !present_scrolls_.empty();
         DamageRegion screen;
         if (!host_scrolling) {
-            for (const Rect clip : applied_copy_clips_) screen.add(clip);
+            for (const Rect clip : applied_copy_clips_) {
+                screen.add(clip);
+            }
         }
         std::uint64_t live_pixels = 0U;
         bool regions_taken = false;
@@ -4041,7 +4543,9 @@ private:
                 LiveSurfaceFrame taken_frame{};
                 if (update.surface) {
                     taken_frame = (*update.surface).acquire_for_presentation(this);
-                    if (taken_frame) regions_taken = true;
+                    if (taken_frame) {
+                        regions_taken = true;
+                    }
                 }
                 live_frames_.push_back(std::move(taken_frame));
                 composed_live_pixels_.push_back(0U);
@@ -4049,14 +4553,18 @@ private:
             }
             live_frame_sources_.push_back(source);
             const LiveSurfaceFrame& frame = live_frames_[source];
-            if (!frame) continue;
+            if (!frame) {
+                continue;
+            }
             Rect region = update.clip;
             if (regions_usable && update.damage_limited && frame.opaque()) {
                 const Rect changed = gui_forms::detail::live_damage_in_window(
                     frame.damage(), update.destination, frame.width(), frame.height(), scale_);
                 region = update.copy_region(changed);
             }
-            if (region.empty() || !frame_begun) continue;
+            if (region.empty() || !frame_begun) {
+                continue;
+            }
             if (!raster_.compose_live_surface_frame(frame, update.destination, region)) {
                 ++live_updates_failed_;
                 continue;
@@ -4070,7 +4578,9 @@ private:
         }
         std::uint64_t live_composed = 0U;
         for (std::size_t index = 0; index < composed_live_rectangles_.size(); ++index) {
-            if (composed_live_rectangles_[index] != 0U) ++live_composed;
+            if (composed_live_rectangles_[index] != 0U) {
+                ++live_composed;
+            }
         }
         stxlib::Optional<PaintReceipt> receipt;
         if (frame_begun && !pending_damage_.empty()) {
@@ -4090,7 +4600,9 @@ private:
         raster_.end_frame();
         // After a resize the whole raster is copied once (expose_whole_raster_).
         const bool expose_whole = expose_whole_raster_ && frame_begun;
-        if (expose_whole) screen.add(Rect{0.0, 0.0, logical_size_of_client().width, logical_size_of_client().height});
+        if (expose_whole) {
+            screen.add(Rect{0.0, 0.0, logical_size_of_client().width, logical_size_of_client().height});
+        }
         // Present: each rectangle once, and none left for WM_PAINT to repeat.
         HDC target = GetDC(hwnd_);
         if (target == nullptr) {
@@ -4115,7 +4627,9 @@ private:
             for (std::size_t index = 0; index < presented_rectangles.size(); ++index) {
                 const RECT device = device_rect(presented_rectangles[index]);
                 const std::uint64_t pixels = device_pixels(device);
-                if (pixels == 0U) continue;
+                if (pixels == 0U) {
+                    continue;
+                }
                 if (raster_.present(target, device)) {
                     ValidateRect(hwnd_, &device);
                     copied.device_pixels += pixels;
@@ -4127,7 +4641,9 @@ private:
         }
         ReleaseDC(hwnd_, target);
         present_invalidation_overlay();
-        if (expose_whole && presented) expose_whole_raster_ = false;
+        if (expose_whole && presented) {
+            expose_whole_raster_ = false;
+        }
         copied.copy_nanoseconds = static_cast<std::uint64_t>(
             std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::steady_clock::now() - copy_started).count());
@@ -4136,7 +4652,9 @@ private:
                 std::chrono::steady_clock::now() - started).count());
         // A region taken from a surface is cleared; only a presented raster
         // keeps it valid, so after a failure the next tick copies whole clips.
-        if (regions_taken) live_region_lost_ = !presented;
+        if (regions_taken) {
+            live_region_lost_ = !presented;
+        }
         if (presented) {
             applied_copy_clips_.clear();
         } else {
@@ -4151,7 +4669,9 @@ private:
         retained.rectangles = copied.rectangles;
         // A tick with a receipt reports the copy time with the retained
         // present; a live-only tick with its first live frame.
-        if (receipt.present()) retained.copy_nanoseconds = copied.copy_nanoseconds;
+        if (receipt.present()) {
+            retained.copy_nanoseconds = copied.copy_nanoseconds;
+        }
         std::uint64_t unreported_copy = receipt.present() ? 0U : copied.copy_nanoseconds;
         const std::uint64_t all_pixels = retained.device_pixels + live_pixels;
         const std::uint64_t live_elapsed = all_pixels == 0U ? 0U :
@@ -4180,17 +4700,25 @@ private:
             const std::size_t source = live_frame_sources_[index];
             bool first = true;
             for (std::size_t earlier = 0; earlier < index; ++earlier) {
-                if (live_frame_sources_[earlier] == source) first = false;
+                if (live_frame_sources_[earlier] == source) {
+                    first = false;
+                }
             }
-            if (!first || !updates[index].surface || !live_frames_[source]) continue;
-            if (composed_live_rectangles_[source] == 0U) continue;
+            if (!first || !updates[index].surface || !live_frames_[source]) {
+                continue;
+            }
+            if (composed_live_rectangles_[source] == 0U) {
+                continue;
+            }
             (*updates[index].surface).notify_presented(live_frames_[source].generation(), display_timing);
         }
         const std::uint64_t live_duration = live_composed == 0U ? 0U :
             (receipt.present() ? live_elapsed : elapsed) / live_composed;
         // One report per surface frame; its fragments are its rectangles.
         for (std::size_t index = 0; index < composed_live_pixels_.size(); ++index) {
-            if (composed_live_rectangles_[index] == 0U) continue;
+            if (composed_live_rectangles_[index] == 0U) {
+                continue;
+            }
             PresentedArea live;
             live.device_pixels = composed_live_pixels_[index];
             live.rectangles = composed_live_rectangles_[index];
@@ -4207,7 +4735,9 @@ private:
         // Placements are model-current. Never consume their generations while
         // the retained front belongs to an older layout, scale or revision.
         const PaintLeaseSnapshot lease = (*model_).paint_lease_snapshot();
-        if (!pending_damage_.empty() || !raster_.matches_front(lease)) return;
+        if (!pending_damage_.empty() || !raster_.matches_front(lease)) {
+            return;
+        }
 #endif
         ++live_presentation_drains_;
         const std::chrono::steady_clock::time_point started =
@@ -4221,8 +4751,12 @@ private:
             live_clock_deadline_ = 0;
         }
         // Nothing new: the clock rests until a producer publishes (E4).
-        if (updates.empty() && (*model_).has_live_surface_presentations()) enter_live_idle();
-        if (updates.empty() || hwnd_ == nullptr) return;
+        if (updates.empty() && (*model_).has_live_surface_presentations()) {
+            enter_live_idle();
+        }
+        if (updates.empty() || hwnd_ == nullptr) {
+            return;
+        }
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         HDC target = GetDC(hwnd_);
         if (target == nullptr) {
@@ -4300,7 +4834,9 @@ private:
     // Posts start_up_message once, while the start-up work waits and the
     // window is shown; a failed post is tried again by the next paint.
     void post_start_up() noexcept {
-        if (!start_up_pending_ || start_up_posted_ || hwnd_ == nullptr || IsWindowVisible(hwnd_) == FALSE) return;
+        if (!start_up_pending_ || start_up_posted_ || hwnd_ == nullptr || IsWindowVisible(hwnd_) == FALSE) {
+            return;
+        }
         start_up_posted_ = PostMessageW(hwnd_, start_up_message, 0, 0) != FALSE;
     }
 
@@ -4323,16 +4859,24 @@ private:
     // alone, paints nothing ahead and lets the first WM_PAINT paint, rather
     // than resize or replace them under the draw.
     void paint_before_show(int command) {
-        if (hwnd_ == nullptr || drawing_) return;
+        if (hwnd_ == nullptr || drawing_) {
+            return;
+        }
         size_for_first_show(command);
-        if (hwnd_ == nullptr || raster_.width() <= 0 || raster_.height() <= 0) return;
+        if (hwnd_ == nullptr || raster_.width() <= 0 || raster_.height() <= 0) {
+            return;
+        }
 #if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         // Scroll copies move pixels a window shows; it shows none yet.
-        if (!pending_copies_.empty()) return;
+        if (!pending_copies_.empty()) {
+            return;
+        }
 #endif
         const gui_forms::host::DrawReentryGuard reentry(drawing_, "windows.paint_before_show");
         collect_damage();
-        if (hwnd_ == nullptr) return;
+        if (hwnd_ == nullptr) {
+            return;
+        }
         RECT client{};
         GetClientRect(hwnd_, &client);
         pending_damage_.add(logical_rect(client));
@@ -4347,23 +4891,35 @@ private:
         const bool begun = raster_.begin_frame(pending_damage_);
 #endif
         stxlib::Optional<PaintReceipt> receipt{};
-        if (begun) receipt = (*model_).paint(raster_.painter(), pending_damage_.rectangles());
+        if (begun) {
+            receipt = (*model_).paint(raster_.painter(), pending_damage_.rectangles());
+        }
         bool staged = false;
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         // Committed with nothing presented: the front holds the frame.
-        if (receipt.present()) staged = raster_.commit_frame(nullptr, std::span<const RECT>{}, *receipt.value());
-        if (!staged) raster_.abort_frame();
+        if (receipt.present()) {
+            staged = raster_.commit_frame(nullptr, std::span<const RECT>{}, *receipt.value());
+        }
+        if (!staged) {
+            raster_.abort_frame();
+        }
 #else
-        if (begun) raster_.end_frame();
+        if (begun) {
+            raster_.end_frame();
+        }
         staged = receipt.present();
 #endif
-        if (!staged || hwnd_ == nullptr) return;
+        if (!staged || hwnd_ == nullptr) {
+            return;
+        }
         const std::uint64_t elapsed = static_cast<std::uint64_t>(
             std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::steady_clock::now() - started).count());
         // Nothing reached the window yet; the first WM_PAINT copies it.
         const PresentedArea staged_area{};
-        if (!(*model_).notify_presented(*receipt.value(), elapsed, staged_area)) return;
+        if (!(*model_).notify_presented(*receipt.value(), elapsed, staged_area)) {
+            return;
+        }
         pending_damage_.clear();
         first_show_copy_pending_ = true;
     }
@@ -4387,7 +4943,9 @@ private:
         if (rescaled) {
             scale_ = next;
             dispatch(HostScaleEvent{scale_});
-            if (hwnd_ == nullptr) return;
+            if (hwnd_ == nullptr) {
+                return;
+            }
         }
         RECT client{};
         GetClientRect(hwnd_, &client);
@@ -4413,7 +4971,9 @@ private:
         const gui_forms::detail::RasterExtent extent = client_extent(client);
         const bool resized = static_cast<int>(extent.device().width) != raster_.width() ||
                              static_cast<int>(extent.device().height) != raster_.height();
-        if (!rescaled && !resized) return;
+        if (!rescaled && !resized) {
+            return;
+        }
         static_cast<void>(raster_.resize(extent));
         raster_holds_frame_ = false;
         const Size logical{std::max(0.0, (client.right - client.left) / scale_),
@@ -4430,9 +4990,13 @@ private:
     // when the raster no longer holds that frame (a resize since).
     [[nodiscard]] bool copy_first_frame() {
 #if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
-        if (expose_whole_raster_ || !pending_copies_.empty()) return false;
+        if (expose_whole_raster_ || !pending_copies_.empty()) {
+            return false;
+        }
 #endif
-        if (!raster_.holds_presentable_frame()) return false;
+        if (!raster_.holds_presentable_frame()) {
+            return false;
+        }
         PAINTSTRUCT copy_state{};
         HDC copy_dc = BeginPaint(hwnd_, &copy_state);
         const bool copied = copy_dc != nullptr && raster_.present(copy_dc, copy_state.rcPaint);
@@ -4449,7 +5013,9 @@ private:
 #if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         const bool whole = copy_state.rcPaint.left <= client.left && copy_state.rcPaint.top <= client.top &&
                            copy_state.rcPaint.right >= client.right && copy_state.rcPaint.bottom >= client.bottom;
-        if (whole) raster_holds_frame_ = true;
+        if (whole) {
+            raster_holds_frame_ = true;
+        }
 #endif
         const std::span<const Rect> owed = pending_damage_.rectangles();
         for (std::size_t index = 0; index < owed.size(); ++index) {
@@ -4481,7 +5047,9 @@ private:
         // Windows exposes whole device pixels. Include its complete update
         // region even when logical damage exists, so all drawing operations
         // restore the same pixel edges and native exposures are not omitted.
-        if (!update_region_read) pending_damage_.add(logical_rect(paint_state.rcPaint));
+        if (!update_region_read) {
+            pending_damage_.add(logical_rect(paint_state.rcPaint));
+        }
         // Present exactly the rectangles painted (stage DP partial present):
         // the candidate carries the front's pixels everywhere else.
         const std::span<const Rect> painted_rectangles = pending_damage_.rectangles();
@@ -4489,7 +5057,9 @@ private:
         present_rectangles.reserve(painted_rectangles.size());
         for (std::size_t index = 0; index < painted_rectangles.size(); ++index) {
             const RECT device = device_rect(painted_rectangles[index]);
-            if (device_pixels(device) != 0U) present_rectangles.push_back(device);
+            if (device_pixels(device) != 0U) {
+                present_rectangles.push_back(device);
+            }
         }
         stxlib::Optional<PaintReceipt> receipt{};
         bool presented = false;
@@ -4500,7 +5070,9 @@ private:
         prepare_frame_alpha();
         const bool images_ready = raster_.synchronize_images((*model_).image_resources());
         const bool begun = images_ready && raster_.begin_frame(pending_damage_);
-        if (begun) receipt = (*model_).paint(raster_.painter(), pending_damage_.rectangles());
+        if (begun) {
+            receipt = (*model_).paint(raster_.painter(), pending_damage_.rectangles());
+        }
         if (receipt.present()) {
             const std::chrono::steady_clock::time_point copy_started =
                 std::chrono::steady_clock::now();
@@ -4542,11 +5114,15 @@ private:
             // Nowhere to report a failed write to standard error.
             static_cast<void>(std::fprintf(stderr, "gui-forms-host=transaction-frame-not-presented\n"));
             recovery_expose_pending_ = true;
-            if (hwnd_ != nullptr) InvalidateRect(hwnd_, nullptr, FALSE);
+            if (hwnd_ != nullptr) {
+                InvalidateRect(hwnd_, nullptr, FALSE);
+            }
         }
         // A paint that closed the window leaves nothing to present or
         // collect (A-gf-host-03-F8).
-        if (hwnd_ == nullptr) return presented;
+        if (hwnd_ == nullptr) {
+            return presented;
+        }
         present_invalidation_overlay();
         collect_damage();
         return presented;
@@ -4563,7 +5139,9 @@ private:
             HDC copy_dc = BeginPaint(hwnd_, &copy_state);
             const bool copied = copy_dc != nullptr && raster_.present(copy_dc, copy_state.rcPaint);
             EndPaint(hwnd_, &copy_state);
-            if (copied) return true;
+            if (copied) {
+                return true;
+            }
             // A copy that failed is painted: the whole client is owed.
             raster_holds_frame_ = false;
             RECT client{};
@@ -4579,7 +5157,9 @@ private:
             std::chrono::steady_clock::now();
         // Match the whole device pixels that the update region covers. A
         // narrower fractional clip can leave stripes from previous frames.
-        if (!update_region_read) pending_damage_.add(logical_rect(paint_state.rcPaint));
+        if (!update_region_read) {
+            pending_damage_.add(logical_rect(paint_state.rcPaint));
+        }
         prepare_frame_alpha();
         static_cast<void>(raster_.synchronize_images((*model_).image_resources()));
         // Scroll copies move pixels the frame then presents whole, so the
@@ -4587,7 +5167,9 @@ private:
         // clipped to the damage.
         const bool copies_pending = !pending_copies_.empty();
         DamageRegion frame_damage = pending_damage_;
-        for (const ScrollCopy& copy : pending_copies_) frame_damage.add(copy.clip);
+        for (const ScrollCopy& copy : pending_copies_) {
+            frame_damage.add(copy.clip);
+        }
         stxlib::Optional<PaintReceipt> receipt{};
         const bool frame_begun = raster_.begin_frame(frame_damage);
         apply_scroll_copies(frame_begun);
@@ -4598,7 +5180,9 @@ private:
                 painter.clip_damage(pending_damage_);
             }
             receipt = (*model_).paint(painter, pending_damage_.rectangles());
-            if (copies_pending) painter.restore();
+            if (copies_pending) {
+                painter.restore();
+            }
             raster_.end_frame();
         }
         // Present exactly the rectangles painted and the copies' clips: the
@@ -4618,7 +5202,9 @@ private:
                 present_rectangles.push_back(device_rect(painted_rectangles[index]));
             }
             if (!host_scrolling) {
-                for (const Rect clip : applied_copy_clips_) present_rectangles.push_back(device_rect(clip));
+                for (const Rect clip : applied_copy_clips_) {
+                    present_rectangles.push_back(device_rect(clip));
+                }
             }
         }
         // With no damage pending there is nothing to paint, and an exposure
@@ -4632,7 +5218,9 @@ private:
         // The same holds for the strips a host scroll exposed.
         const bool copied_clips = !applied_copy_clips_.empty();
         HDC present_dc = copied_clips ? GetDC(hwnd_) : dc;
-        if (present_dc == nullptr) presented = false;
+        if (present_dc == nullptr) {
+            presented = false;
+        }
         presentation::PresentationShim* const presenter = host_scroll_presenter();
         // Through the shim, what it copied (the strips included) is counted
         // as it reaches the window.
@@ -4645,17 +5233,25 @@ private:
                 presented = raster_.present(present_dc, present_rectangles[index]);
             }
         }
-        if (copied_clips && present_dc != nullptr) ReleaseDC(hwnd_, present_dc);
+        if (copied_clips && present_dc != nullptr) {
+            ReleaseDC(hwnd_, present_dc);
+        }
         if (presented) {
             applied_copy_clips_.clear();
         } else {
             damage_unpresented_copies();
         }
-        if (presented && expose_whole) expose_whole_raster_ = false;
+        if (presented && expose_whole) {
+            expose_whole_raster_ = false;
+        }
         // The whole raster reached the window after a resize; a later
         // present keeps that true; a failed one ends it.
-        if (presented && expose_whole) raster_holds_frame_ = true;
-        if (!presented) raster_holds_frame_ = false;
+        if (presented && expose_whole) {
+            raster_holds_frame_ = true;
+        }
+        if (!presented) {
+            raster_holds_frame_ = false;
+        }
         const std::uint64_t copy_nanoseconds = static_cast<std::uint64_t>(
             std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::steady_clock::now() - copy_started).count());
@@ -4672,7 +5268,9 @@ private:
             for (std::size_t index = 0; index < present_rectangles.size(); ++index) {
                 const std::uint64_t pixels = device_pixels(present_rectangles[index]);
                 copied.device_pixels += pixels;
-                if (pixels != 0U) ++copied.rectangles;
+                if (pixels != 0U) {
+                    ++copied.rectangles;
+                }
             }
         }
         if (presented && receipt.present() &&
@@ -4727,9 +5325,13 @@ private:
         }
         dispatch(std::move(event));
         synchronize_capture();
-        if (action == PointerAction::move) track_hover();
-        if (!update_cursor(client_point(lparam))) apply_system_cursor(CursorKind::arrow);
-        collect_damage();
+        if (action == PointerAction::move) {
+            track_hover();
+        }
+        if (!update_cursor(client_point(lparam))) {
+            apply_system_cursor(CursorKind::arrow);
+        }
+        collect_damage(gui_forms::detail::FrameTurn::input);
     }
 
     // DirectManipulation's reports (Sink): the viewport's status arms the
@@ -4762,17 +5364,27 @@ private:
     // flag needs no unwinding).
     void dispatch_manipulation(const windows_detail::ManipulationReport& report) {
         in_manipulation_report_ = true;
-        if (report.has_wheel) static_cast<void>(dispatch(report.wheel));
-        if (report.has_gesture) static_cast<void>(dispatch(report.gesture));
-        if (report.reset_content) manipulation_.reset_content();
-        if (report.has_wheel || report.has_gesture) collect_damage();
+        if (report.has_wheel) {
+            static_cast<void>(dispatch(report.wheel));
+        }
+        if (report.has_gesture) {
+            static_cast<void>(dispatch(report.gesture));
+        }
+        if (report.reset_content) {
+            manipulation_.reset_content();
+        }
+        if (report.has_wheel || report.has_gesture) {
+            collect_damage(gui_forms::detail::FrameTurn::input);
+        }
         in_manipulation_report_ = false;
     }
 
     // The pointer's position in logical client coordinates.
     Point pointer_focal() const {
         POINT point{};
-        if (GetCursorPos(&point) == FALSE) return Point{};
+        if (GetCursorPos(&point) == FALSE) {
+            return Point{};
+        }
         ScreenToClient(hwnd_, &point);
         return Point{point.x / scale_, point.y / scale_};
     }
@@ -4783,7 +5395,9 @@ private:
     // After every dispatch (collect_damage), so a handler added or removed
     // takes effect at the next input.
     void sync_manipulation() {
-        if (hwnd_ == nullptr || !model_ || in_manipulation_report_) return;
+        if (hwnd_ == nullptr || !model_ || in_manipulation_report_) {
+            return;
+        }
         const bool engaged = manipulation_.attached();
         const bool wanted = windows_detail::direct_manipulation_wanted(
             direct_manipulation_allowed(), (*model_).gesture_input_requested(), engaged,
@@ -4865,7 +5479,9 @@ private:
                                            sample.position.x, sample.position.y));
             static_cast<void>(std::fflush(stderr));
         }
-        if (action == touch_detail::TouchSampleAction::down && !passive_popup_ && !splash_) SetFocus(hwnd_);
+        if (action == touch_detail::TouchSampleAction::down && !passive_popup_ && !splash_) {
+            SetFocus(hwnd_);
+        }
         touch_input_taken_ = true;
         const touch_detail::TouchReport report =
             touch_detail::touch_sample(touch_tracker_, touch_settings(), action, sample, modifiers());
@@ -4875,7 +5491,9 @@ private:
 
     bool touch_contact_tracked(std::uint32_t pointer_id) const noexcept {
         for (const touch_detail::TouchContact& contact : touch_tracker_.contacts) {
-            if (contact.active && contact.pointer_id == pointer_id) return true;
+            if (contact.active && contact.pointer_id == pointer_id) {
+                return true;
+            }
         }
         return false;
     }
@@ -4904,17 +5522,23 @@ private:
         for (std::size_t index = 0; index < report.pointer_count; ++index) {
             static_cast<void>(dispatch(report.pointers[index]));
         }
-        if (report.has_gesture) static_cast<void>(dispatch(report.gesture));
+        if (report.has_gesture) {
+            static_cast<void>(dispatch(report.gesture));
+        }
         if (report.has_context) {
             HostContextRequestEvent request{};
             request.origin = ContextRequestOrigin::pointer;
             request.position = report.context_position;
             static_cast<void>(dispatch(request));
         }
-        if (report.cancel_hold) KillTimer(hwnd_, touch_hold_timer);
-        if (report.arm_hold) arm_touch_hold(report.hold_deadline_nanoseconds);
+        if (report.cancel_hold) {
+            KillTimer(hwnd_, touch_hold_timer);
+        }
+        if (report.arm_hold) {
+            arm_touch_hold(report.hold_deadline_nanoseconds);
+        }
         synchronize_capture();
-        collect_damage();
+        collect_damage(gui_forms::detail::FrameTurn::input);
     }
 
     // A wake at the hold deadline, measured on the input clock: SetTimer
@@ -4924,7 +5548,9 @@ private:
         const std::uint64_t now = now_nanoseconds();
         const std::uint64_t left = deadline_nanoseconds > now ? deadline_nanoseconds - now : 0U;
         std::uint64_t milliseconds = (left + 999'999U) / 1'000'000U;
-        if (milliseconds < USER_TIMER_MINIMUM) milliseconds = USER_TIMER_MINIMUM;
+        if (milliseconds < USER_TIMER_MINIMUM) {
+            milliseconds = USER_TIMER_MINIMUM;
+        }
         static_cast<void>(SetTimer(hwnd_, touch_hold_timer, static_cast<UINT>(milliseconds), nullptr));
     }
 
@@ -4963,7 +5589,7 @@ private:
         event.modifiers = modifiers();
         event.pointer_id = 1;
         dispatch(std::move(event));
-        collect_damage();
+        collect_damage(gui_forms::detail::FrameTurn::input);
     }
 
     // Whether DefWindowProc should see a key the window left unhandled, so
@@ -4992,7 +5618,7 @@ private:
             request.position = {point.x / scale_, point.y / scale_};
         }
         dispatch(request);
-        collect_damage();
+        collect_damage(gui_forms::detail::FrameTurn::input);
     }
 
     // WM_MOUSEHOVER: Windows measured the rest (SPI_GETMOUSEHOVERTIME within
@@ -5002,7 +5628,7 @@ private:
     void hover(LPARAM lparam) {
         hover_tracked_ = {};
         dispatch(HostHoverEvent{client_point(lparam)});
-        collect_damage();
+        collect_damage(gui_forms::detail::FrameTurn::input);
     }
 
     // Arms TrackMouseEvent's hover report for the control under the pointer
@@ -5010,13 +5636,17 @@ private:
     void track_hover() {
         const Control::Ptr hovered = (*model_).hovered_control();
         const RuntimeId current = hovered ? (*hovered).runtime_id() : RuntimeId{};
-        if (current == hover_tracked_ || current == RuntimeId{}) return;
+        if (current == hover_tracked_ || current == RuntimeId{}) {
+            return;
+        }
         TRACKMOUSEEVENT track{};
         track.cbSize = sizeof(track);
         track.dwFlags = TME_HOVER | TME_LEAVE;
         track.hwndTrack = hwnd_;
         track.dwHoverTime = HOVER_DEFAULT;
-        if (TrackMouseEvent(&track) != FALSE) hover_tracked_ = current;
+        if (TrackMouseEvent(&track) != FALSE) {
+            hover_tracked_ = current;
+        }
     }
 
     bool key(KeyAction action, WPARAM wparam, LPARAM lparam) {
@@ -5027,7 +5657,7 @@ private:
         event.modifiers = modifiers();
         event.repeat = action == KeyAction::down && (lparam & (1LL << 30)) != 0;
         const HostDispatchResult result = dispatch(std::move(event));
-        collect_damage();
+        collect_damage(gui_forms::detail::FrameTurn::input);
         return result.handled;
     }
 
@@ -5039,9 +5669,13 @@ private:
     // the input method's own default.
     void place_input_method_windows() {
         const stxlib::Optional<Rect> caret = (*model_).text_input_caret();
-        if (caret.absent()) return;
+        if (caret.absent()) {
+            return;
+        }
         const HIMC context = ImmGetContext(hwnd_);
-        if (context == nullptr) return;
+        if (context == nullptr) {
+            return;
+        }
         const RECT device = device_rect(*caret.value());
         COMPOSITIONFORM composition{};
         composition.dwStyle = CFS_POINT;
@@ -5060,7 +5694,9 @@ private:
     // GCS_COMPSTR) from the window's input context and passes them on.
     void ime_composition(LPARAM flags) {
         const HIMC context = ImmGetContext(hwnd_);
-        if (context == nullptr) return;
+        if (context == nullptr) {
+            return;
+        }
         std::wstring result;
         std::wstring composition;
         const bool has_result = (flags & GCS_RESULTSTR) != 0 && read_ime_string(context, GCS_RESULTSTR, result);
@@ -5075,13 +5711,21 @@ private:
     // before the buffer is sized.
     static bool read_ime_string(HIMC context, DWORD which, std::wstring& text) {
         const LONG bytes = ImmGetCompositionStringW(context, which, nullptr, 0U);
-        if (bytes < 0) return false;
+        if (bytes < 0) {
+            return false;
+        }
         const std::size_t units = static_cast<std::size_t>(bytes) / sizeof(wchar_t);
-        if (units > maximum_ime_units) return false;
+        if (units > maximum_ime_units) {
+            return false;
+        }
         text.assign(units, L'\0');
-        if (units == 0U) return true;
+        if (units == 0U) {
+            return true;
+        }
         const LONG copied = ImmGetCompositionStringW(context, which, text.data(), static_cast<DWORD>(bytes));
-        if (copied != bytes) return false;
+        if (copied != bytes) {
+            return false;
+        }
         return true;
     }
 
@@ -5115,7 +5759,9 @@ private:
                 }
             }
         }
-        if (changed) collect_damage();
+        if (changed) {
+            collect_damage(gui_forms::detail::FrameTurn::input);
+        }
     }
 
     void character(wchar_t character) {
@@ -5132,20 +5778,28 @@ private:
         }
         std::wstring text;
         if (pending_high_surrogate_ != 0) {
-            if (character >= 0xDC00 && character <= 0xDFFF) text.push_back(pending_high_surrogate_);
+            if (character >= 0xDC00 && character <= 0xDFFF) {
+                text.push_back(pending_high_surrogate_);
+            }
             pending_high_surrogate_ = 0;
         }
         text.push_back(character);
         TextInputEvent event;
         event.text_utf8 = utf8_from_wide(text);
-        if (!event.text_utf8.empty()) dispatch(std::move(event));
-        collect_damage();
+        if (!event.text_utf8.empty()) {
+            dispatch(std::move(event));
+        }
+        collect_damage(gui_forms::detail::FrameTurn::input);
     }
 
     void synchronize_capture() {
         const bool requested = (*model_).captured_control() != nullptr;
-        if (requested && GetCapture() != hwnd_) SetCapture(hwnd_);
-        if (!requested && GetCapture() == hwnd_) ReleaseCapture();
+        if (requested && GetCapture() != hwnd_) {
+            SetCapture(hwnd_);
+        }
+        if (!requested && GetCapture() == hwnd_) {
+            ReleaseCapture();
+        }
     }
 
     bool update_cursor(Point position) {
@@ -5165,12 +5819,16 @@ private:
         // DefWindowProc complete WM_SETCURSOR for that case instead of writing
         // process-global cursor state again from every WM_MOUSEMOVE turn.
         const CursorImagesPtr images = target ? (*target).effective_cursor_images() : CursorImagesPtr{};
-        if (cursor == CursorKind::arrow && !images) return false;
+        if (cursor == CursorKind::arrow && !images) {
+            return false;
+        }
         return services_.set_custom_cursor(images, scale_, cursor).accepted();
     }
 
     void minimum_size(MINMAXINFO* info) const {
-        if (info == nullptr) return;
+        if (info == nullptr) {
+            return;
+        }
         const Size minimum = minimum_size();
         RECT rect{0, 0,
                   static_cast<LONG>(std::ceil(minimum.width * scale_)),
@@ -5180,8 +5838,12 @@ private:
         // A side of 0 sets no minimum there: the system's own minimum
         // tracking size, already in `info`, stays (Windows Forms' empty
         // MinimumSize).
-        if (minimum.width > 0.0) (*info).ptMinTrackSize.x = rect.right - rect.left;
-        if (minimum.height > 0.0) (*info).ptMinTrackSize.y = rect.bottom - rect.top;
+        if (minimum.width > 0.0) {
+            (*info).ptMinTrackSize.x = rect.right - rect.left;
+        }
+        if (minimum.height > 0.0) {
+            (*info).ptMinTrackSize.y = rect.bottom - rect.top;
+        }
     }
 
     // A close request: the user's (WM_CLOSE) or the program's
@@ -5189,7 +5851,9 @@ private:
     // else destroys it, and WM_DESTROY reports reason as the closed event's.
     LRESULT close(const HostCloseReason reason) {
         HostCloseRequest request{reason, false, options_.hide_on_close};
-        if (options_.close_request) options_.close_request(request);
+        if (options_.close_request) {
+            options_.close_request(request);
+        }
         request.hide_on_accept = options_.hide_on_close;
         // WM_CLOSE closes the window when allowed: a request, never a query.
         request.query_only = false;
@@ -5214,12 +5878,18 @@ private:
     // leaves the window attached and visible, since WM_ENDSESSION may yet
     // report that the session's end was called off.
     LRESULT query_end_session() {
-        if (closed_ || native_phase_ == NativePhase::closing) return TRUE;
+        if (closed_ || native_phase_ == NativePhase::closing) {
+            return TRUE;
+        }
         HostCloseRequest request{HostCloseReason::session_end, false, false};
-        if (options_.close_request) options_.close_request(request);
+        if (options_.close_request) {
+            options_.close_request(request);
+        }
         request.hide_on_accept = false;
         const HostDispatchResult result = dispatch(request);
-        if (result.accepted() && !result.close_allowed) return FALSE;
+        if (result.accepted() && !result.close_allowed) {
+            return FALSE;
+        }
         return TRUE;
     }
 
@@ -5229,7 +5899,9 @@ private:
     // session_end. FALSE means the session's end was called off; the window
     // stays as it was.
     LRESULT end_session(bool ending) {
-        if (!ending || closed_ || native_phase_ == NativePhase::closing) return 0;
+        if (!ending || closed_ || native_phase_ == NativePhase::closing) {
+            return 0;
+        }
         destroy_reason_ = HostCloseReason::session_end;
         native_phase_ = NativePhase::closing;
         DestroyWindow(hwnd_);
@@ -5291,7 +5963,9 @@ private:
                                            static_cast<int>(native_phase_)));
             static_cast<void>(std::fflush(stderr));
         }
-        if (!result.accepted() || (action == DragAction::drop && !result.handled)) return DragEffect::none;
+        if (!result.accepted() || (action == DragAction::drop && !result.handled)) {
+            return DragEffect::none;
+        }
         return result.drag_effect;
     }
 
@@ -5458,6 +6132,7 @@ private:
     // Schedule wake seam posts accepted by the queue, and their messages
     // handled; counted for the schedule wake proof.
     std::uint64_t schedule_wakes_posted_{};
+    bool schedule_wake_failed_{};
     std::uint64_t schedule_wakes_handled_{};
     std::uint64_t live_clock_signals_{};
     std::uint64_t live_presentation_drains_{};
@@ -5498,9 +6173,15 @@ private:
 
 HostServiceStatus RequestClientSize::operator()(const Size client_size) const {
     const std::shared_ptr<ClientSizeCallbackState> state = owner.lock();
-    if (!state) return {HostServiceError::after_shutdown};
-    if ((*state).thread != GetCurrentThreadId()) return {HostServiceError::wrong_thread};
-    if ((*state).host == nullptr) return {HostServiceError::after_shutdown};
+    if (!state) {
+        return {HostServiceError::after_shutdown};
+    }
+    if ((*state).thread != GetCurrentThreadId()) {
+        return {HostServiceError::wrong_thread};
+    }
+    if ((*state).host == nullptr) {
+        return {HostServiceError::after_shutdown};
+    }
     if (!std::isfinite(client_size.width) || !std::isfinite(client_size.height) ||
         client_size.width < 1.0 || client_size.height < 1.0 ||
         client_size.width > 32768.0 || client_size.height > 32768.0) {
@@ -5524,7 +6205,9 @@ LRESULT deliver_window_message(HWND window, UINT message, WPARAM wparam, LPARAM 
         SetWindowLongPtrW(window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(state));
         (*state).bind_window(window);
     }
-    if (state != nullptr) return (*state).message(message, wparam, lparam);
+    if (state != nullptr) {
+        return (*state).message(message, wparam, lparam);
+    }
     return DefWindowProcW(window, message, wparam, lparam);
 }
 
@@ -5711,14 +6394,18 @@ void connect_windows_host() noexcept {
     // and gives back only its own reference.
     if (!host_start_holds_com().load(std::memory_order_relaxed)) {
         const HRESULT com_status = CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED);
-        if (SUCCEEDED(com_status)) host_start_holds_com().store(true, std::memory_order_relaxed);
+        if (SUCCEEDED(com_status)) {
+            host_start_holds_com().store(true, std::memory_order_relaxed);
+        }
     }
     enable_best_dpi_awareness();
     static_cast<void>(register_host_window_class(GetModuleHandleW(nullptr)));
 }
 
 void release_windows_host() noexcept {
-    if (host_start_holds_com().exchange(false, std::memory_order_relaxed)) CoUninitialize();
+    if (host_start_holds_com().exchange(false, std::memory_order_relaxed)) {
+        CoUninitialize();
+    }
 }
 
 HostCapabilities windows_capabilities() {
@@ -5726,7 +6413,9 @@ HostCapabilities windows_capabilities() {
     HostCapabilities capabilities{};
     {
         const stxlib::ScopedLock lock(cache.mutex);
-        if (cache.built.absent()) cache.built.set(build_windows_capabilities());
+        if (cache.built.absent()) {
+            cache.built.set(build_windows_capabilities());
+        }
         capabilities = *cache.built.value();
     }
 #if !defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
@@ -5734,14 +6423,18 @@ HostCapabilities windows_capabilities() {
     // policy turns it on (GUI_FORMS_PRESENT=scroll); the transactional
     // profile records no scroll copies.
     const presentation::PresentPolicy present_policy = presentation::present_policy_from_environment();
-    if (present_policy.host_scroll) capabilities.available = capabilities.available | HostCapability::host_scroll;
+    if (present_policy.host_scroll) {
+        capabilities.available = capabilities.available | HostCapability::host_scroll;
+    }
 #endif
     return capabilities;
 }
 
 int run_windows(std::unique_ptr<Window> model, WindowsHostOptions options) {
     run_scale_override() = options.scale_override > 0.0 ? options.scale_override : 0.0;
-    if (!model || !options.initially_visible || options.hide_on_close) return 2;
+    if (!model || !options.initially_visible || options.hide_on_close) {
+        return 2;
+    }
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
     // The automation (--mcp-shared, --mcp-fcfs, --mcp-script) as Application::run starts it; it
     // ends after the window's model and the window's state below. Help flags
@@ -5758,7 +6451,9 @@ int run_windows(std::unique_ptr<Window> model, WindowsHostOptions options) {
     enable_best_dpi_awareness();
     HINSTANCE instance = GetModuleHandleW(nullptr);
     if (!register_host_window_class(instance)) {
-        if (SUCCEEDED(com_status)) CoUninitialize();
+        if (SUCCEEDED(com_status)) {
+            CoUninitialize();
+        }
         return 3;
     }
 
@@ -5789,22 +6484,30 @@ int run_windows(std::unique_ptr<Window> model, WindowsHostOptions options) {
                                   frame.right - frame.left, frame.bottom - frame.top,
                                   nullptr, nullptr, instance, &state);
     if (window == nullptr) {
-        if (SUCCEEDED(com_status)) CoUninitialize();
+        if (SUCCEEDED(com_status)) {
+            CoUninitialize();
+        }
         return 4;
     }
     if (!state.initialize(window)) {
         DestroyWindow(window);
-        if (SUCCEEDED(com_status)) CoUninitialize();
+        if (SUCCEEDED(com_status)) {
+            CoUninitialize();
+        }
         return 5;
     }
     if (!state.will_show()) {
         DestroyWindow(window);
-        if (SUCCEEDED(com_status)) CoUninitialize();
+        if (SUCCEEDED(com_status)) {
+            CoUninitialize();
+        }
         return 5;
     }
     // A capture keeps the size it asked for, and a popup the place its
     // program gave it; every other window opens inside the work area.
-    if (!options.capture_size.has_value() && !options.popup_window) fit_direct_frame_to_work_area(window);
+    if (!options.capture_size.has_value() && !options.popup_window) {
+        fit_direct_frame_to_work_area(window);
+    }
     state.show_with(SW_SHOWNORMAL);
     UpdateWindow(window);
     if (options.close_after_launch_for_testing) {
@@ -5818,16 +6521,25 @@ int run_windows(std::unique_ptr<Window> model, WindowsHostOptions options) {
         // exist, in that order.
         std::array<HANDLE, 2> clocks{};
         DWORD handle_count = 0U;
-        if (state.live_frame_clock() != nullptr) clocks[handle_count++] = state.live_frame_clock();
-        if (state.scheduler_clock() != nullptr) clocks[handle_count++] = state.scheduler_clock();
+        if (state.live_frame_clock() != nullptr) {
+            clocks[handle_count++] = state.live_frame_clock();
+        }
+        if (state.scheduler_clock() != nullptr) {
+            clocks[handle_count++] = state.scheduler_clock();
+        }
         const DWORD wait = MsgWaitForMultipleObjectsEx(
             handle_count, handle_count == 0U ? nullptr : clocks.data(), INFINITE,
             QS_ALLINPUT, MWMO_INPUTAVAILABLE);
-        if (wait == WAIT_FAILED) break;
+        if (wait == WAIT_FAILED) {
+            break;
+        }
         if (wait >= WAIT_OBJECT_0 && wait < WAIT_OBJECT_0 + handle_count) {
             const HANDLE ready = clocks[wait - WAIT_OBJECT_0];
-            if (ready == state.live_frame_clock()) state.mark_live_frame_due();
-            else state.scheduler_clock_signalled();
+            if (ready == state.live_frame_clock()) {
+                state.mark_live_frame_due();
+            } else {
+                state.scheduler_clock_signalled();
+            }
         }
 
         // Input and managed callbacks receive a bounded turn, not an
@@ -5837,7 +6549,9 @@ int run_windows(std::unique_ptr<Window> model, WindowsHostOptions options) {
             std::chrono::steady_clock::now();
         for (std::size_t drained = 0U; drained < 32U; ++drained) {
             MSG pending{};
-            if (!detail::take_window_message(pending, drained % 2U == 0U)) break;
+            if (!detail::take_window_message(pending, drained % 2U == 0U)) {
+                break;
+            }
             if (pending.message == WM_QUIT) {
                 message = pending;
                 quit = true;
@@ -5863,8 +6577,12 @@ int run_windows(std::unique_ptr<Window> model, WindowsHostOptions options) {
             WaitForSingleObject(state.scheduler_clock(), 0U) == WAIT_OBJECT_0) {
             state.scheduler_clock_signalled();
         }
-        if (!quit && IsWindow(window)) state.present_pending_frame();
-        if (!options.quit_thread_on_close && !IsWindow(window)) break;
+        if (!quit && IsWindow(window)) {
+            state.present_pending_frame();
+        }
+        if (!options.quit_thread_on_close && !IsWindow(window)) {
+            break;
+        }
     }
     const std::string metrics = state.metrics_json();
     const std::string host = state.host_json();
@@ -5874,20 +6592,28 @@ int run_windows(std::unique_ptr<Window> model, WindowsHostOptions options) {
                                        metrics.c_str(), host.c_str()));
         static_cast<void>(std::fflush(stdout));
     }
-    if (options.final_snapshot) options.final_snapshot(metrics, host);
-    if (SUCCEEDED(com_status)) CoUninitialize();
+    if (options.final_snapshot) {
+        options.final_snapshot(metrics, host);
+    }
+    if (SUCCEEDED(com_status)) {
+        CoUninitialize();
+    }
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
     // Portable contract: a requested capture that was never saved fails the
     // process even when the window closed normally.
-    if (!options.capture_path.empty() && !state.frame_capture_saved()) return 6;
+    if (!options.capture_path.empty() && !state.frame_capture_saved()) {
+        return 6;
+    }
 #endif
     return static_cast<int>(message.wParam);
 }
 
 int run_windows_application(std::vector<WindowsApplicationWindow> windows,
                             WindowsApplicationOptions application) {
-    if (windows.empty() || windows.size() > HostWindowing::maximum_windows) return 2;
+    if (windows.empty() || windows.size() > HostWindowing::maximum_windows) {
+        return 2;
+    }
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
     // A program that calls this entry itself (Explore) gets the automation as
     // Application::run starts it, each window joining under its stable id once
@@ -5905,7 +6631,9 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
     std::deque<gui_forms::detail::DirectRunWindow> direct_windows;
     if (automation.outermost()) {
         for (WindowsApplicationWindow &entry : windows) {
-            if (!entry.model) continue;
+            if (!entry.model) {
+                continue;
+            }
             direct_windows.emplace_back();
             entry.options.host_ready = direct_windows.back().wrap(*entry.model, entry.stable_id,
                                                                   std::move(entry.options.host_ready));
@@ -5928,14 +6656,20 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
             return 2;
         }
         if (entry.owner_id.empty() && !entry.tool_window) {
-            if (!entry.options.initially_visible || entry.options.hide_on_close) return 2;
+            if (!entry.options.initially_visible || entry.options.hide_on_close) {
+                return 2;
+            }
             ++primary_count;
         }
     }
     for (const WindowsApplicationWindow& entry : windows) {
-        if (!entry.owner_id.empty() && !identities.contains(entry.owner_id)) return 2;
+        if (!entry.owner_id.empty() && !identities.contains(entry.owner_id)) {
+            return 2;
+        }
     }
-    if (primary_count != 1U) return 2;
+    if (primary_count != 1U) {
+        return 2;
+    }
     run_scale_override() = windows.front().options.scale_override > 0.0 ? windows.front().options.scale_override
                                                                          : development_scale_override();
 
@@ -5943,7 +6677,9 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
     enable_best_dpi_awareness();
     HINSTANCE instance = GetModuleHandleW(nullptr);
     if (!register_host_window_class(instance)) {
-        if (SUCCEEDED(com_status)) CoUninitialize();
+        if (SUCCEEDED(com_status)) {
+            CoUninitialize();
+        }
         return 3;
     }
 
@@ -5953,7 +6689,9 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
     const std::shared_ptr<WindowsRunOpenState> open_state = gui_forms::detail::make_library_shared<WindowsRunOpenState>();
     (*open_state).run = run.get();
     const bool windowing_published = static_cast<bool>(application.windowing_ready);
-    if (windowing_published) application.windowing_ready(*run, WindowsRunOpen{open_state});
+    if (windowing_published) {
+        application.windowing_ready(*run, WindowsRunOpen{open_state});
+    }
 
     // Owners are created before the windows they own. A remaining ownership
     // cycle is invalid even when a separate primary exists; it is rejected
@@ -5972,7 +6710,9 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
     // primary's initialization posted still finds them all, as before.
     std::size_t primary_index = windows.size();
     for (std::size_t index = 0; index < windows.size(); ++index) {
-        if (windows[index].owner_id.empty() && !windows[index].tool_window) primary_index = index;
+        if (windows[index].owner_id.empty() && !windows[index].tool_window) {
+            primary_index = index;
+        }
     }
     HostWindowId primary_id{};
     {
@@ -5988,7 +6728,9 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
     }
     for (std::size_t index = 0; index < (*run).slot_count() && failure == 0; ++index) {
         WindowsRunSlot& slot = (*run).slot_at(index);
-        if (slot.id != primary_id) continue;
+        if (slot.id != primary_id) {
+            continue;
+        }
         if (!(*slot.state).will_show()) {
             failure = 5;
             break;
@@ -6005,9 +6747,13 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
     while (created_count < windows.size() && failure == 0) {
         bool made_progress{};
         for (std::size_t index = 0; index < windows.size() && failure == 0; ++index) {
-            if (created[index]) continue;
+            if (created[index]) {
+                continue;
+            }
             WindowsApplicationWindow& entry = windows[index];
-            if (!entry.owner_id.empty() && (*run).find(entry.owner_id).absent()) continue;
+            if (!entry.owner_id.empty() && (*run).find(entry.owner_id).absent()) {
+                continue;
+            }
             const WindowsApplicationRun::OpenOutcome outcome = (*run).open(std::move(entry), false);
             if (!outcome.admission.status.accepted()) {
                 failure = outcome.failure_code == 0 ? 2 : outcome.failure_code;
@@ -6018,14 +6764,18 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
             ++created_count;
             made_progress = true;
         }
-        if (!made_progress && failure == 0) failure = 2;
+        if (!made_progress && failure == 0) {
+            failure = 2;
+        }
     }
     if (failure == 0) {
         (*run).mark_started();
         for (std::size_t index = 0; index < (*run).slot_count() && failure == 0; ++index) {
             WindowsRunSlot& slot = (*run).slot_at(index);
             // The primary was readied and shown before the others existed.
-            if (slot.initial && slot.id != primary_id && !(*slot.state).will_show()) failure = 5;
+            if (slot.initial && slot.id != primary_id && !(*slot.state).will_show()) {
+                failure = 5;
+            }
         }
     }
     if (failure != 0) {
@@ -6033,18 +6783,26 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
         (*run).shutdown();
         for (std::size_t index = 0; index < (*run).slot_count(); ++index) {
             const HWND created_window = (*(*run).slot_at(index).state).native_window();
-            if (IsWindow(created_window)) DestroyWindow(created_window);
+            if (IsWindow(created_window)) {
+                DestroyWindow(created_window);
+            }
         }
         run.reset();
-        if (SUCCEEDED(com_status)) CoUninitialize();
+        if (SUCCEEDED(com_status)) {
+            CoUninitialize();
+        }
         return failure;
     }
     // The other initial windows are shown in the order they were listed.
     for (std::size_t listed = 0; listed < windows.size(); ++listed) {
-        if (listed == primary_index) continue;
+        if (listed == primary_index) {
+            continue;
+        }
         for (std::size_t index = 0; index < (*run).slot_count(); ++index) {
             WindowsRunSlot& slot = (*run).slot_at(index);
-            if (slot.id != listed_ids[listed]) continue;
+            if (slot.id != listed_ids[listed]) {
+                continue;
+            }
             const HWND window = (*slot.state).native_window();
             const bool visible = windows[listed].options.initially_visible;
             // A floating window is shown by the floating policy.
@@ -6073,7 +6831,9 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
     (*run).shutdown();
     for (std::size_t index = 0; index < (*run).slot_count(); ++index) {
         const HWND window = (*(*run).slot_at(index).state).native_window();
-        if (IsWindow(window)) DestroyWindow(window);
+        if (IsWindow(window)) {
+            DestroyWindow(window);
+        }
     }
     bool capture_failed{};
     for (std::size_t index = 0; index < (*run).slot_count(); ++index) {
@@ -6086,8 +6846,12 @@ int run_windows_application(std::vector<WindowsApplicationWindow> windows,
     // Nowhere to report a failed write to standard output; its reader sees the line missing.
     static_cast<void>(std::fflush(stdout));
     run.reset();
-    if (SUCCEEDED(com_status)) CoUninitialize();
-    if (capture_failed) return 6;
+    if (SUCCEEDED(com_status)) {
+        CoUninitialize();
+    }
+    if (capture_failed) {
+        return 6;
+    }
     return static_cast<int>(message.wParam);
 }
 

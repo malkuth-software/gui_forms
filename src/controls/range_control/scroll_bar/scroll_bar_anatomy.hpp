@@ -1,5 +1,6 @@
 #pragma once
 
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/anatomy.hpp"
 #include "gui_forms/controls/scroll_bar.hpp"
 
@@ -10,14 +11,14 @@ namespace gui_forms::scroll_bar_detail {
 // The states a scroll bar's arrows and track take on their own (hot under
 // the pointer, pressed while held), and those of its thumb, which also
 // captures the pointer while dragged.
-inline constexpr std::array<AnatomyState, 2> pressable_part_states{{
+inline constexpr stx::Array<AnatomyState, 2> pressable_part_states{{
     AnatomyState::hot, AnatomyState::pressed}};
-inline constexpr std::array<AnatomyState, 3> thumb_part_states{{
+inline constexpr stx::Array<AnatomyState, 3> thumb_part_states{{
     AnatomyState::hot, AnatomyState::pressed, AnatomyState::captured}};
 
 // Parts and states ScrollBar, HScrollBar and VScrollBar share. Each type
 // publishes them under its own registry id.
-inline constexpr std::array<PartField<ScrollBar::Parts>, 8> part_fields{{
+inline constexpr stx::Array<PartField<ScrollBar::Parts>, 8> part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &ScrollBar::Parts::region},
     {.declaration = {.name = "decrement_arrow", .role = PartRole::actuator, .composed_from = "button",
@@ -42,7 +43,7 @@ inline constexpr std::array<PartField<ScrollBar::Parts>, 8> part_fields{{
      .member = &ScrollBar::Parts::focus},
 }};
 
-inline constexpr std::array<StateField<ScrollBar::States>, 7> state_fields{{
+inline constexpr stx::Array<StateField<ScrollBar::States>, 7> state_fields{{
     {.state = AnatomyState::normal, .member = &ScrollBar::States::normal},
     {.state = AnatomyState::pressed, .member = &ScrollBar::States::pressed},
     {.state = AnatomyState::captured, .member = &ScrollBar::States::captured},
@@ -52,9 +53,9 @@ inline constexpr std::array<StateField<ScrollBar::States>, 7> state_fields{{
     {.state = AnatomyState::focus_visible, .member = &ScrollBar::States::focus_visible},
 }};
 
-inline constexpr std::array<PartDeclaration, 8> parts =
+inline constexpr stx::Array<PartDeclaration, 8> parts =
     part_declarations(part_fields);
-inline constexpr std::array<AnatomyState, 7> states =
+inline constexpr stx::Array<AnatomyState, 7> states =
     state_declarations(state_fields);
 
 } // namespace gui_forms::scroll_bar_detail

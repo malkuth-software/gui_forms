@@ -34,7 +34,9 @@ struct ScaledGroupBoxAspectCapability {
     static void assign(ScaledGroupBoxAspectCapability& capability, ScaledAspect incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.aspect), incoming);
-        if (!capability.aspect.replace(std::move(incoming))) return;
+        if (!capability.aspect.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.aspect));
     }
 };

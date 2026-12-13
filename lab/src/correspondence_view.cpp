@@ -40,7 +40,9 @@ struct CorrespondenceView::HoverIntentCallback final {
 
     void operator()(FrameTime) const {
         const std::shared_ptr<CorrespondenceView> retained = view.lock();
-        if (!retained) return;
+        if (!retained) {
+            return;
+        }
         (*retained).hover_timer_.disconnect();
         (*retained).apply_hover_expansion(intended);
     }
@@ -77,11 +79,17 @@ double CorrespondenceView::content_width() const noexcept {
 }
 
 void CorrespondenceView::sync_scroll_bar() {
-    if (!vertical_bar_) return;
+    if (!vertical_bar_) {
+        return;
+    }
     const bool shown = scroll_bar_shown();
     // Appearing or going changes the cards' width: an arrange places it.
-    if (shown != scroll_bar_placed_) invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
-    if (!shown) return;
+    if (shown != scroll_bar_placed_) {
+        invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
+    }
+    if (!shown) {
+        return;
+    }
     synchronizing_scroll_ = true;
     VScrollBar& bar = *vertical_bar_;
     const double maximum = maximum_scroll_offset();
@@ -93,14 +101,18 @@ void CorrespondenceView::sync_scroll_bar() {
 }
 
 void CorrespondenceView::on_vertical_scroll(double value) {
-    if (synchronizing_scroll_ || !is_alive()) return;
+    if (synchronizing_scroll_ || !is_alive()) {
+        return;
+    }
     scroll_offset = std::clamp(value, 0.0, maximum_scroll_offset());
 }
 
 std::optional<std::size_t> CorrespondenceView::item_index(
     std::string_view id) const noexcept {
     for (std::size_t index = 0U; index < items_.size(); ++index) {
-        if (items_[index].stable_id == id) return index;
+        if (items_[index].stable_id == id) {
+            return index;
+        }
     }
     return {};
 }
@@ -156,7 +168,9 @@ void CorrespondenceView::set_items(std::vector<CorrespondenceItem> items) {
     hover_expanded_id_.clear();
     pending_hover_id_.clear();
     pressed_index_ = pressed_id.empty() ? std::nullopt : item_index(pressed_id);
-    if (!pressed_index_) pressed_button_ = PointerButton::none;
+    if (!pressed_index_) {
+        pressed_button_ = PointerButton::none;
+    }
     hover_timer_.disconnect();
     restore_anchor(anchor);
     invalidate(Dirty::measure | Dirty::paint | Dirty::hit_test |
@@ -172,7 +186,9 @@ void CorrespondenceView::set_items(std::vector<CorrespondenceItem> items) {
 }
 
 void CorrespondenceView::retain_identity(std::string& id) const {
-    if (!id.empty() && !item_index(id)) id.clear();
+    if (!id.empty() && !item_index(id)) {
+        id.clear();
+    }
 }
 
 std::string CorrespondenceView::read_view(const decltype(selected_id)&) const {
@@ -186,7 +202,9 @@ void CorrespondenceView::write_view(const decltype(selected_id)&, std::string in
             "CorrespondenceView selection ID is not in the model");
     }
     const std::string next = std::move(incoming);
-    if (selected_id_ == next) return;
+    if (selected_id_ == next) {
+        return;
+    }
     CorrespondenceSelectionChange change{selected_id_, next};
     selected_id_ = next;
     invalidate(Dirty::paint | Dirty::semantics);
@@ -208,14 +226,18 @@ bool CorrespondenceView::expanded(std::string_view stable_id) const {
 // (B-gf-tests-misc-02-F2).
 void CorrespondenceView::emit_present_expansion_delta(
     std::string_view stable_id, bool before, CorrespondenceExpansionReason reason) {
-    if (stable_id.empty() || !is_alive() || !item_index(stable_id)) return;
+    if (stable_id.empty() || !is_alive() || !item_index(stable_id)) {
+        return;
+    }
     emit_expansion_delta(stable_id, before, expanded(stable_id), reason);
 }
 
 void CorrespondenceView::emit_expansion_delta(
     std::string_view stable_id, bool before, bool after,
     CorrespondenceExpansionReason reason) {
-    if (stable_id.empty() || before == after || !is_alive()) return;
+    if (stable_id.empty() || before == after || !is_alive()) {
+        return;
+    }
     publish_change(expansion_changed_, CorrespondenceExpansionChange{
         std::string(stable_id), after, stable_id == pinned_id_, reason});
 }
@@ -233,7 +255,9 @@ void CorrespondenceView::write_view(const decltype(pinned_id)&, std::string inco
             "CorrespondenceView pinned ID is not in the model");
     }
     const std::string next = std::move(incoming);
-    if (pinned_id_ == next) return;
+    if (pinned_id_ == next) {
+        return;
+    }
     const std::string previous = pinned_id_;
     const bool previous_before = !previous.empty() && expanded(previous);
     const bool next_before = !next.empty() && expanded(next);
@@ -272,7 +296,9 @@ void CorrespondenceView::write_view(const decltype(compact_height)&, double inco
         throw std::invalid_argument(
             "CorrespondenceView compact height must be finite, bounded, and below expanded height");
     }
-    if (compact_height_ == incoming) return;
+    if (compact_height_ == incoming) {
+        return;
+    }
     const ScrollAnchor anchor = capture_anchor(first_visible_index());
     compact_height_ = incoming;
     restore_anchor(anchor);
@@ -290,7 +316,9 @@ void CorrespondenceView::write_view(const decltype(expanded_height)&, double inc
         throw std::invalid_argument(
             "CorrespondenceView expanded height must be finite, bounded, and above compact height");
     }
-    if (expanded_height_ == incoming) return;
+    if (expanded_height_ == incoming) {
+        return;
+    }
     const ScrollAnchor anchor = capture_anchor(first_visible_index());
     expanded_height_ = incoming;
     restore_anchor(anchor);
@@ -310,14 +338,18 @@ void CorrespondenceView::prepare_write(const decltype(hover_intent_delay)&,
 
 // A pending hover restarts with the new delay.
 void CorrespondenceView::written(const decltype(hover_intent_delay)&) {
-    if (const std::optional<std::size_t> index = item_index(hovered_id_)) schedule_hover_intent(*index);
+    if (const std::optional<std::size_t> index = item_index(hovered_id_)) {
+        schedule_hover_intent(*index);
+    }
 }
 
 CorrespondenceView::ExpandedRows CorrespondenceView::expanded_rows() const noexcept {
     ExpandedRows rows{};
     insert_expanded_index(rows, pinned_id_);
     insert_expanded_index(rows, hover_expanded_id_);
-    if (focused_) insert_expanded_index(rows, focused_id_);
+    if (focused_) {
+        insert_expanded_index(rows, focused_id_);
+    }
     // The collection is structurally bounded to the pinned, hover, and focus
     // roles. Stable insertion states that three-element contract directly and
     // avoids general-sort setup; SORT_LAB_M4_RESULTS.csv retains the control.
@@ -328,16 +360,22 @@ CorrespondenceView::ExpandedRows CorrespondenceView::expanded_rows() const noexc
 void CorrespondenceView::insert_expanded_index(
     ExpandedRows& rows, std::string_view id) const noexcept {
     const std::optional<std::size_t> index = item_index(id);
-    if (!index || rows.count == rows.indices.size()) return;
+    if (!index || rows.count == rows.indices.size()) {
+        return;
+    }
     for (std::size_t held = 0U; held < rows.count; ++held) {
-        if (rows.indices[held] == *index) return;
+        if (rows.indices[held] == *index) {
+            return;
+        }
     }
     rows.indices[rows.count] = *index;
     ++rows.count;
 }
 
 bool CorrespondenceView::expanded_index(std::size_t index) const noexcept {
-    if (index >= items_.size()) return false;
+    if (index >= items_.size()) {
+        return false;
+    }
     const std::string& id = items_[index].stable_id;
     return id == pinned_id_ || id == hover_expanded_id_ ||
            (focused_ && id == focused_id_);
@@ -362,14 +400,18 @@ double CorrespondenceView::row_top(std::size_t index) const noexcept {
     const ExpandedRows expanded = expanded_rows();
     std::size_t before = 0U;
     for (std::size_t held = 0U; held < expanded.count; ++held) {
-        if (expanded.indices[held] < index) ++before;
+        if (expanded.indices[held] < index) {
+            ++before;
+        }
     }
     return static_cast<double>(index) * compact +
            static_cast<double>(before) * delta;
 }
 
 double CorrespondenceView::content_height() const noexcept {
-    if (items_.empty()) return 0.0;
+    if (items_.empty()) {
+        return 0.0;
+    }
     return static_cast<double>(items_.size()) * scaled_compact_height() +
         static_cast<double>(expanded_rows().count) *
             (scaled_expanded_height() - scaled_compact_height());
@@ -377,7 +419,9 @@ double CorrespondenceView::content_height() const noexcept {
 
 double CorrespondenceView::viewport_height() const noexcept {
     double height = local_bounds().height;
-    if (height <= 4.0) height = requested_bounds().height;
+    if (height <= 4.0) {
+        height = requested_bounds().height;
+    }
     return std::max(0.0, height - 4.0);
 }
 
@@ -400,7 +444,9 @@ void CorrespondenceView::write_view(const decltype(scroll_offset)&, double incom
             "CorrespondenceView scroll offset must be finite and nonnegative");
     }
     const double next = std::clamp(incoming, 0.0, maximum_scroll_offset());
-    if (scroll_offset_ == next) return;
+    if (scroll_offset_ == next) {
+        return;
+    }
     scroll_offset_ = next;
     clear_hover_intent(true);
     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -408,25 +454,34 @@ void CorrespondenceView::write_view(const decltype(scroll_offset)&, double incom
 }
 
 std::size_t CorrespondenceView::first_visible_index() const noexcept {
-    if (items_.empty()) return 0U;
+    if (items_.empty()) {
+        return 0U;
+    }
     std::size_t low{};
     std::size_t high = items_.size();
     while (low < high) {
         const std::size_t middle = low + (high - low) / 2U;
-        if (row_top(middle) + row_height(middle) <= scroll_offset_) low = middle + 1U;
-        else high = middle;
+        if (row_top(middle) + row_height(middle) <= scroll_offset_) {
+            low = middle + 1U;
+        } else {
+            high = middle;
+        }
     }
     return std::min(low, items_.size() - 1U);
 }
 
 std::pair<std::size_t, std::size_t>
 CorrespondenceView::realized_range() const noexcept {
-    if (items_.empty()) return {0U, 0U};
+    if (items_.empty()) {
+        return {0U, 0U};
+    }
     const std::size_t first_visible = first_visible_index();
     const std::size_t first = first_visible == 0U ? 0U : first_visible - 1U;
     const double limit = scroll_offset_ + viewport_height();
     std::size_t end = first_visible;
-    while (end < items_.size() && row_top(end) < limit) ++end;
+    while (end < items_.size() && row_top(end) < limit) {
+        ++end;
+    }
     end = std::min(items_.size(), end + 1U);
     return {first, end};
 }
@@ -439,7 +494,9 @@ std::size_t CorrespondenceView::realized_count() const noexcept {
 }
 
 Rect CorrespondenceView::item_bounds(std::size_t index) const noexcept {
-    if (index >= items_.size()) return {};
+    if (index >= items_.size()) {
+        return {};
+    }
     const double width = content_width();
     return {2.0, 2.0 + row_top(index) - scroll_offset_, width,
             row_height(index)};
@@ -455,25 +512,38 @@ std::optional<Rect> CorrespondenceView::item_bounds(
 std::optional<std::size_t> CorrespondenceView::index_at(
     Point absolute) const noexcept {
     const stxlib::Optional<Rect> hit_bounds = hit_absolute_bounds();
-    if (hit_bounds.absent()) return {};
+    if (hit_bounds.absent()) {
+        return {};
+    }
     const Rect bounds = (*hit_bounds.value());
-    if (!bounds.contains(absolute)) return {};
+    if (!bounds.contains(absolute)) {
+        return {};
+    }
     const double content_y = absolute.y - bounds.y - 2.0 + scroll_offset_;
-    if (content_y < 0.0 || items_.empty()) return {};
+    if (content_y < 0.0 || items_.empty()) {
+        return {};
+    }
     std::size_t low{};
     std::size_t high = items_.size();
     while (low < high) {
         const std::size_t middle = low + (high - low) / 2U;
-        if (row_top(middle) + row_height(middle) <= content_y) low = middle + 1U;
-        else high = middle;
+        if (row_top(middle) + row_height(middle) <= content_y) {
+            low = middle + 1U;
+        } else {
+            high = middle;
+        }
     }
-    if (low >= items_.size() || content_y < row_top(low)) return {};
+    if (low >= items_.size() || content_y < row_top(low)) {
+        return {};
+    }
     return low;
 }
 
 CorrespondenceView::ScrollAnchor CorrespondenceView::capture_anchor(
     std::size_t preferred) const {
-    if (items_.empty()) return {};
+    if (items_.empty()) {
+        return {};
+    }
     const std::size_t index = std::min(preferred, items_.size() - 1U);
     return {items_[index].stable_id, index,
             row_top(index) - scroll_offset_, true};
@@ -493,12 +563,15 @@ void CorrespondenceView::restore_anchor(ScrollAnchor anchor) {
 }
 
 void CorrespondenceView::ensure_visible(std::size_t index) {
-    if (index >= items_.size()) return;
+    if (index >= items_.size()) {
+        return;
+    }
     const double top = row_top(index);
     const double bottom = top + row_height(index);
     const double height = viewport_height();
-    if (top < scroll_offset_) scroll_offset_ = top;
-    else if (bottom > scroll_offset_ + height) {
+    if (top < scroll_offset_) {
+        scroll_offset_ = top;
+    } else if (bottom > scroll_offset_ + height) {
         scroll_offset_ = std::max(0.0, bottom - height);
     }
     clamp_scroll_offset();
@@ -507,7 +580,9 @@ void CorrespondenceView::ensure_visible(std::size_t index) {
 
 void CorrespondenceView::focus_index(
     std::size_t index, CorrespondenceExpansionReason reason) {
-    if (index >= items_.size() || !items_[index].enabled) return;
+    if (index >= items_.size() || !items_[index].enabled) {
+        return;
+    }
     const std::string previous = focused_id_;
     const bool previous_before = !previous.empty() && expanded(previous);
     const bool next_before = expanded(items_[index].stable_id);
@@ -527,7 +602,9 @@ void CorrespondenceView::focus_index(
 
 void CorrespondenceView::schedule_hover_intent(std::size_t index) {
     hover_timer_.disconnect();
-    if (index >= items_.size() || !items_[index].enabled || (window() == nullptr)) return;
+    if (index >= items_.size() || !items_[index].enabled || (window() == nullptr)) {
+        return;
+    }
     pending_hover_id_ = items_[index].stable_id;
     const std::string intended = pending_hover_id_;
     const std::shared_ptr<gui_forms::CorrespondenceView> self = std::static_pointer_cast<CorrespondenceView>(
@@ -541,7 +618,9 @@ void CorrespondenceView::schedule_hover_intent(std::size_t index) {
 
 void CorrespondenceView::apply_hover_expansion(std::string stable_id) {
     if (hovered_id_ != stable_id || pending_hover_id_ != stable_id ||
-        !item_index(stable_id)) return;
+        !item_index(stable_id)) {
+        return;
+    }
     const std::string previous = hover_expanded_id_;
     const bool previous_before = !previous.empty() && expanded(previous);
     const bool next_before = expanded(stable_id);
@@ -560,7 +639,9 @@ void CorrespondenceView::apply_hover_expansion(std::string stable_id) {
 void CorrespondenceView::clear_hover_intent(bool clear_expansion) {
     hover_timer_.disconnect();
     pending_hover_id_.clear();
-    if (!clear_expansion || hover_expanded_id_.empty()) return;
+    if (!clear_expansion || hover_expanded_id_.empty()) {
+        return;
+    }
     const std::string previous = hover_expanded_id_;
     const bool before = expanded(previous);
     const std::size_t anchor_index = item_index(hovered_id_).value_or(
@@ -575,10 +656,14 @@ void CorrespondenceView::set_hovered_index(
     std::optional<std::size_t> index) {
     const std::string next = index && *index < items_.size()
         ? items_[*index].stable_id : std::string{};
-    if (hovered_id_ == next) return;
+    if (hovered_id_ == next) {
+        return;
+    }
     clear_hover_intent(true);
     hovered_id_ = next;
-    if (index) schedule_hover_intent(*index);
+    if (index) {
+        schedule_hover_intent(*index);
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -594,7 +679,9 @@ void CorrespondenceView::arrange(Rect final_bounds) {
                                              std::max(0.0, local.height - 4.0)});
         }
     }
-    if (const std::optional<std::size_t> focused = item_index(focused_id_)) ensure_visible(*focused);
+    if (const std::optional<std::size_t> focused = item_index(focused_id_)) {
+        ensure_visible(*focused);
+    }
     sync_scroll_bar();
 }
 
@@ -614,7 +701,9 @@ void CorrespondenceView::paint_glyph(Painter& painter, Rect b,
         : glyph == ObjectGlyph::code ? Color::rgba(67, 132, 135)
         : Color::rgba(107, 126, 158);
     AnatomyStateSet states{};
-    if (!item_enabled) states.insert(AnatomyState::disabled);
+    if (!item_enabled) {
+        states.insert(AnatomyState::disabled);
+    }
     PartPaint well;
     well.family = ControlVisualRole::editor;
     well.role = PartRole::well;
@@ -663,7 +752,9 @@ CorrespondenceView::CorrespondenceCardFonts CorrespondenceView::card_fonts() con
 }
 
 double CorrespondenceView::measured_text_width(std::string_view text, FontSpec text_face) const {
-    if (text.empty()) return 0.0;
+    if (text.empty()) {
+        return 0.0;
+    }
     const ResolvedTextLayout measured = window() != nullptr
         ? (*window()).resolve_text_layout_utf8(text, text_face)
         : estimate_text_layout_utf8(text, text_face);
@@ -693,9 +784,13 @@ CorrespondenceView::CorrespondenceCardLayout CorrespondenceView::card_layout(std
     layout.metric_box = {metric_x, row.y + 12.0, std::max(0.0, row.right() - metric_x - 4.0), 20.0};
 
     const bool pinned = item.stable_id == pinned_id_;
-    if (pinned) layout.state_text = "PINNED";
-    else if (item.unavailable) layout.state_text = "OFFLINE";
-    else if (item.stale) layout.state_text = "STALE";
+    if (pinned) {
+        layout.state_text = "PINNED";
+    } else if (item.unavailable) {
+        layout.state_text = "OFFLINE";
+    } else if (item.stale) {
+        layout.state_text = "STALE";
+    }
     double title_end = metric_x - gap;
     if (!layout.state_text.empty()) {
         const double state_width = measured_text_width(layout.state_text, fonts.evidence_bold);
@@ -709,7 +804,9 @@ CorrespondenceView::CorrespondenceCardLayout CorrespondenceView::card_layout(std
     layout.secondary_width = std::max(0.0, metric_x - gap - layout.secondary_origin.x);
 
     layout.expanded = expanded_index(index);
-    if (!layout.expanded) return layout;
+    if (!layout.expanded) {
+        return layout;
+    }
     const double scale = effective_text_scale();
     layout.body_top = row.y + scaled_compact_height() - 5.0 * scale;
     layout.wide = row.width >= 650.0 * scale;
@@ -718,7 +815,9 @@ CorrespondenceView::CorrespondenceCardLayout CorrespondenceView::card_layout(std
     const double evidence_width = std::max(40.0, row.width - 62.0 * scale - layout.lane_width);
     const double full_height = std::max(20.0, 43.0 * scale);
     layout.excerpt_box = {layout.evidence_x, layout.body_top + 22.0 * scale, evidence_width, full_height};
-    if (layout.wide) return layout;
+    if (layout.wide) {
+        return layout;
+    }
     // The narrow information line goes under the box. The box gives up
     // height down to what its heading (baseline +15) and excerpt line
     // (baseline +31) need; below that the line is not drawn.
@@ -763,16 +862,24 @@ void CorrespondenceView::on_paint(Painter& painter, Rect damage) {
         painter.clip_rect(row);
         const bool hovered = item.stable_id == hovered_id_;
         AnatomyStateSet item_states = states;
-        if (hovered) item_states.insert(AnatomyState::hot);
-        if (selected) item_states.insert(AnatomyState::selected);
-        if (!item.enabled) item_states.insert(AnatomyState::disabled);
+        if (hovered) {
+            item_states.insert(AnatomyState::hot);
+        }
+        if (selected) {
+            item_states.insert(AnatomyState::selected);
+        }
+        if (!item.enabled) {
+            item_states.insert(AnatomyState::disabled);
+        }
         const Rect card_bounds{row.x, row.y, row.width, visible_height};
         PartPaint card;
         card.family = ControlVisualRole::card;
         card.role = PartRole::face;
         card.bounds = card_bounds;
         card.states = item_states;
-        if (overridden) card.authored_background.set(style().paper);
+        if (overridden) {
+            card.authored_background.set(style().paper);
+        }
         paint_part(painter, *this, card);
         if (selected || hovered) {
             PartPaint plate;
@@ -780,7 +887,9 @@ void CorrespondenceView::on_paint(Painter& painter, Rect damage) {
             plate.role = PartRole::selection;
             plate.bounds = card_bounds;
             plate.states = item_states;
-            if (overridden) plate.authored_background.set(selected ? style().accent_light : style().face_light);
+            if (overridden) {
+                plate.authored_background.set(selected ? style().accent_light : style().face_light);
+            }
             paint_part(painter, *this, plate);
         }
         // The status rail is a fill; pinned and stale items take the first
@@ -793,7 +902,9 @@ void CorrespondenceView::on_paint(Painter& painter, Rect damage) {
             status_accent.set(AccentIndex{1U});
         }
         AnatomyStateSet status_states = item_states;
-        if (item.unavailable) status_states.insert(AnatomyState::unavailable);
+        if (item.unavailable) {
+            status_states.insert(AnatomyState::unavailable);
+        }
         PartPaint rail;
         rail.family = ControlVisualRole::card;
         rail.role = PartRole::fill;
@@ -867,7 +978,9 @@ void CorrespondenceView::on_paint(Painter& painter, Rect damage) {
             excerpt_well.role = PartRole::well;
             excerpt_well.bounds = excerpt_box;
             excerpt_well.states = item_states;
-            if (item.unavailable) excerpt_well.states.insert(AnatomyState::unavailable);
+            if (item.unavailable) {
+                excerpt_well.states.insert(AnatomyState::unavailable);
+            }
             paint_part(painter, *this, excerpt_well);
             PartPaint quiet = content;
             quiet.family = ControlVisualRole::editor;
@@ -888,7 +1001,9 @@ void CorrespondenceView::on_paint(Painter& painter, Rect damage) {
                 item.excerpt, item.emphasis_terms, excerpt);
             std::string tags;
             for (const std::string& tag : item.information_tags) {
-                if (!tags.empty()) tags += "  ·  ";
+                if (!tags.empty()) {
+                    tags += "  ·  ";
+                }
                 tags += tag;
             }
             if (layout.wide) {
@@ -949,7 +1064,9 @@ void CorrespondenceView::on_paint(Painter& painter, Rect damage) {
 }
 
 void CorrespondenceView::handle_pointer(PointerEvent& event) {
-    if (!eligible_for_input()) return;
+    if (!eligible_for_input()) {
+        return;
+    }
     // Entering raises no positioned event; the move that follows sets the
     // hover.
     if (event.action == PointerAction::move) {
@@ -984,10 +1101,14 @@ void CorrespondenceView::handle_pointer(PointerEvent& event) {
         if (window() != nullptr) {
             static_cast<void>((*window()).request_focus(retained));
         }
-        if (!is_alive() || !pressed_index_) return;
+        if (!is_alive() || !pressed_index_) {
+            return;
+        }
         const std::string pressed_id = items_[*pressed_index_].stable_id;
         selected_id = pressed_id;
-        if (!is_alive()) return;
+        if (!is_alive()) {
+            return;
+        }
         const std::optional<std::size_t> pressed_now = item_index(pressed_id);
         if (pressed_now) {
             focus_index(*pressed_now, CorrespondenceExpansionReason::keyboard_focus);
@@ -1019,7 +1140,9 @@ void CorrespondenceView::on_mouse_down(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_down(arguments);
 }
 
@@ -1027,7 +1150,9 @@ void CorrespondenceView::on_mouse_up(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_up(arguments);
 }
 
@@ -1035,7 +1160,9 @@ void CorrespondenceView::on_mouse_move(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_move(arguments);
 }
 
@@ -1043,7 +1170,9 @@ void CorrespondenceView::on_mouse_wheel(MouseEventArgs& arguments) {
     PointerEvent event = pointer_event_of(arguments);
     handle_pointer(event);
     arguments.handled = event.handled;
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_wheel(arguments);
 }
 
@@ -1051,16 +1180,22 @@ void CorrespondenceView::on_mouse_leave() {
     PointerEvent leave{};
     leave.action = PointerAction::leave;
     handle_pointer(leave);
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     Control::on_mouse_leave();
 }
 
 void CorrespondenceView::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled) return;
+    if (arguments.handled) {
+        return;
+    }
     KeyEvent event = key_event_of(arguments, KeyAction::down);
     handle_key(event);
-    if (event.handled) arguments.handled = true;
+    if (event.handled) {
+        arguments.handled = true;
+    }
 }
 
 // A context request comes from the host (Windows' WM_CONTEXTMENU, macOS's
@@ -1073,7 +1208,9 @@ void CorrespondenceView::on_context_menu_requested(ContextMenuRequest& request) 
     if (request.origin == ContextRequestOrigin::keyboard) {
         // A copy: the action may replace the focused identity.
         const std::string focused = focused_id_;
-        if (focused.empty()) return;
+        if (focused.empty()) {
+            return;
+        }
         request.handled = on_semantic_child_action(focused, SemanticAction::show_menu, {});
         return;
     }
@@ -1081,24 +1218,34 @@ void CorrespondenceView::on_context_menu_requested(ContextMenuRequest& request) 
     const std::optional<std::size_t> index = index_at(request.window_position);
     if (!index) {
         selected_id = std::string{};
-        if (is_alive()) context_requested_.emit({{}, request.window_position});
+        if (is_alive()) {
+            context_requested_.emit({{}, request.window_position});
+        }
         return;
     }
     // A copy: the selection handler may replace the items.
     const std::string target = items_[*index].stable_id;
     selected_id = target;
     const std::optional<std::size_t> selected = item_index(target);
-    if (selected) focus_index(*selected, CorrespondenceExpansionReason::keyboard_focus);
-    if (is_alive()) context_requested_.emit({target, request.window_position});
+    if (selected) {
+        focus_index(*selected, CorrespondenceExpansionReason::keyboard_focus);
+    }
+    if (is_alive()) {
+        context_requested_.emit({target, request.window_position});
+    }
 }
 
 void CorrespondenceView::handle_key(KeyEvent& event) {
     if (!focused_ || !enabled.read() || event.action != KeyAction::down ||
-        items_.empty()) return;
+        items_.empty()) {
+        return;
+    }
     std::size_t index = item_index(focused_id_)
         .value_or(item_index(selected_id_).value_or(0U));
     if (event.physical_key == PhysicalKey::enter) {
-        if (items_[index].enabled) emit_item_activated(items_[index].stable_id);
+        if (items_[index].enabled) {
+            emit_item_activated(items_[index].stable_id);
+        }
         event.handled = true;
         return;
     }
@@ -1108,7 +1255,9 @@ void CorrespondenceView::handle_key(KeyEvent& event) {
         return;
     }
     if (event.physical_key == PhysicalKey::up) {
-        if (index > 0U) --index;
+        if (index > 0U) {
+            --index;
+        }
     } else if (event.physical_key == PhysicalKey::down) {
         index = std::min(index + 1U, items_.size() - 1U);
     } else if (event.physical_key == PhysicalKey::home) {
@@ -1135,7 +1284,9 @@ void CorrespondenceView::handle_key(KeyEvent& event) {
     const Control::Ptr retained = shared_from_this();
     event.handled = true;
     focus_index(index, CorrespondenceExpansionReason::keyboard_focus);
-    if (!is_alive() || !item_index(target_id)) return;
+    if (!is_alive() || !item_index(target_id)) {
+        return;
+    }
     selected_id = target_id;
 }
 
@@ -1147,10 +1298,14 @@ void CorrespondenceView::on_focus_changed(bool focused) {
     const ScrollAnchor anchor = capture_anchor(
         item_index(active).value_or(first_visible_index()));
     focused_ = focused;
-    if (focused_ && focused_id_.empty()) focused_id_ = active;
+    if (focused_ && focused_id_.empty()) {
+        focused_id_ = active;
+    }
     restore_anchor(anchor);
     if (focused_) {
-        if (const std::optional<std::size_t> index = item_index(focused_id_)) ensure_visible(*index);
+        if (const std::optional<std::size_t> index = item_index(focused_id_)) {
+            ensure_visible(*index);
+        }
     }
     invalidate(Dirty::measure | Dirty::paint | Dirty::hit_test |
                Dirty::semantics);
@@ -1209,21 +1364,31 @@ CorrespondenceView::semantic_virtual_children() const {
         node.name = item.title;
         node.value = item.metric;
         node.description = item.secondary_text;
-        if (item.unavailable) node.description += " · source unavailable";
-        if (item.stale) node.description += " · stale metadata";
-        if (item.stable_id == pinned_id_) node.description += " · pinned";
+        if (item.unavailable) {
+            node.description += " · source unavailable";
+        }
+        if (item.stale) {
+            node.description += " · stale metadata";
+        }
+        if (item.stable_id == pinned_id_) {
+            node.description += " · pinned";
+        }
         node.bounds = {absolute.x + local.x, absolute.y + local.y,
                        local.width, local.height};
         node.states = SemanticState::visible | SemanticState::focusable;
         if (effectively_enabled() && item.enabled) {
             node.states |= SemanticState::enabled;
         }
-        if (item.stable_id == selected_id_) node.states |= SemanticState::selected;
+        if (item.stable_id == selected_id_) {
+            node.states |= SemanticState::selected;
+        }
         if (focused_ && item.stable_id == focused_id_) {
             node.states |= SemanticState::focused;
         }
         const bool is_expanded = expanded_index(index);
-        if (is_expanded) node.states |= SemanticState::expanded;
+        if (is_expanded) {
+            node.states |= SemanticState::expanded;
+        }
         node.actions = {SemanticAction::focus, SemanticAction::select,
                         SemanticAction::press, SemanticAction::show_menu,
                         is_expanded ? SemanticAction::collapse
@@ -1251,7 +1416,9 @@ CorrespondenceView::semantic_virtual_children() const {
                 node, ".excerpt", "Matched excerpt", item.excerpt);
             std::string information = item.information_detail;
             for (const std::string& tag : item.information_tags) {
-                if (!information.empty()) information += " · ";
+                if (!information.empty()) {
+                    information += " · ";
+                }
                 information += tag;
             }
             add_semantic_text_child(
@@ -1279,7 +1446,9 @@ bool CorrespondenceView::on_semantic_child_action(
         const std::string_view item_id = stable_id.substr(
             0U, stable_id.size() - activate_suffix.size());
         const std::optional<std::size_t> activate_index = item_index(item_id);
-        if (!activate_index) return false;
+        if (!activate_index) {
+            return false;
+        }
         if (window() != nullptr) {
             static_cast<void>((*window()).request_focus(shared_from_this()));
         }
@@ -1300,8 +1469,12 @@ bool CorrespondenceView::on_semantic_child_action(
                    action != SemanticAction::press &&
                    action != SemanticAction::show_menu &&
                    action != SemanticAction::expand &&
-                   action != SemanticAction::collapse)) return false;
-    if (window() != nullptr) static_cast<void>((*window()).request_focus(shared_from_this()));
+                   action != SemanticAction::collapse)) {
+        return false;
+    }
+    if (window() != nullptr) {
+        static_cast<void>((*window()).request_focus(shared_from_this()));
+    }
     focus_index(*index, CorrespondenceExpansionReason::keyboard_focus);
     // Focus needs nothing more; every other action was refused above.
     if (action == SemanticAction::select) {
@@ -1310,7 +1483,9 @@ bool CorrespondenceView::on_semantic_child_action(
         selected_id = std::string(stable_id);
         // As above: the selection handler may have replaced the items.
         const std::optional<std::size_t> activated = item_index(stable_id);
-        if (activated) emit_item_activated(items_[*activated].stable_id);
+        if (activated) {
+            emit_item_activated(items_[*activated].stable_id);
+        }
     } else if (action == SemanticAction::show_menu) {
         selected_id = std::string(stable_id);
         const Rect local = item_bounds(*index);
@@ -1321,8 +1496,12 @@ bool CorrespondenceView::on_semantic_child_action(
     } else if (action == SemanticAction::expand) {
         pinned_id = std::string(stable_id);
     } else if (action == SemanticAction::collapse) {
-        if (pinned_id_ == stable_id) pinned_id = std::string{};
-        if (hover_expanded_id_ == stable_id) clear_hover_intent(true);
+        if (pinned_id_ == stable_id) {
+            pinned_id = std::string{};
+        }
+        if (hover_expanded_id_ == stable_id) {
+            clear_hover_intent(true);
+        }
     }
     return true;
 }
@@ -1335,14 +1514,14 @@ void CorrespondenceView::on_detached_from_window() noexcept {
 
 namespace {
 
-constexpr std::array<PartField<CorrespondenceView::Parts>, 2> correspondence_view_extra_part_fields{{
+constexpr stx::Array<PartField<CorrespondenceView::Parts>, 2> correspondence_view_extra_part_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &CorrespondenceView::Parts::face},
     {.declaration = {.name = "edge", .role = PartRole::edge, .composed_from = {}, .states = {}},
      .member = &CorrespondenceView::Parts::edge},
 }};
 
-constexpr std::array<PartField<CorrespondenceView::ItemParts>, 8> correspondence_view_item_part_fields{{
+constexpr stx::Array<PartField<CorrespondenceView::ItemParts>, 8> correspondence_view_item_part_fields{{
     {.declaration = {.name = "card", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &CorrespondenceView::ItemParts::card},
     {.declaration = {.name = "status_rail", .role = PartRole::keyline, .composed_from = {}, .states = {}},
@@ -1361,7 +1540,7 @@ constexpr std::array<PartField<CorrespondenceView::ItemParts>, 8> correspondence
      .member = &CorrespondenceView::ItemParts::card_focus},
 }};
 
-constexpr std::array<StateField<CorrespondenceView::ItemStates>, 6> correspondence_view_item_state_fields{{
+constexpr stx::Array<StateField<CorrespondenceView::ItemStates>, 6> correspondence_view_item_state_fields{{
     {.state = AnatomyState::selected, .member = &CorrespondenceView::ItemStates::selected},
     {.state = AnatomyState::hot, .member = &CorrespondenceView::ItemStates::hot},
     {.state = AnatomyState::current, .member = &CorrespondenceView::ItemStates::current},
@@ -1370,22 +1549,22 @@ constexpr std::array<StateField<CorrespondenceView::ItemStates>, 6> corresponden
     {.state = AnatomyState::disabled, .member = &CorrespondenceView::ItemStates::disabled},
 }};
 
-constexpr std::array<PartDeclaration, 8> correspondence_view_item_parts =
+constexpr stx::Array<PartDeclaration, 8> correspondence_view_item_parts =
     part_declarations(correspondence_view_item_part_fields);
-constexpr std::array<AnatomyState, 6> correspondence_view_item_states =
+constexpr stx::Array<AnatomyState, 6> correspondence_view_item_states =
     state_declarations(correspondence_view_item_state_fields);
-constexpr std::array<CustomStateDeclaration, 2> correspondence_view_item_custom_states{{
+constexpr stx::Array<CustomStateDeclaration, 2> correspondence_view_item_custom_states{{
     {.name = "pinned"},
     {.name = "stale"},
 }};
 constexpr CustomStateIndex pinned_item_state{0U};
 constexpr CustomStateIndex stale_item_state{1U};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 2>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 2>
     correspondence_view_parts = joined_declarations(scrollable_detail::parts,
                                          part_declarations(correspondence_view_extra_part_fields));
 
-constexpr std::array<ItemSystemDeclaration, 1> correspondence_view_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> correspondence_view_item_systems{{
     {.name = "item", .parts = correspondence_view_item_parts, .states = correspondence_view_item_states,
      .custom_states = correspondence_view_item_custom_states},
 }};
@@ -1472,14 +1651,30 @@ AnatomyStateSet CorrespondenceView::realized_item_anatomy_states(std::size_t ite
     AnatomyStateSet states;
     const std::size_t index = realized_range().first + item;
     const CorrespondenceItem& entry = items_[index];
-    if (entry.stable_id == selected_id_) states.insert(AnatomyState::selected);
-    if (entry.stable_id == hovered_id_) states.insert(AnatomyState::hot);
-    if (entry.stable_id == focused_id_) states.insert(AnatomyState::current);
-    if (expanded_index(index)) states.insert(AnatomyState::open);
-    if (entry.unavailable) states.insert(AnatomyState::unavailable);
-    if (!entry.enabled) states.insert(AnatomyState::disabled);
-    if (entry.stable_id == pinned_id_) states.insert(pinned_item_state);
-    if (entry.stale) states.insert(stale_item_state);
+    if (entry.stable_id == selected_id_) {
+        states.insert(AnatomyState::selected);
+    }
+    if (entry.stable_id == hovered_id_) {
+        states.insert(AnatomyState::hot);
+    }
+    if (entry.stable_id == focused_id_) {
+        states.insert(AnatomyState::current);
+    }
+    if (expanded_index(index)) {
+        states.insert(AnatomyState::open);
+    }
+    if (entry.unavailable) {
+        states.insert(AnatomyState::unavailable);
+    }
+    if (!entry.enabled) {
+        states.insert(AnatomyState::disabled);
+    }
+    if (entry.stable_id == pinned_id_) {
+        states.insert(pinned_item_state);
+    }
+    if (entry.stale) {
+        states.insert(stale_item_state);
+    }
     return states;
 }
 
@@ -1535,7 +1730,9 @@ void CorrespondenceView::written(const decltype(status_rail_width)&) {
 
 void CorrespondenceView::prepare_write(const decltype(font)&, FontSpec& incoming) {
     require_mutable();
-    if (!valid_font_spec(incoming)) throw std::invalid_argument("CorrespondenceView font is invalid");
+    if (!valid_font_spec(incoming)) {
+        throw std::invalid_argument("CorrespondenceView font is invalid");
+    }
     set_font_from_code(true);
 }
 

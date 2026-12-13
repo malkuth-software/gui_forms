@@ -31,9 +31,13 @@ bool nominally_covers(const stxlib::glyphs::Font& font, const std::string_view t
     std::size_t offset = 0;
     while (offset < text.size()) {
         const std::uint32_t scalar = decode_scalar(text, offset);
-        if (coverage_ignorable(scalar)) continue;
+        if (coverage_ignorable(scalar)) {
+            continue;
+        }
         const std::uint32_t glyph = stxlib::glyphs::glyph_of(font, scalar);
-        if (glyph == 0) return false;
+        if (glyph == 0) {
+            return false;
+        }
     }
     return true;
 }
@@ -53,7 +57,9 @@ namespace {
 // bank has none (STXlib refused one of its faces, text_mask_service).
 PreparedFacePool& mask_face_pool(const MaskKey& key) {
     const std::shared_ptr<PreparedFacePool>& pool = (*key.fonts).bank.face_pool;
-    if (!pool) throw NativeFailure(TextMaskStatus::unsupported_profile);
+    if (!pool) {
+        throw NativeFailure(TextMaskStatus::unsupported_profile);
+    }
     return *pool;
 }
 
@@ -70,50 +76,72 @@ NativeFonts::NativeFonts(const MaskKey& key) : raster(mask_face_pool(key)), rast
         // The bank's typeface (opened with the bank, text_mask_service). No keeper: the bank
         // holds the typeface and the key holds the bank for the job.
         const std::shared_ptr<const ProgramTypeface>& typeface = bank.typefaces[index];
-        if (!typeface) throw NativeFailure(TextMaskStatus::unsupported_profile);
+        if (!typeface) {
+            throw NativeFailure(TextMaskStatus::unsupported_profile);
+        }
         const stxlib::Shared<stxlib::glyphs::Typeface>& shared = (*typeface).typeface();
         const stxlib::glyphs::Font* const font = (*shared).font();
-        if (font == nullptr || !shapeable(*font)) throw NativeFailure(TextMaskStatus::unsupported_profile);
+        if (font == nullptr || !shapeable(*font)) {
+            throw NativeFailure(TextMaskStatus::unsupported_profile);
+        }
         face.font = font;
         const double units = static_cast<double>((*font).units_per_em);
         face.ascent = std::max(0.0, static_cast<double>((*font).ascender) * logical_size / units);
         face.descent = std::max(0.0, -static_cast<double>((*font).descender) * logical_size / units);
         const stxlib::OperationStatus opened = face.shaper.open(shared);
-        if (opened.failed()) throw std::bad_alloc{};
+        if (opened.failed()) {
+            throw std::bad_alloc{};
+        }
         // The raster's face over the same typeface, unless an earlier job opened it in this
         // leased set.
-        if (raster_faces[index].is_open()) continue;
+        if (raster_faces[index].is_open()) {
+            continue;
+        }
         FaceByteLimits limits{};
         limits.mask_width = 4096U;
         limits.mask_height = 4096U;
         TypefaceBorrow borrow{};
         borrow.typeface = typeface.get();
-        if (!raster_faces[index].open(std::move(borrow), limits)) throw std::bad_alloc{};
+        if (!raster_faces[index].open(std::move(borrow), limits)) {
+            throw std::bad_alloc{};
+        }
     }
 }
 bool NativeFonts::covers(const std::size_t face, const std::string_view cluster) {
     NativeFace& candidate = faces[face];
-    if (nominally_covers(*candidate.font, cluster)) return true;
+    if (nominally_covers(*candidate.font, cluster)) {
+        return true;
+    }
     coverage_characters.clear();
     std::size_t offset = 0;
     while (offset < cluster.size()) {
         const std::uint32_t scalar = decode_scalar(cluster, offset);
         const stxlib::OperationStatus pushed = coverage_characters.push_copy(scalar);
-        if (pushed.failed()) throw std::bad_alloc{};
+        if (pushed.failed()) {
+            throw std::bad_alloc{};
+        }
     }
     stxlib::glyphs::TextRun run{};
     run.characters = coverage_characters.view();
     const stxlib::OperationStatus shaped = candidate.shaper.shape(run, coverage_glyphs);
-    if (shaped.failed()) throw NativeFailure(TextMaskStatus::native_failure);
+    if (shaped.failed()) {
+        throw NativeFailure(TextMaskStatus::native_failure);
+    }
     for (const stxlib::glyphs::ShapedGlyph& glyph : coverage_glyphs) {
-        if (glyph.glyph == 0) return false;
+        if (glyph.glyph == 0) {
+            return false;
+        }
     }
     return true;
 }
 std::uint32_t NativeFonts::select_face(const std::string_view cluster) {
-    if (covers(primary, cluster)) return primary;
+    if (covers(primary, cluster)) {
+        return primary;
+    }
     for (std::size_t index = 0; index < count; ++index) {
-        if (index == primary) continue;
+        if (index == primary) {
+            continue;
+        }
         if (covers(index, cluster)) {
             const std::uint32_t ordinal = static_cast<std::uint32_t>(index);
             return ordinal;

@@ -1,3 +1,4 @@
+#include "../../../core/binding/property_table/local_entries.hpp"
 #include "gui_forms/controls/scaled_panel.hpp"
 #include "../../scrollable_control/container_control/scaled_aspect_property.hpp"
 #include "../../scrollable_control/container_control/scaled_layout_utilities.hpp"
@@ -24,7 +25,9 @@ ScaledPanel::ScaledPanel(StableId stable_id, Size initial_design_size) : Panel(s
 
 void ScaledPanel::add_at(Control::Ptr child, Rect design_bounds) {
     require_mutable();
-    if (!child) throw std::invalid_argument("scaled layout child may not be null");
+    if (!child) {
+        throw std::invalid_argument("scaled layout child may not be null");
+    }
     scaled_layout_detail::validate_design_bounds(design_bounds);
     const RuntimeId id = (*child).runtime_id();
     add_child(std::move(child));
@@ -45,7 +48,9 @@ void ScaledPanel::set_design_bounds(const Control& child, Rect design_bounds) {
 stxlib::Optional<Rect> ScaledPanel::design_bounds(const Control& child) const {
     const SlotMap::const_iterator found =
         slots_.find(child.runtime_id().value);
-    if (found == slots_.end()) return stxlib::Optional<Rect>::none();
+    if (found == slots_.end()) {
+        return stxlib::Optional<Rect>::none();
+    }
     const stxlib::Optional<Rect> result = stxlib::Optional<Rect>::of((*found).second);
     return result;
 }
@@ -120,7 +125,7 @@ constexpr PropertySpec scaled_panel_aspect_spec{
 } // namespace
 
 const std::array<PropertyEntry, ScaledPanel::scaled_panel_property_count>& ScaledPanel::scaled_panel_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> own{{
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
         {"aspect", &describe_property<scaled_panel_aspect_spec>,
          &read_cell_entry<ScaledPanel, decltype(&ScaledPanel::aspect), &ScaledPanel::aspect>,
          &write_cell_entry<ScaledPanel, decltype(&ScaledPanel::aspect), &ScaledPanel::aspect>,
@@ -140,7 +145,9 @@ std::span<const PropertyEntry> ScaledPanel::property_table() const noexcept {
 
 void ScaledPanel::prepare_write(const decltype(aspect)&, ScaledAspect& incoming) {
     require_mutable();
-    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(ScaledAspect::uniform)) throw std::invalid_argument("ScaledPanel aspect is not a ScaledAspect");
+    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(ScaledAspect::uniform)) {
+        throw std::invalid_argument("ScaledPanel aspect is not a ScaledAspect");
+    }
 }
 
 void ScaledPanel::written(const decltype(aspect)&) {

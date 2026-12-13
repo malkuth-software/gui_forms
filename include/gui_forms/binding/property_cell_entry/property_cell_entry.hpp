@@ -74,7 +74,9 @@ template <typename Member>
     using Value = typename AssignedMemberValue<std::remove_cvref_t<Member>>::Type;
     const PropertyType target = PropertyValueTraits<Value>::type();
     const std::optional<BindingValue> converted = convert_to_property_type(value, target);
-    if (!converted) throw std::invalid_argument("GUI.Forms: the value has no form of the property's type");
+    if (!converted) {
+        throw std::invalid_argument("GUI.Forms: the value has no form of the property's type");
+    }
     Value typed = PropertyValueTraits<Value>::from_binding(*converted);
     return typed;
 }

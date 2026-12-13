@@ -57,7 +57,9 @@ public:
     // none when the collection has no such element.
     [[nodiscard]] constexpr stxlib::Optional<std::size_t> within(std::size_t count) const noexcept {
         const std::size_t position = position_;
-        if (position >= count) return stxlib::Optional<std::size_t>::none();
+        if (position >= count) {
+            return stxlib::Optional<std::size_t>::none();
+        }
         const stxlib::Optional<std::size_t> index = stxlib::Optional<std::size_t>::of(position);
         return index;
     }
@@ -111,8 +113,12 @@ public:
     // The binding form's number: -1 is none, a non-negative number an
     // index. Nothing below -1 has a form, so the result is empty for it.
     [[nodiscard]] static constexpr stxlib::Optional<SelectionIndex> from_number(std::int64_t number) noexcept {
-        if (number == -1) return stxlib::Optional<SelectionIndex>::of(SelectionIndex{});
-        if (number < -1) return stxlib::Optional<SelectionIndex>::none();
+        if (number == -1) {
+            return stxlib::Optional<SelectionIndex>::of(SelectionIndex{});
+        }
+        if (number < -1) {
+            return stxlib::Optional<SelectionIndex>::none();
+        }
         const SelectionIndex selected = SelectionIndex::of(static_cast<std::size_t>(number));
         return stxlib::Optional<SelectionIndex>::of(selected);
     }
@@ -142,7 +148,9 @@ private:
     // an index into storage, so it never arises. Read it with as_type.
     [[nodiscard]] constexpr std::int64_t number() const noexcept {
         const std::size_t* const present = index_.value();
-        if (present == nullptr) return std::int64_t{-1};
+        if (present == nullptr) {
+            return std::int64_t{-1};
+        }
         const std::int64_t number = static_cast<std::int64_t>(*present);
         return number;
     }
@@ -193,7 +201,9 @@ struct PropertyValueTraits<SelectionIndex> {
         const std::int64_t number = std::get<std::int64_t>(value);
         const stxlib::Optional<SelectionIndex> read = SelectionIndex::from_number(number);
         const SelectionIndex* const present = read.value();
-        if (present == nullptr) throw std::out_of_range("GUI.Forms selection index must be -1 or non-negative");
+        if (present == nullptr) {
+            throw std::out_of_range("GUI.Forms selection index must be -1 or non-negative");
+        }
         return *present;
     }
 };

@@ -43,7 +43,9 @@ public:
 
     // Places the content at `face_size` inside the outsets.
     void place(const Size face_size) {
-        if (!content_) return;
+        if (!content_) {
+            return;
+        }
         (*content_).set_requested_bounds({outsets_.left, outsets_.top, face_size.width, face_size.height});
         invalidate(Dirty::paint);
     }
@@ -63,7 +65,9 @@ public:
     [[nodiscard]] Insets insets() const noexcept { return outsets_; }
 
     void on_paint(Painter& painter, Rect) override {
-        if (!shadow_ || !content_) return;
+        if (!shadow_ || !content_) {
+            return;
+        }
         PartPaint shadow;
         shadow.role = PartRole::shadow;
         shadow.family = ControlVisualRole::panel;
@@ -97,8 +101,12 @@ PopupLift::~PopupLift() {
 
 bool PopupLift::lift(Window& window, const Control::Ptr& content, const Rect face, const PopupLiftInput input) {
     release();
-    if (!content || !window.popup_windows_available()) return false;
-    if (!frame_) frame_ = make_control<detail::PopupLiftFrame>(StableId("popup.lift.frame"));
+    if (!content || !window.popup_windows_available()) {
+        return false;
+    }
+    if (!frame_) {
+        frame_ = make_control<detail::PopupLiftFrame>(StableId("popup.lift.frame"));
+    }
     // The window first, so the shadow follows what it was granted.
     static_cast<void>(window.prepare_popup_window(Window::picker_popup_window_slot));
     const Insets insets = (*frame_).hold(content, window.popup_windows_translucent());
@@ -111,16 +119,22 @@ bool PopupLift::lift(Window& window, const Control::Ptr& content, const Rect fac
         return false;
     }
     window_ = &window;
-    if (input == PopupLiftInput::kept_by_owner) return true;
+    if (input == PopupLiftInput::kept_by_owner) {
+        return true;
+    }
     window.forward_input_to_popup_window(stxlib::Optional<std::size_t>::of(slot));
     if (Window* const model = window.popup_window_model(slot)) {
-        if ((*content).focusable.read()) static_cast<void>((*model).request_focus(content));
+        if ((*content).focusable.read()) {
+            static_cast<void>((*model).request_focus(content));
+        }
     }
     return true;
 }
 
 bool PopupLift::move(const Rect face) {
-    if (window_ == nullptr || !frame_) return false;
+    if (window_ == nullptr || !frame_) {
+        return false;
+    }
     const Insets insets = (*frame_).insets();
     (*frame_).place(Size{face.width, face.height});
     const Rect bounds{face.x - insets.left, face.y - insets.top, face.width + insets.left + insets.right,
@@ -139,21 +153,29 @@ void PopupLift::release() noexcept {
         }
         (*window).hide_popup_window(Window::picker_popup_window_slot);
     }
-    if (frame_) (*frame_).release();
+    if (frame_) {
+        (*frame_).release();
+    }
 }
 
 Window* PopupLift::host() const noexcept {
-    if (window_ == nullptr) return nullptr;
+    if (window_ == nullptr) {
+        return nullptr;
+    }
     Window* const model = (*window_).popup_window_model(Window::picker_popup_window_slot);
     return model;
 }
 
 stxlib::Optional<Rect> drop_down_popup_face(Window& window, const Rect anchor, const Size size, const double preferred_x) {
-    if (!window.popup_windows_available()) return stxlib::Optional<Rect>::none();
+    if (!window.popup_windows_available()) {
+        return stxlib::Optional<Rect>::none();
+    }
     const double below = anchor.y + anchor.height;
     const stxlib::Optional<Rect> found = window.popup_work_area(Point{anchor.x, below});
     const Rect* const area = found.value();
-    if (area == nullptr) return stxlib::Optional<Rect>::none();
+    if (area == nullptr) {
+        return stxlib::Optional<Rect>::none();
+    }
     const Rect bounds = *area;
     const double face_width = std::min(size.width, bounds.width);
     const double face_height = std::min(size.height, bounds.height);

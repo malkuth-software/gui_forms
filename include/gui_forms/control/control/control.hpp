@@ -474,7 +474,9 @@ public:
     // have changed (children_revision() tells).
     [[nodiscard]] std::size_t child_count() const noexcept { return children_.size(); }
     [[nodiscard]] Ptr child_at(std::size_t index) const {
-        if (index >= children_.size()) return Ptr();
+        if (index >= children_.size()) {
+            return Ptr();
+        }
         Ptr child = children_[index];
         return child;
     }

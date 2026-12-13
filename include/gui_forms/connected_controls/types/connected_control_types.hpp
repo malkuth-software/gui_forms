@@ -75,7 +75,9 @@ resolve_connected_control_visual_geometry(
 [[nodiscard]] inline stxlib::Optional<ConnectedControlTopology> connected_topology_from_standard(
     const std::optional<ConnectedControlTopology>& topology) noexcept {
     stxlib::Optional<ConnectedControlTopology> result{};
-    if (topology.has_value()) result.set(*topology);
+    if (topology.has_value()) {
+        result.set(*topology);
+    }
     return result;
 }
 

@@ -138,6 +138,7 @@
 #include "gui_forms/controls/splitter_panel.hpp"
 #include "gui_forms/controls/status_strip.hpp"
 #include "gui_forms/controls/step_indicator.hpp"
+#include "gui_forms/controls/svg_item.hpp"
 #include "gui_forms/controls/sweep_scope.hpp"
 #include "gui_forms/controls/tab_control.hpp"
 #include "gui_forms/controls/tab_page.hpp"
@@ -173,7 +174,7 @@
 
 namespace gui_forms::abi1 {
 
-inline constexpr std::array<SchemaCatalogEntry, 161> schema_catalog{{
+inline constexpr std::array<SchemaCatalogEntry, 162> schema_catalog{{
     {"button_base", "ButtonBase", &describe_type<ButtonBase>, &create_type<ButtonBase>, &is_exact_type<ButtonBase>, CatalogConstruction::stable_id},
     {"button", "Button", &describe_type<Button>, &create_type<Button>, &is_exact_type<Button>, CatalogConstruction::stable_id},
     {"drop_down_button", "DropDownButton", &describe_type<DropDownButton>, &create_type<DropDownButton>, &is_exact_type<DropDownButton>, CatalogConstruction::stable_id},
@@ -194,6 +195,7 @@ inline constexpr std::array<SchemaCatalogEntry, 161> schema_catalog{{
     {"empty_state", "EmptyState", &describe_type<EmptyState>, &create_type<EmptyState>, &is_exact_type<EmptyState>, CatalogConstruction::stable_id},
     {"toast", "Toast", &describe_type<Toast>, &create_type<Toast>, &is_exact_type<Toast>, CatalogConstruction::stable_id},
     {"picture_box", "PictureBox", &describe_type<PictureBox>, &create_type<PictureBox>, &is_exact_type<PictureBox>, CatalogConstruction::stable_id},
+    {"svg_item", "SvgItem", &describe_type<SvgItem>, &create_type<SvgItem>, &is_exact_type<SvgItem>, CatalogConstruction::stable_id},
     {"progress_bar", "ProgressBar", &describe_type<ProgressBar>, &create_type<ProgressBar>, &is_exact_type<ProgressBar>, CatalogConstruction::stable_id},
     {"progress_ring", "ProgressRing", &describe_type<ProgressRing>, &create_type<ProgressRing>, &is_exact_type<ProgressRing>, CatalogConstruction::stable_id},
     {"spinner", "Spinner", &describe_type<Spinner>, &create_type<Spinner>, &is_exact_type<Spinner>, CatalogConstruction::stable_id},

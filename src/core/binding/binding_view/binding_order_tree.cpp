@@ -58,7 +58,7 @@ void BindingOrderTree::insert_at(std::size_t position, std::uint32_t element) {
         throw std::out_of_range("GUI.Forms binding view insertion is past the end");
     }
     const Tree::Place place = tree_.find_insertion(position);
-    std::vector<std::uint32_t>& entries = (*place.leaf).entries;
+    Tree::Entries& entries = (*place.leaf).entries;
     entries.insert(entries.begin() + static_cast<std::ptrdiff_t>(place.entry), element);
     tree_.settle(place.leaf);
 }
@@ -68,7 +68,7 @@ void BindingOrderTree::erase(std::uint32_t element) {
         throw std::logic_error("GUI.Forms binding view element is not in the tree");
     }
     Tree::Node* leaf = tree_.leaf_of(element);
-    std::vector<std::uint32_t>::iterator found = (*leaf).entries.begin();
+    Tree::Entries::iterator found = (*leaf).entries.begin();
     while (*found != element) {
         ++found;
     }

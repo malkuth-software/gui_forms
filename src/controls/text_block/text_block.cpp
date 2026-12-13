@@ -1,3 +1,5 @@
+#include "../../core/binding/property_table/local_entries.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/text_block.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
@@ -34,7 +36,9 @@ namespace {
 // Whether any of the text survives white-space collapsing.
 [[nodiscard]] bool has_visible_text(std::string_view text) noexcept {
     for (const char character : text) {
-        if (!collapsible_space(character)) return true;
+        if (!collapsible_space(character)) {
+            return true;
+        }
     }
     return false;
 }
@@ -49,7 +53,9 @@ namespace {
 // measured, as CSS's `white-space: normal` treats them.
 [[nodiscard]] std::size_t content_end(std::string_view text, std::size_t begin,
                                       std::size_t end) noexcept {
-    while (end > begin && text[end - 1U] == ' ') --end;
+    while (end > begin && text[end - 1U] == ' ') {
+        --end;
+    }
     return end;
 }
 
@@ -85,13 +91,17 @@ TextBlock::TextBlock(StableId stable_id, std::string initial_text)
 
 FontSpec TextBlock::resolved_font() const noexcept {
     const FontSpec* own = font.read().value();
-    if (own != nullptr) return *own;
+    if (own != nullptr) {
+        return *own;
+    }
     return product::typography(*this).field;
 }
 
 Color TextBlock::foreground() const noexcept {
     const Color* own = fore_color.read().value();
-    if (own != nullptr) return *own;
+    if (own != nullptr) {
+        return *own;
+    }
     return product::floor_recipe(*this, ControlVisualRole::panel, visual_context()).text;
 }
 
@@ -177,7 +187,9 @@ void TextBlock::prepare_text(Workspace& workspace) const {
             pending_space = !workspace.collapsed.empty();
             continue;
         }
-        if (pending_space) workspace.collapsed.push_back(' ');
+        if (pending_space) {
+            workspace.collapsed.push_back(' ');
+        }
         pending_space = false;
         workspace.collapsed.push_back(character);
     }
@@ -191,7 +203,9 @@ void TextBlock::prepare_text(Workspace& workspace) const {
 }
 
 double TextBlock::run_width(std::string_view run, FontSpec face) const {
-    if (run.empty()) return 0.0;
+    if (run.empty()) {
+        return 0.0;
+    }
     const ResolvedTextLayout layout = resolve_text_layout_utf8(run, face);
     return layout.logical_size.width;
 }
@@ -212,7 +226,9 @@ double TextBlock::widest_unbreakable_run(const Workspace& workspace, FontSpec fa
     std::size_t begin = 0U;
     for (std::size_t position = 1U; position <= run_text.size(); ++position) {
         const bool last = position == run_text.size();
-        if (!last && !may_end_line(workspace.opportunities[position - 1U])) continue;
+        if (!last && !may_end_line(workspace.opportunities[position - 1U])) {
+            continue;
+        }
         const std::size_t end = content_end(run_text, begin, position);
         widest = std::max(widest, run_width(run_text.substr(begin, end - begin), face));
         begin = position;
@@ -227,7 +243,9 @@ LineBoxMetrics TextBlock::line_metrics(FontSpec face) const {
     const ResolvedTextLayout primary = resolve_text_layout_utf8(" ", face);
     const double* own_line_height = line_height.read().value();
     stxlib::Optional<double> used_line_height;
-    if (own_line_height != nullptr) used_line_height.set(*own_line_height * effective_text_scale());
+    if (own_line_height != nullptr) {
+        used_line_height.set(*own_line_height * effective_text_scale());
+    }
     const LineBoxMetrics metrics = line_box_metrics(primary, used_line_height);
     return metrics;
 }
@@ -237,7 +255,9 @@ Size TextBlock::content_size(double width, Workspace& workspace) const {
     prepare_text(workspace);
     break_lines(width, face, workspace);
     double widest = 0.0;
-    for (const TextLine& line : workspace.lines) widest = std::max(widest, line.width);
+    for (const TextLine& line : workspace.lines) {
+        widest = std::max(widest, line.width);
+    }
     const LineBoxMetrics metrics = line_metrics(face);
     const Size measured{widest, static_cast<double>(workspace.lines.size()) * metrics.height};
     return measured;
@@ -291,7 +311,9 @@ stxlib::Optional<double> TextBlock::first_baseline(double width) {
     // The first line's baseline does not depend on the width; a block with
     // no text has no line box and so no baseline.
     static_cast<void>(width);
-    if (!has_visible_text(text.read())) return stxlib::Optional<double>::none();
+    if (!has_visible_text(text.read())) {
+        return stxlib::Optional<double>::none();
+    }
     const LineBoxMetrics metrics = line_metrics(text_font(resolved_font()));
     const double baseline = padding.read().top + metrics.baseline;
     return stxlib::Optional<double>::of(baseline);
@@ -300,7 +322,9 @@ stxlib::Optional<double> TextBlock::first_baseline(double width) {
 stxlib::Optional<double> TextBlock::last_baseline(double width) {
     const Insets inset = padding.read();
     const Size content = content_size(std::max(0.0, width - (inset.left + inset.right)), workspace_);
-    if (workspace_.lines.empty()) return stxlib::Optional<double>::none();
+    if (workspace_.lines.empty()) {
+        return stxlib::Optional<double>::none();
+    }
     const LineBoxMetrics metrics = line_metrics(text_font(resolved_font()));
     const double baseline = inset.top + content.height - metrics.height + metrics.baseline;
     return stxlib::Optional<double>::of(baseline);
@@ -362,16 +386,16 @@ SemanticDescriptor TextBlock::semantic_descriptor() const {
 
 namespace {
 
-constexpr std::array<PartField<TextBlock::Parts>, 2> text_block_part_fields{{
+constexpr stx::Array<PartField<TextBlock::Parts>, 2> text_block_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &TextBlock::Parts::region},
     {.declaration = {.name = "text", .role = PartRole::label, .composed_from = {}, .states = {}},
      .member = &TextBlock::Parts::text},
 }};
 
-constexpr std::array<PartDeclaration, 2> text_block_parts = part_declarations(text_block_part_fields);
+constexpr stx::Array<PartDeclaration, 2> text_block_parts = part_declarations(text_block_part_fields);
 
-constexpr std::array<AnatomyState, 5> text_block_states{
+constexpr stx::Array<AnatomyState, 5> text_block_states{
     AnatomyState::normal,
     AnatomyState::enabled,
     AnatomyState::disabled,
@@ -388,7 +412,7 @@ constexpr ControlAnatomy text_block_anatomy{
 };
 
 // The events TextBlock adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> text_block_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> text_block_interactions{{
     {.name = "text_changed", .payload = "std::string", .mutable_payload = false},
 }};
 
@@ -495,7 +519,7 @@ TextAlignment PropertyValueTraits<TextAlignment>::from_binding(const BindingValu
 }
 
 const std::array<PropertyEntry, TextBlock::text_block_property_count>& TextBlock::text_block_property_entries() noexcept {
-    static constexpr std::array<PropertyEntry, 1U> overrides{{
+    static constexpr stx::Array<PropertyEntry, 1U> overrides{{
         {"fore_color", &describe_property<text_block_fore_color_spec>,
          &read_member_entry<TextBlock, decltype(&TextBlock::fore_color_property_value), &TextBlock::fore_color_property_value>,
          &write_member_entry<TextBlock, decltype(&TextBlock::write_fore_color_property), &TextBlock::write_fore_color_property>,
@@ -504,7 +528,7 @@ const std::array<PropertyEntry, TextBlock::text_block_property_count>& TextBlock
          &origin_member_entry<TextBlock, decltype(&TextBlock::fore_color_property_origin), &TextBlock::fore_color_property_origin>,
          nullptr},
     }};
-    static constexpr std::array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 4U> own{{
         {"text", &describe_property<text_block_text_spec>,
          &read_cell_entry<TextBlock, decltype(&TextBlock::text), &TextBlock::text>,
          &write_cell_entry<TextBlock, decltype(&TextBlock::text), &TextBlock::text>,
@@ -554,7 +578,9 @@ void TextBlock::on_font_changed() {}
 
 void TextBlock::prepare_write(const decltype(text_align)&, TextAlignment& incoming) {
     require_mutable();
-    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(TextAlignment::center)) throw std::invalid_argument("TextBlock text alignment is invalid");
+    if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(TextAlignment::center)) {
+        throw std::invalid_argument("TextBlock text alignment is invalid");
+    }
 }
 
 void TextBlock::written(const decltype(text_align)&) {
@@ -564,7 +590,9 @@ void TextBlock::written(const decltype(text_align)&) {
 void TextBlock::prepare_write(const decltype(line_height)&, stxlib::Optional<double>& incoming) {
     require_mutable();
     const double* incoming_value = incoming.value();
-    if (incoming_value != nullptr && (!std::isfinite(*incoming_value) || *incoming_value <= 0.0)) throw std::invalid_argument("TextBlock line height must be finite and positive");
+    if (incoming_value != nullptr && (!std::isfinite(*incoming_value) || *incoming_value <= 0.0)) {
+        throw std::invalid_argument("TextBlock line height must be finite and positive");
+    }
 }
 
 void TextBlock::written(const decltype(line_height)&) {

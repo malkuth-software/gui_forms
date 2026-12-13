@@ -58,10 +58,14 @@ PresentTraceCheck violation_at(PresentTraceViolation violation, std::size_t inde
 } // namespace
 
 void PresentTrace::record(const PresentTraceRecord& record) noexcept {
-    if (!enabled_) return;
+    if (!enabled_) {
+        return;
+    }
     ring_[next_] = record;
     next_ = (next_ + 1U) % capacity;
-    if (size_ < capacity) ++size_;
+    if (size_ < capacity) {
+        ++size_;
+    }
     ++total_;
 }
 
@@ -74,7 +78,9 @@ void PresentTrace::clear() noexcept {
 std::size_t PresentTrace::fill(std::span<PresentTraceRecord> out) const noexcept {
     const std::size_t count = size_ < out.size() ? size_ : out.size();
     const std::size_t oldest = (next_ + capacity - size_) % capacity;
-    for (std::size_t index = 0U; index < count; ++index) out[index] = ring_[(oldest + index) % capacity];
+    for (std::size_t index = 0U; index < count; ++index) {
+        out[index] = ring_[(oldest + index) % capacity];
+    }
     return count;
 }
 
@@ -88,9 +94,13 @@ PresentTraceCheck check_present_trace(std::span<const PresentTraceRecord> record
     std::uint64_t frame = 0U;
     for (std::size_t index = 0U; index < records.size(); ++index) {
         const PresentTraceRecord& record = records[index];
-        if (index > 0U && record.frame < frame) return violation_at(PresentTraceViolation::frame_decreased, index);
+        if (index > 0U && record.frame < frame) {
+            return violation_at(PresentTraceViolation::frame_decreased, index);
+        }
         if (index == 0U || record.frame > frame) {
-            if (frame_in_progress(state)) return violation_at(PresentTraceViolation::incomplete_frame, index);
+            if (frame_in_progress(state)) {
+                return violation_at(PresentTraceViolation::incomplete_frame, index);
+            }
             state = TraceState::start;
             failed_in_frame = false;
             frame = record.frame;
@@ -100,42 +110,66 @@ PresentTraceCheck check_present_trace(std::span<const PresentTraceRecord> record
         switch (state) {
         case TraceState::start:
             if (event == PresentTraceEvent::resume) {
-                if (!shim_path(path)) return violation_at(PresentTraceViolation::wrong_path, index);
+                if (!shim_path(path)) {
+                    return violation_at(PresentTraceViolation::wrong_path, index);
+                }
                 continue;
             }
             if (event == PresentTraceEvent::acquire || event == PresentTraceEvent::refuse) {
-                if (path != PresentPath::direct) return violation_at(PresentTraceViolation::wrong_path, index);
+                if (path != PresentPath::direct) {
+                    return violation_at(PresentTraceViolation::wrong_path, index);
+                }
                 state = event == PresentTraceEvent::acquire ? TraceState::acquired : TraceState::refused;
-                if (event == PresentTraceEvent::acquire) loss_pending = false;
+                if (event == PresentTraceEvent::acquire) {
+                    loss_pending = false;
+                }
                 continue;
             }
             if (event == PresentTraceEvent::fallback) {
-                if (!shim_path(path)) return violation_at(PresentTraceViolation::wrong_path, index);
-                if (!loss_pending) return violation_at(PresentTraceViolation::fallback_without_cause, index);
+                if (!shim_path(path)) {
+                    return violation_at(PresentTraceViolation::wrong_path, index);
+                }
+                if (!loss_pending) {
+                    return violation_at(PresentTraceViolation::fallback_without_cause, index);
+                }
                 loss_pending = false;
                 state = TraceState::copy_expected;
                 continue;
             }
             if (is_scroll_step(event) || event == PresentTraceEvent::damage) {
-                if (path != PresentPath::copy) return violation_at(PresentTraceViolation::wrong_path, index);
+                if (path != PresentPath::copy) {
+                    return violation_at(PresentTraceViolation::wrong_path, index);
+                }
                 state = event == PresentTraceEvent::damage ? TraceState::copy_damaged : TraceState::copy_expected;
                 continue;
             }
             if (is_between_frames(event)) {
-                if (!shim_path(path)) return violation_at(PresentTraceViolation::wrong_path, index);
-                if (event == PresentTraceEvent::lost) loss_pending = true;
+                if (!shim_path(path)) {
+                    return violation_at(PresentTraceViolation::wrong_path, index);
+                }
+                if (event == PresentTraceEvent::lost) {
+                    loss_pending = true;
+                }
                 continue;
             }
             return violation_at(PresentTraceViolation::out_of_order, index);
         case TraceState::done:
             if (is_between_frames(event)) {
-                if (!shim_path(path)) return violation_at(PresentTraceViolation::wrong_path, index);
-                if (event == PresentTraceEvent::lost) loss_pending = true;
+                if (!shim_path(path)) {
+                    return violation_at(PresentTraceViolation::wrong_path, index);
+                }
+                if (event == PresentTraceEvent::lost) {
+                    loss_pending = true;
+                }
                 continue;
             }
             if (event == PresentTraceEvent::fallback) {
-                if (!failed_in_frame) return violation_at(PresentTraceViolation::fallback_without_cause, index);
-                if (!shim_path(path)) return violation_at(PresentTraceViolation::wrong_path, index);
+                if (!failed_in_frame) {
+                    return violation_at(PresentTraceViolation::fallback_without_cause, index);
+                }
+                if (!shim_path(path)) {
+                    return violation_at(PresentTraceViolation::wrong_path, index);
+                }
                 failed_in_frame = false;
                 state = TraceState::copy_expected;
                 continue;
@@ -143,14 +177,20 @@ PresentTraceCheck check_present_trace(std::span<const PresentTraceRecord> record
             return violation_at(PresentTraceViolation::out_of_order, index);
         case TraceState::acquired:
             if (is_scroll_step(event) || event == PresentTraceEvent::damage) {
-                if (path != PresentPath::direct) return violation_at(PresentTraceViolation::wrong_path, index);
-                if (event == PresentTraceEvent::damage) state = TraceState::direct_damaged;
+                if (path != PresentPath::direct) {
+                    return violation_at(PresentTraceViolation::wrong_path, index);
+                }
+                if (event == PresentTraceEvent::damage) {
+                    state = TraceState::direct_damaged;
+                }
                 continue;
             }
             return violation_at(PresentTraceViolation::out_of_order, index);
         case TraceState::direct_damaged:
             if (event == PresentTraceEvent::present) {
-                if (path != PresentPath::direct) return violation_at(PresentTraceViolation::wrong_path, index);
+                if (path != PresentPath::direct) {
+                    return violation_at(PresentTraceViolation::wrong_path, index);
+                }
                 // A lost buffer must fall back; a failed present may (a path
                 // with a copy behind it) or may end the frame (the window
                 // manager, which keeps the damage and tries again).
@@ -162,36 +202,50 @@ PresentTraceCheck check_present_trace(std::span<const PresentTraceRecord> record
             return violation_at(PresentTraceViolation::out_of_order, index);
         case TraceState::direct_failed:
             if (event == PresentTraceEvent::lost || event == PresentTraceEvent::release) {
-                if (!shim_path(path)) return violation_at(PresentTraceViolation::wrong_path, index);
+                if (!shim_path(path)) {
+                    return violation_at(PresentTraceViolation::wrong_path, index);
+                }
                 continue;
             }
             if (event == PresentTraceEvent::fallback) {
-                if (!shim_path(path)) return violation_at(PresentTraceViolation::wrong_path, index);
+                if (!shim_path(path)) {
+                    return violation_at(PresentTraceViolation::wrong_path, index);
+                }
                 state = TraceState::copy_expected;
                 continue;
             }
             return violation_at(PresentTraceViolation::out_of_order, index);
         case TraceState::refused:
             if (is_between_frames(event)) {
-                if (!shim_path(path)) return violation_at(PresentTraceViolation::wrong_path, index);
+                if (!shim_path(path)) {
+                    return violation_at(PresentTraceViolation::wrong_path, index);
+                }
                 continue;
             }
             if (event == PresentTraceEvent::fallback) {
-                if (!shim_path(path)) return violation_at(PresentTraceViolation::wrong_path, index);
+                if (!shim_path(path)) {
+                    return violation_at(PresentTraceViolation::wrong_path, index);
+                }
                 state = TraceState::copy_expected;
                 continue;
             }
             return violation_at(PresentTraceViolation::out_of_order, index);
         case TraceState::copy_expected:
             if (is_scroll_step(event) || event == PresentTraceEvent::damage) {
-                if (path != PresentPath::copy) return violation_at(PresentTraceViolation::wrong_path, index);
-                if (event == PresentTraceEvent::damage) state = TraceState::copy_damaged;
+                if (path != PresentPath::copy) {
+                    return violation_at(PresentTraceViolation::wrong_path, index);
+                }
+                if (event == PresentTraceEvent::damage) {
+                    state = TraceState::copy_damaged;
+                }
                 continue;
             }
             return violation_at(PresentTraceViolation::out_of_order, index);
         case TraceState::copy_damaged:
             if (event == PresentTraceEvent::present) {
-                if (path != PresentPath::copy) return violation_at(PresentTraceViolation::wrong_path, index);
+                if (path != PresentPath::copy) {
+                    return violation_at(PresentTraceViolation::wrong_path, index);
+                }
                 state = TraceState::done;
                 continue;
             }
@@ -202,19 +256,27 @@ PresentTraceCheck check_present_trace(std::span<const PresentTraceRecord> record
         // An unknown state: the one fallback for the impossible case.
         return violation_at(PresentTraceViolation::out_of_order, index);
     }
-    if (frame_in_progress(state)) return violation_at(PresentTraceViolation::incomplete_frame, records.size());
+    if (frame_in_progress(state)) {
+        return violation_at(PresentTraceViolation::incomplete_frame, records.size());
+    }
     return PresentTraceCheck{};
 }
 
 bool present_traces_equivalent(std::span<const PresentTraceRecord> a,
                                std::span<const PresentTraceRecord> b) noexcept {
-    if (a.size() != b.size()) return false;
+    if (a.size() != b.size()) {
+        return false;
+    }
     for (std::size_t index = 0U; index < a.size(); ++index) {
         const PresentTraceRecord& left = a[index];
         const PresentTraceRecord& right = b[index];
-        if (left.event != right.event || left.path != right.path) return false;
+        if (left.event != right.event || left.path != right.path) {
+            return false;
+        }
         const bool age = left.event == PresentTraceEvent::acquire;
-        if (!age && left.detail != right.detail) return false;
+        if (!age && left.detail != right.detail) {
+            return false;
+        }
     }
     return true;
 }

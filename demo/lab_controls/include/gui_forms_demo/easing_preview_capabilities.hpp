@@ -32,7 +32,9 @@ struct EasingPreviewTitleCapability {
     static void assign(EasingPreviewTitleCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.title), incoming);
-        if (!capability.title.replace(std::move(incoming))) return;
+        if (!capability.title.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.title));
     }
 };
@@ -79,7 +81,9 @@ struct EasingPreviewMarkerSizeCapability {
     static void assign(EasingPreviewMarkerSizeCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.marker_size), incoming);
-        if (!capability.marker_size.replace(std::move(incoming))) return;
+        if (!capability.marker_size.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.marker_size));
     }
 };

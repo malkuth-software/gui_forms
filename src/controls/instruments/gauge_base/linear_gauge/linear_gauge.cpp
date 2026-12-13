@@ -1,3 +1,4 @@
+#include "../../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/linear_gauge.hpp"
 
 #include "gui_forms/text.hpp"
@@ -25,7 +26,7 @@ constexpr double mark_width = 1.0;
 constexpr double caption_gap = 6.0;
 constexpr double caption_font_size = 11.0;
 
-constexpr std::array<PartField<LinearGauge::Parts>, 6> linear_gauge_part_fields{{
+constexpr stx::Array<PartField<LinearGauge::Parts>, 6> linear_gauge_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &LinearGauge::Parts::region},
     {.declaration = {.name = "plot", .role = PartRole::plot, .composed_from = {}, .states = {}},
@@ -40,9 +41,9 @@ constexpr std::array<PartField<LinearGauge::Parts>, 6> linear_gauge_part_fields{
      .member = &LinearGauge::Parts::caption},
 }};
 
-constexpr std::array<PartDeclaration, 6> linear_gauge_parts = part_declarations(linear_gauge_part_fields);
+constexpr stx::Array<PartDeclaration, 6> linear_gauge_parts = part_declarations(linear_gauge_part_fields);
 
-constexpr std::array<AnatomyState, 5> linear_gauge_states{
+constexpr stx::Array<AnatomyState, 5> linear_gauge_states{
     AnatomyState::normal, AnatomyState::selected, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::invalid,
 };
@@ -56,8 +57,12 @@ constexpr ControlAnatomy linear_gauge_anatomy{
 };
 
 Rect joined(Rect left, Rect right) noexcept {
-    if (left.empty()) return right;
-    if (right.empty()) return left;
+    if (left.empty()) {
+        return right;
+    }
+    if (right.empty()) {
+        return left;
+    }
     const double x = std::min(left.x, right.x);
     const double y = std::min(left.y, right.y);
     const double right_edge = std::max(left.x + left.width, right.x + right.width);
@@ -84,13 +89,10 @@ LinearGauge::Placement LinearGauge::placement(Size size) const {
     placed.horizontal = orientation.read() == Orientation::horizontal;
     placed.frame = Rect{0.0, 0.0, size.width, size.height};
     placed.mirrored = placed.horizontal && effective_layout_direction() == LayoutDirection::right_to_left;
-    Size text{};
-    if (show_value.read()) {
-        const std::string shown = value_text();
-        text = measure_text_extent_utf8(shown, value_font(caption_size())).logical_size;
-        text = Size{std::ceil(text.width), std::ceil(text.height)};
-    }
-    const double band = tick_ratios().empty() ? 0.0 : tick_gap + tick_depth;
+    placed.reading = prepare_caption(caption_size());
+    placed.marks = tick_grid();
+    const Size text{std::ceil(placed.reading.size.width), std::ceil(placed.reading.size.height)};
+    const double band = placed.marks.count == 0 ? 0.0 : tick_gap + tick_depth;
     if (placed.horizontal) {
         const double caption_width = text.width > 0.0 ? text.width + caption_gap : 0.0;
         const double length = std::max(0.0, size.width - caption_width);
@@ -99,7 +101,9 @@ LinearGauge::Placement LinearGauge::placement(Size size) const {
         placed.plot = Rect{0.0, top, length, thickness};
         const double filled = std::round(length * ratio_of(value.read()));
         placed.trace = Rect{0.0, top, filled, thickness};
-        if (band > 0.0) placed.ticks = Rect{0.0, top + thickness + tick_gap, length, tick_depth};
+        if (band > 0.0) {
+            placed.ticks = Rect{0.0, top + thickness + tick_gap, length, tick_depth};
+        }
         if (text.width > 0.0) {
             placed.caption = Rect{length + caption_gap, std::floor((size.height - text.height) * 0.5), text.width,
                                   text.height};
@@ -113,7 +117,9 @@ LinearGauge::Placement LinearGauge::placement(Size size) const {
     placed.plot = Rect{left, 0.0, thickness, length};
     const double filled = std::round(length * ratio_of(value.read()));
     placed.trace = Rect{left, length - filled, thickness, filled};
-    if (band > 0.0) placed.ticks = Rect{left + thickness + tick_gap, 0.0, tick_depth, length};
+    if (band > 0.0) {
+        placed.ticks = Rect{left + thickness + tick_gap, 0.0, tick_depth, length};
+    }
     if (text.height > 0.0) {
         placed.caption = Rect{std::floor((size.width - text.width) * 0.5), length + caption_gap, text.width,
                               text.height};
@@ -122,7 +128,9 @@ LinearGauge::Placement LinearGauge::placement(Size size) const {
 }
 
 Rect LinearGauge::placed_rect(const Placement& placed, Rect laid) noexcept {
-    if (!placed.mirrored) return laid;
+    if (!placed.mirrored) {
+        return laid;
+    }
     const Rect mirrored = horizontally_mirrored(laid, placed.frame);
     return mirrored;
 }
@@ -170,7 +178,7 @@ Size LinearGauge::measure(Size available) {
 void LinearGauge::on_paint(Painter& painter, Rect) {
     const Rect client = client_rectangle();
     const Placement placed = placement(Size{client.width, client.height});
-    const LinearGauge::Parts declared = parts();
+    const LinearGauge::Parts declared = placed_parts(placed);
     PartPaint plot{.role = PartRole::plot, .bounds = declared.plot.bounds, .states = declared.plot.drawn_state_set(),
                    .family = ControlVisualRole::progress};
     plot.key.set(PartKey{"plot", {}, {}});
@@ -203,19 +211,17 @@ void LinearGauge::on_paint(Painter& painter, Rect) {
     // "tick".
     PartPaint tick{.role = PartRole::graticule, .states = declared.graticule.drawn_state_set(),
                    .family = ControlVisualRole::progress};
-    const std::vector<double> ratios = tick_ratios();
-    for (std::size_t index = 0U; index < ratios.size(); ++index) {
-        tick.bounds = mark_at(placed, ratios[index]);
+    for (std::size_t index = 0U; index < placed.marks.count; ++index) {
+        tick.bounds = mark_at(placed, placed.marks.at(index));
         tick.key.set(PartKey{"graticule", "tick", stxlib::Optional<std::size_t>::of(index)});
         paint_part(painter, *this, tick);
     }
 
     if (!declared.caption.bounds.empty()) {
-        const std::string shown = value_text();
         PartPaint caption{.role = PartRole::caption, .bounds = declared.caption.bounds,
                           .states = declared.caption.drawn_state_set(), .family = ControlVisualRole::panel};
-        caption.text = lend_paint_text(shown);
-        caption.font = value_font(caption_size());
+        caption.text = lend_paint_text(placed.reading.text);
+        caption.font = placed.reading.font;
         caption.alignment = PartTextAlignment::center;
         caption.key.set(PartKey{"caption", {}, {}});
         paint_part(painter, *this, caption);
@@ -229,16 +235,25 @@ const ControlAnatomy& LinearGauge::anatomy() const noexcept {
 void LinearGauge::publish_part_geometry(std::span<PartGeometry> geometry) const {
     const Rect client = client_rectangle();
     const Placement placed = placement(Size{client.width, client.height});
+    const Parts record = placed_parts(placed);
+    write_parts(anatomy(), linear_gauge_part_fields, record, geometry);
+}
+
+LinearGauge::Parts LinearGauge::placed_parts(const Placement& placed) const {
     Parts record;
-    record.region = PartGeometry::from_bounds(client);
+    record.region = PartGeometry::from_bounds(placed.frame);
     record.plot = PartGeometry::from_bounds(placed_rect(placed, placed.plot));
     record.trace = PartGeometry::from_bounds(placed_rect(placed, placed.trace));
     record.graticule = PartGeometry::from_bounds(placed_rect(placed, placed.ticks));
     Rect alarms{};
     const double* low = low_alarm.read().value();
     const double* high = high_alarm.read().value();
-    if (low != nullptr && ratio_of(*low) > 0.0) alarms = joined(alarms, zone_between(placed, 0.0, ratio_of(*low)));
-    if (high != nullptr && ratio_of(*high) < 1.0) alarms = joined(alarms, zone_between(placed, ratio_of(*high), 1.0));
+    if (low != nullptr && ratio_of(*low) > 0.0) {
+        alarms = joined(alarms, zone_between(placed, 0.0, ratio_of(*low)));
+    }
+    if (high != nullptr && ratio_of(*high) < 1.0) {
+        alarms = joined(alarms, zone_between(placed, ratio_of(*high), 1.0));
+    }
     record.alarm_zone = PartGeometry::from_bounds(alarms);
     record.caption = PartGeometry::from_bounds(placed_rect(placed, placed.caption));
     // Drawn in the gauge's states; the alarm zone also invalid, the trace
@@ -251,7 +266,7 @@ void LinearGauge::publish_part_geometry(std::span<PartGeometry> geometry) const 
     record.caption.drawn_states.set(drawn_states);
     record.alarm_zone.drawn_states.set(alarm_states);
     record.trace.drawn_states.set(reading_states());
-    write_parts(anatomy(), linear_gauge_part_fields, record, geometry);
+    return record;
 }
 
 LinearGauge::Parts LinearGauge::parts() const {

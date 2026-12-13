@@ -730,7 +730,9 @@ public:
                                                  FontSpec font) {
         std::size_t scalars{};
         for (const unsigned char byte : text) {
-            if ((byte & 0xc0U) != 0x80U) ++scalars;
+            if ((byte & 0xc0U) != 0x80U) {
+                ++scalars;
+            }
         }
         const double tracking = scalars > 1U
             ? static_cast<double>(scalars - 1U) * font.letter_spacing : 0.0;

@@ -1,5 +1,6 @@
 // The objects objects.create_with makes. See abi_create_with.hpp.
 
+#include "../../../core/collections/array.hpp"
 #include "abi_create_with.hpp"
 
 #include "abi_schema.hpp"
@@ -62,7 +63,7 @@ struct NamedRecipe final {
     Recipe recipe = Recipe::as_create;
 };
 
-constexpr std::array<NamedRecipe, 7> recipes{{
+constexpr stx::Array<NamedRecipe, 7> recipes{{
     {"anchored_overlay_layer", Recipe::anchored_overlay_layer},
     {"dock_site", Recipe::dock_site},
     {"page_strip", Recipe::page_strip},
@@ -87,7 +88,7 @@ struct WindowRecipe final {
     WindowMaker make = nullptr;
 };
 
-constexpr std::array<WindowRecipe, 12> window_recipes{{
+constexpr stx::Array<WindowRecipe, 12> window_recipes{{
     {"background_worker", &make_on_window<BackgroundWorker>},
     {"binding_context", &make_on_window<BindingContext>},
     {"binding_source", &make_on_window<BindingSource>},
@@ -104,7 +105,7 @@ constexpr std::array<WindowRecipe, 12> window_recipes{{
 
 // The maker of a component bound to a window, or null.
 WindowMaker window_maker_of(std::string_view id) noexcept {
-    for (const WindowRecipe& named : window_recipes) {
+    for (const WindowRecipe& named : window_recipes.view()) {
         if (named.id == id) {
             return named.make;
         }
@@ -113,7 +114,7 @@ WindowMaker window_maker_of(std::string_view id) noexcept {
 }
 
 Recipe recipe_of(std::string_view id) noexcept {
-    for (const NamedRecipe& named : recipes) {
+    for (const NamedRecipe& named : recipes.view()) {
         if (named.id == id) {
             return named.recipe;
         }
@@ -296,6 +297,9 @@ gf_status create_from_request(const CreateRequest& request, StableId stable_id, 
             return owned;
         }
         const WindowMaker make = window_maker_of(catalog_type_id(request.type));
+        if (make == nullptr) {
+            return GF_STATUS_INVALID_ARGUMENT;
+        }
         made = (*make)(*window);
         return GF_STATUS_OK;
     }

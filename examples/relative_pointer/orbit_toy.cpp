@@ -33,7 +33,9 @@ OrbitView::OrbitView(gui_forms::StableId id) : gui_forms::Control(std::move(id))
 
 void OrbitView::on_mouse_down(gui_forms::MouseEventArgs& arguments) {
     gui_forms::Control::on_mouse_down(arguments);
-    if (arguments.button != gui_forms::PointerButton::primary || has_relative_pointer()) return;
+    if (arguments.button != gui_forms::PointerButton::primary || has_relative_pointer()) {
+        return;
+    }
     gui_forms::RelativePointerRequest request{};
     request.mode = visible ? gui_forms::RelativePointerMode::free : gui_forms::RelativePointerMode::confined;
     request.hide_cursor = !visible;
@@ -56,7 +58,9 @@ void OrbitView::sample(gui_forms::RelativePointerEventArgs& arguments) {
         break;
     }
     case gui_forms::RelativePointerSampleKind::button_down:
-        if (arguments.button == gui_forms::PointerButton::primary) ++state.shots;
+        if (arguments.button == gui_forms::PointerButton::primary) {
+            ++state.shots;
+        }
         break;
     case gui_forms::RelativePointerSampleKind::button_up:
     default:

@@ -150,7 +150,9 @@ gf_status GF_CALL diagnostics_set_diagnostic_overlay(std::uint32_t enabled) noex
 
 gf_status GF_CALL diagnostics_toggle_diagnostic_overlay(std::uint32_t* enabled) noexcept {
     const bool now = gui_forms::toggle_diagnostic_overlay();
-    if (enabled != nullptr) *enabled = now ? 1U : 0U;
+    if (enabled != nullptr) {
+        *enabled = now ? 1U : 0U;
+    }
     return GF_STATUS_OK;
 }
 

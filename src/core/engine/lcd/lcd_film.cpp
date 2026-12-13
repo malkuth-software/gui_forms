@@ -1,3 +1,5 @@
+#include "../../collections/vector.hpp"
+#include "../../collections/buffer.hpp"
 #include "gui_forms/engine/lcd_film/lcd_film.hpp"
 
 #include "../primitives/kernel/box_blur.hpp"
@@ -8,13 +10,13 @@
 #include "stxlib/math.hpp"
 
 #include <algorithm>
-#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <iterator>
 #include <memory>
 #include <new>
+#include <span>
 #include <stdexcept>
 #include <utility>
 #include <vector>
@@ -65,7 +67,7 @@ constexpr double light_y = -0.8;
 // The lamp's four hot spots across the lower edge, as shares of the width,
 // and how far below the edge they sit (three units: the study's six device
 // pixels at scale 2).
-constexpr std::array<double, 4> lamp_spot_places{0.14, 0.38, 0.62, 0.86};
+constexpr stx::Array<double, 4> lamp_spot_places{0.14, 0.38, 0.62, 0.86};
 constexpr double lamp_spot_below = 3.0;
 // The bundled image glass C reads (the scattered window light candy's
 // wells carry).
@@ -109,7 +111,7 @@ std::size_t checked_pixels(DeviceExtent extent, double scale) {
 // by `sigma` device pixels with the engine's three box passes, into
 // `result`. The plane is quantized to 8 bits for the passes. A sigma whose
 // box would be empty leaves the moved plane unblurred.
-void shift_and_blur(const std::vector<float>& plane, std::uint32_t width, std::uint32_t height, std::int32_t dx, std::int32_t dy,
+void shift_and_blur(std::span<const float> plane, std::uint32_t width, std::uint32_t height, std::int32_t dx, std::int32_t dy,
                     double sigma, BoxBlurWork& work, std::vector<float>& result) {
     const std::uint32_t half = engine_primitives::box_blur_half(2.0 * std::max(0.0, sigma), 1.0);
     const std::size_t margin = static_cast<std::size_t>(half) * 3U;
@@ -131,7 +133,7 @@ void shift_and_blur(const std::vector<float>& plane, std::uint32_t width, std::u
     // The passes leave the blurred image at the start of `first`, its rows
     // still `columns` apart; without passes the image sits inside the
     // margin, which is then 0 wide.
-    result.assign(static_cast<std::size_t>(width) * height, 0.0F);
+    result.resize(static_cast<std::size_t>(width) * height);
     for (std::size_t y = 0U; y < height; ++y) {
         const std::uint32_t* const from = work.first.data() + y * columns;
         float* const to = result.data() + y * width;
@@ -141,56 +143,87 @@ void shift_and_blur(const std::vector<float>& plane, std::uint32_t width, std::u
     }
 }
 
+// Keep the horizontal rows needed for the current vertical window.
+// Once y advances, row y - Radius is dead and its slot can be reused.
+// A clamped edge borrows the nearest row again. Both sums retain the
+// reference tap order, with independent output columns for vectorization.
+template <std::size_t Radius>
+void filter_rows(std::span<const float> plane, std::size_t width, std::size_t height,
+                 const float* taps, float* result) {
+    constexpr std::size_t count = Radius * 2U + 1U;
+    const std::size_t live = std::min(count, height);
+    stx::Buffer<float> storage = stx::Buffer<float>::rectangle(live + 1U, width + Radius * 2U);
+    const stx::Buffer<float>::Write loan = storage.mutable_view();
+    float* const line = loan.unchecked_span().data();
+    float* const ring = line + width + Radius * 2U;
+    std::size_t produced = 0;
+    for (std::size_t y = 0; y < height; ++y) {
+        const std::size_t through = std::min(y + Radius + 1U, height);
+        while (produced < through) {
+            const float* const source = plane.data() + produced * width;
+            std::fill_n(line, Radius, source[0]);
+            std::copy_n(source, width, line + Radius);
+            std::fill_n(line + Radius + width, Radius, source[width - 1U]);
+            float* const dest = ring + (produced % count) * width;
+            for (std::size_t x = 0; x < width; ++x) {
+                float sum = 0.0F;
+                for (std::size_t k = 0; k < count; ++k) {
+                    sum += taps[k] * line[x + k];
+                }
+                dest[x] = sum;
+            }
+            ++produced;
+        }
+        stx::Array<const float*, count> rows{};
+        for (std::size_t k = 0; k < count; ++k) {
+            const std::size_t row = std::clamp(y + k, Radius, height - 1U + Radius) - Radius;
+            rows.elements[k] = ring + (row % count) * width;
+        }
+        float* const dest = result + y * width;
+        for (std::size_t x = 0; x < width; ++x) {
+            float sum = 0.0F;
+            for (std::size_t k = 0; k < count; ++k) {
+                sum += taps[k] * rows.elements[k][x];
+            }
+            dest[x] = sum;
+        }
+    }
+}
+
 // A separable Gaussian of `sigma` device pixels over `plane` (the dots'
 // soft edge, under a pixel, where a box pass would be empty), its edges
 // extended. Up to four taps either side; a sigma under a twentieth of a
 // pixel copies the plane.
-void soften_plane(const std::vector<float>& plane, std::uint32_t width, std::uint32_t height, double sigma,
+void soften_plane(std::span<const float> plane, std::uint32_t width, std::uint32_t height, double sigma,
                   std::vector<float>& result) {
-    result = plane;
-    if (!(sigma >= 0.05) || width == 0U || height == 0U) return;
+    if (!(sigma >= 0.05) || width == 0U || height == 0U) {
+        result.assign(plane.begin(), plane.end());
+        return;
+    }
     const std::int32_t reach = std::clamp(static_cast<std::int32_t>(std::ceil(sigma * 3.0)), 1, 4);
-    std::array<float, 9> taps{};
+    stx::Array<float, 9> taps{};
+    const stx::View<float> taps_loan = taps.mutable_view();
+    std::span<float> taps_view = taps_loan.unchecked_span();
     double total = 0.0;
+    std::span<float>::iterator tap_position = taps_view.begin();
     for (std::int32_t offset = -reach; offset <= reach; ++offset) {
         const double weight = std::exp(-0.5 * (static_cast<double>(offset) * offset) / (sigma * sigma));
-        taps[static_cast<std::size_t>(offset + reach)] = static_cast<float>(weight);
+        *tap_position = static_cast<float>(weight);
+        ++tap_position;
         total += weight;
     }
+    tap_position = taps_view.begin();
     for (std::int32_t offset = -reach; offset <= reach; ++offset) {
-        taps[static_cast<std::size_t>(offset + reach)] /= static_cast<float>(total);
+        *tap_position = *tap_position / static_cast<float>(total);
+        ++tap_position;
     }
-    const std::size_t span = static_cast<std::size_t>(reach) * 2U + 1U;
-    const std::size_t padded_width = static_cast<std::size_t>(width) + span - 1U;
-    const std::size_t padded_height = static_cast<std::size_t>(height) + span - 1U;
-    std::vector<float> line(std::max(padded_width, padded_height), 0.0F);
-    const std::size_t pad = static_cast<std::size_t>(reach);
-    // Across: each row copied into the padded line with its ends repeated.
-    for (std::size_t y = 0U; y < height; ++y) {
-        float* const row = result.data() + y * width;
-        std::fill(line.begin(), line.begin() + static_cast<std::ptrdiff_t>(pad), row[0]);
-        std::copy(row, row + width, line.begin() + static_cast<std::ptrdiff_t>(pad));
-        std::fill(line.begin() + static_cast<std::ptrdiff_t>(pad + width),
-                  line.begin() + static_cast<std::ptrdiff_t>(padded_width), row[width - 1U]);
-        for (std::size_t x = 0U; x < width; ++x) {
-            float sum = 0.0F;
-            for (std::size_t tap = 0U; tap < span; ++tap) sum += taps[tap] * line[x + tap];
-            row[x] = sum;
-        }
-    }
-    // Down: each column alike.
-    for (std::size_t x = 0U; x < width; ++x) {
-        const float first = result[x];
-        const float last = result[(static_cast<std::size_t>(height) - 1U) * width + x];
-        std::fill(line.begin(), line.begin() + static_cast<std::ptrdiff_t>(pad), first);
-        for (std::size_t y = 0U; y < height; ++y) line[pad + y] = result[y * width + x];
-        std::fill(line.begin() + static_cast<std::ptrdiff_t>(pad + height),
-                  line.begin() + static_cast<std::ptrdiff_t>(padded_height), last);
-        for (std::size_t y = 0U; y < height; ++y) {
-            float sum = 0.0F;
-            for (std::size_t tap = 0U; tap < span; ++tap) sum += taps[tap] * line[y + tap];
-            result[y * width + x] = sum;
-        }
+    // The source mask and output planes have distinct owners.
+    result.resize(plane.size());
+    switch (reach) {
+    case 1: filter_rows<1>(plane, width, height, taps.data(), result.data()); break;
+    case 2: filter_rows<2>(plane, width, height, taps.data(), result.data()); break;
+    case 3: filter_rows<3>(plane, width, height, taps.data(), result.data()); break;
+    default: filter_rows<4>(plane, width, height, taps.data(), result.data()); break;
     }
 }
 
@@ -210,24 +243,38 @@ ScatterAlpha decode_scatter_alpha() noexcept {
     ScatterAlpha decoded{};
     try {
         const detail::BundledImage* const found = detail::find_bundled_image(scatter_image);
-        if (found == nullptr) return decoded;
+        if (found == nullptr) {
+            return decoded;
+        }
         const stxlib::Optional<ImageResourceView> view = detail::bundled_image_view((*found).image);
-        if (view.absent()) return decoded;
+        if (view.absent()) {
+            return decoded;
+        }
         const ImageResourceView& resource = *view.value();
         const std::uint32_t width = resource.metadata.width;
         const std::uint32_t height = resource.metadata.height;
-        if (width == 0U || height == 0U || width > 4096U || height > 4096U) return decoded;
+        if (width == 0U || height == 0U || width > 4096U || height > 4096U) {
+            return decoded;
+        }
         const std::size_t row_bytes = static_cast<std::size_t>(width) * 4U;
-        std::vector<std::byte> pixels(row_bytes * height);
+        stx::Buffer<std::byte> pixels(row_bytes * height);
+        const stx::Buffer<std::byte>::Write pixels_loan = pixels.mutable_view();
+        std::span<std::byte> pixels_view = pixels_loan.unchecked_span();
         image::ResourcePixelDecoder decoder{};
         const image::PixelTarget target{image::PixelOrder::bgra, image::PixelAlpha::premultiplied};
-        const image::ResourcePixelResult result = decoder.decode(resource, target, pixels, row_bytes);
+        const image::ResourcePixelResult result = decoder.decode(resource, target, pixels_view, row_bytes);
         if (result.error != image::ResourcePixelError::none || result.width != width || result.height != height) {
             return decoded;
         }
         decoded.alpha.assign(static_cast<std::size_t>(width) * height, 0.0F);
-        for (std::size_t index = 0U; index < decoded.alpha.size(); ++index) {
-            decoded.alpha[index] = static_cast<float>(std::to_integer<std::uint32_t>(pixels[index * 4U + 3U])) / 255.0F;
+        std::span<std::byte>::iterator pixel_position = pixels_view.begin();
+        // Advance from the start of each BGRA pixel so the last step
+        // reaches exactly the end. Alpha is its fourth byte.
+        std::vector<float>::iterator alpha_position = decoded.alpha.begin();
+        const std::vector<float>::iterator alpha_end = decoded.alpha.end();
+        for (; alpha_position != alpha_end; ++alpha_position) {
+            *alpha_position = static_cast<float>(std::to_integer<std::uint32_t>(*(pixel_position + 3))) / 255.0F;
+            pixel_position += 4;
         }
         decoded.width = width;
         decoded.height = height;
@@ -259,7 +306,9 @@ void fill_backing(const LcdFilmSettings& film, std::uint32_t width, std::uint32_
     planes.green.assign(pixels, 0.0F);
     planes.blue.assign(pixels, 0.0F);
     planes.lamp_field.assign(pixels, 0.0F);
-    if (pixels == 0U) return;
+    if (pixels == 0U) {
+        return;
+    }
     const double w = static_cast<double>(width);
     const double h = static_cast<double>(height);
     const double base_red = static_cast<double>(film.base.red) / 255.0;
@@ -269,15 +318,27 @@ void fill_backing(const LcdFilmSettings& film, std::uint32_t width, std::uint32_
     const double grain_cell = std::max(1e-3, film.grain_size) * scale;
     // The streak: a running mean of `run` pixels across each row of its own
     // grain, read from a row of prefix sums.
-    const std::size_t run = static_cast<std::size_t>(std::max(1.0, std::round(film.streak_run * scale)));
-    std::vector<double> prefix(static_cast<std::size_t>(width) + run + 1U, 0.0);
+    // The noise coordinate is a uint32_t. Validate the last coordinate
+    // and the prefix sentinel before converting the rounded input.
+    const double requested_run = std::max(1.0, std::round(film.streak_run * scale));
+    const std::size_t maximum_run = std::min<std::size_t>(UINT32_MAX, SIZE_MAX - 1U) - width;
+    if (requested_run > static_cast<double>(maximum_run)) {
+        throw std::length_error("LCD streak length exceeds the noise coordinate range");
+    }
+    const std::size_t run = static_cast<std::size_t>(requested_run);
+    stx::Buffer<double> prefix(static_cast<std::size_t>(width) + run + 1U);
+    const stx::Buffer<double>::Write prefix_loan = prefix.mutable_view();
+    std::span<double> prefix_view = prefix_loan.unchecked_span();
     // The mottle's cells: a coarse grid of noise, each node the mean of a
     // two-by-two block (the study's smoothing), read between nodes with a
     // smoothstep.
     const double cell = std::max(1.0, film.mottle_cell * scale);
     const std::size_t nodes_across = static_cast<std::size_t>(std::ceil(w / cell)) + 2U;
     const std::size_t nodes_down = static_cast<std::size_t>(std::ceil(h / cell)) + 2U;
-    std::vector<double> nodes(nodes_across * nodes_down, 0.0);
+    stx::Buffer<double> nodes = stx::Buffer<double>::rectangle(nodes_down, nodes_across);
+    const stx::Buffer<double>::Write nodes_loan = nodes.mutable_view();
+    std::span<double> nodes_view = nodes_loan.unchecked_span();
+    std::span<double>::iterator node_position = nodes_view.begin();
     for (std::size_t row = 0U; row < nodes_down; ++row) {
         for (std::size_t column = 0U; column < nodes_across; ++column) {
             const std::uint32_t c = static_cast<std::uint32_t>(column);
@@ -285,7 +346,8 @@ void fill_backing(const LcdFilmSettings& film, std::uint32_t width, std::uint32_
             const double mean = (unit_noise(c, r, seed ^ 11U) + unit_noise(c + 1U, r, seed ^ 11U) +
                                  unit_noise(c, r + 1U, seed ^ 11U) + unit_noise(c + 1U, r + 1U, seed ^ 11U)) *
                                 0.25;
-            nodes[row * nodes_across + column] = mean;
+            *node_position = mean;
+            ++node_position;
         }
     }
     // The lamp's field, separable: its rise and the hot spots' fall down
@@ -293,27 +355,44 @@ void fill_backing(const LcdFilmSettings& film, std::uint32_t width, std::uint32_
     const double reach = std::max(1e-6, film.lamp_reach) * h;
     const double spot_width = std::max(1e-6, film.lamp_spot_width) * w;
     const double spot_below = lamp_spot_below * scale;
-    std::vector<double> spots_across(width, 0.0);
-    std::vector<double> corner_across(width, 0.0);
+    stx::Buffer<double> spots_across(width);
+    const stx::Buffer<double>::Write spots_across_loan = spots_across.mutable_view();
+    std::span<double> spots_view = spots_across_loan.unchecked_span();
+    stx::Buffer<double> corner_across(width);
+    const stx::Buffer<double>::Write corner_across_loan = corner_across.mutable_view();
+    std::span<double> corners_view = corner_across_loan.unchecked_span();
+    std::span<double>::iterator spot_position = spots_view.begin();
+    std::span<double>::iterator corner_position = corners_view.begin();
     for (std::uint32_t x = 0U; x < width; ++x) {
         const double px = static_cast<double>(x) + 0.5;
         double sum = 0.0;
-        for (const double place : lamp_spot_places) {
+        for (const double place : lamp_spot_places.view()) {
             const double offset = (px - place * w) / spot_width;
             sum += std::exp(-(offset * offset));
         }
-        spots_across[x] = sum;
+        *spot_position = sum;
         const double centred = (px / w - 0.5) * 2.0;
-        corner_across[x] = centred * centred;
+        *corner_position = centred * centred;
+        ++spot_position;
+        ++corner_position;
     }
+    const std::span<double>::iterator prefix_start = prefix_view.begin();
     double green_sum = 0.0;
     for (std::uint32_t y = 0U; y < height; ++y) {
         const double py = static_cast<double>(y) + 0.5;
-        prefix[0] = 0.0;
+        std::span<double>::iterator prefix_position = prefix_start;
+        std::span<double>::iterator next_prefix_position = prefix_position + 1;
+        *prefix_position = 0.0;
         for (std::size_t index = 0U; index < static_cast<std::size_t>(width) + run; ++index) {
             const std::uint32_t sample_x = static_cast<std::uint32_t>(index);
-            prefix[index + 1U] = prefix[index] + lattice_grain(sample_x, y, grain_cell, seed ^ 7U);
+            *next_prefix_position = *prefix_position + lattice_grain(sample_x, y, grain_cell, seed ^ 7U);
+            ++prefix_position;
+            ++next_prefix_position;
         }
+        std::span<double>::iterator prefix_low = prefix_start;
+        std::span<double>::iterator prefix_high = prefix_start + static_cast<std::ptrdiff_t>(run);
+        std::span<double>::iterator spot_sample = spots_view.begin();
+        std::span<double>::iterator corner_sample = corners_view.begin();
         const double rise = std::exp(-(h - py) / reach);
         const double spot_down = (h + spot_below - py) / reach;
         const double spots_down = std::exp(-(spot_down * spot_down));
@@ -321,13 +400,13 @@ void fill_backing(const LcdFilmSettings& film, std::uint32_t width, std::uint32_
         const double cell_y = py / cell;
         const std::size_t node_row = static_cast<std::size_t>(cell_y);
         const double between_y = smoothstep_unit(cell_y - static_cast<double>(node_row));
-        const double* const upper = nodes.data() + node_row * nodes_across;
+        const double* const upper = nodes_view.data() + node_row * nodes_across;
         const double* const lower = upper + nodes_across;
         for (std::uint32_t x = 0U; x < width; ++x) {
             const double px = static_cast<double>(x) + 0.5;
             const double sheen = 1.0 + film.sheen * (1.0 - (px / w * film.sheen_across + py / h * film.sheen_down));
             const double grain = lattice_grain(x, y, grain_cell, seed ^ 3U);
-            const double streak = (prefix[x + run] - prefix[x]) / static_cast<double>(run);
+            const double streak = (*prefix_high - *prefix_low) / static_cast<double>(run);
             const double cell_x = px / cell;
             const std::size_t node_column = static_cast<std::size_t>(cell_x);
             const double between_x = smoothstep_unit(cell_x - static_cast<double>(node_column));
@@ -343,10 +422,14 @@ void fill_backing(const LcdFilmSettings& film, std::uint32_t width, std::uint32_
             planes.green[at] = static_cast<float>(green);
             planes.blue[at] = static_cast<float>(blue);
             green_sum += green;
-            const double corner = 1.0 - film.lamp_corner * corner_across[x] * corner_down;
+            const double corner = 1.0 - film.lamp_corner * *corner_sample * corner_down;
             const double field =
-                (film.lamp_floor + film.lamp_rise * rise + film.lamp_spots * spots_down * spots_across[x]) * corner;
+                (film.lamp_floor + film.lamp_rise * rise + film.lamp_spots * spots_down * *spot_sample) * corner;
             planes.lamp_field[at] = static_cast<float>(field);
+            ++prefix_low;
+            ++prefix_high;
+            ++spot_sample;
+            ++corner_sample;
         }
     }
     // The film's grain and mottle as a gain on the lamp's light: its green
@@ -399,8 +482,12 @@ void add_window(const LcdGlassSettings& glass, std::uint32_t width, std::uint32_
     const double across_scale = std::max(1e-6, glass.window_width * w);
     const double down_scale = std::max(1e-6, glass.window_height * h);
     const double lean = std::max(1e-6, glass.window_lean * h);
-    std::vector<float> panes(pixels, 0.0F);
-    std::vector<float> falloff(pixels, 0.0F);
+    stx::Buffer<float> panes(pixels);
+    stx::Buffer<float> falloff(pixels);
+    const stx::Buffer<float>::Write pane_values = panes.mutable_view();
+    const stx::Buffer<float>::Write falloff_values = falloff.mutable_view();
+    stx::Buffer<float>::Write::Iterator pane = pane_values.begin();
+    stx::Buffer<float>::Write::Iterator factor = falloff_values.begin();
     for (std::uint32_t y = 0U; y < height; ++y) {
         const double py = static_cast<double>(y) + 0.5;
         const double v = (py - glass.window_y * h) / down_scale;
@@ -409,19 +496,23 @@ void add_window(const LcdGlassSettings& glass, std::uint32_t width, std::uint32_
             const double u = (px - glass.window_x * w) / across_scale + (py - 0.5 * h) / lean;
             const bool inside = std::abs(u) < 1.0 && std::abs(v) < 1.0;
             const bool frame = std::abs(u) < glass.mullion || std::abs(v + glass.transom) < glass.transom;
-            const std::size_t at = static_cast<std::size_t>(y) * width + x;
-            panes[at] = inside && !frame ? 1.0F : 0.0F;
-            falloff[at] = static_cast<float>((1.0 - glass.window_falloff) + glass.window_falloff * (u + 1.0) * 0.5);
+            *pane = inside && !frame ? 1.0F : 0.0F;
+            *factor = static_cast<float>((1.0 - glass.window_falloff) + glass.window_falloff * (u + 1.0) * 0.5);
+            ++pane;
+            ++factor;
         }
     }
     BoxBlurWork work{};
     std::vector<float> soft{};
-    shift_and_blur(panes, width, height, 0, 0, glass.window_blur * scale, work, soft);
+    shift_and_blur(pane_values.unchecked_span(), width, height, 0, 0, glass.window_blur * scale, work, soft);
+    factor = falloff_values.begin();
     for (std::uint32_t y = 0U; y < height; ++y) {
         const double wash = glass.wash * clamp_unit(1.0 - (static_cast<double>(y) + 0.5) / h);
         for (std::uint32_t x = 0U; x < width; ++x) {
             const std::size_t at = static_cast<std::size_t>(y) * width + x;
-            light[at] += static_cast<float>(glass.window * soft[at] * falloff[at] + wash);
+            const double lit = glass.window * static_cast<double>(soft[at]) * static_cast<double>(*factor);
+            light[at] += static_cast<float>(lit + wash);
+            ++factor;
         }
     }
 }
@@ -490,42 +581,44 @@ struct AxisCells final {
     float second_share{};
 };
 
-std::vector<AxisCells> axis_cells(std::uint32_t pixels, double origin, double pitch, double lit,
+stx::Vector<AxisCells> axis_cells(std::uint32_t pixels, double origin, double pitch, double lit,
                                   std::uint32_t cells) {
-    std::vector<AxisCells> axis(pixels);
+    stx::Vector<AxisCells> axis(pixels);
     const double padded_last = static_cast<double>(cells) + 1.0;
-    for (std::uint32_t pixel = 0U; pixel < pixels; ++pixel) {
+    std::uint32_t pixel = 0U;
+    const stx::Vector<AxisCells>::Write axis_loan = axis.mutable_view();
+    for (AxisCells& touched : axis_loan.unchecked_span()) {
         const double position = static_cast<double>(pixel);
         const double cell = std::floor((position - origin) / pitch);
         const double start = origin + cell * pitch;
         const double next_start = start + pitch;
-        AxisCells touched{};
         touched.first = static_cast<std::uint32_t>(std::clamp(cell + 1.0, 0.0, padded_last));
         touched.second = static_cast<std::uint32_t>(std::clamp(cell + 2.0, 0.0, padded_last));
         touched.first_share = static_cast<float>(engine_primitives::interval_overlap(position, start, start + lit));
         touched.second_share =
             static_cast<float>(engine_primitives::interval_overlap(position, next_start, next_start + lit));
-        axis[pixel] = touched;
+        ++pixel;
     }
     return axis;
 }
 
 // The coverage of the lit cells of `padded` ((columns + 2) x (rows + 2),
 // a dark border round the grid) at every pixel.
-void fill_cells(const std::vector<AxisCells>& across, const std::vector<AxisCells>& down,
-                const std::vector<std::uint8_t>& padded, std::size_t padded_columns, std::vector<float>& plane) {
-    const std::size_t width = across.size();
-    for (std::size_t y = 0U; y < down.size(); ++y) {
-        const AxisCells& row = down[y];
+void fill_cells(std::span<const AxisCells> across, std::span<const AxisCells> down,
+                std::span<const std::uint8_t> padded, std::size_t padded_columns, std::span<float> plane) {
+    // One output per Cartesian pair. Both axes clamp their two lookups to
+    // the padded grid, including the dark cell at each end.
+    std::span<float>::iterator output = plane.begin();
+    for (const AxisCells& row : down) {
         const std::uint8_t* const upper = padded.data() + row.first * padded_columns;
         const std::uint8_t* const lower = padded.data() + row.second * padded_columns;
-        for (std::size_t x = 0U; x < width; ++x) {
-            const AxisCells& column = across[x];
+        for (const AxisCells& column : across) {
             const float top = static_cast<float>(upper[column.first]) * column.first_share +
                               static_cast<float>(upper[column.second]) * column.second_share;
             const float bottom = static_cast<float>(lower[column.first]) * column.first_share +
                                  static_cast<float>(lower[column.second]) * column.second_share;
-            plane[y * width + x] = top * row.first_share + bottom * row.second_share;
+            *output = top * row.first_share + bottom * row.second_share;
+            ++output;
         }
     }
 }
@@ -542,16 +635,16 @@ struct NeedlePoint final {
 // Whether (along, across) lies inside the convex polygon `corners` (wound
 // either way).
 template <std::size_t Count>
-bool inside_convex(const std::array<NeedlePoint, Count>& corners, double along, double across) noexcept {
+bool inside_convex(const stx::Array<NeedlePoint, Count>& corners, double along, double across) noexcept {
     bool any_positive = false;
     bool any_negative = false;
-    for (std::size_t index = 0U; index < Count; ++index) {
-        const NeedlePoint& from = corners[index];
-        const NeedlePoint& to = corners[(index + 1U) % Count];
+    NeedlePoint from = corners.back();
+    for (const NeedlePoint& to : corners.view()) {
         const double cross = (to.along - from.along) * (across - from.across) -
                              (to.across - from.across) * (along - from.along);
         any_positive = any_positive || cross > 0.0;
         any_negative = any_negative || cross < 0.0;
+        from = to;
     }
     const bool inside = !(any_positive && any_negative);
     return inside;
@@ -641,13 +734,17 @@ DotBuffer::DotBuffer(std::uint32_t columns, std::uint32_t rows) {
 }
 
 bool DotBuffer::lit(std::uint32_t column, std::uint32_t row) const noexcept {
-    if (column >= columns_ || row >= rows_) return false;
+    if (column >= columns_ || row >= rows_) {
+        return false;
+    }
     const bool shown = cells_[static_cast<std::size_t>(row) * columns_ + column] != 0U;
     return shown;
 }
 
 void DotBuffer::set(std::uint32_t column, std::uint32_t row, bool lit) noexcept {
-    if (column >= columns_ || row >= rows_) return;
+    if (column >= columns_ || row >= rows_) {
+        return;
+    }
     cells_[static_cast<std::size_t>(row) * columns_ + column] = lit ? 1U : 0U;
 }
 
@@ -686,9 +783,13 @@ std::size_t DotBuffer::lit_count() const noexcept {
 
 void rasterise_lcd_coverage(std::span<const float> samples, std::uint32_t sample_columns, std::uint32_t sample_rows,
                             std::uint32_t samples_per_dot, double threshold, DotBuffer& dots) {
-    if (samples_per_dot == 0U) throw std::invalid_argument("rasterise_lcd_coverage needs a sample a dot");
+    if (samples_per_dot == 0U) {
+        throw std::invalid_argument("rasterise_lcd_coverage needs a sample a dot");
+    }
     const std::size_t needed = static_cast<std::size_t>(sample_columns) * sample_rows;
-    if (samples.size() < needed) throw std::invalid_argument("rasterise_lcd_coverage has fewer samples than its size");
+    if (samples.size() < needed) {
+        throw std::invalid_argument("rasterise_lcd_coverage has fewer samples than its size");
+    }
     const std::uint32_t columns = sample_columns / samples_per_dot;
     const std::uint32_t rows = sample_rows / samples_per_dot;
     DotBuffer grid(columns, rows);
@@ -710,7 +811,9 @@ void rasterise_lcd_coverage(std::span<const float> samples, std::uint32_t sample
 
 LcdGridShape lcd_grid_shape(double width, double height, const LcdInkSettings& ink) noexcept {
     LcdGridShape shape{};
-    if (!(ink.pitch > 0.0) || !std::isfinite(width) || !std::isfinite(height)) return shape;
+    if (!(ink.pitch > 0.0) || !std::isfinite(width) || !std::isfinite(height)) {
+        return shape;
+    }
     const double margin = std::max(0.0, ink.glass_margin);
     const double active_width = std::max(0.0, width - 2.0 * margin);
     const double active_height = std::max(0.0, height - 2.0 * margin);
@@ -747,7 +850,9 @@ double lcd_gauge_angle(const LcdGaugeGeometry& geometry, double ratio) noexcept 
 LcdPixelBox lcd_needle_box(const LcdNeedleSettings& needle, const LcdGaugeGeometry& geometry, double ratio,
                            DeviceExtent extent) noexcept {
     LcdPixelBox box{};
-    if (extent.width == 0U || extent.height == 0U || !(geometry.unit > 0.0)) return box;
+    if (extent.width == 0U || extent.height == 0U || !(geometry.unit > 0.0)) {
+        return box;
+    }
     const double u = geometry.unit;
     const double angle = lcd_gauge_angle(geometry, ratio);
     NeedleFrame frame{};
@@ -763,7 +868,7 @@ LcdPixelBox lcd_needle_box(const LcdNeedleSettings& needle, const LcdGaugeGeomet
     // The blade's and the tail's corners (bake_lcd_needle's shapes), then
     // the counterweight's and the boss's circles.
     const double radius = geometry.radius;
-    const std::array<NeedlePoint, 7> corners{{{radius - blade_tip_short * u, 0.0},
+    const stx::Array<NeedlePoint, 7> corners{{{radius - blade_tip_short * u, 0.0},
                                               {radius - blade_neck_short * u, blade_neck_half * u},
                                               {radius - blade_neck_short * u, -blade_neck_half * u},
                                               {blade_root * u, blade_root_half * u},
@@ -774,7 +879,7 @@ LcdPixelBox lcd_needle_box(const LcdNeedleSettings& needle, const LcdGaugeGeomet
     double right = geometry.pivot_x + hub_radius * u;
     double top = geometry.pivot_y - hub_radius * u;
     double bottom = geometry.pivot_y + hub_radius * u;
-    for (const NeedlePoint& corner : corners) {
+    for (const NeedlePoint& corner : corners.view()) {
         const double x = frame.pivot_x + corner.along * frame.ux + corner.across * frame.vx;
         const double y = frame.pivot_y + corner.along * frame.uy + corner.across * frame.vy;
         left = std::min(left, x);
@@ -799,13 +904,19 @@ LcdPixelBox lcd_needle_box(const LcdNeedleSettings& needle, const LcdGaugeGeomet
     double box_top = body_top;
     double box_right = body_right;
     double box_bottom = body_bottom;
-    const std::array<double, 2> shifts_x{needle.long_x * u, needle.tight_x * u};
-    const std::array<double, 2> shifts_y{needle.long_y * u, needle.tight_y * u};
-    const std::array<double, 2> blurs{needle.long_blur * u, needle.tight_blur * u};
-    for (std::size_t index = 0U; index < shifts_x.size(); ++index) {
-        const double dx = static_cast<double>(std::max(0L, std::lround(shifts_x[index])));
-        const double dy = static_cast<double>(std::max(0L, std::lround(shifts_y[index])));
-        const std::uint32_t half = engine_primitives::box_blur_half(2.0 * std::max(0.0, blurs[index]), 1.0);
+    struct Shadow final {
+        double x;
+        double y;
+        double blur;
+    };
+    const stx::Array<Shadow, 2> shadows{{
+        {needle.long_x * u, needle.long_y * u, needle.long_blur * u},
+        {needle.tight_x * u, needle.tight_y * u, needle.tight_blur * u},
+    }};
+    for (const Shadow& shadow : shadows.view()) {
+        const double dx = static_cast<double>(std::max(0L, std::lround(shadow.x)));
+        const double dy = static_cast<double>(std::max(0L, std::lround(shadow.y)));
+        const std::uint32_t half = engine_primitives::box_blur_half(2.0 * std::max(0.0, shadow.blur), 1.0);
         const double reach = static_cast<double>(half) * 3.0 + 1.0;
         box_left = std::min(box_left, body_left + dx - reach);
         box_top = std::min(box_top, body_top + dy - reach);
@@ -840,7 +951,9 @@ void bake_lcd_glass(const LcdGlassSettings& glass, DeviceExtent extent, double s
     const std::uint32_t height = extent.height;
     planes.shade.assign(pixels, 0.0F);
     planes.light.assign(pixels, 0.0F);
-    if (pixels == 0U) return;
+    if (pixels == 0U) {
+        return;
+    }
     // The bezel's shade along the top and left: the nearer edge's distance
     // over its reach, squared.
     const double reach = std::max(1e-6, glass.bezel * scale);
@@ -872,31 +985,56 @@ void bake_lcd_dots(const LcdInkSettings& ink, const DotBuffer& dots, double left
     const std::size_t pixels = checked_pixels(extent, scale);
     const std::uint32_t width = extent.width;
     const std::uint32_t height = extent.height;
-    planes.lattice.assign(pixels, 0.0F);
-    planes.shadow.assign(pixels, 0.0F);
-    planes.sharp.assign(pixels, 0.0F);
-    planes.soft.assign(pixels, 0.0F);
-    if (pixels == 0U || !(ink.pitch > 0.0)) return;
+    if (pixels == 0U || !(ink.pitch > 0.0)) {
+        planes.lattice.assign(pixels, 0.0F);
+        planes.shadow.assign(pixels, 0.0F);
+        planes.sharp.assign(pixels, 0.0F);
+        planes.soft.assign(pixels, 0.0F);
+        return;
+    }
+    // Each producer overwrites its whole plane. Keep the warmed bytes
+    // until then instead of clearing all four planes on every bake.
+    planes.lattice.resize(pixels);
     const double pitch = ink.pitch * scale;
     const double lit = std::clamp(ink.lit_share, 0.0, 1.0) * pitch;
     const std::uint32_t columns = dots.columns();
     const std::uint32_t rows = dots.rows();
+    if (static_cast<std::size_t>(columns) > SIZE_MAX - 2U || static_cast<std::size_t>(rows) > SIZE_MAX - 2U) {
+        throw std::bad_array_new_length();
+    }
     const std::size_t padded_columns = static_cast<std::size_t>(columns) + 2U;
     const std::size_t padded_rows = static_cast<std::size_t>(rows) + 2U;
-    std::vector<std::uint8_t> every(padded_columns * padded_rows, 0U);
-    std::vector<std::uint8_t> shown(padded_columns * padded_rows, 0U);
+    stx::Buffer<std::uint8_t> every = stx::Buffer<std::uint8_t>::rectangle(padded_rows, padded_columns);
+    const stx::Buffer<std::uint8_t>::Write every_loan = every.mutable_view();
+    std::span<std::uint8_t> every_view = every_loan.unchecked_span();
+    stx::Buffer<std::uint8_t> shown = stx::Buffer<std::uint8_t>::rectangle(padded_rows, padded_columns);
+    const stx::Buffer<std::uint8_t>::Write shown_loan = shown.mutable_view();
+    std::span<std::uint8_t> shown_view = shown_loan.unchecked_span();
+    std::span<std::uint8_t>::iterator every_position = every_view.begin() +
+        static_cast<std::ptrdiff_t>(padded_columns + 1U);
+    std::span<std::uint8_t>::iterator shown_position = shown_view.begin() +
+        static_cast<std::ptrdiff_t>(padded_columns + 1U);
     for (std::uint32_t row = 0U; row < rows; ++row) {
         for (std::uint32_t column = 0U; column < columns; ++column) {
-            const std::size_t at = (static_cast<std::size_t>(row) + 1U) * padded_columns + column + 1U;
-            every[at] = 1U;
-            shown[at] = dots.lit(column, row) ? 1U : 0U;
+            *every_position = 1U;
+            *shown_position = dots.lit(column, row) ? 1U : 0U;
+            ++every_position;
+            ++shown_position;
         }
+        every_position += 2;
+        shown_position += 2;
     }
-    const std::vector<AxisCells> across = axis_cells(width, left * scale, pitch, lit, columns);
-    const std::vector<AxisCells> down = axis_cells(height, top * scale, pitch, lit, rows);
-    fill_cells(across, down, every, padded_columns, planes.lattice);
-    std::vector<float> mask(pixels, 0.0F);
-    fill_cells(across, down, shown, padded_columns, mask);
+    const stx::Vector<AxisCells> across = axis_cells(width, left * scale, pitch, lit, columns);
+    const stx::Vector<AxisCells> down = axis_cells(height, top * scale, pitch, lit, rows);
+    const stx::Vector<AxisCells>::Read across_loan = across.view();
+    const std::span<const AxisCells> horizontal = across_loan.unchecked_span();
+    const stx::Vector<AxisCells>::Read down_loan = down.view();
+    const std::span<const AxisCells> vertical = down_loan.unchecked_span();
+    fill_cells(horizontal, vertical, every_view, padded_columns, planes.lattice);
+    stx::Buffer<float> mask_storage(pixels);
+    const stx::Buffer<float>::Write mask_storage_loan = mask_storage.mutable_view();
+    const std::span<float> mask = mask_storage_loan.unchecked_span();
+    fill_cells(horizontal, vertical, shown_view, padded_columns, mask);
     BoxBlurWork work{};
     const std::int32_t shift_x = static_cast<std::int32_t>(std::lround(ink.shadow_x * scale));
     const std::int32_t shift_y = static_cast<std::int32_t>(std::lround(ink.shadow_y * scale));
@@ -909,7 +1047,9 @@ void bake_lcd_dots(const LcdInkSettings& ink, const DotBuffer& dots, double left
 void bake_lcd_ink(const LcdInkSettings& ink, std::span<const float> mask, DeviceExtent extent, double scale,
                   LcdInkPlanes& planes) {
     const std::size_t pixels = checked_pixels(extent, scale);
-    if (mask.size() < pixels) throw std::invalid_argument("bake_lcd_ink's mask is smaller than its extent");
+    if (mask.size() < pixels) {
+        throw std::invalid_argument("bake_lcd_ink's mask is smaller than its extent");
+    }
     planes.lattice.clear();
     planes.sharp.assign(mask.begin(), mask.begin() + static_cast<std::ptrdiff_t>(pixels));
     planes.soft = planes.sharp;
@@ -934,7 +1074,9 @@ void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& ge
     planes.alpha.assign(pixels, 0.0F);
     planes.long_shadow.assign(pixels, 0.0F);
     planes.tight_shadow.assign(pixels, 0.0F);
-    if (pixels == 0U || !(geometry.unit > 0.0)) return;
+    if (pixels == 0U || !(geometry.unit > 0.0)) {
+        return;
+    }
     const double u = geometry.unit;
     const double angle = lcd_gauge_angle(geometry, ratio);
     NeedleFrame frame{};
@@ -949,12 +1091,12 @@ void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& ge
     frame.vy = frame.ux;
     frame.unit = u;
     const double radius = geometry.radius;
-    const std::array<NeedlePoint, 5> blade{{{blade_root * u, blade_root_half * u},
+    const stx::Array<NeedlePoint, 5> blade{{{blade_root * u, blade_root_half * u},
                                             {radius - blade_neck_short * u, blade_neck_half * u},
                                             {radius - blade_tip_short * u, 0.0},
                                             {radius - blade_neck_short * u, -blade_neck_half * u},
                                             {blade_root * u, -blade_root_half * u}}};
-    const std::array<NeedlePoint, 4> tail{{{blade_root * u, blade_root_half * u},
+    const stx::Array<NeedlePoint, 4> tail{{{blade_root * u, blade_root_half * u},
                                            {tail_end * u, tail_half * u},
                                            {tail_end * u, -tail_half * u},
                                            {blade_root * u, -blade_root_half * u}}};
@@ -963,7 +1105,9 @@ void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& ge
     const double red = static_cast<double>(needle.blade.red) / 255.0;
     const double green = static_cast<double>(needle.blade.green) / 255.0;
     const double blue = static_cast<double>(needle.blade.blue) / 255.0;
-    std::vector<float> body(pixels, 0.0F);
+    stx::Buffer<float> body_storage(pixels);
+    const stx::Buffer<float>::Write body_storage_loan = body_storage.mutable_view();
+    const std::span<float> body = body_storage_loan.unchecked_span();
     const double sample_step = 1.0 / static_cast<double>(needle_samples);
     const double per_pixel = 1.0 / static_cast<double>(needle_samples * needle_samples);
     // Which flank faces the light, once for the needle: the ridge's
@@ -991,7 +1135,9 @@ void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& ge
                     inside += covered ? 1 : 0;
                 }
             }
-            if (inside == 0) continue; // The box is mostly empty; nothing to composite there.
+            if (inside == 0) {
+                continue; // The box is mostly empty; nothing to composite there.
+            }
             const double coverage = static_cast<double>(inside) * per_pixel;
             const NeedlePoint centre = to_needle(frame, static_cast<double>(x) + 0.5, static_cast<double>(y) + 0.5);
             const double half = std::clamp(blade_root_half * u - 4.2 * u * clamp_unit(centre.along / taper_length),
@@ -1117,7 +1263,9 @@ std::uint32_t LcdDotContent::kind() const noexcept {
 }
 
 bool LcdDotContent::same_content(const PartGeneratorContent& other) const noexcept {
-    if (other.kind() != lcd_dot_content_kind) return false;
+    if (other.kind() != lcd_dot_content_kind) {
+        return false;
+    }
     const bool same = static_cast<const LcdDotContent&>(other).dots_ == dots_;
     return same;
 }
@@ -1125,7 +1273,9 @@ bool LcdDotContent::same_content(const PartGeneratorContent& other) const noexce
 LcdInkMaskContent::LcdInkMaskContent(DeviceExtent extent, std::span<const float> mask) : extent_(extent) {
     const std::size_t width = extent.width;
     const std::size_t height = extent.height;
-    if (mask.size() != width * height) throw std::invalid_argument("LcdInkMaskContent's mask is not its extent's size");
+    if (mask.size() != width * height) {
+        throw std::invalid_argument("LcdInkMaskContent's mask is not its extent's size");
+    }
     // The box: the first and last rows and columns with any coverage.
     std::size_t first_row = height;
     std::size_t last_row = 0U;
@@ -1135,7 +1285,9 @@ LcdInkMaskContent::LcdInkMaskContent(DeviceExtent extent, std::span<const float>
         const float* const row = mask.data() + y * width;
         const float* const end = row + width;
         const float* const first = std::find_if(row, end, covers_a_byte);
-        if (first == end) continue; // A clear row widens nothing.
+        if (first == end) {
+            continue; // A clear row widens nothing.
+        }
         const std::reverse_iterator<const float*> reversed_end(row);
         const std::reverse_iterator<const float*> last = std::find_if(std::reverse_iterator<const float*>(end),
                                                                       reversed_end, covers_a_byte);
@@ -1144,7 +1296,9 @@ LcdInkMaskContent::LcdInkMaskContent(DeviceExtent extent, std::span<const float>
         first_column = std::min(first_column, static_cast<std::size_t>(first - row));
         last_column = std::max(last_column, static_cast<std::size_t>(last.base() - row) - 1U);
     }
-    if (first_row == height) return;
+    if (first_row == height) {
+        return;
+    }
     box_.left = static_cast<std::uint32_t>(first_column);
     box_.top = static_cast<std::uint32_t>(first_row);
     box_.width = static_cast<std::uint32_t>(last_column - first_column + 1U);
@@ -1153,7 +1307,9 @@ LcdInkMaskContent::LcdInkMaskContent(DeviceExtent extent, std::span<const float>
     for (std::size_t y = 0U; y < box_.height; ++y) {
         const float* const from = mask.data() + (y + box_.top) * width + box_.left;
         std::uint8_t* const to = coverage_.data() + y * box_.width;
-        for (std::size_t x = 0U; x < box_.width; ++x) to[x] = engine_primitives::to_byte(from[x]);
+        for (std::size_t x = 0U; x < box_.width; ++x) {
+            to[x] = engine_primitives::to_byte(static_cast<double>(from[x]));
+        }
     }
 }
 
@@ -1162,7 +1318,9 @@ std::uint32_t LcdInkMaskContent::kind() const noexcept {
 }
 
 bool LcdInkMaskContent::same_content(const PartGeneratorContent& other) const noexcept {
-    if (other.kind() != lcd_ink_mask_content_kind) return false;
+    if (other.kind() != lcd_ink_mask_content_kind) {
+        return false;
+    }
     const LcdInkMaskContent& theirs = static_cast<const LcdInkMaskContent&>(other);
     const bool same = theirs.extent_ == extent_ && theirs.box_ == box_ && theirs.coverage_ == coverage_;
     return same;
@@ -1174,7 +1332,9 @@ void LcdInkMaskContent::fill_mask(std::vector<float>& mask) const {
     for (std::size_t y = 0U; y < box_.height; ++y) {
         const std::uint8_t* const from = coverage_.data() + y * box_.width;
         float* const to = mask.data() + (y + box_.top) * width + box_.left;
-        for (std::size_t x = 0U; x < box_.width; ++x) to[x] = static_cast<float>(from[x]) * (1.0F / 255.0F);
+        for (std::size_t x = 0U; x < box_.width; ++x) {
+            to[x] = static_cast<float>(from[x]) * (1.0F / 255.0F);
+        }
     }
 }
 
@@ -1187,13 +1347,21 @@ std::uint32_t LcdStackContent::kind() const noexcept {
 }
 
 bool LcdStackContent::same_content(const PartGeneratorContent& other) const noexcept {
-    if (other.kind() != lcd_stack_content_kind) return false;
+    if (other.kind() != lcd_stack_content_kind) {
+        return false;
+    }
     const LcdStackContent& theirs = static_cast<const LcdStackContent&>(other);
-    if (!(theirs.ink_ == ink_) || !(theirs.glass_ == glass_)) return false;
+    if (!(theirs.ink_ == ink_) || !(theirs.glass_ == glass_)) {
+        return false;
+    }
     const PartGeneratorContent* const mine = ink_content_.get();
     const PartGeneratorContent* const their_ink = theirs.ink_content_.get();
-    if (mine == their_ink) return true;
-    if (mine == nullptr || their_ink == nullptr || (*mine).kind() != (*their_ink).kind()) return false;
+    if (mine == their_ink) {
+        return true;
+    }
+    if (mine == nullptr || their_ink == nullptr || (*mine).kind() != (*their_ink).kind()) {
+        return false;
+    }
     const bool same = (*mine).same_content(*their_ink);
     return same;
 }
@@ -1207,7 +1375,9 @@ std::uint32_t LcdNeedlePlacement::kind() const noexcept {
 }
 
 bool LcdNeedlePlacement::same_content(const PartGeneratorContent& other) const noexcept {
-    if (other.kind() != lcd_needle_placement_kind) return false;
+    if (other.kind() != lcd_needle_placement_kind) {
+        return false;
+    }
     const LcdNeedlePlacement& theirs = static_cast<const LcdNeedlePlacement&>(other);
     const bool same = theirs.face_ == face_ && theirs.left_ == left_ && theirs.top_ == top_ && theirs.glass_ == glass_;
     return same;

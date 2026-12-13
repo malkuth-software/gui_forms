@@ -1,6 +1,8 @@
 // The window capsule control (gui_forms/controls/window_capsule.hpp): its
 // anatomy, its drawing from theme parts, its own gesture's input when
 // interactive, and its semantics.
+#include "../../core/collections/array.hpp"
+#include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/window_capsule.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -18,7 +20,7 @@
 namespace gui_forms {
 namespace {
 
-constexpr std::array<PartField<WindowCapsule::Parts>, 8> window_capsule_part_fields{{
+constexpr stx::Array<PartField<WindowCapsule::Parts>, 8> window_capsule_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &WindowCapsule::Parts::region},
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
@@ -37,7 +39,7 @@ constexpr std::array<PartField<WindowCapsule::Parts>, 8> window_capsule_part_fie
      .member = &WindowCapsule::Parts::focus},
 }};
 
-constexpr std::array<AnatomyState, 7> window_capsule_states{{
+constexpr stx::Array<AnatomyState, 7> window_capsule_states{{
     AnatomyState::normal,
     AnatomyState::hot,
     AnatomyState::pressed,
@@ -47,7 +49,7 @@ constexpr std::array<AnatomyState, 7> window_capsule_states{{
     AnatomyState::focus_visible,
 }};
 
-constexpr std::array<PartDeclaration, 8> window_capsule_parts = part_declarations(window_capsule_part_fields);
+constexpr stx::Array<PartDeclaration, 8> window_capsule_parts = part_declarations(window_capsule_part_fields);
 
 constexpr ControlAnatomy window_capsule_anatomy{
     .control_id = "window_capsule",
@@ -58,7 +60,7 @@ constexpr ControlAnatomy window_capsule_anatomy{
 };
 
 // The events WindowCapsule adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 1> window_capsule_interactions{{
+constexpr stx::Array<InteractionDeclaration, 1> window_capsule_interactions{{
     {.name = "requested", .payload = "WindowCapsuleRequest", .mutable_payload = false},
 }};
 
@@ -99,20 +101,26 @@ WindowCapsule::WindowCapsule(StableId stable_id) : Control(std::move(stable_id))
 }
 
 void WindowCapsule::set_look(const WindowCapsuleLook& look) {
-    if (look == look_) return;
+    if (look == look_) {
+        return;
+    }
     look_ = look;
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
 void WindowCapsule::set_colors(const WindowCapsuleColors& colors) {
-    if (colors == colors_) return;
+    if (colors == colors_) {
+        return;
+    }
     colors_ = colors;
     invalidate(Dirty::paint);
 }
 
 void WindowCapsule::set_help_width(double width) {
     const double kept = std::isfinite(width) && width > 0.0 ? width : 20.0;
-    if (same_value(kept, help_width_)) return;
+    if (same_value(kept, help_width_)) {
+        return;
+    }
     help_width_ = kept;
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -120,11 +128,15 @@ void WindowCapsule::set_help_width(double width) {
 void WindowCapsule::set_measures(const WindowCapsuleMeasures& measures) {
     const double before = gesture_.measures().minimize_distance;
     gesture_.set_measures(measures);
-    if (gesture_.measures().minimize_distance != before) invalidate(Dirty::paint);
+    if (gesture_.measures().minimize_distance != before) {
+        invalidate(Dirty::paint);
+    }
 }
 
 void WindowCapsule::set_interactive(bool interactive) {
-    if (interactive == interactive_) return;
+    if (interactive == interactive_) {
+        return;
+    }
     interactive_ = interactive;
     focusable = interactive;
     static_cast<void>(gesture_.forget(own_window));
@@ -149,9 +161,15 @@ Rect WindowCapsule::section_bounds(WindowCapsuleSection section) const noexcept 
 }
 
 WindowCapsuleSection WindowCapsule::section_at(Point local_point) const noexcept {
-    if (section_bounds(WindowCapsuleSection::left).contains(local_point)) return WindowCapsuleSection::left;
-    if (section_bounds(WindowCapsuleSection::help).contains(local_point)) return WindowCapsuleSection::help;
-    if (section_bounds(WindowCapsuleSection::right).contains(local_point)) return WindowCapsuleSection::right;
+    if (section_bounds(WindowCapsuleSection::left).contains(local_point)) {
+        return WindowCapsuleSection::left;
+    }
+    if (section_bounds(WindowCapsuleSection::help).contains(local_point)) {
+        return WindowCapsuleSection::help;
+    }
+    if (section_bounds(WindowCapsuleSection::right).contains(local_point)) {
+        return WindowCapsuleSection::right;
+    }
     return WindowCapsuleSection::none;
 }
 
@@ -173,7 +191,9 @@ bool WindowCapsule::hit_test_local(Point local_point) const {
 void WindowCapsule::on_paint(Painter& painter, Rect local_damage) {
     static_cast<void>(local_damage);
     const Rect whole = client_rectangle();
-    if (whole.empty()) return;
+    if (whole.empty()) {
+        return;
+    }
     const double radius = whole.height * 0.5;
     const Rect right = section_bounds(WindowCapsuleSection::right);
     // invite: 0 idle to 1 with one half armed; morph: 0 there to 1 at the X.
@@ -279,8 +299,12 @@ void WindowCapsule::on_paint(Painter& painter, Rect local_damage) {
         ring.states = declared.focus.drawn_state_set();
         ring.bounds = declared.focus.drawn_bounds();
         ring.corner_radius.set(0.0);
-        if (look_.focused != WindowCapsuleSection::help) ring.corner_radius.set(radius);
-        if (whole_x) ring.corner_radius.set(radius);
+        if (look_.focused != WindowCapsuleSection::help) {
+            ring.corner_radius.set(radius);
+        }
+        if (whole_x) {
+            ring.corner_radius.set(radius);
+        }
         ring.key.set(PartKey{"focus", {}, {}});
         paint_part(painter, *this, ring);
     }
@@ -294,7 +318,9 @@ void WindowCapsule::take(const WindowCapsuleOutcome& outcome) {
     // manager animates the capsules it shows.)
     static_cast<void>(gesture_.advance(0.0, true));
     set_look(window_capsule_look(gesture_, own_window));
-    if (outcome.command == WindowCapsuleCommand::none) return;
+    if (outcome.command == WindowCapsuleCommand::none) {
+        return;
+    }
     WindowCapsuleRequest request{};
     request.command = outcome.command;
     request.origin = outcome.origin;
@@ -306,36 +332,48 @@ void WindowCapsule::take(const WindowCapsuleOutcome& outcome) {
 
 void WindowCapsule::on_mouse_down(MouseEventArgs& arguments) {
     Control::on_mouse_down(arguments);
-    if (!interactive_ || arguments.button != PointerButton::primary || !effectively_enabled()) return;
+    if (!interactive_ || arguments.button != PointerButton::primary || !effectively_enabled()) {
+        return;
+    }
     const WindowCapsuleSection section = section_at(arguments.location);
     const WindowCapsuleOutcome outcome = gesture_.press(own_window, section, arguments.location, arguments.clicks);
-    if (outcome.handled) arguments.handled = true;
+    if (outcome.handled) {
+        arguments.handled = true;
+    }
     take(outcome);
 }
 
 void WindowCapsule::on_mouse_move(MouseEventArgs& arguments) {
     Control::on_mouse_move(arguments);
-    if (!interactive_) return;
+    if (!interactive_) {
+        return;
+    }
     if (gesture_.pressing()) {
         // No snap targets: the program decides where its window goes.
         take(gesture_.drag(arguments.location, Size{}));
         return;
     }
     const WindowCapsuleSection section = section_at(arguments.location);
-    if (section == gesture_.hovered() && gesture_.window() == own_window) return;
+    if (section == gesture_.hovered() && gesture_.window() == own_window) {
+        return;
+    }
     take(gesture_.hover(own_window, section));
 }
 
 void WindowCapsule::on_mouse_up(MouseEventArgs& arguments) {
     Control::on_mouse_up(arguments);
-    if (!interactive_ || arguments.button != PointerButton::primary) return;
+    if (!interactive_ || arguments.button != PointerButton::primary) {
+        return;
+    }
     const WindowCapsuleSection section = section_at(arguments.location);
     take(gesture_.release(section));
 }
 
 void WindowCapsule::on_mouse_leave() {
     Control::on_mouse_leave();
-    if (!interactive_ || gesture_.pressing()) return;
+    if (!interactive_ || gesture_.pressing()) {
+        return;
+    }
     take(gesture_.hover(HostWindowId{}, WindowCapsuleSection::none));
 }
 
@@ -345,27 +383,39 @@ void WindowCapsule::on_mouse_leave() {
 // raise no move requests (A-gf-controls-14-F4).
 void WindowCapsule::on_mouse_capture_changed() {
     Control::on_mouse_capture_changed();
-    if (!interactive_ || !gesture_.pressing()) return;
+    if (!interactive_ || !gesture_.pressing()) {
+        return;
+    }
     take(gesture_.cancel());
 }
 
 void WindowCapsule::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (!interactive_ || arguments.handled) return;
-    if (!gesture_.keyboard()) static_cast<void>(gesture_.focus(own_window));
+    if (!interactive_ || arguments.handled) {
+        return;
+    }
+    if (!gesture_.keyboard()) {
+        static_cast<void>(gesture_.focus(own_window));
+    }
     const WindowCapsuleOutcome outcome = gesture_.key(arguments.physical_key, arguments.modifiers);
-    if (outcome.handled) arguments.handled = true;
+    if (outcome.handled) {
+        arguments.handled = true;
+    }
     take(outcome);
 }
 
 void WindowCapsule::on_focus_changed(bool focused) {
     Control::on_focus_changed(focused);
-    if (!interactive_) return;
+    if (!interactive_) {
+        return;
+    }
     if (focused) {
         take(gesture_.focus(own_window));
         return;
     }
-    if (gesture_.forget(own_window)) set_look(WindowCapsuleLook{});
+    if (gesture_.forget(own_window)) {
+        set_look(WindowCapsuleLook{});
+    }
 }
 
 // -- semantics --------------------------------------------------------------------------
@@ -385,20 +435,25 @@ std::vector<SemanticNode> WindowCapsule::semantic_virtual_children() const {
     const ScaleFrame local_frame = window_frame();
     const bool enabled = effectively_enabled();
     const bool closing = look_.arm == WindowCapsuleArm::close;
-    const std::array<WindowCapsuleSection, 3> sections{WindowCapsuleSection::left, WindowCapsuleSection::help,
+    const stx::Array<WindowCapsuleSection, 3> sections{WindowCapsuleSection::left, WindowCapsuleSection::help,
                                                        WindowCapsuleSection::right};
     const std::array<std::string_view, 3> suffixes{left_suffix, help_suffix, right_suffix};
     const std::array<std::string_view, 3> names{"Maximize or minimize", "Help", "Move"};
-    for (std::size_t index = 0U; index < sections.size(); ++index) {
+    std::size_t next_sections_position = 0;
+    for (const WindowCapsuleSection& sections_item : sections.view()) {
+        const std::size_t index = next_sections_position;
+        ++next_sections_position;
         SemanticNode node{};
         node.stable_id = std::string(stable_id().value()) + std::string(suffixes[index]);
         node.runtime_id = virtual_semantic_runtime_id(node.stable_id);
         node.role = SemanticRole::button;
         node.name = closing ? std::string("Close") : std::string(names[index]);
-        const Rect shown = section_bounds(sections[index]);
+        const Rect shown = section_bounds(sections_item);
         node.bounds = frame_to_outer(local_frame, shown);
         node.states = SemanticState::visible;
-        if (enabled && interactive_) node.states |= SemanticState::enabled;
+        if (enabled && interactive_) {
+            node.states |= SemanticState::enabled;
+        }
         node.actions = {SemanticAction::press};
         children.push_back(std::move(node));
     }
@@ -407,13 +462,23 @@ std::vector<SemanticNode> WindowCapsule::semantic_virtual_children() const {
 
 // A press on a section is its click.
 bool WindowCapsule::on_semantic_child_action(std::string_view child, SemanticAction action, std::string_view) {
-    if (!interactive_ || !effectively_enabled() || action != SemanticAction::press) return false;
+    if (!interactive_ || !effectively_enabled() || action != SemanticAction::press) {
+        return false;
+    }
     const std::string prefix(stable_id().value());
     WindowCapsuleSection section = WindowCapsuleSection::none;
-    if (child == prefix + std::string(left_suffix)) section = WindowCapsuleSection::left;
-    if (child == prefix + std::string(help_suffix)) section = WindowCapsuleSection::help;
-    if (child == prefix + std::string(right_suffix)) section = WindowCapsuleSection::right;
-    if (section == WindowCapsuleSection::none) return false;
+    if (child == prefix + std::string(left_suffix)) {
+        section = WindowCapsuleSection::left;
+    }
+    if (child == prefix + std::string(help_suffix)) {
+        section = WindowCapsuleSection::help;
+    }
+    if (child == prefix + std::string(right_suffix)) {
+        section = WindowCapsuleSection::right;
+    }
+    if (section == WindowCapsuleSection::none) {
+        return false;
+    }
     const Rect bounds = section_bounds(section);
     const Point centre{bounds.x + bounds.width * 0.5, bounds.y + bounds.height * 0.5};
     static_cast<void>(gesture_.press(own_window, section, centre, 1U));
@@ -429,8 +494,12 @@ const ControlAnatomy& WindowCapsule::anatomy() const noexcept {
 
 AnatomyStateSet WindowCapsule::anatomy_states() const {
     AnatomyStateSet states = base_anatomy_states();
-    if (look_.hovered != WindowCapsuleSection::none) states.insert(AnatomyState::hot);
-    if (look_.pressed != WindowCapsuleSection::none) states.insert(AnatomyState::pressed);
+    if (look_.hovered != WindowCapsuleSection::none) {
+        states.insert(AnatomyState::hot);
+    }
+    if (look_.pressed != WindowCapsuleSection::none) {
+        states.insert(AnatomyState::pressed);
+    }
     return states;
 }
 
@@ -452,11 +521,17 @@ void WindowCapsule::publish_part_geometry(std::span<PartGeometry> geometry) cons
         record.label = PartGeometry::from_bounds(section_bounds(WindowCapsuleSection::help));
     }
     record.glyph = PartGeometry::from_bounds(whole_x ? mark_box(whole, 0.6) : section_bounds(WindowCapsuleSection::left));
-    if (look_.focused != WindowCapsuleSection::none) record.focus = PartGeometry::from_bounds(section_bounds(look_.focused));
+    if (look_.focused != WindowCapsuleSection::none) {
+        record.focus = PartGeometry::from_bounds(section_bounds(look_.focused));
+    }
     // Drawn facts (stage C, 2.10).
     AnatomyStateSet face_states;
-    if (look_.hovered != WindowCapsuleSection::none) face_states.insert(AnatomyState::hot);
-    if (look_.pressed != WindowCapsuleSection::none) face_states.insert(AnatomyState::pressed);
+    if (look_.hovered != WindowCapsuleSection::none) {
+        face_states.insert(AnatomyState::hot);
+    }
+    if (look_.pressed != WindowCapsuleSection::none) {
+        face_states.insert(AnatomyState::pressed);
+    }
     record.face.drawn_states.set(face_states);
     // The halves' fills reach into the middle by the radius; armed as
     // close, one fill covers the whole.
@@ -467,7 +542,9 @@ void WindowCapsule::publish_part_geometry(std::span<PartGeometry> geometry) cons
     record.right_half.drawn.set(whole_x ? whole : Rect{right.x - radius, 0.0, right.width + radius, whole.height});
     if (!whole_x) {
         AnatomyStateSet help_states;
-        if (look_.hovered == WindowCapsuleSection::help) help_states.insert(AnatomyState::hot);
+        if (look_.hovered == WindowCapsuleSection::help) {
+            help_states.insert(AnatomyState::hot);
+        }
         record.help.drawn_states.set(help_states);
         // The left mark, moved down with the minimise drag.
         Rect left_mark = mark_box(left, 0.6);
@@ -475,7 +552,9 @@ void WindowCapsule::publish_part_geometry(std::span<PartGeometry> geometry) cons
         record.glyph.drawn.set(left_mark);
     }
     if (look_.focused != WindowCapsuleSection::none) {
-        if (whole_x) record.focus.drawn.set(whole);
+        if (whole_x) {
+            record.focus.drawn.set(whole);
+        }
         AnatomyStateSet ring_states;
         ring_states.insert(AnatomyState::focus_visible);
         record.focus.drawn_states.set(ring_states);

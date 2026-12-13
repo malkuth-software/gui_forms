@@ -9,16 +9,26 @@
 namespace gui_forms {
 namespace {
 TextMaskResult executor_result(const detail::TextMaskSessionState& state) noexcept {
-    if (state.executor != stxlib::current_thread()) return {TextMaskStatus::wrong_executor};
-    if (state.joined) return {TextMaskStatus::closed};
-    if (state.closing) return {TextMaskStatus::closing};
+    if (state.executor != stxlib::current_thread()) {
+        return {TextMaskStatus::wrong_executor};
+    }
+    if (state.joined) {
+        return {TextMaskStatus::closed};
+    }
+    if (state.closing) {
+        return {TextMaskStatus::closing};
+    }
     return {TextMaskStatus::success};
 }
 detail::MaskSlot* find_slot(detail::TextMaskSessionState& state, const TextMaskRequestId id) noexcept {
-    if (id.session != state.identity || id.serial == 0) return nullptr;
+    if (id.session != state.identity || id.serial == 0) {
+        return nullptr;
+    }
     for (std::size_t index = 0; index < state.slots.size(); ++index) {
         detail::MaskSlot& slot = state.slots[index];
-        if (slot.state != TextMaskSlot::empty && slot.id.serial == id.serial) return &slot;
+        if (slot.state != TextMaskSlot::empty && slot.id.serial == id.serial) {
+            return &slot;
+        }
     }
     return nullptr;
 }
@@ -27,7 +37,9 @@ void close_service(detail::TextMaskServiceState& state, const bool join) {
     const std::shared_ptr<detail::TextMaskSessionState> session = state.session.lock();
     if (session) {
         (*session).close();
-        if (join) (*session).join();
+        if (join) {
+            (*session).join();
+        }
     }
 }
 }
@@ -52,9 +64,15 @@ void TextMaskService::begin_close() {
 TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedFontSource> sources,
     EncodedFontLease& output) {
     detail::TextMaskServiceState& state = *state_;
-    if (state.executor != stxlib::current_thread()) return {TextMaskStatus::wrong_executor};
-    if (state.closing) return {TextMaskStatus::closing};
-    if (sources.empty() || sources.size() > 8) return {TextMaskStatus::invalid_input};
+    if (state.executor != stxlib::current_thread()) {
+        return {TextMaskStatus::wrong_executor};
+    }
+    if (state.closing) {
+        return {TextMaskStatus::closing};
+    }
+    if (sources.empty() || sources.size() > 8) {
+        return {TextMaskStatus::invalid_input};
+    }
     std::size_t bytes = 0;
     for (std::size_t index = 0; index < sources.size(); ++index) {
         const PreparedFontSource& source = sources[index];
@@ -73,7 +91,9 @@ TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedF
     for (std::size_t index = 0; index < state.banks.size(); ++index) {
         if (state.banks[index].expired()) { available = index; break; }
     }
-    if (available == state.banks.size()) return {TextMaskStatus::limit_exceeded, TextMaskLimit::font_banks};
+    if (available == state.banks.size()) {
+        return {TextMaskStatus::limit_exceeded, TextMaskLimit::font_banks};
+    }
     try {
         detail::MaskCharge count{};
         detail::MaskCharge payload{};
@@ -126,17 +146,25 @@ TextMaskResult TextMaskService::create_font_bank(const std::span<const PreparedF
 TextMaskResult TextMaskService::open_session(PreparedTextWakeTarget* const wake,
     std::unique_ptr<TextMaskSession>& output) {
     detail::TextMaskServiceState& state = *state_;
-    if (state.executor != stxlib::current_thread()) return {TextMaskStatus::wrong_executor};
-    if (state.closing) return {TextMaskStatus::closing};
+    if (state.executor != stxlib::current_thread()) {
+        return {TextMaskStatus::wrong_executor};
+    }
+    if (state.closing) {
+        return {TextMaskStatus::closing};
+    }
     if (output) {
         const std::shared_ptr<detail::TextMaskSessionState>& old_output = detail::TextMaskAccess::state(*output);
         const stxlib::ScopedLock lock((*old_output).mutex);
-        if (!(*old_output).joined) return {TextMaskStatus::busy};
+        if (!(*old_output).joined) {
+            return {TextMaskStatus::busy};
+        }
     }
     const std::shared_ptr<detail::TextMaskSessionState> previous = state.session.lock();
     if (previous) {
         const stxlib::ScopedLock lock((*previous).mutex);
-        if (!(*previous).joined) return {TextMaskStatus::busy};
+        if (!(*previous).joined) {
+            return {TextMaskStatus::busy};
+        }
     }
     try {
         const detail::MaskAllocator<detail::TextMaskSessionState> allocator(state.ledger);
@@ -175,14 +203,22 @@ TextMaskResult TextMaskSession::lookup(const EncodedFontLease& fonts, const Text
     detail::TextMaskSessionState& state = *state_;
     const stxlib::ScopedLock lock(state.mutex);
     TextMaskResult result = executor_result(state);
-    if (result.status != TextMaskStatus::success) return result;
+    if (result.status != TextMaskStatus::success) {
+        return result;
+    }
     detail::MaskOptions options{};
     result = detail::normalize_mask_request(request, options);
-    if (result.status != TextMaskStatus::success) return result;
+    if (result.status != TextMaskStatus::success) {
+        return result;
+    }
     const std::shared_ptr<const detail::MaskFontOwner> bank = state.find_bank(fonts);
-    if (!bank || request.primary_face >= (*bank).bank.face_count) return {TextMaskStatus::invalid_input};
+    if (!bank || request.primary_face >= (*bank).bank.face_count) {
+        return {TextMaskStatus::invalid_input};
+    }
     std::shared_ptr<const detail::TextMaskStorage> found = state.cache_lookup_locked(*bank, options, request.utf8);
-    if (!found) return {TextMaskStatus::cache_miss};
+    if (!found) {
+        return {TextMaskStatus::cache_miss};
+    }
     detail::TextMaskAccess::storage(output) = std::move(found);
     return {TextMaskStatus::success};
 }
@@ -190,29 +226,46 @@ TextMaskResult TextMaskSession::submit(const EncodedFontLease& fonts, const Text
     detail::TextMaskSessionState& state = *state_;
     const stxlib::ScopedLock lock(state.mutex);
     TextMaskResult result = executor_result(state);
-    if (result.status != TextMaskStatus::success) return result;
+    if (result.status != TextMaskStatus::success) {
+        return result;
+    }
     detail::MaskOptions options{};
     result = detail::normalize_mask_request(request, options);
-    if (result.status != TextMaskStatus::success) return result;
+    if (result.status != TextMaskStatus::success) {
+        return result;
+    }
     const std::shared_ptr<const detail::MaskFontOwner> bank = state.find_bank(fonts);
-    if (!bank || request.primary_face >= (*bank).bank.face_count) return {TextMaskStatus::invalid_input};
-    if (state.next_serial == std::numeric_limits<std::uint64_t>::max()) return {TextMaskStatus::identifier_exhausted};
+    if (!bank || request.primary_face >= (*bank).bank.face_count) {
+        return {TextMaskStatus::invalid_input};
+    }
+    if (state.next_serial == std::numeric_limits<std::uint64_t>::max()) {
+        return {TextMaskStatus::identifier_exhausted};
+    }
     std::size_t selected = state.slots.size();
     bool assigned = false;
     std::size_t queued = 0;
     for (std::size_t index = 0; index < state.slots.size(); ++index) {
         const TextMaskSlot slot = state.slots[index].state;
-        if (slot == TextMaskSlot::empty && selected == state.slots.size()) selected = index;
-        if (slot == TextMaskSlot::queued) ++queued;
-        if (slot == TextMaskSlot::running || slot == TextMaskSlot::dispatched || slot == TextMaskSlot::retiring) assigned = true;
+        if (slot == TextMaskSlot::empty && selected == state.slots.size()) {
+            selected = index;
+        }
+        if (slot == TextMaskSlot::queued) {
+            ++queued;
+        }
+        if (slot == TextMaskSlot::running || slot == TextMaskSlot::dispatched || slot == TextMaskSlot::retiring) {
+            assigned = true;
+        }
     }
-    if (selected == state.slots.size() || (assigned && queued == 8)) return {TextMaskStatus::busy};
+    if (selected == state.slots.size() || (assigned && queued == 8)) {
+        return {TextMaskStatus::busy};
+    }
     detail::MaskSlot& slot = state.slots[selected];
     try {
         slot.charge.reserve(state.ledger, detail::MaskResource::slots, 1);
         slot.result = state.cache_lookup_locked(*bank, options, request.utf8);
-        if (slot.result) slot.key = (*slot.result).key;
-        else {
+        if (slot.result) {
+            slot.key = (*slot.result).key;
+        } else {
             detail::MaskCharge count{};
             count.reserve(state.ledger, detail::MaskResource::keys, 1);
             const detail::MaskAllocator<detail::MaskKey> allocator(state.ledger);
@@ -220,7 +273,9 @@ TextMaskResult TextMaskSession::submit(const EncodedFontLease& fonts, const Text
             (*key).options = options;
             (*key).fonts = bank;
             (*key).text.resize(request.utf8.size());
-            if (!request.utf8.empty()) std::memcpy((*key).text.data(), request.utf8.data(), request.utf8.size());
+            if (!request.utf8.empty()) {
+                std::memcpy((*key).text.data(), request.utf8.data(), request.utf8.size());
+            }
             slot.key = std::move(key);
         }
         slot.charge.commit();
@@ -233,7 +288,9 @@ TextMaskResult TextMaskSession::submit(const EncodedFontLease& fonts, const Text
                 state.wake_pending = true;
                 state.wake_requested = true;
             }
-        } else slot.state = assigned ? TextMaskSlot::queued : TextMaskSlot::dispatched;
+        } else {
+            slot.state = assigned ? TextMaskSlot::queued : TextMaskSlot::dispatched;
+        }
         output = slot.id;
         state.condition.notify_one();
         return {TextMaskStatus::success};
@@ -255,33 +312,57 @@ TextMaskSessionSnapshot TextMaskSession::snapshot() const {
     for (std::size_t index = 0; index < state.slots.size(); ++index) {
         const detail::MaskSlot& slot = state.slots[index];
         result.requests[index] = {slot.id, slot.state, slot.completion};
-        if (slot.state != TextMaskSlot::empty) ++result.occupied;
-        if (slot.state == TextMaskSlot::dispatched || slot.state == TextMaskSlot::running) ++result.assigned;
-        if (slot.state == TextMaskSlot::queued) ++result.queued;
-        if (slot.state == TextMaskSlot::completed) ++result.completed;
-        if (slot.state == TextMaskSlot::retiring) ++result.retiring;
+        if (slot.state != TextMaskSlot::empty) {
+            ++result.occupied;
+        }
+        if (slot.state == TextMaskSlot::dispatched || slot.state == TextMaskSlot::running) {
+            ++result.assigned;
+        }
+        if (slot.state == TextMaskSlot::queued) {
+            ++result.queued;
+        }
+        if (slot.state == TextMaskSlot::completed) {
+            ++result.completed;
+        }
+        if (slot.state == TextMaskSlot::retiring) {
+            ++result.retiring;
+        }
     }
     return result;
 }
 TextMaskResult TextMaskSession::take(const TextMaskRequestId id, TextMaskLease& output) {
     detail::TextMaskSessionState& state = *state_;
-    if (state.executor != stxlib::current_thread()) return {TextMaskStatus::wrong_executor};
+    if (state.executor != stxlib::current_thread()) {
+        return {TextMaskStatus::wrong_executor};
+    }
     const stxlib::ScopedLock lock(state.mutex);
     detail::MaskSlot* slot = find_slot(state, id);
-    if (slot == nullptr) return {TextMaskStatus::stale};
-    if ((*slot).state == TextMaskSlot::retiring) return {TextMaskStatus::cancelled};
-    if ((*slot).state != TextMaskSlot::completed) return {TextMaskStatus::pending};
+    if (slot == nullptr) {
+        return {TextMaskStatus::stale};
+    }
+    if ((*slot).state == TextMaskSlot::retiring) {
+        return {TextMaskStatus::cancelled};
+    }
+    if ((*slot).state != TextMaskSlot::completed) {
+        return {TextMaskStatus::pending};
+    }
     const TextMaskResult result = (*slot).completion;
-    if (result.status == TextMaskStatus::success) detail::TextMaskAccess::storage(output) = (*slot).result;
+    if (result.status == TextMaskStatus::success) {
+        detail::TextMaskAccess::storage(output) = (*slot).result;
+    }
     (*slot).retire();
     return result;
 }
 TextMaskCancellation TextMaskSession::cancel(const TextMaskRequestId id) {
     detail::TextMaskSessionState& state = *state_;
-    if (state.executor != stxlib::current_thread()) return {{TextMaskStatus::wrong_executor}};
+    if (state.executor != stxlib::current_thread()) {
+        return {{TextMaskStatus::wrong_executor}};
+    }
     const stxlib::ScopedLock lock(state.mutex);
     detail::MaskSlot* slot = find_slot(state, id);
-    if (slot == nullptr) return {{TextMaskStatus::stale}};
+    if (slot == nullptr) {
+        return {{TextMaskStatus::stale}};
+    }
     if ((*slot).state == TextMaskSlot::running || (*slot).state == TextMaskSlot::retiring) {
         (*slot).state = TextMaskSlot::retiring;
         return {{TextMaskStatus::success}, TextMaskRetirement::pending_retirement};

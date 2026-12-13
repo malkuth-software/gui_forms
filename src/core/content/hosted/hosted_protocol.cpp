@@ -106,7 +106,9 @@ private:
 };
 
 [[nodiscard]] bool flag_of(std::uint32_t value, bool& out) noexcept {
-    if (value > 1U) return false;
+    if (value > 1U) {
+        return false;
+    }
     out = value == 1U;
     return true;
 }
@@ -189,7 +191,9 @@ void encode_hosted_key(std::vector<std::byte>& payload, const HostedKeyRecord& r
 }
 
 void encode_hosted_text(std::vector<std::byte>& payload, std::string_view text, bool composing) {
-    if (text.size() > hosted_maximum_payload_bytes - 4U) throw std::length_error("hosted text over the limit");
+    if (text.size() > hosted_maximum_payload_bytes - 4U) {
+        throw std::length_error("hosted text over the limit");
+    }
     payload.clear();
     put_u32(payload, composing ? 1U : 0U);
     const std::span<const std::byte> bytes = std::as_bytes(std::span<const char>(text.data(), text.size()));
@@ -223,7 +227,9 @@ void encode_hosted_configure(std::vector<std::byte>& payload, const HostedConfig
 
 void encode_hosted_semantics(std::vector<std::byte>& payload, const ContentSemantics& semantics) {
     const std::size_t total = semantics.name.size() + semantics.text.size() + semantics.description.size();
-    if (total > hosted_maximum_payload_bytes - 12U) throw std::length_error("hosted semantic text over the limit");
+    if (total > hosted_maximum_payload_bytes - 12U) {
+        throw std::length_error("hosted semantic text over the limit");
+    }
     payload.clear();
     put_text(payload, semantics.name);
     put_text(payload, semantics.text);
@@ -248,7 +254,9 @@ bool decode_hosted_frame(std::span<const std::byte> payload, HostedFrameRecord& 
     out.damage.y = cursor.u32();
     out.damage.width = cursor.u32();
     out.damage.height = cursor.u32();
-    if (!cursor.complete()) return false;
+    if (!cursor.complete()) {
+        return false;
+    }
     const bool result = flag_of(opaque, out.opaque);
     return result;
 }
@@ -263,7 +271,9 @@ bool decode_hosted_slot(std::span<const std::byte> payload, std::uint32_t& slot)
 bool decode_hosted_focus(std::span<const std::byte> payload, bool& focused) {
     PayloadCursor cursor(payload);
     const std::uint32_t flag = cursor.u32();
-    if (!cursor.complete()) return false;
+    if (!cursor.complete()) {
+        return false;
+    }
     const bool result = flag_of(flag, focused);
     return result;
 }
@@ -274,7 +284,9 @@ bool decode_hosted_key(std::span<const std::byte> payload, HostedKeyRecord& out)
     out.physical_key = cursor.u32();
     out.modifiers = cursor.u32();
     const std::uint32_t repeat = cursor.u32();
-    if (!cursor.complete()) return false;
+    if (!cursor.complete()) {
+        return false;
+    }
     const bool result = flag_of(repeat, out.repeat);
     return result;
 }
@@ -282,7 +294,9 @@ bool decode_hosted_key(std::span<const std::byte> payload, HostedKeyRecord& out)
 bool decode_hosted_text(std::span<const std::byte> payload, std::string& text, bool& composing) {
     PayloadCursor cursor(payload);
     const std::uint32_t flag = cursor.u32();
-    if (cursor.failed() || !flag_of(flag, composing)) return false;
+    if (cursor.failed() || !flag_of(flag, composing)) {
+        return false;
+    }
     const std::span<const std::byte> rest = cursor.rest();
     const char* const first = stxlib::byte_view<const char>(rest.data());
     text.assign(first, rest.size());
@@ -300,7 +314,9 @@ bool decode_hosted_pointer(std::span<const std::byte> payload, HostedPointerReco
     out.y = cursor.f64();
     out.wheel_x = cursor.f64();
     out.wheel_y = cursor.f64();
-    if (!cursor.complete()) return false;
+    if (!cursor.complete()) {
+        return false;
+    }
     const bool result = std::isfinite(out.x) && std::isfinite(out.y) && std::isfinite(out.wheel_x) &&
                         std::isfinite(out.wheel_y);
     return result;
@@ -319,8 +335,12 @@ bool decode_hosted_configure(std::span<const std::byte> payload, HostedConfigure
 
 bool decode_hosted_semantics(std::span<const std::byte> payload, ContentSemantics& out) {
     PayloadCursor cursor(payload);
-    if (!cursor.text(out.name) || !cursor.text(out.text) || !cursor.text(out.description)) return false;
-    if (!cursor.complete()) return false;
+    if (!cursor.text(out.name) || !cursor.text(out.text) || !cursor.text(out.description)) {
+        return false;
+    }
+    if (!cursor.complete()) {
+        return false;
+    }
     const ContentSemanticsResult validity = validate_content_semantics(out);
     return validity == ContentSemanticsResult::published;
 }
@@ -388,9 +408,13 @@ void HostedMessageReader::feed(std::span<const std::byte> bytes) {
 }
 
 HostedReadResult HostedMessageReader::next(HostedMessage& out) {
-    if (broken_ != HostedReadResult::need_more) return broken_;
+    if (broken_ != HostedReadResult::need_more) {
+        return broken_;
+    }
     const std::size_t pending = buffer_.size() - consumed_;
-    if (pending < hosted_message_header_bytes) return HostedReadResult::need_more;
+    if (pending < hosted_message_header_bytes) {
+        return HostedReadResult::need_more;
+    }
     const std::span<const std::byte> header(buffer_.data() + consumed_, hosted_message_header_bytes);
     PayloadCursor cursor(header);
     const std::uint32_t magic = cursor.u32();
@@ -410,7 +434,9 @@ HostedReadResult HostedMessageReader::next(HostedMessage& out) {
         broken_ = HostedReadResult::refused_size;
         return broken_;
     }
-    if (pending - hosted_message_header_bytes < payload_bytes) return HostedReadResult::need_more;
+    if (pending - hosted_message_header_bytes < payload_bytes) {
+        return HostedReadResult::need_more;
+    }
     const std::byte* const first = buffer_.data() + consumed_ + hosted_message_header_bytes;
     out.kind = static_cast<HostedMessageKind>(kind);
     out.payload.assign(first, first + payload_bytes);

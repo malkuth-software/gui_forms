@@ -61,11 +61,17 @@ inline constexpr std::int64_t exponent_saturation = 100000;
             }
             continue;
         }
-        if (!decimal_digit(byte)) break;
+        if (!decimal_digit(byte)) {
+            break;
+        }
         ++mantissa_digits;
-        if (fraction) ++fraction_digits;
+        if (fraction) {
+            ++fraction_digits;
+        }
         if (byte == '0') {
-            if (form.digit_count != 0U) ++pending_zeros;
+            if (form.digit_count != 0U) {
+                ++pending_zeros;
+            }
             ++index;
             continue;
         }
@@ -75,7 +81,9 @@ inline constexpr std::int64_t exponent_saturation = 100000;
             form.defect = NumberDefect::too_precise;
             return form;
         }
-        for (std::int64_t zero = 0; zero < pending_zeros; ++zero) form.digits *= 10U;
+        for (std::int64_t zero = 0; zero < pending_zeros; ++zero) {
+            form.digits *= 10U;
+        }
         form.digit_count += static_cast<std::size_t>(pending_zeros);
         pending_zeros = 0;
         const std::uint64_t digit = static_cast<std::uint64_t>(byte - '0');
@@ -99,7 +107,9 @@ inline constexpr std::int64_t exponent_saturation = 100000;
         std::size_t exponent_digits = 0U;
         while (index < size && decimal_digit(text[index])) {
             const std::int64_t digit = static_cast<std::int64_t>(text[index] - '0');
-            if (written_exponent < exponent_saturation) written_exponent = written_exponent * 10 + digit;
+            if (written_exponent < exponent_saturation) {
+                written_exponent = written_exponent * 10 + digit;
+            }
             ++exponent_digits;
             ++index;
         }
@@ -107,7 +117,9 @@ inline constexpr std::int64_t exponent_saturation = 100000;
             form.defect = NumberDefect::not_a_number;
             return form;
         }
-        if (exponent_negative) written_exponent = -written_exponent;
+        if (exponent_negative) {
+            written_exponent = -written_exponent;
+        }
     }
     if (index != size) {
         form.defect = NumberDefect::not_a_number;
@@ -165,12 +177,18 @@ void bignum_multiply_power_of_ten(Bignum& number, std::int64_t power) noexcept {
         power -= 9;
     }
     std::uint32_t rest = 1U;
-    for (std::int64_t step = 0; step < power; ++step) rest *= 10U;
-    if (rest != 1U) bignum_multiply_small(number, rest);
+    for (std::int64_t step = 0; step < power; ++step) {
+        rest *= 10U;
+    }
+    if (rest != 1U) {
+        bignum_multiply_small(number, rest);
+    }
 }
 
 [[nodiscard]] std::size_t bignum_bit_length(const Bignum& number) noexcept {
-    if (number.size == 0U) return 0U;
+    if (number.size == 0U) {
+        return 0U;
+    }
     const std::uint32_t top = number.limbs[number.size - 1U];
     const std::size_t top_bits = 32U - static_cast<std::size_t>(std::countl_zero(top));
     const std::size_t length = (number.size - 1U) * 32U + top_bits;
@@ -180,11 +198,15 @@ void bignum_multiply_power_of_ten(Bignum& number, std::int64_t power) noexcept {
 // number <<= bits. The admitted range never needs more than bignum_limbs;
 // a shift past them would be an internal defect and leaves number as it is.
 void bignum_shift_left(Bignum& number, std::size_t bits) noexcept {
-    if (number.size == 0U || bits == 0U) return;
+    if (number.size == 0U || bits == 0U) {
+        return;
+    }
     const std::size_t limb_shift = bits / 32U;
     const std::size_t bit_shift = bits % 32U;
     const std::size_t new_size = number.size + limb_shift + 1U;
-    if (new_size > bignum_limbs) return;
+    if (new_size > bignum_limbs) {
+        return;
+    }
     std::array<std::uint32_t, bignum_limbs> shifted{};
     for (std::size_t source = 0U; source < number.size; ++source) {
         const std::uint64_t moved = static_cast<std::uint64_t>(number.limbs[source]) << bit_shift;
@@ -194,7 +216,9 @@ void bignum_shift_left(Bignum& number, std::size_t bits) noexcept {
     }
     number.limbs = shifted;
     number.size = new_size;
-    while (number.size > 0U && number.limbs[number.size - 1U] == 0U) --number.size;
+    while (number.size > 0U && number.limbs[number.size - 1U] == 0U) {
+        --number.size;
+    }
 }
 
 // number >>= 1.
@@ -203,16 +227,22 @@ void bignum_halve(Bignum& number) noexcept {
         const std::uint32_t next = limb + 1U < number.size ? number.limbs[limb + 1U] : 0U;
         number.limbs[limb] = (number.limbs[limb] >> 1U) | (next << 31U);
     }
-    while (number.size > 0U && number.limbs[number.size - 1U] == 0U) --number.size;
+    while (number.size > 0U && number.limbs[number.size - 1U] == 0U) {
+        --number.size;
+    }
 }
 
 // −1, 0 or 1 as left is below, equal to or above right.
 [[nodiscard]] std::int32_t bignum_compare(const Bignum& left, const Bignum& right) noexcept {
-    if (left.size != right.size) return left.size < right.size ? -1 : 1;
+    if (left.size != right.size) {
+        return left.size < right.size ? -1 : 1;
+    }
     for (std::size_t limb = left.size; limb > 0U; --limb) {
         const std::uint32_t a = left.limbs[limb - 1U];
         const std::uint32_t b = right.limbs[limb - 1U];
-        if (a != b) return a < b ? -1 : 1;
+        if (a != b) {
+            return a < b ? -1 : 1;
+        }
     }
     return 0;
 }
@@ -231,7 +261,9 @@ void bignum_subtract(Bignum& left, const Bignum& right) noexcept {
             borrow = 1U;
         }
     }
-    while (left.size > 0U && left.limbs[left.size - 1U] == 0U) --left.size;
+    while (left.size > 0U && left.limbs[left.size - 1U] == 0U) {
+        --left.size;
+    }
 }
 
 // The quotient of numerator ÷ (denominator × 2^scale) to 54 bits, with its
@@ -312,7 +344,9 @@ inline constexpr std::uint64_t exact_integer_limit = std::uint64_t{1} << 53U;
     const std::int32_t half = bignum_compare(twice_remainder, division.divisor);
     std::uint64_t quotient = division.quotient;
     const bool odd = (quotient & 1U) != 0U;
-    if (half > 0 || (half == 0 && odd)) ++quotient;
+    if (half > 0 || (half == 0 && odd)) {
+        ++quotient;
+    }
     if (quotient == exact_integer_limit) {
         quotient >>= 1U;
         ++scale;

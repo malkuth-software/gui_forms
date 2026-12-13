@@ -48,24 +48,36 @@ void paint_canvas_background(Painter& painter, const Control& canvas, const Canv
 
 PartItemScope::PartItemScope(Painter& painter, const Control& control, const PartItemIdentity identity, const Rect row)
     : painter_(&painter) {
-    if (!detail::item_pieces()) return;
+    if (!detail::item_pieces()) {
+        return;
+    }
     detail::RecordingServices* const services = detail::recording_services_of(control);
-    if (services == nullptr) return;
+    if (services == nullptr) {
+        return;
+    }
     bool keepable = false;
     opened_ = (*services).specification_open_item_piece(painter, identity, row, keepable);
     keepable_ = keepable;
-    if (opened_ || keepable_) services_ = services;
+    if (opened_ || keepable_) {
+        services_ = services;
+    }
 }
 
 bool PartItemScope::keep() noexcept {
-    if (asked_) return kept_;
+    if (asked_) {
+        return kept_;
+    }
     asked_ = true;
-    if (keepable_) kept_ = (*services_).specification_keep_item_piece(*painter_);
+    if (keepable_) {
+        kept_ = (*services_).specification_keep_item_piece(*painter_);
+    }
     return kept_;
 }
 
 PartItemScope::~PartItemScope() {
-    if (opened_ || keepable_) (*services_).specification_close_item_piece(*painter_);
+    if (opened_ || keepable_) {
+        (*services_).specification_close_item_piece(*painter_);
+    }
 }
 
 } // namespace gui_forms

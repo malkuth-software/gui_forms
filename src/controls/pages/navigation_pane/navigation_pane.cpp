@@ -1,3 +1,5 @@
+#include "../../../core/collections/vector.hpp"
+#include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/navigation_pane.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -72,7 +74,9 @@ constexpr std::string_view options_text = "Navigation pane options\xE2\x80\xA6";
 // A square of `side` centred in `area`, on whole units; empty when it does
 // not fit.
 Rect centred_square(Rect area, double side) noexcept {
-    if (area.width < side || area.height < side) return {};
+    if (area.width < side || area.height < side) {
+        return {};
+    }
     const Rect square{std::floor(area.x + (area.width - side) * 0.5),
                       std::floor(area.y + (area.height - side) * 0.5), side, side};
     return square;
@@ -88,7 +92,9 @@ Rect offset_rect(Rect bounds, double dx, double dy) noexcept {
 AnatomyStateSet declared_states(AnatomyStateSet all, std::span<const AnatomyState> declared) noexcept {
     AnatomyStateSet kept{};
     for (const AnatomyState state : declared) {
-        if (all.contains(state)) kept.insert(state);
+        if (all.contains(state)) {
+            kept.insert(state);
+        }
     }
     return kept;
 }
@@ -102,7 +108,9 @@ PartGeometry part_with_states(Rect bounds, AnatomyStateSet all, std::span<const 
 // The first character of `text`, by its UTF-8 lead byte, for an icon whose
 // page has no image. Text cut short keeps the bytes it has.
 std::string first_character(std::string_view text) {
-    if (text.empty()) return {};
+    if (text.empty()) {
+        return {};
+    }
     const unsigned char lead = static_cast<unsigned char>(text[0]);
     std::size_t length = 1U;
     if (lead >= 0xF0U) {
@@ -133,7 +141,9 @@ public:
     explicit ContentHost(StableId stable_id) : Control(std::move(stable_id)) {}
 
     void set_panel_name(std::string name) {
-        if (panel_name_ == name) return;
+        if (panel_name_ == name) {
+            return;
+        }
         panel_name_ = std::move(name);
         invalidate(Dirty::semantics);
     }
@@ -143,7 +153,9 @@ public:
         const Rect fill{0.0, 0.0, final_bounds.width, final_bounds.height};
         const std::vector<Control::Ptr> placed = snapshot_layout_children();
         for (const Control::Ptr& child : placed) {
-            if (!is_current_layout_child(child)) continue;
+            if (!is_current_layout_child(child)) {
+                continue;
+            }
             set_child_layout_collapsed(child, false);
             set_child_layout(child, fill);
         }
@@ -179,23 +191,31 @@ public:
     void adopt(const Control::Ptr& panel) {
         add_child(panel);
         set_child_layout_collapsed(panel, false);
-        if (pane_ != nullptr) set_child_layout(panel, (*pane_).flyout_layout().content);
+        if (pane_ != nullptr) {
+            set_child_layout(panel, (*pane_).flyout_layout().content);
+        }
     }
 
     void arrange(Rect final_bounds) override {
         arrange_self(final_bounds);
-        if (pane_ == nullptr) return;
+        if (pane_ == nullptr) {
+            return;
+        }
         const FlyoutLayout placed = (*pane_).flyout_layout();
         const std::vector<Control::Ptr> children = snapshot_layout_children();
         for (const Control::Ptr& child : children) {
-            if (!is_current_layout_child(child)) continue;
+            if (!is_current_layout_child(child)) {
+                continue;
+            }
             set_child_layout_collapsed(child, false);
             set_child_layout(child, placed.content);
         }
     }
 
     void on_paint(Painter& painter, Rect) override {
-        if (pane_ != nullptr) (*pane_).paint_flyout(painter, *this);
+        if (pane_ != nullptr) {
+            (*pane_).paint_flyout(painter, *this);
+        }
     }
 
     [[nodiscard]] Insets visual_outsets() const noexcept override {
@@ -206,7 +226,9 @@ public:
     // Escape closes the overlay when nothing inside took it.
     void on_key_down(KeyEventArgs& arguments) override {
         Control::on_key_down(arguments);
-        if (arguments.handled || arguments.physical_key != PhysicalKey::escape || pane_ == nullptr) return;
+        if (arguments.handled || arguments.physical_key != PhysicalKey::escape || pane_ == nullptr) {
+            return;
+        }
         (*pane_).close_overlay();
         arguments.handled = true;
     }
@@ -227,8 +249,12 @@ public:
 
 private:
     void close_on_escape(KeyEvent& event) {
-        if (event.handled || event.action != KeyAction::down || event.physical_key != PhysicalKey::escape) return;
-        if (pane_ == nullptr) return;
+        if (event.handled || event.action != KeyAction::down || event.physical_key != PhysicalKey::escape) {
+            return;
+        }
+        if (pane_ == nullptr) {
+            return;
+        }
         (*pane_).close_overlay();
         event.handled = true;
     }
@@ -276,11 +302,15 @@ NavigationPane::~NavigationPane() {
     if (shown != nullptr) {
         (*shown).window_pointer.disconnect();
         (*shown).lease.overlay_closed.disconnect();
-        if ((*shown).flyout) (*(*shown).flyout).release_pane();
+        if ((*shown).flyout) {
+            (*(*shown).flyout).release_pane();
+        }
         (*shown).lease.overlay.disconnect();
     }
     presentation_.finish_closing();
-    if (menu_) (*menu_).close();
+    if (menu_) {
+        (*menu_).close();
+    }
 }
 
 void NavigationPane::on_dispose() noexcept {
@@ -298,7 +328,9 @@ void NavigationPane::on_dispose() noexcept {
 void NavigationPane::on_attachment_committed() noexcept {
     Control::on_attachment_committed();
     Window* const host = attached_window();
-    if (!focus_region.read() || host == nullptr) return;
+    if (!focus_region.read() || host == nullptr) {
+        return;
+    }
     // A pane nested in another region, or already registered, stays out.
     try {
         static_cast<void>((*host).add_focus_region(shared_from_this()));
@@ -313,7 +345,9 @@ void NavigationPane::prepare_write(const decltype(focus_region)&, bool&) {
 // The attached window's focus regions follow the cell.
 void NavigationPane::written(const decltype(focus_region)&) {
     Window* const host = attached_window();
-    if (host == nullptr) return;
+    if (host == nullptr) {
+        return;
+    }
     const Control::Ptr self = shared_from_this();
     if (focus_region.read()) {
         static_cast<void>((*host).add_focus_region(self));
@@ -330,7 +364,9 @@ void NavigationPane::written(const decltype(focus_region)&) {
 // button, the grip and the keyboard steps write their fields directly.
 void NavigationPane::write_view(const decltype(collapsed)&, bool incoming) {
     require_mutable();
-    if (collapsed_ == incoming) return;
+    if (collapsed_ == incoming) {
+        return;
+    }
     if (incoming) {
         close_configure_menu();
     } else {
@@ -355,7 +391,9 @@ void NavigationPane::write_view(const decltype(button_count)&, std::size_t incom
     if (incoming > PageSetLimits::maximum_capacity) {
         throw std::out_of_range("NavigationPane button count is above PageSetLimits::maximum_capacity");
     }
-    if (button_count_ == incoming) return;
+    if (button_count_ == incoming) {
+        return;
+    }
     button_count_ = incoming;
     advance_layout_revision();
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -373,12 +411,18 @@ std::size_t NavigationPane::visible_button_count() const {
 
 bool NavigationPane::step_buttons(std::int32_t direction) {
     const Layout& placed = layout();
-    if (placed.collapsed) return false;
+    if (placed.collapsed) {
+        return false;
+    }
     const std::size_t maximum = std::min(placed.shown_count, placed.button_capacity);
     const std::size_t current = placed.large_count;
-    if (direction < 0 && current == 0U) return false;
+    if (direction < 0 && current == 0U) {
+        return false;
+    }
     const std::size_t next = direction < 0 ? current - 1U : current + 1U;
-    if (next > maximum) return false;
+    if (next > maximum) {
+        return false;
+    }
     button_count_ = next;
     advance_layout_revision();
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -410,7 +454,9 @@ bool NavigationPane::hidden_at(std::size_t position) const {
 
 bool NavigationPane::set_page_hidden(const PageId& page, bool hidden) {
     require_mutable();
-    if (pages_.find(page).absent() || page_hidden(page) == hidden) return false;
+    if (pages_.find(page).absent() || page_hidden(page) == hidden) {
+        return false;
+    }
     if (hidden) {
         hidden_.push_back(page);
         advance_layout_revision();
@@ -430,7 +476,9 @@ std::vector<PageId> NavigationPane::hidden_pages() const {
     ordered.reserve(hidden_.size());
     for (std::size_t position = 0; position < pages_.count(); ++position) {
         const PageId& id = pages_.record_at(PagePosition{position}).id;
-        if (page_hidden(id)) ordered.push_back(id);
+        if (page_hidden(id)) {
+            ordered.push_back(id);
+        }
     }
     return ordered;
 }
@@ -496,10 +544,14 @@ NavigationPaneRestore NavigationPane::apply_state(const NavigationPaneState& sav
     NavigationPaneRestore restore{};
     std::unordered_set<std::string> unknown{};
     for (const PageId& id : saved.page_order) {
-        if (pages_.find(id).absent()) unknown.insert(id.value);
+        if (pages_.find(id).absent()) {
+            unknown.insert(id.value);
+        }
     }
     for (const PageId& id : saved.hidden_pages) {
-        if (pages_.find(id).absent()) unknown.insert(id.value);
+        if (pages_.find(id).absent()) {
+            unknown.insert(id.value);
+        }
     }
     restore.unknown_pages = unknown.size();
     applying_state_ = true;
@@ -510,7 +562,9 @@ NavigationPaneRestore NavigationPane::apply_state(const NavigationPaneState& sav
         PageSetBatch batch(pages_);
         std::size_t next = 0U;
         for (const PageId& id : saved.page_order) {
-            if (pages_.find(id).absent()) continue;
+            if (pages_.find(id).absent()) {
+                continue;
+            }
             static_cast<void>(pages_.move(id, PagePosition{next}));
             ++next;
         }
@@ -519,7 +573,9 @@ NavigationPaneRestore NavigationPane::apply_state(const NavigationPaneState& sav
     hidden_.clear();
     advance_layout_revision();
     for (const PageId& id : saved.hidden_pages) {
-        if (pages_.find(id).present()) hidden_.push_back(id);
+        if (pages_.find(id).present()) {
+            hidden_.push_back(id);
+        }
         advance_layout_revision();
     }
     if (saved.collapsed) {
@@ -558,20 +614,30 @@ void NavigationPane::on_pages_changed(const PageSetChange& change) {
         std::vector<PageId> kept{};
         kept.reserve(hidden_.size());
         for (const PageId& id : hidden_) {
-            if (pages_.find(id).present()) kept.push_back(id);
+            if (pages_.find(id).present()) {
+                kept.push_back(id);
+            }
         }
         hidden_ = std::move(kept);
         advance_layout_revision();
     }
-    if (change.membership || change.content) refresh_content();
-    if (change.records && host_) (*host_).set_panel_name(selected_text());
+    if (change.membership || change.content) {
+        refresh_content();
+    }
+    if (change.records && host_) {
+        (*host_).set_panel_name(selected_text());
+    }
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
-    if ((change.membership || change.order) && !applying_state_) notify_state();
+    if ((change.membership || change.order) && !applying_state_) {
+        notify_state();
+    }
 }
 
 // Makes the content panel hold exactly the selected page's control.
 void NavigationPane::refresh_content() {
-    if (!host_) return;
+    if (!host_) {
+        return;
+    }
     const stxlib::Optional<std::size_t> selected = selected_position();
     Control::Ptr wanted{};
     if (selected.present()) {
@@ -579,28 +645,38 @@ void NavigationPane::refresh_content() {
         // boundary between the set's erased content and the control it holds.
         const PageControlContent* const content =
             dynamic_cast<const PageControlContent*>(pages_.content(pages_.record_at(PagePosition{*selected.value()}).id));
-        if (content != nullptr) wanted = (*content).control();
+        if (content != nullptr) {
+            wanted = (*content).control();
+        }
     }
     (*host_).set_panel_name(selected_text());
     const Control::ChildView current = (*host_).children();
-    const std::vector<Control::Ptr> present(current.begin(), current.end());
-    for (const Control::Ptr& child : present) {
-        if (child != wanted) static_cast<void>((*host_).remove_child((*child).runtime_id()));
+    const stx::Vector<Control::Ptr> present = stx::Vector<Control::Ptr>::snapshot(current);
+    for (const Control::Ptr& child : present.view()) {
+        if (child != wanted) {
+            static_cast<void>((*host_).remove_child((*child).runtime_id()));
+        }
     }
     if (wanted && (*wanted).parent() != host_) {
         // A control parented elsewhere, or the root of a window, is not ours
         // to show.
         const bool detached = !(*wanted).parent() && !(*wanted).attached();
-        if (detached) (*host_).add_child(wanted);
+        if (detached) {
+            (*host_).add_child(wanted);
+        }
     }
     invalidate(Dirty::arrange | Dirty::paint | Dirty::semantics);
 }
 
 stxlib::Optional<std::size_t> NavigationPane::selected_position() const {
     const stxlib::Optional<PageId>& selected = pages_.selected_page();
-    if (selected.absent()) return stxlib::Optional<std::size_t>::none();
+    if (selected.absent()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const stxlib::Optional<PagePosition> position = pages_.find((*selected.value()));
-    if (position.absent()) return stxlib::Optional<std::size_t>::none();
+    if (position.absent()) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const stxlib::Optional<std::size_t> result = stxlib::Optional<std::size_t>::of((*position.value()).value);
     return result;
 }
@@ -613,7 +689,9 @@ std::string NavigationPane::page_text(std::size_t position) const {
 
 std::string NavigationPane::selected_text() const {
     const stxlib::Optional<std::size_t> selected = selected_position();
-    if (selected.absent()) return {};
+    if (selected.absent()) {
+        return {};
+    }
     std::string text = page_text(*selected.value());
     return text;
 }
@@ -633,7 +711,9 @@ ImageId NavigationPane::page_image(std::size_t position) const {
 double NavigationPane::icon_side() const {
     const double scale = effective_text_scale();
     double side = default_icon_side;
-    if (image_list.read()) side = std::min((*image_list.read()).image_size().height, maximum_icon_side);
+    if (image_list.read()) {
+        side = std::min((*image_list.read()).image_size().height, maximum_icon_side);
+    }
     const double scaled = side * scale;
     return scaled;
 }
@@ -663,7 +743,9 @@ Size NavigationPane::measure(Size available) {
 const NavigationPane::Layout& NavigationPane::layout() const {
     const LayoutKey key = layout_key();
     const std::uint64_t model = pages_.revision();
-    if (kept_layout_valid_ && kept_layout_key_ == key && kept_layout_model_ == model) return kept_layout_;
+    if (kept_layout_valid_ && kept_layout_key_ == key && kept_layout_model_ == model) {
+        return kept_layout_;
+    }
     // The key is taken before the layout is made: a layout that
     // writes what it reads is made again at the next call.
     kept_layout_ = layout_for(key.client);
@@ -681,10 +763,14 @@ NavigationPane::Layout NavigationPane::layout_for(Rect surface) const {
     std::vector<std::size_t> shown{};
     shown.reserve(pages_.count());
     for (std::size_t position = 0; position < pages_.count(); ++position) {
-        if (!hidden_at(position)) shown.push_back(position);
+        if (!hidden_at(position)) {
+            shown.push_back(position);
+        }
     }
     placed.shown_count = shown.size();
-    if (surface.empty()) return placed;
+    if (surface.empty()) {
+        return placed;
+    }
     if (collapsed_) {
         layout_collapsed(surface, shown, placed);
     } else {
@@ -718,7 +804,9 @@ void NavigationPane::layout_collapsed(Rect surface, std::span<const std::size_t>
         slot.bounds = {0.0, icons_top + static_cast<double>(index) * icon_extent, width, icon_extent};
         placed.tabs.push_back(slot);
     }
-    for (std::size_t index = icons; index < shown.size(); ++index) placed.unfit.push_back(shown[index]);
+    for (std::size_t index = icons; index < shown.size(); ++index) {
+        placed.unfit.push_back(shown[index]);
+    }
     const double caption_top = placed.collapse_button.height + caption_padding * scale;
     const double caption_height = std::max(0.0, icons_top - caption_top - caption_padding * scale);
     placed.collapsed_label = {0.0, caption_top, width, caption_height};
@@ -736,7 +824,9 @@ void NavigationPane::layout_expanded(Rect surface, std::span<const std::size_t> 
     const double button_side = header_button_side * scale;
     const double button_x = width - header_button_inset * scale - button_side;
     placed.collapse_button = {button_x, std::floor((header_extent - button_side) * 0.5), button_side, button_side};
-    if (placed.collapse_button.x < 0.0) placed.collapse_button = {};
+    if (placed.collapse_button.x < 0.0) {
+        placed.collapse_button = {};
+    }
     placed.collapse_glyph = centred_square(placed.collapse_button, arrow_glyph_side * scale);
     double label_x = header_padding * scale;
     const stxlib::Optional<std::size_t> selected = selected_position();
@@ -754,7 +844,9 @@ void NavigationPane::layout_expanded(Rect surface, std::span<const std::size_t> 
     const double inset = configure_inset * scale;
     placed.configure_button = {width - overflow_padding * scale - configure_extent, placed.overflow_area.y + inset,
                                configure_extent, std::max(0.0, strip_extent - inset * 2.0)};
-    if (placed.configure_button.x < 0.0) placed.configure_button = {};
+    if (placed.configure_button.x < 0.0) {
+        placed.configure_button = {};
+    }
     placed.configure_glyph = centred_square(placed.configure_button, arrow_glyph_side * scale);
 
     const double large_extent = button_height * scale;
@@ -804,14 +896,18 @@ void NavigationPane::layout_expanded(Rect surface, std::span<const std::size_t> 
         slot.bounds = {icons_left + static_cast<double>(index) * cell, icons_top, cell, cell};
         placed.tabs.push_back(slot);
     }
-    for (std::size_t index = large + icons; index < shown.size(); ++index) placed.unfit.push_back(shown[index]);
+    for (std::size_t index = large + icons; index < shown.size(); ++index) {
+        placed.unfit.push_back(shown[index]);
+    }
 }
 
 NavigationPane::PageButtonParts NavigationPane::button_parts(const TabSlot& slot) const {
     const double scale = effective_text_scale();
     PageButtonParts parts{};
     const Rect bounds = slot.bounds;
-    if (bounds.empty()) return parts;
+    if (bounds.empty()) {
+        return parts;
+    }
     parts.nav_page_face = PartGeometry::from_bounds(bounds);
     double x = bounds.x + button_padding * scale;
     if (page_image(slot.position).value != 0U) {
@@ -834,7 +930,9 @@ NavigationPane::PageButtonParts NavigationPane::button_parts(const TabSlot& slot
 NavigationPane::PageIconParts NavigationPane::icon_parts(const TabSlot& slot) const {
     PageIconParts parts{};
     const Rect bounds = slot.bounds;
-    if (bounds.empty()) return parts;
+    if (bounds.empty()) {
+        return parts;
+    }
     parts.nav_overflow_face = PartGeometry::from_bounds(bounds);
     if (page_image(slot.position).value != 0U) {
         parts.nav_overflow_icon = PartGeometry::from_bounds(centred_square(bounds, icon_side()));
@@ -852,14 +950,18 @@ NavigationPane::PageIconParts NavigationPane::icon_parts(const TabSlot& slot) co
 NavigationPane::FlyoutLayout NavigationPane::flyout_layout() const {
     FlyoutLayout placed{};
     const Window* const host = attached_window();
-    if (host == nullptr) return placed;
+    if (host == nullptr) {
+        return placed;
+    }
     const double scale = effective_text_scale();
     const Rect absolute = absolute_bounds();
     const Size client = (*host).client_size();
     const double width = std::min(expanded_width.read(), client.width);
     // Beside the bar, on its right unless only the left has room.
     double x = absolute.x + absolute.width;
-    if (x + width > client.width && absolute.x - width >= 0.0) x = absolute.x - width;
+    if (x + width > client.width && absolute.x - width >= 0.0) {
+        x = absolute.x - width;
+    }
     x = std::clamp(x, 0.0, std::max(0.0, client.width - width));
     placed.window_bounds = {x, absolute.y, width, absolute.height};
     const double header_extent = std::min(header_height * scale, absolute.height);
@@ -877,7 +979,9 @@ void NavigationPane::arrange(Rect final_bounds) {
     if (host_ && (*host_).parent().get() == this) {
         const bool shown = !placed.collapsed && !placed.content.empty();
         set_child_layout_collapsed(host_, !shown);
-        if (shown) set_child_layout(host_, placed.content);
+        if (shown) {
+            set_child_layout(host_, placed.content);
+        }
     }
     const OverlayOpening* const open = presentation_.open_state();
     if (open != nullptr && (*open).flyout) {
@@ -904,7 +1008,9 @@ Rect NavigationPane::target_bounds(const Layout& placed, const Target& target) c
         return placed.configure_button;
     case TargetKind::tab:
         for (const TabSlot& slot : placed.tabs) {
-            if (pages_.record_at(PagePosition{slot.position}).id == target.page) return slot.bounds;
+            if (pages_.record_at(PagePosition{slot.position}).id == target.page) {
+                return slot.bounds;
+            }
         }
         return {};
     }
@@ -914,7 +1020,9 @@ Rect NavigationPane::target_bounds(const Layout& placed, const Target& target) c
 NavigationPane::Target NavigationPane::target_at(const Layout& placed, Point local) const {
     Target found{};
     for (const TabSlot& slot : placed.tabs) {
-        if (!slot.bounds.contains(local)) continue;
+        if (!slot.bounds.contains(local)) {
+            continue;
+        }
         found.kind = TargetKind::tab;
         found.page = pages_.record_at(PagePosition{slot.position}).id;
         return found;
@@ -933,12 +1041,24 @@ NavigationPane::Target NavigationPane::target_at(const Layout& placed, Point loc
 
 AnatomyStateSet NavigationPane::target_states(const Target& target) const {
     AnatomyStateSet states{};
-    if (target.kind == TargetKind::none) return states;
-    if (hot_ == target) states.insert(AnatomyState::hot);
-    if (pressed_ == target && target.kind != TargetKind::grip) states.insert(AnatomyState::pressed);
-    if (target.kind == TargetKind::grip && grip_captured_) states.insert(AnatomyState::captured);
-    if (target.kind == TargetKind::configure && configure_menu_open()) states.insert(AnatomyState::open);
-    if (target.kind == TargetKind::caption && presentation_.is_open()) states.insert(AnatomyState::open);
+    if (target.kind == TargetKind::none) {
+        return states;
+    }
+    if (hot_ == target) {
+        states.insert(AnatomyState::hot);
+    }
+    if (pressed_ == target && target.kind != TargetKind::grip) {
+        states.insert(AnatomyState::pressed);
+    }
+    if (target.kind == TargetKind::grip && grip_captured_) {
+        states.insert(AnatomyState::captured);
+    }
+    if (target.kind == TargetKind::configure && configure_menu_open()) {
+        states.insert(AnatomyState::open);
+    }
+    if (target.kind == TargetKind::caption && presentation_.is_open()) {
+        states.insert(AnatomyState::open);
+    }
     if (focused_ && stop_ == target && surface_focus_cue_visible()) {
         states.insert(AnatomyState::focus_visible);
     }
@@ -950,18 +1070,24 @@ AnatomyStateSet NavigationPane::tab_states(std::size_t position) const {
     target.kind = TargetKind::tab;
     target.page = pages_.record_at(PagePosition{position}).id;
     AnatomyStateSet states = target_states(target);
-    if (selected_position() == stxlib::Optional<std::size_t>::of(position)) states.insert(AnatomyState::selected);
+    if (selected_position() == stxlib::Optional<std::size_t>::of(position)) {
+        states.insert(AnatomyState::selected);
+    }
     return states;
 }
 
 void NavigationPane::set_hot(const Target& target) {
-    if (hot_ == target) return;
+    if (hot_ == target) {
+        return;
+    }
     hot_ = target;
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
 void NavigationPane::set_stop(const Target& target) {
-    if (stop_ == target) return;
+    if (stop_ == target) {
+        return;
+    }
     stop_ = target;
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -1185,7 +1311,9 @@ void NavigationPane::continue_grip_drag(Point local) {
     const double maximum = static_cast<double>(std::min(placed.shown_count, placed.button_capacity));
     const double wanted = std::clamp(origin + steps, 0.0, maximum);
     const std::size_t count = gui_forms::detail::saturating_cast<std::size_t>(wanted);
-    if (count == placed.large_count) return;
+    if (count == placed.large_count) {
+        return;
+    }
     button_count_ = count;
     advance_layout_revision();
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
@@ -1210,14 +1338,18 @@ void NavigationPane::on_mouse_move(MouseEventArgs& arguments) {
 }
 
 void NavigationPane::on_mouse_down(MouseEventArgs& arguments) {
-    if (arguments.button == PointerButton::primary) press(arguments);
+    if (arguments.button == PointerButton::primary) {
+        press(arguments);
+    }
     Control::on_mouse_down(arguments);
 }
 
 void NavigationPane::press(MouseEventArgs& arguments) {
     const Point local = arguments.location;
     const Target target = target_at(layout(), local);
-    if (target.kind == TargetKind::none) return;
+    if (target.kind == TargetKind::none) {
+        return;
+    }
     if (target.kind == TargetKind::configure) {
         if (configure_menu_open()) {
             close_configure_menu();
@@ -1228,13 +1360,17 @@ void NavigationPane::press(MouseEventArgs& arguments) {
         return;
     }
     pressed_ = target;
-    if (target.kind == TargetKind::grip) begin_grip_drag(local);
+    if (target.kind == TargetKind::grip) {
+        begin_grip_drag(local);
+    }
     invalidate(Dirty::paint | Dirty::semantics);
     arguments.handled = true;
 }
 
 void NavigationPane::on_mouse_up(MouseEventArgs& arguments) {
-    if (arguments.button == PointerButton::primary) release(arguments);
+    if (arguments.button == PointerButton::primary) {
+        release(arguments);
+    }
     Control::on_mouse_up(arguments);
 }
 
@@ -1253,7 +1389,9 @@ void NavigationPane::release(MouseEventArgs& arguments) {
     if (pressed.kind != TargetKind::none && pressed == released) {
         if (pressed.kind == TargetKind::tab) {
             const stxlib::Optional<PagePosition> position = pages_.find(pressed.page);
-            if (position.present()) select_page((*position.value()).value, PageSelectionCause::pointer);
+            if (position.present()) {
+                select_page((*position.value()).value, PageSelectionCause::pointer);
+            }
         } else {
             activate(pressed);
         }
@@ -1265,9 +1403,13 @@ void NavigationPane::release(MouseEventArgs& arguments) {
 // on to whatever is under it (owner decision DK-27, E2-1), so the event is
 // observed and never handled here.
 void NavigationPane::on_window_pointer(const PointerEvent& event) {
-    if (!presentation_.is_open() || event.action != PointerAction::down) return;
+    if (!presentation_.is_open() || event.action != PointerAction::down) {
+        return;
+    }
     const Rect absolute = absolute_bounds();
-    if (absolute.contains(event.position)) return;
+    if (absolute.contains(event.position)) {
+        return;
+    }
     close_overlay();
 }
 
@@ -1293,7 +1435,9 @@ void NavigationPane::activate(const Target& target) {
         return;
     case TargetKind::tab: {
         const stxlib::Optional<PagePosition> position = pages_.find(target.page);
-        if (position.present()) select_page((*position.value()).value, PageSelectionCause::keyboard);
+        if (position.present()) {
+            select_page((*position.value()).value, PageSelectionCause::keyboard);
+        }
         return;
     }
     case TargetKind::none:
@@ -1359,16 +1503,22 @@ NavigationPane::Target NavigationPane::default_stop(const Layout& placed) const 
         target.page = pages_.record_at(PagePosition{placed.tabs.front().position}).id;
         return target;
     }
-    if (!placed.collapse_button.empty()) target.kind = TargetKind::collapse;
+    if (!placed.collapse_button.empty()) {
+        target.kind = TargetKind::collapse;
+    }
     return target;
 }
 
 void NavigationPane::move_along_tabs(const Layout& placed, std::int32_t direction, bool to_end) {
     const std::size_t count = placed.tabs.size();
-    if (count == 0U) return;
+    if (count == 0U) {
+        return;
+    }
     std::size_t current = 0U;
     for (std::size_t index = 0; index < count; ++index) {
-        if (pages_.record_at(PagePosition{placed.tabs[index].position}).id == stop_.page) current = index;
+        if (pages_.record_at(PagePosition{placed.tabs[index].position}).id == stop_.page) {
+            current = index;
+        }
     }
     std::size_t next = current;
     if (to_end) {
@@ -1386,29 +1536,41 @@ void NavigationPane::move_along_tabs(const Layout& placed, std::int32_t directio
 
 void NavigationPane::on_key_down(KeyEventArgs& arguments) {
     Control::on_key_down(arguments);
-    if (arguments.handled || !focused_ || !effectively_enabled()) return;
+    if (arguments.handled || !focused_ || !effectively_enabled()) {
+        return;
+    }
     const std::uint32_t key = arguments.physical_key;
     if (key == PhysicalKey::escape) {
-        if (!presentation_.is_open()) return;
+        if (!presentation_.is_open()) {
+            return;
+        }
         close_overlay();
         arguments.handled = true;
         return;
     }
     const Layout placed = layout();
     const std::vector<Target> all = stops(placed);
-    if (all.empty()) return;
+    if (all.empty()) {
+        return;
+    }
     // stops() names the tab list by the focused tab, so the current stop is
     // found by equality.
     std::optional<std::size_t> position{};
     for (std::size_t index = 0; index < all.size(); ++index) {
-        if (all[index] == stop_) position = index;
+        if (all[index] == stop_) {
+            position = index;
+        }
     }
     if (!position) {
         const Target fallback = default_stop(placed);
         for (std::size_t index = 0; index < all.size(); ++index) {
-            if (all[index] == fallback) position = index;
+            if (all[index] == fallback) {
+                position = index;
+            }
         }
-        if (!position) position = 0U;
+        if (!position) {
+            position = 0U;
+        }
         set_stop(all[*position]);
     }
     const Target current = all[*position];
@@ -1447,7 +1609,9 @@ void NavigationPane::on_focus_changed(bool focused) {
     focused_ = focused;
     if (focused_) {
         const Layout& placed = layout();
-        if (target_bounds(placed, stop_).empty()) stop_ = default_stop(placed);
+        if (target_bounds(placed, stop_).empty()) {
+            stop_ = default_stop(placed);
+        }
     }
     invalidate(Dirty::paint | Dirty::semantics);
 }
@@ -1455,23 +1619,35 @@ void NavigationPane::on_focus_changed(bool focused) {
 // -- the overlay -------------------------------------------------------------------------
 
 void NavigationPane::move_host_to_overlay(Flyout& flyout) {
-    if (!host_ || (*host_).parent().get() != this) return;
+    if (!host_ || (*host_).parent().get() != this) {
+        return;
+    }
     const Control::Ptr moved = remove_child((*host_).runtime_id());
-    if (moved) flyout.adopt(moved);
+    if (moved) {
+        flyout.adopt(moved);
+    }
 }
 
 void NavigationPane::move_host_to_pane(Flyout& flyout) {
-    if (!host_ || (*host_).parent().get() != &flyout) return;
+    if (!host_ || (*host_).parent().get() != &flyout) {
+        return;
+    }
     const Control::Ptr moved = flyout.remove_child((*host_).runtime_id());
-    if (moved) add_child(moved);
+    if (moved) {
+        add_child(moved);
+    }
 }
 
 bool NavigationPane::open_overlay() {
     require_mutable();
     // Opening, open or closing: the one presentation there is serves.
-    if (!presentation_.is_closed()) return true;
+    if (!presentation_.is_closed()) {
+        return true;
+    }
     Window* const host = attached_window();
-    if (!collapsed_ || host == nullptr || !effectively_visible() || !effectively_enabled()) return false;
+    if (!collapsed_ || host == nullptr || !effectively_visible() || !effectively_enabled()) {
+        return false;
+    }
     close_configure_menu();
     OverlayOpening opening{};
     opening.flyout = make_control<Flyout>(StableId(std::string(stable_id().value()) + ".overlay"), *this);
@@ -1497,7 +1673,9 @@ bool NavigationPane::open_overlay() {
     }
     if (!presentation_.settle_open()) {
         Window* const still = attached_window();
-        if (started && still != nullptr) static_cast<void>((*still).end_focus_scope(started));
+        if (started && still != nullptr) {
+            static_cast<void>((*still).end_focus_scope(started));
+        }
         return false;
     }
     (*presentation_.open_state()).lease.scope = started;
@@ -1534,21 +1712,27 @@ bool NavigationPane::agrees_with_itself() const noexcept {
     // window. Closed, the content panel is the pane's.
     const OverlayOpening* const held = presentation_.held_state();
     if (held != nullptr) {
-        if (!(*held).flyout) return false;
+        if (!(*held).flyout) {
+            return false;
+        }
         return !presentation_.is_open() || (*held).lease.overlay.connected();
     }
     return !host_ || (*host_).parent().get() == this;
 }
 
 void NavigationPane::close_overlay() noexcept {
-    if (!presentation_.is_shown()) return;
+    if (!presentation_.is_shown()) {
+        return;
+    }
     release_overlay(FocusScopeCloseReason::explicit_close);
 }
 
 // The window dropped the overlay (its owner became unavailable): the content
 // panel comes back and the pane forgets the overlay.
 void NavigationPane::on_overlay_revoked() {
-    if (!presentation_.is_shown()) return;
+    if (!presentation_.is_shown()) {
+        return;
+    }
     release_overlay(FocusScopeCloseReason::owner_unavailable);
 }
 
@@ -1559,7 +1743,9 @@ void NavigationPane::on_overlay_revoked() {
 // closing, so no handler can close or open it again.
 void NavigationPane::release_overlay(FocusScopeCloseReason reason) noexcept {
     const bool was_open = presentation_.is_open();
-    if (!presentation_.begin_closing()) return;
+    if (!presentation_.begin_closing()) {
+        return;
+    }
     OverlayOpening& closing = *presentation_.closing_state();
     Window* const host = attached_window();
     if (host != nullptr && closing.lease.scope) {
@@ -1572,14 +1758,22 @@ void NavigationPane::release_overlay(FocusScopeCloseReason reason) noexcept {
         detail::call_failing_fast("navigation_pane.release_overlay", &NavigationPane::move_host_to_pane, *this,
                                   *closing.flyout);
     }
-    if (reason == FocusScopeCloseReason::explicit_close) closing.lease.overlay.disconnect();
+    if (reason == FocusScopeCloseReason::explicit_close) {
+        closing.lease.overlay.disconnect();
+    }
     closing.window_pointer.disconnect();
-    if (closing.flyout) (*closing.flyout).release_pane();
+    if (closing.flyout) {
+        (*closing.flyout).release_pane();
+    }
     presentation_.finish_closing();
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     invalidate_if_alive(Dirty::arrange | Dirty::paint | Dirty::semantics);
     // An overlay closed while it opened never reported opening.
-    if (was_open) detail::call_out_last_failing_fast("navigation_pane.release_overlay", overlay_open_changed_, false);
+    if (was_open) {
+        detail::call_out_last_failing_fast("navigation_pane.release_overlay", overlay_open_changed_, false);
+    }
 }
 
 // -- the configure menu ------------------------------------------------------------
@@ -1590,7 +1784,9 @@ bool NavigationPane::configure_menu_open() const noexcept {
 }
 
 void NavigationPane::close_configure_menu() noexcept {
-    if (menu_) (*menu_).close();
+    if (menu_) {
+        (*menu_).close();
+    }
 }
 
 bool NavigationPane::show_configure_menu(MenuOpenMode mode) {
@@ -1598,9 +1794,13 @@ bool NavigationPane::show_configure_menu(MenuOpenMode mode) {
     if (mode != MenuOpenMode::keyboard && mode != MenuOpenMode::pointer) {
         throw std::invalid_argument("NavigationPane menu opening mode is invalid");
     }
-    if (collapsed_ || attached_window() == nullptr) return false;
+    if (collapsed_ || attached_window() == nullptr) {
+        return false;
+    }
     const Layout placed = layout();
-    if (placed.configure_button.empty()) return false;
+    if (placed.configure_button.empty()) {
+        return false;
+    }
     const std::string prefix(stable_id().value());
     const std::size_t maximum = std::min(placed.shown_count, placed.button_capacity);
     (*show_more_command_).set_enabled(placed.large_count < maximum);
@@ -1612,7 +1812,9 @@ bool NavigationPane::show_configure_menu(MenuOpenMode mode) {
     page_commands_.clear();
     // The pages with neither a large button nor an icon, then the pages the
     // user hid; choosing one selects it (and shows a hidden one again).
-    if (!placed.unfit.empty()) items.emplace_back(prefix + ".unfit-separator", MenuItemKind::separator);
+    if (!placed.unfit.empty()) {
+        items.emplace_back(prefix + ".unfit-separator", MenuItemKind::separator);
+    }
     for (const std::size_t position : placed.unfit) {
         const std::string id = prefix + ".page." + pages_.record_at(PagePosition{position}).id.value;
         const std::string text = page_text(position);
@@ -1628,7 +1830,9 @@ bool NavigationPane::show_configure_menu(MenuOpenMode mode) {
     }
     for (const PageId& page : hidden) {
         const stxlib::Optional<PagePosition> position = pages_.find(page);
-        if (position.absent()) continue;
+        if (position.absent()) {
+            continue;
+        }
         const std::string id = prefix + ".page." + page.value;
         const std::string text = page_text((*position.value()).value);
         page_commands_.push_back(gui_forms::detail::make_library_shared<Command>(id, text));
@@ -1648,7 +1852,9 @@ bool NavigationPane::show_configure_menu(MenuOpenMode mode) {
 void NavigationPane::on_menu_open_changed(bool) {
     // Disposing closes the menu with this control no longer alive: the
     // state above is reset, nothing is repainted or raised.
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     invalidate(Dirty::paint | Dirty::semantics);
 }
 
@@ -1669,11 +1875,17 @@ void NavigationPane::on_menu_item_invoked(const MenuItemInvocation& invocation) 
         return;
     }
     const std::string page_prefix = prefix + ".page.";
-    if (item.size() <= page_prefix.size() || item.compare(0U, page_prefix.size(), page_prefix) != 0) return;
+    if (item.size() <= page_prefix.size() || item.compare(0U, page_prefix.size(), page_prefix) != 0) {
+        return;
+    }
     const PageId page{item.substr(page_prefix.size())};
     const stxlib::Optional<PagePosition> position = pages_.find(page);
-    if (position.absent()) return;
-    if (page_hidden(page)) static_cast<void>(set_page_hidden(page, false));
+    if (position.absent()) {
+        return;
+    }
+    if (page_hidden(page)) {
+        static_cast<void>(set_page_hidden(page, false));
+    }
     select_page((*position.value()).value, PageSelectionCause::programmatic);
 }
 
@@ -1695,7 +1907,9 @@ std::vector<SemanticNode> NavigationPane::semantic_virtual_children() const {
     const Rect absolute = absolute_bounds();
     const std::string prefix(stable_id().value());
     SemanticState base = SemanticState::visible;
-    if (effectively_enabled()) base |= SemanticState::enabled;
+    if (effectively_enabled()) {
+        base |= SemanticState::enabled;
+    }
 
     if (!placed.collapse_button.empty()) {
         Target target{};
@@ -1707,8 +1921,12 @@ std::vector<SemanticNode> NavigationPane::semantic_virtual_children() const {
         node.name = placed.collapsed ? "Expand navigation pane" : "Collapse navigation pane";
         node.bounds = window_rect(absolute, placed.collapse_button);
         node.states = base | SemanticState::focusable;
-        if (!placed.collapsed) node.states |= SemanticState::expanded;
-        if (focused_ && stop_ == target) node.states |= SemanticState::focused;
+        if (!placed.collapsed) {
+            node.states |= SemanticState::expanded;
+        }
+        if (focused_ && stop_ == target) {
+            node.states |= SemanticState::focused;
+        }
         node.actions = {SemanticAction::press, placed.collapsed ? SemanticAction::expand : SemanticAction::collapse};
         nodes.push_back(std::move(node));
     }
@@ -1723,8 +1941,12 @@ std::vector<SemanticNode> NavigationPane::semantic_virtual_children() const {
         node.has_popup = true;
         node.bounds = window_rect(absolute, placed.collapsed_label);
         node.states = base | SemanticState::focusable;
-        if (presentation_.is_open()) node.states |= SemanticState::expanded;
-        if (focused_ && stop_ == target) node.states |= SemanticState::focused;
+        if (presentation_.is_open()) {
+            node.states |= SemanticState::expanded;
+        }
+        if (focused_ && stop_ == target) {
+            node.states |= SemanticState::focused;
+        }
         node.actions = {SemanticAction::press, presentation_.is_open() ? SemanticAction::collapse : SemanticAction::expand};
         nodes.push_back(std::move(node));
     }
@@ -1742,7 +1964,9 @@ std::vector<SemanticNode> NavigationPane::semantic_virtual_children() const {
         node.maximum_value.set(static_cast<double>(std::min(placed.shown_count, placed.button_capacity)));
         node.bounds = window_rect(absolute, placed.grip_bar);
         node.states = base | SemanticState::focusable;
-        if (focused_ && stop_ == target) node.states |= SemanticState::focused;
+        if (focused_ && stop_ == target) {
+            node.states |= SemanticState::focused;
+        }
         node.actions = {SemanticAction::focus, SemanticAction::increment, SemanticAction::decrement,
                         SemanticAction::set_value};
         nodes.push_back(std::move(node));
@@ -1755,7 +1979,9 @@ std::vector<SemanticNode> NavigationPane::semantic_virtual_children() const {
         list.name = "Pages";
         list.orientation.set(SemanticOrientation::vertical);
         Rect area = placed.tabs.front().bounds;
-        for (const TabSlot& slot : placed.tabs) area = Rect::united(area, slot.bounds);
+        for (const TabSlot& slot : placed.tabs) {
+            area = Rect::united(area, slot.bounds);
+        }
         list.bounds = window_rect(absolute, area);
         list.states = base;
         const stxlib::Optional<std::size_t> selected = selected_position();
@@ -1780,7 +2006,9 @@ std::vector<SemanticNode> NavigationPane::semantic_virtual_children() const {
                 // DK-40). Tabs publish select, not press (DK-35).
                 tab.controlled_panel = panel_id;
             }
-            if (focused_ && stop_ == target) tab.states |= SemanticState::focused;
+            if (focused_ && stop_ == target) {
+                tab.states |= SemanticState::focused;
+            }
             tab.actions = {SemanticAction::focus, SemanticAction::select};
             list.children.push_back(std::move(tab));
         }
@@ -1797,8 +2025,12 @@ std::vector<SemanticNode> NavigationPane::semantic_virtual_children() const {
         node.has_popup = true;
         node.bounds = window_rect(absolute, placed.configure_button);
         node.states = base | SemanticState::focusable;
-        if (configure_menu_open()) node.states |= SemanticState::expanded;
-        if (focused_ && stop_ == target) node.states |= SemanticState::focused;
+        if (configure_menu_open()) {
+            node.states |= SemanticState::expanded;
+        }
+        if (focused_ && stop_ == target) {
+            node.states |= SemanticState::focused;
+        }
         node.actions = {SemanticAction::press, SemanticAction::show_menu};
         nodes.push_back(std::move(node));
     }
@@ -1820,7 +2052,9 @@ bool NavigationPane::on_semantic_child_action(std::string_view id, SemanticActio
             return true;
         }
     } else if (id == prefix + ".caption") {
-        if (!placed.collapsed) return false;
+        if (!placed.collapsed) {
+            return false;
+        }
         target.kind = TargetKind::caption;
         if (action == SemanticAction::press) {
             activate(target);
@@ -1831,12 +2065,16 @@ bool NavigationPane::on_semantic_child_action(std::string_view id, SemanticActio
             return opened;
         }
         if (action == SemanticAction::collapse) {
-            if (!presentation_.is_open()) return false;
+            if (!presentation_.is_open()) {
+                return false;
+            }
             close_overlay();
             return true;
         }
     } else if (id == prefix + ".grip") {
-        if (placed.collapsed) return false;
+        if (placed.collapsed) {
+            return false;
+        }
         target.kind = TargetKind::grip;
         if (action == SemanticAction::increment || action == SemanticAction::decrement) {
             const bool stepped = step_buttons(action == SemanticAction::increment ? 1 : -1);
@@ -1848,7 +2086,9 @@ bool NavigationPane::on_semantic_child_action(std::string_view id, SemanticActio
             const char* const last = value.data() + value.size();
             const std::from_chars_result parsed = std::from_chars(first, last, count);
             const std::size_t maximum = std::min(placed.shown_count, placed.button_capacity);
-            if (parsed.ec != std::errc{} || parsed.ptr != last || count > maximum) return false;
+            if (parsed.ec != std::errc{} || parsed.ptr != last || count > maximum) {
+                return false;
+            }
             if (count != placed.large_count) {
                 button_count_ = count;
                 advance_layout_revision();
@@ -1858,7 +2098,9 @@ bool NavigationPane::on_semantic_child_action(std::string_view id, SemanticActio
             return true;
         }
     } else if (id == prefix + ".configure") {
-        if (placed.collapsed) return false;
+        if (placed.collapsed) {
+            return false;
+        }
         target.kind = TargetKind::configure;
         if (action == SemanticAction::press || action == SemanticAction::show_menu) {
             const bool opened = show_configure_menu(MenuOpenMode::keyboard);
@@ -1866,19 +2108,27 @@ bool NavigationPane::on_semantic_child_action(std::string_view id, SemanticActio
         }
     } else {
         const std::string tab_prefix = prefix + ".tab.";
-        if (id.size() <= tab_prefix.size() || id.substr(0U, tab_prefix.size()) != tab_prefix) return false;
+        if (id.size() <= tab_prefix.size() || id.substr(0U, tab_prefix.size()) != tab_prefix) {
+            return false;
+        }
         target.kind = TargetKind::tab;
         target.page = PageId{std::string(id.substr(tab_prefix.size()))};
-        if (target_bounds(placed, target).empty()) return false;
+        if (target_bounds(placed, target).empty()) {
+            return false;
+        }
         if (action == SemanticAction::select) {
             const stxlib::Optional<PagePosition> position = pages_.find(target.page);
-            if (position.absent()) return false;
+            if (position.absent()) {
+                return false;
+            }
             select_page((*position.value()).value, PageSelectionCause::semantic);
             return true;
         }
     }
     if (action == SemanticAction::focus && target.kind != TargetKind::none) {
-        if (attached_window() != nullptr) static_cast<void>((*attached_window()).request_focus(shared_from_this()));
+        if (attached_window() != nullptr) {
+            static_cast<void>((*attached_window()).request_focus(shared_from_this()));
+        }
         set_stop(target);
         return true;
     }
@@ -1889,18 +2139,18 @@ bool NavigationPane::on_semantic_child_action(std::string_view id, SemanticActio
 
 namespace {
 
-constexpr std::array<AnatomyState, 3> button_states{{AnatomyState::hot, AnatomyState::pressed,
+constexpr stx::Array<AnatomyState, 3> button_states{{AnatomyState::hot, AnatomyState::pressed,
                                                      AnatomyState::focus_visible}};
-constexpr std::array<AnatomyState, 4> configure_states{{AnatomyState::hot, AnatomyState::pressed,
+constexpr stx::Array<AnatomyState, 4> configure_states{{AnatomyState::hot, AnatomyState::pressed,
                                                         AnatomyState::open, AnatomyState::focus_visible}};
-constexpr std::array<AnatomyState, 3> grip_states{{AnatomyState::hot, AnatomyState::captured,
+constexpr stx::Array<AnatomyState, 3> grip_states{{AnatomyState::hot, AnatomyState::captured,
                                                    AnatomyState::focus_visible}};
-constexpr std::array<AnatomyState, 4> caption_states{{AnatomyState::hot, AnatomyState::pressed,
+constexpr stx::Array<AnatomyState, 4> caption_states{{AnatomyState::hot, AnatomyState::pressed,
                                                       AnatomyState::open, AnatomyState::focus_visible}};
 
 using PaneParts = NavigationPane::Parts;
 
-constexpr std::array<PartField<PaneParts>, 21> navigation_pane_part_fields{{
+constexpr stx::Array<PartField<PaneParts>, 21> navigation_pane_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}}, .member = &PaneParts::region},
     {.declaration = {.name = "header", .role = PartRole::face, .composed_from = {}, .states = {}}, .member = &PaneParts::header},
     {.declaration = {.name = "header_icon", .role = PartRole::icon, .composed_from = {}, .states = {}},
@@ -1948,7 +2198,7 @@ constexpr std::array<PartField<PaneParts>, 21> navigation_pane_part_fields{{
 using ButtonParts = NavigationPane::PageButtonParts;
 using IconParts = NavigationPane::PageIconParts;
 
-constexpr std::array<PartField<ButtonParts>, 3> nav_page_part_fields{{
+constexpr stx::Array<PartField<ButtonParts>, 3> nav_page_part_fields{{
     {.declaration = {.name = "nav_page_face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &ButtonParts::nav_page_face},
     {.declaration = {.name = "nav_page_icon", .role = PartRole::icon, .composed_from = {}, .states = {}},
@@ -1957,7 +2207,7 @@ constexpr std::array<PartField<ButtonParts>, 3> nav_page_part_fields{{
      .member = &ButtonParts::nav_page_label},
 }};
 
-constexpr std::array<PartField<IconParts>, 3> nav_overflow_part_fields{{
+constexpr stx::Array<PartField<IconParts>, 3> nav_overflow_part_fields{{
     {.declaration = {.name = "nav_overflow_face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &IconParts::nav_overflow_face},
     {.declaration = {.name = "nav_overflow_icon", .role = PartRole::icon, .composed_from = {}, .states = {}},
@@ -1966,25 +2216,25 @@ constexpr std::array<PartField<IconParts>, 3> nav_overflow_part_fields{{
      .member = &IconParts::nav_overflow_label},
 }};
 
-constexpr std::array<StateField<NavigationPane::ItemStates>, 4> navigation_pane_item_state_fields{{
+constexpr stx::Array<StateField<NavigationPane::ItemStates>, 4> navigation_pane_item_state_fields{{
     {.state = AnatomyState::hot, .member = &NavigationPane::ItemStates::hot},
     {.state = AnatomyState::pressed, .member = &NavigationPane::ItemStates::pressed},
     {.state = AnatomyState::selected, .member = &NavigationPane::ItemStates::selected},
     {.state = AnatomyState::focus_visible, .member = &NavigationPane::ItemStates::focus_visible},
 }};
 
-constexpr std::array<PartDeclaration, 21> navigation_pane_parts = part_declarations(navigation_pane_part_fields);
-constexpr std::array<PartDeclaration, 3> nav_page_parts = part_declarations(nav_page_part_fields);
-constexpr std::array<PartDeclaration, 3> nav_overflow_parts = part_declarations(nav_overflow_part_fields);
-constexpr std::array<AnatomyState, 4> navigation_pane_item_states =
+constexpr stx::Array<PartDeclaration, 21> navigation_pane_parts = part_declarations(navigation_pane_part_fields);
+constexpr stx::Array<PartDeclaration, 3> nav_page_parts = part_declarations(nav_page_part_fields);
+constexpr stx::Array<PartDeclaration, 3> nav_overflow_parts = part_declarations(nav_overflow_part_fields);
+constexpr stx::Array<AnatomyState, 4> navigation_pane_item_states =
     state_declarations(navigation_pane_item_state_fields);
-constexpr std::array<AnatomyState, 5> navigation_pane_states{
+constexpr stx::Array<AnatomyState, 5> navigation_pane_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,
 };
 
 // System 0 is the large buttons, system 1 the icons.
-constexpr std::array<ItemSystemDeclaration, 2> navigation_pane_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 2> navigation_pane_item_systems{{
     {.name = "nav_page", .parts = nav_page_parts, .states = navigation_pane_item_states, .custom_states = {}},
     {.name = "nav_overflow", .parts = nav_overflow_parts, .states = navigation_pane_item_states,
      .custom_states = {}},
@@ -2058,7 +2308,9 @@ void NavigationPane::publish_part_geometry(std::span<PartGeometry> geometry) con
     record.focus = PartGeometry::from_bounds(target_bounds(placed, stop));
     // The focus cue shows while focused with the cue.
     AnatomyStateSet focus_states{};
-    if (focused_ && surface_focus_cue_visible()) focus_states.insert(AnatomyState::focus_visible);
+    if (focused_ && surface_focus_cue_visible()) {
+        focus_states.insert(AnatomyState::focus_visible);
+    }
     record.focus.drawn_states.set(focus_states);
     write_parts(anatomy(), navigation_pane_part_fields, record, geometry);
 }
@@ -2134,7 +2386,7 @@ std::vector<NavigationPane::Item> NavigationPane::realized_items() const {
 namespace {
 
 // The events NavigationPane adds to those of Control, in declaration order.
-constexpr std::array<InteractionDeclaration, 3> navigation_pane_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> navigation_pane_interactions{{
     {.name = "options_requested", .payload = "NavigationPaneOptionsRequest", .mutable_payload = false},
     {.name = "state_changed", .payload = "NavigationPaneState", .mutable_payload = false},
     {.name = "overlay_open_changed", .payload = "bool", .mutable_payload = false},

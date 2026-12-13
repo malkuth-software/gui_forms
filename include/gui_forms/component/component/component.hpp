@@ -55,7 +55,9 @@ public:
     // The alive test is one comparison while alive; any other code is
     // checked (checked_state), so a code that is no state fails fast here.
     [[nodiscard]] bool is_alive() const noexcept {
-        if (state_ == ComponentState::alive) return true;
+        if (state_ == ComponentState::alive) {
+            return true;
+        }
         static_cast<void>(checked_state());
         return false;
     }
@@ -118,7 +120,9 @@ private:
         const ComponentState state = state_;
         const bool known = state == ComponentState::alive || state == ComponentState::disposing ||
                            state == ComponentState::disposed;
-        if (!known) fail_lifecycle_code(state);
+        if (!known) {
+            fail_lifecycle_code(state);
+        }
         return state;
     }
     [[noreturn]] void fail_lifecycle_code(ComponentState code) const noexcept;

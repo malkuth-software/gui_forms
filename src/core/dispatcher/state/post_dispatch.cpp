@@ -40,7 +40,9 @@ void revoke_invokes(RevocableInvokes& invokes) noexcept {
         waiting = invokes.waiting.lock();
         invokes.waiting.reset();
     }
-    if (!waiting) return;
+    if (!waiting) {
+        return;
+    }
     // A work that already ran (or was cancelled) keeps its state; a pending
     // one is cancelled, which wakes its waiter. The owning dispatcher's turn
     // skips it, and its callback goes with the work.
@@ -87,7 +89,9 @@ DispatchPost DispatchPostQueue::post(const std::shared_ptr<DispatchWork>& work) 
 }
 
 void DispatchPostQueue::give_back(DispatchWork& work) noexcept {
-    if (work.slot_returned.exchange(1U, stxlib::MemoryOrder::acquire_release) != 0U) return;
+    if (work.slot_returned.exchange(1U, stxlib::MemoryOrder::acquire_release) != 0U) {
+        return;
+    }
     static_cast<void>(pending_.fetch_sub(1U, stxlib::MemoryOrder::relaxed));
 }
 
@@ -122,7 +126,9 @@ void DispatchPostQueue::hold(stxlib::detail::BatchQueue<DispatchWork>::Batch bat
 
 std::uint64_t DispatchPostQueue::ordinal_at(const std::size_t index) const noexcept {
     const DispatchWork* work = held_first_;
-    for (std::size_t at = 0U; at < index && work != nullptr; ++at) work = (*work).batch_next;
+    for (std::size_t at = 0U; at < index && work != nullptr; ++at) {
+        work = (*work).batch_next;
+    }
     const std::uint64_t result = work != nullptr ? (*work).taken_ordinal : 0U;
     return result;
 }
@@ -130,7 +136,9 @@ std::uint64_t DispatchPostQueue::ordinal_at(const std::size_t index) const noexc
 std::shared_ptr<DispatchWork> DispatchPostQueue::pop_front() noexcept {
     DispatchWork& first = *held_first_;
     held_first_ = first.batch_next;
-    if (held_first_ == nullptr) held_last_ = nullptr;
+    if (held_first_ == nullptr) {
+        held_last_ = nullptr;
+    }
     first.batch_next = nullptr;
     --held_count_;
     give_back(first);
@@ -155,11 +163,15 @@ std::size_t DispatchPostQueue::remove_cancelled() noexcept {
         } else {
             (*before).batch_next = following;
         }
-        if (held_last_ == work) held_last_ = before;
+        if (held_last_ == work) {
+            held_last_ = before;
+        }
         (*work).batch_next = nullptr;
         --held_count_;
         give_back(*work);
-        if ((*work).withdrawn.load(stxlib::MemoryOrder::relaxed) == 0U) ++counted;
+        if ((*work).withdrawn.load(stxlib::MemoryOrder::relaxed) == 0U) {
+            ++counted;
+        }
         (*work).callback = {};
         // Last: the work may go with its own reference.
         const std::shared_ptr<DispatchWork> released = std::move((*work).queued);
@@ -185,7 +197,9 @@ bool DispatchPostQueue::holds_waiting_invoke() const noexcept {
 // reaches the poster (the post fails as a whole); anything else is a defect
 // and fails fast.
 void wake_host_locked(DispatcherState& state) {
-    if (!state.wake) return;
+    if (!state.wake) {
+        return;
+    }
     state.wake_requests.add();
     try {
         // The dispatcher state is held by its poster across the wake: held.
@@ -207,7 +221,9 @@ namespace {
 // The refusal by name: counted, and an operation already cancelled.
 PostOutcome refuse(const std::shared_ptr<DispatcherState>& state, const bool teardown, DispatchOperation& operation) {
     (*state).cancelled.add();
-    if (teardown) (*state).teardown_refusals.add();
+    if (teardown) {
+        (*state).teardown_refusals.add();
+    }
     operation = refused_operation(state);
     return PostOutcome::refused;
 }
@@ -246,12 +262,16 @@ PostOutcome queue_work(const std::shared_ptr<DispatcherState>& state, const std:
                        const bool synchronous, const bool refuse_when_closed, const bool locked,
                        DispatchOperation& operation) {
     const DispatchPost step = (*state).posts.post(work);
-    if (step == DispatchPost::full) return PostOutcome::queue_full;
+    if (step == DispatchPost::full) {
+        return PostOutcome::queue_full;
+    }
     if (step == DispatchPost::closed) {
         // Shut down between the check and the push: as the check would
         // have answered.
         const bool closing = (*state).closing();
-        if (refuse_when_closed || closing) return refuse(state, closing, operation);
+        if (refuse_when_closed || closing) {
+            return refuse(state, closing, operation);
+        }
         return PostOutcome::closed;
     }
     (*state).posted.add();
@@ -270,7 +290,9 @@ PostOutcome queue_work(const std::shared_ptr<DispatcherState>& state, const std:
                 wake_host(*state);
             }
         } catch (const std::exception& failure) {
-            if (withdraw(*state, *work, synchronous)) throw;
+            if (withdraw(*state, *work, synchronous)) {
+                throw;
+            }
             gui_forms::detail::fail_fast("dispatcher.post_wake_after_take", failure.what());
         }
     }
@@ -308,7 +330,9 @@ PostOutcome post_dispatch_outcome(const std::shared_ptr<DispatcherState>& state,
         // argument.
         return refuse(state, true, operation);
     }
-    if (!accepting) return PostOutcome::closed;
+    if (!accepting) {
+        return PostOutcome::closed;
+    }
 
     std::shared_ptr<DispatchWork> work = gui_forms::detail::make_library_shared<DispatchWork>();
     RevocableInvokes* const revocable = synchronous ? thread_revocable_invokes : nullptr;
@@ -317,7 +341,9 @@ PostOutcome post_dispatch_outcome(const std::shared_ptr<DispatcherState>& state,
         // waiting (and cancels it: the drain then skips it) or this post
         // sees the revocation.
         const stxlib::ScopedLock revocable_lock((*revocable).mutex);
-        if ((*revocable).revoked) return refuse(state, false, operation);
+        if ((*revocable).revoked) {
+            return refuse(state, false, operation);
+        }
         (*revocable).waiting = work;
     }
     (*work).sequence = (*state).sequences.next();

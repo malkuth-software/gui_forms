@@ -2,10 +2,13 @@
 // reading, the drawing's facts, and emitter 2, the drawing through a
 // Painter. The raster emitters are vector_raster.cpp.
 
+#include "../../collections/array.hpp"
+#include "../../collections/vector.hpp"
 #include "gui_forms/resources/vector_drawing/vector_drawing.hpp"
 
 #include "vector_drawing_state.hpp"
 #include "vector_stroker.hpp"
+#include "svg_outliner.hpp"
 
 #include "stx_svg/pack.hpp"
 
@@ -48,7 +51,9 @@ namespace detail {
 
 PaintPathView VectorDrawingState::path(const std::uint32_t index) const noexcept {
     const std::span<const stx_svg::Path> paths = drawing().paths();
-    if (index >= paths.size()) return PaintPathView{};
+    if (index >= paths.size()) {
+        return PaintPathView{};
+    }
     const stx_svg::Path& path = paths[index];
     const PaintPathView view{std::span<const PaintPathVerb>(verbs.data() + path.first_verb, path.verb_count),
                              std::span<const Point>(points.data() + path.first_point, path.point_count)};
@@ -57,7 +62,9 @@ PaintPathView VectorDrawingState::path(const std::uint32_t index) const noexcept
 
 std::span<const float> VectorDrawingState::gradient_offsets(const std::uint32_t index) const noexcept {
     const std::span<const stx_svg::Gradient> gradients = drawing().gradients();
-    if (index >= gradients.size()) return {};
+    if (index >= gradients.size()) {
+        return {};
+    }
     const stx_svg::Gradient& gradient = gradients[index];
     if (gradient.first_stop > stop_offsets.size() || gradient.stop_count > stop_offsets.size() - gradient.first_stop) {
         return {};
@@ -66,9 +73,10 @@ std::span<const float> VectorDrawingState::gradient_offsets(const std::uint32_t 
     return offsets;
 }
 
-std::shared_ptr<const VectorDrawing> VectorDrawingAccess::make(stx_svg::OwnedDrawing owned) {
+std::shared_ptr<const VectorDrawing> VectorDrawingAccess::make(stx_svg::OwnedDrawing owned, bool text_present) {
     std::shared_ptr<VectorDrawingState> state = make_library_shared<VectorDrawingState>();
     (*state).owned = std::move(owned);
+    (*state).text_present = text_present;
     const stx_svg::Drawing& drawing = (*state).drawing();
     // The verbs carry PaintPathVerb's values (stx_svg::Verb is laid out so);
     // the points widen to doubles once, here.
@@ -80,8 +88,24 @@ std::shared_ptr<const VectorDrawing> VectorDrawingAccess::make(stx_svg::OwnedDra
     for (const stx_svg::Point& point : drawing.points()) {
         (*state).points.push_back(Point{static_cast<double>(point.x), static_cast<double>(point.y)});
     }
+    // A pack's recorded boxes are finite but need not bound its points.
+    // Compute from the validated paths, at most once per import. A flat
+    // solid picture needs no bounds table or per-paint geometry scan.
+    for (const stx_svg::Draw& step : drawing.draws()) {
+        if (step.kind != stx_svg::DrawKind::fill && step.kind != stx_svg::DrawKind::stroke) { continue; }
+        const stx_svg::Map& m = drawing.maps()[step.map];
+        if (m.a == 1 && m.b == 0 && m.c == 0 && m.d == 1 && m.e == 0 && m.f == 0 &&
+            drawing.paints()[step.paint].kind != stx_svg::PaintKind::gradient) { continue; }
+        if ((*state).bounds.resize(drawing.paths().size()).failed()) { throw std::bad_alloc(); }
+        for (std::size_t i = 0; i < drawing.paths().size(); ++i) {
+            (*state).bounds[i] = paint_path_bounds((*state).path(static_cast<std::uint32_t>(i)));
+        }
+        break;
+    }
     (*state).stop_offsets.reserve(drawing.stops().size());
-    for (const stx_svg::Stop& stop : drawing.stops()) (*state).stop_offsets.push_back(stop.offset);
+    for (const stx_svg::Stop& stop : drawing.stops()) {
+        (*state).stop_offsets.push_back(stop.offset);
+    }
     std::shared_ptr<const VectorDrawingState> shared = std::move(state);
     std::shared_ptr<const VectorDrawing> made(new VectorDrawing(std::move(shared)));
     return made;
@@ -126,12 +150,18 @@ VectorMap vector_frame_map(const stx_svg::Frame& frame, const Rect destination) 
 Color vector_slot_colour(const stx_svg::Drawing& drawing, const std::uint32_t slot,
                          const VectorColours& colours) noexcept {
     const std::span<const stx_svg::Slot> slots = drawing.slots();
-    if (slot >= slots.size()) return Color{0U, 0U, 0U, 0U};
+    if (slot >= slots.size()) {
+        return Color{0U, 0U, 0U, 0U};
+    }
     const std::string_view name = drawing.slot_name(slot);
     for (const VectorSlotColour& given : colours.slots) {
-        if (given.name == name) return given.color;
+        if (given.name == name) {
+            return given.color;
+        }
     }
-    if (slots[slot].current_colour != 0U) return colours.current_color;
+    if (slots[slot].current_colour != 0U) {
+        return colours.current_color;
+    }
     const stx_svg::Colour fallback = slots[slot].fallback;
     const Color colour{fallback.red, fallback.green, fallback.blue, fallback.alpha};
     return colour;
@@ -158,15 +188,23 @@ Color with_opacity(const Color colour, const double opacity) noexcept {
 
 StrokeCap cap_of(const stx_svg::LineCap cap) noexcept {
     StrokeCap result = StrokeCap::butt;
-    if (cap == stx_svg::LineCap::round) result = StrokeCap::round;
-    if (cap == stx_svg::LineCap::square) result = StrokeCap::square;
+    if (cap == stx_svg::LineCap::round) {
+        result = StrokeCap::round;
+    }
+    if (cap == stx_svg::LineCap::square) {
+        result = StrokeCap::square;
+    }
     return result;
 }
 
 StrokeJoin join_of(const stx_svg::LineJoin join) noexcept {
     StrokeJoin result = StrokeJoin::miter;
-    if (join == stx_svg::LineJoin::round) result = StrokeJoin::round;
-    if (join == stx_svg::LineJoin::bevel) result = StrokeJoin::bevel;
+    if (join == stx_svg::LineJoin::round) {
+        result = StrokeJoin::round;
+    }
+    if (join == stx_svg::LineJoin::bevel) {
+        result = StrokeJoin::bevel;
+    }
     return result;
 }
 
@@ -178,8 +216,12 @@ PolygonFillRule rule_of(const stx_svg::FillRule rule) noexcept {
 
 GradientSpreadMode spread_of(const stx_svg::Spread spread) noexcept {
     GradientSpreadMode result = GradientSpreadMode::pad;
-    if (spread == stx_svg::Spread::repeat) result = GradientSpreadMode::repeat;
-    if (spread == stx_svg::Spread::reflect) result = GradientSpreadMode::reflect;
+    if (spread == stx_svg::Spread::repeat) {
+        result = GradientSpreadMode::repeat;
+    }
+    if (spread == stx_svg::Spread::reflect) {
+        result = GradientSpreadMode::reflect;
+    }
     return result;
 }
 
@@ -215,7 +257,9 @@ double max_stretch(const detail::VectorMap& map) noexcept {
 
 bool inverted(const detail::VectorMap& map, detail::VectorMap& inverse) noexcept {
     const double determinant = map.a * map.d - map.b * map.c;
-    if (!(std::fabs(determinant) > 1e-12)) return false;
+    if (!(std::fabs(determinant) > 1e-12)) {
+        return false;
+    }
     inverse.a = map.d / determinant;
     inverse.b = -map.b / determinant;
     inverse.c = -map.c / determinant;
@@ -227,15 +271,18 @@ bool inverted(const detail::VectorMap& map, detail::VectorMap& inverse) noexcept
 
 // The rectangle bounding `rect`'s corners through `map`.
 Rect mapped_rect(const detail::VectorMap& map, const Rect rect) noexcept {
-    const std::array<Point, 4> corners{Point{rect.x, rect.y}, Point{rect.x + rect.width, rect.y},
+    const stx::Array<Point, 4> corners{Point{rect.x, rect.y}, Point{rect.x + rect.width, rect.y},
                                        Point{rect.x, rect.y + rect.height},
                                        Point{rect.x + rect.width, rect.y + rect.height}};
     double left = 0.0;
     double top = 0.0;
     double right = 0.0;
     double bottom = 0.0;
-    for (std::size_t index = 0U; index < corners.size(); ++index) {
-        const Point point = detail::vector_apply(map, corners[index]);
+    std::size_t next_corners_position = 0;
+    for (const Point& corners_item : corners.view()) {
+        const std::size_t index = next_corners_position;
+        ++next_corners_position;
+        const Point point = detail::vector_apply(map, corners_item);
         left = index == 0U ? point.x : std::min(left, point.x);
         right = index == 0U ? point.x : std::max(right, point.x);
         top = index == 0U ? point.y : std::min(top, point.y);
@@ -262,7 +309,9 @@ Rect intersected(const Rect first, const Rect second) noexcept {
     const double top = std::max(first.y, second.y);
     const double right = std::min(first.x + first.width, second.x + second.width);
     const double bottom = std::min(first.y + first.height, second.y + second.height);
-    if (!(right > left && bottom > top)) return Rect{left, top, 0.0, 0.0};
+    if (!(right > left && bottom > top)) {
+        return Rect{left, top, 0.0, 0.0};
+    }
     const Rect result{left, top, right - left, bottom - top};
     return result;
 }
@@ -288,11 +337,15 @@ PaintTransform bounds_local(const Rect bounds) noexcept {
 }
 
 bool same_colours(const VectorColours& first, const VectorColours& second) noexcept {
-    if (!(first.current_color == second.current_color) || first.slots.size() != second.slots.size()) return false;
+    if (!(first.current_color == second.current_color) || first.slots.size() != second.slots.size()) {
+        return false;
+    }
     for (std::size_t index = 0U; index < first.slots.size(); ++index) {
         const bool same = first.slots[index].name == second.slots[index].name &&
                           first.slots[index].color == second.slots[index].color;
-        if (!same) return false;
+        if (!same) {
+            return false;
+        }
     }
     return true;
 }
@@ -459,7 +512,9 @@ PaintPathView PainterPlayer::mapped(const std::uint32_t path, const detail::Vect
                                     std::vector<PaintPathVerb>& verbs, std::vector<Point>& points) const {
     const PaintPathView source = state_.path(path);
     verbs.insert(verbs.end(), source.verbs.begin(), source.verbs.end());
-    for (const Point& point : source.points) points.push_back(detail::vector_apply(map, point));
+    for (const Point& point : source.points) {
+        points.push_back(detail::vector_apply(map, point));
+    }
     const PaintPathView view{verbs, points};
     return view;
 }
@@ -484,10 +539,14 @@ std::uint32_t PainterPlayer::split_level(const std::uint32_t clip) {
             bool apart = true;
             for (std::uint32_t first = 0U; first < record.shape_count; ++first) {
                 for (std::uint32_t second = first + 1U; second < record.shape_count; ++second) {
-                    if (rects_meet(bounds[first], bounds[second])) apart = false;
+                    if (rects_meet(bounds[first], bounds[second])) {
+                        apart = false;
+                    }
                 }
             }
-            if (apart) return current;
+            if (apart) {
+                return current;
+            }
         }
         current = record.parent;
     }
@@ -528,7 +587,9 @@ void PainterPlayer::clip_to(const std::uint32_t clip, const std::uint32_t split,
 
 Color PainterPlayer::paint_colour(const stx_svg::Paint& paint, const double opacity) const {
     Color colour{paint.colour.red, paint.colour.green, paint.colour.blue, paint.colour.alpha};
-    if (paint.kind == stx_svg::PaintKind::slot) colour = detail::vector_slot_colour(drawing_, paint.slot, colours_);
+    if (paint.kind == stx_svg::PaintKind::slot) {
+        colour = detail::vector_slot_colour(drawing_, paint.slot, colours_);
+    }
     const Color result = with_opacity(colour, opacity);
     return result;
 }
@@ -550,7 +611,9 @@ PreparedGradientRamp PainterPlayer::prepared_ramp(const stx_svg::Paint& paint, c
             stops_.push_back(GradientStop{static_cast<double>(stop.offset), with_opacity(colour, opacity)});
         }
     }
-    if (stops_.size() == 1U) stops_.push_back(GradientStop{1.0, stops_[0].color});
+    if (stops_.size() == 1U) {
+        stops_.push_back(GradientStop{1.0, stops_[0].color});
+    }
     // The ramp: the drawing's own samples where it has them and the draw is
     // opaque, borrowed from the drawing; otherwise sampled now, once per
     // play, and owned by what records it.
@@ -565,7 +628,9 @@ PreparedGradientRamp PainterPlayer::prepared_ramp(const stx_svg::Paint& paint, c
     (*played).offsets.assign(offsets.begin(), offsets.end());
     (*played).samples.assign(stx_svg::ramp_sample_count(ramp_colours_.size()), 0U);
     if (stx_svg::sample_ramp(ramp_colours_, gradient.interpolation, (*played).samples)) {
-        for (std::uint32_t& word : (*played).samples) word = faded_word(word, opacity);
+        for (std::uint32_t& word : (*played).samples) {
+            word = faded_word(word, opacity);
+        }
         const std::span<const float> played_offsets((*played).offsets.data(), (*played).offsets.size());
         const std::span<const std::uint32_t> played_samples((*played).samples.data(), (*played).samples.size());
         std::shared_ptr<const PlayedRamp> kept = std::move(played);
@@ -589,7 +654,9 @@ bool PainterPlayer::gradient_geometry(const stx_svg::Gradient& gradient, Prepare
     // cone exactly).
     const Point centre = point_of(gradient.cx, gradient.cy);
     const double radius = static_cast<double>(gradient.r);
-    if (!(radius > 0.0)) return false;
+    if (!(radius > 0.0)) {
+        return false;
+    }
     Point focus = point_of(gradient.fx, gradient.fy);
     double distance = stxlib::math::hypot(focus.x - centre.x, focus.y - centre.y);
     if (distance > radius * 0.99 && distance > 0.0) {
@@ -612,19 +679,29 @@ void PainterPlayer::paint_gradient(const stx_svg::Draw& item, const detail::Vect
     const stx_svg::Paint& paint = drawing_.paints()[item.paint];
     const stx_svg::Gradient& gradient = drawing_.gradients()[paint.gradient];
     detail::VectorMap from_space{};
-    if (!inverted(to_space, from_space)) return;
-    if (drawing_.gradient_stops(paint.gradient).empty()) return;
+    if (!inverted(to_space, from_space)) {
+        return;
+    }
+    if (drawing_.gradient_stops(paint.gradient).empty()) {
+        return;
+    }
     const double opacity = std::clamp(static_cast<double>(item.opacity), 0.0, 1.0);
     PreparedGradientFill fill{};
     fill.ramp = prepared_ramp(paint, opacity);
     fill.rect = mapped_rect(from_space, region);
     fill.spread = spread_of(gradient.spread);
     fill.stops = std::span<const GradientStop>(stops_.data(), stops_.size());
-    if (!gradient_geometry(gradient, fill)) return;
+    if (!gradient_geometry(gradient, fill)) {
+        return;
+    }
     const bool transformed = !identity_map(to_space);
-    if (transformed) painter_.begin_transform(PaintTransformGroup{fill.rect, transform_of(to_space)});
+    if (transformed) {
+        painter_.begin_transform(PaintTransformGroup{fill.rect, transform_of(to_space)});
+    }
     painter_.fill_prepared_gradient(fill);
-    if (transformed) painter_.end_transform();
+    if (transformed) {
+        painter_.end_transform();
+    }
 }
 
 detail::VectorMap PainterPlayer::host_map() const noexcept {
@@ -654,7 +731,9 @@ bool PainterPlayer::stroke_outline(const stx_svg::Draw& item, const detail::Vect
         const detail::VectorMap host = host_map();
         detail::VectorMap host_inverse{};
         detail::VectorMap frame_inverse{};
-        if (!inverted(host, host_inverse) || !inverted(frame_, frame_inverse)) return false;
+        if (!inverted(host, host_inverse) || !inverted(frame_, frame_inverse)) {
+            return false;
+        }
         to_stroke = detail::vector_multiply(host_inverse, detail::vector_multiply(frame_, map));
         to_content = detail::vector_multiply(frame_inverse, host);
     }
@@ -667,7 +746,9 @@ bool PainterPlayer::stroke_outline(const stx_svg::Draw& item, const detail::Vect
         flat_points_.resize(capacity);
         flat_contours_.resize(std::max<std::size_t>(capacity / 8U, 256U));
         flattened = flatten_paint_path(path, tolerance, flat_points_, flat_contours_);
-        if (!flattened.truncated) break;
+        if (!flattened.truncated) {
+            break;
+        }
     }
     for (std::size_t index = 0U; index < flattened.point_count; ++index) {
         flat_points_[index] = detail::vector_apply(to_stroke, flat_points_[index]);
@@ -687,7 +768,9 @@ bool PainterPlayer::stroke_outline(const stx_svg::Draw& item, const detail::Vect
     stroker_.stroke(std::span<const Point>(flat_points_.data(), flattened.point_count),
                     std::span<const FlattenedContour>(flat_contours_.data(), flattened.contour_count), shape);
     stroker_.outline_path(outline_verbs_, outline_points_);
-    for (Point& point : outline_points_) point = detail::vector_apply(to_content, point);
+    for (Point& point : outline_points_) {
+        point = detail::vector_apply(to_content, point);
+    }
     return !outline_verbs_.empty();
 }
 
@@ -698,8 +781,10 @@ void PainterPlayer::draw_once(const stx_svg::Draw& item) {
     const SharedPaintPath path = shared_path(item.path);
     const bool transformed = !identity_map(map);
     if (item.kind == stx_svg::DrawKind::fill) {
-        const Rect bounds = paint_path_bounds(path.path);
-        if (transformed) painter_.begin_transform(PaintTransformGroup{bounds, transform_of(map)});
+        const Rect bounds = transformed || gradient ? state_.bounds[item.path] : Rect{};
+        if (transformed) {
+            painter_.begin_transform(PaintTransformGroup{bounds, transform_of(map)});
+        }
         if (gradient) {
             painter_.save();
             painter_.clip_shared_path(path, rule_of(item.rule));
@@ -708,7 +793,9 @@ void PainterPlayer::draw_once(const stx_svg::Draw& item) {
         } else {
             painter_.fill_shared_path(path, paint_colour(paint, static_cast<double>(item.opacity)), rule_of(item.rule));
         }
-        if (transformed) painter_.end_transform();
+        if (transformed) {
+            painter_.end_transform();
+        }
         return;
     }
     const stx_svg::Stroke& stroke = drawing_.strokes()[item.stroke];
@@ -727,14 +814,20 @@ void PainterPlayer::draw_once(const stx_svg::Draw& item) {
             style.dashes[index] = static_cast<double>(stroke.dashes[index]);
         }
         style.dash_phase = static_cast<double>(stroke.dash_offset);
-        const double reach = style.width * 0.5 * std::max(static_cast<double>(stroke.miter_limit), 1.5) + 1.0;
-        const Rect bounds = grown(paint_path_bounds(path.path), reach);
-        if (transformed) painter_.begin_transform(PaintTransformGroup{bounds, transform_of(map)});
+        if (transformed) {
+            const double reach = style.width * 0.5 * std::max(static_cast<double>(stroke.miter_limit), 1.5) + 1.0;
+            const Rect bounds = grown(state_.bounds[item.path], reach);
+            painter_.begin_transform(PaintTransformGroup{bounds, transform_of(map)});
+        }
         painter_.stroke_shared_path(path, style);
-        if (transformed) painter_.end_transform();
+        if (transformed) {
+            painter_.end_transform();
+        }
         return;
     }
-    if (!stroke_outline(item, map)) return;
+    if (!stroke_outline(item, map)) {
+        return;
+    }
     const PaintPathView outline{outline_verbs_, outline_points_};
     if (!gradient) {
         painter_.fill_path(outline, paint_colour(paint, static_cast<double>(item.opacity)), PolygonFillRule::nonzero);
@@ -750,7 +843,9 @@ bool PainterPlayer::clip_exact(const std::uint32_t clip, const std::uint32_t spl
     std::uint32_t current = clip;
     for (std::size_t depth = 0U; depth < drawing_.clips().size() && current != stx_svg::no_index; ++depth) {
         const stx_svg::Clip& record = drawing_.clips()[current];
-        if (record.shape_count > 1U && current != split) return false;
+        if (record.shape_count > 1U && current != split) {
+            return false;
+        }
         current = record.parent;
     }
     return true;
@@ -771,9 +866,13 @@ Rect PainterPlayer::clip_chain_bounds(const std::uint32_t clip) {
             const Rect shape_bounds = paint_path_bounds(mapped(shape.path, map, clip_verbs_, clip_points_));
             level = index == 0U ? shape_bounds : united(level, shape_bounds);
         }
-        if (record.shape_count == 0U || empty_rect(level)) return Rect{};
+        if (record.shape_count == 0U || empty_rect(level)) {
+            return Rect{};
+        }
         bounds = first_level ? level : intersected(bounds, level);
-        if (empty_rect(bounds)) return Rect{};
+        if (empty_rect(bounds)) {
+            return Rect{};
+        }
         first_level = false;
         current = record.parent;
     }
@@ -810,9 +909,15 @@ std::shared_ptr<const PaintGroupMask> PainterPlayer::clip_coverage_mask(const st
 
 bool PainterPlayer::mask_expressible(const std::uint32_t index) const noexcept {
     for (const stx_svg::Draw& item : drawing_.mask_content(index)) {
-        if (item.kind == stx_svg::DrawKind::begin_mask || item.mask != stx_svg::no_index) return false;
-        if (item.clip != stx_svg::no_index) return false;
-        if (item.kind == stx_svg::DrawKind::begin_group && item.opacity < 1.0F) return false;
+        if (item.kind == stx_svg::DrawKind::begin_mask || item.mask != stx_svg::no_index) {
+            return false;
+        }
+        if (item.clip != stx_svg::no_index) {
+            return false;
+        }
+        if (item.kind == stx_svg::DrawKind::begin_group && item.opacity < 1.0F) {
+            return false;
+        }
     }
     return true;
 }
@@ -821,10 +926,16 @@ std::size_t PainterPlayer::group_end(const std::size_t first) const noexcept {
     const std::span<const stx_svg::Draw> draws = drawing_.draws();
     std::size_t depth = 0U;
     for (std::size_t index = first; index < draws.size(); ++index) {
-        if (draws[index].kind == stx_svg::DrawKind::begin_group) ++depth;
+        if (draws[index].kind == stx_svg::DrawKind::begin_group) {
+            ++depth;
+        }
         if (draws[index].kind == stx_svg::DrawKind::end_group) {
-            if (depth != 0U) --depth;
-            if (depth == 0U) return index;
+            if (depth != 0U) {
+                --depth;
+            }
+            if (depth == 0U) {
+                return index;
+            }
         }
     }
     return draws.empty() ? 0U : draws.size() - 1U;
@@ -833,7 +944,9 @@ std::size_t PainterPlayer::group_end(const std::size_t first) const noexcept {
 bool PainterPlayer::bake_fallback(const std::size_t first, const std::size_t last, const Rect bounds) {
     const PaintGroupSupport support = painter_.group_support();
     const double scale = support.raster_scale;
-    if (!(scale > 0.0) || !std::isfinite(scale)) return false;
+    if (!(scale > 0.0) || !std::isfinite(scale)) {
+        return false;
+    }
     if (empty_rect(bounds)) {
         ++report_.raster_fallbacks;
         return true;
@@ -849,7 +962,9 @@ bool PainterPlayer::bake_fallback(const std::size_t first, const std::size_t las
         return true;
     }
     const double side = static_cast<double>(maximum_vector_raster_side);
-    if (width > side || height > side) return false;
+    if (width > side || height > side) {
+        return false;
+    }
     const DeviceExtent extent{static_cast<std::uint32_t>(width), static_cast<std::uint32_t>(height)};
     // User space onto the extent: the bounds stretched over it exactly.
     detail::VectorMap bake{};
@@ -860,7 +975,9 @@ bool PainterPlayer::bake_fallback(const std::size_t first, const std::size_t las
     // The host's units reach the extent through the destination's
     // coordinates, then user space.
     detail::VectorMap frame_inverse{};
-    if (!inverted(frame_, frame_inverse)) return false;
+    if (!inverted(frame_, frame_inverse)) {
+        return false;
+    }
     const detail::VectorMap host = detail::vector_multiply(bake, detail::vector_multiply(frame_inverse, host_map()));
     std::shared_ptr<const PartRaster> raster{};
     {
@@ -868,12 +985,16 @@ bool PainterPlayer::bake_fallback(const std::size_t first, const std::size_t las
         for (const detail::VectorFallbackRaster& kept : state_.fallbacks) {
             const bool same = kept.first == first && kept.last == last && kept.bounds == bounds &&
                               kept.extent == extent && kept.scale == scale && same_colours(kept.colours, colours_);
-            if (same) raster = kept.raster;
+            if (same) {
+                raster = kept.raster;
+            }
         }
     }
     if (!raster) {
         raster = detail::vector_bake_draws(state_, first, last, bake, host, extent, DeviceScale{scale}, colours_);
-        if (!raster) return false;
+        if (!raster) {
+            return false;
+        }
         const stxlib::ScopedLock hold(state_.fallback_lock);
         if (state_.fallbacks.size() >= detail::maximum_vector_fallback_rasters) {
             state_.fallbacks.erase(state_.fallbacks.begin());
@@ -887,10 +1008,14 @@ bool PainterPlayer::bake_fallback(const std::size_t first, const std::size_t las
 
 void PainterPlayer::draw_masked(const stx_svg::Draw& item, const std::size_t index) {
     const Rect bounds = clip_chain_bounds(item.clip);
-    if (empty_rect(bounds)) return;
+    if (empty_rect(bounds)) {
+        return;
+    }
     const std::shared_ptr<const PaintGroupMask> mask = clip_coverage_mask(item.clip, bounds);
     if (!painter_.group_support().effects || !valid_paint_group_mask(*mask)) {
-        if (bake_fallback(index, index, bounds)) return;
+        if (bake_fallback(index, index, bounds)) {
+            return;
+        }
         ++report_.unexpressed;
     }
     std::shared_ptr<PaintGroupEffect> effect = detail::make_library_shared<PaintGroupEffect>();
@@ -917,7 +1042,9 @@ void PainterPlayer::add_content(const stx_svg::Draw& item, const double opacity,
     } else {
         // The outline, in user space: the shape's map is the identity, and
         // the gradient's space reaches it through the draw's map.
-        if (!stroke_outline(item, map)) return;
+        if (!stroke_outline(item, map)) {
+            return;
+        }
         std::shared_ptr<HeldOutline> held = detail::make_library_shared<HeldOutline>();
         (*held).verbs = outline_verbs_;
         (*held).points = outline_points_;
@@ -930,9 +1057,13 @@ void PainterPlayer::add_content(const stx_svg::Draw& item, const double opacity,
     }
     if (paint.kind == stx_svg::PaintKind::gradient) {
         const stx_svg::Gradient& gradient = drawing_.gradients()[paint.gradient];
-        if (drawing_.gradient_stops(paint.gradient).empty()) return;
+        if (drawing_.gradient_stops(paint.gradient).empty()) {
+            return;
+        }
         PreparedGradientFill fill{};
-        if (!gradient_geometry(gradient, fill)) return;
+        if (!gradient_geometry(gradient, fill)) {
+            return;
+        }
         PaintGroupMaskGradient& graded = shape.gradient;
         graded.kind = fill.kind;
         graded.start = fill.start;
@@ -943,7 +1074,9 @@ void PainterPlayer::add_content(const stx_svg::Draw& item, const double opacity,
         graded.spread = spread_of(gradient.spread);
         graded.ramp = prepared_ramp(paint, 1.0);
         graded.map = transform_of(gradient_to_shape);
-        if (!graded.ramp.owner) return;
+        if (!graded.ramp.owner) {
+            return;
+        }
     } else {
         shape.colour = paint_colour(paint, 1.0);
     }
@@ -965,10 +1098,12 @@ std::shared_ptr<const PaintGroupMask> PainterPlayer::svg_mask(const std::uint32_
                                               detail::vector_apply(map, point_of(box.left, box.bottom))};
         (*mask).has_region = true;
     }
-    if (clip != stx_svg::no_index) add_clip_chain(clip, *mask);
+    if (clip != stx_svg::no_index) {
+        add_clip_chain(clip, *mask);
+    }
     // The content in order: its groups' opacities multiplied into their
     // shapes; nested masks' runs (begin_mask ... end_mask) skipped.
-    std::vector<double> opacities;
+    stx::Vector<double> opacities;
     double opacity = 1.0;
     std::size_t nested = 0U;
     for (const stx_svg::Draw& item : drawing_.mask_content(index)) {
@@ -977,19 +1112,22 @@ std::shared_ptr<const PaintGroupMask> PainterPlayer::svg_mask(const std::uint32_
             continue;
         }
         if (item.kind == stx_svg::DrawKind::end_mask) {
-            if (nested != 0U) --nested;
+            if (nested != 0U) {
+                --nested;
+            }
             continue;
         }
-        if (nested != 0U) continue;
+        if (nested != 0U) {
+            continue;
+        }
         if (item.kind == stx_svg::DrawKind::begin_group) {
-            opacities.push_back(opacity);
+            opacities.append_or_throw(opacity);
             opacity *= std::clamp(static_cast<double>(item.opacity), 0.0, 1.0);
             continue;
         }
         if (item.kind == stx_svg::DrawKind::end_group) {
             if (!opacities.empty()) {
-                opacity = opacities.back();
-                opacities.pop_back();
+                opacity = opacities.take_last();
             }
             continue;
         }
@@ -1097,7 +1235,9 @@ void PainterPlayer::play(const Rect destination) {
         case stx_svg::DrawKind::end_group:
             painter_.end_group();
             if (!clipped_groups.empty()) {
-                if (clipped_groups.back()) painter_.restore();
+                if (clipped_groups.back()) {
+                    painter_.restore();
+                }
                 clipped_groups.pop_back();
             }
             break;
@@ -1120,17 +1260,30 @@ void PainterPlayer::play(const Rect destination) {
 VectorDrawing::VectorDrawing(std::shared_ptr<const detail::VectorDrawingState> state) noexcept
     : state_(std::move(state)) {}
 
-VectorReadResult VectorDrawing::read(const std::span<const std::byte> svg, const bool icon) {
+namespace {
+VectorReadResult import_svg(const std::span<const std::byte> svg, std::string_view element,
+                            std::span<const std::byte> font, const bool icon, bool embedded) {
     VectorReadResult result{};
     const std::span<const char> text(stxlib::byte_view<const char>(svg.data()), svg.size());
     const stx_svg::Limits limits = icon ? stx_svg::icon_limits() : stx_svg::Limits{};
-    stx_svg::OwnedDrawing owned = stx_svg::read_drawing(text, limits);
+    detail::SvgOutliner outliner(font, embedded);
+    stx_svg::OwnedDrawing owned = stx_svg::read_drawing(text, limits, {&outliner, element});
     if (!owned.succeeded()) {
         result.error = read_failure_text(owned.failure());
         return result;
     }
-    result.drawing = detail::VectorDrawingAccess::make(std::move(owned));
+    result.drawing = detail::VectorDrawingAccess::make(std::move(owned), outliner.seen());
     return result;
+}
+
+}
+VectorReadResult VectorDrawing::read(std::span<const std::byte> svg, bool icon) {
+    return import_svg(svg, {}, {}, icon, false);
+}
+
+VectorReadResult VectorDrawing::read_item(std::span<const std::byte> svg, std::string_view element,
+                                          std::span<const std::byte> font, bool icon) {
+    return import_svg(svg, element, font, icon, true);
 }
 
 struct VectorPack::State final {
@@ -1142,7 +1295,9 @@ VectorPack::VectorPack(std::shared_ptr<const State> state) noexcept : state_(std
 std::shared_ptr<const VectorPack> VectorPack::open(const std::span<const std::byte> bytes) {
     stx_svg::OpenError error{};
     stx_svg::Pack pack = stx_svg::Pack::open(bytes, error);
-    if (!pack.valid()) return nullptr;
+    if (!pack.valid()) {
+        return nullptr;
+    }
     std::shared_ptr<State> state = detail::make_library_shared<State>();
     (*state).pack = pack;
     std::shared_ptr<const State> shared = std::move(state);
@@ -1155,17 +1310,23 @@ std::size_t VectorPack::size() const noexcept {
 }
 
 std::string_view VectorPack::name(const std::size_t index) const noexcept {
-    if (index >= (*state_).pack.count()) return {};
+    if (index >= (*state_).pack.count()) {
+        return {};
+    }
     return (*state_).pack.name(index);
 }
 
 std::shared_ptr<const VectorDrawing> VectorPack::drawing(const std::string_view name) const {
     const stx_svg::Pack& pack = (*state_).pack;
     const std::size_t index = pack.find(name);
-    if (index >= pack.count()) return nullptr;
+    if (index >= pack.count()) {
+        return nullptr;
+    }
     stx_svg::OpenError error{};
     stx_svg::OwnedDrawing owned = stx_svg::OwnedDrawing::adopt(pack.drawing(index).bytes(), error);
-    if (!owned.succeeded()) return nullptr;
+    if (!owned.succeeded()) {
+        return nullptr;
+    }
     return detail::VectorDrawingAccess::make(std::move(owned));
 }
 
@@ -1193,8 +1354,12 @@ std::string VectorDrawing::skipped_summary() const {
     std::string summary;
     const stx_svg::Diagnostics& diagnostics = (*state_).drawing().diagnostics();
     for (std::size_t kind = 0U; kind < stx_svg::skipped_kinds; ++kind) {
-        if (diagnostics.counts[kind] == 0U) continue;
-        if (!summary.empty()) summary += ", ";
+        if (diagnostics.counts[kind] == 0U) {
+            continue;
+        }
+        if (!summary.empty()) {
+            summary += ", ";
+        }
         summary += std::string(stx_svg::skipped_name(static_cast<stx_svg::Skipped>(kind)));
         summary += " x" + std::to_string(static_cast<std::uint32_t>(diagnostics.counts[kind]));
     }
@@ -1202,7 +1367,7 @@ std::string VectorDrawing::skipped_summary() const {
 }
 
 bool VectorDrawing::has_text() const noexcept {
-    const bool text = (*state_).drawing().diagnostics().count(stx_svg::Skipped::text) != 0U;
+    const bool text = (*state_).text_present || (*state_).drawing().diagnostics().count(stx_svg::Skipped::text) != 0U;
     return text;
 }
 

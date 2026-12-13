@@ -42,9 +42,13 @@ namespace gui_forms::platform {
 [[nodiscard]] inline std::optional<stxlib::FileInformation> file_information(const std::filesystem::path& path,
                                                                              const stxlib::LinkMode links) {
     const stxlib::OperationResult<stxlib::Path> converted = stxlib_path(path);
-    if (converted.failed()) return std::nullopt;
+    if (converted.failed()) {
+        return std::nullopt;
+    }
     const stxlib::OperationResult<stxlib::FileInformation> inspected = stxlib::inspect(*converted.value(), links);
-    if (inspected.failed()) return std::nullopt;
+    if (inspected.failed()) {
+        return std::nullopt;
+    }
     const std::optional<stxlib::FileInformation> result(*inspected.value());
     return result;
 }
@@ -67,7 +71,9 @@ namespace gui_forms::platform {
 // anything else, as std::filesystem::file_size failed for it.
 [[nodiscard]] inline std::optional<std::uint64_t> regular_file_bytes(const std::filesystem::path& path) {
     const std::optional<stxlib::FileInformation> information = file_information(path, stxlib::LinkMode::follow);
-    if (!information.has_value() || (*information).kind != stxlib::FileKind::regular) return std::nullopt;
+    if (!information.has_value() || (*information).kind != stxlib::FileKind::regular) {
+        return std::nullopt;
+    }
     const std::optional<std::uint64_t> result(static_cast<std::uint64_t>((*information).size));
     return result;
 }
@@ -111,9 +117,13 @@ namespace gui_forms::platform {
     while (done < count) {
         const stxlib::MutableView<stxlib::Byte> rest(bytes + done, static_cast<stxlib::usize>(count - done));
         const stxlib::OperationResult<stxlib::usize> read = file.read_at(offset + done, rest);
-        if (read.failed()) return false;
+        if (read.failed()) {
+            return false;
+        }
         const std::size_t got = static_cast<std::size_t>(*read.value());
-        if (got == 0) return false;
+        if (got == 0) {
+            return false;
+        }
         done += got;
     }
     return true;
@@ -132,9 +142,13 @@ namespace gui_forms::platform {
 // as a directory afterwards (std::filesystem::create_directories without
 // an error). An empty path fails, as the standard call reported for it.
 [[nodiscard]] inline bool create_directories(const std::filesystem::path& path) {
-    if (path.empty()) return false;
+    if (path.empty()) {
+        return false;
+    }
     const stxlib::OperationResult<stxlib::Path> converted = stxlib_path(path);
-    if (converted.failed()) return false;
+    if (converted.failed()) {
+        return false;
+    }
     const stxlib::OperationStatus created = stxlib::create_directories(*converted.value());
     return created.succeeded();
 }
@@ -143,7 +157,9 @@ namespace gui_forms::platform {
 // (std::filesystem::remove, whose missing name STXlib reports as not_found).
 [[nodiscard]] inline bool remove_file(const std::filesystem::path& path) {
     const stxlib::OperationResult<stxlib::Path> converted = stxlib_path(path);
-    if (converted.failed()) return false;
+    if (converted.failed()) {
+        return false;
+    }
     const stxlib::OperationStatus removed = stxlib::remove(*converted.value());
     return removed.succeeded();
 }
@@ -152,9 +168,13 @@ namespace gui_forms::platform {
 // copy_options::overwrite_existing); true when it did.
 [[nodiscard]] inline bool copy_file_replacing(const std::filesystem::path& from, const std::filesystem::path& to) {
     const stxlib::OperationResult<stxlib::Path> source = stxlib_path(from);
-    if (source.failed()) return false;
+    if (source.failed()) {
+        return false;
+    }
     const stxlib::OperationResult<stxlib::Path> target = stxlib_path(to);
-    if (target.failed()) return false;
+    if (target.failed()) {
+        return false;
+    }
     const stxlib::OperationStatus copied =
         stxlib::copy_file(*source.value(), *target.value(), stxlib::CopyMode::replace);
     return copied.succeeded();
@@ -164,7 +184,9 @@ namespace gui_forms::platform {
 // or an empty path when the host names none or it cannot be spelt.
 [[nodiscard]] inline std::filesystem::path temporary_directory() {
     const stxlib::OperationResult<stxlib::Path> found = stxlib::temporary_directory();
-    if (found.failed()) return std::filesystem::path{};
+    if (found.failed()) {
+        return std::filesystem::path{};
+    }
     std::filesystem::path result = standard_path(*found.value());
     return result;
 }
@@ -173,9 +195,13 @@ namespace gui_forms::platform {
 // std::filesystem::absolute), or an empty path when that fails.
 [[nodiscard]] inline std::filesystem::path absolute_path(const std::filesystem::path& path) {
     const stxlib::OperationResult<stxlib::Path> converted = stxlib_path(path);
-    if (converted.failed()) return std::filesystem::path{};
+    if (converted.failed()) {
+        return std::filesystem::path{};
+    }
     const stxlib::OperationResult<stxlib::Path> made = stxlib::absolute(*converted.value());
-    if (made.failed()) return std::filesystem::path{};
+    if (made.failed()) {
+        return std::filesystem::path{};
+    }
     std::filesystem::path result = standard_path(*made.value());
     return result;
 }
@@ -195,25 +221,37 @@ struct ListedEntry final {
                                                  std::vector<ListedEntry>& entries) {
     entries.clear();
     const stxlib::OperationResult<stxlib::Path> converted = stxlib_path(directory);
-    if (converted.failed()) return false;
+    if (converted.failed()) {
+        return false;
+    }
     const stxlib::OperationResult<stxlib::DirectoryListing> listed =
         stxlib::list_directory(*converted.value(), std::numeric_limits<stxlib::usize>::max());
-    if (listed.failed()) return false;
+    if (listed.failed()) {
+        return false;
+    }
     const stxlib::DirectoryListing& listing = *listed.value();
     for (stxlib::usize index = 0; index < listing.count(); ++index) {
         const stxlib::PathText name = listing.name(index);
         const stxlib::OperationResult<stxlib::Path> name_path = stxlib::Path::parse_wtf8(name.data(), name.count());
-        if (name_path.failed()) continue;
+        if (name_path.failed()) {
+            continue;
+        }
         const stxlib::OperationResult<stxlib::Path> whole = (*converted.value()).join(*name_path.value());
-        if (whole.failed()) continue;
+        if (whole.failed()) {
+            continue;
+        }
         ListedEntry entry{};
         entry.path = standard_path(*whole.value());
-        if (entry.path.empty()) continue;
+        if (entry.path.empty()) {
+            continue;
+        }
         entry.kind = listing.kind(index);
         if (entry.kind == stxlib::FileKind::symbolic_link) {
             const stxlib::OperationResult<stxlib::FileInformation> target =
                 stxlib::inspect(*whole.value(), stxlib::LinkMode::follow);
-            if (target.succeeded()) entry.kind = (*target.value()).kind;
+            if (target.succeeded()) {
+                entry.kind = (*target.value()).kind;
+            }
         }
         entries.push_back(std::move(entry));
     }
@@ -227,7 +265,9 @@ struct ListedEntry final {
 [[nodiscard]] inline std::optional<std::vector<std::byte>> read_file_bytes(const std::filesystem::path& path,
                                                                            const std::size_t limit) {
     const stxlib::OperationResult<stxlib::Buffer<stxlib::Byte>> read = read_whole_file(path, limit);
-    if (read.failed()) return std::nullopt;
+    if (read.failed()) {
+        return std::nullopt;
+    }
     const stxlib::View<stxlib::Byte> view = (*read.value()).view();
     const std::span<const std::byte> bytes =
         std::as_bytes(std::span<const stxlib::Byte>(view.data(), static_cast<std::size_t>(view.count())));
@@ -259,7 +299,9 @@ public:
 
     // Appends `text`; false when it, or anything before it, failed.
     bool write(const std::string_view text) noexcept {
-        if (!good_) return false;
+        if (!good_) {
+            return false;
+        }
         const stxlib::View<stxlib::Byte> bytes(stxlib::byte_view<const stxlib::Byte>(text.data()),
                                                static_cast<stxlib::usize>(text.size()));
         good_ = file_.write_all(bytes).succeeded();
@@ -267,14 +309,18 @@ public:
     }
 
     bool write(const std::span<const std::byte> bytes) noexcept {
-        if (!good_) return false;
+        if (!good_) {
+            return false;
+        }
         good_ = file_.write_all(stxlib_bytes(bytes)).succeeded();
         return good_;
     }
 
     // Closes the file; true when everything written reached the host.
     bool close() noexcept {
-        if (!file_.is_open()) return false;
+        if (!file_.is_open()) {
+            return false;
+        }
         const bool closed = file_.close().succeeded();
         good_ = good_ && closed;
         return good_;

@@ -128,7 +128,9 @@ LinkPage::LayoutKey LinkPage::current_key(const double flow_width) const {
 
 void LinkPage::ensure_layout(const double flow_width) {
     const LayoutKey key = current_key(flow_width);
-    if (laid_out_ && key == layout_key_) return;
+    if (laid_out_ && key == layout_key_) {
+        return;
+    }
 
     ++flow_count_;
     const gui_forms::SurfaceRoot* root = surface_root();
@@ -196,7 +198,9 @@ void LinkPage::flow_paragraph(const std::size_t paragraph, const gui_forms::Para
         std::size_t position = line_begin;
         double piece_left = 0.0;
         while (position < line_end) {
-            while (span < source.links.size() && source.links[span].end <= position) ++span;
+            while (span < source.links.size() && source.links[span].end <= position) {
+                ++span;
+            }
             const bool in_link = span < source.links.size() && source.links[span].begin <= position;
             std::size_t piece_end = line_end;
             if (in_link) {
@@ -217,7 +221,9 @@ void LinkPage::flow_paragraph(const std::size_t paragraph, const gui_forms::Para
             if (in_link) {
                 piece.link = first_link + span;
                 LaidLink& link = links_[piece.link];
-                if (link.piece_count == 0U) link.first_piece = pieces_.size();
+                if (link.piece_count == 0U) {
+                    link.first_piece = pieces_.size();
+                }
                 ++link.piece_count;
             }
             pieces_.push_back(piece);
@@ -232,7 +238,9 @@ void LinkPage::flow_paragraph(const std::size_t paragraph, const gui_forms::Para
 
 double LinkPage::text_width(gui_forms::TextMetricsProvider* provider, const std::string_view text,
                             const gui_forms::FontSpec font) {
-    if (text.empty()) return 0.0;
+    if (text.empty()) {
+        return 0.0;
+    }
     if (provider == nullptr) {
         const gui_forms::ResolvedTextLayout estimate = gui_forms::estimate_text_layout_utf8(text, font);
         return estimate.logical_size.width;
@@ -263,7 +271,9 @@ void LinkPage::on_paint(gui_forms::Painter& painter, const gui_forms::Rect local
     paper.bounds = client_rectangle();
     paper.corner_radius.set(0.0);
     gui_forms::paint_part(painter, *this, paper);
-    if (!laid_out_) return;
+    if (!laid_out_) {
+        return;
+    }
 
     // Paint reads the kept layout: only the lines the damage and the
     // viewport cross are visited, found by a binary search, and nothing is
@@ -291,8 +301,12 @@ void LinkPage::on_paint(gui_forms::Painter& painter, const gui_forms::Rect local
             if (piece.link != no_link) {
                 part.family = gui_forms::ControlVisualRole::link;
                 const stxlib::Optional<std::size_t> link = stxlib::Optional<std::size_t>::of(piece.link);
-                if (hovered_link_ == link) part.states.insert(gui_forms::AnatomyState::hot);
-                if (pressed_link_ == link) part.states.insert(gui_forms::AnatomyState::pressed);
+                if (hovered_link_ == link) {
+                    part.states.insert(gui_forms::AnatomyState::hot);
+                }
+                if (pressed_link_ == link) {
+                    part.states.insert(gui_forms::AnatomyState::pressed);
+                }
             }
             gui_forms::paint_text_part_at(painter, *this, part, gui_forms::Point{bounds.x, piece.baseline + origin.y},
                                           bounds.width);
@@ -312,11 +326,15 @@ void LinkPage::on_paint(gui_forms::Painter& painter, const gui_forms::Rect local
 }
 
 stxlib::Optional<std::size_t> LinkPage::link_at(const gui_forms::Point local) const noexcept {
-    if (!laid_out_ || !viewport_rectangle().contains(local)) return stxlib::Optional<std::size_t>::none();
+    if (!laid_out_ || !viewport_rectangle().contains(local)) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const gui_forms::Point origin = content_origin();
     const gui_forms::Point content{local.x - origin.x, local.y - origin.y};
     const std::size_t line = first_line_below(content.y);
-    if (line >= lines_.size() || lines_[line].top > content.y) return stxlib::Optional<std::size_t>::none();
+    if (line >= lines_.size() || lines_[line].top > content.y) {
+        return stxlib::Optional<std::size_t>::none();
+    }
     const LaidLine& laid = lines_[line];
     for (std::size_t index = laid.first_piece; index < laid.first_piece + laid.piece_count; ++index) {
         const LaidPiece& piece = pieces_[index];
@@ -329,7 +347,9 @@ stxlib::Optional<std::size_t> LinkPage::link_at(const gui_forms::Point local) co
 
 void LinkPage::damage_link(const stxlib::Optional<std::size_t>& link) {
     const std::size_t* const index = link.value();
-    if (index == nullptr || *index >= links_.size()) return;
+    if (index == nullptr || *index >= links_.size()) {
+        return;
+    }
     const gui_forms::Point origin = content_origin();
     const LaidLink& laid = links_[*index];
     for (std::size_t piece = laid.first_piece; piece < laid.first_piece + laid.piece_count; ++piece) {
@@ -339,7 +359,9 @@ void LinkPage::damage_link(const stxlib::Optional<std::size_t>& link) {
 
 void LinkPage::set_hovered_link(const stxlib::Optional<std::size_t>& link) {
     // Only a real change repaints, and only the two links involved.
-    if (link == hovered_link_) return;
+    if (link == hovered_link_) {
+        return;
+    }
     damage_link(hovered_link_);
     hovered_link_ = link;
     damage_link(hovered_link_);
@@ -352,7 +374,9 @@ void LinkPage::on_mouse_move(gui_forms::MouseEventArgs& arguments) {
     // control's coordinates; window_position is the window's and is not
     // used for hit testing.
     scroll_pointer(arguments);
-    if (!arguments.handled) set_hovered_link(link_at(arguments.location));
+    if (!arguments.handled) {
+        set_hovered_link(link_at(arguments.location));
+    }
     gui_forms::Control::on_mouse_move(arguments);
 }
 

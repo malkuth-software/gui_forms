@@ -91,12 +91,14 @@ class IntegrityShapeTests(unittest.TestCase):
         self.assertEqual(rules(good), [])
 
     def test_fixed_array_endpoint_has_storage_even_when_empty(self) -> None:
-        source = "void write() { std::array<char, 32> buffer{}; consume(buffer.data() + buffer.size()); }"
-        self.assertEqual(rules(source), [])
+        for array in ("std::array<char, 32>", "stx::Array<char, 32U>"):
+            source = "void write() { " + array + " buffer{}; consume(buffer.data() + buffer.size()); }"
+            self.assertEqual(rules(source), [], array)
 
     def test_zero_extent_array_may_have_null_data(self) -> None:
-        source = "void write() { std::array<char, 0> buffer{}; consume(buffer.data() + buffer.size()); }"
-        self.assertEqual(rules(source), ["I04"])
+        for array in ("std::array<char, 0>", "stx::Array<char, 0>"):
+            source = "void write() { " + array + " buffer{}; consume(buffer.data() + buffer.size()); }"
+            self.assertEqual(rules(source), ["I04"], array)
 
     def test_string_endpoint_has_storage_even_when_empty(self) -> None:
         source = "void write(const std::string& text) { consume(text.data() + text.size()); }"
@@ -168,6 +170,8 @@ class GuardTests(unittest.TestCase):
 
     def test_literal_extents_fit(self) -> None:
         array = "void read() { std::array<float, 8192> block{}; fill(block.data(), static_cast<int>(block.size())); }"
+        stx_array = "void read() { stx::Array<float, 8192> block{}; fill(block.data(), static_cast<int>(block.size())); }"
+        self.assertEqual(guards(stx_array), [])
         vector = "void read() { std::vector<char> bytes(128); fill(bytes.data(), static_cast<int>(bytes.size())); }"
         self.assertEqual(guards(array), [])
         self.assertEqual(guards(vector), [])

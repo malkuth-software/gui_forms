@@ -1,3 +1,4 @@
+#include "../../../core/anatomy/field_tables.hpp"
 #include "drop_down_layer.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
@@ -48,7 +49,9 @@ void DropDownList::arrange(Rect bounds) {
 }
 
 void DropDownList::scroll_changed(double value) {
-    if (!synchronizing_) top_index = gui_forms::detail::saturating_cast<std::size_t>(std::round(value));
+    if (!synchronizing_) {
+        top_index = gui_forms::detail::saturating_cast<std::size_t>(std::round(value));
+    }
 }
 
 // A press, release or move on the visible scroll bar is the bar's (a
@@ -56,7 +59,9 @@ void DropDownList::scroll_changed(double value) {
 // event is raised through Control after either.
 void DropDownList::drop_down_pointer(MouseEventArgs& arguments) {
     if ((*scrollbar_).visible.read() && (*scrollbar_).absolute_bounds().contains(arguments.window_position) &&
-        arguments.action != PointerAction::wheel) return;
+        arguments.action != PointerAction::wheel) {
+        return;
+    }
     list_pointer(arguments);
     synchronize_scroll();
 }
@@ -106,14 +111,20 @@ void DropDownList::set_matches(std::vector<TextMatchRange> matches) {
 }
 
 Rect DropDownList::match_bounds(std::size_t index, Rect row) const {
-    if (index >= matches_.size() || index >= items.read().size()) return {};
+    if (index >= matches_.size() || index >= items.read().size()) {
+        return {};
+    }
     const TextMatchRange match = matches_[index];
     const std::string_view text = items.read()[index];
-    if (match.length == 0U || match.offset >= text.size()) return {};
+    if (match.length == 0U || match.offset >= text.size()) {
+        return {};
+    }
     // ListBox keeps its selected indices sorted.
     const std::span<const std::size_t> chosen = selected_indices();
     const bool selected = std::binary_search(chosen.begin(), chosen.end(), index);
-    if (selected) return {};
+    if (selected) {
+        return {};
+    }
     const std::size_t end = std::min(text.size(), match.offset + match.length);
     // The run's edges are the widths of the text before them, measured as
     // ListBox measures a row's label.
@@ -135,7 +146,9 @@ void DropDownList::paint_row_adornment(Painter& painter, std::size_t index, Rect
     // (drop_down_item_parts).
     const ItemParts declared_row = drop_down_item_parts(index - top_index.read());
     const Rect bounds = declared_row.match.drawn_bounds();
-    if (bounds.empty()) return;
+    if (bounds.empty()) {
+        return;
+    }
     const std::string row_id = item_stable_id(index);
     PartPaint part{.role = PartRole::selection, .bounds = bounds, .states = declared_row.match.drawn_state_set(),
                    .family = ControlVisualRole::selection};
@@ -146,9 +159,9 @@ void DropDownList::paint_row_adornment(Painter& painter, std::size_t index, Rect
 namespace {
 
 // The matched text takes the hot state of its own.
-constexpr std::array<AnatomyState, 1> match_part_states{{AnatomyState::hot}};
+constexpr stx::Array<AnatomyState, 1> match_part_states{{AnatomyState::hot}};
 
-constexpr std::array<PartField<DropDownList::ItemParts>, 4> drop_down_item_part_fields{{
+constexpr stx::Array<PartField<DropDownList::ItemParts>, 4> drop_down_item_part_fields{{
     {.declaration = {.name = "row", .role = PartRole::region, .composed_from = {}, .states = {}},
      .member = &DropDownList::ItemParts::row},
     {.declaration = {.name = "label", .role = PartRole::label, .composed_from = {}, .states = {}},
@@ -160,14 +173,14 @@ constexpr std::array<PartField<DropDownList::ItemParts>, 4> drop_down_item_part_
      .member = &DropDownList::ItemParts::match},
 }};
 
-constexpr std::array<AnatomyState, 3> drop_down_item_states{{
+constexpr stx::Array<AnatomyState, 3> drop_down_item_states{{
     AnatomyState::selected, AnatomyState::hot, AnatomyState::current,
 }};
 
-constexpr std::array<PartDeclaration, 4> drop_down_item_parts_declared =
+constexpr stx::Array<PartDeclaration, 4> drop_down_item_parts_declared =
     part_declarations(drop_down_item_part_fields);
 
-constexpr std::array<ItemSystemDeclaration, 1> drop_down_list_item_systems{{
+constexpr stx::Array<ItemSystemDeclaration, 1> drop_down_list_item_systems{{
     {.name = "item", .parts = drop_down_item_parts_declared, .states = drop_down_item_states,
      .custom_states = {}},
 }};
@@ -229,7 +242,9 @@ DropDownLayer::DropDownLayer(StableId stable_id) : Panel(std::move(stable_id)) {
 
 void DropDownLayer::on_mouse_down(MouseEventArgs& arguments) {
     if (arguments.button == PointerButton::primary) {
-        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), dismissed_)) return;
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), dismissed_)) {
+            return;
+        }
         arguments.handled = true;
     }
     Control::on_mouse_down(arguments);
@@ -238,7 +253,9 @@ void DropDownLayer::on_mouse_down(MouseEventArgs& arguments) {
 void DropDownLayer::on_key_preview(KeyEvent& event) {
     if (event.action == KeyAction::down &&
         event.physical_key == PhysicalKey::escape) {
-        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), dismissed_)) return;
+        if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), dismissed_)) {
+            return;
+        }
         event.handled = true;
     }
 }

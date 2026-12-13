@@ -52,19 +52,29 @@ void RectF::inflate(double dx, double dy) {
 void RectF::intersect(RectF rect) noexcept { *this = intersection(*this, rect); }
 
 RectF RectF::intersection(RectF left, RectF right) noexcept {
-    if (!left.finite() || !right.finite()) return {};
+    if (!left.finite() || !right.finite()) {
+        return {};
+    }
     const double x1 = std::max(left.left(), right.left());
     const double y1 = std::max(left.top(), right.top());
     const double x2 = std::min(left.right(), right.right());
     const double y2 = std::min(left.bottom(), right.bottom());
-    if (x2 <= x1 || y2 <= y1) return {};
+    if (x2 <= x1 || y2 <= y1) {
+        return {};
+    }
     return {x1, y1, x2 - x1, y2 - y1};
 }
 
 RectF RectF::united(RectF left, RectF right) noexcept {
-    if (!left.finite() || !right.finite()) return {};
-    if (left.empty()) return right;
-    if (right.empty()) return left;
+    if (!left.finite() || !right.finite()) {
+        return {};
+    }
+    if (left.empty()) {
+        return right;
+    }
+    if (right.empty()) {
+        return left;
+    }
     const double x1 = std::min(left.left(), right.left());
     const double y1 = std::min(left.top(), right.top());
     const double x2 = std::max(left.right(), right.right());

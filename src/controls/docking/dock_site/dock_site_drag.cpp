@@ -3,6 +3,7 @@
 // drag layer and the keyboard move mode. The targets' geometry and their
 // plan are DockLayout's neighbours in the core (dock_drop_targets).
 
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/dock_site.hpp"
 #include "dock_site_children.hpp"
 #include "../../drag_gesture/drag_gesture.hpp"
@@ -40,7 +41,9 @@ constexpr double drag_edge_reach = 2.0;
 
 // `area` grown by drag_edge_reach on every side; an empty area stays empty.
 Rect drag_damage(const Rect area) {
-    if (area.empty()) return area;
+    if (area.empty()) {
+        return area;
+    }
     const Rect grown{area.x - drag_edge_reach, area.y - drag_edge_reach, area.width + 2.0 * drag_edge_reach,
                      area.height + 2.0 * drag_edge_reach};
     return grown;
@@ -95,7 +98,7 @@ struct ZoneStep final {
     DockDropZone away{DockDropZone::center};
 };
 
-constexpr std::array<ZoneStep, 4> zone_steps{{
+constexpr stx::Array<ZoneStep, 4> zone_steps{{
     {PhysicalKey::left, DockDropZone::left, DockDropZone::right},
     {PhysicalKey::right, DockDropZone::right, DockDropZone::left},
     {PhysicalKey::up, DockDropZone::top, DockDropZone::bottom},
@@ -114,7 +117,9 @@ struct DockSite::CaptureCheck final {
     std::weak_ptr<Control> site{};
     void operator()() const {
         const std::shared_ptr<Control> held = site.lock();
-        if (!held || !(*held).is_alive()) return;
+        if (!held || !(*held).is_alive()) {
+            return;
+        }
         DockSite& owner = static_cast<DockSite&>(*held);
         owner.check_capture_after_release();
     }
@@ -129,19 +134,25 @@ void DockSite::create_drag_layer() {
 // -- queries -------------------------------------------------------------------
 
 stxlib::Optional<DockSubject> DockSite::drag_subject() const {
-    if (drag_.phase != DockDragPhase::armed && drag_.phase != DockDragPhase::dragging) return stxlib::Optional<DockSubject>::none();
+    if (drag_.phase != DockDragPhase::armed && drag_.phase != DockDragPhase::dragging) {
+        return stxlib::Optional<DockSubject>::none();
+    }
     const DockSubject subject = drag_.subject;
     return stxlib::Optional<DockSubject>::of(subject);
 }
 
 std::span<const DockDropTarget> DockSite::drag_targets() const noexcept {
-    if (drag_.phase != DockDragPhase::dragging) return {};
+    if (drag_.phase != DockDragPhase::dragging) {
+        return {};
+    }
     const std::span<const DockDropTarget> targets(drag_.targets);
     return targets;
 }
 
 std::span<const DockDropPane> DockSite::drag_panes() const noexcept {
-    if (drag_.phase != DockDragPhase::dragging) return {};
+    if (drag_.phase != DockDragPhase::dragging) {
+        return {};
+    }
     const std::span<const DockDropPane> panes(drag_.panes);
     return panes;
 }
@@ -155,7 +166,9 @@ stxlib::Optional<DockDropTarget> DockSite::drag_target() const {
 }
 
 Rect DockSite::drag_stamp() const noexcept {
-    if (drag_.phase != DockDragPhase::dragging && drag_.phase != DockDragPhase::settling) return {};
+    if (drag_.phase != DockDragPhase::dragging && drag_.phase != DockDragPhase::settling) {
+        return {};
+    }
     return drag_.stamp;
 }
 
@@ -165,16 +178,26 @@ Rect DockSite::drag_stamp() const noexcept {
 void DockSite::abandon_drag(bool release_capture) noexcept {
     DockSite* const guest = drag_.guest ? nullptr : remote_guest();
     drag_.remote.reset();
-    if (guest != nullptr) (*guest).leave_guest_drag();
+    if (guest != nullptr) {
+        (*guest).leave_guest_drag();
+    }
     leave_window_move_guest();
     const bool dragging = drag_.phase != DockDragPhase::idle;
     // Reset first: the capture change below then finds no drag to end.
     reset_drag();
-    if (!dragging) return;
+    if (!dragging) {
+        return;
+    }
     try {
-        if (release_capture && has_pointer_capture()) set_pointer_capture(false);
-        if (drag_layer_) (*drag_layer_).visible = false;
-        if (is_alive()) invalidate(Dirty::paint | Dirty::semantics);
+        if (release_capture && has_pointer_capture()) {
+            set_pointer_capture(false);
+        }
+        if (drag_layer_) {
+            (*drag_layer_).visible = false;
+        }
+        if (is_alive()) {
+            invalidate(Dirty::paint | Dirty::semantics);
+        }
     } catch (...) {
     }
 }
@@ -185,7 +208,9 @@ void DockSite::reset_drag() noexcept {
         // A release that fails (allocation while marking the repaint) leaves
         // the image to the window's end.
         try {
-            if (host != nullptr) static_cast<void>((*host).release_control_snapshot((*drag_.picture.value()).image));
+            if (host != nullptr) {
+                static_cast<void>((*host).release_control_snapshot((*drag_.picture.value()).image));
+            }
         } catch (...) {
         }
     }
@@ -198,7 +223,9 @@ void DockSite::reset_drag() noexcept {
 // The stamp's image area: the stamp below its label.
 Rect DockSite::drag_image_bounds() const noexcept {
     const Rect label = drag_label_bounds();
-    if (drag_.stamp.empty()) return {};
+    if (drag_.stamp.empty()) {
+        return {};
+    }
     const Rect image{drag_.stamp.x, label.bottom(), drag_.stamp.width,
                      std::max(0.0, drag_.stamp.bottom() - label.bottom())};
     return image;
@@ -224,7 +251,9 @@ bool DockSite::motion_reduced() const noexcept {
 
 // A press on a caption arms a drag of the whole stack (D7-1).
 void DockSite::arm_caption_drag(std::size_t stack, Point local, std::uint64_t pointer_id) {
-    if (drag_.phase != DockDragPhase::idle || stack >= stacks_.size()) return;
+    if (drag_.phase != DockDragPhase::idle || stack >= stacks_.size()) {
+        return;
+    }
     reset_drag();
     drag_.phase = DockDragPhase::armed;
     drag_.subject = DockSubject::of_stack(stacks_[stack].stack);
@@ -238,34 +267,54 @@ void DockSite::arm_caption_drag(std::size_t stack, Point local, std::uint64_t po
 // threshold is the docking drag's at once; a document strip keeps its live
 // slide (tear_off_document_tab ends it when the pointer leaves the strip).
 void DockSite::on_tab_drag(DockNodeId stack, PageDragStart& start) {
-    if (drag_.phase != DockDragPhase::idle || workspace_ == nullptr || start.claimed) return;
+    if (drag_.phase != DockDragPhase::idle || workspace_ == nullptr || start.claimed) {
+        return;
+    }
     StackSlot* const slot = slot_for(stack);
-    if (slot == nullptr || !(*slot).view) return;
+    if (slot == nullptr || !(*slot).view) {
+        return;
+    }
     const std::shared_ptr<PageStrip>& strip = (*(*slot).view).strip();
-    if (!strip || (*strip).reorder_enabled.read()) return;
+    if (!strip || (*strip).reorder_enabled.read()) {
+        return;
+    }
     const DockNode* const node = (*workspace_).layout().find_node(stack);
-    if (node == nullptr) return;
+    if (node == nullptr) {
+        return;
+    }
     const ScaleFrame local_frame = window_frame();
     const Point press = frame_to_inner(local_frame, start.press_point);
     const Point pointer = frame_to_inner(local_frame, start.pointer);
     const DockSubject subject = DockSubject::of_panel(DockPanelId(start.page.value));
     const bool panel_only = (*node).panels.size() >= 2U;
-    if (begin_drag(subject, stack, panel_only, press, pointer, false, 1U)) start.claimed = true;
+    if (begin_drag(subject, stack, panel_only, press, pointer, false, 1U)) {
+        start.claimed = true;
+    }
 }
 
 bool DockSite::tear_off_document_tab(const PointerEvent& event) {
     for (const StackSlot& slot : stacks_) {
-        if (slot.collapsed || !slot.view || slot.kind != DockNodeKind::document_stack) continue;
+        if (slot.collapsed || !slot.view || slot.kind != DockNodeKind::document_stack) {
+            continue;
+        }
         const std::shared_ptr<PageStrip>& strip = (*slot.view).strip();
-        if (!strip) continue;
+        if (!strip) {
+            continue;
+        }
         const stxlib::Optional<PageId> dragged = (*strip).dragged_page();
-        if (dragged.absent()) continue;
+        if (dragged.absent()) {
+            continue;
+        }
         const Rect band = (*strip).absolute_bounds();
         const double distance = tear_off_distance * effective_text_scale();
         const bool outside = event.position.y < band.y - distance || event.position.y > band.bottom() + distance;
-        if (!outside) return false;
+        if (!outside) {
+            return false;
+        }
         const DockNode* const node = (*workspace_).layout().find_node(slot.stack);
-        if (node == nullptr) return false;
+        if (node == nullptr) {
+            return false;
+        }
         const DockNodeId stack = slot.stack;
         const DockSubject subject = DockSubject::of_panel(DockPanelId(((*dragged.value())).value));
         const bool panel_only = (*node).panels.size() >= 2U;
@@ -284,26 +333,42 @@ bool DockSite::tear_off_document_tab(const PointerEvent& event) {
 // the focus, so Escape and the move mode's keys reach it.
 bool DockSite::begin_drag(const DockSubject& subject, DockNodeId source_stack, bool panel_only, Point press,
                           Point pointer, bool keyboard, std::uint64_t pointer_id) {
-    if (workspace_ == nullptr || !drag_layer_) return false;
-    if (drag_.phase != DockDragPhase::idle && drag_.phase != DockDragPhase::armed) return false;
+    if (workspace_ == nullptr || !drag_layer_) {
+        return false;
+    }
+    if (drag_.phase != DockDragPhase::idle && drag_.phase != DockDragPhase::armed) {
+        return false;
+    }
     Window* const host = attached_window();
     const StackSlot* const first = slot_for(source_stack);
     // A stack behind side tabs is dragged only from its open flyout (phase
     // D5), whose rectangle is the stamp's start.
-    if (host == nullptr || first == nullptr || (*first).bounds.empty()) return false;
-    if ((*first).collapsed && !(*first).in_flyout) return false;
+    if (host == nullptr || first == nullptr || (*first).bounds.empty()) {
+        return false;
+    }
+    if ((*first).collapsed && !(*first).in_flyout) {
+        return false;
+    }
     // Closing the menu and the navigator ends their focus scopes, whose
     // handlers are application code: the site, its window and stacks_ are
     // checked again after them (audit M8).
     const detail::CallOutCaller caller = detail::CallOutCaller::of(*this);
     close_position_menu();
-    if (!caller.survived()) return false;
+    if (!caller.survived()) {
+        return false;
+    }
     close_navigator();
-    if (!caller.survived() || attached_window() != host || workspace_ == nullptr) return false;
+    if (!caller.survived() || attached_window() != host || workspace_ == nullptr) {
+        return false;
+    }
     StackSlot* const slot = slot_for(source_stack);
-    if (slot == nullptr || (*slot).bounds.empty()) return false;
+    if (slot == nullptr || (*slot).bounds.empty()) {
+        return false;
+    }
     const DockNode* const node = (*workspace_).layout().find_node(source_stack);
-    if (node == nullptr || (*node).panels.empty()) return false;
+    if (node == nullptr || (*node).panels.empty()) {
+        return false;
+    }
     DragSession session{};
     session.phase = DockDragPhase::dragging;
     session.subject = subject;
@@ -315,7 +380,9 @@ bool DockSite::begin_drag(const DockSubject& subject, DockNodeId source_stack, b
     session.pointer = pointer;
     session.source = (*slot).bounds;
     session.grab = drag_gesture::grab_of(session.source, press);
-    if (keyboard) session.grab = {0.5, 0.5};
+    if (keyboard) {
+        session.grab = {0.5, 0.5};
+    }
     const DockPanelId shown = subject.kind == DockSubjectKind::panel ? subject.panel : (*node).panels[(*node).selected];
     session.title = (*workspace_).panel_title(shown);
     session.generation = (*workspace_).tree_generation();
@@ -326,17 +393,23 @@ bool DockSite::begin_drag(const DockSubject& subject, DockNodeId source_stack, b
     // The panel's picture before it leaves its place: its view (tabs and
     // content; a tool stack's caption is drawn by role above it), at the
     // window's own scale so the stamp only ever shrinks it.
-    if ((*slot).view) session.picture = (*host).snapshot_control((*slot).view, surface_scale());
+    if ((*slot).view) {
+        session.picture = (*host).snapshot_control((*slot).view, surface_scale());
+    }
     reset_drag();
     drag_ = std::move(session);
     // The subject leaves an open flyout with it (the stack stays auto-hidden
     // in the model until a drop).
-    if (flyout_panel().present()) close_flyout(DockFlyoutCause::programmatic);
+    if (flyout_panel().present()) {
+        close_flyout(DockFlyoutCause::programmatic);
+    }
     // The page leaves its view, or the whole stack the layout, at the next
     // layout pass.
     focusable = true;
     static_cast<void>((*host).request_focus(shared_from_this()));
-    if (!keyboard) (*host).capture_pointer(shared_from_this(), drag_.pointer_id);
+    if (!keyboard) {
+        (*host).capture_pointer(shared_from_this(), drag_.pointer_id);
+    }
     (*drag_layer_).visible = true;
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
     (*drag_layer_).invalidate(Dirty::paint);
@@ -350,14 +423,18 @@ bool DockSite::begin_drag(const DockSubject& subject, DockNodeId source_stack, b
 
 bool DockSite::begin_keyboard_move(const DockPanelId& panel) {
     require_mutable();
-    if (workspace_ == nullptr || drag_.phase != DockDragPhase::idle) return false;
+    if (workspace_ == nullptr || drag_.phase != DockDragPhase::idle) {
+        return false;
+    }
     const DockPanelLocation location = (*workspace_).layout().locate(panel);
     if (location.placement != DockPlacementKind::docked && location.placement != DockPlacementKind::floating) {
         return false;
     }
     const StackSlot* const slot = slot_for(location.stack);
     const DockNode* const node = (*workspace_).layout().find_node(location.stack);
-    if (slot == nullptr || node == nullptr || (*slot).collapsed) return false;
+    if (slot == nullptr || node == nullptr || (*slot).collapsed) {
+        return false;
+    }
     const Rect bounds = (*slot).bounds;
     const Point centre{bounds.x + bounds.width * 0.5, bounds.y + bounds.height * 0.5};
     const bool panel_only = (*node).panels.size() >= 2U;
@@ -370,13 +447,19 @@ bool DockSite::begin_keyboard_move(const DockPanelId& panel) {
 // A pointer drag keeps its target at the pointer; the keyboard keeps the
 // same target, or the first.
 void DockSite::plan_drag_targets() {
-    if (workspace_ == nullptr) return;
+    if (workspace_ == nullptr) {
+        return;
+    }
     stxlib::Optional<DockDropTarget> previous = drag_target();
     drag_.panes.clear();
     bool document_stack_shown = false;
     for (const StackSlot& slot : stacks_) {
-        if (slot.collapsed || slot.bounds.empty()) continue;
-        if (slot.kind == DockNodeKind::document_stack) document_stack_shown = true;
+        if (slot.collapsed || slot.bounds.empty()) {
+            continue;
+        }
+        if (slot.kind == DockNodeKind::document_stack) {
+            document_stack_shown = true;
+        }
         DockDropPane pane{slot.stack, slot.bounds, DockNodeId{}, Rect{}};
         if (slot.kind == DockNodeKind::document_stack && !floating()) {
             pane.area = (*workspace_).layout().document_area();
@@ -399,11 +482,15 @@ void DockSite::plan_drag_targets() {
                 kept.set(index);
             }
         }
-        if (kept.absent() && !drag_.targets.empty()) kept.set(0U);
+        if (kept.absent() && !drag_.targets.empty()) {
+            kept.set(0U);
+        }
         stxlib::Optional<std::size_t> pane{};
         if (kept.present() && drag_.targets[(*kept.value())].kind == DockDropTargetKind::pane) {
             for (std::size_t index = 0; index < drag_.panes.size(); ++index) {
-                if (drag_.panes[index].node == drag_.targets[(*kept.value())].pane) pane.set(index);
+                if (drag_.panes[index].node == drag_.targets[(*kept.value())].pane) {
+                    pane.set(index);
+                }
             }
         }
         select_drag_target(kept, pane);
@@ -417,7 +504,9 @@ void DockSite::plan_drag_targets() {
 void DockSite::update_drag_pointer(Point local, Modifier modifiers) {
     if (drag_.phase == DockDragPhase::armed) {
         drag_.pointer = local;
-        if (!drag_gesture::past_threshold(drag_.press, local, drag_threshold.read())) return;
+        if (!drag_gesture::past_threshold(drag_.press, local, drag_threshold.read())) {
+            return;
+        }
         const DockSubject subject = drag_.subject;
         const DockNodeId stack = drag_.source_stack;
         const Point press = drag_.press;
@@ -431,7 +520,9 @@ void DockSite::update_drag_pointer(Point local, Modifier modifiers) {
         static_cast<void>(begin_drag(subject, stack, false, press, local, false, pointer_id));
         return;
     }
-    if (drag_.phase != DockDragPhase::dragging || drag_.keyboard) return;
+    if (drag_.phase != DockDragPhase::dragging || drag_.keyboard) {
+        return;
+    }
     const Rect before = drag_paint_extent();
     drag_.pointer = local;
     drag_.suppressed = drag_gesture::suppresses_targets(modifiers);
@@ -448,16 +539,22 @@ void DockSite::update_drag_pointer(Point local, Modifier modifiers) {
     // Across windows the topmost site under the desktop pointer shows the
     // targets; this one shows none while that is another (phase D4).
     stxlib::Optional<Point> desktop{};
-    if (!drag_.guest && workspace_ != nullptr && (*workspace_).windows_attached()) desktop = to_desktop(local);
+    if (!drag_.guest && workspace_ != nullptr && (*workspace_).windows_attached()) {
+        desktop = to_desktop(local);
+    }
     DockSite* under = this;
-    if (desktop.present()) under = remote_site((*desktop.value()), nullptr);
+    if (desktop.present()) {
+        under = remote_site((*desktop.value()), nullptr);
+    }
     if (under != this) {
         target.reset();
         pane.reset();
         drag_.over_site = false;
     }
     select_drag_target(target, pane);
-    if (desktop.present()) route_drag((*desktop.value()), modifiers, nullptr);
+    if (desktop.present()) {
+        route_drag((*desktop.value()), modifiers, nullptr);
+    }
     if (drag_layer_) {
         (*drag_layer_).invalidate(drag_damage(before));
         (*drag_layer_).invalidate(drag_damage(drag_paint_extent()));
@@ -490,7 +587,9 @@ void DockSite::select_drag_target(stxlib::Optional<std::size_t> target, stxlib::
     if (pane_changed || target_changed) {
         announce_drag();
         invalidate(Dirty::paint | Dirty::semantics);
-        if (drag_layer_) (*drag_layer_).invalidate(Dirty::paint);
+        if (drag_layer_) {
+            (*drag_layer_).invalidate(Dirty::paint);
+        }
     }
 }
 
@@ -507,12 +606,16 @@ Rect DockSite::stamp_at() const {
 Rect DockSite::drag_paint_extent() const {
     Rect extent = drag_.stamp;
     const stxlib::Optional<DockDropTarget> target = drag_target();
-    if (target.present()) extent = Rect::united(extent, ((*target.value())).highlight);
+    if (target.present()) {
+        extent = Rect::united(extent, ((*target.value())).highlight);
+    }
     if (drag_.hovered_pane.present() && (*drag_.hovered_pane.value()) < drag_.panes.size()) {
         extent = Rect::united(extent, drag_.panes[(*drag_.hovered_pane.value())].bounds);
     }
     const Rect cue = drop_cue_bounds();
-    if (!cue.empty()) extent = Rect::united(extent, cue);
+    if (!cue.empty()) {
+        extent = Rect::united(extent, cue);
+    }
     return extent;
 }
 
@@ -529,7 +632,9 @@ void DockSite::end_drag(DockDragEnd end) {
         reset_drag();
         return;
     }
-    if (drag_.phase != DockDragPhase::dragging || workspace_ == nullptr || drag_.guest) return;
+    if (drag_.phase != DockDragPhase::dragging || workspace_ == nullptr || drag_.guest) {
+        return;
+    }
     const Control::Ptr keep = shared_from_this();
     // How the drag ends is settled step by step below; its outcome is built
     // once, from these locals, just before it is emitted.
@@ -543,14 +648,18 @@ void DockSite::end_drag(DockDragEnd end) {
     std::string described{};
     if (guest != nullptr) {
         target = (*guest).drag_target();
-        if (target.present()) described = (*guest).describe_target((*target.value()));
+        if (target.present()) {
+            described = (*guest).describe_target((*target.value()));
+        }
         (*guest).leave_guest_drag();
         drag_.remote.reset();
         across_windows = target.present();
     } else if (target.present()) {
         described = describe_target((*target.value()));
     }
-    if (end == DockDragEnd::dropped && target.absent()) ending = DockDragEnd::rejected;
+    if (end == DockDragEnd::dropped && target.absent()) {
+        ending = DockDragEnd::rejected;
+    }
     if (ending == DockDragEnd::dropped && drag_.generation != (*workspace_).tree_generation()) {
         ending = DockDragEnd::layout_changed;
     }
@@ -566,7 +675,9 @@ void DockSite::end_drag(DockDragEnd end) {
     DockPanelId panel = drag_.subject.panel;
     if (drag_.subject.kind == DockSubjectKind::stack) {
         const DockNode* const node = (*workspace_).layout().find_node(drag_.subject.stack);
-        if (node != nullptr && !(*node).panels.empty()) panel = (*node).panels[(*node).selected];
+        if (node != nullptr && !(*node).panels.empty()) {
+            panel = (*node).panels[(*node).selected];
+        }
     }
     // Settling first: the subject's place returns to the layout pass and a
     // drop's transaction is not taken for the program's.
@@ -577,19 +688,27 @@ void DockSite::end_drag(DockDragEnd end) {
     drag_.hovered_pane.reset();
     tile_fade_.finish();
     Window* const host = attached_window();
-    if (host != nullptr && !keyboard && (*host).captured_control().get() == this) (*host).release_pointer();
+    if (host != nullptr && !keyboard && (*host).captured_control().get() == this) {
+        (*host).release_pointer();
+    }
     DockTransactionResult result{};
     if (ending == DockDragEnd::dropped) {
         DockTransaction transaction{};
         transaction.origin = DockEditOrigin::user;
         transaction.edits.push_back(((*target.value())).edit);
         result = (*workspace_).apply(transaction);
-        if (!result.applied) ending = DockDragEnd::rejected;
+        if (!result.applied) {
+            ending = DockDragEnd::rejected;
+        }
     } else if (float_frame.present()) {
         result = (*workspace_).float_subject(subject, (*float_frame.value()));
-        if (result.applied) ending = DockDragEnd::floated;
+        if (result.applied) {
+            ending = DockDragEnd::floated;
+        }
     }
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     if (workspace_ == nullptr) {
         // The drop's transaction took the workspace away; with no layout to
         // settle into, the session ends now instead of staying in settling
@@ -598,7 +717,9 @@ void DockSite::end_drag(DockDragEnd end) {
         return;
     }
     if (ending != DockDragEnd::dropped && ending != DockDragEnd::floated && panel_only) {
-        if (!sync_pages(source_stack)) return;
+        if (!sync_pages(source_stack)) {
+            return;
+        }
     }
     if (ending == DockDragEnd::dropped) {
         drag_.announcement = drag_.title + ": " + described + ", done";
@@ -608,10 +729,14 @@ void DockSite::end_drag(DockDragEnd end) {
         drag_.announcement = drag_.title + ": back in its place";
     }
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
-    if (drag_layer_) (*drag_layer_).invalidate(Dirty::paint);
+    if (drag_layer_) {
+        (*drag_layer_).invalidate(Dirty::paint);
+    }
     const DockActivationCause cause = keyboard ? DockActivationCause::keyboard : DockActivationCause::pointer;
     static_cast<void>((*workspace_).activate_panel(panel, cause));
-    if (!is_alive()) return;
+    if (!is_alive()) {
+        return;
+    }
     // Only a drop keeps its target and only a float its frame; every other
     // end reports the subject alone.
     DockDragOutcome outcome = DockDragOutcome::ended(ending, subject);
@@ -626,10 +751,14 @@ void DockSite::end_drag(DockDragEnd end) {
 // At the layout pass after the end: the stamp grows from where the drag
 // ended into the panel's rectangle (reduced motion: at once).
 void DockSite::place_settle_target() {
-    if (drag_.settle_found) return;
+    if (drag_.settle_found) {
+        return;
+    }
     if (workspace_ == nullptr) {
         // No layout to settle into (audit N76): end the session.
-        if (drag_.phase == DockDragPhase::settling) finish_settling();
+        if (drag_.phase == DockDragPhase::settling) {
+            finish_settling();
+        }
         return;
     }
     const DockPanelLocation location = (*workspace_).layout().locate(drag_.settle_panel);
@@ -644,14 +773,20 @@ void DockSite::place_settle_target() {
     stamp_motion_.jump_to(0.0);
     // An occluded window (or a window that just turned reduced motion on)
     // shows no settling: the stamp is gone at once.
-    if (stamp_motion_.animate_to(1.0) != MotionStart::started) finish_settling();
+    if (stamp_motion_.animate_to(1.0) != MotionStart::started) {
+        finish_settling();
+    }
 }
 
 void DockSite::finish_settling() noexcept {
     reset_drag();
     try {
-        if (drag_layer_) (*drag_layer_).visible = false;
-        if (is_alive()) invalidate(Dirty::paint | Dirty::semantics);
+        if (drag_layer_) {
+            (*drag_layer_).visible = false;
+        }
+        if (is_alive()) {
+            invalidate(Dirty::paint | Dirty::semantics);
+        }
     } catch (...) {
     }
 }
@@ -661,7 +796,9 @@ bool DockSite::cancel_drag() {
         reset_drag();
         return true;
     }
-    if (drag_.phase != DockDragPhase::dragging) return false;
+    if (drag_.phase != DockDragPhase::dragging) {
+        return false;
+    }
     end_drag(DockDragEnd::escaped);
     return true;
 }
@@ -671,14 +808,20 @@ void DockSite::on_capture_changed(const PointerCaptureChange& change) {
         end_window_move(false);
         return;
     }
-    if (drag_.phase != DockDragPhase::dragging || drag_.keyboard || drag_.guest) return;
-    if (change.captured && change.control_id == runtime_id()) return;
+    if (drag_.phase != DockDragPhase::dragging || drag_.keyboard || drag_.guest) {
+        return;
+    }
+    if (change.captured && change.control_id == runtime_id()) {
+        return;
+    }
     if (change.captured) {
         end_drag(DockDragEnd::capture_lost);
         return;
     }
     Window* const host = attached_window();
-    if (host == nullptr) return;
+    if (host == nullptr) {
+        return;
+    }
     static_cast<void>(capture_check_.cancel());
     // The check waits a turn, in case the capture comes back at once. A
     // window whose dispatcher no longer runs has no next turn: decide now.
@@ -690,9 +833,13 @@ void DockSite::on_capture_changed(const PointerCaptureChange& change) {
 }
 
 void DockSite::check_capture_after_release() {
-    if (drag_.phase != DockDragPhase::dragging || drag_.keyboard || drag_.guest) return;
+    if (drag_.phase != DockDragPhase::dragging || drag_.keyboard || drag_.guest) {
+        return;
+    }
     const Window* const host = attached_window();
-    if (host != nullptr && (*host).captured_control().get() == this) return;
+    if (host != nullptr && (*host).captured_control().get() == this) {
+        return;
+    }
     end_drag(DockDragEnd::capture_lost);
 }
 
@@ -701,12 +848,20 @@ void DockSite::on_window_active(bool active) {
         // The window became key: the panel focus is in there is the active
         // one again (focus did not move inside the window, phase D4).
         const stxlib::Optional<DockPanelId> panel = focused_panel();
-        if (panel.present() && workspace_ != nullptr) (*workspace_).note_active((*panel.value()), DockActivationCause::focus);
+        if (panel.present() && workspace_ != nullptr) {
+            (*workspace_).note_active((*panel.value()), DockActivationCause::focus);
+        }
         return;
     }
-    if (drag_.guest || window_move_.active) return;
-    if (drag_.phase == DockDragPhase::armed) reset_drag();
-    if (drag_.phase == DockDragPhase::dragging) end_drag(DockDragEnd::deactivated);
+    if (drag_.guest || window_move_.active) {
+        return;
+    }
+    if (drag_.phase == DockDragPhase::armed) {
+        reset_drag();
+    }
+    if (drag_.phase == DockDragPhase::dragging) {
+        end_drag(DockDragEnd::deactivated);
+    }
 }
 
 // -- motion --------------------------------------------------------------------
@@ -720,30 +875,40 @@ void DockSite::on_drag_motion(const MotionStep& step) {
     if (drag_.phase == DockDragPhase::dragging) {
         const Rect before = drag_paint_extent();
         drag_.stamp = stamp_at();
-        if (step.value == &tile_fade_ && step.settled) invalidate(Dirty::paint);
+        if (step.value == &tile_fade_ && step.settled) {
+            invalidate(Dirty::paint);
+        }
         if (drag_layer_) {
             (*drag_layer_).invalidate(drag_damage(before));
             (*drag_layer_).invalidate(drag_damage(drag_paint_extent()));
         }
         return;
     }
-    if (drag_.phase != DockDragPhase::settling || !drag_.settle_found || step.value != &stamp_motion_) return;
+    if (drag_.phase != DockDragPhase::settling || !drag_.settle_found || step.value != &stamp_motion_) {
+        return;
+    }
     const Rect before = drag_.stamp;
     drag_.stamp = drag_gesture::interpolate(drag_.settle_from, drag_.settle_to, step.current);
     if (drag_layer_) {
         (*drag_layer_).invalidate(drag_damage(before));
         (*drag_layer_).invalidate(drag_damage(drag_.stamp));
     }
-    if (step.settled) finish_settling();
+    if (step.settled) {
+        finish_settling();
+    }
 }
 
 // -- tiles ---------------------------------------------------------------------
 
 std::size_t DockSite::tile_count() const noexcept {
-    if (drag_.phase != DockDragPhase::dragging) return 0U;
+    if (drag_.phase != DockDragPhase::dragging) {
+        return 0U;
+    }
     // A floating site has no window-edge targets.
     std::size_t count = floating() ? 0U : edge_order.size();
-    if (drag_.hovered_pane.present() && (*drag_.hovered_pane.value()) < drag_.panes.size()) count += dock_drop_zone_count;
+    if (drag_.hovered_pane.present() && (*drag_.hovered_pane.value()) < drag_.panes.size()) {
+        count += dock_drop_zone_count;
+    }
     return count;
 }
 
@@ -768,7 +933,9 @@ DockSite::TileSlot DockSite::tile_at(std::size_t tile) const {
         slot.zone = cross_order[index];
         slot.bounds = dock_cross_tiles(pane.bounds, scale)[static_cast<std::size_t>(slot.zone)];
     } else {
-        if (cross) index -= dock_drop_zone_count;
+        if (cross) {
+            index -= dock_drop_zone_count;
+        }
         slot.kind = DockDropTargetKind::edge;
         slot.zone = edge_order[std::min(index, edge_order.size() - 1U)];
         slot.bounds = dock_edge_tiles(site_surface(*this), scale)[static_cast<std::size_t>(slot.zone)];
@@ -777,7 +944,9 @@ DockSite::TileSlot DockSite::tile_at(std::size_t tile) const {
     for (const DockDropTarget& target : drag_.targets) {
         const bool same = target.kind == slot.kind && target.zone == slot.zone &&
                           (slot.kind == DockDropTargetKind::edge || target.pane == slot.pane);
-        if (same) slot.refused = false;
+        if (same) {
+            slot.refused = false;
+        }
     }
     slot.lit = chosen.present() && ((*chosen.value())).kind == slot.kind && ((*chosen.value())).zone == slot.zone &&
                (slot.kind == DockDropTargetKind::edge || ((*chosen.value())).pane == slot.pane);
@@ -786,9 +955,15 @@ DockSite::TileSlot DockSite::tile_at(std::size_t tile) const {
 
 AnatomyStateSet DockSite::tile_states(const TileSlot& tile) const {
     AnatomyStateSet states{};
-    if (tile.lit) states.insert(AnatomyState::selected);
-    if (tile.refused) states.insert(AnatomyState::disabled);
-    if (tile.kind == DockDropTargetKind::pane && tiles_fading()) states.insert(AnatomyState::expanding);
+    if (tile.lit) {
+        states.insert(AnatomyState::selected);
+    }
+    if (tile.refused) {
+        states.insert(AnatomyState::disabled);
+    }
+    if (tile.kind == DockDropTargetKind::pane && tiles_fading()) {
+        states.insert(AnatomyState::expanding);
+    }
     return states;
 }
 
@@ -807,7 +982,9 @@ std::string DockSite::tile_identity(const TileSlot& tile) const {
 
 Rect DockSite::drag_label_bounds() const noexcept {
     const Rect stamp = drag_.stamp;
-    if (stamp.empty() || drag_.source.height <= 0.0) return {};
+    if (stamp.empty() || drag_.source.height <= 0.0) {
+        return {};
+    }
     const double ratio = stamp.height / drag_.source.height;
     const double height = std::min(stamp.height, std::max(4.0, caption_height() * ratio));
     const Rect label{stamp.x, stamp.y, stamp.width, height};
@@ -834,7 +1011,9 @@ Rect DockSite::drop_cue_bounds() const noexcept {
 // content well when there is none), the tiles (the hovered
 // pane's cross, then the edges), the cue. The stamp's text shrinks with it.
 void DockSite::paint_drag_layer(Painter& painter) {
-    if (drag_.phase != DockDragPhase::dragging && drag_.phase != DockDragPhase::settling) return;
+    if (drag_.phase != DockDragPhase::dragging && drag_.phase != DockDragPhase::settling) {
+        return;
+    }
     const DockSite::Parts declared = parts();
     PartPaint part{};
     const stxlib::Optional<DockDropTarget> target = drag_target();
@@ -851,7 +1030,9 @@ void DockSite::paint_drag_layer(Painter& painter) {
         part.accent.reset();
         part.states = {};
         // The pulse over it (roadmap row 2.6), painted on the layer.
-        if (drag_layer_) (*drag_layer_).paint_drop_pulse(painter, ((*target.value())).highlight);
+        if (drag_layer_) {
+            (*drag_layer_).paint_drop_pulse(painter, ((*target.value())).highlight);
+        }
     }
     if (!drag_.stamp.empty() && !drag_.stamp_hidden) {
         part.family = ControlVisualRole::card;
@@ -870,7 +1051,9 @@ void DockSite::paint_drag_layer(Painter& painter) {
         paint_part(painter, *this, part);
         part.states = {};
         FontSpec font = caption_font();
-        if (drag_.source.height > 0.0) font.size = std::max(1.0, font.size * drag_.stamp.height / drag_.source.height);
+        if (drag_.source.height > 0.0) {
+            font.size = std::max(1.0, font.size * drag_.stamp.height / drag_.source.height);
+        }
         part.font = font;
         part.role = PartRole::label;
         part.text = lend_paint_text(drag_.title);
@@ -945,8 +1128,12 @@ std::string DockSite::describe_target(const DockDropTarget& target) const {
     }
     std::string pane = "the document area";
     const StackSlot* const slot = slot_for(target.pane);
-    if (slot != nullptr && (*slot).kind == DockNodeKind::tool_stack) pane = (*slot).title;
-    if (slot != nullptr && (*slot).kind == DockNodeKind::document_stack) pane = "the documents";
+    if (slot != nullptr && (*slot).kind == DockNodeKind::tool_stack) {
+        pane = (*slot).title;
+    }
+    if (slot != nullptr && (*slot).kind == DockNodeKind::document_stack) {
+        pane = "the documents";
+    }
     if (target.zone == DockDropZone::center) {
         const std::string words = "tab into " + pane;
         return words;
@@ -967,7 +1154,9 @@ void DockSite::announce_drag() {
     } else {
         text += "no target here";
     }
-    if (text == drag_.announcement) return;
+    if (text == drag_.announcement) {
+        return;
+    }
     drag_.announcement = std::move(text);
     invalidate(Dirty::semantics);
 }
@@ -984,13 +1173,17 @@ bool DockSite::handle_drag_key(KeyEvent& event) {
         event.handled = true;
         return true;
     }
-    if (drag_.guest) return false;
+    if (drag_.guest) {
+        return false;
+    }
     if (drag_.phase == DockDragPhase::armed && drag_gesture::cancels(event)) {
         reset_drag();
         event.handled = true;
         return true;
     }
-    if (drag_.phase != DockDragPhase::dragging) return false;
+    if (drag_.phase != DockDragPhase::dragging) {
+        return false;
+    }
     const Control::Ptr keep = shared_from_this();
     if (!drag_.keyboard) {
         const bool suppressed = drag_gesture::suppresses_targets(event.modifiers);
@@ -1005,7 +1198,9 @@ bool DockSite::handle_drag_key(KeyEvent& event) {
         return false;
     }
     event.handled = true;
-    if (event.action != KeyAction::down) return true;
+    if (event.action != KeyAction::down) {
+        return true;
+    }
     const std::uint32_t key = event.physical_key;
     if (key == PhysicalKey::escape) {
         end_drag(DockDragEnd::escaped);
@@ -1023,7 +1218,9 @@ bool DockSite::handle_drag_key(KeyEvent& event) {
 // Tab's stops: each pane (on its centre when that is a target, else its
 // first target), then each edge. Steps cyclically by `direction`.
 void DockSite::step_keyboard_target(std::int32_t direction) {
-    if (drag_.targets.empty()) return;
+    if (drag_.targets.empty()) {
+        return;
+    }
     std::vector<std::size_t> stops{};
     stops.reserve(drag_.targets.size());
     for (std::size_t index = 0; index < drag_.targets.size(); ++index) {
@@ -1034,7 +1231,9 @@ void DockSite::step_keyboard_target(std::int32_t direction) {
         }
         const bool first_of_pane = index == 0U || drag_.targets[index - 1U].kind != DockDropTargetKind::pane ||
                                    !(drag_.targets[index - 1U].pane == target.pane);
-        if (first_of_pane) stops.push_back(index);
+        if (first_of_pane) {
+            stops.push_back(index);
+        }
         if (target.zone == DockDropZone::center && !stops.empty() && drag_.targets[stops.back()].pane == target.pane &&
             drag_.targets[stops.back()].kind == DockDropTargetKind::pane) {
             stops.back() = index;
@@ -1047,7 +1246,9 @@ void DockSite::step_keyboard_target(std::int32_t direction) {
         const DockDropTarget& candidate = drag_.targets[stops[stop]];
         const bool same_pane = held.kind == DockDropTargetKind::pane && candidate.kind == DockDropTargetKind::pane &&
                                held.pane == candidate.pane;
-        if (same_pane || stops[stop] == (*at.value())) current = stop;
+        if (same_pane || stops[stop] == (*at.value())) {
+            current = stop;
+        }
     }
     const std::size_t count = stops.size();
     const std::size_t next = direction >= 0 ? (current + 1U) % count : (current + count - 1U) % count;
@@ -1055,7 +1256,9 @@ void DockSite::step_keyboard_target(std::int32_t direction) {
     stxlib::Optional<std::size_t> pane{};
     if (drag_.targets[chosen].kind == DockDropTargetKind::pane) {
         for (std::size_t index = 0; index < drag_.panes.size(); ++index) {
-            if (drag_.panes[index].node == drag_.targets[chosen].pane) pane.set(index);
+            if (drag_.panes[index].node == drag_.targets[chosen].pane) {
+                pane.set(index);
+            }
         }
     }
     select_drag_target(stxlib::Optional<std::size_t>::of(chosen), pane);
@@ -1066,12 +1269,16 @@ void DockSite::step_keyboard_target(std::int32_t direction) {
 // order, so a refused centre is passed over.
 void DockSite::step_keyboard_zone(std::uint32_t key) {
     const stxlib::Optional<DockDropTarget> current = drag_target();
-    if (current.absent() || ((*current.value())).kind != DockDropTargetKind::pane) return;
+    if (current.absent() || ((*current.value())).kind != DockDropTargetKind::pane) {
+        return;
+    }
     const DockDropZone zone = ((*current.value())).zone;
     std::array<DockDropZone, 2> wanted{zone, zone};
     std::size_t count = 0U;
-    for (const ZoneStep& step : zone_steps) {
-        if (step.key != key) continue;
+    for (const ZoneStep& step : zone_steps.view()) {
+        if (step.key != key) {
+            continue;
+        }
         if (zone == step.away) {
             wanted = {DockDropZone::center, step.toward};
             count = 2U;
@@ -1084,8 +1291,12 @@ void DockSite::step_keyboard_zone(std::uint32_t key) {
     for (std::size_t choice = 0; choice < count; ++choice) {
         for (std::size_t index = 0; index < drag_.targets.size(); ++index) {
             const DockDropTarget& target = drag_.targets[index];
-            if (target.kind != DockDropTargetKind::pane || !(target.pane == ((*current.value())).pane)) continue;
-            if (target.zone != wanted[choice]) continue;
+            if (target.kind != DockDropTargetKind::pane || !(target.pane == ((*current.value())).pane)) {
+                continue;
+            }
+            if (target.zone != wanted[choice]) {
+                continue;
+            }
             select_drag_target(stxlib::Optional<std::size_t>::of(index), drag_.hovered_pane);
             return;
         }
@@ -1102,22 +1313,30 @@ std::uint64_t DockSite::now_nanoseconds() noexcept {
 }
 
 stxlib::Optional<Point> DockSite::to_desktop(Point local) const {
-    if (workspace_ == nullptr) return stxlib::Optional<Point>::none();
+    if (workspace_ == nullptr) {
+        return stxlib::Optional<Point>::none();
+    }
     const stxlib::Optional<Point> origin = (*workspace_).desktop_origin(*this);
-    if (origin.absent()) return stxlib::Optional<Point>::none();
+    if (origin.absent()) {
+        return stxlib::Optional<Point>::none();
+    }
     const Point desktop{((*origin.value())).x + local.x, ((*origin.value())).y + local.y};
     return stxlib::Optional<Point>::of(desktop);
 }
 
 DockSite* DockSite::remote_site(Point desktop, const DockSite* excluded) const {
-    if (workspace_ == nullptr) return nullptr;
+    if (workspace_ == nullptr) {
+        return nullptr;
+    }
     DockSite* const site = (*workspace_).site_at(desktop, excluded);
     return site;
 }
 
 DockSite* DockSite::remote_guest() const noexcept {
     const std::shared_ptr<Control> held = drag_.remote.lock();
-    if (!held || !(*held).is_alive()) return nullptr;
+    if (!held || !(*held).is_alive()) {
+        return nullptr;
+    }
     DockSite* const site = static_cast<DockSite*>(held.get());
     return site;
 }
@@ -1126,7 +1345,9 @@ DockSite* DockSite::remote_guest() const noexcept {
 // follows it. A site busy with a drag of its own shows nothing.
 void DockSite::show_guest_drag(const DragSession& source, const MotionValue* source_motion, Point local,
                                Modifier modifiers) {
-    if (workspace_ == nullptr || !drag_layer_ || !is_alive()) return;
+    if (workspace_ == nullptr || !drag_layer_ || !is_alive()) {
+        return;
+    }
     if (drag_.guest && drag_.phase == DockDragPhase::dragging) {
         if (same_subject(drag_.subject, source.subject)) {
             update_drag_pointer(local, modifiers);
@@ -1137,7 +1358,9 @@ void DockSite::show_guest_drag(const DragSession& source, const MotionValue* sou
         // (A-gf-controls-04-F2).
         leave_guest_drag();
     }
-    if (drag_.phase != DockDragPhase::idle || window_move_.active) return;
+    if (drag_.phase != DockDragPhase::idle || window_move_.active) {
+        return;
+    }
     DragSession session{};
     session.phase = DockDragPhase::dragging;
     session.guest = true;
@@ -1174,11 +1397,17 @@ void DockSite::show_guest_drag(const DragSession& source, const MotionValue* sou
 }
 
 void DockSite::leave_guest_drag() noexcept {
-    if (!drag_.guest) return;
+    if (!drag_.guest) {
+        return;
+    }
     reset_drag();
     try {
-        if (drag_layer_) (*drag_layer_).visible = false;
-        if (is_alive()) invalidate(Dirty::paint | Dirty::semantics);
+        if (drag_layer_) {
+            (*drag_layer_).visible = false;
+        }
+        if (is_alive()) {
+            invalidate(Dirty::paint | Dirty::semantics);
+        }
     } catch (...) {
     }
 }
@@ -1188,7 +1417,9 @@ void DockSite::leave_guest_drag() noexcept {
 void DockSite::route_drag(Point desktop, Modifier modifiers, const DockSite* excluded) {
     DockSite* const under = remote_site(desktop, excluded);
     DockSite* const previous = remote_guest();
-    if (previous != nullptr && previous != under) (*previous).leave_guest_drag();
+    if (previous != nullptr && previous != under) {
+        (*previous).leave_guest_drag();
+    }
     if (under == nullptr || under == this) {
         drag_.remote.reset();
         return;
@@ -1205,7 +1436,9 @@ void DockSite::route_drag(Point desktop, Modifier modifiers, const DockSite* exc
 
 stxlib::Optional<Rect> DockSite::float_frame_at(Point local) const {
     const stxlib::Optional<Point> desktop = to_desktop(local);
-    if (desktop.absent()) return stxlib::Optional<Rect>::none();
+    if (desktop.absent()) {
+        return stxlib::Optional<Rect>::none();
+    }
     const double width = std::max(1.0, drag_.source.width);
     const double height = std::max(1.0, drag_.source.height);
     const Rect frame{((*desktop.value())).x - drag_.grab.x * width, ((*desktop.value())).y - drag_.grab.y * height, width, height};
@@ -1215,10 +1448,16 @@ stxlib::Optional<Rect> DockSite::float_frame_at(Point local) const {
 // -- moving a floating window by its caption (phase D4) ------------------------
 
 bool DockSite::moves_window_by_caption() const {
-    if (!floating() || workspace_ == nullptr || !(*workspace_).windows_attached()) return false;
-    if (stacks_.size() != 1U || stacks_[0].kind != DockNodeKind::tool_stack) return false;
+    if (!floating() || workspace_ == nullptr || !(*workspace_).windows_attached()) {
+        return false;
+    }
+    if (stacks_.size() != 1U || stacks_[0].kind != DockNodeKind::tool_stack) {
+        return false;
+    }
     const ApplicationWindowHandle handle = (*workspace_).window_of(*this);
-    if (!handle.active()) return false;
+    if (!handle.active()) {
+        return false;
+    }
     const bool capture =
         WindowFrameDrag::mode_for(handle.windows().capabilities()) == WindowFrameDragMode::framework_capture;
     return capture;
@@ -1226,10 +1465,14 @@ bool DockSite::moves_window_by_caption() const {
 
 bool DockSite::begin_window_move(std::uint64_t pointer_id) {
     Window* const host = attached_window();
-    if (host == nullptr || workspace_ == nullptr || stacks_.empty()) return false;
+    if (host == nullptr || workspace_ == nullptr || stacks_.empty()) {
+        return false;
+    }
     const ApplicationWindowHandle handle = (*workspace_).window_of(*this);
     const HostServiceStatus begun = window_move_.drag.begin(handle, now_nanoseconds());
-    if (!begun.accepted()) return false;
+    if (!begun.accepted()) {
+        return false;
+    }
     window_move_.active = true;
     window_move_.subject = DockSubject::of_stack(stacks_[0].stack);
     window_move_.pointer_id = pointer_id == 0U ? 1U : pointer_id;
@@ -1241,7 +1484,9 @@ bool DockSite::begin_window_move(std::uint64_t pointer_id) {
 // The window follows the desktop pointer; the site under the pointer, below
 // the window, shows the targets a release there would take.
 void DockSite::continue_window_move(Modifier modifiers) {
-    if (!window_move_.active || workspace_ == nullptr) return;
+    if (!window_move_.active || workspace_ == nullptr) {
+        return;
+    }
     static_cast<void>(window_move_.drag.move(now_nanoseconds()));
     const ApplicationWindowHandle handle = (*workspace_).window_of(*this);
     const HostScreenPointResult pointer = handle.windows().pointer_position();
@@ -1250,13 +1495,17 @@ void DockSite::continue_window_move(Modifier modifiers) {
     // The docking controls keep desktop positions as Point in logical units.
     const Point desktop{pointer.position.x, pointer.position.y};
     DockSite* const under = pointer.status.accepted() ? remote_site(desktop, this) : nullptr;
-    if (previous != nullptr && previous != under) (*previous).leave_guest_drag();
+    if (previous != nullptr && previous != under) {
+        (*previous).leave_guest_drag();
+    }
     if (under == nullptr || stacks_.empty()) {
         window_move_.remote.reset();
         return;
     }
     const stxlib::Optional<Point> origin = (*workspace_).desktop_origin(*under);
-    if (origin.absent()) return;
+    if (origin.absent()) {
+        return;
+    }
     DragSession source{};
     source.subject = window_move_.subject;
     source.source_stack = window_move_.subject.stack;
@@ -1272,71 +1521,101 @@ void DockSite::continue_window_move(Modifier modifiers) {
 void DockSite::leave_window_move_guest() noexcept {
     const std::shared_ptr<Control> held = window_move_.remote.lock();
     window_move_.remote.reset();
-    if (held && (*held).is_alive()) static_cast<DockSite&>(*held).leave_guest_drag();
+    if (held && (*held).is_alive()) {
+        static_cast<DockSite&>(*held).leave_guest_drag();
+    }
 }
 
 // A release over a target docks the window's stack there (the window then
 // closes with the transaction); elsewhere the window stays where it was
 // moved, or, cancelled, goes back.
 void DockSite::end_window_move(bool cancelled) {
-    if (!window_move_.active) return;
+    if (!window_move_.active) {
+        return;
+    }
     const Control::Ptr keep = shared_from_this();
     const std::shared_ptr<Control> held = window_move_.remote.lock();
     stxlib::Optional<DockDropTarget> target{};
-    if (held && (*held).is_alive() && !cancelled) target = static_cast<DockSite&>(*held).drag_target();
+    if (held && (*held).is_alive() && !cancelled) {
+        target = static_cast<DockSite&>(*held).drag_target();
+    }
     leave_window_move_guest();
     window_move_.active = false;
     Window* const host = attached_window();
-    if (host != nullptr && (*host).captured_control().get() == this) (*host).release_pointer();
+    if (host != nullptr && (*host).captured_control().get() == this) {
+        (*host).release_pointer();
+    }
     if (cancelled) {
         static_cast<void>(window_move_.drag.cancel(now_nanoseconds()));
     } else {
         window_move_.drag.end(now_nanoseconds());
     }
-    if (target.absent() || workspace_ == nullptr) return;
+    if (target.absent() || workspace_ == nullptr) {
+        return;
+    }
     const DockSubject subject = window_move_.subject;
     DockPanelId panel{};
     const DockNode* const node = (*workspace_).layout().find_node(window_move_.subject.stack);
-    if (node != nullptr && !(*node).panels.empty()) panel = (*node).panels[(*node).selected];
+    if (node != nullptr && !(*node).panels.empty()) {
+        panel = (*node).panels[(*node).selected];
+    }
     DockTransaction transaction{};
     transaction.origin = DockEditOrigin::user;
     transaction.edits.push_back(((*target.value())).edit);
     const DockTransactionResult result = (*workspace_).apply(transaction);
-    if (workspace_ == nullptr) return;
-    if (result.applied) static_cast<void>((*workspace_).activate_panel(panel, DockActivationCause::pointer));
-    if (!is_alive()) return;
+    if (workspace_ == nullptr) {
+        return;
+    }
+    if (result.applied) {
+        static_cast<void>((*workspace_).activate_panel(panel, DockActivationCause::pointer));
+    }
+    if (!is_alive()) {
+        return;
+    }
     // A window moved onto another site's target is always across windows.
     DockDragOutcome outcome = DockDragOutcome::ended(DockDragEnd::rejected, subject);
-    if (result.applied) outcome = DockDragOutcome::dropped(subject, (*target.value()), result, true);
+    if (result.applied) {
+        outcome = DockDragOutcome::dropped(subject, (*target.value()), result, true);
+    }
     gui_forms::detail::call_out_last(drag_ended_, outcome);
 }
 
 // -- the drop-cue pulse ---------------------------------------------------------
 
 const EffectInstance* DockSite::drop_pulse_effect() const noexcept {
-    if (!drag_layer_) return nullptr;
+    if (!drag_layer_) {
+        return nullptr;
+    }
     const EffectInstance* const pulse = &(*drag_layer_).drop_pulse();
     return pulse;
 }
 
 bool DockSite::drop_pulse_running() const noexcept {
     const SurfaceRoot* const root = attached_surface_root();
-    if (root == nullptr || !drag_layer_) return false;
+    if (root == nullptr || !drag_layer_) {
+        return false;
+    }
     const bool enlisted = (*root).motion_clock().control_ambient(*drag_layer_);
     return enlisted;
 }
 
 bool DockSite::DragLayer::pulse_moves() const noexcept {
-    if (attached_surface_root() == nullptr || pulse_.entry() == nullptr) return false;
+    if (attached_surface_root() == nullptr || pulse_.entry() == nullptr) {
+        return false;
+    }
     const PresentationSettings settings = surface_presentation();
     const bool moves = settings.ambient_motion && !settings.reduced_motion;
     return moves;
 }
 
 void DockSite::DragLayer::paint_drop_pulse(Painter& painter, Rect highlight) {
-    if (highlight.empty()) return;
+    if (highlight.empty()) {
+        return;
+    }
     const EffectEntry* const entry = built_in_effect_registry().find(DropPulse::declaration.name);
-    if (entry == nullptr) return;
+    if (entry == nullptr) {
+        return;
+    }
     if (pulse_.entry() != entry) {
         pulse_.attach(*entry, effect_default_seed(stable_id().value(), DropPulse::declaration.name),
                       FrameClock::now());
@@ -1377,8 +1656,12 @@ bool DockSite::DragLayer::on_ambient_frame(FrameTime now) {
     // Not painted since the last frame (the layer hidden, or no target
     // shown), the target gone, or motion now reduced: the clock drops the
     // pulse, and the next paint over a target enlists it again.
-    if (pulse_paints_ == pulse_paints_seen_ || site_ == nullptr) return false;
-    if ((*site_).drag_target().absent() || !pulse_moves()) return false;
+    if (pulse_paints_ == pulse_paints_seen_ || site_ == nullptr) {
+        return false;
+    }
+    if ((*site_).drag_target().absent() || !pulse_moves()) {
+        return false;
+    }
     pulse_paints_seen_ = pulse_paints_;
     static_cast<void>(pulse_.advance(now));
     invalidate(pulse_bounds_);

@@ -1,0 +1,263 @@
+#pragma once
+
+#include <bit>
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <type_traits>
+
+#if defined(__aarch64__) && defined(__ARM_NEON)
+#include <arm_neon.h>
+#elif defined(__SSE2__) || defined(_M_X64)
+#include <emmintrin.h>
+#endif
+
+namespace stxlib::detail {
+
+template <typename T>
+inline constexpr bool sequence_native_element =
+    !std::is_const_v<T> && !std::is_volatile_v<T> &&
+    ((std::is_integral_v<T> && std::has_unique_object_representations_v<T> &&
+      (sizeof(T) == 1 || sizeof(T) == 2 || sizeof(T) == 4 || sizeof(T) == 8)) ||
+     std::is_same_v<T, float> || std::is_same_v<T, double>);
+
+template <typename T>
+constexpr void sequence_fill_portable(T* const data, const std::size_t count,
+                                      const T& value) noexcept(noexcept(data[0] = value)) {
+    for (std::size_t index = 0; index < count; ++index) {
+        data[index] = value;
+    }
+}
+
+template <typename T>
+[[nodiscard]] constexpr bool sequence_equal_portable(
+    const T* const left, const T* const right, const std::size_t count)
+    noexcept(noexcept(static_cast<bool>(left[0] == right[0]))) {
+    if constexpr (sequence_native_element<T>) {
+        // An all-elements reduction permits vectorization without giving up
+        // value equality for floating-point comparisons.
+        bool equal = true;
+        for (std::size_t index = 0; index < count; ++index) {
+            equal &= left[index] == right[index];
+        }
+        return equal;
+    } else {
+        for (std::size_t index = 0; index < count; ++index) {
+            if (!static_cast<bool>(left[index] == right[index])) {
+                return false;
+            }
+        }
+        return true;
+    }
+}
+
+#if (defined(__aarch64__) && defined(__ARM_NEON)) || defined(__SSE2__) || defined(_M_X64)
+inline constexpr std::size_t sequence_native_bytes = 16;
+
+#if defined(__aarch64__) && defined(__ARM_NEON)
+
+using SequenceNative = uint8x16_t;
+
+template <typename T>
+[[nodiscard]] inline SequenceNative sequence_broadcast(const T value) noexcept {
+    if constexpr (sizeof(T) == 1) {
+        return vdupq_n_u8(std::bit_cast<std::uint8_t>(value));
+    } else if constexpr (sizeof(T) == 2) {
+        return vreinterpretq_u8_u16(vdupq_n_u16(std::bit_cast<std::uint16_t>(value)));
+    } else if constexpr (sizeof(T) == 4) {
+        return vreinterpretq_u8_u32(vdupq_n_u32(std::bit_cast<std::uint32_t>(value)));
+    } else {
+        return vreinterpretq_u8_u64(vdupq_n_u64(std::bit_cast<std::uint64_t>(value)));
+    }
+}
+
+template <typename T>
+[[nodiscard]] inline SequenceNative sequence_compare_lanes(
+    const T* const left, const T* const right) noexcept {
+    if constexpr (std::is_same_v<T, float>) {
+        return vreinterpretq_u8_u32(vceqq_f32(vld1q_f32(left), vld1q_f32(right)));
+    } else if constexpr (std::is_same_v<T, double>) {
+        return vreinterpretq_u8_u64(vceqq_f64(vld1q_f64(left), vld1q_f64(right)));
+    } else {
+        // Byte equality is value equality for the selected integral types.
+        SequenceNative left_bytes;
+        SequenceNative right_bytes;
+        std::memcpy(&left_bytes, left, sizeof(left_bytes));
+        std::memcpy(&right_bytes, right, sizeof(right_bytes));
+        return vceqq_u8(left_bytes, right_bytes);
+    }
+}
+
+#else
+
+using SequenceNative = __m128i;
+
+template <typename T>
+[[nodiscard]] inline SequenceNative sequence_broadcast(const T value) noexcept {
+    if constexpr (sizeof(T) == 1) {
+        return _mm_set1_epi8(std::bit_cast<char>(value));
+    } else if constexpr (sizeof(T) == 2) {
+        return _mm_set1_epi16(std::bit_cast<std::int16_t>(value));
+    } else if constexpr (sizeof(T) == 4) {
+        return _mm_set1_epi32(std::bit_cast<std::int32_t>(value));
+    } else {
+        return _mm_set1_epi64x(std::bit_cast<std::int64_t>(value));
+    }
+}
+
+template <typename T>
+[[nodiscard]] inline SequenceNative sequence_compare_lanes(
+    const T* const left, const T* const right) noexcept {
+    if constexpr (std::is_same_v<T, float>) {
+        return _mm_castps_si128(_mm_cmpeq_ps(_mm_loadu_ps(left), _mm_loadu_ps(right)));
+    } else if constexpr (std::is_same_v<T, double>) {
+        return _mm_castpd_si128(_mm_cmpeq_pd(_mm_loadu_pd(left), _mm_loadu_pd(right)));
+    } else {
+        SequenceNative left_bytes{};
+        SequenceNative right_bytes{};
+        std::memcpy(&left_bytes, left, sequence_native_bytes);
+        std::memcpy(&right_bytes, right, sequence_native_bytes);
+        return _mm_cmpeq_epi8(left_bytes, right_bytes);
+    }
+}
+
+#endif
+
+template <typename T>
+inline void sequence_fill_native(T* const data, const std::size_t count,
+                                 const T value) noexcept {
+    constexpr std::size_t lanes = sequence_native_bytes / sizeof(T);
+    const std::size_t full = count - count % lanes;
+    const SequenceNative values = sequence_broadcast(value);
+    // Four independent stores let the compiler pair adjacent registers.
+    constexpr std::size_t batch = 4 * lanes;
+    const std::size_t bulk = count - count % batch;
+    for (std::size_t index = 0; index < bulk; index += batch) {
+        std::memcpy(data + index, &values, sequence_native_bytes);
+        std::memcpy(data + index + lanes, &values, sequence_native_bytes);
+        std::memcpy(data + index + 2 * lanes, &values, sequence_native_bytes);
+        std::memcpy(data + index + 3 * lanes, &values, sequence_native_bytes);
+    }
+    for (std::size_t index = bulk; index < full; index += lanes) {
+        std::memcpy(data + index, &values, sequence_native_bytes);
+    }
+    sequence_fill_portable(data + full, count - full, value);
+}
+
+[[nodiscard]] inline SequenceNative sequence_and(SequenceNative left, SequenceNative right) noexcept {
+#if defined(__aarch64__) && defined(__ARM_NEON)
+    return vandq_u8(left, right);
+#else
+    return _mm_and_si128(left, right);
+#endif
+}
+
+template <typename T>
+[[nodiscard]] inline bool sequence_equal_native(
+    const T* const left, const T* const right, const std::size_t count) noexcept {
+    constexpr std::size_t lanes = sequence_native_bytes / sizeof(T);
+    const std::size_t full = count - count % lanes;
+    // Independent reductions break the loop-carried dependency. A batch
+    // is complete before any of its four loads can run.
+    constexpr std::size_t batch = 4 * lanes;
+    const std::size_t bulk = count - count % batch;
+#if defined(__aarch64__) && defined(__ARM_NEON)
+    SequenceNative first = vdupq_n_u8(0xff);
+#else
+    SequenceNative first = _mm_set1_epi32(-1);
+#endif
+    SequenceNative second = first;
+    SequenceNative third = first;
+    SequenceNative fourth = first;
+    for (std::size_t index = 0; index < bulk; index += batch) {
+        first = sequence_and(first, sequence_compare_lanes(left + index, right + index));
+        second = sequence_and(second, sequence_compare_lanes(left + index + lanes, right + index + lanes));
+        third = sequence_and(third, sequence_compare_lanes(left + index + 2 * lanes, right + index + 2 * lanes));
+        fourth = sequence_and(fourth, sequence_compare_lanes(left + index + 3 * lanes, right + index + 3 * lanes));
+    }
+    SequenceNative matches = sequence_and(sequence_and(first, second), sequence_and(third, fourth));
+    for (std::size_t index = bulk; index < full; index += lanes) {
+        matches = sequence_and(matches, sequence_compare_lanes(left + index, right + index));
+    }
+#if defined(__aarch64__) && defined(__ARM_NEON)
+    const bool interior_equal = vminvq_u8(matches) == 0xff;
+#else
+    const bool interior_equal = _mm_movemask_epi8(matches) == 0xffff;
+#endif
+    const bool tail_equal = sequence_equal_portable(left + full, right + full, count - full);
+    return interior_equal && tail_equal;
+}
+#endif
+
+// Writes count live objects. The value may refer to an element of data.
+// Primitive values are captured before the first store. Other types use
+// their ordinary copy assignment, in order. An empty range permits null data.
+template <typename T>
+constexpr void sequence_fill(T* const data, const std::size_t count,
+                             const T& value) noexcept(noexcept(data[0] = value)) {
+    if (count == 0) {
+        return;
+    }
+    if constexpr (sequence_native_element<T>) {
+        const T captured = value;
+#if defined(__aarch64__) && defined(__ARM_NEON)
+        // Clang pairs stores in the ordinary float loop. On the M4 the
+        // short inline path wins for one batch, while the compiler loop
+        // sustains at least the same throughput for longer runs.
+        if constexpr (std::is_same_v<T, float>) {
+            if (count >= 64) {
+                sequence_fill_portable(data, count, captured);
+                return;
+            }
+        }
+#endif
+#if (defined(__aarch64__) && defined(__ARM_NEON)) || defined(__SSE2__) || defined(_M_X64)
+        if (!std::is_constant_evaluated() && count >= sequence_native_bytes / sizeof(T)) {
+            sequence_fill_native(data, count, captured);
+            return;
+        }
+#endif
+        sequence_fill_portable(data, count, captured);
+    } else {
+        sequence_fill_portable(data, count, value);
+    }
+}
+
+// Compares two ranges of count live objects, which may overlap. Floating
+// equality follows IEEE value comparison, so signed zeros compare equal and
+// a NaN compares unequal even to itself. Empty ranges permit null pointers.
+template <typename T>
+[[nodiscard]] constexpr bool sequence_equal(
+    const T* const left, const T* const right, const std::size_t count)
+    noexcept(noexcept(static_cast<bool>(left[0] == right[0]))) {
+#if (defined(__aarch64__) && defined(__ARM_NEON)) || defined(__SSE2__) || defined(_M_X64)
+    if constexpr (sequence_native_element<T>) {
+        if (!std::is_constant_evaluated() && count >= sequence_native_bytes / sizeof(T)) {
+            // Reject differences in the first four registers before
+            // streaming the payload. Reduce in bounded runs thereafter so
+            // a middle mismatch costs at most one extra run of loads.
+            // offset <= count is invariant. Subtract before advancing to
+            // keep the guard valid even near the size limit.
+            constexpr std::size_t prefix = 4 * sequence_native_bytes / sizeof(T);
+            constexpr std::size_t run = 2048 / sizeof(T);
+            if (count <= prefix) {
+                return sequence_equal_native(left, right, count);
+            }
+            if (!sequence_equal_native(left, right, prefix)) {
+                return false;
+            }
+            std::size_t offset = prefix;
+            while (count - offset >= run) {
+                if (!sequence_equal_native(left + offset, right + offset, run)) {
+                    return false;
+                }
+                offset += run;
+            }
+            return sequence_equal_native(left + offset, right + offset, count - offset);
+        }
+    }
+#endif
+    return sequence_equal_portable(left, right, count);
+}
+
+} // namespace stxlib::detail

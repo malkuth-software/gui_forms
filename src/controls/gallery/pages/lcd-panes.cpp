@@ -1,3 +1,4 @@
+#include "../../../core/collections/array.hpp"
 #include "demo_parts.hpp"
 #include "gui_forms/controls/button.hpp"
 #include "gui_forms/controls/lcd_gauge.hpp"
@@ -47,7 +48,7 @@ struct PaneSample final {
     bool green{};
 };
 
-constexpr std::array<PaneSample, 6> pane_samples{{
+constexpr stx::Array<PaneSample, 6> pane_samples{{
     {"off", "Lamp off: the room's light", "CALL 0412 7781", LcdBacklight::off, false},
     {"on", "Lamp on (aqua, the default)", "MSG 3 NEW", LcdBacklight::on, false},
     {"green", "Lamp on, green", "TEMP 21.5 C", LcdBacklight::on, true},
@@ -64,7 +65,7 @@ struct GaugeSample final {
     LcdBacklight backlight{LcdBacklight::off};
 };
 
-constexpr std::array<GaugeSample, 4> gauge_samples{{
+constexpr stx::Array<GaugeSample, 4> gauge_samples{{
     {"low", "12 kPa, lamp off", 12.0, LcdBacklight::off},
     {"middle", "47 kPa, lamp off", 47.0, LcdBacklight::off},
     {"high", "63 kPa, lamp on", 63.0, LcdBacklight::on},
@@ -83,7 +84,9 @@ engine_lcd::DotBuffer bar_and_battery(std::uint32_t columns, std::uint32_t rows,
         const std::uint32_t left = 2U + index * (block + gap);
         // An unlit block keeps its outline's foot, so the scale reads.
         dots.fill(left, bar_row + 4U, block, 1U, true);
-        if (index < lit) dots.fill(left, bar_row, block, 4U, true);
+        if (index < lit) {
+            dots.fill(left, bar_row, block, 4U, true);
+        }
     }
     constexpr std::uint32_t battery_left = 100U;
     constexpr std::uint32_t battery_width = 16U;
@@ -107,8 +110,11 @@ public:
                          "A reflective dot-matrix pane and a needle gauge on the same pearly film, in gui.material: "
                          "the lamp off and on, each lamp mode, and the gauge at several values.");
         const std::shared_ptr<const Theme> material = familiar_theme(FamiliarTheme::gui_material);
-        for (std::size_t index = 0U; index < pane_samples.size(); ++index) {
-            const PaneSample& sample = pane_samples[index];
+        std::size_t next_pane_samples_position = 0;
+        for (const PaneSample& pane_samples_item : pane_samples.view()) {
+            const std::size_t index = next_pane_samples_position;
+            ++next_pane_samples_position;
+            const PaneSample& sample = pane_samples_item;
             const double x = pane_columns[index % pane_columns.size()];
             const double y = first_row + row_step * static_cast<double>(index / pane_columns.size());
             caption(body, sample.stem, sample.caption, x, y);
@@ -116,10 +122,14 @@ public:
             std::shared_ptr<LcdPane> pane = make_control<LcdPane>(StableId(id));
             (*pane).text = std::string(sample.text);
             (*pane).backlight = sample.backlight;
-            if (sample.green) (*pane).lamp_color = stxlib::Optional<Color>::of(engine_lcd::green_lamp);
+            if (sample.green) {
+                (*pane).lamp_color = stxlib::Optional<Color>::of(engine_lcd::green_lamp);
+            }
             (*pane).set_theme_override(material);
             body.add_at(pane, {x, y + caption_gap, pane_width, pane_height});
-            if (sample.backlight == LcdBacklight::timed) timed_ = pane;
+            if (sample.backlight == LcdBacklight::timed) {
+                timed_ = pane;
+            }
         }
         const double tall_y = first_row + row_step * 2.0;
         caption(body, "bar", "Dots under the text: a level bar and a battery", pane_columns[0], tall_y);
@@ -135,8 +145,11 @@ public:
         activity_ = make_control<Button>(StableId("gallery.lcd.activity"), "Activity");
         body.add_at(activity_, {pane_columns[1], tall_y + caption_gap, 120.0, 30.0});
 
-        for (std::size_t index = 0U; index < gauge_samples.size(); ++index) {
-            const GaugeSample& sample = gauge_samples[index];
+        std::size_t next_gauge_samples_position = 0;
+        for (const GaugeSample& gauge_samples_item : gauge_samples.view()) {
+            const std::size_t index = next_gauge_samples_position;
+            ++next_gauge_samples_position;
+            const GaugeSample& sample = gauge_samples_item;
             const double x = gauge_columns[index];
             caption(body, sample.stem, sample.caption, x, gauge_top);
             const std::string id = std::string("gallery.lcd.gauge.") + std::string(sample.stem);
@@ -160,7 +173,9 @@ private:
     }
 
     void on_activity() {
-        if (timed_) (*timed_).note_activity();
+        if (timed_) {
+            (*timed_).note_activity();
+        }
     }
 
     std::shared_ptr<Surface> body_;

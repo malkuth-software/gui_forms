@@ -87,6 +87,13 @@ def run(*command: str | Path, cwd: Path | None = None, environment: dict[str, st
 def stxlib_pin() -> tuple[str, str]:
     """The STXlib repository and commit stx pins at gui_forms' stx.lock commit."""
     stx: dict[str, str] = tomllib.loads((ROOT / 'stx.lock').read_text(encoding='utf-8'))['stx']
+    local = os.environ.get('GUI_FORMS_LOCAL_STX')
+    if local:
+        # A lockstep build may precede publication of both commits. Read the
+        # lock from the pinned Git object, independent of local modifications.
+        data = subprocess.check_output(['git', '-C', local, 'show', stx['commit'] + ':stxlib.lock'])
+        pinned = tomllib.loads(data.decode('utf-8'))['stxlib']
+        return pinned['repository'], pinned['commit']
     url: str = f'https://raw.githubusercontent.com/{stx["repository"]}/{stx["commit"]}/stxlib.lock'
     with urllib.request.urlopen(url, timeout=60) as response:
         lock: dict[str, str] = tomllib.loads(response.read().decode('utf-8'))['stxlib']
@@ -239,8 +246,25 @@ def cross_toolchain(path: Path, real: Path, prefix: str, tools: dict[str, Path] 
 
 
 def build_libcxx(stxlib: Path, llvm_source: Path, out: Path, jobs: int, arch: str = 'x64') -> Path:
+    # LLVM 23's libc++ selects /std:c++latest from the simulated ABI.
+    # clang++ targets the MSVC ABI too, but takes the GNU spelling -std=c++26.
+    # Correct the one option selector in our private verified extraction.
+    # Leave ABI selection alone. A retry may reuse this source directory.
+    project = llvm_source / 'libcxx/CMakeLists.txt'
+    text = project.read_text(encoding='utf-8')
+    old = 'if (LIBCXX_TARGETING_CLANG_CL)'
+    new = 'if (LIBCXX_TARGETING_CLANG_CL AND CMAKE_CXX_COMPILER_FRONTEND_VARIANT STREQUAL "MSVC")'
+    if text.count(old) == 1:
+        project.write_text(text.replace(old, new), encoding='utf-8', newline='\n')
+    elif text.count(new) != 1:
+        raise RuntimeError('unexpected LLVM libc++ standard selection')
     prefix: Path = out / 'libcxx'
     tools: Path = stxlib / 'tools/windows_libcxx'
+    # The pinned runtime owns exception records. LLVM 23's SDK implementation
+    # uses a different record owner and requires the Microsoft CRT headers.
+    # Replace only this private translation unit fragment in the build copy.
+    shutil.copyfile(tools / 'exception_pointer_stx.ipp',
+                    llvm_source / 'libcxx/src/support/runtime/exception_pointer_msvc.ipp')
     script: Path = tools / 'build_libcxx.sh'
     if platform.system() != 'Windows':
         # The script names its own toolchain file; the cross copy names a

@@ -28,13 +28,17 @@ std::size_t ColumnStrip::count() const noexcept {
 }
 
 double ColumnStrip::start(std::size_t position) const noexcept {
-    if (starts_.empty()) return 0.0;
+    if (starts_.empty()) {
+        return 0.0;
+    }
     const std::size_t held = std::min(position, starts_.size() - 1U);
     return starts_[held];
 }
 
 double ColumnStrip::width(std::size_t position) const noexcept {
-    if (position >= count()) return 0.0;
+    if (position >= count()) {
+        return 0.0;
+    }
     const double result = starts_[position + 1U] - starts_[position];
     return result;
 }
@@ -50,7 +54,9 @@ double ColumnStrip::frozen_width() const noexcept {
 
 std::size_t ColumnStrip::position_at(double offset) const noexcept {
     const std::size_t columns = count();
-    if (columns == 0U || std::isnan(offset) || offset < 0.0 || offset >= total()) return columns;
+    if (columns == 0U || std::isnan(offset) || offset < 0.0 || offset >= total()) {
+        return columns;
+    }
     // The last start at or before the offset; zero-width columns before it
     // share its start and hold nothing.
     const std::vector<double>::const_iterator past = std::upper_bound(starts_.begin(), starts_.end() - 1, offset);
@@ -64,7 +70,9 @@ std::size_t ColumnStrip::first_start_at_or_past(double value, std::size_t from, 
     const std::size_t first = std::min(from, end);
     const std::vector<double>::const_iterator begin = starts_.begin() + static_cast<std::ptrdiff_t>(first);
     const std::vector<double>::const_iterator last = starts_.begin() + static_cast<std::ptrdiff_t>(end);
-    if (starts_.empty()) return end;
+    if (starts_.empty()) {
+        return end;
+    }
     const std::vector<double>::const_iterator found = std::lower_bound(begin, last, value);
     const std::size_t result = static_cast<std::size_t>(found - starts_.begin());
     return result;
@@ -74,7 +82,9 @@ std::size_t ColumnStrip::first_end_past(double value, std::size_t from, std::siz
     const std::size_t columns = count();
     const std::size_t end = std::min(to, columns);
     const std::size_t first = std::min(from, end);
-    if (starts_.empty()) return end;
+    if (starts_.empty()) {
+        return end;
+    }
     // Column p ends at starts_[p + 1]: the first such start past the value.
     const std::vector<double>::const_iterator begin = starts_.begin() + static_cast<std::ptrdiff_t>(first + 1U);
     const std::vector<double>::const_iterator last = starts_.begin() + static_cast<std::ptrdiff_t>(end + 1U);

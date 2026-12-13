@@ -10,6 +10,7 @@
 // high-integrity build, which reads XML only into fixed storage
 // (xml_reader.hpp, xml_located_reader.hpp).
 
+#include "../../collections/chunked.hpp"
 #include "gui_forms/xml/xml_reader/xml_reader.hpp"
 
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -63,20 +64,23 @@ struct ConvertStep final {
 XmlElement convert(const Document& document) {
     XmlElement root{};
     copy_fields(document, document.root(), root);
-    std::vector<ConvertStep> pending{};
-    pending.push_back(ConvertStep{document.root(), &root});
+    stx::Chunked<ConvertStep> pending{};
+    pending.append_or_throw(ConvertStep{document.root(), &root});
     std::vector<NodeRef> sources{};
     while (!pending.empty()) {
-        const ConvertStep step = pending.back();
-        pending.pop_back();
+        const ConvertStep step = pending.take_last();
         sources.clear();
         Optional<NodeRef> child = document.first_child(step.source);
         while (child.present()) {
             const NodeRef node = *child.value();
-            if (document.is_element(node)) sources.push_back(node);
+            if (document.is_element(node)) {
+                sources.push_back(node);
+            }
             child = document.next_sibling(node);
         }
-        if (sources.empty()) continue;
+        if (sources.empty()) {
+            continue;
+        }
         std::vector<XmlElement>& children = (*step.destination).children;
         children.reserve(sources.size());
         for (const NodeRef source : sources) {
@@ -85,8 +89,10 @@ XmlElement convert(const Document& document) {
             children.push_back(std::move(shallow));
         }
         for (std::size_t index = 0; index < sources.size(); ++index) {
-            if (document.child_count(sources[index]) == 0U) continue;
-            pending.push_back(ConvertStep{sources[index], &children[index]});
+            if (document.child_count(sources[index]) == 0U) {
+                continue;
+            }
+            pending.append_or_throw(ConvertStep{sources[index], &children[index]});
         }
     }
     return root;
@@ -98,7 +104,9 @@ void copy_locations(const Document& document, detail::XmlLocations& locations) {
     locations.elements.reserve(document.element_count());
     for (std::size_t index = 0; index < document.node_count(); ++index) {
         const NodeRef node{static_cast<stxlib::u32>(index)};
-        if (!document.is_element(node)) continue;
+        if (!document.is_element(node)) {
+            continue;
+        }
         const stxlib::xml::ElementLocation where = document.location(node);
         detail::XmlElementLocation record{};
         record.start_offset = where.start_offset;
@@ -123,7 +131,9 @@ void copy_locations(const Document& document, detail::XmlLocations& locations) {
 // One strict read; `locations`, when given, is filled on success and left
 // empty on failure.
 XmlReadResult read_document(std::string_view utf8, const XmlLimits& limits, detail::XmlLocations* locations) {
-    if (locations != nullptr) (*locations).elements.clear();
+    if (locations != nullptr) {
+        (*locations).elements.clear();
+    }
     const stxlib::xml::ReadResult read =
         stxlib::xml::read(detail::library_bytes(utf8), detail::library_xml_limits(limits), stxlib::xml::ReadMode::strict);
     XmlReadResult result{};
@@ -138,7 +148,9 @@ XmlReadResult read_document(std::string_view utf8, const XmlLimits& limits, deta
     }
     const Document& document = *read.document();
     result.root = convert(document);
-    if (locations != nullptr) copy_locations(document, *locations);
+    if (locations != nullptr) {
+        copy_locations(document, *locations);
+    }
     return result;
 }
 

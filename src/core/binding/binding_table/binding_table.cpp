@@ -22,7 +22,9 @@ namespace {
 template <typename Element>
 void reserve_more(std::vector<Element>& elements, std::size_t extra) {
     const std::size_t needed = elements.size() + extra;
-    if (needed <= elements.capacity()) return;
+    if (needed <= elements.capacity()) {
+        return;
+    }
     elements.reserve(std::max(needed, elements.capacity() * 2U));
 }
 
@@ -113,8 +115,12 @@ void BindingTable::erase_rows(std::size_t row, std::size_t count) {
     // identities_ by now; the kept entries close up in order.
     std::vector<CellError>::iterator kept = errors_.begin();
     for (std::vector<CellError>::iterator entry = errors_.begin(); entry != errors_.end(); ++entry) {
-        if (!identities_.contains((*entry).stable_id)) continue;
-        if (kept != entry) *kept = std::move(*entry);
+        if (!identities_.contains((*entry).stable_id)) {
+            continue;
+        }
+        if (kept != entry) {
+            *kept = std::move(*entry);
+        }
         ++kept;
     }
     errors_.erase(kept, errors_.end());

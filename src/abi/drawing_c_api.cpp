@@ -46,7 +46,9 @@ thread_local LastError last_error{};
 // The number of leading bytes of text that end on a whole UTF-8 sequence and
 // fit in capacity: a cut never lands on a continuation byte (10xxxxxx).
 std::size_t utf8_prefix_length(std::string_view text, std::size_t capacity) noexcept {
-    if (text.size() <= capacity) return text.size();
+    if (text.size() <= capacity) {
+        return text.size();
+    }
     std::size_t length = capacity;
     while (length > 0U && (static_cast<unsigned char>(text[length]) & 0xC0U) == 0x80U) {
         --length;
@@ -58,7 +60,9 @@ std::size_t utf8_prefix_length(std::string_view text, std::size_t capacity) noex
 gd_result fail(gd_result result, std::string_view message) noexcept {
     const std::size_t kept = utf8_prefix_length(message, last_error_capacity);
     last_error.code = result;
-    if (kept != 0U) std::memcpy(last_error.message.data(), message.data(), kept);
+    if (kept != 0U) {
+        std::memcpy(last_error.message.data(), message.data(), kept);
+    }
     last_error.message_size = kept;
     return result;
 }
@@ -72,8 +76,13 @@ gd_result fail_joined(gd_result result, std::string_view first, std::string_view
     const std::size_t room = last_error_capacity - first_kept;
     const std::size_t second_kept = utf8_prefix_length(second, room);
     last_error.code = result;
-    if (first_kept != 0U) std::memcpy(last_error.message.data(), first.data(), first_kept);
-    if (second_kept != 0U) std::memcpy(last_error.message.data() + first_kept, second.data(), second_kept);
+    if (first_kept != 0U) {
+        std::memcpy(last_error.message.data(), first.data(), first_kept);
+    }
+    if (second_kept != 0U) {
+        std::memcpy(last_error.message.data() + first_kept, second.data(),
+                    second_kept);
+    }
     last_error.message_size = first_kept + second_kept;
     return result;
 }
@@ -237,9 +246,13 @@ public:
     // names that record.
     gd_result retain(gd_handle handle) {
         std::shared_ptr<ObjectRecord> record;
-        if (!find_record(handle, record)) return stale("retain");
+        if (!find_record(handle, record)) {
+            return stale("retain");
+        }
         const stxlib::RecursiveLock operation_lock((*record).operation_mutex);
-        if (!still_names(handle, record)) return stale("retain");
+        if (!still_names(handle, record)) {
+            return stale("retain");
+        }
         if ((*record).owner_thread != stxlib::current_thread()) {
             (*(*record).object).handoff_to_current_thread();
             (*record).owner_thread = stxlib::current_thread();
@@ -260,9 +273,13 @@ public:
         // record and its mutex alive until the operation lock has released
         // it.
         std::shared_ptr<ObjectRecord> record;
-        if (!find_record(handle, record)) return stale("release");
+        if (!find_record(handle, record)) {
+            return stale("release");
+        }
         const stxlib::RecursiveLock operation_lock((*record).operation_mutex);
-        if (!still_names(handle, record)) return stale("release");
+        if (!still_names(handle, record)) {
+            return stale("release");
+        }
         if ((*record).owner_thread != stxlib::current_thread()) {
             (*(*record).object).handoff_to_current_thread();
             (*record).owner_thread = stxlib::current_thread();
@@ -353,7 +370,10 @@ public:
         std::shared_ptr<Object> object =
             kind == 0U ? std::dynamic_pointer_cast<Object>((*record).object) :
                          std::static_pointer_cast<Object>((*record).object);
-        if (!object) return fail(GD_ERROR_WRONG_HANDLE_KIND, "drawing handle type mismatch");
+        if (!object) {
+            return fail(GD_ERROR_WRONG_HANDLE_KIND,
+                        "drawing handle type mismatch");
+        }
         return translate(operation, *object,
                          std::forward<Arguments>(arguments)...);
     }
@@ -390,11 +410,15 @@ public:
         std::shared_ptr<ObjectRecord> left_record;
         if (const gd_result result = get(left_handle, left_kind, left_record, false,
                                          true);
-            result != GD_OK) return result;
+            result != GD_OK) {
+            return result;
+        }
         std::shared_ptr<ObjectRecord> right_record;
         if (const gd_result result = get(right_handle, right_kind, right_record, false,
                                          true);
-            result != GD_OK) return result;
+            result != GD_OK) {
+            return result;
+        }
         const stxlib::MultiLock<stxlib::RecursiveMutex, 2> operation_lock(
             (*left_record).operation_mutex,
             (*right_record).operation_mutex);
@@ -437,13 +461,25 @@ public:
         std::shared_ptr<ObjectRecord> brush_record;
         std::shared_ptr<ObjectRecord> format_record;
         if (const gd_result result = get(recorder_handle, GD_OBJECT_RECORDER,
-                                    recorder_record, false, true); result != GD_OK) return result;
-        if (const gd_result result = get(font_handle, GD_OBJECT_FONT,
-                                    font_record, false, true); result != GD_OK) return result;
+                                    recorder_record, false, true);
+            result != GD_OK) {
+            return result;
+        }
+        if (const gd_result result =
+                get(font_handle, GD_OBJECT_FONT, font_record, false, true);
+            result != GD_OK) {
+            return result;
+        }
         if (const gd_result result = get(brush_handle, GD_OBJECT_SOLID_BRUSH,
-                                    brush_record, false, true); result != GD_OK) return result;
+                                         brush_record, false, true);
+            result != GD_OK) {
+            return result;
+        }
         if (const gd_result result = get(format_handle, GD_OBJECT_STRING_FORMAT,
-                                    format_record, false, true); result != GD_OK) return result;
+                                         format_record, false, true);
+            result != GD_OK) {
+            return result;
+        }
         const stxlib::MultiLock<stxlib::RecursiveMutex, 4> operation_lock(
             (*recorder_record).operation_mutex,
             (*font_record).operation_mutex,
@@ -480,11 +516,20 @@ public:
         std::shared_ptr<ObjectRecord> font_record;
         std::shared_ptr<ObjectRecord> format_record;
         if (const gd_result result = get(recorder_handle, GD_OBJECT_RECORDER,
-                                    recorder_record, false, true); result != GD_OK) return result;
-        if (const gd_result result = get(font_handle, GD_OBJECT_FONT,
-                                    font_record, false, true); result != GD_OK) return result;
+                                    recorder_record, false, true);
+            result != GD_OK) {
+            return result;
+        }
+        if (const gd_result result =
+                get(font_handle, GD_OBJECT_FONT, font_record, false, true);
+            result != GD_OK) {
+            return result;
+        }
         if (const gd_result result = get(format_handle, GD_OBJECT_STRING_FORMAT,
-                                    format_record, false, true); result != GD_OK) return result;
+                                         format_record, false, true);
+            result != GD_OK) {
+            return result;
+        }
         const stxlib::MultiLock<stxlib::RecursiveMutex, 3> operation_lock(
             (*recorder_record).operation_mutex,
             (*font_record).operation_mutex,
@@ -543,7 +588,9 @@ private:
         {
             const stxlib::ScopedLock lock(mutex_);
             Slot* slot = find_locked(handle);
-            if (slot == nullptr) return stale("operation");
+            if (slot == nullptr) {
+                return stale("operation");
+            }
             record = (*slot).record;
         }
         const stxlib::RecursiveLock operation_lock((*record).operation_mutex);
@@ -585,7 +632,9 @@ private:
     bool find_record(gd_handle handle, std::shared_ptr<ObjectRecord>& record) {
         const stxlib::ScopedLock lock(mutex_);
         Slot* const slot = find_locked(handle);
-        if (slot == nullptr) return false;
+        if (slot == nullptr) {
+            return false;
+        }
         record = (*slot).record;
         return true;
     }
@@ -604,16 +653,20 @@ private:
     }
 
     Slot* find_locked(gd_handle handle) noexcept {
-        if (handle.slot == 0U || handle.slot > slots_.size()) return nullptr;
-        Slot& slot = slots_[handle.slot - 1U];
+        if (handle.slot == 0U || handle.slot > slots_.size()) {
+            return nullptr;
+        }
+        Slot &slot = slots_[handle.slot - 1U];
         return slot.record && slot.generation == handle.generation ? &slot : nullptr;
     }
 
     static void recycle_locked(Slot& slot) noexcept {
         slot.record.reset();
         ++slot.generation;
-        if (slot.generation == 0U) ++slot.generation;
-    }
+        if (slot.generation == 0U) {
+            ++slot.generation;
+        }
+  }
 
     static gd_result stale(std::string_view operation) noexcept {
         return fail_joined(GD_ERROR_STALE_HANDLE, operation, " received a stale drawing handle");
@@ -647,7 +700,9 @@ gd_raster_service_v0 raster_service{};
 
 [[nodiscard]] bool load_raster_service(gd_raster_service_v0& output) {
     const stxlib::ScopedLock lock(raster_service_mutex());
-    if (raster_service.abi_version == 0U) return false;
+    if (raster_service.abi_version == 0U) {
+        return false;
+    }
     output = raster_service;
     return true;
 }
@@ -841,7 +896,9 @@ gd_result read_recorder_trace(gui_drawing::GraphicsRecorder& recorder,
         return fail(GD_ERROR_BUFFER_TOO_SMALL,
                     "trace buffer is smaller than the required byte count");
     }
-    if (!trace.empty()) std::memcpy(buffer, trace.data(), trace.size());
+    if (!trace.empty()) {
+        std::memcpy(buffer, trace.data(), trace.size());
+    }
     return GD_OK;
 }
 
@@ -1191,7 +1248,9 @@ gd_result set_image_remap_table(gd_handle handle,
 [[nodiscard]] std::vector<gui_drawing::PointF> points_from_c(const gd_point* points, std::uint64_t count) {
     std::vector<gui_drawing::PointF> native;
     native.reserve(static_cast<std::size_t>(count));
-    for (std::uint64_t index = 0; index < count; ++index) native.push_back(point_from_c(points[index]));
+    for (std::uint64_t index = 0; index < count; ++index) {
+        native.push_back(point_from_c(points[index]));
+    }
     return native;
 }
 
@@ -1643,7 +1702,9 @@ gd_result release_bitmap_hdc(gui_drawing::Bitmap& bitmap,
 }
 
 gd_result api_last_error(gd_error_view* error) {
-    if (error == nullptr) return fail(GD_ERROR_INVALID_ARGUMENT, "last_error requires output");
+    if (error == nullptr) {
+        return fail(GD_ERROR_INVALID_ARGUMENT, "last_error requires output");
+    }
     (*error).code = static_cast<std::uint32_t>(last_error.code);
     (*error).message = {last_error.message.data(), last_error.message_size};
     return GD_OK;
@@ -1654,16 +1715,24 @@ gd_result api_release(gd_handle handle) { return registry().release(handle); }
 gd_result api_dispose(gd_handle handle) {
     std::uint32_t state{};
     if (const gd_result result = registry().object_state(handle, &state);
-        result != GD_OK) return result;
-    if (state == GD_OBJECT_DISPOSED) return registry().dispose(handle);
+        result != GD_OK) {
+        return result;
+    }
+    if (state == GD_OBJECT_DISPOSED) {
+        return registry().dispose(handle);
+    }
     std::uint32_t kind{};
     if (const gd_result result = registry().object_kind(handle, &kind);
-        result != GD_OK) return result;
+        result != GD_OK) {
+        return result;
+    }
     if (kind == GD_OBJECT_BITMAP) {
         const gd_result lend_check = registry().with<gui_drawing::Bitmap>(
             handle, GD_OBJECT_BITMAP, &verify_bitmap_is_not_lent);
-        if (lend_check != GD_OK) return lend_check;
-    }
+        if (lend_check != GD_OK) {
+            return lend_check;
+        }
+  }
     return registry().dispose(handle);
 }
 gd_result api_object_state(gd_handle handle, std::uint32_t* state) {
@@ -1741,7 +1810,9 @@ gd_result api_recorder_create(gd_handle* output) {
 }
 
 gd_result api_recorder_save(gd_handle handle, std::uint64_t* token) {
-    if (token == nullptr) return fail(GD_ERROR_INVALID_ARGUMENT, "save requires token output");
+    if (token == nullptr) {
+        return fail(GD_ERROR_INVALID_ARGUMENT, "save requires token output");
+    }
     return registry().with<gui_drawing::GraphicsRecorder>(
         handle, GD_OBJECT_RECORDER, &save_recorder, token);
 }
@@ -2253,7 +2324,10 @@ gd_result api_linear_gradient_set_blend(gd_handle handle,
         counted != GD_OK) {
         return counted;
     }
-    if (positions == nullptr) return fail(GD_ERROR_INVALID_ARGUMENT, "gradient blend arrays are not bounded");
+    if (positions == nullptr) {
+        return fail(GD_ERROR_INVALID_ARGUMENT,
+                    "gradient blend arrays are not bounded");
+    }
     return registry().with<gui_drawing::LinearGradientBrush>(
         handle, GD_OBJECT_LINEAR_GRADIENT_BRUSH,
         &set_linear_gradient_blend, factors, positions, count);
@@ -2598,11 +2672,14 @@ gd_result api_bitmap_acquire_hdc(gd_handle handle, std::uintptr_t* output,
     *lease_token = 0U;
     const gd_result acquired = registry().with<gui_drawing::Bitmap>(
         handle, GD_OBJECT_BITMAP, &acquire_bitmap_hdc, output, lease_token);
-    if (acquired != GD_OK) return acquired;
+    if (acquired != GD_OK) {
+        return acquired;
+    }
     const gd_result retained = registry().retain(handle);
-    if (retained == GD_OK) return GD_OK;
-    registry().with<gui_drawing::Bitmap>(
-        handle, GD_OBJECT_BITMAP, &release_bitmap_hdc_raw, *lease_token);
+    if (retained == GD_OK) {
+        return GD_OK;
+    }
+    registry().with<gui_drawing::Bitmap>(handle, GD_OBJECT_BITMAP, &release_bitmap_hdc_raw, *lease_token);
     *output = 0U;
     *lease_token = 0U;
     return retained;
@@ -2614,7 +2691,9 @@ gd_result api_bitmap_release_hdc(gd_handle handle, std::uint64_t lease_token) {
     }
     const gd_result released = registry().with<gui_drawing::Bitmap>(
         handle, GD_OBJECT_BITMAP, &release_bitmap_hdc, lease_token);
-    if (released != GD_OK) return released;
+    if (released != GD_OK) {
+        return released;
+    }
     return registry().release(handle);
 }
 
@@ -2664,17 +2743,24 @@ gd_result api_recorder_draw_line_segments(gd_handle recorder, gd_handle pen, con
         counted != GD_OK) {
         return counted;
     }
-    if (count % 2U != 0U) return fail(GD_ERROR_INVALID_ARGUMENT, "line segments require bounded points in pairs");
-    return translate(&draw_recorder_lines_from_c, recorder, pen, points, count, true);
+    if (count % 2U != 0U) {
+        return fail(GD_ERROR_INVALID_ARGUMENT,
+                    "line segments require bounded points in pairs");
+    }
+    return translate(&draw_recorder_lines_from_c, recorder, pen, points, count,
+                     true);
 }
 
 gd_result fill_recorder_rectangles_from_c(gd_handle recorder, gd_handle brush, const gd_rect* rects,
                                           std::uint64_t count) {
     std::vector<gui_drawing::RectF> native;
     native.reserve(static_cast<std::size_t>(count));
-    for (std::uint64_t index = 0; index < count; ++index) native.push_back(rect_from_c(rects[index]));
-    return registry().with_two<gui_drawing::GraphicsRecorder, gui_drawing::Brush>(
-        recorder, GD_OBJECT_RECORDER, brush, 0U, &fill_recorder_rectangles, native);
+    for (std::uint64_t index = 0; index < count; ++index) {
+        native.push_back(rect_from_c(rects[index]));
+    }
+    return registry()
+        .with_two<gui_drawing::GraphicsRecorder, gui_drawing::Brush>(
+            recorder, GD_OBJECT_RECORDER, brush, 0U, &fill_recorder_rectangles, native);
 }
 
 gd_result api_recorder_fill_rectangles(gd_handle recorder, gd_handle brush, const gd_rect* rects,
@@ -2738,7 +2824,9 @@ gd_result fill_recorder_grid_from_c(gd_handle recorder, gd_rect rect, const gd_g
 }
 
 gd_result api_recorder_fill_grid_pattern(gd_handle recorder, gd_rect rect, const gd_grid_pattern* grid) {
-    if (grid == nullptr) return fail(GD_ERROR_INVALID_ARGUMENT, "grid fill requires a grid");
+    if (grid == nullptr) {
+        return fail(GD_ERROR_INVALID_ARGUMENT, "grid fill requires a grid");
+    }
     return translate(&fill_recorder_grid_from_c, recorder, rect, grid);
 }
 
@@ -2767,13 +2855,20 @@ gd_result api_recorder_draw_string_over_fill(gd_handle recorder, gd_string_view 
 }
 
 gd_result api_contrast_ratio(gd_color first, gd_color second, double* ratio) {
-    if (ratio == nullptr) return fail(GD_ERROR_INVALID_ARGUMENT, "contrast ratio requires output");
+    if (ratio == nullptr) {
+        return fail(GD_ERROR_INVALID_ARGUMENT,
+                    "contrast ratio requires output");
+    }
     return translate(&read_contrast_ratio, first, second, ratio);
 }
 
 gd_result api_contrasting_text_color(gd_color background, gd_color light, gd_color dark, gd_color* chosen) {
-    if (chosen == nullptr) return fail(GD_ERROR_INVALID_ARGUMENT, "contrasting text color requires output");
-    return translate(&choose_contrasting_text_color, background, light, dark, chosen);
+    if (chosen == nullptr) {
+        return fail(GD_ERROR_INVALID_ARGUMENT,
+                    "contrasting text color requires output");
+    }
+    return translate(&choose_contrasting_text_color, background, light, dark,
+                     chosen);
 }
 
 gd_result api_graphics_path_add_rounded_rectangle(gd_handle handle, gd_rect rectangle, gd_corner_radii radii) {
@@ -2864,15 +2959,21 @@ gd_result api_graphics_path_add_pie(gd_handle handle, gd_rect bounds, double sta
 }
 
 gd_result api_graphics_path_set_fill_mode(gd_handle handle, std::uint32_t fill_mode) {
-    if (fill_mode > 1U) return fail(GD_ERROR_INVALID_ARGUMENT, "path fill mode is outside the declared enum");
-    return registry().with<gui_drawing::GraphicsPath>(handle, GD_OBJECT_GRAPHICS_PATH, &set_path_fill_mode,
-                                                      fill_mode);
+    if (fill_mode > 1U) {
+        return fail(GD_ERROR_INVALID_ARGUMENT,
+                    "path fill mode is outside the declared enum");
+    }
+    return registry().with<gui_drawing::GraphicsPath>(
+        handle, GD_OBJECT_GRAPHICS_PATH, &set_path_fill_mode, fill_mode);
 }
 
 gd_result api_graphics_path_fill_mode(gd_handle handle, std::uint32_t* fill_mode) {
-    if (fill_mode == nullptr) return fail(GD_ERROR_INVALID_ARGUMENT, "path fill mode requires output");
-    return registry().with<gui_drawing::GraphicsPath>(handle, GD_OBJECT_GRAPHICS_PATH, &read_path_fill_mode,
-                                                      fill_mode);
+    if (fill_mode == nullptr) {
+        return fail(GD_ERROR_INVALID_ARGUMENT,
+                    "path fill mode requires output");
+    }
+    return registry().with<gui_drawing::GraphicsPath>(
+        handle, GD_OBJECT_GRAPHICS_PATH, &read_path_fill_mode, fill_mode);
 }
 
 // ABI 0.4: the gapped and per-element marks. Each copies the caller's
@@ -2996,9 +3097,11 @@ gd_result fill_recorder_triangles_from_c(gd_handle recorder, const gd_point* poi
     const std::vector<gui_drawing::PointF> native_points = points_from_c(points, count);
     std::vector<gui_drawing::Color> native_colors;
     native_colors.reserve(static_cast<std::size_t>(count));
-    for (std::uint64_t index = 0; index < count; ++index) native_colors.push_back(color_from_c(colors[index]));
-    return registry().with<gui_drawing::GraphicsRecorder>(recorder, GD_OBJECT_RECORDER, &fill_recorder_triangles,
-                                                          native_points, native_colors);
+    for (std::uint64_t index = 0; index < count; ++index) {
+        native_colors.push_back(color_from_c(colors[index]));
+    }
+    return registry().with<gui_drawing::GraphicsRecorder>(
+        recorder, GD_OBJECT_RECORDER, &fill_recorder_triangles, native_points, native_colors);
 }
 
 gd_result api_recorder_fill_triangles(gd_handle recorder, const gd_point* points, const gd_color* colors,
@@ -3106,11 +3209,15 @@ gd_result measure_fitted_prefix(gui_drawing::Font& font, gui_drawing::StringForm
                 ++middle;
             }
         }
-        if (middle == low) break;
+        if (middle == low) {
+            break;
+        }
         gd_size measured{};
         const gd_string_view prefix{text.data(), static_cast<std::uint64_t>(middle)};
         const gd_result result = service.measure_string(&font, format, prefix, 0.0, &measured);
-        if (result != GD_OK) return fail(result, "GUI.Drawing raster text measurement failed");
+        if (result != GD_OK) {
+            return fail(result, "GUI.Drawing raster text measurement failed");
+        }
         if (measured.width <= max_width) {
             low = middle;
             low_width = measured.width;
@@ -3244,8 +3351,12 @@ gd_result paint_recorder_onto_target(gui_drawing::GraphicsRecorder& recorder,
     const std::unique_ptr<gui_drawing::Bitmap> surface =
         gui_drawing::Bitmap::borrow(frame.width, frame.height, frame.row_bytes, frame.pixels);
     const gd_result result = service.execute(&framed, surface.get(), 0U, commands_executed);
-    if (result == GD_OK) return GD_OK;
-    return fail(result, "GUI.Drawing could not draw the recording into the paint target");
+    if (result == GD_OK) {
+        return GD_OK;
+    }
+    return fail(
+        result,
+        "GUI.Drawing could not draw the recording into the paint target");
 }
 
 gd_result api_recorder_paint_target(gd_handle recorder, const gf_paint_target* target,
@@ -3255,7 +3366,10 @@ gd_result api_recorder_paint_target(gd_handle recorder, const gf_paint_target* t
     }
     *commands_executed = 0U;
     PaintTargetFrame frame{};
-    if (const gd_result framed = frame_paint_target(target, frame); framed != GD_OK) return framed;
+    if (const gd_result framed = frame_paint_target(target, frame);
+        framed != GD_OK) {
+        return framed;
+    }
     gd_raster_service_v0 service{};
     if (!load_raster_service(service)) {
         return fail(GD_ERROR_NOT_AVAILABLE, "GUI.Drawing raster is not installed (raster_initialize)");
@@ -3266,16 +3380,25 @@ gd_result api_recorder_paint_target(gd_handle recorder, const gf_paint_target* t
 
 // The texture and radial gradient brushes (1.1, provisional).
 gd_result api_texture_brush_create(gd_handle bitmap, std::uint32_t wrap_mode, gd_handle* output) {
-    if (output == nullptr) return fail(GD_ERROR_INVALID_ARGUMENT, "texture brush creation requires an output handle");
-    if (wrap_mode > GD_WRAP_CLAMP) return fail(GD_ERROR_INVALID_ARGUMENT, "texture wrap mode is invalid");
-    const gui_drawing::WrapMode native_mode = static_cast<gui_drawing::WrapMode>(wrap_mode);
+    if (output == nullptr) {
+        return fail(GD_ERROR_INVALID_ARGUMENT,
+                    "texture brush creation requires an output handle");
+    }
+    if (wrap_mode > GD_WRAP_CLAMP) {
+        return fail(GD_ERROR_INVALID_ARGUMENT, "texture wrap mode is invalid");
+    }
+    const gui_drawing::WrapMode native_mode =
+        static_cast<gui_drawing::WrapMode>(wrap_mode);
     return registry().with<gui_drawing::Bitmap>(bitmap, GD_OBJECT_BITMAP, &create_texture_brush, native_mode,
                                                 output);
 }
 
 gd_result api_texture_brush_set_wrap_mode(gd_handle brush, std::uint32_t wrap_mode) {
-    if (wrap_mode > GD_WRAP_CLAMP) return fail(GD_ERROR_INVALID_ARGUMENT, "texture wrap mode is invalid");
-    const gui_drawing::WrapMode native_mode = static_cast<gui_drawing::WrapMode>(wrap_mode);
+    if (wrap_mode > GD_WRAP_CLAMP) {
+        return fail(GD_ERROR_INVALID_ARGUMENT, "texture wrap mode is invalid");
+    }
+    const gui_drawing::WrapMode native_mode =
+        static_cast<gui_drawing::WrapMode>(wrap_mode);
     return registry().with<gui_drawing::TextureBrush>(brush, GD_OBJECT_TEXTURE_BRUSH,
                                                       &gui_drawing::TextureBrush::set_wrap_mode, native_mode);
 }
@@ -3287,8 +3410,11 @@ gd_result api_texture_brush_set_transform(gd_handle brush, gd_matrix transform) 
 
 gd_result api_radial_gradient_brush_create(gd_point center, double radius, gd_color center_color,
                                            gd_color edge_color, std::uint32_t wrap_mode, gd_handle* output) {
-    if (wrap_mode > GD_WRAP_CLAMP) return fail(GD_ERROR_INVALID_ARGUMENT, "gradient wrap mode is invalid");
-    const gui_drawing::WrapMode native_mode = static_cast<gui_drawing::WrapMode>(wrap_mode);
+    if (wrap_mode > GD_WRAP_CLAMP) {
+        return fail(GD_ERROR_INVALID_ARGUMENT, "gradient wrap mode is invalid");
+    }
+    const gui_drawing::WrapMode native_mode =
+        static_cast<gui_drawing::WrapMode>(wrap_mode);
     return translate(&create_radial_gradient_brush, center, radius, center_color, edge_color, native_mode, output);
 }
 
@@ -3321,7 +3447,9 @@ gd_result api_raster_initialize() {
     if (installed == GD_ERROR_NOT_AVAILABLE) {
         return fail(GD_ERROR_NOT_AVAILABLE, "GUI.Drawing was built without its raster");
     }
-    if (installed != GD_OK) return fail(installed, "GUI.Drawing raster could not be installed");
+    if (installed != GD_OK) {
+        return fail(installed, "GUI.Drawing raster could not be installed");
+    }
     return GD_OK;
 }
 

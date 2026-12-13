@@ -1,3 +1,4 @@
+#include "../../collections/array.hpp"
 #include "gui_forms/events/key_events/key_events.hpp"
 
 #include <array>
@@ -17,7 +18,7 @@ struct KeyCodeRun final {
 
 // The runs, in usage order (HID Usage Tables, Keyboard/Keypad page 0x07;
 // Keys values from System.Windows.Forms.Keys).
-constexpr std::array<KeyCodeRun, 36> key_code_runs{{
+constexpr stx::Array<KeyCodeRun, 36> key_code_runs{{
     {0x04U, 0x1DU, 0x41U},  // A to Z
     {0x1EU, 0x26U, 0x31U},  // 1 to 9
     {0x27U, 0x27U, 0x30U},  // 0
@@ -62,7 +63,7 @@ struct KeyCodePair final {
     std::uint32_t code;
 };
 
-constexpr std::array<KeyCodePair, 18> key_code_pairs{{
+constexpr stx::Array<KeyCodePair, 18> key_code_pairs{{
     {0x54U, 0x6FU},  // keypad / (Divide)
     {0x55U, 0x6AU},  // keypad * (Multiply)
     {0x56U, 0x6DU},  // keypad - (Subtract)
@@ -91,20 +92,24 @@ std::uint32_t key_code_from_physical_key(std::uint32_t physical_key) noexcept {
         const std::uint32_t code = 0x7CU + (physical_key - 0x68U);
         return code;
     }
-    for (const KeyCodeRun& run : key_code_runs) {
+    for (const KeyCodeRun& run : key_code_runs.view()) {
         if (physical_key >= run.first_usage && physical_key <= run.last_usage) {
             const std::uint32_t code = run.first_code + (physical_key - run.first_usage);
             return code;
         }
     }
-    for (const KeyCodePair& pair : key_code_pairs) {
-        if (pair.usage == physical_key) return pair.code;
+    for (const KeyCodePair& pair : key_code_pairs.view()) {
+        if (pair.usage == physical_key) {
+            return pair.code;
+        }
     }
     return 0U;
 }
 
 std::uint32_t single_key_char(const std::string& text) noexcept {
-    if (text.empty() || text.size() > 4U) return 0U;
+    if (text.empty() || text.size() > 4U) {
+        return 0U;
+    }
     const unsigned char lead = static_cast<unsigned char>(text[0]);
     std::size_t length = 0U;
     std::uint32_t scalar = 0U;
@@ -123,15 +128,21 @@ std::uint32_t single_key_char(const std::string& text) noexcept {
     } else {
         return 0U;
     }
-    if (text.size() != length) return 0U;
+    if (text.size() != length) {
+        return 0U;
+    }
     for (std::size_t index = 1U; index < length; ++index) {
         const unsigned char continuation = static_cast<unsigned char>(text[index]);
-        if ((continuation & 0xC0U) != 0x80U) return 0U;
+        if ((continuation & 0xC0U) != 0x80U) {
+            return 0U;
+        }
         scalar = (scalar << 6U) | (continuation & 0x3FU);
     }
     // Overlong forms, surrogates and values past Unicode are not scalars.
     const std::array<std::uint32_t, 5> least{{0U, 0U, 0x80U, 0x800U, 0x10000U}};
-    if (scalar < least[length] || scalar > 0x10FFFFU || (scalar >= 0xD800U && scalar <= 0xDFFFU)) return 0U;
+    if (scalar < least[length] || scalar > 0x10FFFFU || (scalar >= 0xD800U && scalar <= 0xDFFFU)) {
+        return 0U;
+    }
     return scalar;
 }
 

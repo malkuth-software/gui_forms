@@ -66,7 +66,9 @@ struct NavigationPaneExpandedWidthCapability {
     static void assign(NavigationPaneExpandedWidthCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.expanded_width), incoming);
-        if (!capability.expanded_width.replace(std::move(incoming))) return;
+        if (!capability.expanded_width.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.expanded_width));
     }
 };
@@ -79,7 +81,9 @@ struct NavigationPaneImageListCapability {
     static void assign(NavigationPaneImageListCapability& capability, std::shared_ptr<ImageList> incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.image_list), incoming);
-        if (!capability.image_list.replace(std::move(incoming))) return;
+        if (!capability.image_list.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.image_list));
     }
 };
@@ -92,7 +96,9 @@ struct NavigationPaneFocusRegionCapability {
     static void assign(NavigationPaneFocusRegionCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.focus_region), incoming);
-        if (!capability.focus_region.replace(std::move(incoming))) return;
+        if (!capability.focus_region.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.focus_region));
     }
 };

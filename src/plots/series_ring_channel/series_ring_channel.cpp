@@ -9,7 +9,9 @@ namespace gui_forms::plots {
 
 SeriesRingChannel::SeriesRingChannel(std::size_t capacity, std::size_t stream_count)
     : capacity_(capacity), stream_count_(stream_count) {
-    if (capacity == 0U) throw std::invalid_argument("SeriesRingChannel capacity must be at least 1");
+    if (capacity == 0U) {
+        throw std::invalid_argument("SeriesRingChannel capacity must be at least 1");
+    }
     if (stream_count == 0U || stream_count > maximum_channel_streams) {
         throw std::invalid_argument("SeriesRingChannel holds 1 to 4 streams");
     }
@@ -21,7 +23,9 @@ SeriesRingChannel::SeriesRingChannel(std::size_t capacity, std::size_t stream_co
 
 std::unique_ptr<SeriesWriteLease> SeriesRingChannel::acquire_write_lease() {
     bool expected = false;
-    if (!leased_.compare_exchange_strong(expected, true, std::memory_order_acq_rel)) return nullptr;
+    if (!leased_.compare_exchange_strong(expected, true, std::memory_order_acq_rel)) {
+        return nullptr;
+    }
     std::unique_ptr<SeriesWriteLease> lease(new SeriesWriteLease(*this));
     return lease;
 }
@@ -32,7 +36,9 @@ void SeriesRingChannel::end_lease() noexcept {
 
 void SeriesRingChannel::write(std::span<const double> samples) noexcept {
     const std::size_t whole = samples.size() / stream_count_;
-    if (whole == 0U) return;
+    if (whole == 0U) {
+        return;
+    }
     // A block larger than the ring keeps its newest samples; the older ones
     // still advance the sequence, as if written and overwritten at once.
     const std::size_t kept = std::min(whole, capacity_);
@@ -60,10 +66,16 @@ void SeriesRingChannel::write(std::span<const double> samples) noexcept {
 }
 
 std::size_t SeriesRingChannel::consume(std::span<SeriesColumn<double>* const> columns, std::span<double> scratch) {
-    if (columns.size() != stream_count_) return 0U;
-    if (scratch.size() < capacity_ * stream_count_) return 0U;
+    if (columns.size() != stream_count_) {
+        return 0U;
+    }
+    if (scratch.size() < capacity_ * stream_count_) {
+        return 0U;
+    }
     const std::uint64_t published = published_.load(std::memory_order_acquire);
-    if (published == consumed_through_) return 0U;
+    if (published == consumed_through_) {
+        return 0U;
+    }
     // Samples older than one ring behind the publication are gone already.
     std::uint64_t first = consumed_through_;
     if (published - first > capacity_) {
@@ -90,7 +102,9 @@ std::size_t SeriesRingChannel::consume(std::span<SeriesColumn<double>* const> co
     if (writing > capacity_ && writing - capacity_ > first) {
         torn = static_cast<std::size_t>(std::min<std::uint64_t>(writing - capacity_ - first, count));
     }
-    if (torn != 0U) overrun_.fetch_add(torn, std::memory_order_relaxed);
+    if (torn != 0U) {
+        overrun_.fetch_add(torn, std::memory_order_relaxed);
+    }
     const std::size_t intact = count - torn;
     // Every column is checked before any changes: a column refusing the
     // block (a monotone x going back after a restart or a clock step) drops
@@ -100,7 +114,9 @@ std::size_t SeriesRingChannel::consume(std::span<SeriesColumn<double>* const> co
     std::size_t taken = intact;
     for (std::size_t stream = 0U; stream < stream_count_; ++stream) {
         const std::span<const double> values(scratch.data() + stream * capacity_ + torn, intact);
-        if ((*columns[stream]).check_push_overwrite(values) != SeriesEditOutcome::applied) taken = 0U;
+        if ((*columns[stream]).check_push_overwrite(values) != SeriesEditOutcome::applied) {
+            taken = 0U;
+        }
     }
     if (taken != 0U) {
         for (std::size_t stream = 0U; stream < stream_count_; ++stream) {
@@ -108,7 +124,9 @@ std::size_t SeriesRingChannel::consume(std::span<SeriesColumn<double>* const> co
             static_cast<void>((*columns[stream]).push_overwrite(values));
         }
     }
-    if (taken != intact) overrun_.fetch_add(intact, std::memory_order_relaxed);
+    if (taken != intact) {
+        overrun_.fetch_add(intact, std::memory_order_relaxed);
+    }
     consumed_through_ = published;
     consumed_.fetch_add(taken, std::memory_order_relaxed);
     return taken;

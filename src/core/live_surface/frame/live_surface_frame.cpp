@@ -37,7 +37,9 @@ bool LiveSurfaceFrame::opaque() const noexcept {
 }
 
 BorrowedSpan<std::byte> LiveSurfaceFrame::pixels() const noexcept {
-    if (!buffer_) return BorrowedSpan<std::byte>();
+    if (!buffer_) {
+        return BorrowedSpan<std::byte>();
+    }
     const std::vector<std::byte>& bytes = (*buffer_).pixels;
     BorrowedSpan<std::byte> view = detail::lend_view(bytes.data(), bytes.size(), (*buffer_).lender);
     return view;

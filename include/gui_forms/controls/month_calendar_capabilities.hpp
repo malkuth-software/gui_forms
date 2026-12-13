@@ -34,7 +34,9 @@ struct ShowTodayCapability {
     static void assign(ShowTodayCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_today), incoming);
-        if (!capability.show_today.replace(std::move(incoming))) return;
+        if (!capability.show_today.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_today));
     }
 };
@@ -47,7 +49,9 @@ struct ShowTodayCircleCapability {
     static void assign(ShowTodayCircleCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_today_circle), incoming);
-        if (!capability.show_today_circle.replace(std::move(incoming))) return;
+        if (!capability.show_today_circle.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_today_circle));
     }
 };
@@ -60,7 +64,9 @@ struct ShowWeekNumbersCapability {
     static void assign(ShowWeekNumbersCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.show_week_numbers), incoming);
-        if (!capability.show_week_numbers.replace(std::move(incoming))) return;
+        if (!capability.show_week_numbers.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.show_week_numbers));
     }
 };
@@ -73,7 +79,9 @@ struct FirstDayOfWeekCapability {
     static void assign(FirstDayOfWeekCapability& capability, CalendarWeekday incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.first_day_of_week), incoming);
-        if (!capability.first_day_of_week.replace(std::move(incoming))) return;
+        if (!capability.first_day_of_week.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.first_day_of_week));
     }
 };
@@ -86,7 +94,9 @@ struct CalendarDimensionsCapability {
     static void assign(CalendarDimensionsCapability& capability, CalendarDimensions incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.calendar_dimensions), incoming);
-        if (!capability.calendar_dimensions.replace(std::move(incoming))) return;
+        if (!capability.calendar_dimensions.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.calendar_dimensions));
     }
 };
@@ -99,7 +109,9 @@ struct MaxSelectionCountCapability {
     static void assign(MaxSelectionCountCapability& capability, std::uint32_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.max_selection_count), incoming);
-        if (!capability.max_selection_count.replace(std::move(incoming))) return;
+        if (!capability.max_selection_count.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.max_selection_count));
     }
 };
@@ -112,7 +124,9 @@ struct ScrollChangeCapability {
     static void assign(ScrollChangeCapability& capability, std::uint32_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.scroll_change), incoming);
-        if (!capability.scroll_change.replace(std::move(incoming))) return;
+        if (!capability.scroll_change.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.scroll_change));
     }
 };
@@ -125,7 +139,9 @@ struct MonthCalendarFormatProviderCapability {
     static void assign(MonthCalendarFormatProviderCapability& capability, DateTimeFormatProvider incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.format_provider), incoming);
-        if (!capability.format_provider.replace(std::move(incoming))) return;
+        if (!capability.format_provider.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.format_provider));
     }
 };

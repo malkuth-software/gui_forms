@@ -1,3 +1,4 @@
+#include "../../../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/splitter_panel.hpp"
 #include "../../../scrollable_anatomy.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -23,7 +24,9 @@ SplitterPanel::SplitterPanel(StableId stable_id)
 }
 
 void SplitterPanel::on_paint(Painter& painter, Rect) {
-    if (background.read().alpha == 0U) return;
+    if (background.read().alpha == 0U) {
+        return;
+    }
     // The authored background is a flat ground on a fill (T4-1): the face
     // part.
     PartPaint ground;
@@ -38,12 +41,12 @@ void SplitterPanel::on_paint(Painter& painter, Rect) {
 
 namespace {
 
-constexpr std::array<PartField<SplitterPanel::Parts>, 1> splitter_panel_extra_fields{{
+constexpr stx::Array<PartField<SplitterPanel::Parts>, 1> splitter_panel_extra_fields{{
     {.declaration = {.name = "face", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &SplitterPanel::Parts::face},
 }};
 
-constexpr std::array<PartDeclaration, scrollable_detail::part_count + 1>
+constexpr stx::Array<PartDeclaration, scrollable_detail::part_count + 1>
     splitter_panel_parts = joined_declarations(
         scrollable_detail::parts, part_declarations(splitter_panel_extra_fields));
 

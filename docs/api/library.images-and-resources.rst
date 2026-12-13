@@ -763,7 +763,7 @@ Related types
 
    .. cpp:function:: bool has_text() const noexcept
 
-      Whether the file holds text, raster images or filter effects, each skipped. Masks are drawn (the raster emitters exactly, the painter through a group's vector mask, PaintGroupMask); a mask the drawing cannot hold (stx_svg's Skipped::mask: one used inside its own content, or content in bounding-box units on a group) draws unmasked and counts as a filter here, as an effect the file asked for and does not get.
+      Text can be outlined or skipped. Images and unsupported filter effects count as skipped. Masks are drawn (the raster emitters exactly, the painter through a group's vector mask, PaintGroupMask); a mask the drawing cannot hold (stx_svg's Skipped::mask: one used inside its own content, or content in bounding-box units on a group) draws unmasked and counts as a filter here, as an effect the file asked for and does not get.
 
    .. cpp:function:: bool has_images() const noexcept
 
@@ -783,6 +783,10 @@ Related types
    .. cpp:function:: static VectorReadResult read(std::span<const std::byte> svg, bool icon = false)
 
       Reads an SVG file. Never throws for the file's content: a refusal is the result's error.
+
+   .. cpp:function:: static VectorReadResult read_item(std::span<const std::byte> svg, std::string_view element, std::span<const std::byte> font = {}, bool icon = false)
+
+      Select an id without the leading #, or leave it empty for all. A supplied single font overrides family selection for this read only. Otherwise use the active host's bundled faces, or the embedded pack when no host has opened its fonts.
 
    .. cpp:function:: bool rasterize(std::uint32_t width, std::uint32_t height, const VectorColours& colours, std::span<std::byte> pixels) const
 

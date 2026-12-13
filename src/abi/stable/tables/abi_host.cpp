@@ -1,6 +1,7 @@
 // GF_TABLE_HOST: the platform host's capability report, and the cursor,
 // clipboard and dialogs of the running window. See gf_abi.h.
 
+#include "../../../core/collections/array.hpp"
 #include "abi_tables.hpp"
 #include "abi_records.hpp"
 
@@ -52,7 +53,7 @@ struct CapabilityBit final {
     gf_host_capability abi = 0U;
 };
 
-constexpr std::array<CapabilityBit, 46> capability_bits{{
+constexpr stx::Array<CapabilityBit, 46> capability_bits{{
     {HostCapability::lifecycle, GF_HOST_CAPABILITY_LIFECYCLE},
     {HostCapability::scale_notifications, GF_HOST_CAPABILITY_SCALE_NOTIFICATIONS},
     {HostCapability::monitor_geometry, GF_HOST_CAPABILITY_MONITOR_GEOMETRY},
@@ -106,10 +107,16 @@ constexpr std::array<CapabilityBit, 46> capability_bits{{
 // on Windows 11, square alone on macOS. A window's corners at a moment
 // follow its state (Window::band_snapshot().corners).
 gf_window_corner_shape abi_window_corner_shapes(const HostCapabilities& report) noexcept {
-    if (!report.supports(HostCapability::window_corners)) return 0U;
+    if (!report.supports(HostCapability::window_corners)) {
+        return 0U;
+    }
     gf_window_corner_shape shapes = 0U;
-    if (report.window_corner_shapes.square) shapes = shapes | GF_WINDOW_CORNER_SHAPE_SQUARE;
-    if (report.window_corner_shapes.rounded) shapes = shapes | GF_WINDOW_CORNER_SHAPE_ROUNDED;
+    if (report.window_corner_shapes.square) {
+        shapes = shapes | GF_WINDOW_CORNER_SHAPE_SQUARE;
+    }
+    if (report.window_corner_shapes.rounded) {
+        shapes = shapes | GF_WINDOW_CORNER_SHAPE_ROUNDED;
+    }
     return shapes;
 }
 
@@ -117,7 +124,9 @@ gf_window_corner_shape abi_window_corner_shapes(const HostCapabilities& report) 
 // with transient_surfaces, translucent, and also opaque where the desktop
 // may decide so at run time.
 gf_transient_surface_kind abi_transient_surfaces(HostCapability available) noexcept {
-    if (!has_capability(available, HostCapability::transient_surfaces)) return 0U;
+    if (!has_capability(available, HostCapability::transient_surfaces)) {
+        return 0U;
+    }
     gf_transient_surface_kind kinds = GF_TRANSIENT_SURFACE_TOOLTIP | GF_TRANSIENT_SURFACE_SPLASHSCREEN |
                                       GF_TRANSIENT_SURFACE_POPUP | GF_TRANSIENT_SURFACE_TRANSLUCENT;
     if (has_capability(available, HostCapability::opaque_transient_surfaces)) {
@@ -128,7 +137,7 @@ gf_transient_surface_kind abi_transient_surfaces(HostCapability available) noexc
 
 gf_host_capability abi_capabilities(HostCapability available) noexcept {
     gf_host_capability bits = 0U;
-    for (const CapabilityBit& bit : capability_bits) {
+    for (const CapabilityBit& bit : capability_bits.view()) {
         if (has_capability(available, bit.host)) {
             bits = bits | bit.abi;
         }
@@ -421,9 +430,15 @@ bool unread_fields_empty(const gf_dialog_request& request) noexcept {
 }
 
 gf_dialog_flags flags_read_by(gf_dialog_kind kind) noexcept {
-    if (kind == GF_DIALOG_KIND_OPEN_FILE) return open_file_flags;
-    if (kind == GF_DIALOG_KIND_SAVE_FILE) return save_file_flags;
-    if (kind == GF_DIALOG_KIND_COLOR) return color_flags;
+    if (kind == GF_DIALOG_KIND_OPEN_FILE) {
+        return open_file_flags;
+    }
+    if (kind == GF_DIALOG_KIND_SAVE_FILE) {
+        return save_file_flags;
+    }
+    if (kind == GF_DIALOG_KIND_COLOR) {
+        return color_flags;
+    }
     return GF_DIALOG_FLAGS_NONE;
 }
 

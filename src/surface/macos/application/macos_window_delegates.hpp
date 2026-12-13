@@ -16,7 +16,7 @@ namespace gui_forms::host {
 class MacApplicationRun;
 void mac_run_report_frame(MacApplicationRun* run, gui_forms::HostWindowId window);
 void mac_run_retire(MacApplicationRun* run, gui_forms::HostWindowId window) noexcept;
-void mac_run_close_finished(MacApplicationRun* run, gui_forms::HostWindowId window) noexcept;
+void mac_run_close_finished(MacApplicationRun* run, gui_forms::HostWindowId window);
 void mac_run_report_minimized(MacApplicationRun* run, gui_forms::HostWindowId window,
                               bool minimized);
 void mac_run_hidden_on_close(MacApplicationRun* run, gui_forms::HostWindowId window) noexcept;

@@ -1,4 +1,5 @@
 #include "pages.hpp"
+#include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/controls/anchored_overlay_placement.hpp"
@@ -61,15 +62,16 @@ private:
     }
 
     void build_stage() {
-        const std::array<std::shared_ptr<Button>, 3> anchors{document_.gallery_overlays_anchor_0,
+        const stx::Array<std::shared_ptr<Button>, 3> anchors{{document_.gallery_overlays_anchor_0,
                                                              document_.gallery_overlays_anchor_1,
-                                                             document_.gallery_overlays_anchor_2};
-        for (std::size_t index = 0; index < anchors.size(); ++index) {
-            const std::shared_ptr<Button>& anchor = anchors[index];
+                                                             document_.gallery_overlays_anchor_2}};
+        std::size_t index = 0U;
+        for (const std::shared_ptr<Button>& anchor : anchors.view()) {
             (*anchor).expanded_state = stxlib::Optional<bool>::of(false);
             on((*anchor).clicked(), *this, &AnchoredOverlaysPage::on_anchor_clicked,
                static_cast<std::int32_t>(index));
             anchors_[index] = anchor;
+            ++index;
         }
     }
 
@@ -101,7 +103,9 @@ private:
 
     void on_anchor_clicked(const std::int32_t index, ButtonBase& anchor) {
         Window* window = anchor.attached_window();
-        if (window == nullptr) return;
+        if (window == nullptr) {
+            return;
+        }
         close_overlay();
         open_anchor_ = index;
         const Size client = (*window).client_size();
@@ -134,22 +138,30 @@ private:
     // The Window may revoke the overlay itself (for example when its owner is
     // hidden); the token's closed event keeps the page's state truthful.
     void on_overlay_closed() {
-        if (open()) return;
+        if (open()) {
+            return;
+        }
         scope_ = {}; // Detaching the overlay already closed its focus scope.
         release_anchor();
     }
 
     void close_overlay() {
-        if (!open()) return;
+        if (!open()) {
+            return;
+        }
         Window* window = (*layer_).attached_window();
-        if (window != nullptr && scope_) static_cast<void>((*window).end_focus_scope(scope_));
+        if (window != nullptr && scope_) {
+            static_cast<void>((*window).end_focus_scope(scope_));
+        }
         scope_ = {};
         token_.disconnect();
         release_anchor();
     }
 
     void release_anchor() {
-        if (open_anchor_ < 0) return;
+        if (open_anchor_ < 0) {
+            return;
+        }
         (*anchors_[static_cast<std::size_t>(open_anchor_)]).expanded_state = stxlib::Optional<bool>::of(false);
         open_anchor_ = -1;
     }
@@ -181,15 +193,23 @@ private:
     void report(const std::string& prefix) {
         const Control::Ptr anchor = (*layer_).anchor();
         const Window* window = anchor ? (*anchor).attached_window() : nullptr;
-        if (!anchor || window == nullptr) return;
+        if (!anchor || window == nullptr) {
+            return;
+        }
         const AnchoredOverlayPlacementResult resolved = resolve_anchored_overlay(
             (*anchor).absolute_bounds(), (*window).client_size(), placement());
+        const std::int32_t resolved_bounds_x_pixels = gui_forms::detail::saturating_cast<std::int32_t>(resolved.bounds.x);
+        const std::int32_t resolved_bounds_y_pixels = gui_forms::detail::saturating_cast<std::int32_t>(resolved.bounds.y);
         std::string text = prefix + " · placed " + (resolved.placed_above ? "above" : "below") +
                            " at " +
-                           std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(resolved.bounds.x)) + "," +
-                           std::to_string(gui_forms::detail::saturating_cast<std::int32_t>(resolved.bounds.y));
-        if (resolved.width_clamped) text += " · width clamped";
-        if (resolved.height_clamped) text += " · height clamped";
+                           std::to_string(resolved_bounds_x_pixels) + "," +
+                           std::to_string(resolved_bounds_y_pixels);
+        if (resolved.width_clamped) {
+            text += " · width clamped";
+        }
+        if (resolved.height_clamped) {
+            text += " · height clamped";
+        }
         (*document_.gallery_overlays_status).text = std::move(text);
     }
 

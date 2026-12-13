@@ -31,9 +31,10 @@ XSettingsWatch::XSettingsWatch(Display *display, int screen)
   // selections, made by this client, are kept.
   XWindowAttributes attributes{};
   long mask = StructureNotifyMask | PropertyChangeMask;
-  if (XGetWindowAttributes(display_, root_, &attributes) != 0)
-    mask |= attributes.your_event_mask;
-  XSelectInput(display_, root_, mask);
+  if (XGetWindowAttributes(display_, root_, &attributes) != 0) {
+        mask |= attributes.your_event_mask;
+    }
+    XSelectInput(display_, root_, mask);
   read_resources();
   acquire_manager();
 }
@@ -51,9 +52,10 @@ bool XSettingsWatch::settings_event(const XEvent &event) {
     update_scale();
     return true;
   }
-  if (owner_ == None)
-    return false;
-  if (event.type == PropertyNotify && event.xproperty.window == owner_ &&
+  if (owner_ == None) {
+        return false;
+    }
+    if (event.type == PropertyNotify && event.xproperty.window == owner_ &&
       event.xproperty.atom == settings_) {
     read_settings();
     return true;
@@ -72,9 +74,10 @@ void XSettingsWatch::acquire_manager() {
   // selecting its events (XSETTINGS specification, "Reading settings").
   XGrabServer(display_);
   const ::Window owner = XGetSelectionOwner(display_, selection_);
-  if (owner != None)
-    XSelectInput(display_, owner, StructureNotifyMask | PropertyChangeMask);
-  XUngrabServer(display_);
+  if (owner != None) {
+        XSelectInput(display_, owner, StructureNotifyMask | PropertyChangeMask);
+    }
+    XUngrabServer(display_);
   XFlush(display_);
   owner_ = owner;
   read_settings();
@@ -120,9 +123,10 @@ void XSettingsWatch::read_settings() {
     blink_cycle = find_xsettings_integer(bytes, "Net/CursorBlinkTime");
     xft_dpi_ = find_xsettings_integer(bytes, "Xft/DPI");
   }
-  if (data != nullptr)
-    XFree(data);
-  const bool interval_usable =
+  if (data != nullptr) {
+        XFree(data);
+    }
+    const bool interval_usable =
       interval.lookup == XSettingsLookup::found && interval.value > 0 &&
       static_cast<std::uint32_t>(interval.value) <= maximum_double_click_milliseconds;
   if (interval_usable) {
@@ -131,9 +135,10 @@ void XSettingsWatch::read_settings() {
   }
   const bool distance_usable = distance.lookup == XSettingsLookup::found && distance.value >= 0 &&
                                static_cast<double>(distance.value) <= maximum_pointer_distance;
-  if (distance_usable)
-    double_click_distance_ = static_cast<double>(distance.value);
-  // A threshold of n pixels is the rectangle reaching n each way.
+  if (distance_usable) {
+        double_click_distance_ = static_cast<double>(distance.value);
+    }
+    // A threshold of n pixels is the rectangle reaching n each way.
   const bool drag_usable = drag.lookup == XSettingsLookup::found && drag.value >= 0 &&
                            2.0 * static_cast<double>(drag.value) <= maximum_pointer_distance;
   if (drag_usable) {
@@ -163,8 +168,9 @@ void XSettingsWatch::read_resources() {
                                      static_cast<std::size_t>(items));
     resource_dpi_ = resource_database_dpi(resources);
   }
-  if (data != nullptr)
-    XFree(data);
+  if (data != nullptr) {
+        XFree(data);
+    }
 }
 
 void XSettingsWatch::update_scale() noexcept {

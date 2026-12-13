@@ -1,5 +1,6 @@
 // Before any X11 header, as it was when Xlib's `#define Status int` broke
 // STXlib's Status (now OperationStatus, which no X11 macro names); kept.
+#include "../../../core/collections/array.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 #include "linux_host_internal.hpp"
 #include "linux_host_start.hpp"
@@ -73,11 +74,13 @@ constexpr std::chrono::milliseconds turn_time_limit{4};
 // later MotionNotify for the same window carries the newer position and
 // state. Reads only events already queued, never blocks or flushes.
 bool superseded_motion(Display *display, const XEvent &event) {
-  if (event.type != MotionNotify)
-    return false;
-  if (XEventsQueued(display, QueuedAlready) == 0)
-    return false;
-  XEvent next{};
+  if (event.type != MotionNotify) {
+        return false;
+    }
+    if (XEventsQueued(display, QueuedAlready) == 0) {
+        return false;
+    }
+    XEvent next{};
   XPeekEvent(display, &next);
   const bool replaced = next.type == MotionNotify && next.xmotion.window == event.xmotion.window;
   return replaced;
@@ -86,16 +89,24 @@ struct WindowTitle final {
   std::weak_ptr<NativeWindow> owner{};
   const stxlib::ThreadIdentity thread{stxlib::current_thread()};
   HostServiceStatus operator()(const std::string_view text) const {
-    if (thread != stxlib::current_thread()) return {HostServiceError::wrong_thread};
-    const std::shared_ptr<NativeWindow> window = owner.lock();
-    if (!window || (*window).closed) return {HostServiceError::after_shutdown};
-    try {
+    if (thread != stxlib::current_thread()) {
+            return {HostServiceError::wrong_thread};
+        }
+        const std::shared_ptr<NativeWindow> window = owner.lock();
+    if (!window || (*window).closed) {
+            return {HostServiceError::after_shutdown};
+        }
+        try {
       if (text.size() > 65536U || text.find('\0') != std::string_view::npos ||
-          !validate_utf8(text).valid()) return {HostServiceError::invalid_argument};
-      const std::string title(text);
+          !validate_utf8(text).valid()) {
+                return {HostServiceError::invalid_argument};
+            }
+            const std::string title(text);
       NativeWindow& native = *window;
-      if (native.accessibility) (*native.accessibility).set_title(title);
-      XStoreName(native.runtime.display, native.xid, title.c_str());
+      if (native.accessibility) {
+                (*native.accessibility).set_title(title);
+            }
+            XStoreName(native.runtime.display, native.xid, title.c_str());
       XChangeProperty(native.runtime.display, native.xid, native.runtime.atom("_NET_WM_NAME"),
           native.runtime.atom("UTF8_STRING"), 8, PropModeReplace,
           reinterpret_cast<const unsigned char*>(title.data()), static_cast<int>(title.size()));
@@ -119,11 +130,15 @@ bool window_state_hidden(NativeWindow& window) {
     const Atom hidden_atom = window.runtime.atom("_NET_WM_STATE_HIDDEN");
     const Atom* atoms = reinterpret_cast<const Atom*>(data);
     for (unsigned long index = 0; index < count; ++index) {
-      if (atoms[index] == hidden_atom) hidden = true;
-    }
+      if (atoms[index] == hidden_atom) {
+                hidden = true;
+            }
+        }
   }
-  if (data != nullptr) XFree(data);
-  return hidden;
+  if (data != nullptr) {
+        XFree(data);
+    }
+    return hidden;
 }
 // True when the window manager holds the window full screen or maximized
 // (_NET_WM_STATE); a size request would fight it.
@@ -142,11 +157,15 @@ bool window_state_full_screen(NativeWindow& window) {
     const Atom fullscreen = window.runtime.atom("_NET_WM_STATE_FULLSCREEN");
     const Atom* atoms = reinterpret_cast<const Atom*>(data);
     for (unsigned long index = 0; index < count; ++index) {
-      if (atoms[index] == fullscreen) full_screen = true;
-    }
+      if (atoms[index] == fullscreen) {
+                full_screen = true;
+            }
+        }
   }
-  if (data != nullptr) XFree(data);
-  return full_screen;
+  if (data != nullptr) {
+        XFree(data);
+    }
+    return full_screen;
 }
 bool window_state_fixed(NativeWindow& window) {
   Atom type{};
@@ -165,11 +184,15 @@ bool window_state_fixed(NativeWindow& window) {
     const Atom* atoms = reinterpret_cast<const Atom*>(data);
     for (unsigned long index = 0; index < count; ++index) {
       if (atoms[index] == fullscreen || atoms[index] == maximized_vertical ||
-          atoms[index] == maximized_horizontal || atoms[index] == hidden) fixed = true;
-    }
+          atoms[index] == maximized_horizontal || atoms[index] == hidden) {
+                fixed = true;
+            }
+        }
   }
-  if (data != nullptr) XFree(data);
-  return fixed;
+  if (data != nullptr) {
+        XFree(data);
+    }
+    return fixed;
 }
 // Asks for a client area of `client_size` logical units (device_extent at
 // the window's scale). The server or window manager answers with
@@ -178,19 +201,25 @@ struct WindowClientSize final {
   std::weak_ptr<NativeWindow> owner{};
   const stxlib::ThreadIdentity thread{stxlib::current_thread()};
   HostServiceStatus operator()(const Size client_size) const {
-    if (thread != stxlib::current_thread()) return {HostServiceError::wrong_thread};
-    const std::shared_ptr<NativeWindow> window = owner.lock();
-    if (!window || (*window).closed) return {HostServiceError::after_shutdown};
-    try {
+    if (thread != stxlib::current_thread()) {
+            return {HostServiceError::wrong_thread};
+        }
+        const std::shared_ptr<NativeWindow> window = owner.lock();
+    if (!window || (*window).closed) {
+            return {HostServiceError::after_shutdown};
+        }
+        try {
       NativeWindow& native = *window;
       if (!std::isfinite(client_size.width) || !std::isfinite(client_size.height) ||
           client_size.width > 32768.0 || client_size.height > 32768.0 ||
           client_size.width < std::max(1.0, native.entry.options.minimum_size.width) ||
-          client_size.height < std::max(1.0, native.entry.options.minimum_size.height))
-        return {HostServiceError::invalid_argument};
-      if (native.fallback_fullscreen || window_state_fixed(native))
-        return {HostServiceError::unsupported};
-      XResizeWindow(native.runtime.display, native.xid,
+          client_size.height < std::max(1.0, native.entry.options.minimum_size.height)) {
+                return {HostServiceError::invalid_argument};
+            }
+            if (native.fallback_fullscreen || window_state_fixed(native)) {
+                return {HostServiceError::unsupported};
+            }
+            XResizeWindow(native.runtime.display, native.xid,
                     device_extent(client_size.width, native.scale()),
                     device_extent(client_size.height, native.scale()));
       XFlush(native.runtime.display);
@@ -245,9 +274,10 @@ unsigned long pack_native_pixel(const unsigned char* const pixel,
   unsigned long value = 0;
   for (std::size_t channel = 0; channel < channels.size(); ++channel) {
     const NativeChannel component = channels[channel];
-    if (component.mask == 0)
-      continue;
-    const std::uint64_t intensity = static_cast<std::uint64_t>(pixel[channel]);
+    if (component.mask == 0) {
+            continue;
+        }
+        const std::uint64_t intensity = static_cast<std::uint64_t>(pixel[channel]);
     const std::uint64_t scaled_value = (intensity * static_cast<std::uint64_t>(component.maximum) + 127U) / 255U;
     const unsigned long scaled = static_cast<unsigned long>(scaled_value);
     value |= (scaled << component.shift) & component.mask;
@@ -336,15 +366,22 @@ std::optional<NativePresentKernel> convert_present_rectangle(XImage& image, cons
   // The raster's alpha is presented only while a non-opaque backdrop is
   // granted; an ARGB window under an opaque grant presents alpha 255.
   const unsigned long presented_alpha_mask = source.present_alpha ? source.alpha_mask : 0UL;
-  const std::array<unsigned long, 4> masks{image.blue_mask, image.green_mask, image.red_mask, presented_alpha_mask};
-  if (source.alpha_mask > std::numeric_limits<std::uint32_t>::max()) return std::nullopt;
-  pixels.opaque_bits = source.present_alpha ? 0U : static_cast<std::uint32_t>(source.alpha_mask);
-  for (std::size_t channel = 0; channel < masks.size(); ++channel) {
-    if (masks[channel] > std::numeric_limits<std::uint32_t>::max()) return std::nullopt;
-    pixels.channels[channel].mask = masks[channel];
-    if (masks[channel] != 0) {
-      pixels.channels[channel].shift = static_cast<unsigned>(std::countr_zero(masks[channel]));
-      pixels.channels[channel].maximum = masks[channel] >> pixels.channels[channel].shift;
+  const stx::Array<unsigned long, 4> masks{image.blue_mask, image.green_mask, image.red_mask, presented_alpha_mask};
+  if (source.alpha_mask > std::numeric_limits<std::uint32_t>::max()) {
+        return std::nullopt;
+    }
+    pixels.opaque_bits = source.present_alpha ? 0U : static_cast<std::uint32_t>(source.alpha_mask);
+  std::size_t next_masks_position = 0;
+  for (const unsigned long& masks_item : masks.view()) {
+      const std::size_t channel = next_masks_position;
+      ++next_masks_position;
+    if (masks_item > std::numeric_limits<std::uint32_t>::max()) {
+            return std::nullopt;
+        }
+        pixels.channels[channel].mask = masks_item;
+    if (masks_item != 0) {
+      pixels.channels[channel].shift = static_cast<unsigned>(std::countr_zero(masks_item));
+      pixels.channels[channel].maximum = masks_item >> pixels.channels[channel].shift;
     }
   }
   const bool native32 = image.bits_per_pixel == 32 &&
@@ -352,10 +389,14 @@ std::optional<NativePresentKernel> convert_present_rectangle(XImage& image, cons
   bool byte_channels = native32;
   for (std::size_t channel = 0; channel < pixels.channels.size(); ++channel) {
     // An absent alpha channel (mask 0) does not stop the byte path.
-    if (channel == native_alpha_channel && pixels.channels[channel].mask == 0) continue;
-    if (pixels.channels[channel].maximum != 255U || pixels.channels[channel].shift % 8U != 0U ||
-        pixels.channels[channel].shift > 24U) byte_channels = false;
-  }
+    if (channel == native_alpha_channel && pixels.channels[channel].mask == 0) {
+            continue;
+        }
+        if (pixels.channels[channel].maximum != 255U || pixels.channels[channel].shift % 8U != 0U ||
+        pixels.channels[channel].shift > 24U) {
+            byte_channels = false;
+        }
+    }
   // The raster's own layout: blue, green, red at bytes 0, 1, 2, and alpha
   // either at byte 3 (presented) or absent, with no opaque bits to set.
   const NativePixels::Channels& channels = pixels.channels;
@@ -388,8 +429,10 @@ namespace {
 // counters card alone (the diagnostic overlay) needs none: it is presented
 // again with each paint. UI thread.
 bool invalidation_overlay_fading(NativeWindow& window) {
-  if (window.overlay_drawn.empty()) return false;
-  InvalidationOverlay* const overlay = (*window.entry.model).invalidation_overlay();
+  if (window.overlay_drawn.empty()) {
+        return false;
+    }
+    InvalidationOverlay* const overlay = (*window.entry.model).invalidation_overlay();
   return overlay == nullptr || !(*overlay).empty();
 }
 
@@ -411,8 +454,10 @@ const unsigned char* compose_invalidation_overlay(NativeWindow& window, Invalida
     (*overlay).expire(now);
     (*overlay).fill_regions(window.scale(), width, height, window.overlay_regions);
   }
-  if (window.overlay_regions.empty() && window.overlay_drawn.empty()) return nullptr;
-  window.overlay_present.assign(requested.begin(), requested.end());
+  if (window.overlay_regions.empty() && window.overlay_drawn.empty()) {
+        return nullptr;
+    }
+    window.overlay_present.assign(requested.begin(), requested.end());
   for (const DevicePixelRect& region : window.overlay_regions) {
     window.overlay_present.push_back(Rect{static_cast<double>(region.left), static_cast<double>(region.top),
         static_cast<double>(region.right - region.left), static_cast<double>(region.bottom - region.top)});
@@ -425,8 +470,10 @@ const unsigned char* compose_invalidation_overlay(NativeWindow& window, Invalida
   const std::int32_t frame_height = static_cast<std::int32_t>(height);
   DevicePixelRect box{frame_width, frame_height, 0, 0};
   for (const Rect& rectangle : window.overlay_present) {
-    if (!rectangle.finite() || rectangle.empty()) continue;
-    box.left = std::min(box.left, std::clamp<std::int32_t>(
+    if (!rectangle.finite() || rectangle.empty()) {
+            continue;
+        }
+        box.left = std::min(box.left, std::clamp<std::int32_t>(
         gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rectangle.x)), 0, frame_width));
     box.top = std::min(box.top, std::clamp<std::int32_t>(
         gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rectangle.y)), 0, frame_height));
@@ -436,10 +483,14 @@ const unsigned char* compose_invalidation_overlay(NativeWindow& window, Invalida
         gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(rectangle.bottom())), 0, frame_height));
   }
   window.overlay_drawn.swap(window.overlay_regions);
-  if (box.right <= box.left || box.bottom <= box.top) return nullptr;
-  const std::size_t frame_bytes = row_bytes * static_cast<std::size_t>(height);
-  if (window.overlay_scratch.size() != frame_bytes) window.overlay_scratch.assign(frame_bytes, std::byte{0});
-  const std::size_t row_offset = static_cast<std::size_t>(box.left) * 4U;
+  if (box.right <= box.left || box.bottom <= box.top) {
+        return nullptr;
+    }
+    const std::size_t frame_bytes = row_bytes * static_cast<std::size_t>(height);
+  if (window.overlay_scratch.size() != frame_bytes) {
+        window.overlay_scratch.assign(frame_bytes, std::byte{0});
+    }
+    const std::size_t row_offset = static_cast<std::size_t>(box.left) * 4U;
   const std::size_t row_length = static_cast<std::size_t>(box.right - box.left) * 4U;
   for (std::int32_t y = box.top; y < box.bottom; ++y) {
     const std::size_t offset = static_cast<std::size_t>(y) * row_bytes + row_offset;
@@ -451,9 +502,13 @@ const unsigned char* compose_invalidation_overlay(NativeWindow& window, Invalida
   target.height = height;
   target.row_bytes = row_bytes;
   // The outer band beneath the outlines, as every present shows it.
-  if ((*window.entry.model).band_presented()) (*window.entry.model).compose_band(target, window.scale(), box);
-  if (overlay != nullptr) (*overlay).compose(target, window.scale(), now, box);
-  const unsigned char* const composed = reinterpret_cast<const unsigned char*>(window.overlay_scratch.data());
+  if ((*window.entry.model).band_presented()) {
+        (*window.entry.model).compose_band(target, window.scale(), box);
+    }
+    if (overlay != nullptr) {
+        (*overlay).compose(target, window.scale(), now, box);
+    }
+    const unsigned char* const composed = reinterpret_cast<const unsigned char*>(window.overlay_scratch.data());
   return composed;
 }
 
@@ -467,15 +522,19 @@ const unsigned char* compose_presented_band(NativeWindow& window, const std::spa
                                             const unsigned char* source, std::uint32_t width,
                                             std::uint32_t height, std::size_t row_bytes) {
   Window& model = *window.entry.model;
-  if (!model.band_presented() || requested.empty()) return nullptr;
-  const std::array<DevicePixelRect, 4> strips = model.band_device_strips(window.scale(), width, height);
+  if (!model.band_presented() || requested.empty()) {
+        return nullptr;
+    }
+    const std::array<DevicePixelRect, 4> strips = model.band_device_strips(window.scale(), width, height);
   const std::int32_t frame_width = static_cast<std::int32_t>(width);
   const std::int32_t frame_height = static_cast<std::int32_t>(height);
   window.band_boxes.clear();
   bool meets = false;
   for (const Rect& rectangle : requested) {
-    if (!rectangle.finite() || rectangle.empty()) continue;
-    DevicePixelRect box{};
+    if (!rectangle.finite() || rectangle.empty()) {
+            continue;
+        }
+        DevicePixelRect box{};
     const std::int32_t left = gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rectangle.x));
     const std::int32_t top = gui_forms::detail::saturating_cast<std::int32_t>(std::floor(rectangle.y));
     const std::int32_t right = gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(rectangle.right()));
@@ -484,8 +543,10 @@ const unsigned char* compose_presented_band(NativeWindow& window, const std::spa
     box.top = std::clamp<std::int32_t>(top, 0, frame_height);
     box.right = std::clamp<std::int32_t>(right, box.left, frame_width);
     box.bottom = std::clamp<std::int32_t>(bottom, box.top, frame_height);
-    if (box.right <= box.left || box.bottom <= box.top) continue;
-    window.band_boxes.push_back(box);
+    if (box.right <= box.left || box.bottom <= box.top) {
+            continue;
+        }
+        window.band_boxes.push_back(box);
     for (const DevicePixelRect& strip : strips) {
       meets = meets || (strip.right > strip.left && strip.bottom > strip.top && box.left < strip.right &&
                         strip.left < box.right && box.top < strip.bottom && strip.top < box.bottom);
@@ -496,8 +557,10 @@ const unsigned char* compose_presented_band(NativeWindow& window, const std::spa
     return nullptr;
   }
   const std::size_t frame_bytes = row_bytes * static_cast<std::size_t>(height);
-  if (window.overlay_scratch.size() != frame_bytes) window.overlay_scratch.assign(frame_bytes, std::byte{0});
-  InvalidationOverlayTarget target{};
+  if (window.overlay_scratch.size() != frame_bytes) {
+        window.overlay_scratch.assign(frame_bytes, std::byte{0});
+    }
+    InvalidationOverlayTarget target{};
   target.pixels = std::span<std::byte>(window.overlay_scratch);
   target.width = width;
   target.height = height;
@@ -520,8 +583,10 @@ const unsigned char* compose_presented_band(NativeWindow& window, const std::spa
 // with host scroll as the process's policy (GUI_FORMS_PRESENT=scroll) turns
 // it on. The X11 Present direct path was retired (docs/user/presentation.md).
 presentation::PresentationShim& window_presenter(NativeWindow& window) {
-  if (window.presenter) return *window.presenter;
-  const presentation::PresentPolicy policy = presentation::present_policy_from_environment();
+  if (window.presenter) {
+        return *window.presenter;
+    }
+    const presentation::PresentPolicy policy = presentation::present_policy_from_environment();
   window.copy_path.scroll_enabled = policy.host_scroll;
   window.host_scroll_policy = policy.host_scroll;
   window.presenter = std::make_unique<presentation::PresentationShim>(&window.copy_path, nullptr, nullptr);
@@ -539,8 +604,10 @@ bool X11CopyPath::scrolls() const noexcept {
 }
 
 bool X11CopyPath::scroll(const presentation::PresentScrollPlan& plan) {
-  if (!scrolls() || !plan.moves()) return false;
-  const presentation::PresentRect from = plan.source;
+  if (!scrolls() || !plan.moves()) {
+        return false;
+    }
+    const presentation::PresentRect from = plan.source;
   const presentation::PresentRect to = plan.destination;
   XCopyArea(window_.runtime.display, window_.xid, window_.xid, window_.gc, from.left, from.top,
             static_cast<unsigned>(from.right - from.left), static_cast<unsigned>(from.bottom - from.top), to.left,
@@ -577,16 +644,21 @@ presentation::PresentOutcome X11CopyPath::copy(const presentation::PresentSource
     // made with it (stage T5, C4).
     owner.value = XCreateImage(display, window.visual, static_cast<unsigned>(window.depth), ZPixmap, 0,
         nullptr, width, height, 32, 0);
-    if (owner.value == nullptr) return presentation::PresentOutcome::failed;
-  }
+    if (owner.value == nullptr) {
+            return presentation::PresentOutcome::failed;
+        }
+    }
   XImage& image = shared ? *window.shared_image.image() : *owner.value;
   const std::size_t maximum_row = static_cast<std::size_t>(width) * 4U;
   if (image.bytes_per_line <= 0 || image.bits_per_pixel <= 0 || image.bits_per_pixel > 32 ||
-      static_cast<std::size_t>(image.bytes_per_line) > maximum_row || present.row_bytes < maximum_row)
-    return presentation::PresentOutcome::failed;
-  const std::size_t bytes = static_cast<std::size_t>(image.bytes_per_line) * static_cast<std::size_t>(height);
-  if (bytes > 64U * 1024U * 1024U) return presentation::PresentOutcome::failed;
-  if (!shared) {
+      static_cast<std::size_t>(image.bytes_per_line) > maximum_row || present.row_bytes < maximum_row) {
+        return presentation::PresentOutcome::failed;
+    }
+    const std::size_t bytes = static_cast<std::size_t>(image.bytes_per_line) * static_cast<std::size_t>(height);
+  if (bytes > 64U * 1024U * 1024U) {
+        return presentation::PresentOutcome::failed;
+    }
+    if (!shared) {
     window.presentation.resize(bytes);
     image.data = window.presentation.data();
   }
@@ -594,28 +666,37 @@ presentation::PresentOutcome X11CopyPath::copy(const presentation::PresentSource
   const std::chrono::steady_clock::time_point copy_started = std::chrono::steady_clock::now();
   for (std::size_t index = 0; index < rects.size(); ++index) {
     const presentation::PresentRect rectangle = rects[index];
-    if (rectangle.empty()) continue;
-    const int left = rectangle.left;
+    if (rectangle.empty()) {
+            continue;
+        }
+        const int left = rectangle.left;
     const int top = rectangle.top;
     const int right = rectangle.right;
     const int bottom = rectangle.bottom;
     // Fails only for masks wider than 32 bits, so before any rectangle.
-    if (!convert_present_rectangle(image, present, left, top, right, bottom))
-      return presentation::PresentOutcome::failed;
-    const unsigned columns = static_cast<unsigned>(right - left);
+    if (!convert_present_rectangle(image, present, left, top, right, bottom)) {
+            return presentation::PresentOutcome::failed;
+        }
+        const unsigned columns = static_cast<unsigned>(right - left);
     const unsigned rows = static_cast<unsigned>(bottom - top);
-    if (shared) window.shared_image.put(window.xid, window.gc, left, top, columns, rows);
-    else XPutImage(display, window.xid, window.gc, &image, left, top, left, top, columns, rows);
-    if (copied != nullptr) {
+    if (shared) {
+            window.shared_image.put(window.xid, window.gc, left, top, columns, rows);
+        } else {
+            XPutImage(display, window.xid, window.gc, &image, left, top, left, top, columns, rows);
+        }
+        if (copied != nullptr) {
       (*copied).device_pixels += static_cast<std::uint64_t>(columns) * static_cast<std::uint64_t>(rows);
       ++(*copied).rectangles;
     }
   }
   // The shared segment is written again by the next present, so the server
   // must have read it first.
-  if (shared) window.shared_image.finish();
-  else XFlush(display);
-  if (copied != nullptr) {
+  if (shared) {
+        window.shared_image.finish();
+    } else {
+        XFlush(display);
+    }
+    if (copied != nullptr) {
     (*copied).copy_nanoseconds += static_cast<std::uint64_t>(
         std::chrono::duration_cast<std::chrono::nanoseconds>(
             std::chrono::steady_clock::now() - copy_started).count());
@@ -641,14 +722,20 @@ bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect>
   // unmapped and its contents would be discarded, so the frame stays in the
   // raster for the first Expose to copy. Nothing is copied; the frame counts
   // as presented, so the model's paint is acknowledged as on screen.
-  if (window.first_show_staging) return true;
-  render::SkiaRaster& raster = window.raster;
+  if (window.first_show_staging) {
+        return true;
+    }
+    render::SkiaRaster& raster = window.raster;
   const std::uint32_t width = raster.pixel_width();
   const std::uint32_t height = raster.pixel_height();
   const unsigned char* const source = static_cast<const unsigned char*>(raster.pixels());
-  if (source == nullptr || width == 0 || height == 0 || width > 16384 || height > 16384) return false;
-  if (window.reported.width == 0U || window.reported.height == 0U) return false;
-  const double visible_width = std::min(static_cast<double>(width), static_cast<double>(window.reported.width));
+  if (source == nullptr || width == 0 || height == 0 || width > 16384 || height > 16384) {
+        return false;
+    }
+    if (window.reported.width == 0U || window.reported.height == 0U) {
+        return false;
+    }
+    const double visible_width = std::min(static_cast<double>(width), static_cast<double>(window.reported.width));
   const double visible_height = std::min(static_cast<double>(height), static_cast<double>(window.reported.height));
   const Rect extent{0.0, 0.0, visible_width, visible_height};
   NativePresentSource present{};
@@ -684,18 +771,24 @@ bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect>
   if (!overlay_composed) {
     const unsigned char* const composed =
         compose_presented_band(window, window.present_device, source, width, height, present.row_bytes);
-    if (composed != nullptr) present.pixels = composed;
-  }
+    if (composed != nullptr) {
+            present.pixels = composed;
+        }
+    }
   // Each rectangle clipped to the window and widened to whole device
   // pixels; rectangles that are not finite or are empty are dropped.
   window.present_rects.clear();
   window.present_rects.reserve(rectangles.size());
   for (std::size_t index = 0; index < rectangles.size(); ++index) {
     const Rect rectangle = rectangles[index];
-    if (!rectangle.finite()) continue;
-    const Rect clipped = Rect::intersection(rectangle, extent);
-    if (clipped.empty()) continue;
-    // Clipped to the frame's extent above, so each edge fits.
+    if (!rectangle.finite()) {
+            continue;
+        }
+        const Rect clipped = Rect::intersection(rectangle, extent);
+    if (clipped.empty()) {
+            continue;
+        }
+        // Clipped to the frame's extent above, so each edge fits.
     const presentation::PresentRect device{static_cast<std::int32_t>(std::floor(clipped.x)),
                                            static_cast<std::int32_t>(std::floor(clipped.y)),
                                            static_cast<std::int32_t>(std::ceil(clipped.right())),
@@ -752,29 +845,45 @@ bool update_prepared_window(NativeWindow& window) {
       raster.end_frame();
       if (receipt.present()) {
         const PreparedTextStatus status = raster.commit_prepared_frame(*receipt.value());
-        if (status == PreparedTextStatus::success) committed.set(*receipt.value());
-        else raster.abort_prepared_frame();
-      } else raster.abort_prepared_frame();
-    } else raster.abort_prepared_frame();
-  } else raster.abort_prepared_frame();
-  const PaintReceipt front = raster.prepared_front_receipt();
-  if (!front || raster.prepared_front_scale() != window.scale()) return false;
-  bool presented = false;
+        if (status == PreparedTextStatus::success) {
+                    committed.set(*receipt.value());
+                } else {
+                    raster.abort_prepared_frame();
+                }
+            } else {
+                raster.abort_prepared_frame();
+            }
+        } else {
+            raster.abort_prepared_frame();
+        }
+    } else {
+        raster.abort_prepared_frame();
+    }
+    const PaintReceipt front = raster.prepared_front_receipt();
+  if (!front || raster.prepared_front_scale() != window.scale()) {
+        return false;
+    }
+    bool presented = false;
   PresentedArea copied;
   presented = present_raster_rectangles(window, window.damage.rectangles(), copied);
-  if (!presented || committed.absent()) return false;
-  const std::chrono::steady_clock::time_point finished = std::chrono::steady_clock::now();
+  if (!presented || committed.absent()) {
+        return false;
+    }
+    const std::chrono::steady_clock::time_point finished = std::chrono::steady_clock::now();
   const std::chrono::nanoseconds duration = std::chrono::duration_cast<std::chrono::nanoseconds>(finished - started);
   const std::uint64_t elapsed = static_cast<std::uint64_t>(duration.count());
   const bool acknowledged = window.report_presented(committed, elapsed, copied);
-  if (acknowledged) window.damage.clear();
-  else {
+  if (acknowledged) {
+        window.damage.clear();
+    } else {
     // An exposure can repaint an already acknowledged revision. Clear only if
     // that exact front is still the current, presented model surface.
     const PaintLeaseSnapshot lease = (*window.entry.model).paint_lease_snapshot();
     if (lease.surface_epoch == front.surface_epoch && lease.content_revision == front.rendered_revision &&
-        lease.presented_revision == front.rendered_revision && raster.prepared_front_matches(window.extent)) window.damage.clear();
-  }
+        lease.presented_revision == front.rendered_revision && raster.prepared_front_matches(window.extent)) {
+            window.damage.clear();
+        }
+    }
   return window.damage.empty();
 }
 #endif
@@ -786,24 +895,31 @@ std::uint64_t now_ns() {
 }
 Modifier modifiers(unsigned state) {
   Modifier result = Modifier::none;
-  if ((state & ShiftMask) != 0U)
-    result = result | Modifier::shift;
-  if ((state & ControlMask) != 0U)
-    result = result | Modifier::control;
-  if ((state & Mod1Mask) != 0U)
-    result = result | Modifier::alt;
-  if ((state & Mod4Mask) != 0U)
-    result = result | Modifier::meta;
-  return result;
+  if ((state & ShiftMask) != 0U) {
+        result = result | Modifier::shift;
+    }
+    if ((state & ControlMask) != 0U) {
+        result = result | Modifier::control;
+    }
+    if ((state & Mod1Mask) != 0U) {
+        result = result | Modifier::alt;
+    }
+    if ((state & Mod4Mask) != 0U) {
+        result = result | Modifier::meta;
+    }
+    return result;
 }
 std::uint32_t key_usage(KeySym key) {
-  if (key >= XK_a && key <= XK_z)
-    return PhysicalKey::a + static_cast<std::uint32_t>(key - XK_a);
-  if (key >= XK_1 && key <= XK_9)
-    return 0x1EU + static_cast<std::uint32_t>(key - XK_1);
-  if (key >= XK_F1 && key <= XK_F12)
-    return PhysicalKey::f1 + static_cast<std::uint32_t>(key - XK_F1);
-  switch (key) {
+  if (key >= XK_a && key <= XK_z) {
+        return PhysicalKey::a + static_cast<std::uint32_t>(key - XK_a);
+    }
+    if (key >= XK_1 && key <= XK_9) {
+        return 0x1EU + static_cast<std::uint32_t>(key - XK_1);
+    }
+    if (key >= XK_F1 && key <= XK_F12) {
+        return PhysicalKey::f1 + static_cast<std::uint32_t>(key - XK_F1);
+    }
+    switch (key) {
   case XK_0:
     return 0x27U;
   case XK_Return:
@@ -939,8 +1055,9 @@ gui_forms::detail::BundledFontLocation fonts_location() {
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
   // A high-integrity build reads no environment variable (cmake/HighIntegrity.cmake).
   const char *override_path = std::getenv("GUI_FORMS_FONT_DIR");
-  if (override_path != nullptr)
-    candidates[0].directory = override_path;
+  if (override_path != nullptr) {
+        candidates[0].directory = override_path;
+    }
 #endif
   candidates[1].source = gui_forms::BundledFontSource::source_tree;
   candidates[1].directory = gui_forms::detail::development_source_font_directory();
@@ -954,27 +1071,31 @@ gui_forms::detail::BundledFontLocation fonts_location() {
 // the pack's refusal when a required face was refused.
 void register_fonts(render::SkiaRaster &raster) {
   const gui_forms::detail::BundledFontLocation location = fonts_location();
-  if (location.source == gui_forms::BundledFontSource::none)
-    throw std::runtime_error(gui_forms::bundled_font_refusal());
-  const std::shared_ptr<gui_forms::detail::BundledFontSet> set =
+  if (location.source == gui_forms::BundledFontSource::none) {
+        throw std::runtime_error(gui_forms::bundled_font_refusal());
+    }
+    const std::shared_ptr<gui_forms::detail::BundledFontSet> set =
       gui_forms::detail::shared_bundled_font_set(location, gui_forms::host::posix_sealed_pages());
   if (!raster.register_bundled_fonts(set)) {
     std::string message = "Cannot load the bundled GUI.Forms fonts from ";
     message += gui_forms::bundled_font_source_name(location.source);
-    if (!location.directory.empty())
-      message += " (" + location.directory.string() + ")";
-    const std::string refusal = gui_forms::bundled_font_pack_refusal();
-    if (!refusal.empty())
-      message += ": " + refusal;
-    throw std::runtime_error(message);
+    if (!location.directory.empty()) {
+            message += " (" + location.directory.string() + ")";
+        }
+        const std::string refusal = gui_forms::bundled_font_pack_refusal();
+    if (!refusal.empty()) {
+            message += ": " + refusal;
+        }
+        throw std::runtime_error(message);
   }
 }
 struct Closing final {
   NativeWindow *window;
   void operator()(HostCloseRequest &request) const {
-    if ((*window).entry.options.close_request)
-      (*window).entry.options.close_request(request);
-  }
+    if ((*window).entry.options.close_request) {
+            (*window).entry.options.close_request(request);
+        }
+    }
 };
 struct Dialog final {
   NativeWindow *window;
@@ -1006,19 +1127,22 @@ void session_end_signal(int) {
   session_end_signalled = 1;
   const int descriptor = session_end_wake;
   const char byte = 1;
-  if (descriptor >= 0)
-    static_cast<void>(::write(descriptor, &byte, 1));
-  errno = saved_errno;
+  if (descriptor >= 0) {
+        static_cast<void>(::write(descriptor, &byte, 1));
+    }
+    errno = saved_errno;
 }
 // Installs session_end_signal for signal_number when its disposition is the
 // default; previous receives the action to restore. Returns whether it
 // installed.
 bool install_session_end_signal(int signal_number, struct sigaction &previous) {
-  if (sigaction(signal_number, nullptr, &previous) != 0)
-    return false;
-  if ((previous.sa_flags & SA_SIGINFO) != 0 || previous.sa_handler != SIG_DFL)
-    return false;
-  struct sigaction action{};
+  if (sigaction(signal_number, nullptr, &previous) != 0) {
+        return false;
+    }
+    if ((previous.sa_flags & SA_SIGINFO) != 0 || previous.sa_handler != SIG_DFL) {
+        return false;
+    }
+    struct sigaction action{};
   action.sa_handler = session_end_signal;
   sigemptyset(&action.sa_mask);
   action.sa_flags = SA_RESTART;
@@ -1026,14 +1150,17 @@ bool install_session_end_signal(int signal_number, struct sigaction &previous) {
 }
 } // namespace
 WakePipe::~WakePipe() {
-  for (unsigned i = 0; i < 2; ++i)
-    if (descriptors[i] >= 0)
-      ::close(descriptors[i]);
+  for (unsigned i = 0; i < 2; ++i) {
+        if (descriptors[i] >= 0) {
+            ::close(descriptors[i]);
+        }
+    }
 }
 void Wake::operator()() const noexcept {
   const char byte = 1;
-  if (pipe && (*pipe).descriptors[1] >= 0)
-    static_cast<void>(::write((*pipe).descriptors[1], &byte, 1));
+  if (pipe && (*pipe).descriptors[1] >= 0) {
+        static_cast<void>(::write((*pipe).descriptors[1], &byte, 1));
+    }
 }
 void ActionQueue::post(Action action) {
   {
@@ -1044,8 +1171,9 @@ void ActionQueue::post(Action action) {
 }
 void WindowAction::operator()() const {
   const std::shared_ptr<ActionQueue> target = queue.lock();
-  if (target)
-    (*target).post({window, kind});
+  if (target) {
+        (*target).post({window, kind});
+    }
 }
 Runtime::Runtime() {
   // The process locale is the program's, not the library's: the host does
@@ -1058,11 +1186,13 @@ Runtime::Runtime() {
   // The connection Application::create opened (linux_host_start.hpp), or
   // a new one.
   display = gui_forms::host::take_linux_connected_display();
-  if (display == nullptr)
-    display = XOpenDisplay(nullptr);
-  if (display == nullptr)
-    throw std::runtime_error("Cannot open the X11 display");
-  try {
+  if (display == nullptr) {
+        display = XOpenDisplay(nullptr);
+    }
+    if (display == nullptr) {
+        throw std::runtime_error("Cannot open the X11 display");
+    }
+    try {
     wake_channel = gui_forms::detail::make_library_shared<WakePipe>();
   } catch (...) {
     XCloseDisplay(display);
@@ -1105,27 +1235,31 @@ Runtime::Runtime() {
       const char *name = (*(*keyboard).names).keys[code].name;
       for (unsigned row = 0; row < 4; ++row) {
         if (name[0] != rows[row][0] || name[1] != rows[row][1] ||
-            name[2] < '0' || name[2] > '1' || name[3] < '0' || name[3] > '9')
-          continue;
-        const unsigned column =
+            name[2] < '0' || name[2] > '1' || name[3] < '0' || name[3] > '9') {
+                    continue;
+                }
+                const unsigned column =
             static_cast<unsigned>((name[2] - '0') * 10 + name[3] - '0');
-        if (column < 13)
-          physical_keys[code] = usages[row][column];
-      }
+        if (column < 13) {
+                    physical_keys[code] = usages[row][column];
+                }
+            }
     }
   }
-  if (keyboard != nullptr)
-    XkbFreeKeyboard(keyboard, XkbAllComponentsMask, True);
-  compositor = std::make_unique<X11CompositorWatch>(display, DefaultScreen(display));
+  if (keyboard != nullptr) {
+        XkbFreeKeyboard(keyboard, XkbAllComponentsMask, True);
+    }
+    compositor = std::make_unique<X11CompositorWatch>(display, DefaultScreen(display));
   input_settings = std::make_unique<XSettingsWatch>(display, DefaultScreen(display));
   if (session_end_wake < 0) {
     session_end_signalled = 0;
     session_end_wake = wake_pipe[1];
     terminate_installed = install_session_end_signal(SIGTERM, previous_terminate);
     hangup_installed = install_session_end_signal(SIGHUP, previous_hangup);
-    if (!terminate_installed && !hangup_installed)
-      session_end_wake = -1;
-  }
+    if (!terminate_installed && !hangup_installed) {
+            session_end_wake = -1;
+        }
+    }
 #if defined(GUI_FORMS_HAVE_XRANDR)
   // Screen changes (a monitor added, removed, moved or resized) reach the
   // windows as HostDisplayEvent (audit N66).
@@ -1188,26 +1322,32 @@ Runtime::~Runtime() {
 void Runtime::close_down() {
   // Restored before the wake pipe closes, so the handler never writes to a
   // closed (or reused) descriptor.
-  if (terminate_installed)
-    sigaction(SIGTERM, &previous_terminate, nullptr);
-  if (hangup_installed)
-    sigaction(SIGHUP, &previous_hangup, nullptr);
-  if (terminate_installed || hangup_installed)
-    session_end_wake = -1;
-  for (std::size_t i = 0; i < windows.size(); ++i)
-    (*windows[i]).close(HostCloseReason::application, true);
-  windows.clear();
+  if (terminate_installed) {
+        sigaction(SIGTERM, &previous_terminate, nullptr);
+    }
+    if (hangup_installed) {
+        sigaction(SIGHUP, &previous_hangup, nullptr);
+    }
+    if (terminate_installed || hangup_installed) {
+        session_end_wake = -1;
+    }
+    for (std::size_t i = 0; i < windows.size(); ++i) {
+        (*windows[i]).close(HostCloseReason::application, true);
+    }
+    windows.clear();
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
   drag_held_windows.clear();
 #endif
   compositor.reset();
   input_settings.reset();
   actions.reset();
-  if (input_method != nullptr)
-    XCloseIM(input_method);
-  if (display != nullptr)
-    XCloseDisplay(display);
-  // The pipe closes with its last holder: a Wake a worker still keeps
+  if (input_method != nullptr) {
+        XCloseIM(input_method);
+    }
+    if (display != nullptr) {
+        XCloseDisplay(display);
+    }
+    // The pipe closes with its last holder: a Wake a worker still keeps
   // holds it open (A-gf-host-01-F8).
   wake_pipe[0] = -1;
   wake_pipe[1] = -1;
@@ -1217,38 +1357,44 @@ Atom Runtime::atom(const char *name) const {
   return XInternAtom(display, name, False);
 }
 double Runtime::double_click_distance() const noexcept {
-  if (!input_settings)
-    return default_double_click_distance;
-  return (*input_settings).double_click_distance();
+  if (!input_settings) {
+        return default_double_click_distance;
+    }
+    return (*input_settings).double_click_distance();
 }
 std::uint32_t Runtime::double_click_milliseconds() const noexcept {
-  if (!input_settings)
-    return default_double_click_milliseconds;
-  const std::uint32_t interval = (*input_settings).double_click_milliseconds();
+  if (!input_settings) {
+        return default_double_click_milliseconds;
+    }
+    const std::uint32_t interval = (*input_settings).double_click_milliseconds();
   return interval;
 }
 void Runtime::report_input_settings() {
-  if (!input_settings)
-    return;
-  const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
+  if (!input_settings) {
+        return;
+    }
+    const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
   for (std::size_t i = 0; i < snapshot.size(); ++i) {
     NativeWindow &window = *snapshot[i];
-    if (!window.session || window.closed)
-      continue;
-    const HostInputSettingsEvent input = window.input_settings_event();
+    if (!window.session || window.closed) {
+            continue;
+        }
+        const HostInputSettingsEvent input = window.input_settings_event();
     static_cast<void>(window.dispatch(input));
   }
 }
 double Runtime::desktop_scale() const noexcept {
-  if (!input_settings)
-    return 1.0;
-  const double scale = (*input_settings).scale();
+  if (!input_settings) {
+        return 1.0;
+    }
+    const double scale = (*input_settings).scale();
   return scale;
 }
 double Runtime::scale_at(DesktopDevicePoint point) const noexcept {
-  if (device_monitors.empty())
-    return desktop_scale();
-  const std::size_t index = nearest_device_monitor(device_monitors, point);
+  if (device_monitors.empty()) {
+        return desktop_scale();
+    }
+    const std::size_t index = nearest_device_monitor(device_monitors, point);
   const double scale = device_monitors[index].scale;
   return scale;
 }
@@ -1261,9 +1407,10 @@ std::shared_ptr<NativeWindow> Runtime::add(LinuxApplicationWindow entry,
   (*window).window_id = window_id;
   (*window).initial = initial;
   windows.push_back(window);
-  if (owner != 0)
-    XSetTransientForHint(display, (*window).xid, owner);
-  // A refused attach takes the window out of the run's table again before
+  if (owner != 0) {
+        XSetTransientForHint(display, (*window).xid, owner);
+    }
+    // A refused attach takes the window out of the run's table again before
   // the exception leaves (A-gf-host-01-F4): a window the program is told
   // never opened is not serviced by step(), and a dialog's closed callback,
   // which points at its caller's frame, is never called after that frame.
@@ -1272,23 +1419,29 @@ std::shared_ptr<NativeWindow> Runtime::add(LinuxApplicationWindow entry,
   } catch (...) {
     const std::vector<std::shared_ptr<NativeWindow>>::iterator listed =
         std::find(windows.begin(), windows.end(), window);
-    if (listed != windows.end())
-      windows.erase(listed);
-    throw;
+    if (listed != windows.end()) {
+            windows.erase(listed);
+        }
+        throw;
   }
   return window;
 }
 void Runtime::report_activation() {
-  if (!windowing)
-    return;
-  bool any = false;
-  for (std::size_t i = 0; i < windows.size(); ++i)
-    if (!(*windows[i]).closed && (*windows[i]).focused)
-      any = true;
-  if (any)
-    ever_focused = true;
-  if (ever_focused)
-    (*windowing).report_application_active(any);
+  if (!windowing) {
+        return;
+    }
+    bool any = false;
+  for (std::size_t i = 0; i < windows.size(); ++i) {
+        if (!(*windows[i]).closed && (*windows[i]).focused) {
+            any = true;
+        }
+    }
+    if (any) {
+        ever_focused = true;
+    }
+    if (ever_focused) {
+        (*windowing).report_application_active(any);
+    }
 }
 void Runtime::reclaim() {
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -1297,9 +1450,10 @@ void Runtime::reclaim() {
 #endif
   for (std::size_t i = windows.size(); i > 0; --i) {
     const NativeWindow &window = *windows[i - 1];
-    if (window.initial || !window.closed)
-      continue;
-    windows.erase(windows.begin() + static_cast<std::ptrdiff_t>(i - 1));
+    if (window.initial || !window.closed) {
+            continue;
+        }
+        windows.erase(windows.begin() + static_cast<std::ptrdiff_t>(i - 1));
   }
 }
 NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
@@ -1367,7 +1521,7 @@ NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
   // every master pointer, in one mask: a second XISelectEvents for the
   // same device would replace the first.
   {
-    std::array<unsigned char, XIMaskLen(XI_LASTEVENT)> bits{};
+    stx::Array<unsigned char, XIMaskLen(XI_LASTEVENT)> bits{};
     bool selected = false;
 #if defined(XI_GesturePinchBegin)
     if (runtime.xi_gestures) {
@@ -1435,9 +1589,10 @@ NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
   wm.flags = InputHint;
   wm.input = True;
   XSetWMHints(runtime.display, xid, &wm);
-  if (entry.popup.present())
-    mark_transient((*entry.popup.value()));
-  utility = entry.tool_window || entry.floating != HostWindowFloating::none;
+  if (entry.popup.present()) {
+        mark_transient((*entry.popup.value()));
+    }
+    utility = entry.tool_window || entry.floating != HostWindowFloating::none;
   outside_modality = entry.outside_modality;
   if (utility) {
     // Set while unmapped, so the window manager reads them when it first
@@ -1453,11 +1608,12 @@ NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
                     reinterpret_cast<const unsigned char *>(&skip), 1);
   }
   gc = XCreateGC(runtime.display, xid, 0, nullptr);
-  if (runtime.input_method != nullptr)
-    input = XCreateIC(runtime.input_method, XNInputStyle,
+  if (runtime.input_method != nullptr) {
+        input = XCreateIC(runtime.input_method, XNInputStyle,
                       XIMPreeditNothing | XIMStatusNothing, XNClientWindow, xid,
                       XNFocusWindow, xid, nullptr);
-  register_fonts(raster);
+    }
+    register_fonts(raster);
   (*entry.model).set_text_metrics_provider(&raster);
   // The outer band is composed at present time (owner ruling, 2026-12-04;
   // present_raster_rectangles), its strips rendered through the raster.
@@ -1483,11 +1639,13 @@ NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
 // through it to the windows beneath. Never focused: the input hint is off.
 void NativeWindow::mark_transient(const HostPopupPlacement &popup) {
   const char *type_name = "_NET_WM_WINDOW_TYPE_POPUP_MENU";
-  if (popup.kind == HostTransientKind::tool_tip)
-    type_name = "_NET_WM_WINDOW_TYPE_TOOLTIP";
-  if (popup.kind == HostTransientKind::splashscreen)
-    type_name = "_NET_WM_WINDOW_TYPE_SPLASH";
-  XSetWindowAttributes attributes{};
+  if (popup.kind == HostTransientKind::tool_tip) {
+        type_name = "_NET_WM_WINDOW_TYPE_TOOLTIP";
+    }
+    if (popup.kind == HostTransientKind::splashscreen) {
+        type_name = "_NET_WM_WINDOW_TYPE_SPLASH";
+    }
+    XSetWindowAttributes attributes{};
   attributes.override_redirect = True;
   XChangeWindowAttributes(runtime.display, xid, CWOverrideRedirect, &attributes);
   const Atom type = runtime.atom(type_name);
@@ -1498,9 +1656,10 @@ void NativeWindow::mark_transient(const HostPopupPlacement &popup) {
   wm.flags = InputHint;
   wm.input = False;
   XSetWMHints(runtime.display, xid, &wm);
-  if (!host_transient_is_splash(popup.kind))
-    return;
-  const XserverRegion empty = XFixesCreateRegion(runtime.display, nullptr, 0);
+  if (!host_transient_is_splash(popup.kind)) {
+        return;
+    }
+    const XserverRegion empty = XFixesCreateRegion(runtime.display, nullptr, 0);
   XFixesSetWindowShapeRegion(runtime.display, xid, ShapeInput, 0, 0, empty);
   XFixesDestroyRegion(runtime.display, empty);
 }
@@ -1516,34 +1675,41 @@ NativeWindow::~NativeWindow() {
   (*entry.model).set_schedule_wake_handler({});
   (*entry.model).set_text_metrics_provider(nullptr);
   (*entry.model).set_framebuffer_painter(nullptr);
-  if (session)
-    (*session).shutdown();
-  destroy_frame_sync();
-  if (input != nullptr)
-    XDestroyIC(input);
-  if (gc != nullptr)
-    XFreeGC(runtime.display, gc);
-  if (xid != 0)
-    XDestroyWindow(runtime.display, xid);
-  if (colormap != None)
-    XFreeColormap(runtime.display, colormap);
+  if (session) {
+        (*session).shutdown();
+    }
+    destroy_frame_sync();
+  if (input != nullptr) {
+        XDestroyIC(input);
+    }
+    if (gc != nullptr) {
+        XFreeGC(runtime.display, gc);
+    }
+    if (xid != 0) {
+        XDestroyWindow(runtime.display, xid);
+    }
+    if (colormap != None) {
+        XFreeColormap(runtime.display, colormap);
+    }
 }
 HostDispatchResult NativeWindow::dispatch(HostEventPayload payload) {
   return (*session).dispatch({++sequence, now_ns(), std::move(payload)});
 }
 void NativeWindow::report_compositor_state() {
-  if (closed || !session)
-    return;
-  const CompositorGeneration next{compositor_generation.value + 1U};
+  if (closed || !session) {
+        return;
+    }
+    const CompositorGeneration next{compositor_generation.value + 1U};
   const bool present = (*runtime.compositor).compositor_present();
   // Read by the copy path's host scroll (X11CopyPath::scrolls).
   compositor_running = present;
   const CompositorState state = x11_compositor_state(present, argb, next);
   CompositorState unchanged = state;
   unchanged.generation = (*entry.model).compositor_state().generation;
-  if (compositor_generation.value != 0U && unchanged == (*entry.model).compositor_state())
-    return;
-  compositor_generation = next;
+  if (compositor_generation.value != 0U && unchanged == (*entry.model).compositor_state()) {
+        return;
+    }
+    compositor_generation = next;
   static_cast<void>(dispatch(HostCompositorEvent{state}));
 }
 // The state is read whole from the server each time (THROW_INVENTORY W7,
@@ -1552,15 +1718,20 @@ void NativeWindow::report_compositor_state() {
 // manager holds the size, else normal.
 void NativeWindow::report_window_state() {
   NativeWindowState state = NativeWindowState::normal;
-  if (window_state_hidden(*this))
-    state = NativeWindowState::minimized;
-  else if (fallback_fullscreen || window_state_full_screen(*this))
-    state = NativeWindowState::full_screen;
-  else if (window_state_fixed(*this))
-    state = NativeWindowState::maximized;
-  if (reported_window_state == state) return;
-  if (!dispatch(HostWindowStateEvent{state}).accepted()) return;
-  reported_window_state = state;
+  if (window_state_hidden(*this)) {
+        state = NativeWindowState::minimized;
+    } else if (fallback_fullscreen || window_state_full_screen(*this)) {
+        state = NativeWindowState::full_screen;
+    } else if (window_state_fixed(*this)) {
+        state = NativeWindowState::maximized;
+    }
+    if (reported_window_state == state) {
+        return;
+    }
+    if (!dispatch(HostWindowStateEvent{state}).accepted()) {
+        return;
+    }
+    reported_window_state = state;
 }
 void NativeWindow::attach() {
   (*entry.model).set_dispatch_wake_handler(Wake{runtime.wake_channel});
@@ -1578,9 +1749,10 @@ void NativeWindow::attach() {
   // retained paint transactions and repaints scrolled viewports.
   (*entry.model).set_scroll_copies_supported(true);
 #endif
-  if (!dispatch(HostAttachEvent{size(), scale()}).accepted())
-    throw std::runtime_error("Linux host attach rejected");
-  report_compositor_state();
+  if (!dispatch(HostAttachEvent{size(), scale()}).accepted()) {
+        throw std::runtime_error("Linux host attach rejected");
+    }
+    report_compositor_state();
   report_window_state();
   if (runtime.input_settings) {
     static_cast<void>(dispatch(input_settings_event()));
@@ -1592,31 +1764,38 @@ void NativeWindow::attach() {
   const FrameInterval first_show_ceiling =
       std::chrono::duration_cast<FrameInterval>(entry.options.first_frame_show_ceiling);
   first_show.set_ceiling(first_show_ceiling);
-  if (entry.options.initially_visible)
-    action(ActionKind::show);
+  if (entry.options.initially_visible) {
+        action(ActionKind::show);
+    }
 }
 void NativeWindow::ready() {
   const WindowAction show{weak_from_this(), runtime.actions, ActionKind::show};
   const WindowAction hide{weak_from_this(), runtime.actions, ActionKind::hide};
   const WindowAction close_window{weak_from_this(), runtime.actions,
                                   ActionKind::close};
-  if (entry.options.host_ready)
-    entry.options.host_ready(Wake{runtime.wake_channel}, close_window,
+  if (entry.options.host_ready) {
+        entry.options.host_ready(Wake{runtime.wake_channel}, close_window,
                              Dialog{this}, ReadText{this}, WriteText{this});
-  if (entry.options.full_screen_ready)
-    entry.options.full_screen_ready(WindowAction{
+    }
+    if (entry.options.full_screen_ready) {
+        entry.options.full_screen_ready(WindowAction{
         weak_from_this(), runtime.actions, ActionKind::fullscreen});
-  if (entry.options.title_ready)
-    entry.options.title_ready(WindowTitle{weak_from_this()});
-  if (entry.options.client_size_ready)
-    entry.options.client_size_ready(WindowClientSize{weak_from_this()});
-  if (entry.options.visibility_ready)
-    entry.options.visibility_ready(show, hide);
+    }
+    if (entry.options.title_ready) {
+        entry.options.title_ready(WindowTitle{weak_from_this()});
+    }
+    if (entry.options.client_size_ready) {
+        entry.options.client_size_ready(WindowClientSize{weak_from_this()});
+    }
+    if (entry.options.visibility_ready) {
+        entry.options.visibility_ready(show, hide);
+    }
 }
 void NativeWindow::action(ActionKind kind) {
-  if (closed)
-    return;
-  if (kind == ActionKind::close) {
+  if (closed) {
+        return;
+    }
+    if (kind == ActionKind::close) {
     close(HostCloseReason::application);
     return;
   }
@@ -1626,9 +1805,10 @@ void NativeWindow::action(ActionKind kind) {
     // the model into the raster, and mapped by advance_first_show once that
     // frame is complete or at the deadline.
     const FirstFrameShowStep step = first_show.request_show(std::chrono::steady_clock::now());
-    if (step.show)
-      map_for_show(step.cause);
-  }
+    if (step.show) {
+            map_for_show(step.cause);
+        }
+    }
   if (kind == ActionKind::hide) {
     // A wait under way ends: the window is never mapped by it.
     static_cast<void>(first_show.cancel());
@@ -1649,13 +1829,16 @@ void NativeWindow::action(ActionKind kind) {
                            &data) == Success &&
         type == XA_ATOM && format == 32) {
       const Atom *atoms = reinterpret_cast<const Atom *>(data);
-      for (unsigned long i = 0; i < count; ++i)
-        if (atoms[i] == runtime.atom("_NET_WM_STATE_FULLSCREEN"))
-          managed_fullscreen = true;
-    }
-    if (data != nullptr)
-      XFree(data);
-    if (!managed_fullscreen || fallback_fullscreen) {
+      for (unsigned long i = 0; i < count; ++i) {
+                if (atoms[i] == runtime.atom("_NET_WM_STATE_FULLSCREEN")) {
+                    managed_fullscreen = true;
+                }
+            }
+        }
+    if (data != nullptr) {
+            XFree(data);
+        }
+        if (!managed_fullscreen || fallback_fullscreen) {
       if (!fallback_fullscreen) {
         int x{};
         int y{};
@@ -1694,9 +1877,10 @@ void NativeWindow::action(ActionKind kind) {
       // first-frame-show: a re-map of the host's own reparent, of a window
       // shown already (its raster holds its frame).
       XMapRaised(runtime.display, xid);
-      if (fallback_fullscreen)
-        XSetInputFocus(runtime.display, xid, RevertToParent, CurrentTime);
-      // No window manager reports the fallback: the host does.
+      if (fallback_fullscreen) {
+                XSetInputFocus(runtime.display, xid, RevertToParent, CurrentTime);
+            }
+            // No window manager reports the fallback: the host does.
       report_window_state();
       return;
     }
@@ -1726,25 +1910,31 @@ void NativeWindow::map_for_show(FirstFrameShowCause cause) {
   // (copied from the raster when it holds the first frame), MapNotify
   // (the model learns it is visible), FocusIn from the window manager
   // (activation and focus) and the accessibility bridge's window event.
-  if (cause == FirstFrameShowCause::frame_presented || cause == FirstFrameShowCause::forced_frame)
-    first_show_copy_pending = true;
-  else
-    damage.add({0, 0, size().width, size().height});
+  if (cause == FirstFrameShowCause::frame_presented || cause == FirstFrameShowCause::forced_frame) {
+        first_show_copy_pending = true;
+    } else {
+        damage.add({0, 0, size().width, size().height});
+    }
 }
 void NativeWindow::advance_first_show(FrameTime now) {
-  if (closed || !first_show.waiting())
-    return;
-  FirstFrameShowStep step{};
-  if (first_show_frame_complete)
-    step = first_show.report_frame_presented(now);
-  if (!step.show)
-    step = first_show.poll(now);
-  // The ceiling passed without a first frame: one complete frame now.
-  if (step.force_paint)
-    step = force_first_frame();
-  if (closed || !step.show)
-    return;
-  first_show_frame_complete = false;
+  if (closed || !first_show.waiting()) {
+        return;
+    }
+    FirstFrameShowStep step{};
+  if (first_show_frame_complete) {
+        step = first_show.report_frame_presented(now);
+    }
+    if (!step.show) {
+        step = first_show.poll(now);
+    }
+    // The ceiling passed without a first frame: one complete frame now.
+  if (step.force_paint) {
+        step = force_first_frame();
+    }
+    if (closed || !step.show) {
+        return;
+    }
+    first_show_frame_complete = false;
   gui_forms::detail::log_first_frame_show("linux", step, first_show.snapshot());
   map_for_show(step.cause);
 }
@@ -1757,8 +1947,10 @@ FirstFrameShowStep NativeWindow::force_first_frame() {
   update();
   first_show_staging = false;
   const FrameTime painted_at = std::chrono::steady_clock::now();
-  if (closed) return FirstFrameShowStep{};
-  const FirstFrameShowStep step = first_show_frame_complete
+  if (closed) {
+        return FirstFrameShowStep{};
+    }
+    const FirstFrameShowStep step = first_show_frame_complete
       ? first_show.report_frame_presented(painted_at)
       : first_show.report_forced_paint_failed(painted_at);
   return step;
@@ -1766,17 +1958,20 @@ FirstFrameShowStep NativeWindow::force_first_frame() {
 void NativeWindow::restate_wm_state() {
   std::array<Atom, 4> states{};
   int count = 0;
-  if (utility || chrome_skip_taskbar)
-    states[static_cast<std::size_t>(count++)] = runtime.atom("_NET_WM_STATE_SKIP_TASKBAR");
-  if (chrome_top_most)
-    states[static_cast<std::size_t>(count++)] = runtime.atom("_NET_WM_STATE_ABOVE");
-  if (chrome_window_state == FormWindowState::maximized) {
+  if (utility || chrome_skip_taskbar) {
+        states[static_cast<std::size_t>(count++)] = runtime.atom("_NET_WM_STATE_SKIP_TASKBAR");
+    }
+    if (chrome_top_most) {
+        states[static_cast<std::size_t>(count++)] = runtime.atom("_NET_WM_STATE_ABOVE");
+    }
+    if (chrome_window_state == FormWindowState::maximized) {
     states[static_cast<std::size_t>(count++)] = runtime.atom("_NET_WM_STATE_MAXIMIZED_VERT");
     states[static_cast<std::size_t>(count++)] = runtime.atom("_NET_WM_STATE_MAXIMIZED_HORZ");
   }
-  if (count == 0)
-    return;
-  XChangeProperty(runtime.display, xid, runtime.atom("_NET_WM_STATE"), XA_ATOM, 32,
+  if (count == 0) {
+        return;
+    }
+    XChangeProperty(runtime.display, xid, runtime.atom("_NET_WM_STATE"), XA_ATOM, 32,
                   PropModeReplace, reinterpret_cast<const unsigned char *>(states.data()), count);
 }
 Size NativeWindow::minimum_size() const noexcept {
@@ -1786,22 +1981,26 @@ Size NativeWindow::minimum_size() const noexcept {
   return minimum;
 }
 void NativeWindow::close(HostCloseReason reason, bool force) {
-  if (closed)
-    return;
-  // A session end is told to the closing handler, which cannot refuse it
+  if (closed) {
+        return;
+    }
+    // A session end is told to the closing handler, which cannot refuse it
   // here: the signal has already ended the session.
-  if (force && reason == HostCloseReason::session_end)
-    static_cast<void>(dispatch(HostCloseRequest{reason, false, false}));
-  if (!force) {
+  if (force && reason == HostCloseReason::session_end) {
+        static_cast<void>(dispatch(HostCloseRequest{reason, false, false}));
+    }
+    if (!force) {
     const HostDispatchResult result =
         dispatch(HostCloseRequest{reason, false, entry.options.hide_on_close});
-    if (!result.accepted() || !result.close_allowed)
-      return;
-    if (entry.options.hide_on_close) {
+    if (!result.accepted() || !result.close_allowed) {
+            return;
+        }
+        if (entry.options.hide_on_close) {
       action(ActionKind::hide);
-      if (runtime.windowing)
-        (*runtime.windowing).report_hidden_on_close(window_id);
-      return;
+      if (runtime.windowing) {
+                (*runtime.windowing).report_hidden_on_close(window_id);
+            }
+            return;
     }
   }
   if (accessibility) { (*accessibility).detach(); }
@@ -1817,15 +2016,18 @@ void NativeWindow::close(HostCloseReason reason, bool force) {
   (*entry.model).set_schedule_wake_handler({});
   (*session).shutdown();
   XUnmapWindow(runtime.display, xid);
-  if (entry.options.print_metrics_on_close)
-    std::cout << "{\"window\":" << (*entry.model).metrics_snapshot().to_json()
+  if (entry.options.print_metrics_on_close) {
+        std::cout << "{\"window\":" << (*entry.model).metrics_snapshot().to_json()
               << ",\"host\":" << (*session).snapshot().to_json() << "}\n";
-  // Retired before the closed callback, so the callback may open a
+    }
+    // Retired before the closed callback, so the callback may open a
   // replacement under the same stable id.
-  if (runtime.windowing)
-    (*runtime.windowing).retire(window_id);
-  if (entry.options.closed)
-    entry.options.closed();
+  if (runtime.windowing) {
+        (*runtime.windowing).retire(window_id);
+    }
+    if (entry.options.closed) {
+        entry.options.closed();
+    }
 }
 void NativeWindow::pinch_event(LinuxPinchStage stage, bool cancelled, Point device_position,
                                double absolute_scale, double delta_angle_clockwise,
@@ -1837,9 +2039,10 @@ void NativeWindow::pinch_event(LinuxPinchStage stage, bool cancelled, Point devi
   GestureEvent gesture = next_pinch_event(pinch, stage, cancelled, position, absolute_scale,
                                           delta_angle_clockwise, delta, modifiers(modifier_state),
                                           runtime.server_time_nanoseconds(time));
-  if (modal)
-    return;
-  static_cast<void>(dispatch(std::move(gesture)));
+  if (modal) {
+        return;
+    }
+    static_cast<void>(dispatch(std::move(gesture)));
 }
 // The touch rules' measures from the desktop's settings: the drag
 // rectangle and double-click distance (twice the mouse's, for a finger's
@@ -1869,37 +2072,46 @@ void NativeWindow::touch_event(touch_detail::TouchSampleAction action, std::uint
   // this one; only their events are dropped, as pointer input's are.
   const touch_detail::TouchReport report =
       touch_detail::touch_sample(touch_tracker, settings, action, sample, modifiers(modifier_state));
-  if (modal)
-    return;
-  for (std::size_t index = 0; index < report.pointer_count; ++index)
-    static_cast<void>(dispatch(report.pointers[index]));
-  if (report.has_gesture)
-    static_cast<void>(dispatch(report.gesture));
-  if (report.has_context)
-    static_cast<void>(dispatch(HostContextRequestEvent{ContextRequestOrigin::pointer, report.context_position}));
+  if (modal) {
+        return;
+    }
+    for (std::size_t index = 0; index < report.pointer_count; ++index) {
+        static_cast<void>(dispatch(report.pointers[index]));
+    }
+    if (report.has_gesture) {
+        static_cast<void>(dispatch(report.gesture));
+    }
+    if (report.has_context) {
+        static_cast<void>(dispatch(HostContextRequestEvent{ContextRequestOrigin::pointer, report.context_position}));
+    }
 }
 int NativeWindow::touch_hold_service(std::uint64_t now_nanoseconds) {
-  if (!touch_tracker.hold_pending)
-    return -1;
-  if (now_nanoseconds < touch_tracker.hold_deadline_nanoseconds) {
+  if (!touch_tracker.hold_pending) {
+        return -1;
+    }
+    if (now_nanoseconds < touch_tracker.hold_deadline_nanoseconds) {
     const std::uint64_t left = touch_tracker.hold_deadline_nanoseconds - now_nanoseconds;
     const std::uint64_t milliseconds = (left + 999'999U) / 1'000'000U;
     return static_cast<int>(std::min<std::uint64_t>(milliseconds, static_cast<std::uint64_t>(
                                                                       std::numeric_limits<int>::max())));
   }
   const touch_detail::TouchReport report = touch_detail::touch_hold_elapsed(touch_tracker, now_nanoseconds);
-  if (report.has_context && !modal)
-    static_cast<void>(dispatch(HostContextRequestEvent{ContextRequestOrigin::pointer, report.context_position}));
-  return -1;
+  if (report.has_context && !modal) {
+        static_cast<void>(dispatch(HostContextRequestEvent{ContextRequestOrigin::pointer, report.context_position}));
+    }
+    return -1;
 }
 void NativeWindow::event(XEvent &event) {
-  if (closed)
-    return;
-  if (event.type == Expose) {
+  if (closed) {
+        return;
+    }
+    if (event.type == Expose) {
     // What the window shows is no longer the frame before: the next
     // present copies the scrolls' areas instead of moving them.
-    if (presenter) (*presenter).notify_copy_contents_lost();
-    // Device pixels to logical units, here at the boundary.
+    if (presenter) {
+            (*presenter).notify_copy_contents_lost();
+        }
+        // Device pixels to logical units, here at the boundary.
     const Rect exposed{static_cast<double>(event.xexpose.x) / scale(),
                        static_cast<double>(event.xexpose.y) / scale(),
                        static_cast<double>(event.xexpose.width) / scale(),
@@ -1910,9 +2122,10 @@ void NativeWindow::event(XEvent &event) {
       // no paint and no report. A copy that fails is painted instead.
       PresentedArea copied;
       const std::array<Rect, 1> rectangles{exposed};
-      if (!present_raster_rectangles(*this, rectangles, copied))
-        damage.add(exposed);
-      if (event.xexpose.count == 0) {
+      if (!present_raster_rectangles(*this, rectangles, copied)) {
+                damage.add(exposed);
+            }
+            if (event.xexpose.count == 0) {
         first_show_copy_pending = false;
         frame_capture_if_due(true);
       }
@@ -1924,9 +2137,10 @@ void NativeWindow::event(XEvent &event) {
     if (raster_holds_frame && damage.empty() && pending_copies.empty()) {
       PresentedArea copied;
       const std::array<Rect, 1> rectangles{exposed};
-      if (!present_raster_rectangles(*this, rectangles, copied))
-        damage.add(exposed);
-      return;
+      if (!present_raster_rectangles(*this, rectangles, copied)) {
+                damage.add(exposed);
+            }
+            return;
     }
     damage.add(exposed);
     return;
@@ -1939,9 +2153,10 @@ void NativeWindow::event(XEvent &event) {
     // monitor's refresh rate is read again at the next update.
     nominal_rate_read = false;
     apply_scale(scale_here());
-    if (closed)
-      return;
-    // The model's size covers at most what can be presented (16384 device
+    if (closed) {
+            return;
+        }
+        // The model's size covers at most what can be presented (16384 device
     // pixels a side, present_raster_rectangles), so a window resized to the
     // X maximum, or a synthetic event, does not make a raster that is never
     // shown; a resize the session refuses leaves the size as it was
@@ -1958,11 +2173,13 @@ void NativeWindow::event(XEvent &event) {
     // Moves arrive here too: ICCCM 4.1.5 has a reparenting window manager
     // send a synthetic ConfigureNotify when it moves the frame.
     report_moved_to_model();
-    if (closed)
-      return;
-    if (runtime.windowing)
-      (*runtime.windowing).report_native_frame(*this);
-    return;
+    if (closed) {
+            return;
+        }
+        if (runtime.windowing) {
+            (*runtime.windowing).report_native_frame(*this);
+        }
+        return;
   }
   if (event.type == MapNotify || event.type == UnmapNotify) {
     // The fallback full screen's own unmap and map (toggle_full_screen):
@@ -1980,9 +2197,10 @@ void NativeWindow::event(XEvent &event) {
     // a window manager (Xvfb) a mapped window gets no ConfigureNotify until
     // it is first moved or resized, so the first ConfigureNotify cannot be
     // the baseline: it may be the move itself.
-    if (visible && !reported_root_position.has_value())
-      reported_root_position = root_position();
-    static_cast<void>(dispatch(HostOcclusionEvent{!visible}));
+    if (visible && !reported_root_position.has_value()) {
+            reported_root_position = root_position();
+        }
+        static_cast<void>(dispatch(HostOcclusionEvent{!visible}));
     return;
   }
   if (event.type == ClientMessage &&
@@ -1992,15 +2210,17 @@ void NativeWindow::event(XEvent &event) {
     close(HostCloseReason::user);
     return;
   }
-  if (event.type == ClientMessage && frame_sync_message(event.xclient))
-    return;
-  if (event.type == PropertyNotify &&
+  if (event.type == ClientMessage && frame_sync_message(event.xclient)) {
+        return;
+    }
+    if (event.type == PropertyNotify &&
       event.xproperty.atom == runtime.atom("_NET_WM_STATE")) {
     // Minimized (iconified) windows carry _NET_WM_STATE_HIDDEN (EWMH).
-    if (runtime.windowing)
-      (*runtime.windowing)
+    if (runtime.windowing) {
+            (*runtime.windowing)
           .report_minimized(window_id, window_state_hidden(*this));
-    report_window_state();
+        }
+        report_window_state();
     return;
   }
   if (event.type == FocusIn || event.type == FocusOut) {
@@ -2012,30 +2232,37 @@ void NativeWindow::event(XEvent &event) {
                        event.xfocus.mode == NotifyWhileGrabbed) &&
                       event.xfocus.detail != NotifyInferior;
     const bool was_focused = focused;
-    if (real)
-      focused = event.type == FocusIn;
-    if (event.type == FocusOut)
-      pressed_keys.fill(false);
-    if (input != nullptr) {
-      if (event.type == FocusIn)
-        XSetICFocus(input);
-      else
-        XUnsetICFocus(input);
-    }
-    if (real && focused != was_focused)
-      static_cast<void>(dispatch(HostActivationEvent{focused}));
-    return;
+    if (real) {
+            focused = event.type == FocusIn;
+        }
+        if (event.type == FocusOut) {
+            pressed_keys.fill(false);
+        }
+        if (input != nullptr) {
+      if (event.type == FocusIn) {
+                XSetICFocus(input);
+            } else {
+                XUnsetICFocus(input);
+            }
+        }
+    if (real && focused != was_focused) {
+            static_cast<void>(dispatch(HostActivationEvent{focused}));
+        }
+        return;
   }
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
-  if (event.type == ClientMessage && drag_message(event.xclient))
-    return;
+  if (event.type == ClientMessage && drag_message(event.xclient)) {
+        return;
+    }
 #endif
-  if (modal)
-    return;
-  // A confined or locked relative pointer moves by raw motion only.
-  if (event.type == MotionNotify && services && (*services).relative_takes_motion())
-    return;
-  if (event.type == MotionNotify || event.type == ButtonPress ||
+  if (modal) {
+        return;
+    }
+    // A confined or locked relative pointer moves by raw motion only.
+  if (event.type == MotionNotify && services && (*services).relative_takes_motion()) {
+        return;
+    }
+    if (event.type == MotionNotify || event.type == ButtonPress ||
       event.type == ButtonRelease || event.type == EnterNotify ||
       event.type == LeaveNotify) {
     PointerEvent pointer;
@@ -2061,9 +2288,10 @@ void NativeWindow::event(XEvent &event) {
       pointer.timestamp_nanoseconds = runtime.server_time_nanoseconds(event.xbutton.time);
       const unsigned button = event.xbutton.button;
       if (button >= 4 && button <= 7) {
-        if (event.type == ButtonRelease)
-          return;
-        pointer.action = PointerAction::wheel;
+        if (event.type == ButtonRelease) {
+                    return;
+                }
+                pointer.action = PointerAction::wheel;
         pointer.wheel_delta = {button == 6   ? 40.0
                                : button == 7 ? -40.0
                                              : 0.0,
@@ -2095,9 +2323,10 @@ void NativeWindow::event(XEvent &event) {
     static_cast<void>(dispatch(pointer));
     // X has no context-menu event: the desktop convention is the right
     // button's press, which the host reports after the press itself.
-    if (pointer.action == PointerAction::down && pointer.button == PointerButton::secondary)
-      static_cast<void>(dispatch(HostContextRequestEvent{ContextRequestOrigin::pointer, pointer.position}));
-    // The automation's X cursor over every control while a model holds
+    if (pointer.action == PointerAction::down && pointer.button == PointerButton::secondary) {
+            static_cast<void>(dispatch(HostContextRequestEvent{ContextRequestOrigin::pointer, pointer.position}));
+        }
+        // The automation's X cursor over every control while a model holds
     // control (SurfaceRoot::model_cursor).
     CursorImagesPtr model_images{};
     CursorKind model_fallback = CursorKind::arrow;
@@ -2124,9 +2353,10 @@ void NativeWindow::event(XEvent &event) {
     key.physical_key = event.xkey.keycode < runtime.physical_keys.size()
                            ? runtime.physical_keys[event.xkey.keycode]
                            : 0;
-    if (key.physical_key == 0)
-      key.physical_key = key_usage(symbol);
-    key.scan_code = event.xkey.keycode;
+    if (key.physical_key == 0) {
+            key.physical_key = key_usage(symbol);
+        }
+        key.scan_code = event.xkey.keycode;
     key.modifiers = modifiers(event.xkey.state);
     const HostDispatchResult result = dispatch(key);
     // The Menu key and Shift+F10 the window left unhandled ask for a
@@ -2189,20 +2419,26 @@ void NativeWindow::event(XEvent &event) {
   }
 }
 void NativeWindow::update() {
-  if (closed)
-    return;
-  if (entry.options.dispatch_pending) entry.options.dispatch_pending();
-  if (closed)
-    return;
-  static_cast<void>((*entry.model).drain_posted_work());
-  if (!nominal_rate_read)
-    report_nominal_rate();
-  static_cast<void>(
+  if (closed) {
+        return;
+    }
+    if (entry.options.dispatch_pending) {
+        entry.options.dispatch_pending();
+    }
+    if (closed) {
+        return;
+    }
+    static_cast<void>((*entry.model).drain_posted_work());
+  if (!nominal_rate_read) {
+        report_nominal_rate();
+    }
+    static_cast<void>(
       (*entry.model).poll_frame_schedule(std::chrono::steady_clock::now()));
   // A timer's handler may close the window.
-  if (closed)
-    return;
-  if (accessibility) { (*accessibility).update(); }
+  if (closed) {
+        return;
+    }
+    if (accessibility) { (*accessibility).update(); }
   // Gather before taking damage: a new frame beneath an overlay damages the
   // overlay's share (#69), and that damage is taken with the rest.
   const bool regions_taken = gather_live_frames();
@@ -2211,51 +2447,71 @@ void NativeWindow::update() {
   // the strips it changed in are presented again from the raster, with no
   // paint; they wait here until a present shows them.
   const DamageRegion band_changed = (*entry.model).take_band_presentation();
-  for (const Rect rectangle : band_changed.rectangles()) band_owed.add(rectangle);
-  // Nothing new from any registered surface and no retained damage: the
+  for (const Rect rectangle : band_changed.rectangles()) {
+        band_owed.add(rectangle);
+    }
+    // Nothing new from any registered surface and no retained damage: the
   // clock rests until a publication (audit E4). Arming rechecks the
   // generations, so a frame published during this tick still wakes the run.
   live_idle = (*entry.model).has_live_surface_presentations() && live_updates.empty() && fresh.empty();
-  if (live_idle)
-    (*entry.model).set_live_surface_idle_waiting(true);
-  // The scroll copies recorded with that damage (SurfaceRoot::
+  if (live_idle) {
+        (*entry.model).set_live_surface_idle_waiting(true);
+    }
+    // The scroll copies recorded with that damage (SurfaceRoot::
   // take_scroll_copies): the damage this window still holds moves with each
   // copy's pixels before the fresh damage joins it. They are applied, in
   // order, by the next tick that draws.
   taken_copies.clear();
   (*entry.model).take_scroll_copies(taken_copies);
   for (const ScrollCopy &copy : taken_copies) {
-    if (!damage.empty()) damage = damage_after_scroll_copy(damage, copy.clip, copy.offset);
-    pending_copies.push_back(copy);
+    if (!damage.empty()) {
+            damage = damage_after_scroll_copy(damage, copy.clip, copy.offset);
+        }
+        pending_copies.push_back(copy);
   }
   taken_copies.clear();
-  for (std::size_t i = 0; i < fresh.rectangles().size(); ++i)
-    damage.add(fresh.rectangles()[i]);
-  // A taken region stays valid only if this tick presents it.
-  if (regions_taken) live_region_lost = true;
-  // A scroll copy can move a live surface's previous pixels: frames drawn
+  for (std::size_t i = 0; i < fresh.rectangles().size(); ++i) {
+        damage.add(fresh.rectangles()[i]);
+    }
+    // A taken region stays valid only if this tick presents it.
+  if (regions_taken) {
+        live_region_lost = true;
+    }
+    // A scroll copy can move a live surface's previous pixels: frames drawn
   // directly cover their whole clips.
   if (!pending_copies.empty()) {
     for (std::size_t index = 0; index < live_regions.size(); ++index) {
-      if (!live_regions[index].empty()) live_regions[index] = live_updates[index].clip;
-    }
+      if (!live_regions[index].empty()) {
+                live_regions[index] = live_updates[index].clip;
+            }
+        }
   }
   // The screen rectangles: retained damage, the frames drawn directly and
   // the clips of the copies, which the window still shows where they were.
   DamageRegion screen = damage;
   for (std::size_t index = 0; index < live_regions.size(); ++index) {
-    if (!live_regions[index].empty()) screen.add(live_regions[index]);
-  }
+    if (!live_regions[index].empty()) {
+            screen.add(live_regions[index]);
+        }
+    }
   // Host scroll: the screen moves the copies' pixels itself, so the
   // present names the screen without their clips (the shim adds back the
   // area of any scroll it cannot move, and the exposed bands).
   bool host_scrolling = visible && !pending_copies.empty();
   // The shim is made here if this is the window's first present, which
   // sets the policy.
-  if (host_scrolling) static_cast<void>(window_presenter(*this));
-  if (host_scrolling) host_scrolling = host_scroll_policy;
-  if (host_scrolling) screen_moved = screen;
-  for (const ScrollCopy &copy : pending_copies) screen.add(copy.clip);
+  if (host_scrolling) {
+        static_cast<void>(window_presenter(*this));
+    }
+    if (host_scrolling) {
+        host_scrolling = host_scroll_policy;
+    }
+    if (host_scrolling) {
+        screen_moved = screen;
+    }
+    for (const ScrollCopy &copy : pending_copies) {
+        screen.add(copy.clip);
+    }
 #if defined(GUI_FORMS_PREPARED_TEXT)
   const bool band_presentable = visible && !first_show.waiting();
 #else
@@ -2267,8 +2523,10 @@ void NativeWindow::update() {
     // no paint and no report.
     live_frames.clear();
     PresentedArea band_copied;
-    if (present_raster_rectangles(*this, band_owed.rectangles(), band_copied)) band_owed.clear();
-    return;
+    if (present_raster_rectangles(*this, band_owed.rectangles(), band_copied)) {
+            band_owed.clear();
+        }
+        return;
   }
   if (visible && screen.empty() && invalidation_overlay_fading(*this)) {
     // The invalidation overlay's fade: nothing owed, so the outlines alone
@@ -2297,13 +2555,19 @@ void NativeWindow::update() {
   const bool prepared_presented = update_prepared_window(*this);
   // The first frame: the first complete frame staged, whatever damage is
   // pending after it.
-  if (first_show_staging && prepared_presented && covers_window) first_show_frame_complete = true;
-  if (prepared_presented && regions_taken) live_region_lost = false;
-  if (prepared_presented && !band_owed.empty()) {
+  if (first_show_staging && prepared_presented && covers_window) {
+        first_show_frame_complete = true;
+    }
+    if (prepared_presented && regions_taken) {
+        live_region_lost = false;
+    }
+    if (prepared_presented && !band_owed.empty()) {
     // The band's strips outside the painted damage, from the new front.
     PresentedArea band_copied;
-    if (present_raster_rectangles(*this, band_owed.rectangles(), band_copied)) band_owed.clear();
-  }
+    if (present_raster_rectangles(*this, band_owed.rectangles(), band_copied)) {
+            band_owed.clear();
+        }
+    }
   frame_capture_if_due(covers_window && prepared_presented);
   return;
 #else
@@ -2322,43 +2586,59 @@ void NativeWindow::update() {
   present_scrolls.clear();
   bool copies_applied = true;
   for (const ScrollCopy &copy : pending_copies) {
-    if (copies_applied) copies_applied = raster.scroll_copy(copy.clip, copy.offset);
-    applied_copy_clips.push_back(copy.clip);
+    if (copies_applied) {
+            copies_applied = raster.scroll_copy(copy.clip, copy.offset);
+        }
+        applied_copy_clips.push_back(copy.clip);
     presentation::PresentScroll scroll{};
-    if (host_scrolling) host_scrolling = presentation::device_present_scroll(copy, scale(), scroll);
-    if (host_scrolling) present_scrolls.push_back(scroll);
-  }
+    if (host_scrolling) {
+            host_scrolling = presentation::device_present_scroll(copy, scale(), scroll);
+        }
+        if (host_scrolling) {
+            present_scrolls.push_back(scroll);
+        }
+    }
   pending_copies.clear();
   if (copies_applied) {
     scroll_copies_applied += applied_copy_clips.size();
   } else {
-    for (const Rect clip : applied_copy_clips) damage.add(clip);
-  }
+    for (const Rect clip : applied_copy_clips) {
+            damage.add(clip);
+        }
+    }
   compose_live_frames();
   stxlib::Optional<PaintReceipt> receipt{};
   if (!damage.empty()) {
     receipt = (*entry.model).paint(raster, damage.rectangles());
     // A fragment that fell back to retained painting is in `damage`.
     const std::span<const Rect> painted = damage.rectangles();
-    for (std::size_t index = 0; index < painted.size(); ++index) screen.add(painted[index]);
-    if (host_scrolling) {
-      for (std::size_t index = 0; index < painted.size(); ++index) screen_moved.add(painted[index]);
-    }
+    for (std::size_t index = 0; index < painted.size(); ++index) {
+            screen.add(painted[index]);
+        }
+        if (host_scrolling) {
+      for (std::size_t index = 0; index < painted.size(); ++index) {
+                screen_moved.add(painted[index]);
+            }
+        }
   }
   raster.end_frame();
   live_frames.clear();
   // A declined paint presents nothing; the damage and the lost regions stay,
   // and the copies' clips, moved in the raster only, join the damage.
   if (!damage.empty() && receipt.absent()) {
-    for (const Rect clip : applied_copy_clips) damage.add(clip);
-    return;
+    for (const Rect clip : applied_copy_clips) {
+            damage.add(clip);
+        }
+        return;
   }
   // The band's strips still owed join the present (owner ruling,
   // 2026-12-04): present_raster_rectangles composes the band in them.
   for (const Rect rectangle : band_owed.rectangles()) {
     screen.add(rectangle);
-    if (host_scrolling) screen_moved.add(rectangle);
-  }
+    if (host_scrolling) {
+            screen_moved.add(rectangle);
+        }
+    }
   // Present: the rectangle set, once.
   PresentedArea copied;
   // Host scroll only where the raster moved every copy: otherwise the
@@ -2369,22 +2649,27 @@ void NativeWindow::update() {
       scrolled ? std::span<const presentation::PresentScroll>(present_scrolls)
                : std::span<const presentation::PresentScroll>{};
   if (!present_raster_rectangles(*this, presented_rectangles, copied, presented_scrolls)) {
-    for (const Rect clip : applied_copy_clips) damage.add(clip);
-    return;
+    for (const Rect clip : applied_copy_clips) {
+            damage.add(clip);
+        }
+        return;
   }
   band_owed.clear();
   const std::uint64_t elapsed = static_cast<std::uint64_t>(
       std::chrono::duration_cast<std::chrono::nanoseconds>(
           std::chrono::steady_clock::now() - started)
           .count());
-  if (regions_taken) live_region_lost = false;
-  const bool acknowledged = report_presented(receipt, elapsed, copied);
+  if (regions_taken) {
+        live_region_lost = false;
+    }
+    const bool acknowledged = report_presented(receipt, elapsed, copied);
   // The first frame (first_frame_show.hpp): the first complete frame staged
   // (the whole window painted, or the rest already in the raster), whatever
   // damage is pending after it, so an animating window qualifies at once.
-  if (first_show_staging && receipt.present() && (covers_window || raster_holds_frame))
-    first_show_frame_complete = true;
-  if (receipt.absent()) {
+  if (first_show_staging && receipt.present() && (covers_window || raster_holds_frame)) {
+        first_show_frame_complete = true;
+    }
+    if (receipt.absent()) {
     frame_capture_if_due(covers_window);
     return;
   }
@@ -2417,8 +2702,10 @@ bool NativeWindow::gather_live_frames() {
   live_regions.clear();
   live_frame_pixels.clear();
   live_frame_rectangles.clear();
-  if (!(*entry.model).has_live_surface_presentations()) return false;
-  live_updates = (*entry.model).take_live_surface_presentations();
+  if (!(*entry.model).has_live_surface_presentations()) {
+        return false;
+    }
+    live_updates = (*entry.model).take_live_surface_presentations();
   const bool regions_usable = !live_region_lost;
   bool regions_taken = false;
   std::vector<Rect> changed_regions;
@@ -2434,9 +2721,13 @@ bool NativeWindow::gather_live_frames() {
     }
     if (source == live_frames.size()) {
       LiveSurfaceFrame taken{};
-      if (update.surface) taken = (*update.surface).acquire_for_presentation(this);
-      if (taken) regions_taken = true;
-      Rect changed = update.clip;
+      if (update.surface) {
+                taken = (*update.surface).acquire_for_presentation(this);
+            }
+            if (taken) {
+                regions_taken = true;
+            }
+            Rect changed = update.clip;
       if (!taken) {
         changed = {};
       } else if (update.damage_limited && regions_usable) {
@@ -2454,16 +2745,21 @@ bool NativeWindow::gather_live_frames() {
     const bool framed = static_cast<bool>(live_frames[source]);
     const Rect region = update.damage_limited && regions_usable
         ? (framed ? update.copy_region(changed) : Rect{}) : (changed.empty() ? Rect{} : update.clip);
-    if (region.empty()) continue;
+    if (region.empty()) {
+            continue;
+        }
 #if defined(GUI_FORMS_PREPARED_TEXT)
     // The prepared raster publishes only retained paint transactions.
     const bool direct = false;
 #else
     const bool direct = live_frames[source].opaque();
 #endif
-    if (direct) live_regions[index] = region;
-    else damage.add(region);
-    // The region on whole device pixels, counted in device pixels.
+    if (direct) {
+            live_regions[index] = region;
+        } else {
+            damage.add(region);
+        }
+        // The region on whole device pixels, counted in device pixels.
     const Rect aligned = gui_forms::detail::align_damage_outward(region, scale());
     const std::uint64_t columns = static_cast<std::uint64_t>(std::lround(aligned.width * scale()));
     const std::uint64_t rows = static_cast<std::uint64_t>(std::lround(aligned.height * scale()));
@@ -2479,8 +2775,10 @@ void NativeWindow::compose_live_frames() {
   live_reported.clear();
   for (std::size_t index = 0; index < live_regions.size(); ++index) {
     const Rect region = live_regions[index];
-    if (region.empty()) continue;
-    raster.save();
+    if (region.empty()) {
+            continue;
+        }
+        raster.save();
     raster.clip_rect(region);
     const bool drawn = raster.draw_live_surface_frame(
         live_frames[live_frame_sources[index]], live_updates[index].destination, scale());
@@ -2501,13 +2799,21 @@ void NativeWindow::compose_live_frames() {
 // report_live_surface_shown): the surface's producer paces to the window's
 // frame source.
 void NativeWindow::report_live_shown(const std::size_t source) {
-  if (source >= live_frames.size() || !live_frames[source]) return;
-  if (live_reported.size() < live_frames.size()) live_reported.resize(live_frames.size(), false);
-  if (live_reported[source]) return;
-  live_reported[source] = true;
+  if (source >= live_frames.size() || !live_frames[source]) {
+        return;
+    }
+    if (live_reported.size() < live_frames.size()) {
+        live_reported.resize(live_frames.size(), false);
+    }
+    if (live_reported[source]) {
+        return;
+    }
+    live_reported[source] = true;
   for (std::size_t index = 0; index < live_updates.size(); ++index) {
-    if (live_frame_sources[index] != source || !live_updates[index].surface) continue;
-    (*entry.model).report_live_surface_shown(*live_updates[index].surface, live_frames[source].generation());
+    if (live_frame_sources[index] != source || !live_updates[index].surface) {
+            continue;
+        }
+        (*entry.model).report_live_surface_shown(*live_updates[index].surface, live_frames[source].generation());
     return;
   }
 }
@@ -2521,12 +2827,16 @@ bool NativeWindow::report_presented(const stxlib::Optional<PaintReceipt>& receip
   std::uint64_t live_pixels = 0U;
   std::uint64_t live_frames_copied = 0U;
   for (std::size_t index = 0; index < live_frame_rectangles.size(); ++index) {
-    if (live_frame_rectangles[index] == 0U) continue;
-    live_pixels += live_frame_pixels[index];
+    if (live_frame_rectangles[index] == 0U) {
+            continue;
+        }
+        live_pixels += live_frame_pixels[index];
     ++live_frames_copied;
   }
-  if (live_pixels > copied.device_pixels) live_pixels = copied.device_pixels;
-  bool acknowledged = false;
+  if (live_pixels > copied.device_pixels) {
+        live_pixels = copied.device_pixels;
+    }
+    bool acknowledged = false;
   std::uint64_t live_elapsed = elapsed;
   std::uint64_t unreported_copy = copied.copy_nanoseconds;
   if (receipt.present()) {
@@ -2545,8 +2855,10 @@ bool NativeWindow::report_presented(const stxlib::Optional<PaintReceipt>& receip
   const std::uint64_t live_duration =
       live_frames_copied == 0U ? 0U : live_elapsed / live_frames_copied;
   for (std::size_t index = 0; index < live_frame_rectangles.size(); ++index) {
-    if (live_frame_rectangles[index] == 0U) continue;
-    PresentedArea live;
+    if (live_frame_rectangles[index] == 0U) {
+            continue;
+        }
+        PresentedArea live;
     live.device_pixels = live_frame_pixels[index];
     live.rectangles = live_frame_rectangles[index];
     live.copy_nanoseconds = unreported_copy;
@@ -2565,9 +2877,10 @@ void NativeWindow::frame_capture_if_due(bool covers_window) {
   // A frame staged for the first show is captured once the first Expose
   // has copied it (the window is on screen), not before.
   if (closed || frame_capture_completed || !covers_window || first_show_staging ||
-      entry.options.capture_path.empty())
-    return;
-  frame_capture_completed = true;
+      entry.options.capture_path.empty()) {
+        return;
+    }
+    frame_capture_completed = true;
   // The Skia front raster is the framebuffer XPutImage just copied; encode it
   // through the private adapter seam and report through the shared contract.
   // While the outer band is composed at present time (owner ruling,
@@ -2597,23 +2910,26 @@ void Runtime::report_displays() {
   const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
   for (std::size_t i = 0; i < snapshot.size(); ++i) {
     NativeWindow &window = *snapshot[i];
-    if (!window.session || window.closed)
-      continue;
-    static_cast<void>(window.dispatch(HostDisplayEvent{monitors.monitors}));
+    if (!window.session || window.closed) {
+            continue;
+        }
+        static_cast<void>(window.dispatch(HostDisplayEvent{monitors.monitors}));
     // The monitors' scales may have changed under the window: it moves to
     // its monitor's scale, the path a move across monitors takes.
-    if (!window.closed)
-      window.apply_scale(window.scale_here());
-  }
+    if (!window.closed) {
+            window.apply_scale(window.scale_here());
+        }
+    }
 }
 void Runtime::dispatch(XEvent &event) {
 #if defined(GUI_FORMS_HAVE_XRANDR)
   if (randr_event_base >= 0 && event.type == randr_event_base + RRScreenChangeNotify) {
     XRRUpdateConfiguration(&event);
     // Modes may have changed: every window reads its monitor's rate again.
-    for (std::size_t i = 0; i < windows.size(); ++i)
-      (*windows[i]).nominal_rate_read = false;
-    report_displays();
+    for (std::size_t i = 0; i < windows.size(); ++i) {
+            (*windows[i]).nominal_rate_read = false;
+        }
+        report_displays();
     return;
   }
 #endif
@@ -2621,9 +2937,10 @@ void Runtime::dispatch(XEvent &event) {
   // in window-open order (PLAN.md §2.4).
   if (compositor && (*compositor).selection_event(event)) {
     const std::vector<std::shared_ptr<NativeWindow>> reporting = windows;
-    for (std::size_t i = 0; i < reporting.size(); ++i)
-      (*reporting[i]).report_compositor_state();
-    return;
+    for (std::size_t i = 0; i < reporting.size(); ++i) {
+            (*reporting[i]).report_compositor_state();
+        }
+        return;
   }
   if (event.type == SelectionRequest) {
     selection_request(event.xselectionrequest);
@@ -2638,28 +2955,33 @@ void Runtime::dispatch(XEvent &event) {
       return;
     }
 #endif
-    if (event.xselectionclear.selection != atom("CLIPBOARD"))
-      return;
-    clipboard_owner = 0;
+    if (event.xselectionclear.selection != atom("CLIPBOARD")) {
+            return;
+        }
+        clipboard_owner = 0;
     clipboard_text.clear();
     clipboard_image = {};
     clipboard_png.clear();
     return;
   }
   if (event.type == DestroyNotify) {
-    for (std::size_t i = transfers.size(); i > 0; --i)
-      if (transfers[i - 1].requestor == event.xdestroywindow.window)
-        transfers.erase(transfers.begin() + static_cast<std::ptrdiff_t>(i - 1));
-  }
-  if (event.type == PropertyNotify)
-    selection_property(event.xproperty);
-  if (input_settings && (*input_settings).settings_event(event)) {
+    for (std::size_t i = transfers.size(); i > 0; --i) {
+            if (transfers[i - 1].requestor == event.xdestroywindow.window) {
+                transfers.erase(transfers.begin() + static_cast<std::ptrdiff_t>(i - 1));
+            }
+        }
+    }
+  if (event.type == PropertyNotify) {
+        selection_property(event.xproperty);
+    }
+    if (input_settings && (*input_settings).settings_event(event)) {
     report_input_settings();
     // A new Xft.dpi gives every monitor a new scale (audit N66).
     const bool rescaled = device_monitors.empty() || device_monitors.front().scale != desktop_scale();
-    if (rescaled)
-      report_displays();
-    return;
+    if (rescaled) {
+            report_displays();
+        }
+        return;
   }
 #if defined(GUI_FORMS_HAVE_XI2)
   // XI 2 raw motion (selected on the root while a window's services hold
@@ -2673,9 +2995,10 @@ void Runtime::dispatch(XEvent &event) {
         int value_index = 0;
         const int axes = raw.valuators.mask_len * 8;
         for (int axis = 0; axis < axes && axis < 2; ++axis) {
-          if (!XIMaskIsSet(raw.valuators.mask, axis))
-            continue;
-          const double raw_value = raw.raw_values[value_index];
+          if (!XIMaskIsSet(raw.valuators.mask, axis)) {
+                        continue;
+                    }
+                    const double raw_value = raw.raw_values[value_index];
           const double value = raw.valuators.values[value_index];
           if (axis == 0) {
             unaccelerated.x = raw_value;
@@ -2688,10 +3011,12 @@ void Runtime::dispatch(XEvent &event) {
         }
         const std::uint64_t timestamp = server_time_nanoseconds(raw.time);
         const std::vector<std::shared_ptr<NativeWindow>> receiving = windows;
-        for (std::size_t i = 0; i < receiving.size(); ++i)
-          if ((*receiving[i]).services)
-            (*(*receiving[i]).services).relative_raw_motion(unaccelerated, accelerated, timestamp);
-      }
+        for (std::size_t i = 0; i < receiving.size(); ++i) {
+                    if ((*receiving[i]).services) {
+                        (*(*receiving[i]).services).relative_raw_motion(unaccelerated, accelerated, timestamp);
+                    }
+                }
+            }
 #if defined(XI_GesturePinchBegin)
       // XI 2.4 touchpad pinch, to the window it was selected on.
       if (event.xcookie.evtype == XI_GesturePinchBegin || event.xcookie.evtype == XI_GesturePinchUpdate ||
@@ -2702,14 +3027,15 @@ void Runtime::dispatch(XEvent &event) {
                                                                                    : LinuxPinchStage::update;
         const bool cancelled = (pinch.flags & XIGesturePinchEventCancelled) != 0;
         const std::vector<std::shared_ptr<NativeWindow>> receiving = windows;
-        for (std::size_t i = 0; i < receiving.size(); ++i)
-          if ((*receiving[i]).xid == pinch.event) {
+        for (std::size_t i = 0; i < receiving.size(); ++i) {
+                    if ((*receiving[i]).xid == pinch.event) {
             (*receiving[i]).pinch_event(stage, cancelled, Point{pinch.event_x, pinch.event_y}, pinch.scale,
                                         pinch.delta_angle, Point{pinch.delta_x, pinch.delta_y},
                                         static_cast<unsigned>(pinch.mods.effective), pinch.time);
             break;
           }
-      }
+                }
+            }
 #endif
 #if defined(XI_TouchBegin)
       // XI 2.2 touch screen contacts, to the window that selected them:
@@ -2723,14 +3049,15 @@ void Runtime::dispatch(XEvent &event) {
             : event.xcookie.evtype == XI_TouchEnd ? touch_detail::TouchSampleAction::up
                                                   : touch_detail::TouchSampleAction::update;
         const std::vector<std::shared_ptr<NativeWindow>> receiving = windows;
-        for (std::size_t i = 0; i < receiving.size(); ++i)
-          if ((*receiving[i]).xid == touch.event) {
+        for (std::size_t i = 0; i < receiving.size(); ++i) {
+                    if ((*receiving[i]).xid == touch.event) {
             (*receiving[i]).touch_event(action, static_cast<std::uint32_t>(touch.detail),
                                         Point{touch.event_x, touch.event_y},
                                         static_cast<unsigned>(touch.mods.effective), touch.time);
             break;
           }
-      }
+                }
+            }
 #endif
       XFreeEventData(display, &event.xcookie);
     }
@@ -2738,25 +3065,30 @@ void Runtime::dispatch(XEvent &event) {
   }
 #endif
   // Tray icon windows belong to a window's services, not to the window.
-  for (std::size_t i = 0; i < windows.size(); ++i)
-    if ((*windows[i]).services && (*(*windows[i]).services).tray_event(event))
-      return;
-  if (XFilterEvent(&event, None))
-    return;
-  const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
-  for (std::size_t i = 0; i < snapshot.size(); ++i)
-    if ((*snapshot[i]).xid == event.xany.window) {
+  for (std::size_t i = 0; i < windows.size(); ++i) {
+        if ((*windows[i]).services && (*(*windows[i]).services).tray_event(event)) {
+            return;
+        }
+    }
+    if (XFilterEvent(&event, None)) {
+        return;
+    }
+    const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
+  for (std::size_t i = 0; i < snapshot.size(); ++i) {
+        if ((*snapshot[i]).xid == event.xany.window) {
       (*snapshot[i]).event(event);
       break;
+    }
     }
 }
 std::uint64_t Runtime::server_time_nanoseconds(Time time) noexcept {
   const std::uint32_t milliseconds = static_cast<std::uint32_t>(time);
   // The server's time wraps every 49.7 days; a value far below the last
   // is the wrap, not a step back.
-  if (server_time_seen && milliseconds < last_server_time && last_server_time - milliseconds > 0x80000000U)
-    server_time_wraps = server_time_wraps + 1U;
-  server_time_seen = true;
+  if (server_time_seen && milliseconds < last_server_time && last_server_time - milliseconds > 0x80000000U) {
+        server_time_wraps = server_time_wraps + 1U;
+    }
+    server_time_seen = true;
   last_server_time = milliseconds;
   const std::uint64_t unwrapped = (server_time_wraps << 32U) | milliseconds;
   const std::uint64_t mapped = server_clock.map(unwrapped * 1'000'000U, now_ns());
@@ -2765,8 +3097,9 @@ std::uint64_t Runtime::server_time_nanoseconds(Time time) noexcept {
 void Runtime::end_session() {
   // A copy: a closed callback may open a replacement window.
   const std::vector<std::shared_ptr<NativeWindow>> snapshot = windows;
-  for (std::size_t i = snapshot.size(); i > 0; --i)
-    (*snapshot[i - 1]).close(HostCloseReason::session_end, true);
+  for (std::size_t i = snapshot.size(); i > 0; --i) {
+        (*snapshot[i - 1]).close(HostCloseReason::session_end, true);
+    }
 }
 bool Runtime::run_woken_work() {
   char bytes[128];
@@ -2779,9 +3112,10 @@ bool Runtime::run_woken_work() {
   }
   for (std::size_t i = 0; i < queued.size(); ++i) {
     const std::shared_ptr<NativeWindow> window = queued[i].window.lock();
-    if (window)
-      (*window).action(queued[i].kind);
-  }
+    if (window) {
+            (*window).action(queued[i].kind);
+        }
+    }
   accessibility_dispatch();
   const bool ran = !queued.empty();
   return ran;
@@ -2797,25 +3131,28 @@ RunWait Runtime::service_windows(int maximum_wait) {
         std::chrono::duration_cast<std::chrono::milliseconds>(
             transfers[i - 1].deadline - now)
             .count();
-    if (delay <= 0)
-      transfers.erase(transfers.begin() + static_cast<std::ptrdiff_t>(i - 1));
-    else
-      wait = wait < 0 ? static_cast<int>(delay)
+    if (delay <= 0) {
+            transfers.erase(transfers.begin() + static_cast<std::ptrdiff_t>(i - 1));
+        } else {
+            wait = wait < 0 ? static_cast<int>(delay)
                       : std::min(wait, static_cast<int>(delay));
-  }
+        }
+    }
   for (std::size_t i = 0; i < snapshot.size(); ++i) {
     NativeWindow &window = *snapshot[i];
     window.update();
     window.first_show_staging = false;
     window.advance_first_show(std::chrono::steady_clock::now());
-    if (window.closed)
-      continue;
-    // A touch contact's hold deadline is one more wake (and, once passed,
+    if (window.closed) {
+            continue;
+        }
+        // A touch contact's hold deadline is one more wake (and, once passed,
     // its context request).
     const int touch_hold_milliseconds = window.touch_hold_service(now_ns());
-    if (touch_hold_milliseconds >= 0)
-      wait = wait < 0 ? touch_hold_milliseconds : std::min(wait, touch_hold_milliseconds);
-    // A waiting first show's deadline is one more wake.
+    if (touch_hold_milliseconds >= 0) {
+            wait = wait < 0 ? touch_hold_milliseconds : std::min(wait, touch_hold_milliseconds);
+        }
+        // A waiting first show's deadline is one more wake.
     const stxlib::Optional<FrameTime> first_show_deadline = window.first_show.deadline();
     if (first_show_deadline.present()) {
       const long long first_show_delay =
@@ -2828,13 +3165,15 @@ RunWait Runtime::service_windows(int maximum_wait) {
     }
     // The live clock (stage DP): a registered live surface is sampled at
     // least every 16 ms, as the Windows host's waitable timer does.
-    if ((*window.entry.model).has_live_surface_presentations() && !window.live_idle)
-      wait = wait < 0 ? 16 : std::min(wait, 16);
-    // The invalidation overlay's fade, while an outline shows or the
+    if ((*window.entry.model).has_live_surface_presentations() && !window.live_idle) {
+            wait = wait < 0 ? 16 : std::min(wait, 16);
+        }
+        // The invalidation overlay's fade, while an outline shows or the
     // overlay was just turned off: 33 ms, as the Windows host's timer.
-    if (invalidation_overlay_fading(window))
-      wait = wait < 0 ? 33 : std::min(wait, 33);
-    const stxlib::Optional<FrameTime> deadline = (*window.entry.model).next_wake();
+    if (invalidation_overlay_fading(window)) {
+            wait = wait < 0 ? 33 : std::min(wait, 33);
+        }
+        const stxlib::Optional<FrameTime> deadline = (*window.entry.model).next_wake();
     if (deadline.present()) {
       const long long delay =
           std::chrono::duration_cast<std::chrono::milliseconds>(
@@ -2846,10 +3185,12 @@ RunWait Runtime::service_windows(int maximum_wait) {
     }
   }
   XFlush(display);
-  for (std::size_t i = 0; i < snapshot.size(); ++i)
-    if (!(*snapshot[i]).closed)
-      result.active = true;
-  return result;
+  for (std::size_t i = 0; i < snapshot.size(); ++i) {
+        if (!(*snapshot[i]).closed) {
+            result.active = true;
+        }
+    }
+    return result;
 }
 void Runtime::wait_for_work(int milliseconds) {
   accessibility_wait(ConnectionNumber(display), wake_pipe[0], milliseconds);
@@ -2875,33 +3216,39 @@ void Runtime::step(int maximum_wait) {
     dispatched = true;
     XEvent event{};
     XNextEvent(display, &event);
-    if (superseded_motion(display, event))
-      continue;
-    // One X event is the native callback of this loop: application code
+    if (superseded_motion(display, event)) {
+            continue;
+        }
+        // One X event is the native callback of this loop: application code
     // runs under it, so it goes through the fail-fast boundary.
     gui_forms::detail::call_failing_fast("linux.x11_event", &Runtime::dispatch, *this, event);
     turn_events = turn_events + 1U;
-    if (turn_events >= turn_event_limit)
-      break;
-    if (std::chrono::steady_clock::now() - turn_start >= turn_time_limit)
-      break;
-  }
+    if (turn_events >= turn_event_limit) {
+            break;
+        }
+        if (std::chrono::steady_clock::now() - turn_start >= turn_time_limit) {
+            break;
+        }
+    }
   const RunWait serviced =
       gui_forms::detail::call_failing_fast("linux.service_windows", &Runtime::service_windows, *this, maximum_wait);
-  if (!serviced.active)
-    return;
-  // Closing callbacks can enqueue more work; the pipe keeps that work visible.
-  if (dispatched || XPending(display) > 0 || serviced.milliseconds == 0)
-    return;
-  wait_for_work(serviced.milliseconds);
+  if (!serviced.active) {
+        return;
+    }
+    // Closing callbacks can enqueue more work; the pipe keeps that work visible.
+  if (dispatched || XPending(display) > 0 || serviced.milliseconds == 0) {
+        return;
+    }
+    wait_for_work(serviced.milliseconds);
 }
 HostDialogResult NativeWindow::dialog(const HostDialogRequest &request) {
   return retained_dialog(*this, request);
 }
 bool NativeWindow::reports_frame_moves() const noexcept {
-  if (entry.popup.absent())
-    return true;
-  const HostPopupPlacement &popup = *entry.popup.value();
+  if (entry.popup.absent()) {
+        return true;
+    }
+    const HostPopupPlacement &popup = *entry.popup.value();
   const bool takes_focus = !host_transient_is_splash(popup.kind) &&
                            popup.focus == HostPopupFocus::takes_focus;
   return takes_focus;
@@ -2913,25 +3260,29 @@ std::optional<X11RootPosition> NativeWindow::root_position() const {
   ::Window child{};
   if (!XTranslateCoordinates(runtime.display, xid,
                              DefaultRootWindow(runtime.display), 0, 0, &x, &y,
-                             &child))
-    return std::nullopt;
-  const X11RootPosition position{x, y};
+                             &child)) {
+        return std::nullopt;
+    }
+    const X11RootPosition position{x, y};
   return position;
 }
 
 void NativeWindow::report_moved_to_model() {
-  if (closed || !reports_frame_moves())
-    return;
-  const std::optional<X11RootPosition> read = root_position();
-  if (!read.has_value())
-    return;
-  const X11RootPosition position = *read;
+  if (closed || !reports_frame_moves()) {
+        return;
+    }
+    const std::optional<X11RootPosition> read = root_position();
+  if (!read.has_value()) {
+        return;
+    }
+    const X11RootPosition position = *read;
   const bool moved = reported_root_position.has_value() &&
                      ((*reported_root_position).x != position.x ||
                       (*reported_root_position).y != position.y);
   reported_root_position = position;
-  if (moved)
-    (*entry.model).report_frame_moved();
+  if (moved) {
+        (*entry.model).report_frame_moved();
+    }
 }
 
 HostWindowFrame NativeWindow::frame() const {
@@ -2941,9 +3292,10 @@ HostWindowFrame NativeWindow::frame() const {
   ::Window child{};
   if (!XTranslateCoordinates(runtime.display, xid,
                              DefaultRootWindow(runtime.display), 0, 0, &x, &y,
-                             &child))
-    return result;
-  const DesktopLogicalPoint origin = desktop_logical_point(
+                             &child)) {
+        return result;
+    }
+    const DesktopLogicalPoint origin = desktop_logical_point(
       runtime.device_monitors, DesktopDevicePoint{static_cast<double>(x), static_cast<double>(y)});
   result.content = {origin.x, origin.y, size().width, size().height};
   result.outer = result.content;
@@ -2970,19 +3322,23 @@ HostWindowFrame NativeWindow::frame() const {
                     result.content.height + top + bottom};
     result.outer_measured = true;
   }
-  if (data != nullptr)
-    XFree(data);
-  return result;
+  if (data != nullptr) {
+        XFree(data);
+    }
+    return result;
 }
 HostServiceStatus NativeWindow::request_frame(Rect content) {
-  if (closed)
-    return {HostServiceError::after_shutdown};
-  const Size minimum = minimum_size();
-  if (content.width < minimum.width || content.height < minimum.height)
-    return {HostServiceError::invalid_argument};
-  if (fallback_fullscreen || window_state_fixed(*this))
-    return {HostServiceError::unsupported};
-  // The logical origin on the device desktop, and the extent at the scale
+  if (closed) {
+        return {HostServiceError::after_shutdown};
+    }
+    const Size minimum = minimum_size();
+  if (content.width < minimum.width || content.height < minimum.height) {
+        return {HostServiceError::invalid_argument};
+    }
+    if (fallback_fullscreen || window_state_fixed(*this)) {
+        return {HostServiceError::unsupported};
+    }
+    // The logical origin on the device desktop, and the extent at the scale
   // of the monitor it lands on (the window re-rasters there when its
   // ConfigureNotify arrives).
   double target_scale = 1.0;
@@ -3011,22 +3367,25 @@ void NativeWindow::report_nominal_rate() {
   int x{};
   int y{};
   ::Window child{};
-  if (!XTranslateCoordinates(runtime.display, xid, DefaultRootWindow(runtime.display), 0, 0, &x, &y, &child))
-    return;
-  const FrameInterval period = x11_refresh_period_at(runtime.display, x + static_cast<int>(reported.width / 2U),
+  if (!XTranslateCoordinates(runtime.display, xid, DefaultRootWindow(runtime.display), 0, 0, &x, &y, &child)) {
+        return;
+    }
+    const FrameInterval period = x11_refresh_period_at(runtime.display, x + static_cast<int>(reported.width / 2U),
                                                      y + static_cast<int>(reported.height / 2U));
-  if (period <= FrameInterval::zero())
-    return;
-  const DisplayTiming held = (*entry.model).display_timing();
+  if (period <= FrameInterval::zero()) {
+        return;
+    }
+    const DisplayTiming held = (*entry.model).display_timing();
   // The compositor's display timing (frame timings) times the display
   // itself: a nominal rate within a hundredth of it leaves it; another rate
   // means another display.
   const FrameInterval difference =
       period > held.refresh_period ? period - held.refresh_period : held.refresh_period - period;
   const bool same_rate = difference * 100 <= held.refresh_period;
-  if (held.source == DisplayTimingSource::display && same_rate)
-    return;
-  const FrameTime phase = held.paced() ? held.presentation_phase : FrameClock::now();
+  if (held.source == DisplayTimingSource::display && same_rate) {
+        return;
+    }
+    const FrameTime phase = held.paced() ? held.presentation_phase : FrameClock::now();
   const DisplayTiming nominal = DisplayTiming::reported(DisplayTimingSource::nominal, period, phase);
   static_cast<void>((*entry.model).set_display_timing(nominal));
 }
@@ -3035,9 +3394,10 @@ namespace {
 // CLOCK_MONOTONIC now in microseconds; 0 when the clock cannot be read.
 [[nodiscard]] std::uint64_t monotonic_microseconds_now() noexcept {
   timespec monotonic{};
-  if (clock_gettime(CLOCK_MONOTONIC, &monotonic) != 0)
-    return 0U;
-  const std::uint64_t result = static_cast<std::uint64_t>(monotonic.tv_sec) * 1'000'000U +
+  if (clock_gettime(CLOCK_MONOTONIC, &monotonic) != 0) {
+        return 0U;
+    }
+    const std::uint64_t result = static_cast<std::uint64_t>(monotonic.tv_sec) * 1'000'000U +
                                static_cast<std::uint64_t>(monotonic.tv_nsec) / 1'000U;
   return result;
 }
@@ -3045,18 +3405,21 @@ namespace {
 } // namespace
 bool NativeWindow::create_frame_sync() {
 #if defined(GUI_FORMS_HAVE_XSYNC)
-  if (!runtime.xsync_available || xid == 0)
-    return false;
-  XSyncValue zero{};
+  if (!runtime.xsync_available || xid == 0) {
+        return false;
+    }
+    XSyncValue zero{};
   XSyncIntToValue(&zero, 0);
   const XSyncCounter basic = XSyncCreateCounter(runtime.display, zero);
   const XSyncCounter extended = XSyncCreateCounter(runtime.display, zero);
   if (basic == None || extended == None) {
-    if (basic != None)
-      XSyncDestroyCounter(runtime.display, basic);
-    if (extended != None)
-      XSyncDestroyCounter(runtime.display, extended);
-    return false;
+    if (basic != None) {
+            XSyncDestroyCounter(runtime.display, basic);
+        }
+        if (extended != None) {
+            XSyncDestroyCounter(runtime.display, extended);
+        }
+        return false;
   }
   sync_basic_counter = basic;
   sync_extended_counter = extended;
@@ -3071,19 +3434,22 @@ bool NativeWindow::create_frame_sync() {
 }
 void NativeWindow::destroy_frame_sync() noexcept {
 #if defined(GUI_FORMS_HAVE_XSYNC)
-  if (sync_basic_counter != 0)
-    XSyncDestroyCounter(runtime.display, static_cast<XSyncCounter>(sync_basic_counter));
-  if (sync_extended_counter != 0)
-    XSyncDestroyCounter(runtime.display, static_cast<XSyncCounter>(sync_extended_counter));
+  if (sync_basic_counter != 0) {
+        XSyncDestroyCounter(runtime.display, static_cast<XSyncCounter>(sync_basic_counter));
+    }
+    if (sync_extended_counter != 0) {
+        XSyncDestroyCounter(runtime.display, static_cast<XSyncCounter>(sync_extended_counter));
+    }
 #endif
   sync_basic_counter = 0;
   sync_extended_counter = 0;
 }
 void NativeWindow::set_sync_counter(XID counter, std::uint64_t value) noexcept {
 #if defined(GUI_FORMS_HAVE_XSYNC)
-  if (counter == 0)
-    return;
-  XSyncValue sync_value{};
+  if (counter == 0) {
+        return;
+    }
+    XSyncValue sync_value{};
   XSyncIntsToValue(&sync_value, static_cast<unsigned int>(value & 0xffffffffULL),
                    static_cast<int>(value >> 32U));
   XSyncSetCounter(runtime.display, static_cast<XSyncCounter>(counter), sync_value);
@@ -3093,28 +3459,34 @@ void NativeWindow::set_sync_counter(XID counter, std::uint64_t value) noexcept {
 #endif
 }
 void NativeWindow::begin_frame_sync() noexcept {
-  if (sync_extended_counter == 0)
-    return;
-  const stxlib::Optional<std::uint64_t> begun = frame_sync.begin_frame();
-  if (begun.present())
-    set_sync_counter(sync_extended_counter, *begun.value());
+  if (sync_extended_counter == 0) {
+        return;
+    }
+    const stxlib::Optional<std::uint64_t> begun = frame_sync.begin_frame();
+  if (begun.present()) {
+        set_sync_counter(sync_extended_counter, *begun.value());
+    }
 }
 void NativeWindow::end_frame_sync() noexcept {
-  if (sync_extended_counter == 0)
-    return;
-  const stxlib::Optional<std::uint64_t> ended = frame_sync.end_frame();
-  if (ended.present())
-    set_sync_counter(sync_extended_counter, *ended.value());
-  // A resize's basic request is answered by the frame drawn after it.
+  if (sync_extended_counter == 0) {
+        return;
+    }
+    const stxlib::Optional<std::uint64_t> ended = frame_sync.end_frame();
+  if (ended.present()) {
+        set_sync_counter(sync_extended_counter, *ended.value());
+    }
+    // A resize's basic request is answered by the frame drawn after it.
   const stxlib::Optional<std::uint64_t> answer = frame_sync.take_basic_answer();
-  if (answer.present())
-    set_sync_counter(sync_basic_counter, *answer.value());
-  XFlush(runtime.display);
+  if (answer.present()) {
+        set_sync_counter(sync_basic_counter, *answer.value());
+    }
+    XFlush(runtime.display);
 }
 bool NativeWindow::frame_sync_message(const XClientMessageEvent &message) {
-  if (sync_extended_counter == 0 || message.format != 32)
-    return false;
-  const long *const data = message.data.l;
+  if (sync_extended_counter == 0 || message.format != 32) {
+        return false;
+    }
+    const long *const data = message.data.l;
   if (message.message_type == runtime.atom("WM_PROTOCOLS") &&
       static_cast<Atom>(data[0]) == runtime.atom("_NET_WM_SYNC_REQUEST")) {
     frame_sync.take_sync_request(x11_frame_sync_value(data[2], data[3]), data[4] != 0);
@@ -3141,25 +3513,29 @@ bool NativeWindow::frame_sync_message(const XClientMessageEvent &message) {
   if (message.message_type == runtime.atom("_NET_WM_FRAME_TIMINGS")) {
     const std::uint64_t counter = x11_frame_sync_value(data[0], data[1]);
     for (std::size_t index = 0; index < drawn_frames.size(); ++index) {
-      if (drawn_frames[index].counter != counter || drawn_frames[index].drawn_microseconds == 0U)
-        continue;
-      X11FrameTimings timings;
+      if (drawn_frames[index].counter != counter || drawn_frames[index].drawn_microseconds == 0U) {
+                continue;
+            }
+            X11FrameTimings timings;
       timings.drawn_microseconds = drawn_frames[index].drawn_microseconds;
       timings.presentation_offset_microseconds = static_cast<std::int32_t>(data[2]);
       timings.refresh_interval_microseconds = static_cast<std::uint32_t>(data[3]);
       const std::uint64_t now_microseconds = monotonic_microseconds_now();
-      if (now_microseconds == 0U || closed)
-        break;
-      const stxlib::Optional<DisplayTiming> timing =
+      if (now_microseconds == 0U || closed) {
+                break;
+            }
+            const stxlib::Optional<DisplayTiming> timing =
           x11_frame_timings_display_timing(timings, now_microseconds, FrameClock::now());
-      if (timing.absent())
-        break;
-      frame_timings_seen = true;
+      if (timing.absent()) {
+                break;
+            }
+            frame_timings_seen = true;
       // A display-sourced timing is replaced only by another one.
       if ((*entry.model).display_timing().source != DisplayTimingSource::display ||
-          (*timing.value()).source == DisplayTimingSource::display)
-        static_cast<void>((*entry.model).set_display_timing(*timing.value()));
-      break;
+          (*timing.value()).source == DisplayTimingSource::display) {
+                static_cast<void>((*entry.model).set_display_timing(*timing.value()));
+            }
+            break;
     }
     return true;
   }
@@ -3170,23 +3546,26 @@ double NativeWindow::scale_here() const {
   int y{};
   ::Window child{};
   if (!XTranslateCoordinates(runtime.display, xid, DefaultRootWindow(runtime.display), 0, 0, &x, &y,
-                             &child))
-    return scale();
-  const DesktopDevicePoint centre{static_cast<double>(x) + static_cast<double>(reported.width) / 2.0,
+                             &child)) {
+        return scale();
+    }
+    const DesktopDevicePoint centre{static_cast<double>(x) + static_cast<double>(reported.width) / 2.0,
                                   static_cast<double>(y) + static_cast<double>(reported.height) / 2.0};
   const double here = runtime.scale_at(centre);
   return here;
 }
 void NativeWindow::apply_scale(double next) {
   const std::optional<gui_forms::detail::PositiveFiniteScale> taken = gui_forms::detail::PositiveFiniteScale::of(next);
-  if (closed || !taken || *taken == extent.scale())
-    return;
-  // The window keeps a scale only once the session took it: a refused one
+  if (closed || !taken || *taken == extent.scale()) {
+        return;
+    }
+    // The window keeps a scale only once the session took it: a refused one
   // (a closed session phase) leaves host and model at the old one
   // (THROW_INVENTORY S5).
-  if (!dispatch(HostScaleEvent{next}).accepted())
-    return;
-  // The logical size the model holds, at the old scale.
+  if (!dispatch(HostScaleEvent{next}).accepted()) {
+        return;
+    }
+    // The logical size the model holds, at the old scale.
   const Size held = size();
   // Until a resize below says otherwise, the model keeps its logical size at
   // the new scale: the extent holds the device pixels that cover it there
@@ -3195,20 +3574,24 @@ void NativeWindow::apply_scale(double next) {
       x11_device_extent(static_cast<int>(device_extent(held.width, next)),
                         static_cast<int>(device_extent(held.height, next))),
       *taken);
-  if (closed)
-    return;
-  // Pixel distances follow the scale.
-  if (runtime.input_settings)
-    static_cast<void>(dispatch(input_settings_event()));
-  if (accessibility)
-    (*accessibility).set_scale(scale());
-  write_minimum_hint();
+  if (closed) {
+        return;
+    }
+    // Pixel distances follow the scale.
+  if (runtime.input_settings) {
+        static_cast<void>(dispatch(input_settings_event()));
+    }
+    if (accessibility) {
+        (*accessibility).set_scale(scale());
+    }
+    write_minimum_hint();
   if (fallback_fullscreen || window_state_fixed(*this)) {
     // The window manager holds the device size: the logical size changes.
     const gui_forms::detail::RasterExtent resized(presented_extent(reported), *taken);
-    if (resized.logical().size() != held && dispatch(HostResizeEvent{resized.logical().size()}).accepted())
-      extent = resized;
-  } else {
+    if (resized.logical().size() != held && dispatch(HostResizeEvent{resized.logical().size()}).accepted()) {
+            extent = resized;
+        }
+    } else {
     // The logical size stays; the device size follows. Until the server's
     // ConfigureNotify, the device size is the one asked for.
     reported = extent.device();
@@ -3218,14 +3601,16 @@ void NativeWindow::apply_scale(double next) {
   // The whole window re-rasters at the new scale on the next update.
   raster_holds_frame = false;
   damage.add({0, 0, size().width, size().height});
-  if (runtime.windowing)
-    (*runtime.windowing).report_native_frame(*this);
+  if (runtime.windowing) {
+        (*runtime.windowing).report_native_frame(*this);
+    }
 }
 HostInputSettingsEvent NativeWindow::input_settings_event() const {
   HostInputSettingsEvent settings_event{};
-  if (!runtime.input_settings)
-    return settings_event;
-  const XSettingsWatch &watch = *runtime.input_settings;
+  if (!runtime.input_settings) {
+        return settings_event;
+    }
+    const XSettingsWatch &watch = *runtime.input_settings;
   PointerSettings pointer = watch.pointer_settings();
   // The desktop's drag rectangle is in device pixels; the defaults are
   // logical already.
@@ -3265,9 +3650,10 @@ std::atomic<Display*>& connected_display() noexcept {
 } // namespace
 
 void connect_linux_host() noexcept {
-  if (connected_display().load(std::memory_order_relaxed) != nullptr)
-    return;
-  // A refusal leaves the run to open the display and report it.
+  if (connected_display().load(std::memory_order_relaxed) != nullptr) {
+        return;
+    }
+    // A refusal leaves the run to open the display and report it.
   // stxc-wait: host-unbounded the X server's connect and handshake, the same wait the run's own XOpenDisplay makes (Xlib has no deadline)
   Display* const opened = XOpenDisplay(nullptr);
   connected_display().store(opened, std::memory_order_relaxed);
@@ -3275,8 +3661,9 @@ void connect_linux_host() noexcept {
 
 void release_linux_host() noexcept {
   Display* const held = take_linux_connected_display();
-  if (held != nullptr)
-    XCloseDisplay(held);
+  if (held != nullptr) {
+        XCloseDisplay(held);
+    }
 }
 
 Display* take_linux_connected_display() noexcept {
@@ -3344,7 +3731,9 @@ HostCapabilities linux_capabilities() {
   // Presentation (docs/user/presentation.md): host scroll where the policy
   // turns it on. No direct buffers: the X11 Present path was retired.
   const presentation::PresentPolicy policy = presentation::present_policy_from_environment();
-  if (policy.host_scroll) capabilities.available = capabilities.available | HostCapability::host_scroll;
+  if (policy.host_scroll) {
+        capabilities.available = capabilities.available | HostCapability::host_scroll;
+    }
 #endif
 #if defined(GUI_FORMS_HIGH_INTEGRITY)
   // Not compiled in a high-integrity build (cmake/HighIntegrity.cmake).
@@ -3372,8 +3761,10 @@ std::int32_t run_linux_application(std::vector<LinuxApplicationWindow> windows,
   std::deque<gui_forms::detail::DirectRunWindow> direct_windows;
   if (automation.outermost()) {
     for (LinuxApplicationWindow &entry : windows) {
-      if (!entry.model) continue;
-      direct_windows.emplace_back();
+      if (!entry.model) {
+                continue;
+            }
+            direct_windows.emplace_back();
       entry.options.host_ready = direct_windows.back().wrap(*entry.model, entry.stable_id,
                                                             std::move(entry.options.host_ready));
     }
@@ -3397,36 +3788,42 @@ std::int32_t run_linux_application(std::vector<LinuxApplicationWindow> windows,
     const linux_detail::WindowingEndGuard end_guard{
         open_state.get(), &application, runtime.windowing.get()};
     (*open_state).windowing = runtime.windowing.get();
-    if (application.windowing_ready)
-      application.windowing_ready(*runtime.windowing,
+    if (application.windowing_ready) {
+            application.windowing_ready(*runtime.windowing,
                                   linux_detail::RunOpen{open_state});
-    // Owners first; a cycle or an unknown owner leaves windows unopened.
+        }
+        // Owners first; a cycle or an unknown owner leaves windows unopened.
     std::vector<bool> opened(windows.size(), false);
     std::size_t remaining = windows.size();
     bool progress = true;
     while (remaining > 0 && progress) {
       progress = false;
       for (std::size_t i = 0; i < windows.size(); ++i) {
-        if (opened[i])
-          continue;
-        if (!windows[i].owner_id.empty() &&
-            (*runtime.windowing).find(windows[i].owner_id).absent())
-          continue;
-        const HostWindowAdmission admission =
+        if (opened[i]) {
+                    continue;
+                }
+                if (!windows[i].owner_id.empty() &&
+            (*runtime.windowing).find(windows[i].owner_id).absent()) {
+                    continue;
+                }
+                const HostWindowAdmission admission =
             (*runtime.windowing).open(std::move(windows[i]), false);
-        if (!admission.status.accepted())
-          return 2;
-        opened[i] = true;
+        if (!admission.status.accepted()) {
+                    return 2;
+                }
+                opened[i] = true;
         --remaining;
         progress = true;
       }
     }
-    if (remaining > 0)
-      return 2;
-    (*runtime.windowing).mark_started();
-    for (std::size_t i = 0; i < runtime.windows.size(); ++i)
-      (*runtime.windows[i]).ready();
-    bool primary_open = true;
+    if (remaining > 0) {
+            return 2;
+        }
+        (*runtime.windowing).mark_started();
+    for (std::size_t i = 0; i < runtime.windows.size(); ++i) {
+            (*runtime.windows[i]).ready();
+        }
+        bool primary_open = true;
     while (primary_open) {
       runtime.step();
       runtime.report_activation();
@@ -3435,9 +3832,10 @@ std::int32_t run_linux_application(std::vector<LinuxApplicationWindow> windows,
       for (std::size_t i = 0; i < runtime.windows.size(); ++i) {
         const linux_detail::NativeWindow &window = *runtime.windows[i];
         if (!window.closed && window.entry.owner_id.empty() &&
-            !window.entry.tool_window)
-          primary_open = true;
-      }
+            !window.entry.tool_window) {
+                    primary_open = true;
+                }
+            }
     }
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     // Portable contract: a requested capture that was never saved fails the
@@ -3445,9 +3843,10 @@ std::int32_t run_linux_application(std::vector<LinuxApplicationWindow> windows,
     for (std::size_t i = 0; i < runtime.windows.size(); ++i) {
       const linux_detail::NativeWindow &window = *runtime.windows[i];
       if (!window.entry.options.capture_path.empty() &&
-          !window.frame_capture_saved)
-        return 6;
-    }
+          !window.frame_capture_saved) {
+                return 6;
+            }
+        }
 #endif
     return 0;
   } catch (const std::exception &error) {
@@ -3457,7 +3856,9 @@ std::int32_t run_linux_application(std::vector<LinuxApplicationWindow> windows,
 }
 std::int32_t run_linux(std::unique_ptr<gui_forms::Window> window,
               LinuxHostOptions options) {
-  if (!window) return 2;
+  if (!window) {
+        return 2;
+    }
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
   // The automation (--mcp-shared, --mcp-fcfs, --mcp-script) as Application::run starts it; it
   // ends after the window's model and the window's state below.

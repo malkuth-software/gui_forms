@@ -281,7 +281,7 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
     DragEvent event = [self dragEventFor:sender action:DragAction::enter];
     const HostDispatchResult result = [self dispatchHostPayload:std::move(event)
         timestampNanoseconds:host_now_nanoseconds()];
-    [self collectDamage];
+    [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
     return native_drag_operation(result.drag_effect);
 }
 
@@ -289,7 +289,7 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
     DragEvent event = [self dragEventFor:sender action:DragAction::over];
     const HostDispatchResult result = [self dispatchHostPayload:std::move(event)
         timestampNanoseconds:host_now_nanoseconds()];
-    [self collectDamage];
+    [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
     return native_drag_operation(result.drag_effect);
 }
 
@@ -297,7 +297,7 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
     DragEvent event = [self dragEventFor:sender action:DragAction::leave];
     static_cast<void>([self dispatchHostPayload:std::move(event)
         timestampNanoseconds:host_now_nanoseconds()]);
-    [self collectDamage];
+    [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
 }
 
 - (BOOL)answerPrepareForDragOperation:(id<NSDraggingInfo>)sender {
@@ -308,7 +308,7 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
     DragEvent event = [self dragEventFor:sender action:DragAction::drop];
     const HostDispatchResult result = [self dispatchHostPayload:std::move(event)
         timestampNanoseconds:host_now_nanoseconds()];
-    [self collectDamage];
+    [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
     return result.accepted() && result.handled;
 }
 #endif
@@ -323,10 +323,14 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
 // outside its rectangle is warped back to the nearest point inside. YES
 // when the absolute move is not to be dispatched (confined and locked).
 - (BOOL)dispatchRelativeMotion:(NSEvent*)event {
-    if (_hostServices == nullptr) return NO;
+    if (_hostServices == nullptr) {
+        return NO;
+    }
     const gui_forms::host::detail::MacRelativePointerState relative =
         gui_forms::host::detail::macos_relative_pointer_state(*_hostServices);
-    if (!relative.active) return NO;
+    if (!relative.active) {
+        return NO;
+    }
     HostRelativeMotionEvent motion{};
     motion.delta = GFPoint{event.deltaX, event.deltaY};
     motion.unaccelerated = false;
@@ -347,12 +351,14 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
     }
     static_cast<void>([self dispatchHostPayload:std::move(motion)
                                timestampNanoseconds:host_event_nanoseconds(event)]);
-    [self collectDamage];
+    [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
     return relative.mode != gui_forms::RelativePointerMode::free;
 }
 
 - (void)dispatchPointerEvent:(NSEvent*)event action:(PointerAction)action {
-    if (action == PointerAction::move && [self dispatchRelativeMotion:event]) return;
+    if (action == PointerAction::move && [self dispatchRelativeMotion:event]) {
+        return;
+    }
     PointerEvent input;
     input.action = action;
     input.button = button_for(event.buttonNumber);
@@ -366,7 +372,7 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
     static_cast<void>([self dispatchHostPayload:std::move(input)
                                timestampNanoseconds:host_event_nanoseconds(event)]);
     [self updateCursorAtPoint:position];
-    [self collectDamage];
+    [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
 }
 
 - (void)updateCursorAtPoint:(GFPoint)position {
@@ -394,7 +400,9 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
 }
 
 - (void)answerMouseExited:(NSEvent*)event {
-    if (_model && (*_model).captured_control()) return;
+    if (_model && (*_model).captured_control()) {
+        return;
+    }
     if (_hostServices != nullptr) {
         static_cast<void>((*_hostServices).set_cursor(CursorKind::arrow));
     }
@@ -443,23 +451,27 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
 // Control-click, reported to the window as a pointer HostContextRequestEvent.
 // GUI.Forms shows its own menus, so AppKit is given none.
 - (NSMenu*)answerMenuForEvent:(NSEvent*)event {
-    if (!_model) return nil;
+    if (!_model) {
+        return nil;
+    }
     HostContextRequestEvent request{};
     request.origin = ContextRequestOrigin::pointer;
     request.position = [self modelPointForEvent:event];
     static_cast<void>([self dispatchHostPayload:std::move(request)
                                timestampNanoseconds:host_event_nanoseconds(event)]);
-    [self collectDamage];
+    [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
     return nil;
 }
 
 - (BOOL)dispatchKeyboardContextRequest {
-    if (!_model) return NO;
+    if (!_model) {
+        return NO;
+    }
     HostContextRequestEvent request{};
     request.origin = ContextRequestOrigin::keyboard;
     const HostDispatchResult result = [self dispatchHostPayload:std::move(request)
                                            timestampNanoseconds:host_now_nanoseconds()];
-    [self collectDamage];
+    [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
     return result.handled;
 }
 
@@ -480,7 +492,9 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
 }
 
 - (void)answerMouseDragged:(NSEvent*)event {
-    if (_controlClickInProgress) return;
+    if (_controlClickInProgress) {
+        return;
+    }
     [self dispatchPointerEvent:event action:PointerAction::move];
 }
 
@@ -510,7 +524,7 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
     input.pointer_id = 1;
     static_cast<void>([self dispatchHostPayload:std::move(input)
                                timestampNanoseconds:host_event_nanoseconds(event)]);
-    [self collectDamage];
+    [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
 }
 
 // The touchpad gestures (gesture_events.hpp). Each event is one change of
@@ -531,7 +545,7 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
     input.timestamp_nanoseconds = host_event_nanoseconds(event);
     static_cast<void>([self dispatchHostPayload:std::move(input)
                                timestampNanoseconds:host_event_nanoseconds(event)]);
-    [self collectDamage];
+    [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
 }
 
 - (void)answerMagnifyWithEvent:(NSEvent*)event {
@@ -574,7 +588,7 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
     // open, as before.
     if ([self hasMarkedText]) {
         [self interpretKeyEvents:@[event]];
-        [self collectDamage];
+        [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
         return;
     }
     const bool handled = [self dispatchHostPayload:std::move(input)
@@ -582,7 +596,7 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
     if (!handled) {
         [self interpretKeyEvents:@[event]];
     }
-    [self collectDamage];
+    [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
 }
 
 - (void)answerKeyUp:(NSEvent*)event {
@@ -593,7 +607,7 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
     input.modifiers = modifiers_for(event.modifierFlags);
     static_cast<void>([self dispatchHostPayload:std::move(input)
                                timestampNanoseconds:host_event_nanoseconds(event)]);
-    [self collectDamage];
+    [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
 }
 
 // A modifier key went down or up: AppKit reports it as a change of the
@@ -627,7 +641,7 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
     input.modifiers = modifiers_for(flags);
     static_cast<void>([self dispatchHostPayload:std::move(input)
                                timestampNanoseconds:host_event_nanoseconds(event)]);
-    [self collectDamage];
+    [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
 }
 
 - (void)answerInsertText:(id)string replacementRange:(NSRange)replacementRange {
@@ -641,7 +655,7 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
     static_cast<void>([self dispatchHostPayload:std::move(input)
                                timestampNanoseconds:host_now_nanoseconds()]);
     [_markedText setAttributedString:[[NSAttributedString alloc] initWithString:@""]];
-    [self collectDamage];
+    [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
 }
 
 - (void)answerSetMarkedText:(id)string
@@ -662,7 +676,7 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
     }
     static_cast<void>([self dispatchHostPayload:std::move(input)
                                timestampNanoseconds:host_now_nanoseconds()]);
-    [self collectDamage];
+    [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
 }
 
 // The system asks to keep the marked text as typed (NSTextInputClient):
@@ -676,7 +690,7 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
                                    timestampNanoseconds:host_now_nanoseconds()]);
     }
     [_markedText setAttributedString:[[NSAttributedString alloc] initWithString:@""]];
-    [self collectDamage];
+    [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
 }
 
 - (BOOL)answerHasMarkedText {

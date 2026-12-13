@@ -68,7 +68,9 @@ public:
     }
 
     void on_mouse_down(MouseEventArgs& arguments) override {
-        if (eligible_for_input() && arguments.button == PointerButton::primary) press(arguments);
+        if (eligible_for_input() && arguments.button == PointerButton::primary) {
+            press(arguments);
+        }
         Control::on_mouse_down(arguments);
     }
 
@@ -80,7 +82,9 @@ public:
             pressed_cell_.reset();
             header_pressed_ = false;
             if (commit && !gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                                       committed_, selected_)) return;
+                                                       committed_, selected_)) {
+                return;
+            }
             arguments.handled = acknowledge;
         }
         Control::on_mouse_up(arguments);
@@ -118,25 +122,39 @@ public:
 
     void on_key_down(KeyEventArgs& arguments) override {
         Control::on_key_down(arguments);
-        if (arguments.handled || !focused_) return;
+        if (arguments.handled || !focused_) {
+            return;
+        }
         if (arguments.physical_key == PhysicalKey::escape) {
-            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), cancelled_)) return;
+            if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), cancelled_)) {
+                return;
+            }
             arguments.handled = true;
             return;
         }
         if (arguments.physical_key == PhysicalKey::enter) {
             if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                             committed_, selected_)) return;
+                                             committed_, selected_)) {
+                return;
+            }
             arguments.handled = true;
             return;
         }
-        if (arguments.physical_key == PhysicalKey::left) move_selection(-1);
-        else if (arguments.physical_key == PhysicalKey::right) move_selection(1);
-        else if (arguments.physical_key == PhysicalKey::up) move_selection(-7);
-        else if (arguments.physical_key == PhysicalKey::down) move_selection(7);
-        else if (arguments.physical_key == PhysicalKey::page_up) change_month(-1);
-        else if (arguments.physical_key == PhysicalKey::page_down) change_month(1);
-        else return;
+        if (arguments.physical_key == PhysicalKey::left) {
+            move_selection(-1);
+        } else if (arguments.physical_key == PhysicalKey::right) {
+            move_selection(1);
+        } else if (arguments.physical_key == PhysicalKey::up) {
+            move_selection(-7);
+        } else if (arguments.physical_key == PhysicalKey::down) {
+            move_selection(7);
+        } else if (arguments.physical_key == PhysicalKey::page_up) {
+            change_month(-1);
+        } else if (arguments.physical_key == PhysicalKey::page_down) {
+            change_month(1);
+        } else {
+            return;
+        }
         arguments.handled = true;
     }
 
@@ -200,7 +218,9 @@ public:
             if (date.year == selected_.year && date.month == selected_.month &&
                 date.day == selected_.day) {
                 node.states |= SemanticState::selected;
-                if (focused_) node.states |= SemanticState::focused;
+                if (focused_) {
+                    node.states |= SemanticState::focused;
+                }
             }
             nodes.push_back(std::move(node));
         }
@@ -213,13 +233,17 @@ public:
         const std::string prefix((*this).stable_id().value());
         if (action == SemanticAction::press &&
             stable_id == prefix + ".previous-month") {
-            if (!can_change_month(-1)) return false;
+            if (!can_change_month(-1)) {
+                return false;
+            }
             change_month(-1);
             return true;
         }
         if (action == SemanticAction::press &&
             stable_id == prefix + ".next-month") {
-            if (!can_change_month(1)) return false;
+            if (!can_change_month(1)) {
+                return false;
+            }
             change_month(1);
             return true;
         }
@@ -227,11 +251,17 @@ public:
             return false;
         }
         for (const DateTimeValue date : cell_dates()) {
-            if (date_stable_id(date) != stable_id) continue;
-            if (!civil_in_range(date, minimum_, maximum_)) return false;
+            if (date_stable_id(date) != stable_id) {
+                continue;
+            }
+            if (!civil_in_range(date, minimum_, maximum_)) {
+                return false;
+            }
             selected_ = std::clamp(date, minimum_, maximum_);
             invalidate(Dirty::paint | Dirty::semantics);
-            if (action == SemanticAction::press) gui_forms::detail::call_out_last(committed_, selected_);
+            if (action == SemanticAction::press) {
+                gui_forms::detail::call_out_last(committed_, selected_);
+            }
             return true;
         }
         return false;
@@ -257,9 +287,13 @@ private:
 
     void move_selection(std::int32_t days) {
         const DateTimeValue candidate = add_days(selected_, days);
-        if (!civil_in_range(candidate, minimum_, maximum_)) return;
+        if (!civil_in_range(candidate, minimum_, maximum_)) {
+            return;
+        }
         const DateTimeValue next = std::clamp(candidate, minimum_, maximum_);
-        if (next == selected_) return;
+        if (next == selected_) {
+            return;
+        }
         selected_ = next;
         display_year_ = next.year;
         display_month_ = next.month;
@@ -280,7 +314,9 @@ private:
 
     void change_month(std::int32_t direction) {
         const DateTimeValue next = month_candidate(direction);
-        if (next.year == display_year_ && next.month == display_month_) return;
+        if (next.year == display_year_ && next.month == display_month_) {
+            return;
+        }
         selected_ = next;
         display_year_ = next.year;
         display_month_ = next.month;

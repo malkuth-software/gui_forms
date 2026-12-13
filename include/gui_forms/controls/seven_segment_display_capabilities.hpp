@@ -31,7 +31,9 @@ struct SevenSegmentDisplayTextCapability {
     static void assign(SevenSegmentDisplayTextCapability& capability, std::string incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.text), incoming);
-        if (!capability.text.replace(std::move(incoming))) return;
+        if (!capability.text.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.text));
     }
 };
@@ -44,7 +46,9 @@ struct SevenSegmentDisplayDigitCountCapability {
     static void assign(SevenSegmentDisplayDigitCountCapability& capability, std::uint32_t incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.digit_count), incoming);
-        if (!capability.digit_count.replace(std::move(incoming))) return;
+        if (!capability.digit_count.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.digit_count));
     }
 };
@@ -57,7 +61,9 @@ struct SevenSegmentDisplayGhostSegmentsCapability {
     static void assign(SevenSegmentDisplayGhostSegmentsCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.ghost_segments), incoming);
-        if (!capability.ghost_segments.replace(std::move(incoming))) return;
+        if (!capability.ghost_segments.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.ghost_segments));
     }
 };

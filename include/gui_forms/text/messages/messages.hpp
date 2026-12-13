@@ -59,11 +59,15 @@ namespace gui_forms {
 // maximum_message_name_bytes.
 inline constexpr std::size_t maximum_message_name_bytes = 128U;
 [[nodiscard]] constexpr bool valid_message_name(std::string_view name) noexcept {
-    if (name.empty() || name.size() > maximum_message_name_bytes) return false;
+    if (name.empty() || name.size() > maximum_message_name_bytes) {
+        return false;
+    }
     char previous = '-';
     for (const char character : name) {
         const bool word = (character >= 'a' && character <= 'z') || (character >= '0' && character <= '9');
-        if (!word && !(character == '-' && previous != '-')) return false;
+        if (!word && !(character == '-' && previous != '-')) {
+            return false;
+        }
         previous = character;
     }
     return previous != '-';
@@ -126,7 +130,8 @@ struct GUI_FORMS_API MessageArgument final {
 
 // Whether `translation` has the same placeholders as `message`, each the same
 // number of times (in any order).
-[[nodiscard]] GUI_FORMS_API bool same_message_placeholders(std::string_view message, std::string_view translation);
+[[nodiscard]] GUI_FORMS_API bool same_message_placeholders(std::string_view message,
+                                                         std::string_view translation) noexcept;
 
 // `text` with each placeholder an argument names replaced by its value, in
 // one pass: a value is never searched for placeholders, and a placeholder no

@@ -33,7 +33,9 @@ struct PieChartDoughnutRadiusCapability {
     static void assign(PieChartDoughnutRadiusCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.doughnut_radius), incoming);
-        if (!capability.doughnut_radius.replace(std::move(incoming))) return;
+        if (!capability.doughnut_radius.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.doughnut_radius));
     }
 };
@@ -46,7 +48,9 @@ struct PieChartStartAngleCapability {
     static void assign(PieChartStartAngleCapability& capability, double incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.start_angle), incoming);
-        if (!capability.start_angle.replace(std::move(incoming))) return;
+        if (!capability.start_angle.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.start_angle));
     }
 };
@@ -59,7 +63,9 @@ struct PieChartLabelStyleCapability {
     static void assign(PieChartLabelStyleCapability& capability, PieChartLabelStyle incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.label_style), incoming);
-        if (!capability.label_style.replace(std::move(incoming))) return;
+        if (!capability.label_style.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.label_style));
     }
 };
@@ -72,7 +78,9 @@ struct PieChartLegendVisibleCapability {
     static void assign(PieChartLegendVisibleCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
         control.prepare_write(std::as_const(capability.legend_visible), incoming);
-        if (!capability.legend_visible.replace(std::move(incoming))) return;
+        if (!capability.legend_visible.replace(std::move(incoming))) {
+            return;
+        }
         control.written(std::as_const(capability.legend_visible));
     }
 };

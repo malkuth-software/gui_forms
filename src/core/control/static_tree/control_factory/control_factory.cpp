@@ -1,3 +1,4 @@
+#include "../../../collections/chunked.hpp"
 #include "gui_forms/static_tree.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -35,11 +36,10 @@ StaticNode::StaticNode(const StaticNode& other)
     // Each step fills one destination's children with copies of the
     // source's own fields, then queues each child pair; the child list is
     // reserved first, so the queued pointers into it stay valid.
-    std::vector<StaticCopyStep> pending{};
-    pending.push_back(StaticCopyStep{&other, this});
+    stx::Chunked<StaticCopyStep> pending{};
+    pending.append_or_throw(StaticCopyStep{&other, this});
     while (!pending.empty()) {
-        const StaticCopyStep step = pending.back();
-        pending.pop_back();
+        const StaticCopyStep step = pending.take_last();
         const std::vector<StaticNode>& source_children = (*step.source).children;
         std::vector<StaticNode>& destination_children = (*step.destination).children;
         destination_children.reserve(source_children.size());
@@ -48,8 +48,10 @@ StaticNode::StaticNode(const StaticNode& other)
                 StaticNode(source_child.type, source_child.stable_id, source_child.requested_bounds));
         }
         for (std::size_t index = 0U; index < source_children.size(); ++index) {
-            if (source_children[index].children.empty()) continue;
-            pending.push_back(StaticCopyStep{&source_children[index], &destination_children[index]});
+            if (source_children[index].children.empty()) {
+                continue;
+            }
+            pending.append_or_throw(StaticCopyStep{&source_children[index], &destination_children[index]});
         }
     }
 }
@@ -123,11 +125,15 @@ using BuildFrames = std::array<BuildFrame, maximum_control_tree_depth>;
         }
         const StaticNode& child = (*frame.node).children[frame.next_child];
         ++frame.next_child;
-        if (child.children.empty()) continue;
+        if (child.children.empty()) {
+            continue;
+        }
         // The child is at level depth + 1, so its children would be at
         // depth + 2: refused past the limit. Within it, the child's frame
         // index, depth, is at most maximum_control_tree_depth - 2.
-        if (depth + 2U > maximum_control_tree_depth) return false;
+        if (depth + 2U > maximum_control_tree_depth) {
+            return false;
+        }
         frames[depth] = BuildFrame{&child, nullptr, 0U};
         ++depth;
     }
@@ -165,7 +171,9 @@ Control::Ptr build_static_tree(const StaticNode& node, const ControlFactory& fac
         // The parent's list owns the child from here; the frame observes it.
         Control* const made = child.get();
         (*frame.control).add_child(std::move(child));
-        if (child_node.children.empty()) continue;
+        if (child_node.children.empty()) {
+            continue;
+        }
         frames[depth] = BuildFrame{&child_node, made, 0U};
         ++depth;
     }
