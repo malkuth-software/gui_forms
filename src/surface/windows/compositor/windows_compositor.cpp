@@ -125,6 +125,33 @@ bool high_contrast_on() noexcept {
     return on;
 }
 
+// Whether the user turned client-area animations off (Settings,
+// Accessibility, Visual effects, "Animation effects"): reduced motion. On
+// when the read fails, as Windows treats it.
+bool client_area_animations_on() noexcept {
+    BOOL animations = TRUE;
+    if (SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0U, &animations, 0U) == FALSE) {
+        return true;
+    }
+    const bool on = animations != FALSE;
+    return on;
+}
+
+// The user's text size (Settings, Accessibility, Text size): HKCU\Software\
+// Microsoft\Accessibility TextScaleFactor, a percentage from 100 to 225;
+// 1 where it is absent or out of range.
+double text_scale_factor() noexcept {
+    DWORD value = 100U;
+    DWORD size = sizeof(value);
+    const LSTATUS status = RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Accessibility", L"TextScaleFactor",
+                                        RRF_RT_REG_DWORD, nullptr, &value, &size);
+    if (status != ERROR_SUCCESS || value < 100U || value > 225U) {
+        return 1.0;
+    }
+    const double scale = static_cast<double>(value) / 100.0;
+    return scale;
+}
+
 // Whether DWMWA_SYSTEMBACKDROP_TYPE exists: it reads back on build 22621
 // and later (MEASUREMENTS.md C2), so reading it changes nothing.
 bool backdrop_attribute_readable(HWND window) noexcept {
@@ -206,6 +233,9 @@ CompositorState read_windows_compositor_state(HWND window, CompositorGeneration 
     state.transparency_enabled = effects;
     state.reduced_transparency = !effects;
     state.high_contrast = high_contrast_on();
+    // Capability accessibility_preferences: animation effects and text size.
+    state.reduced_motion = !client_area_animations_on();
+    state.text_scale = text_scale_factor();
     // T4 theme variants. Windows' own high-contrast palette is not taken:
     // GUI.Forms' high contrast uses its own (a recorded divergence).
     state.dark_scheme = dark_applications();
@@ -224,15 +254,19 @@ bool windows_compositor_message(UINT message, WPARAM wparam, LPARAM lparam) noex
     if (message != WM_SETTINGCHANGE) {
         return false;
     }
-    if (wparam == SPI_SETHIGHCONTRAST) {
+    // High contrast, and animation effects (reduced motion).
+    if (wparam == SPI_SETHIGHCONTRAST || wparam == SPI_SETCLIENTAREAANIMATION) {
         return true;
     }
     if (lparam == 0) {
         return false;
     }
     const wchar_t* const area = reinterpret_cast<const wchar_t*>(lparam);
+    // The colour set, and the text size, which Settings announces as the
+    // window metrics changing.
     const bool colour_set = std::wcscmp(area, L"ImmersiveColorSet") == 0;
-    return colour_set;
+    const bool metrics = std::wcscmp(area, L"WindowMetrics") == 0;
+    return colour_set || metrics;
 }
 
 HostServiceStatus apply_windows_backdrop(HWND window, WindowBackdrop backdrop) noexcept {

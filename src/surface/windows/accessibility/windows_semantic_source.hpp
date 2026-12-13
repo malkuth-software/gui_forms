@@ -20,6 +20,7 @@
 
 #include <oleauto.h>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
@@ -169,6 +170,17 @@ struct SemanticSource final {
     std::uint64_t generation{};
     // The runtime ID of the focused node last announced, or zero.
     std::uint64_t focus{};
+    // The nodes the latest MSAA events named, by child ID: event child
+    // -(n + 1) is entry n. A WinEvent names a deep node (the focused one)
+    // on OBJID_CLIENT with such a negative child ID, which the client
+    // object's get_accChild and the child-taking calls resolve here, as
+    // Chromium's MSAA does. The ring keeps the last eight, so a client that
+    // reads an event late still reaches its node while the node lives.
+    std::array<SemanticElementId, 8> event_children{};
+    std::size_t next_event_child{};
+    // Records `id` in the ring and returns the negative child ID that names
+    // it.
+    [[nodiscard]] LONG event_child_id(SemanticElementId id) noexcept;
     // The runtime IDs of the tree last announced to MSAA, sorted: a
     // reorder event is raised only when this set changes (audit N97).
     std::vector<std::uint64_t> announced_ids{};
@@ -226,6 +238,11 @@ struct SemanticSource final {
     // its stable ID alone. Returns true when the control took it.
     [[nodiscard]] bool perform(const SemanticLocation& location, SemanticAction action,
                                std::string_view value);
+    // Scrolls the located node's control into view (SurfaceRoot::
+    // reveal_semantic_control): a virtual child's scope, the control that
+    // publishes it. Returns false when the window has gone or no control
+    // holds the node.
+    [[nodiscard]] bool reveal(const SemanticLocation& location);
 };
 
 } // namespace gui_forms::host

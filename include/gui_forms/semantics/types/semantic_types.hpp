@@ -268,6 +268,20 @@ enum class SemanticTextUnit : std::uint8_t {
 //   SemanticState::invalid; hosts give it as the node's help text;
 // - `dialog_button`: a button's part in its dialog (SemanticDialogButton).
 //
+// The relation and announcement fields (accessibility fit for 1.0.9):
+// - `label_for`: on a label, the stable identity of the control it labels
+//   (Label::labelled_control: its explicit target, else the control its
+//   mnemonic focuses); empty for none. The window turns it into the
+//   target's `labelled_by` when it assembles the snapshot, and a target
+//   with an empty name takes the label's name.
+// - `placeholder`: a text field's hint text shown while it is empty
+//   (TextBox::placeholder_text); hosts publish it as the placeholder
+//   (AppKit) or the help text (UI Automation, AT-SPI description).
+// - `assertive`: a live region whose announcements interrupt (urgent
+//   status, an error toast) rather than wait; hosts publish it as UI
+//   Automation's Assertive live setting and Notification event, AppKit's
+//   high announcement priority and AT-SPI's live "assertive".
+//
 // `announces_on_appearance` (owner ruling, 2026-11-08: a toast is a polite
 // live region): a live region whose name is spoken when its node first
 // appears, not only when its name changes later (semantic_announcement_due).
@@ -302,6 +316,9 @@ struct GUI_FORMS_API SemanticDescriptor final {
     std::string labelled_by;
     std::string validation_message;
     SemanticDialogButton dialog_button{SemanticDialogButton::none};
+    std::string label_for;
+    std::string placeholder;
+    bool assertive{};
     SemanticState states{SemanticState::none};
     std::vector<SemanticAction> actions;
     bool exposed{};
@@ -354,6 +371,14 @@ struct GUI_FORMS_API SemanticNode final {
     std::string labelled_by;
     std::string validation_message;
     SemanticDialogButton dialog_button{SemanticDialogButton::none};
+    std::string label_for;
+    std::string placeholder;
+    bool assertive{};
+    // The node's bounds lie wholly outside what its ancestors show: a row
+    // scrolled out of its list, a control scrolled out of its panel. Hosts
+    // publish it as off screen (UI Automation IsOffscreen, AT-SPI without
+    // SHOWING); the node stays in the tree.
+    bool clipped{};
     // The thing's plain tooltip text: a control's
     // Control::tool_tip_text, or an authored part's, such as a strip item's
     // or a tab header's. Data items never carry one. Empty for none.
@@ -369,6 +394,17 @@ struct GUI_FORMS_API SemanticNode final {
     std::vector<SemanticAction> actions;
     std::vector<SemanticNode> children;
 };
+
+// Whether a node's value is editable text a host publishes with text ranges
+// (UIA's Text pattern, AppKit's text attributes, ATK's Text): a text box, or
+// an editable combo box, whose editor's text and selection it publishes.
+// Hosts add their own conditions (a control's own node, no protected
+// content).
+[[nodiscard]] inline bool semantic_node_edits_text(const SemanticNode& node) noexcept {
+    const bool text_box = semantic_role_fallback(node.role) == SemanticRole::text_box;
+    const bool editable_combo = node.role == SemanticRole::combo_box && node.text_selection.present();
+    return text_box || editable_combo;
+}
 
 struct GUI_FORMS_API SemanticSnapshot final {
     std::uint64_t generation{};

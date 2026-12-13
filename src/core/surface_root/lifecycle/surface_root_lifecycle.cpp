@@ -761,6 +761,8 @@ void SurfaceRoot::set_active(bool active) {
                                detail::tracker::StateOnlyMark::activity);
         }
     }
+    // An inactive window holds its toast's duration (WCAG 2.2.1).
+    note_window_toast_inputs(false);
     if (!detail::call_out(call_out_caller(), active_changed_, active_)) {
         return;
     }

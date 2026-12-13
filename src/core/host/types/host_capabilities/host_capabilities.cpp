@@ -44,7 +44,7 @@ void append_chord(std::ostringstream& output, KeyChord chord, bool first) {
 } // namespace
 
 std::string HostCapabilities::to_json() const {
-    constexpr stx::Array<std::pair<HostCapability, const char*>, 48> names{{
+    constexpr stx::Array<std::pair<HostCapability, const char*>, 49> names{{
         {HostCapability::lifecycle, "lifecycle"},
         {HostCapability::scale_notifications, "scale_notifications"},
         {HostCapability::monitor_geometry, "monitor_geometry"},
@@ -93,6 +93,7 @@ std::string HostCapabilities::to_json() const {
         {HostCapability::reference_presentation, "reference_presentation"},
         {HostCapability::desktop_notifications, "desktop_notifications"},
         {HostCapability::safe_insets, "safe_insets"},
+        {HostCapability::accessibility_preferences, "accessibility_preferences"},
     }};
     std::ostringstream output;
     // Numbers in the classic locale whatever the global one (the pattern of

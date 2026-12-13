@@ -1767,6 +1767,7 @@ SemanticDescriptor TextBox::semantic_descriptor() const {
     descriptor.value = password_protected() ? std::string{} : std::string((*editing_).text());
     descriptor.description = accessible_description.read().empty()
         ? placeholder_text.read() : accessible_description.read();
+    descriptor.placeholder = placeholder_text.read();
     if ((*editing_).read_only()) {
         descriptor.states |= SemanticState::read_only;
     }

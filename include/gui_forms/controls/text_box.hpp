@@ -552,6 +552,8 @@ private:
     // The target phase in the routed form, from the mouse raisers.
     void handle_pointer(PointerEvent& event);
     friend struct TextBoxTextCapability<TextBox>;
+    // An editable ComboBox publishes its editor's text ranges as its own.
+    friend class ComboBox;
     friend struct TextBoxPlaceholderTextCapability<TextBox>;
     friend struct TextBoxReadOnlyCapability<TextBox>;
     friend struct TextBoxMultilineCapability<TextBox>;

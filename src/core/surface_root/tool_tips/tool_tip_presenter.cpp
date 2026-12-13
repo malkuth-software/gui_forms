@@ -249,7 +249,13 @@ std::optional<ToolTipEvent> ToolTipPresenter::open(ToolTipOrigin origin, ToolTip
     change.text.assign(subject.text);
     change.shown = true;
     change.keyboard_initiated = origin == ToolTipOrigin::keyboard;
-    const std::chrono::milliseconds stay = duration.value_or(settings.auto_pop_delay);
+    // A keyboard tooltip stays until focus moves or Escape dismisses it
+    // (WCAG 1.4.13, persistent); the program's duration, or the auto-pop
+    // for the pointer's, applies otherwise.
+    std::chrono::milliseconds stay = duration.value_or(settings.auto_pop_delay);
+    if (origin == ToolTipOrigin::keyboard && duration.absent()) {
+        stay = std::chrono::milliseconds{0};
+    }
 
     // The tooltip Splash window where the run can open one (owner,
     // 2026-11-08: APP_WINDOW_RULES_DESIGN Part S); else the overlay below.
@@ -487,6 +493,14 @@ void ToolTipPresenter::replace(ToolTipOrigin origin, ToolTipSubject subject,
 // the same way without the client clamp, then kept inside the monitor's
 // work area (detail::desktop_placement), the window holding the face and
 // its shadow's outsets.
+Rect ToolTipPresenter::hover_corridor(const Showing& showing) noexcept {
+    if (showing.bubble.empty()) {
+        return Rect{};
+    }
+    const Rect corridor = Rect::united(showing.subject.anchor, showing.bubble);
+    return corridor;
+}
+
 bool ToolTipPresenter::position(Showing& showing) {
     const bool anchored = showing.origin != ToolTipOrigin::pointer;
     const Rect anchor = showing.subject.anchor;
@@ -500,6 +514,7 @@ bool ToolTipPresenter::position(Showing& showing) {
         const double y = anchored ? anchor.y + anchor.height + 7.0 : pointer_.y + 19.0;
         const Rect window_bounds{x - outsets.left, y - outsets.top, face.width + outsets.left + outsets.right,
                                  face.height + outsets.top + outsets.bottom};
+        showing.bubble = Rect{x, y, face.width, face.height};
         const std::optional<Rect> desktop = desktop_placement(SurfaceApplicationAccess::application_window(window_), window_bounds, placement_monitors_);
         if (!desktop.has_value()) {
             return false;
@@ -531,6 +546,7 @@ bool ToolTipPresenter::position(Showing& showing) {
     y = std::clamp(y, 4.0, std::max(4.0, client.height - current.height - 4.0));
     x = std::clamp(x, 4.0, std::max(4.0, client.width - current.width - 4.0));
     (*bubble).set_requested_bounds({x, y, current.width, current.height});
+    showing.bubble = Rect{x, y, current.width, current.height};
     return true;
 }
 
@@ -605,7 +621,10 @@ void ToolTipPresenter::pointer_moved(Point position, const Control::Ptr& hovered
         if ((*showing).origin != ToolTipOrigin::pointer) {
             return;
         }
-        if (contains_point((*showing).subject.anchor, position) && hover_allowed()) {
+        // The pointer may rest on its thing or move onto the bubble and
+        // across the gap between them (WCAG 1.4.13, hoverable).
+        if (hover_allowed() && (contains_point((*showing).subject.anchor, position) ||
+                                contains_point(hover_corridor(*showing), position))) {
             return;
         }
         std::optional<ToolTipEvent> change = close(Idle{});

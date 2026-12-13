@@ -6296,6 +6296,7 @@ HostCapabilities build_windows_capabilities() {
                 HostCapability::window_backdrops |
                 HostCapability::compositor_notifications |
                 HostCapability::presentation_preferences |
+                HostCapability::accessibility_preferences |
                 HostCapability::transient_surfaces |
                 HostCapability::window_corners |
                 HostCapability::window_state_reports |

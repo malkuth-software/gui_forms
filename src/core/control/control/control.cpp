@@ -6435,6 +6435,15 @@ bool Control::focus_next_after_self() {
            detail::SurfaceTreeAccess::move_focus_after(*owning_root, shared_from_this());
 }
 
+Control::Ptr Control::focus_target_after_self() const {
+    const SurfaceRoot* const owning_root = attached_root();
+    if (owning_root == nullptr) {
+        return Ptr{};
+    }
+    Ptr target = detail::SurfaceTreeAccess::focus_target_after(*owning_root, *this);
+    return target;
+}
+
 bool Control::perform_dialog_command() { return false; }
 bool Control::supports_dialog_command() const noexcept { return false; }
 DialogResult Control::command_dialog_result() const noexcept {

@@ -68,6 +68,11 @@ public:
   // when usable, else the resource database's Xft.dpi, over 96, bounded to
   // [1, maximum_x11_scale]; 1 with neither.
   [[nodiscard]] double scale() const noexcept { return scale_; }
+  // Whether the user turned animations off: the manager's
+  // Gtk/EnableAnimations is the integer 0 (GNOME's Reduce animation,
+  // org.gnome.desktop.interface enable-animations). False without a
+  // manager or the setting. Reported as CompositorState::reduced_motion.
+  [[nodiscard]] bool reduced_motion() const noexcept { return reduced_motion_; }
 
 private:
   // Finds the manager with the server grabbed, selects its property and
@@ -101,6 +106,7 @@ private:
   XSettingsInteger xft_dpi_{};
   std::optional<double> resource_dpi_{};
   double scale_{1.0};
+  bool reduced_motion_{};
 };
 
 } // namespace gui_forms::host::linux_detail

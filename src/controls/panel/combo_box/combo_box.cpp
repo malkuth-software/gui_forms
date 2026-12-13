@@ -1227,6 +1227,7 @@ SemanticDescriptor ComboBox::semantic_descriptor() const {
     descriptor.value = text.read();
     descriptor.description = accessible_description.read().empty()
         ? placeholder_text.read() : accessible_description.read();
+    descriptor.placeholder = placeholder_text.read();
     if (presentation_.is_open()) {
         descriptor.states |= SemanticState::expanded;
     }
@@ -1237,9 +1238,32 @@ SemanticDescriptor ComboBox::semantic_descriptor() const {
         // DomainUpDown's is.
         descriptor.actions.push_back(SemanticAction::set_value);
         descriptor.include_descendants = false;
+        // The editor's selection and caret, so hosts publish the field's
+        // text ranges as a text box's (semantic_node_edits_text); its
+        // layout and selection are the editor's (on_semantic_text_layout).
+        if (!(*editor_).password_protected()) {
+            const TextSelection selection = (*editor_).selection();
+            descriptor.text_selection.set(SemanticTextSelection{.anchor = selection.anchor, .caret = selection.caret});
+        }
     }
     descriptor.exposed = true;
     return descriptor;
+}
+
+SemanticTextResult ComboBox::on_semantic_text_layout(SemanticTextLayout& layout) {
+    if (!editor_) {
+        return SemanticTextResult::no_text;
+    }
+    const SemanticTextResult result = (*editor_).on_semantic_text_layout(layout);
+    return result;
+}
+
+SemanticTextResult ComboBox::on_set_semantic_text_selection(SemanticTextSelection selection) {
+    if (!editor_) {
+        return SemanticTextResult::no_text;
+    }
+    const SemanticTextResult result = (*editor_).on_set_semantic_text_selection(selection);
+    return result;
 }
 
 bool ComboBox::on_semantic_action(SemanticAction action, std::string_view value) {

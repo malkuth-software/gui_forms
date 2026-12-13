@@ -61,6 +61,15 @@ void SurfaceRoot::set_compositor_state(const CompositorState& state, bool host_p
     // The host's report changes the window's own settings, not its
     // overrides.
     PresentationSettings settings = presentation_base_;
+    // Motion and text size (capability accessibility_preferences), outside
+    // presentation_preferences: a host without them reports the defaults,
+    // which never change, so the application's own values stand.
+    if (state.reduced_motion != previous.reduced_motion) {
+        settings.reduced_motion = state.reduced_motion;
+    }
+    if (state.text_scale != previous.text_scale) {
+        settings.text_scale = state.text_scale;
+    }
     if (host_preferences) {
         if (state.high_contrast != previous.high_contrast) {
             settings.high_contrast = state.high_contrast;

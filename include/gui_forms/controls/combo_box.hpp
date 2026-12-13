@@ -74,6 +74,10 @@ public:
     void on_key_preview(KeyEvent& event) override;
     void on_focus_changed(bool focused) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // An editable box's text ranges are its editor's (the field publishes
+    // the editor's text and selection); a drop-down list has none.
+    [[nodiscard]] SemanticTextResult on_semantic_text_layout(SemanticTextLayout& layout) override;
+    [[nodiscard]] SemanticTextResult on_set_semantic_text_selection(SemanticTextSelection selection) override;
     bool on_semantic_action(SemanticAction action,
                             std::string_view value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;

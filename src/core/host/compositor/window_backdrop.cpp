@@ -2,6 +2,7 @@
 
 #include "../../json/json_text/json_text.hpp"
 
+#include <cmath>
 #include <cstddef>
 #include <sstream>
 
@@ -67,6 +68,9 @@ std::string CompositorState::to_json() const {
     output << "},\"transparency_enabled\":" << (transparency_enabled ? "true" : "false")
            << ",\"reduced_transparency\":" << (reduced_transparency ? "true" : "false")
            << ",\"high_contrast\":" << (high_contrast ? "true" : "false")
+           << ",\"reduced_motion\":" << (reduced_motion ? "true" : "false")
+           << ",\"text_scale\":" << detail::JsonNumber{text_scale}
+           << ",\"increased_contrast\":" << (increased_contrast ? "true" : "false")
            << ",\"dark_scheme\":" << (dark_scheme ? "true" : "false") << '}';
     return output.str();
 }
@@ -115,6 +119,11 @@ bool compositor_state_valid(const CompositorState& state) noexcept {
         if (!support_known(state.support[index])) {
             return false;
         }
+    }
+    // A text scale a window takes (validate_presentation_settings' range
+    // above one: a host never asks for smaller text).
+    if (!std::isfinite(state.text_scale) || state.text_scale < 1.0 || state.text_scale > 4.0) {
+        return false;
     }
     const bool opaque_supported = state.support_of(WindowBackdrop::opaque) == WindowBackdropSupport::supported;
     return opaque_supported;

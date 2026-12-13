@@ -158,6 +158,10 @@ LONG msaa_state(const SemanticNode& node) noexcept {
     if (!has_semantic_state(states, SemanticState::visible)) {
         bits |= STATE_SYSTEM_INVISIBLE;
     }
+    // Scrolled wholly out of view (SemanticNode::clipped).
+    if (node.clipped) {
+        bits |= STATE_SYSTEM_OFFSCREEN;
+    }
     if (has_semantic_state(states, SemanticState::focused)) {
         bits |= STATE_SYSTEM_FOCUSED;
     }
@@ -457,6 +461,18 @@ HRESULT MsaaElement::resolve(const VARIANT& child, SemanticTreeRef& client,
     }
     if (child.lVal == CHILDID_SELF) {
         target = self;
+        return S_OK;
+    }
+    // A negative child ID names a node an event named (SemanticSource::
+    // event_child_id); it is resolved from the client object only.
+    if (child.lVal < 0) {
+        const std::size_t slot = static_cast<std::size_t>(-static_cast<std::int64_t>(child.lVal)) - 1U;
+        if (self.parent != nullptr || slot >= (*source_).event_children.size()) {
+            return E_INVALIDARG;
+        }
+        if (!locate_semantic_element(*client, (*source_).event_children[slot], target)) {
+            return E_INVALIDARG;
+        }
         return S_OK;
     }
     const std::size_t count = (*self.node).children.size();
@@ -1134,18 +1150,26 @@ void WindowsAccessibility::notify(double scale) {
     }
     NotifyWinEvent(EVENT_OBJECT_VALUECHANGE, source.hwnd, OBJID_CLIENT, CHILDID_SELF);
     NotifyWinEvent(EVENT_OBJECT_STATECHANGE, source.hwnd, OBJID_CLIENT, CHILDID_SELF);
+    // The focus event names the focused node itself (an MSAA-only client
+    // reads it from the event), by an event child ID the client object
+    // resolves; with nothing focused it names the client.
     std::uint64_t focused = 0U;
-    for (const SemanticNode& root : (*tree).children) {
-        const SemanticLocation root_at = client_location(root);
+    LONG focused_child = CHILDID_SELF;
+    const SemanticLocation client_at = client_location(*tree);
+    const std::size_t roots = (*tree).children.size();
+    for (std::size_t index = 0; index < roots; ++index) {
         SemanticLocation found;
-        if (find_state_location(root_at, SemanticState::focused, found)) {
+        if (find_state_location(child_location(client_at, index), SemanticState::focused, found)) {
             focused = (*found.node).runtime_id;
+            if (focused != source.focus) {
+                focused_child = source.event_child_id(found.id);
+            }
             break;
         }
     }
     if (focused != source.focus) {
         source.focus = focused;
-        NotifyWinEvent(EVENT_OBJECT_FOCUS, source.hwnd, OBJID_CLIENT, CHILDID_SELF);
+        NotifyWinEvent(EVENT_OBJECT_FOCUS, source.hwnd, OBJID_CLIENT, focused_child);
     }
 }
 

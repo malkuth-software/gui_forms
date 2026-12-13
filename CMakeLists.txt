@@ -843,6 +843,7 @@ add_library(gui_forms_core STATIC
     src/core/content/operation/content_worker.cpp
     src/core/content/types/content_types.cpp
     src/core/content/watchdog/content_watchdog.cpp
+    src/core/semantics/relations/semantic_relations.cpp
     src/core/semantics/snapshot/semantic_snapshot.cpp
     src/core/semantics/types/semantic_types.cpp
     src/core/anatomy/types/anatomy_types.cpp

@@ -160,9 +160,15 @@ enum class HostCapability : std::uint64_t {
     // safe_insets: the host reports the edges of the client area it or the
     // device hides: a notch or rounded
     // corners in full screen on macOS, the part of the canvas the browser
-    // does not show on the web. Host protocol version 16. The next flag is
-    // 1ULL << 51U.
+    // does not show on the web. Host protocol version 16.
     safe_insets = 1ULL << 50U,
+    // accessibility_preferences: the host reads the user's reduced-motion
+    // and text-size settings, and contrast short of high contrast, into
+    // CompositorState (reduced_motion, text_scale, increased_contrast) and
+    // reports their changes; a window takes reduced motion and text scale
+    // into its PresentationSettings. Not in the C ABI yet. Additive flag;
+    // no protocol version change. The next flag is 1ULL << 52U.
+    accessibility_preferences = 1ULL << 51U,
 };
 
 [[nodiscard]] constexpr HostCapability operator|(HostCapability left,

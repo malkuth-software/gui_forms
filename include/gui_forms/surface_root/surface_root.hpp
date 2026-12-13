@@ -1352,9 +1352,10 @@ public:
     // Host-only: the HostSession passes each accepted compositor report
     // here. With `host_preferences` (capability presentation_preferences) a
     // change in the host's high-contrast or reduced-transparency setting
-    // is copied into presentation_settings(); a setting the host did not
-    // change keeps what the application set. Then the backdrop grant is
-    // resolved again.
+    // is copied into presentation_settings(); a change in reduced motion or
+    // text scale (capability accessibility_preferences) is copied whatever
+    // `host_preferences`; a setting the host did not change keeps what the
+    // application set. Then the backdrop grant is resolved again.
     void set_compositor_state(const CompositorState& state, bool host_preferences);
     // Asks for a backdrop and returns
     // the grant now in force: the request's first entry this window may be
@@ -2231,6 +2232,14 @@ public:
     // active focus scope.
     bool perform_semantic_action(RuntimeId control, std::string_view virtual_child,
                                  SemanticAction action, std::string_view value = {});
+    // Scrolls the content of each ancestor of the control with runtime
+    // identity `control` that scrolls (Control::reveal_focused_descendant,
+    // as focus does), innermost first, so the control shows: UI
+    // Automation's ScrollItem pattern and AppKit's scroll-to-visible. Focus
+    // and selection stay. A virtual child is revealed by naming the control
+    // that publishes it. False, changing nothing, for a runtime identity no
+    // attached control holds. UI thread only; while painting it is refused.
+    bool reveal_semantic_control(RuntimeId control);
     // Fills `layout` (caller-owned storage, emptied first and reused) with
     // the text layout of the control with runtime identity `control`: its
     // visual lines, graphemes and word starts, built only now (owner
@@ -4090,6 +4099,10 @@ private:
     // wash is drawn (begin_content_wash's decision).
     [[nodiscard]] bool content_wash_group(Rect bounds, PaintGroup& group);
     [[nodiscard]] bool move_focus_after(const Control::Ptr& origin);
+    // The control move_focus_after(origin) would focus first: the first Tab
+    // stop after `origin` in focus order within the active focus scope, or
+    // null. Reads only; a Label names it as the control it labels.
+    [[nodiscard]] Control::Ptr focus_target_after(const Control& origin) const;
     void set_focus_cue_visible(bool visible);
     [[nodiscard]] bool validate_command_activation(
         const Control::Ptr& destination);
@@ -4265,6 +4278,15 @@ private:
     std::vector<FocusRegion> focus_regions_;
     void remember_region_focus(const Control::Ptr& control);
     [[nodiscard]] bool focus_into_region(const FocusRegion& region);
+    // The window's toast (Window::show_toast) as a transient F6 region: the
+    // focus F6 left outside it, which F6 from inside returns to when no
+    // regions are declared.
+    Control::WeakPtr toast_return_focus_;
+    // Tells the Window this root presents what holds its toast (pointer,
+    // focus, activation); nothing for a root that is not a Window's.
+    void note_window_toast_inputs(bool focus_moved);
+    // The layer of the window's toast that shows, or null.
+    [[nodiscard]] Control::Ptr window_toast_region() const noexcept;
     bool focus_cue_visible_{};
     Control::WeakPtr accept_button_;
     Control::WeakPtr cancel_button_;

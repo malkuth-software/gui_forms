@@ -81,6 +81,7 @@ HostCapabilities macos_capabilities() {
                 HostCapability::window_backdrops |
                 HostCapability::compositor_notifications |
                 HostCapability::presentation_preferences |
+                HostCapability::accessibility_preferences |
                 HostCapability::transient_surfaces |
                 // Corners are reported, never shaped: AppKit has no public
                 // corner API, so the report is square in full screen and for

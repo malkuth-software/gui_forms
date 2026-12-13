@@ -10,6 +10,7 @@
 #include "gui_forms/control.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/presentation/presentation_types.hpp"
 #include "../../../core/binding/binding_source/binding_source_access.hpp"
 #include "../../../core/control/control/control_provider_access.hpp"
 #include "../../../core/surface_root/access/surface_lifetime_access.hpp"
@@ -291,10 +292,10 @@ void ErrorProvider::written(const decltype(icon_size)&) {
 
 void ErrorProvider::prepare_write(const decltype(blink_rate)&, std::chrono::milliseconds& incoming) {
     require_access("ErrorProvider blink-rate mutation");
-    if (incoming < std::chrono::milliseconds(50) ||
+    if (incoming < minimum_flash_phase ||
         incoming > std::chrono::minutes(1)) {
         throw std::invalid_argument(
-            "GUI.Forms ErrorProvider blink rate must be between 50 ms and 1 minute");
+            "GUI.Forms ErrorProvider blink rate must be between 167 ms (three flashes a second) and 1 minute");
     }
 }
 

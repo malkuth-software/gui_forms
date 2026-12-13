@@ -1,0 +1,125 @@
+(accessibility)=
+# GUI.Forms accessibility
+
+A Windows Forms control is a Win32 window, and Windows publishes it to assistive
+technology through the control's own MSAA and UI Automation providers. A GUI.Forms
+control is not a native window. Each control describes itself in a
+`SemanticDescriptor`; the window assembles the descriptors into one
+`SemanticSnapshot`, and each host adapter publishes that snapshot through the
+platform's accessibility API. The program writes no provider code: a control
+that describes itself correctly is accessible on every host.
+
+## The semantic model
+
+`Window::semantic_snapshot()` is the tree every host reads. Each `SemanticNode`
+carries a role, a name, a description, a value, states, actions and the fields
+`semantic_field_names()` lists. The snapshot is built after layout, never per
+event, and a node's `generation` moves only when a control invalidates
+`Dirty::semantics`.
+
+The window completes three things a control does not state itself:
+
+- **Labels.** A `Label` names the control `set_labelled_control` gives it, or, with
+  `use_mnemonic`, the control after it in Tab order. The label publishes
+  `label_for`; the field publishes `labelled_by` and, while it has no name of its
+  own, the label's text as its name.
+- **Tooltips.** A control with a plain tooltip (`Control::tool_tip_text`) and no
+  name is named by it; a named control takes it as its description.
+- **Visibility.** A node wholly outside the viewports of its scrolling ancestors
+  is `clipped`; hosts publish it as off screen.
+
+## Host mapping
+
+| Semantic model | Windows UI Automation | Windows MSAA | macOS NSAccessibility | Linux ATK / AT-SPI |
+|---|---|---|---|---|
+| role | `ControlType` | `accRole` | `AXRole`, `AXSubrole` | `AtkRole` |
+| name, description | `Name`, `HelpText` | `accName`, `accDescription` | `AXDescription`, `AXHelp` | name, description |
+| `labelled_by`, `label_for` | `LabeledBy` | none | `AXTitleUIElement` | `LABELLED_BY`, `LABEL_FOR` relations |
+| `placeholder` | `HelpText` when no description | `accDescription` | `AXPlaceholderValue` | `placeholder-text` attribute |
+| heading `level` | `HeadingLevel` (Windows 10 1809 SDK and later) | none | `AXHeading` role, level as `AXValue` | `ATK_ROLE_HEADING`, `level` attribute |
+| table, row, cell, headers | Grid, Table, GridItem, TableItem patterns | children | `AXColumnHeaderUIElements` | `AtkTable`, `AtkTableCell` |
+| selection containers | Selection pattern | `accSelection` | selected rows or children | `AtkSelection` |
+| `clipped`, hidden | `IsOffscreen` | `STATE_SYSTEM_OFFSCREEN` | frame outside the view | `SHOWING` cleared |
+| live region | `LiveSetting`, `LiveRegionChanged` | none | announcement request | `announcement`, or `notification` when assertive |
+| `assertive` (an error toast) | `Assertive`, Notification event `ImportantMostRecent` (Windows 10 1709 SDK and later) | none | high priority | `live` attribute `assertive` |
+| menu appears, closes | `MenuOpened`, `MenuClosed` | children change | `AXMenuOpened`, `AXMenuClosed` | children changed |
+| focus | `AutomationFocusChanged` | `EVENT_OBJECT_FOCUS` naming the focused node | `AXFocusedUIElementChanged` | `focused` state change |
+| reveal | ScrollItem pattern | none | none | none |
+| `invalid`, `busy` | `IsDataValidForForm` | none | `AXInvalid`, `AXElementBusy` | `INVALID_ENTRY`, `BUSY` states |
+
+The Linux bridge publishes through ATK and atk-bridge today; it moves to an
+STXlib D-Bus AT-SPI client with no change to the semantic model.
+
+## Host preferences
+
+Capability `accessibility_preferences` feeds each window the user's motion and text
+size ([GUI.Forms host capabilities](hosts-and-capabilities.md)). A change the host
+reports replaces the window's `PresentationSettings::reduced_motion` and
+`text_scale`; a setting the host did not change keeps what the program set.
+macOS Increase Contrast is reported as `CompositorState::increased_contrast` and
+never turns on `high_contrast`.
+
+## Timing, motion and flashing
+
+- A tooltip opened from the keyboard stays until focus moves or Escape closes it.
+  A pointer tooltip stays while the pointer is over its control or the bubble; it
+  closes after `ToolTipSettings::auto_pop_delay` only when the program sets one.
+- A toast's duration stops while the pointer or focus is inside it or the window is
+  inactive, and runs again with at least one second left. F6 moves focus into the
+  toast that shows and back; Escape closes a closable toast. A toast that would
+  cover the focused control shows at the top of the client area.
+- No library blink is faster than three flashes a second (`minimum_flash_phase`,
+  167 ms a phase).
+- Reduced motion settles animations at their end state.
+
+## Program checklist
+
+1. Give every operable control a name: its text, a `Label` that names it, or
+   `accessible_name`. An icon-only button needs `accessible_name` or a tooltip.
+2. Keep the visible text inside the accessible name when both are set.
+3. Keep Tab order equal to reading order, and every control reachable by Tab.
+   Declare F6 regions (`set_focus_regions`) for a window with panes.
+4. Keep pointer targets at least 24 by 24 units, or 24 units apart.
+5. Run the window at `text_scale` 2 and check that nothing is cut off.
+6. Give images and figures a description.
+7. Use an error severity only for errors: an error toast interrupts.
+8. Test with the platform's screen reader: Narrator or NVDA on Windows, VoiceOver
+   on macOS, Orca on Linux.
+9. Test with the platform's keyboard aids on: Sticky Keys and Mouse Keys on Windows,
+   Sticky Keys and Mouse Keys on macOS, the GNOME equivalents on Linux. Every drag
+   (docking, a node canvas move, a list reorder) needs a keyboard alternative.
+
+The Gallery lints (`gui_forms_accessibility_gallery_lint_tests`) check items 1 to 5
+for every stock control family.
+
+## Conformance statement template
+
+A program states its own conformance; GUI.Forms supplies the controls and the host
+mapping. A statement in the VPAT 2.5 form names, for each WCAG 2.2 Level A and AA
+criterion, one of Supports, Partially Supports, Does Not Support or Not Applicable,
+with remarks.
+
+```text
+Product: <name> <version>
+Platforms: <Windows 10 and later | macOS 14 and later | Linux X11 with AT-SPI>
+Built on: GUI.Forms <version>
+Evaluation: <screen readers and versions>, <date>
+Standard: WCAG 2.2 Level AA
+
+1.1.1 Non-text Content        <level>  <remarks>
+1.3.1 Info and Relationships  <level>  <remarks>
+1.4.3 Contrast (Minimum)      <level>  <remarks: theme and presentation>
+1.4.4 Resize Text             <level>  <remarks: text_scale 2>
+1.4.13 Content on Hover/Focus <level>  <remarks>
+2.1.1 Keyboard                <level>  <remarks>
+2.1.2 No Keyboard Trap        <level>  <remarks>
+2.2.1 Timing Adjustable       <level>  <remarks: toasts>
+2.3.1 Three Flashes           <level>  <remarks>
+2.4.3 Focus Order             <level>  <remarks>
+2.4.7 Focus Visible           <level>  <remarks>
+2.5.3 Label in Name           <level>  <remarks>
+2.5.8 Target Size (Minimum)   <level>  <remarks>
+3.3.8 Accessible Authentication <level> <remarks: paste into password fields>
+4.1.2 Name, Role, Value       <level>  <remarks>
+4.1.3 Status Messages         <level>  <remarks: live regions>
+```

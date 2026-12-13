@@ -45,7 +45,7 @@ struct ErrorProviderIconSizeCapability {
     }
 };
 
-// The blink interval, 50 ms to 1 minute (std::invalid_argument otherwise).
+// The blink interval, 167 ms (three flashes a second, minimum_flash_phase) to 1 minute (std::invalid_argument otherwise).
 template <typename Declaring>
 struct ErrorProviderBlinkRateCapability {
     PropertyCell<std::chrono::milliseconds, ErrorProviderBlinkRateCapability<Declaring>> blink_rate{std::chrono::milliseconds(250)};

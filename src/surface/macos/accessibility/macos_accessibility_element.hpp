@@ -69,6 +69,8 @@ struct MacAccessibilityChanges final {
     NSMutableArray<GUIFormsAccessibilityElement*>* selection_parents{nil};
     // Elements whose expanded state changed.
     NSMutableArray<GUIFormsAccessibilityElement*>* expansions{nil};
+    // Menus new in this rebuild (AXMenuOpened).
+    NSMutableArray<GUIFormsAccessibilityElement*>* opened_menus{nil};
 };
 
 } // namespace gui_forms::host::macos
@@ -125,6 +127,9 @@ using gui_forms::host::macos::MacAccessibilityChanges;
 - (NSAccessibilityNotificationName)expansionChangedNotification;
 // Whether the node holds keyboard focus (SemanticState::focused).
 - (BOOL)holdsSemanticFocus;
+// The node's role, and the child elements setSemanticChildren set.
+- (SemanticRole)semanticRole;
+- (NSArray*)semanticChildren;
 // The bodies of this class's native entries (the AppKit overrides and
 // targets below): each entry calls its answer through the fail-fast
 // boundary (call_failing_fast).
@@ -133,6 +138,11 @@ using gui_forms::host::macos::MacAccessibilityChanges;
 - (NSString*)answerAccessibilityHelp;
 - (NSString*)answerAccessibilityIdentifier;
 - (NSArray*)answerAccessibilityChildren;
+- (id)answerAccessibilityTitleUIElement;
+- (NSString*)answerAccessibilityPlaceholderValue;
+- (NSArray*)answerAccessibilityColumnHeaderUIElements;
+- (NSArray*)answerAccessibilityAttributeNames;
+- (id)answerAccessibilityAttributeValue:(NSAccessibilityAttributeName)attribute;
 - (NSRect)answerAccessibilityFrame;
 - (BOOL)answerIsAccessibilityEnabled;
 - (BOOL)answerIsAccessibilityFocused;
