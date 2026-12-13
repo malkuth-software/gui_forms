@@ -211,6 +211,9 @@ private:
     bool shared_{};
     // The model's host dialog shown (0: none).
     std::uint64_t model_dialog_{};
+    // The notice that says a model is answering it, and the window it shows on.
+    WindowRef model_notice_window_{};
+    std::uint64_t model_notice_{};
     std::vector<BandWindow> windows_{};
     std::array<WindowRef, presenter_dialog_count> dialogs_{};
     std::array<ApplicationWindowHandle, presenter_dialog_count> dialog_handles_{};

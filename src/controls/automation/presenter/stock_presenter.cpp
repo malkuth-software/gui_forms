@@ -612,7 +612,61 @@ void StockPresenter::user_step_needed(Window& window, const SemanticNode& node, 
     }
 }
 
+void StockPresenter::model_dialog_shown(std::uint64_t dialog, std::string_view title, std::string_view summary) {
+    // A shared launch only (M4 (a)); a first-come or script launch shows nothing.
+    if (!shared_ || unsigned_ || !connected_ || title.empty()) {
+        return;
+    }
+    model_dialog_closed(model_dialog_);
+    model_dialog_ = dialog;
+    for (BandWindow& entry : windows_) {
+        Window* const window = entry.window.get();
+        if (window == nullptr) {
+            continue;
+        }
+        const Control::Ptr root = (*window).root();
+        if (!root) {
+            continue;
+        }
+        ToolTipRequest request{};
+        request.text = std::string(title);
+        request.description = client_label(client_) + " is answering this dialog";
+        if (!summary.empty()) {
+            request.description += ": " + std::string(summary);
+        }
+        // Shown until the dialog closes (model_dialog_closed withdraws it).
+        request.duration = stxlib::Optional<std::chrono::milliseconds>::of(std::chrono::milliseconds{0});
+        try {
+            model_notice_ = (*window).request_tool_tip(root, std::move(request));
+            model_notice_window_ = (*window).window_ref();
+        } catch (const std::invalid_argument&) {
+            // Text that is not valid UTF-8: the model's reply still names the dialog.
+        }
+        break;
+    }
+    update_console();
+}
+
+void StockPresenter::model_dialog_closed(std::uint64_t dialog) noexcept {
+    if (dialog == 0U || dialog != model_dialog_) {
+        return;
+    }
+    model_dialog_ = 0U;
+    Window* const window = model_notice_window_.get();
+    if (window != nullptr && model_notice_ != 0U) {
+        try {
+            (*window).withdraw_tool_tip_request(model_notice_);
+        } catch (...) {
+            // A notice the root already dropped: nothing remains to withdraw.
+        }
+    }
+    model_notice_ = 0U;
+    model_notice_window_ = WindowRef{};
+    update_console();
+}
+
 void StockPresenter::disconnected() noexcept {
+    model_dialog_closed(model_dialog_);
     connected_ = false;
     in_control_ = false;
     countdown_tick_.disconnect();
