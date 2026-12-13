@@ -311,6 +311,41 @@ makes the decision visible. Copy data needed beyond the loan.
 See {src}`include/gui_forms/borrow/borrowed_view/borrowed_view.hpp` and
 [STXC lifetime rules](reliability-stxc.md#memory-and-lifetime).
 
+## GUI.Forms' internal containers
+
+A standard vector answers one question about a stored index: is it
+in range? Whether it still names the same element after an insert is
+left to the caller, and its growth policy decides how much memory a
+fixed-size plane wastes. GUI.Forms keeps its own state in a small set of
+containers in `stx::`, each chosen for one shape of use, over STXlib
+storage. The public API still takes and returns standard types.
+
+| Container | Used for | What it guarantees |
+|---|---|---|
+| `stx::Array<T, N>` | Fixed tables | Inline storage, no allocation, constant initialisers. |
+| `stx::Buffer<T>` | Rasters and workspaces | Exactly the live length, fixed at construction. |
+| `stx::Vector<T>` | Growing sequences | A position kept between calls fails lookup after a structural edit. |
+| `stx::Bounded<T, N>` | Walk stacks with a known depth, such as the dock layout and the form editor | One reservation before the walk, so it cannot fail for memory halfway. |
+| `stx::Chunked<T>` | Work lists of unknown length, such as the XML and JSON readers | The first eight entries inline, then fixed blocks; no reference is handed out to go stale. |
+| Order-statistic tree | Binding views' slot sequences | Lookup by position in O(log n); nodes are `LibraryAllocated`. |
+
+`stx::Vector` pairs each position with a generation token, as checked
+borrows do, but in every build. A structural edit starts a new
+generation even when the storage stays in place, so a position kept
+across the edit returns nothing instead of a different element. A
+refused allocation keeps the old generation, so every position held
+before it stays valid. A contiguous append checks capacity for the
+whole range before it writes the first element.
+
+Sequence views walk these containers without copying. Taking a prefix
+succeeds only if the whole prefix fits; otherwise the view is unchanged.
+A block walk visits full blocks and then the remainder once. Comparing
+and filling use NEON or SSE2 kernels that never load past the end of
+the view, so a vectorised walk at the edge of a mapping cannot fault.
+`unchecked_span()` leaves the checks behind, and its name keeps that
+choice visible in review. See {src}`src/core/collections/vector.hpp` and
+{src}`src/core/collections/sequence_view.hpp`.
+
 ## What closing a window releases
 
 ![The root and toolbar disappear. An application holding the editor retains its text child. A strong callback capture can hold the editor in a cycle.](diagrams/gf-close.svg)
@@ -487,20 +522,3 @@ give the control count, retention flag and two durations in milliseconds.
   could move to a worker. Measure peak retained bytes and time to final
   release as well as the longest UI pause. A queue would trade memory
   and a longer shutdown interval for shorter pauses.
-
-```{admonition} Planned
-:class: note
-
-The following are not in this release. GUI.Forms' internal containers
-gain fixed `stx::Array<T, N>` arrays, `stx::Buffer<T>` and
-`stx::Vector<T>` over STXlib, a `stx::Bounded` stack kept inline (for
-the docking tree) and a `stx::Chunked` work list that keeps its first
-eight entries inline, and an order-statistic tree whose nodes use
-`LibraryAllocated`. Their sequence views take a prefix only if it fits
-whole, visit full blocks and then the remainder once, and compare and
-fill with NEON or SSE2 kernels that never load outside the view.
-`stx::Vector` pairs a position with a generation token, so a position
-kept between calls fails lookup after a structural edit, even when the
-storage stayed in place; `unchecked_span()` gives the visible escape
-from the check.
-```
