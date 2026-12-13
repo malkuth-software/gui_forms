@@ -10,7 +10,7 @@ The comparisons use **Qt Widgets**, **GTK 4** with GLib, **Windows Forms**
 on .NET and **GUI.Forms** with STXlib. Read the words for the behavior
 and the color for its effect. **Green** helps meet the goal in the
 row, **red** identifies a cost or missing guarantee, and **grey**
-describes a mechanism or a tradeoff. For example, avoiding an extra
+says how it is done. For example, avoiding an extra
 native window per control saves handles. The favorable answer there
 is **No**.
 
@@ -21,7 +21,7 @@ is **No**.
 <thead><tr><th scope="col">Form design</th><th scope="col">GUI.Forms</th><th scope="col">Qt Widgets 6</th><th scope="col">GTK 4</th><th scope="col">Windows Forms</th></tr></thead>
 <tbody>
 <tr><th scope="row">What does the designer save?</th><td>XML form</td><td>.ui XML</td><td>Builder XML</td><td>Generated code</td></tr>
-<tr><th scope="row">Can the toolkit construct the tree directly from that XML at run time?</th><td class="benefit"><b>Yes</b><br>Form loader</td><td class="benefit"><b>Yes</b><br>QUiLoader</td><td class="benefit"><b>Yes</b><br>GtkBuilder</td><td class="cost"><b>No</b><br>Designer code</td></tr>
+<tr><th scope="row">Can the toolkit construct the tree directly from that XML at run time?</th><td class="benefit"><b>Yes</b><br>Form loader</td><td class="benefit"><b>Yes</b><br><code>QUiLoader</code></td><td class="benefit"><b>Yes</b><br><code>GtkBuilder</code></td><td class="cost"><b>No</b><br>Designer code</td></tr>
 <tr><th scope="row">Can a style sheet select parts of a standard control?</th><td class="benefit"><b>Yes</b><br>Parts</td><td class="benefit"><b>Yes</b><br>Subcontrols</td><td class="benefit"><b>Yes</b><br>CSS nodes</td><td class="cost"><b>No</b><br>Control properties</td></tr>
 <tr><th scope="row">What does an application use to find a named control?</th><td>Stable ID</td><td>Object name</td><td>Builder ID</td><td>Name</td></tr>
 </tbody></table></div>
@@ -53,10 +53,10 @@ maps the corresponding APIs.
 <thead><tr><th scope="col">Window and drawing</th><th scope="col">GUI.Forms</th><th scope="col">Qt Widgets 6</th><th scope="col">GTK 4</th><th scope="col">Windows Forms</th></tr></thead>
 <tbody>
 <tr><th scope="row">Does an ordinary child need its own native window?</th><td class="benefit"><b>No</b></td><td class="benefit"><b>No</b></td><td class="benefit"><b>No</b></td><td class="cost"><b>Yes</b><br>HWND</td></tr>
-<tr><th scope="row">Who places the children?</th><td>Dock, anchor or layout</td><td>QLayout</td><td>Layout manager</td><td>Layout engine</td></tr>
-<tr><th scope="row">Can paint code supply a retained drawing?</th><td class="benefit"><b>Yes</b><br>Picture</td><td class="cost"><b>No</b><br>paintEvent</td><td class="benefit"><b>Yes</b><br>Snapshot nodes</td><td class="cost"><b>No</b><br>OnPaint</td></tr>
-<tr><th scope="row">Does requesting a repaint force immediate painting?</th><td class="benefit"><b>No</b><br>Mark dirty</td><td class="benefit"><b>No</b><br>update()</td><td class="benefit"><b>No</b><br>queue_draw()</td><td class="benefit"><b>No</b><br>Invalidate()</td></tr>
-<tr><th scope="row">Can a handler reenter dispatch by pumping pending events?</th><td class="benefit"><b>No</b></td><td class="cost"><b>Yes</b><br>processEvents</td><td class="cost"><b>Yes</b><br>Main context</td><td class="cost"><b>Yes</b><br>DoEvents</td></tr>
+<tr><th scope="row">Who places the children?</th><td>Dock, anchor or layout</td><td><code>QLayout</code></td><td>Layout manager</td><td>Layout engine</td></tr>
+<tr><th scope="row">Can paint code supply a retained drawing?</th><td class="benefit"><b>Yes</b><br>Picture</td><td class="cost"><b>No</b><br><code>paintEvent</code></td><td class="benefit"><b>Yes</b><br>Snapshot nodes</td><td class="cost"><b>No</b><br><code>OnPaint</code></td></tr>
+<tr><th scope="row">Does requesting a repaint force immediate painting?</th><td class="benefit"><b>No</b><br>Mark dirty</td><td class="benefit"><b>No</b><br><code>update()</code></td><td class="benefit"><b>No</b><br><code>queue_<wbr>draw()</code></td><td class="benefit"><b>No</b><br><code>Invalidate()</code></td></tr>
+<tr><th scope="row">Can a handler reenter dispatch by pumping pending events?</th><td class="benefit"><b>No</b></td><td class="cost"><b>Yes</b><br><code>processEvents</code></td><td class="cost"><b>Yes</b><br>Main context</td><td class="cost"><b>Yes</b><br><code>DoEvents</code></td></tr>
 </tbody></table></div>
 
 In **GUI.Forms** a resize changes the space available to the layout.
@@ -104,8 +104,8 @@ in detail.
 <thead><tr><th scope="col">Object lifetime</th><th scope="col">GUI.Forms</th><th scope="col">Qt Widgets 6</th><th scope="col">GTK 4</th><th scope="col">Windows Forms</th></tr></thead>
 <tbody>
 <tr><th scope="row">Who holds an attached child?</th><td>Shared owner</td><td>Parent object</td><td>Container reference</td><td>Control collection</td></tr>
-<tr><th scope="row">When reusing an editor, does this reference keep it alive after removal?</th><td class="benefit"><b>Yes</b><br>shared_ptr</td><td class="cost"><b>No</b><br>Raw pointer</td><td class="benefit"><b>Yes</b><br>Strong ref.</td><td class="benefit"><b>Yes</b><br>Managed ref.</td></tr>
-<tr><th scope="row">Can an observer detect destruction or collection without owning the object?</th><td class="benefit"><b>Yes</b><br>weak_ptr</td><td class="benefit"><b>Yes</b><br>QPointer</td><td class="benefit"><b>Yes</b><br>GWeakRef</td><td class="benefit"><b>Yes</b><br>WeakReference</td></tr>
+<tr><th scope="row">When reusing an editor, does this reference keep it alive after removal?</th><td class="benefit"><b>Yes</b><br><code>shared_<wbr>ptr</code></td><td class="cost"><b>No</b><br>Raw pointer</td><td class="benefit"><b>Yes</b><br>Strong ref.</td><td class="benefit"><b>Yes</b><br>Managed ref.</td></tr>
+<tr><th scope="row">Can an observer detect destruction or collection without owning the object?</th><td class="benefit"><b>Yes</b><br><code>weak_<wbr>ptr</code></td><td class="benefit"><b>Yes</b><br><code>QPointer</code></td><td class="benefit"><b>Yes</b><br><code>GWeakRef</code></td><td class="benefit"><b>Yes</b><br><code>WeakReference</code></td></tr>
 <tr><th scope="row">Can a subscription end automatically with its observer?</th><td class="benefit"><b>Yes</b><br>Owner token</td><td class="benefit"><b>Yes</b><br>Receiver</td><td class="benefit"><b>Yes</b><br>Object signal</td><td class="cost"><b>No</b><br>Ordinary event</td></tr>
 <tr><th scope="row">Does releasing the last strong reference determine when the object dies?</th><td class="benefit"><b>Yes</b></td><td>Parent or caller</td><td class="benefit"><b>Yes</b></td><td class="cost"><b>No</b><br>Collector</td></tr>
 </tbody></table></div>
@@ -169,9 +169,9 @@ The control may have been removed, destroyed or simply reused.
 <tbody>
 <tr><th scope="row">Where does a worker send a UI update?</th><td>Window or control</td><td>Receiver thread</td><td>Main context</td><td>Control handle</td></tr>
 <tr><th scope="row">Does removing a live child alone cancel the named work?</th><td class="benefit"><b>Yes</b><br>Control post</td><td class="cost"><b>No</b><br>Queued signal</td><td class="cost"><b>No</b><br>Context task</td><td>Handle dependent</td></tr>
-<tr><th scope="row">Can the caller set a worker stack size?</th><td class="benefit"><b>Yes</b><br>Thread</td><td class="benefit"><b>Yes</b><br>QThread</td><td class="cost"><b>No</b><br>g_thread_new</td><td class="benefit"><b>Yes</b><br>Thread</td></tr>
+<tr><th scope="row">Can the caller set a worker stack size?</th><td class="benefit"><b>Yes</b><br>Thread</td><td class="benefit"><b>Yes</b><br><code>QThread</code></td><td class="cost"><b>No</b><br><code>g_<wbr>thread_<wbr>new</code></td><td class="benefit"><b>Yes</b><br>Thread</td></tr>
 <tr><th scope="row">Can a mistaken second lock go undiagnosed in a checked build?</th><td class="benefit"><b>No</b><br>Diagnostic</td><td class="cost"><b>Yes</b><br>Blocks</td><td class="cost">Undefined</td><td class="cost"><b>Yes</b><br>Monitor</td></tr>
-<tr><th scope="row">Does the wait require a predicate?</th><td class="benefit"><b>Yes</b><br>STXlib</td><td class="cost"><b>No</b><br>QWaitCondition</td><td class="cost"><b>No</b><br>GCond</td><td class="cost"><b>No</b><br>Monitor</td></tr>
+<tr><th scope="row">Does the wait require a predicate?</th><td class="benefit"><b>Yes</b><br>STXlib</td><td class="cost"><b>No</b><br><code>QWaitCondition</code></td><td class="cost"><b>No</b><br><code>GCond</code></td><td class="cost"><b>No</b><br>Monitor</td></tr>
 </tbody></table></div>
 
 For **GUI.Forms**, the destination of the post expresses how long
@@ -230,7 +230,7 @@ application.
 <table>
 <thead><tr><th scope="col">Callback failure</th><th scope="col">GUI.Forms</th><th scope="col">Qt Widgets 6</th><th scope="col">GTK 4</th><th scope="col">Windows Forms</th></tr></thead>
 <tbody>
-<tr><th scope="row">Can dispatch continue after a UI exception escapes the callback?</th><td class="benefit"><b>No</b><br>Fatal boundary</td><td class="cost">Undefined if it escapes</td><td>C signal API</td><td>By policy<br>ThreadException</td></tr>
+<tr><th scope="row">Can dispatch continue after a UI exception escapes the callback?</th><td class="benefit"><b>No</b><br>Fatal boundary</td><td class="cost">Undefined if it escapes</td><td>C signal API</td><td>By policy<br><code>ThreadException</code></td></tr>
 <tr><th scope="row">Where is a failed operation reported?</th><td>Operation result</td><td>Slot handles it</td><td>API specific</td><td>UI policy</td></tr>
 </tbody></table></div>
 
@@ -273,9 +273,9 @@ host.
 <thead><tr><th scope="col">Runtime contracts</th><th scope="col">GUI.Forms</th><th scope="col">Qt Widgets 6</th><th scope="col">GTK 4</th><th scope="col">Windows Forms</th></tr></thead>
 <tbody>
 <tr><th scope="row">Who reclaims control storage?</th><td>Last owner</td><td>Parent or caller</td><td>Last reference</td><td>Collector</td></tr>
-<tr><th scope="row">Can a property type be discovered at run time?</th><td class="benefit"><b>Yes</b><br>PropertyType</td><td class="benefit"><b>Yes</b><br>QMetaProperty</td><td class="benefit"><b>Yes</b><br>GParamSpec</td><td class="benefit"><b>Yes</b><br>Reflection</td></tr>
-<tr><th scope="row">Does the type of a conversion result distinguish a lossless widening from a checked narrowing?</th><td class="benefit"><b>Yes</b><br>as_type</td><td class="cost"><b>No</b><br>QVariant::convert</td><td class="cost"><b>No</b><br>g_value_transform</td><td>Binding handler</td></tr>
-<tr><th scope="row">Does the named sine operation guarantee the same bits across supported hosts?</th><td class="benefit"><b>Yes</b><br>STXlib</td><td class="cost"><b>No</b><br>qSin</td><td>App chooses</td><td class="cost"><b>No</b><br>Math.Sin</td></tr>
+<tr><th scope="row">Can a property type be discovered at run time?</th><td class="benefit"><b>Yes</b><br><code>PropertyType</code></td><td class="benefit"><b>Yes</b><br><code>QMetaProperty</code></td><td class="benefit"><b>Yes</b><br><code>GParamSpec</code></td><td class="benefit"><b>Yes</b><br>Reflection</td></tr>
+<tr><th scope="row">Does the type of a conversion result distinguish a lossless widening from a checked narrowing?</th><td class="benefit"><b>Yes</b><br><code>as_<wbr>type</code></td><td class="cost"><b>No</b><br><code>QVariant::<wbr>convert</code></td><td class="cost"><b>No</b><br><code>g_<wbr>value_<wbr>transform</code></td><td>Binding handler</td></tr>
+<tr><th scope="row">Does the named sine operation guarantee the same bits across supported hosts?</th><td class="benefit"><b>Yes</b><br>STXlib</td><td class="cost"><b>No</b><br><code>qSin</code></td><td>App chooses</td><td class="cost"><b>No</b><br>Math.Sin</td></tr>
 </tbody></table></div>
 
 ### What happens to a released block?
@@ -346,10 +346,10 @@ the document needs to notify each view.
 <table>
 <thead><tr><th scope="col">Language guarantees</th><th scope="col">GUI.Forms C++</th><th scope="col">Rust</th><th scope="col">Swift</th><th scope="col">C# / .NET</th></tr></thead>
 <tbody>
-<tr><th scope="row">Does inspection through this reference extend the object’s lifetime?</th><td class="benefit"><b>No</b><br>BorrowedSpan</td><td class="benefit"><b>No</b><br>&amp;T</td><td class="cost"><b>Yes</b><br>Strong ref.</td><td class="cost"><b>Yes</b><br>Live GC root</td></tr>
+<tr><th scope="row">Does inspection through this reference extend the object’s lifetime?</th><td class="benefit"><b>No</b><br><code>BorrowedSpan</code></td><td class="benefit"><b>No</b><br>&amp;T</td><td class="cost"><b>Yes</b><br>Strong ref.</td><td class="cost"><b>Yes</b><br>Live GC root</td></tr>
 <tr><th scope="row">While a read-only view is still in use, does the compiler exclude writes to the same data through another ordinary reference?</th><td class="cost"><b>No</b></td><td class="benefit"><b>Yes</b><br>Safe Rust</td><td class="cost"><b>No</b></td><td class="cost"><b>No</b></td></tr>
-<tr><th scope="row">Does the last owner determine when the value is destroyed?</th><td class="benefit"><b>Yes</b><br>shared_ptr</td><td class="benefit"><b>Yes</b><br>Box or Rc</td><td class="benefit"><b>Yes</b><br>ARC</td><td class="cost"><b>No</b><br>GC</td></tr>
-<tr><th scope="row">Can unreachable strong cycles be reclaimed automatically?</th><td><b>No</b><br>shared_ptr</td><td><b>No</b><br>Rc</td><td><b>No</b><br>ARC</td><td><b>Yes</b><br>GC</td></tr>
+<tr><th scope="row">Does the last owner determine when the value is destroyed?</th><td class="benefit"><b>Yes</b><br><code>shared_<wbr>ptr</code></td><td class="benefit"><b>Yes</b><br>Box or Rc</td><td class="benefit"><b>Yes</b><br>ARC</td><td class="cost"><b>No</b><br>GC</td></tr>
+<tr><th scope="row">Can unreachable strong cycles be reclaimed automatically?</th><td><b>No</b><br><code>shared_<wbr>ptr</code></td><td><b>No</b><br>Rc</td><td><b>No</b><br>ARC</td><td><b>Yes</b><br>GC</td></tr>
 </tbody></table></div>
 
 With a [Rust borrow](https://doc.rust-lang.org/book/ch04-02-references-and-borrowing.html), the compiler restricts access
@@ -384,9 +384,9 @@ which strategy each system uses.
 <table>
 <thead><tr><th scope="col">After the owner lets go</th><th scope="col">GUI.Forms</th><th scope="col">Blink Oilpan</th><th scope="col">Chromium MiraclePtr</th></tr></thead>
 <tbody>
-<tr><th scope="row">Does this field participate in keeping its target alive?</th><td><b>Yes</b><br>shared_ptr</td><td><b>Yes</b><br>Traced Member</td><td><b>No</b><br>raw_ptr</td></tr>
+<tr><th scope="row">Does this field participate in keeping its target alive?</th><td><b>Yes</b><br><code>shared_<wbr>ptr</code></td><td><b>Yes</b><br>Traced Member</td><td><b>No</b><br><code>raw_<wbr>ptr</code></td></tr>
 <tr><th scope="row">Can unreachable cycles of those fields be collected?</th><td><b>No</b></td><td><b>Yes</b></td><td>Non-owning</td></tr>
-<tr><th scope="row">Can storage stay reserved after the object’s C++ lifetime ends?</th><td><b>Yes</b><br>Combined block with weak refs</td><td>Collector decides</td><td><b>Yes</b><br>BackupRefPtr</td></tr>
+<tr><th scope="row">Can storage stay reserved after the object’s C++ lifetime ends?</th><td><b>Yes</b><br>Combined block with weak refs</td><td>Collector decides</td><td><b>Yes</b><br><code>BackupRefPtr</code></td></tr>
 </tbody></table></div>
 
 [Blink’s Oilpan](https://chromium.googlesource.com/chromium/src/+/main/third_party/blink/renderer/platform/heap/BlinkGCAPIReference.md) follows traced edges from roots.
@@ -413,7 +413,7 @@ payload should leave the free list intact.
 <thead><tr><th scope="col">Small allocations</th><th scope="col">stx_minmallocpp</th><th scope="col">glibc malloc</th><th scope="col">mimalloc</th><th scope="col">jemalloc</th></tr></thead>
 <tbody>
 <tr><th scope="row">Can a write within a freed block corrupt free-list links?</th><td class="benefit"><b>No</b><br>Bitmaps</td><td class="cost"><b>Yes</b><br>tcache</td><td class="cost"><b>Yes</b><br>Encoded in secure modes</td><td>Cache of pointers</td></tr>
-<tr><th scope="row">Can the environment override the program’s allocator policy?</th><td class="benefit"><b>No</b></td><td class="cost"><b>Yes</b><br>Tunables</td><td class="cost"><b>Yes</b><br>Options</td><td class="cost"><b>Yes</b><br>MALLOC_CONF</td></tr>
+<tr><th scope="row">Can the environment override the program’s allocator policy?</th><td class="benefit"><b>No</b></td><td class="cost"><b>Yes</b><br>Tunables</td><td class="cost"><b>Yes</b><br>Options</td><td class="cost"><b>Yes</b><br><code>MALLOC_<wbr>CONF</code></td></tr>
 </tbody></table></div>
 
 [glibc](https://sourceware.org/glibc/manual/latest/html_node/Memory-Allocation-Tunables.html)

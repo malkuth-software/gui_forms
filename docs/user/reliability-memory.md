@@ -6,12 +6,17 @@ another window. A pending command may still refer to a row that has
 moved. A renderer may be the last thread to release a buffer allocated
 on the UI thread.
 
-GUI.Forms makes three decisions independently. **Ownership** determines
-when an object dies. **Borrowing** determines how long a piece of that
-object can be used. **Allocation** determines when its storage can be
-handed out again. A change of row order can end a borrow without killing
-a single object. A remote release can end an object's life before its
-storage becomes available to the allocating thread.
+Windows Forms leaves all four cases to the garbage collector and
+`Dispose`; a C++ toolkit usually leaves them to `delete` and `malloc`.
+Either way one mechanism answers three different questions, and a bug in
+one shows up as a symptom of another. GUI.Forms makes the three decisions
+independently. **Ownership** determines when an object dies.
+**Borrowing** determines how long a piece of that object can be used.
+**Allocation** determines when its storage can be handed out again. A
+change of row order can end a borrow without killing a single object. A
+remote release can end an object's life before its storage becomes
+available to the allocating thread. Keeping them apart lets each be
+checked on its own terms.
 
 See [Ownership, borrowing and reclamation](ownership.md) for how a loan
 ends, when callbacks release their targets and how to test which objects
@@ -26,16 +31,19 @@ The thread that owns the page can satisfy a small request without taking
 a lock. Other threads return blocks to that page. The implementation
 was written independently for STXlib.
 
-The design problem is how to validate every release, including a release
-from another thread, without making the common allocation path more
-expensive as the heap grows. A single representation does both jobs.
-Two bitmaps describe the blocks on a page. The allocator can find space,
-decide whether a release is admissible and reconcile concurrent releases
+A general-purpose `malloc` trusts the address it is given. A double
+release or a foreign pointer corrupts its free list, and the damage
+surfaces later, somewhere else. Validating every release, including one
+from another thread, usually costs a lock or a search that grows with the
+heap. `stx_minmallocpp` validates every release in optimized builds at
+a fixed cost, because one representation does both jobs: two bitmaps
+describe the blocks on a page, so the allocator can find space, decide
+whether a release is admissible and reconcile concurrent releases
 without reading a byte of the application payload.
 
 ### Two bits per block
 
-![Block 3 passes from held to remote to free. The original free block 6 stays available throughout.](diagrams/gf-borrow.svg)
+![Block 3 passes from held to remote to free. The original free block 6 stays available throughout.](diagrams/gf-remote-release.svg)
 
 The **free** map belongs to the page owner. A summary bit identifies
 each word with free space. Selecting a set bit in the summary and then
@@ -65,20 +73,26 @@ next block. It can still damage data subsequently placed there.
 
 ### What a release can establish
 
-The allocator looks up the address in a directory and a slice table
-before using it as a block address. It derives the index from the page
-geometry and verifies the exact start of the block. Even an aligned
-allocation starts at a block boundary. The size class chosen after
-rounding for alignment preserves that property.
+A bad release is dangerous only if the allocator reads or writes
+through the bad address. `stx_minmallocpp` decides admissibility from
+the address and its own tables first, and touches the block only after:
 
-A foreign address, metadata address or interior pointer can therefore be
-refused without dereferencing it. A second release visible in the same
-map can be recognized immediately. Some conflicts appear only when
-the owner merges the maps. An overlap, a return into a freed page or
-a count smaller than the batch being collected stops the process with
-a specific integrity reason. These tests run in the native allocator
-even in optimized builds. Once a block has been issued again, its
-address alone cannot identify which allocation a caller had in mind.
+1. It looks the address up in a directory and a slice table, so a
+   foreign address or a metadata address is refused unread.
+2. It derives the block index from the page geometry and checks that
+   the address is the exact start of that block, so an interior pointer
+   is refused. Even an aligned allocation starts at a block boundary,
+   because the size class chosen after rounding for alignment preserves
+   that property.
+3. It checks the block's bits. A second release visible in the same map
+   is recognized immediately.
+
+Some conflicts appear only when the owner merges the maps. An overlap, a
+return into a freed page or a count smaller than the batch being
+collected stops the process with a specific integrity reason. These
+tests run in the native allocator even in optimized builds. Once a block
+has been issued again, its address alone cannot identify which
+allocation a caller had in mind.
 
 ### What the proof establishes
 
@@ -106,9 +120,10 @@ the declared steps. It records hashes of the sources and declarations
 so a change requires a fresh deduction.
 
 Address classification and the free-run index have separate tests.
-In the compiled protocol, the scheduler explored 56,114 orderings of
-five two-thread scenarios on one page with up to three forced switches.
-All four deliberately broken variants were detected. The scope and
+A test of the compiled protocol backs the proof: its scheduler runs
+56,114 orderings of five two-thread scenarios on one page, with up to
+three forced switches, and detects each of four deliberately broken
+variants. The scope and
 premises are recorded in STXlib's `proofs/REPORT.md` and the step
 definitions in `src/state/stx_minmallocpp/page.hpp`.
 
@@ -135,14 +150,19 @@ environment variable, timer or application callback changes the policy.
 The native implementation uses addresses below 2^48 and excludes
 `fork` in a multithreaded process.
 
-In STXlib's M4 measurements through `stxlib::memory`, a request or
-release cost about 3.7 to 3.8 ns from 16 bytes to 64 KiB in the
-size sweep. Unchecked mimalloc 3.6.1 took 3.0 to 3.4 ns for the
-smallest blocks, drew level at 1 KiB and fell behind at 8 KiB and
-above. Churning 100,000 live blocks cost 16 to 17 ns against about
-14 ns for unchecked mimalloc. These are best-of-seven measurements
-from `tests/memory_bench.cpp` on macOS arm64. See the
+The checks cost under a nanosecond per call on small blocks and nothing
+on large ones. In STXlib's M4 measurements through `stxlib::memory`, a
+request or release cost about 3.7 to 3.8 ns from 16 bytes to 64 KiB in
+the size sweep. Unchecked mimalloc 3.6.1 took 3.0 to 3.4 ns for the
+smallest blocks, drew level at 1 KiB and fell behind at 8 KiB and above.
+Churning 100,000 live blocks cost 16 to 17 ns against about 14 ns for
+unchecked mimalloc; there almost every release reclaims a page that an
+earlier allocation abandoned as full. These are best-of-seven
+measurements from `tests/memory_bench.cpp` on macOS arm64, recorded in
+STXlib's `proofs/REPORT.md`. See the
 [native allocator comparison](design-comparison.md#native-allocators).
+
+![Nanoseconds per allocate or release for five workloads, STXlib's checked allocator against unchecked mimalloc 3.6.1. STXlib is slower by under a nanosecond on blocks up to 256 bytes, level at 1 KiB, faster on the 256-byte batch and the 4,096-block churn, and slower on the 100,000-block churn.](diagrams/allocator-costs.svg)
 
 ## Allocation routes
 
@@ -150,18 +170,17 @@ from `tests/memory_bench.cpp` on macOS arm64. See the
 |---|---|
 | A `LibraryAllocated` object, including a control | GUI.Forms routes allocation and release through STXlib. |
 | An object created by `make_library_shared` | `LibraryAllocator` allocates the object and its shared control block together. |
-| A fixed `stx::Array<T, N>` | The elements live inside the array. Heap placement uses one allocation. A shaped array keeps the last axis contiguous. |
-| An `stx::Buffer<T>` or `stx::Vector<T>` | STXlib allocates the elements directly. A buffer has a fixed length. A vector can reserve capacity and reuse it after clearing. |
-| An order-statistic tree | Nodes use `LibraryAllocated`. Entries, child links, summaries and temporary arrays use `LibraryAllocator`. |
+| An `stxlib::Buffer<T>` or `stxlib::Vector<T>` | STXlib allocates the elements directly. A buffer has a fixed length. A vector can reserve capacity and keeps it after clearing. |
 | A standard container in a statically linked program | The program supplies its allocator unless you select a library allocator or opt in with `gui_forms_use_library_allocator`. |
 | Storage inside the C ABI module | The module can use a local replacement for `operator new`. Release handles through the ABI that created them. |
 | A sanitizer build | The default STXlib backend uses the host allocator so sanitizers can intercept it. |
 
-A traversal with a known depth can reserve its entire stack before it
-starts. The docking tree keeps its `stx::Bounded` stack inline. The XML
-writer reserves its stack once at the caller’s depth limit. For a walk
-of unknown length, `stx::Chunked` keeps the first eight entries inline
-and adds blocks through STXlib as needed.
+A traversal with a known depth reserves its whole work stack before it
+starts, so it cannot fail for memory halfway through. The docking layout
+reserves its stack at the dock depth limit, and the XML writer and the
+form editor reserve theirs once at the document's depth limit. Control
+teardown uses a fixed array of 64 frames, the control tree's depth
+limit.
 
 For the exact routes, see {src}`include/gui_forms/allocation/library_memory/library_memory.hpp`.
 For a fixed allocation budget, see [bounded memory](../dev/strict_forms.md).
@@ -197,11 +216,14 @@ still has to establish whether the relationship holds.
 
 ## Borrowing and dereferencing
 
-A borrow allows code to work directly on storage owned elsewhere.
-For example, a handler can inspect a list of children without copying
-the list or extending the lives of all the children. If the handler
-needs to keep one child, it can copy that child's owning reference
-while the view is valid.
+A borrow allows code to work directly on storage owned elsewhere. A
+handler can inspect a list of children without copying the list or
+extending the lives of all the children; if it needs to keep one child,
+it copies that child's owning reference while the view is valid. The
+risk is a borrow that outlives its meaning without outliving its memory:
+after a reorder the address is still mapped, so AddressSanitizer stays
+silent while the view reads a different row. GUI.Forms' checked borrows
+catch that case.
 
 ![After swapping B and C, the old checked borrow stops on the generation change. A plain span can now read C at B’s former index.](diagrams/gf-loan.svg)
 
@@ -267,23 +289,6 @@ the loop can also cross an edit. Neither a read-only slot nor a
 generation stamp gives the compiler exclusive knowledge of every
 reference to its owner.
 
-### Sequence views
-
-A view covers the live elements of an array or vector. Taking a prefix
-advances the cursor only if the whole prefix fits. A block traversal
-visits the full blocks and then the remaining elements once. Fill and
-equality use portable C++ with NEON kernels on AArch64 and SSE2 kernels
-on x86 for supported numeric types. Every load stays inside the view.
-Floating-point comparison treats the two signed zeros as equal.
-
-For a position that must survive a return to the caller, `stx::Vector`
-pairs the index with a generation token. The first position in a
-generation allocates the token through `LibraryAllocator`. Keeping it
-retains no elements. A structural edit or move makes lookup through an
-old position fail, even if the storage stayed in place. After reordering
-elements through a mutable view, call `note_reordered()` before looking
-up positions again.
-
 ### Where a span loses the lifetime
 
 ```cpp
@@ -302,8 +307,7 @@ can lose its stamp through a string view in the same way.
 
 Keep the borrowed type through the call chain. For a synchronous routine
 that cannot retain the view or change its owner, `detail::unchecked_view`
-makes the decision visible. Internal sequence views expose the same
-choice through `unchecked_span()`. Copy data needed beyond the loan.
+makes the decision visible. Copy data needed beyond the loan.
 See {src}`include/gui_forms/borrow/borrowed_view/borrowed_view.hpp` and
 [STXC lifetime rules](reliability-stxc.md#memory-and-lifetime).
 
@@ -393,7 +397,8 @@ See {src}`src/core/live_surface/state/live_surface_wake_list.hpp`,
 These measurements use one M4, macOS arm64, Clang 23.1.7, optimization
 level 2, ASan, UBSan and checked borrows. This configuration uses the
 host allocator. The figures measure the instrumented code a developer
-runs when looking for lifetime errors.
+runs when looking for lifetime errors, not a release build; they are the
+price of the checks, paid only where they are switched on.
 
 | Object | Plain | Checked | Increase |
 |---|---:|---:|---:|
@@ -409,20 +414,31 @@ sizes exclude element storage. In this build a base Control occupied
 ### Cost of an indexed read
 
 A plain span took **0.841 ns** per indexed read and a stamped view
-**4.633 ns**. Both traversed the same 4,096 integers 256 times with
-a stride of 131 and a changing start. The test alternated order and
-verified each sum. The difference of 3.79 ns per read includes the
-optimizer's treatment of each loop under instrumentation. Lending
-was outside the timed region. With checked borrows disabled the two
-span types are identical.
+**4.633 ns**, a median of 21 runs each. Both traversed the same 4,096
+integers 256 times with a stride of 131 and a changing start. The test
+alternated order and verified each sum. Lending was outside the timed
+region. The difference of 3.79 ns per read includes the optimizer's
+treatment of each loop under instrumentation, and it is steady: no run
+of either loop strays more than 0.1 ns from its median, so the cost is a
+property of the check, not noise. With checked borrows disabled the
+two span types are identical and the difference is zero.
+
+![Nanoseconds per indexed read, 21 runs each: a plain span between 0.82 and 0.86 ns, a checked borrow between 4.58 and 4.72 ns. The medians differ by 3.79 ns.](diagrams/read-cost.svg)
 
 ### Time spent releasing a window
+
+![Closing a window: the close request, which the closing handler can cancel; the window leaving its run; then a loop releases the tree one level per frame, each child before its own children, at about one microsecond per control. A block freed on its own thread is reusable at once; one freed from another thread is collected later by the page owner.](diagrams/window-teardown.svg)
 
 | Controls | Last owner, median | Last owner, longest | Root retained, median | Later root release, median |
 |---:|---:|---:|---:|---:|
 | 66 | 0.063 ms | 0.076 ms | 0.050 ms | 0.012 ms |
 | 1,041 | 0.776 ms | 1.380 ms | 0.566 ms | 0.181 ms |
 | 4,161 | 4.211 ms | 4.713 ms | 2.601 ms | 1.009 ms |
+
+Release grows in step with the tree, at about one microsecond per
+control even with every check on: the largest window measured, 4,161
+controls, takes about a quarter of a 60 Hz frame. [About GUI.Forms](about-gui-forms.md#checked-code-not-only-tested-code)
+plots these medians against the frame budget.
 
 Each window held a root and 1, 16 or 64 groups of 64 leaf controls.
 The timer surrounded destruction of a real Window with its tree
@@ -456,8 +472,8 @@ give the control count, retention flag and two durations in milliseconds.
   construction from a contiguous range. A compile test should reject
   passing a tracked view to a plain parameter by accident. Raw pointers
   obtained earlier still require a lifetime rule.
-* **Extend survivor testing.** The [ownership study](ownership.md#testing-for-unintended-survivors)
-  covers posted work, subscriptions, deliberate retention and release
+* **Extend survivor testing.** [Survivor tests](ownership.md#testing-for-unintended-survivors)
+  cover posted work, subscriptions, deliberate retention and release
   of a complete tree. Apply the same identity checks to other long-lived
   services and managed callbacks. Verify the exact survivors at each
   service’s own shutdown boundary.
@@ -471,3 +487,20 @@ give the control count, retention flag and two durations in milliseconds.
   could move to a worker. Measure peak retained bytes and time to final
   release as well as the longest UI pause. A queue would trade memory
   and a longer shutdown interval for shorter pauses.
+
+```{admonition} Planned
+:class: note
+
+The following are not in this release. GUI.Forms' internal containers
+gain fixed `stx::Array<T, N>` arrays, `stx::Buffer<T>` and
+`stx::Vector<T>` over STXlib, a `stx::Bounded` stack kept inline (for
+the docking tree) and a `stx::Chunked` work list that keeps its first
+eight entries inline, and an order-statistic tree whose nodes use
+`LibraryAllocated`. Their sequence views take a prefix only if it fits
+whole, visit full blocks and then the remainder once, and compare and
+fill with NEON or SSE2 kernels that never load outside the view.
+`stx::Vector` pairs a position with a generation token, so a position
+kept between calls fails lookup after a structural edit, even when the
+storage stayed in place; `unchecked_span()` gives the visible escape
+from the check.
+```
