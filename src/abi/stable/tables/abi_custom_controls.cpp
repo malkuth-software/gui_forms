@@ -39,6 +39,12 @@ constexpr SlotIdentity load_composite_slot{GF_TABLE_CUSTOM_CONTROLS, 2U};
 constexpr SlotIdentity create_composite_slot{GF_TABLE_CUSTOM_CONTROLS, 3U};
 constexpr SlotIdentity perform_composite_slot{GF_TABLE_CUSTOM_CONTROLS, 4U};
 constexpr SlotIdentity composite_child_slot{GF_TABLE_CUSTOM_CONTROLS, 5U};
+// Since 1.9: preview availability.
+constexpr SlotIdentity open_publication_slot{GF_TABLE_CUSTOM_CONTROLS, 6U};
+constexpr SlotIdentity need_publication_slot{GF_TABLE_CUSTOM_CONTROLS, 7U};
+constexpr SlotIdentity withdraw_publication_slot{GF_TABLE_CUSTOM_CONTROLS, 8U};
+constexpr SlotIdentity decline_publication_slot{GF_TABLE_CUSTOM_CONTROLS, 9U};
+constexpr SlotIdentity close_publication_slot{GF_TABLE_CUSTOM_CONTROLS, 10U};
 
 constexpr std::uint32_t callbacks_size_1_0 = 48U;
 constexpr std::uint32_t property_size_1_0 = 96U;
@@ -571,6 +577,119 @@ gf_status GF_CALL custom_controls_composite_child(gf_object control, gf_utf8_vie
     return call_slot(composite_child_slot, custom_controls_composite_child_body, control, local_id, child);
 }
 
+// -- preview availability (since 1.9) ----------------------------------------
+
+constexpr std::uint32_t publication_spec_size_1_9 = 32U;
+static_assert(sizeof(gf_publication_spec) == publication_spec_size_1_9);
+
+// The custom control behind object, entered on the UI thread.
+gf_status enter_custom(gf_object object, SlotIdentity slot, Control::Ptr& control, CustomControlState*& state) {
+    const gf_status entered = enter_live_control(object, slot, control);
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
+    state = custom_state(*control);
+    if (state == nullptr) {
+        return fail(GF_STATUS_WRONG_HANDLE_KIND, slot, "the control is not a custom control");
+    }
+    return GF_STATUS_OK;
+}
+
+gf_status refused_publication(gf_status status, SlotIdentity slot) {
+    if (status == GF_STATUS_INVALID_STATE) {
+        return fail(status, slot, "the control has no open publication, or is in no window");
+    }
+    if (status == GF_STATUS_INVALID_ARGUMENT) {
+        return fail(status, slot, "the ticket is not the outstanding grant");
+    }
+    if (status == GF_STATUS_DISPOSED) {
+        return fail(status, slot, "the control has been disposed");
+    }
+    return status;
+}
+
+gf_status custom_controls_open_publication_body(gf_object object, const gf_publication_spec* spec) {
+    Control::Ptr control;
+    CustomControlState* state = nullptr;
+    const gf_status entered = enter_custom(object, open_publication_slot, control, state);
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
+    if (spec == nullptr || (*spec).struct_size < publication_spec_size_1_9 ||
+        ((*spec).mode != GF_PUBLICATION_MODE_RETAINED && (*spec).mode != GF_PUBLICATION_MODE_CONTINUAL) ||
+        (*spec).grant == nullptr) {
+        return fail(GF_STATUS_INVALID_ARGUMENT, open_publication_slot,
+                    "open_publication needs a gf_publication_spec of at least the 1.9 size, a known mode and a "
+                    "grant callback");
+    }
+    const gf_status opened = (*state).open_publication(*control, *spec);
+    return refused_publication(opened, open_publication_slot);
+}
+
+gf_status GF_CALL custom_controls_open_publication(gf_object control, const gf_publication_spec* spec) noexcept {
+    return call_slot(open_publication_slot, custom_controls_open_publication_body, control, spec);
+}
+
+gf_status custom_controls_need_publication_body(gf_object object) {
+    Control::Ptr control;
+    CustomControlState* state = nullptr;
+    const gf_status entered = enter_custom(object, need_publication_slot, control, state);
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
+    const gf_status needed = (*state).need_publication(*control);
+    return refused_publication(needed, need_publication_slot);
+}
+
+gf_status GF_CALL custom_controls_need_publication(gf_object control) noexcept {
+    return call_slot(need_publication_slot, custom_controls_need_publication_body, control);
+}
+
+gf_status custom_controls_withdraw_publication_body(gf_object object) {
+    Control::Ptr control;
+    CustomControlState* state = nullptr;
+    const gf_status entered = enter_custom(object, withdraw_publication_slot, control, state);
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
+    const gf_status withdrawn = (*state).withdraw_publication();
+    return refused_publication(withdrawn, withdraw_publication_slot);
+}
+
+gf_status GF_CALL custom_controls_withdraw_publication(gf_object control) noexcept {
+    return call_slot(withdraw_publication_slot, custom_controls_withdraw_publication_body, control);
+}
+
+gf_status custom_controls_decline_publication_body(gf_object object, std::uint64_t ticket) {
+    Control::Ptr control;
+    CustomControlState* state = nullptr;
+    const gf_status entered = enter_custom(object, decline_publication_slot, control, state);
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
+    const gf_status declined = (*state).decline_publication(ticket);
+    return refused_publication(declined, decline_publication_slot);
+}
+
+gf_status GF_CALL custom_controls_decline_publication(gf_object control, std::uint64_t ticket) noexcept {
+    return call_slot(decline_publication_slot, custom_controls_decline_publication_body, control, ticket);
+}
+
+gf_status custom_controls_close_publication_body(gf_object object) {
+    Control::Ptr control;
+    CustomControlState* state = nullptr;
+    const gf_status entered = enter_custom(object, close_publication_slot, control, state);
+    if (entered != GF_STATUS_OK) {
+        return entered;
+    }
+    const gf_status closed = (*state).close_publication();
+    return refused_publication(closed, close_publication_slot);
+}
+
+gf_status GF_CALL custom_controls_close_publication(gf_object control) noexcept {
+    return call_slot(close_publication_slot, custom_controls_close_publication_body, control);
+}
+
 constexpr gf_custom_controls_table table{
     .struct_size = sizeof(gf_custom_controls_table),
     .abi_minor = GF_ABI_MINOR,
@@ -580,6 +699,11 @@ constexpr gf_custom_controls_table table{
     .create_composite = &custom_controls_create_composite,
     .perform_composite = &custom_controls_perform_composite,
     .composite_child = &custom_controls_composite_child,
+    .open_publication = &custom_controls_open_publication,
+    .need_publication = &custom_controls_need_publication,
+    .withdraw_publication = &custom_controls_withdraw_publication,
+    .decline_publication = &custom_controls_decline_publication,
+    .close_publication = &custom_controls_close_publication,
 };
 
 } // namespace

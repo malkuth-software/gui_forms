@@ -159,7 +159,9 @@ LiveDisplayTiming live_display_timing(const DisplayTiming& timing, FrameTime now
 }
 
 LiveSurfacePacer::LiveSurfacePacer(std::shared_ptr<LiveSurface> surface) noexcept
-    : surface_(std::move(surface)) {}
+    : surface_(std::move(surface)) {
+    gate_.need();
+}
 
 FrameTime LiveSurfacePacer::display_time(FrameTime now) const {
     if (!surface_ || !(*surface_).state_) {
@@ -195,42 +197,45 @@ LivePacingResult LiveSurfacePacer::plan_locked(FrameTime now, std::uint64_t publ
     LivePacingResult result;
     result.frame_time = next_vblank(now, record.timing, period);
     result.presented_generation = record.presented_generation;
-    if (idle_.load(std::memory_order_acquire)) {
+    // Idle: the producer's need is closed; no grant and no wake.
+    if (!gate_.needed()) {
         result.outcome = LivePacingOutcome::pending;
         result.wake_at = FrameTime::max();
         return result;
     }
-    // Shown: the presenter showed the last frame published, or, when
-    // nothing was published since the last frame, a tick passed.
-    bool shown = !decided_once_;
-    if (decided_once_ && published > published_at_frame_) {
-        shown = record.presented_generation >= published;
-    } else if (decided_once_) {
-        shown = record.presents > presents_at_frame_;
-    }
-    if (!shown) {
-        if (!waiting_) {
-            waiting_ = true;
-            waiting_since_ = now;
+    // The last grant ends when it was taken: the presenter showed the last
+    // frame published, or, when nothing was published since that grant, a
+    // tick passed. Unshown past one and a half refreshes, the presenter is
+    // stalled, and the producer may replace the unshown frame (deadline).
+    const PublicationTicket held = gate_.outstanding();
+    result.outcome = LivePacingOutcome::frame;
+    if (held) {
+        bool shown = record.presents > presents_at_frame_;
+        if (published > published_at_frame_) {
+            shown = record.presented_generation >= published;
         }
-        const FrameTime deadline = waiting_since_ + period + period / 2;
-        if (now < deadline) {
-            result.outcome = LivePacingOutcome::pending;
-            result.wake_at = deadline;
-            return result;
+        if (!shown) {
+            if (!waiting_) {
+                waiting_ = true;
+                waiting_since_ = now;
+            }
+            const FrameTime deadline = waiting_since_ + period + period / 2;
+            if (now < deadline) {
+                result.outcome = LivePacingOutcome::pending;
+                result.wake_at = deadline;
+                return result;
+            }
+            const std::int64_t waited = (now - waiting_since_) / period;
+            result.outcome = LivePacingOutcome::deadline;
+            result.missed_frames = waited > 1 ? static_cast<std::uint64_t>(waited - 1) : 0U;
         }
-        const std::int64_t waited = (now - waiting_since_) / period;
-        result.outcome = LivePacingOutcome::deadline;
-        result.missed_frames = waited > 1 ? static_cast<std::uint64_t>(waited - 1) : 0U;
-    } else {
-        result.outcome = LivePacingOutcome::frame;
     }
     // The producer's cadence: never sooner than its interval since the last
     // frame, as a timer's deadline: the first refresh shown at or after the
     // due time (less a grain for the refresh grid's rounding). Nothing is
     // committed while waiting.
-    if (frame_interval_ > FrameInterval::zero() && decided_once_) {
-        const FrameTime due = last_frame_time_ + frame_interval_;
+    if (frame_interval_ > FrameInterval::zero() && gate_.grants() != 0U) {
+        const FrameTime due = gate_.last_granted_frame() + frame_interval_;
         const FrameInterval grain =
             std::min<FrameInterval>(period / 8, std::chrono::duration_cast<FrameInterval>(std::chrono::milliseconds(1)));
         if (result.frame_time + grain < due) {
@@ -249,10 +254,29 @@ LivePacingResult LiveSurfacePacer::plan_locked(FrameTime now, std::uint64_t publ
             return result;
         }
     }
-    last_frame_time_ = result.frame_time;
+    // One grant per display frame: a report inside the refresh already
+    // granted (a presenter that shows at once) leaves this frame taken.
+    // Look again just past it, when the next frame is the one after.
+    if (gate_.frame_taken(result.frame_time)) {
+        result.outcome = LivePacingOutcome::pending;
+        result.wake_at = gate_.last_granted_frame() + FrameInterval{1};
+        result.missed_frames = 0U;
+        return result;
+    }
+    // Commit: the held grant ends and this frame is granted.
+    if (held) {
+        static_cast<void>(gate_.release(held));
+    }
+    const PublicationTicket granted = gate_.grant(result.frame_time);
+    if (!granted) {
+        // The gate's identities are spent (2^64 grants): rest.
+        result.outcome = LivePacingOutcome::pending;
+        result.wake_at = FrameTime::max();
+        result.missed_frames = 0U;
+        return result;
+    }
     published_at_frame_ = published;
     presents_at_frame_ = record.presents;
-    decided_once_ = true;
     waiting_ = false;
     return result;
 }
@@ -304,11 +328,11 @@ void LiveSurfacePacer::set_frame_interval(const FrameInterval interval) noexcept
 }
 
 void LiveSurfacePacer::idle() noexcept {
-    idle_.store(true, std::memory_order_release);
+    gate_.withdraw();
 }
 
 void LiveSurfacePacer::arm() noexcept {
-    idle_.store(false, std::memory_order_release);
+    gate_.need();
     if (!surface_ || !(*surface_).state_) {
         return;
     }

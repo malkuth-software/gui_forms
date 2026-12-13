@@ -663,9 +663,93 @@ static void composites(gf_kit* kit) {
     gf_kit_status(kit, (*kit).objects.release(card), GF_STATUS_OK, "release the composite");
 }
 
+/* Preview availability (since 1.9): what a publication refuses and how it
+ * closes, without a window. Grants need a window's frames; the C++ program
+ * tests/abi/custom/gf_abi_custom_paint.cpp drives them. */
+typedef struct publication_state {
+    uint32_t grants;
+    uint32_t releases;
+} publication_state;
+
+static void GF_CALL publication_grant(void* context, gf_object control, uint64_t ticket, int64_t frame_time_ns) {
+    (void)control;
+    (void)ticket;
+    (void)frame_time_ns;
+    ++(*(publication_state*)context).grants;
+}
+
+static void GF_CALL publication_release(void* context) {
+    ++(*(publication_state*)context).releases;
+}
+
+static void publications(gf_kit* kit) {
+    if ((*kit).custom_controls.struct_size <
+        offsetof(gf_custom_controls_table, close_publication) + sizeof(void*)) {
+        return;
+    }
+    dial_state dial;
+    memset(&dial, 0, sizeof(dial));
+    gf_custom_property properties[3];
+    gf_create_choice choices[2];
+    gf_value default_value;
+    gf_object control = 0u;
+    const gf_custom_control_spec spec = dial_spec(&dial, properties, choices, &default_value);
+    gf_kit_status(kit, (*kit).custom_controls.create(&spec, gf_kit_text("kit.custom.publication"), &control),
+                  GF_STATUS_OK, "create the publishing control");
+    const gf_object panel = gf_kit_create(kit, "panel", "kit.custom.publication.panel");
+    publication_state state;
+    memset(&state, 0, sizeof(state));
+    gf_publication_spec publication;
+    memset(&publication, 0, sizeof(publication));
+    publication.struct_size = (uint32_t)sizeof(publication);
+    publication.mode = GF_PUBLICATION_MODE_RETAINED;
+    publication.context = &state;
+    publication.grant = &publication_grant;
+    publication.release = &publication_release;
+
+    gf_kit_status(kit, (*kit).custom_controls.need_publication(control), GF_STATUS_INVALID_STATE,
+                  "a need without an open publication is refused");
+    gf_kit_status(kit, (*kit).custom_controls.open_publication(control, NULL), GF_STATUS_INVALID_ARGUMENT,
+                  "open_publication needs a spec");
+    publication.mode = 7u;
+    gf_kit_status(kit, (*kit).custom_controls.open_publication(control, &publication), GF_STATUS_INVALID_ARGUMENT,
+                  "an unknown mode is refused");
+    publication.mode = GF_PUBLICATION_MODE_RETAINED;
+    publication.grant = NULL;
+    gf_kit_status(kit, (*kit).custom_controls.open_publication(control, &publication), GF_STATUS_INVALID_ARGUMENT,
+                  "a publication needs a grant callback");
+    publication.grant = &publication_grant;
+    gf_kit_status(kit, (*kit).custom_controls.open_publication(panel, &publication), GF_STATUS_WRONG_HANDLE_KIND,
+                  "only a custom control publishes");
+    gf_kit_status(kit, (*kit).custom_controls.open_publication(control, &publication), GF_STATUS_OK,
+                  "open a publication");
+    gf_kit_status(kit, (*kit).custom_controls.need_publication(control), GF_STATUS_INVALID_STATE,
+                  "a control in no window holds no need");
+    gf_kit_status(kit, (*kit).custom_controls.withdraw_publication(control), GF_STATUS_OK, "withdraw the need");
+    gf_kit_status(kit, (*kit).custom_controls.decline_publication(control, 1u), GF_STATUS_INVALID_ARGUMENT,
+                  "only the outstanding grant can be declined");
+    gf_kit_check(kit, state.grants == 0u, "nothing is granted without a window");
+    gf_kit_status(kit, (*kit).custom_controls.open_publication(control, &publication), GF_STATUS_OK,
+                  "a second open replaces the first");
+    gf_kit_check(kit, state.releases == 1u, "the replaced publication is released once");
+    gf_kit_status(kit, (*kit).custom_controls.close_publication(control), GF_STATUS_OK, "close the publication");
+    gf_kit_check(kit, state.releases == 2u, "close releases the publication once");
+    gf_kit_status(kit, (*kit).custom_controls.close_publication(control), GF_STATUS_INVALID_STATE,
+                  "a closed publication closes once");
+    gf_kit_status(kit, (*kit).custom_controls.withdraw_publication(control), GF_STATUS_INVALID_STATE,
+                  "a closed publication has no need");
+    gf_kit_status(kit, (*kit).custom_controls.open_publication(control, &publication), GF_STATUS_OK,
+                  "open again before the control goes");
+    gf_kit_status(kit, (*kit).objects.release(panel), GF_STATUS_OK, "release the publication panel");
+    gf_kit_status(kit, (*kit).objects.release(control), GF_STATUS_OK, "release the publishing control");
+    gf_kit_check(kit, state.releases == 3u && state.grants == 0u,
+                 "the control's disposal releases its open publication, granting nothing");
+}
+
 void gf_kit_custom(gf_kit* kit) {
     refusals(kit);
     properties_and_changes(kit);
     composites(kit);
     paint_endpoint(kit);
+    publications(kit);
 }

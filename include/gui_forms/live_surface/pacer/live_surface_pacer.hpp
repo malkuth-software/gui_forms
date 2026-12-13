@@ -5,8 +5,8 @@
 #include "gui_forms/live_surface/wake_connection/live_surface_wake_connection.hpp"
 #include "gui_forms/live_surface/types/live_surface_types.hpp"
 #include "gui_forms/scheduler/display_timing/display_timing.hpp"
+#include "gui_forms/scheduler/publication_gate/publication_gate.hpp"
 
-#include <atomic>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -68,9 +68,17 @@ struct GUI_FORMS_API LivePacingResult final {
 // (LiveSurface::notify_presented) and never to a free-running sleep, and
 // keeps it going when the presenter stalls. Owned by the producer's thread;
 // only arm() may be called from another. Holds the surface alive.
+//
+// The pacer is the live-surface host of GUI.Forms preview availability
+// (PublicationGate, continual mode): armed is the producer's open need, a
+// frame decision is the grant, and the presenter's report that the frame
+// was shown (or, with nothing published, that a tick passed) releases it.
+// One grant per display frame: a report that arrives inside the refresh
+// already granted leaves the next frame for the next refresh. Idle is a
+// closed need: no grant and no wake.
 class GUI_FORMS_API LiveSurfacePacer final {
 public:
-    LiveSurfacePacer() = default;
+    LiveSurfacePacer() noexcept { gate_.need(); }
     explicit LiveSurfacePacer(std::shared_ptr<LiveSurface> surface) noexcept;
     LiveSurfacePacer(const LiveSurfacePacer&) = delete;
     LiveSurfacePacer& operator=(const LiveSurfacePacer&) = delete;
@@ -96,7 +104,7 @@ public:
     // thread may arm(); it wakes a waiting producer.
     void idle() noexcept;
     void arm() noexcept;
-    [[nodiscard]] bool is_idle() const noexcept { return idle_.load(std::memory_order_acquire); }
+    [[nodiscard]] bool is_idle() const noexcept { return !gate_.needed(); }
     // The producer's own cadence: frames at least `interval` apart in
     // display time, however fast the display refreshes (a scene drawn at
     // 15 frames a second on a 60 or 120 Hz display), as a timer's
@@ -127,19 +135,19 @@ private:
     // connect_ready's target and the presented wake that posts it.
     std::shared_ptr<detail::LivePacerReady> ready_{};
     LiveSurfaceWakeConnection ready_wake_{};
-    std::atomic<bool> idle_{};
+    // The producer's need (armed: open; idle: closed) and the frame it was
+    // last granted, whose ticket stays outstanding until the presenter
+    // reports it shown or its deadline passes.
+    PublicationGate gate_{PublicationMode::continual};
     // At the last frame decision: the surface's published generation and
     // the presenter's report count.
     std::uint64_t published_at_frame_{};
     std::uint64_t presents_at_frame_{};
-    bool decided_once_{};
     // When the current wait began (the first pending since the last frame).
     FrameTime waiting_since_{};
     bool waiting_{};
-    // set_frame_interval's cadence, and the display time of the last frame
-    // decided.
+    // set_frame_interval's cadence.
     FrameInterval frame_interval_{};
-    FrameTime last_frame_time_{};
 };
 
 } // namespace gui_forms

@@ -107,11 +107,14 @@ extern "C" {
  * none (IC study decision 7): windows.lifecycle (gf_window_lifecycle) and
  * runtime.splashscreen_state (gf_splashscreen_state), additions only;
  * and the automation table's reply_cancelled, appended; 1.8 adds the
- * settings store (GF_TABLE_SETTINGS and its records), additions only. The
+ * settings store (GF_TABLE_SETTINGS and its records), additions only; 1.9
+ * adds preview availability to the custom controls table
+ * (open_publication to close_publication and gf_publication_spec),
+ * appended. The
  * behavioral constraints of every table are declared beside this header
  * (gf_abi_<table>.ic.toml) and generate the // ic: lines above its slots. */
 #define GF_ABI_MAJOR 1u
-#define GF_ABI_MINOR 8u
+#define GF_ABI_MINOR 9u
 
 /* gf_status: the result of every call. Zero is success; failures are
  * positive and the list only grows. */
@@ -3985,6 +3988,53 @@ typedef struct gf_composite_spec {
     uint64_t child_type_count; /* at most GF_COMPOSITE_MAXIMUM_CHILD_TYPES */
 } gf_composite_spec;
 
+/*
+ * Since 1.9. Preview availability for a custom control: the C form of
+ * GUI.Forms' FramePublication. The caller holds a need to publish open
+ * (need_publication) for as long as the control's window cannot take a
+ * frame; the window grants one opportunity whenever it can, through the
+ * spec's grant callback, with a ticket and the display time of the frame
+ * it is for (nanoseconds on the library's frame clock). In the grant the
+ * caller brings its newest state into what paint draws and invalidates it
+ * (objects table); the control's next paint callback releases the grant,
+ * and a grant with nothing to show is declined (decline_publication). One
+ * grant is outstanding at a time, never two for one display frame. Neither
+ * side demands: need_publication calls nothing back and never paints, and
+ * the library grants only while a need is open, so a control at rest costs
+ * no wake. A retained publication's need closes with each grant (a preview
+ * that follows input: the next input opens it again); a continual one
+ * stays open until withdraw_publication (a scene that moves on its own).
+ *
+ * A publication is bound to the control's attachment: the window the
+ * control is in when the need opens and the control's place in that
+ * window. Once the control is disposed, leaves that window (even to come
+ * back), or the window closes, nothing is granted, the outstanding ticket
+ * ends, and the next need_publication binds afresh (GF_STATUS_INVALID_STATE
+ * while the control is in no window). A hidden control's need waits for
+ * its next paint. One publication per control; open_publication replaces
+ * an open one, closing it first. release, which may be null, is called once
+ * when the publication closes (close_publication, a replacing
+ * open_publication, or the control's disposal); no callback of the spec
+ * runs after it. The library copies the spec. UI thread only.
+ */
+
+/* gf_publication_mode. */
+typedef uint32_t gf_publication_mode;
+/* A grant closes the need; the next change opens it again. */
+#define GF_PUBLICATION_MODE_RETAINED 0u
+/* The need stays open across grants until withdrawn. */
+#define GF_PUBLICATION_MODE_CONTINUAL 1u
+
+typedef struct gf_publication_spec {
+    uint32_t struct_size; /* the caller's sizeof this record; at least the 1.9 size */
+    gf_publication_mode mode; /* GF_PUBLICATION_MODE_RETAINED or GF_PUBLICATION_MODE_CONTINUAL */
+    void* context; /* passed to grant and release */
+    /* One opportunity: ticket is nonzero and never reused. Required. */
+    void (GF_CALL* grant)(void* context, gf_object control, uint64_t ticket, int64_t frame_time_ns);
+    /* Called once when the publication closes; may be null. */
+    void (GF_CALL* release)(void* context);
+} gf_publication_spec;
+
 // ic: gf_abi::custom_controls: generated from include/gui_forms/c/gf_abi_custom_controls.ic.toml by
 // ic: tools/ic_declarations.py; edit the declaration, not these lines. States: alive (initial), disposing, disposed.
 // ic: Observed by gf_objects_table.state(): alive GF_OBJECT_STATE_ALIVE, disposing GF_OBJECT_STATE_DISPOSING, disposed
@@ -4024,6 +4074,19 @@ typedef struct gf_custom_controls_table {
     // ic: Requires not_null(child), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (code: the
     // ic: composite has no child of that local id), unchanged. Returns gf_object, owned by the caller.
     gf_status (GF_CALL* composite_child)(gf_object control, gf_utf8_view local_id, gf_object* child);
+    /* Since 1.9. Preview availability (open_publication to
+     * close_publication; gf_publication_spec, above). open_publication
+     * binds the control's publication; need_publication opens its need;
+     * withdraw_publication closes it (an outstanding grant stays until the
+     * control paints); decline_publication releases a grant the caller has
+     * nothing for; close_publication ends the publication and calls its
+     * release. Another control gives WRONG_HANDLE_KIND; a call without an
+     * open publication gives INVALID_STATE. */
+    gf_status (GF_CALL* open_publication)(gf_object control, const gf_publication_spec* spec);
+    gf_status (GF_CALL* need_publication)(gf_object control);
+    gf_status (GF_CALL* withdraw_publication)(gf_object control);
+    gf_status (GF_CALL* decline_publication)(gf_object control, uint64_t ticket);
+    gf_status (GF_CALL* close_publication)(gf_object control);
 } gf_custom_controls_table;
 
 /*
