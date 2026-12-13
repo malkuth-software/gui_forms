@@ -1,11 +1,10 @@
 (reliability)=
 # Reliability by design
 
-A trading terminal, a desktop browser and an engine room console have
-very different obligations to the people who use them. There is little
-reason, though, for the browser to have a less dependable allocator
-than the console. Or for a calculation to change its last digit when
-the terminal moves to a different processor.
+A trading terminal, a desktop browser and an engine-room console make
+different promises to their users. None of them benefits from a less
+dependable allocator, or from a calculation that changes its last digit
+when the program moves to a different processor.
 
 GUI.Forms brings a discipline more familiar in flight software to the
 ordinary desktop. It begins with a question about the design of the

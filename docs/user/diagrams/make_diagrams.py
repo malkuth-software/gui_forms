@@ -2379,6 +2379,96 @@ def release_time():
     s.out('release-time.svg', 'Time to release a window against its number of controls')
 
 
+# ---------------------------------------------------------------- measured: allocator against mimalloc
+@figure
+def allocator_costs():
+    """reliability-memory.md "Bounds on the work": STXlib proofs/REPORT.md, allocator performance row."""
+    s = Svg()
+    y = s.header('STXlib allocator: the cost of checking every release',
+                 'Nanoseconds per allocate or release through stxlib::memory, against mimalloc 3.6.1 '
+                 'without release checking. M4, macOS arm64, best of 7 in three runs; a bar spans '
+                 'the reported range.')
+    rows = [('pairs, 16 to 256 B', (3.7, 3.8), (3.0, 3.4)),
+            ('pairs, 1 KiB', (3.7, 3.8), (3.8, 3.9)),
+            ('256-byte batch', (3.75, 3.75), (4.15, 4.15)),
+            ('4,096-block churn', (4.3, 4.3), (5.2, 5.5)),
+            ('100,000-block churn', (16.0, 17.0), (13.9, 14.3))]
+    fmt = lambda r: f'{r[0]:.2f}'.rstrip('0') if r[0] == r[1] else f'{r[0]:.1f} to {r[1]:.1f}'
+    # legend
+    lg = y + 22
+    for x, col, lab in ((L, ACC, 'STXlib, checked'), (L + 190, LINE, 'mimalloc, unchecked')):
+        s.poly([(x, lg - 5), (x + 26, lg - 5)], col, 7, arrow=False, check=False)
+        s.text(x + 34, lg, lab, fill=INK)
+    x0, x1 = 188, 520
+    top = lg + 30
+    rh = 52
+    bot = top + rh * len(rows)
+    vmax = 18.0
+    X = lambda v: x0 + v / vmax * (x1 - x0)
+    for v in (0, 5, 10, 15):
+        s.poly([(X(v), top), (X(v), bot)], BAND, 1, arrow=False, check=False)
+        s.text(X(v), bot + 22, f'{v} ns', fill=MUTED, anchor='middle')
+    s.poly([(x0, top), (x0, bot)], LINE, 1.2, arrow=False, check=False)
+    s.poly([(x0, bot), (x1, bot)], LINE, 1.2, arrow=False, check=False)
+    for i, (name, ours, theirs) in enumerate(rows):
+        cy = top + rh * i + rh / 2
+        s.text(x0 - 12, cy + 5, name, fill=INK, anchor='end')
+        for dy, r, col in ((-8, ours, ACC), (8, theirs, LINE)):
+            a, b = X(r[0]), X(r[1])
+            if b - a < 4:
+                a, b = (a + b) / 2 - 2, (a + b) / 2 + 2
+            s.poly([(a, cy + dy), (b, cy + dy)], col, 7, arrow=False, check=False)
+            s.text(x1 + 14, cy + dy + 5, fmt(r), fill=ACC if col == ACC else MUTED, bold=col == ACC)
+    s.text(x1 + 14, top - 10, 'ns', fill=MUTED)
+    s.h = bot + 40
+    s.out('allocator-costs.svg', 'STXlib allocator against unchecked mimalloc, nanoseconds per operation')
+
+
+# ---------------------------------------------------------------- measured: checked against plain reads
+@figure
+def read_cost():
+    """reliability-memory.md "Cost of an indexed read": the read rows of _static/memory-study/results.csv."""
+    rows = []
+    for line in (OUT.parents[1] / '_static' / 'memory-study' / 'results.csv').read_text().splitlines():
+        f = line.split(',')
+        if f[0] == 'read' and int(f[1]) >= 0:          # negative runs are warm-ups
+            rows.append((float(f[2]), float(f[3])))
+    plain = sorted(r[0] for r in rows)
+    checked = sorted(r[1] for r in rows)
+    med = lambda v: v[len(v) // 2]
+    s = Svg()
+    y = s.header('GUI.Forms checked borrows: the cost of an indexed read',
+                 f'Nanoseconds per read over 4,096 integers, {len(rows)} runs each. M4, instrumented '
+                 'build (ASan, UBSan, checked borrows). Each dot is one run.')
+    x0, x1 = 150, R - 10
+    top = y + 30
+    rh = 56
+    bot = top + 2 * rh
+    vmax = 5.0
+    X = lambda v: x0 + v / vmax * (x1 - x0)
+    for v in range(6):
+        s.poly([(X(v), top), (X(v), bot)], BAND, 1, arrow=False, check=False)
+        s.text(X(v), bot + 22, f'{v} ns', fill=MUTED, anchor='middle')
+    s.poly([(x0, top), (x0, bot), (x1, bot)], LINE, 1.2, arrow=False, check=False)
+    for i, (name, vals, col) in enumerate((('plain span', plain, LINE), ('checked borrow', checked, ACC))):
+        cy = top + rh * i + rh / 2
+        s.text(x0 - 12, cy + 5, name, fill=INK, anchor='end')
+        for k, v in enumerate(vals):
+            s.circle(X(v), cy - 6 + (k % 3) * 6, 2.6, col)
+        m = med(vals)
+        s.poly([(X(m), cy - 14), (X(m), cy + 14)], INK, 1.6, arrow=False, check=False)
+        lab = f'median {m:.3f} ns'
+        if i == 0:
+            s.text(X(m) + 12, cy + 5, lab, fill=INK, bold=True)
+        else:
+            s.text(X(m) - 12, cy + 5, lab, fill=ACC, bold=True, anchor='end')
+    d = med(checked) - med(plain)
+    s.text((X(med(plain)) + X(med(checked))) / 2, bot + 48, f'difference: {d:.2f} ns per read', fill=INK,
+           anchor='middle', bold=True)
+    s.h = bot + 64
+    s.out('read-cost.svg', 'Nanoseconds per indexed read, plain span against checked borrow')
+
+
 if __name__ == '__main__':
     import sys
     for name, fn in FIGS.items():

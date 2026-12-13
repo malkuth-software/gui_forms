@@ -1,12 +1,14 @@
 # Reliability in a windowing toolkit
 
-A graphical interface is an instrument. The person using it has to be
-able to trust that the reading on a dial, the position of its pointer
-and the value the program acts on all describe the same thing.
+A field that shows one value while the program acts on another is a
+defect that no test of either half finds alone. The text on screen, the
+position of a slider and the value the program reads must describe the
+same thing at every moment the user can act.
 
-GUI.Forms draws on programming standards developed for avionics.
-A desktop toolkit gives that discipline an unusual challenge. The
-instrument itself can change while someone is using it.
+GUI.Forms applies programming standards developed for avionics, where
+that agreement is the first requirement of a display. A desktop toolkit
+adds a difficulty flight software rarely has: the interface itself
+changes while someone is using it.
 
 An application can build a panel from a document,
 replace part of it while the program runs, or let an agent inspect
