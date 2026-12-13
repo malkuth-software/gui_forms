@@ -6,6 +6,7 @@
 #include "../../surface_root/requests/alert_route.hpp"
 #include "../session/drag_items.hpp"
 #include "../session/session_directory.hpp"
+#include "../../dispatcher/state/dispatcher_state.hpp"
 
 #include <stxlib/casts.hpp>
 #include <stxlib/optional.hpp>
@@ -988,9 +989,17 @@ HostDialogResult HostServices::show_dialog(const HostDialogRequest& request) {
             // The model answers it (dialog_answer, posted to this thread):
             // the host's nested turns run that work. A host that cannot
             // run them leaves it open, and it is cancelled below.
-            static_cast<void>(run_nested_turns_impl(&virtual_dialog_settled, &virtual_dialog));
+            {
+                // The nested turns are not the asker's path: the model's
+                // answer comes in its own post, and timers and input carry
+                // no cause (M6).
+                const detail::ModelCauseScope turns(0U);
+                static_cast<void>(run_nested_turns_impl(&virtual_dialog_settled, &virtual_dialog));
+            }
             detail::finish_virtual_dialog(virtual_dialog, request, result);
         } else {
+            // The native panel's loop runs no one's path (M6).
+            const detail::ModelCauseScope panel(0U);
             result = show_dialog_impl(request);
         }
     } catch (...) {

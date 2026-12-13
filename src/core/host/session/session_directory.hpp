@@ -26,7 +26,9 @@
 // state, and posts any further work (a held press offers the take-back
 // dialog at the next turn) rather than doing it inside the dispatch.
 
+#include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -36,6 +38,7 @@
 
 namespace gui_forms {
 class ApplicationWindowHandle;
+class Control;
 class HostSession;
 class SurfaceRoot;
 } // namespace gui_forms
@@ -75,8 +78,20 @@ inline constexpr std::uint32_t model_pointer_id = 0x4D4F444CU;
 // root's role, and whether or not the host reports the owner blocked).
 // Kept with the window's session entry, so a destroyed window's flag goes
 // with it. UI thread of the window.
+// A window shown modally also keeps the model call on whose path it was
+// shown (current_model_cause, M6), or 0: modal_cause.
 void note_shown_modally(const SurfaceRoot& window, bool modal) noexcept;
 [[nodiscard]] bool shown_modally(const SurfaceRoot& window) noexcept;
+[[nodiscard]] std::uint64_t modal_cause(const SurfaceRoot& window) noexcept;
+// The model call on whose path a focus scope over `root` began (an
+// in-window dialog: a modal layer, a task dialog), recorded by
+// SurfaceRoot::begin_focus_scope; 0 for a scope begun off the path, or
+// none recorded. A dialog shown again is recorded again. The entries
+// observe their roots weakly; at most maximum_focus_scope_causes are kept
+// (the oldest go first). UI thread of the window.
+inline constexpr std::size_t maximum_focus_scope_causes = 64U;
+void note_focus_scope_cause(const std::shared_ptr<const Control>& root) noexcept;
+[[nodiscard]] std::uint64_t focus_scope_cause(const Control& root) noexcept;
 // Forgets `session`, wherever it is listed. Called as the session shuts
 // down or is destroyed; a session not listed changes nothing.
 void forget_window_session(const HostSession& session) noexcept;

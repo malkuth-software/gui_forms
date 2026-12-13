@@ -2,6 +2,7 @@
 
 #include "../../../platform/library_files.hpp"
 #include "gui_forms/detail/process_static.hpp"
+#include "../../dispatcher/state/dispatcher_state.hpp"
 #include "gui_forms/host/services/host_services.hpp"
 
 #include <algorithm>
@@ -58,11 +59,17 @@ ModelQuestionTable& table() noexcept {
     return questions.get();
 }
 
-// The innermost scope of `thread`, or null; under the lock.
-ScopeEntry* innermost_scope(ModelQuestionTable& questions, const stxlib::ThreadIdentity thread) noexcept {
+// The scope of the model call whose path `thread` is on (M6): the call's
+// act, work it posted, or a close it asked for; null off every model's
+// path, so a question a timer, a worker's post or the program's own close
+// raises is the program's even while a call's scope is open. Under the
+// lock.
+ScopeEntry* path_scope(ModelQuestionTable& questions, const stxlib::ThreadIdentity thread) noexcept {
+    const std::uint64_t cause = current_model_cause();
+    if (cause == 0U) return nullptr;
     for (std::size_t index = questions.scopes.size(); index > 0U; --index) {
         ScopeEntry& scope = questions.scopes[index - 1U];
-        if (scope.thread == thread) return &scope;
+        if (scope.thread == thread && scope.call == cause) return &scope;
     }
     return nullptr;
 }
@@ -178,7 +185,7 @@ QuestionStart start_question(const HostDialogRequest& request) {
     QuestionStart start{};
     ModelQuestionTable& questions = table();
     const stxlib::ScopedLock lock(questions.mutex);
-    ScopeEntry* const scope = innermost_scope(questions, stxlib::current_thread());
+    ScopeEntry* const scope = path_scope(questions, stxlib::current_thread());
     if (scope == nullptr) return start;
     start.scoped = true;
     start.call = (*scope).call;
@@ -562,7 +569,7 @@ void end_model_questions(const std::uint64_t call, std::vector<ModelQuestion>& a
 bool model_questions_open() noexcept {
     ModelQuestionTable& questions = table();
     const stxlib::ScopedLock lock(questions.mutex);
-    const bool open = innermost_scope(questions, stxlib::current_thread()) != nullptr;
+    const bool open = path_scope(questions, stxlib::current_thread()) != nullptr;
     return open;
 }
 

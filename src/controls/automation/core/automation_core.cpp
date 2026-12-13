@@ -2,6 +2,7 @@
 
 #include "../../../core/failure/proven_calls.hpp"
 #include "../../../core/host/session/session_directory.hpp"
+#include "../../../core/dispatcher/state/dispatcher_state.hpp"
 #include "../../commands/command_directory/command_directory.hpp"
 #include "../marks/automation_marks_internal.hpp"
 #include "../model_extensions/model_inspect_sections.hpp"
@@ -432,6 +433,9 @@ struct OpenDialog final {
     // A virtual dialog's number (a host dialog a model answers, "host:<n>"),
     // or 0.
     std::uint64_t virtual_dialog{};
+    // The model call on whose path the dialog opened, or 0 for a dialog
+    // the program opened on its own (a timer, a worker's post, M6).
+    std::uint64_t cause{};
 };
 
 // A virtual dialog's ID, and the number an ID names (0 for none).
@@ -467,6 +471,8 @@ OpenDialog find_open_dialog(AutomationCore& core, Window& window, std::span<cons
         dialog.drivable = true;
         dialog.virtual_dialog = view.dialog;
         dialog.id = virtual_dialog_id(view.dialog);
+        // Only a question on a call's path becomes a virtual dialog.
+        dialog.cause = view.call;
         return dialog;
     }
     std::vector<Window*> windows{};
@@ -482,6 +488,7 @@ OpenDialog find_open_dialog(AutomationCore& core, Window& window, std::span<cons
         dialog.window = candidate;
         dialog.id = core.window_stable_id(*candidate);
         dialog.drivable = model_drivable(*candidate);
+        dialog.cause = gui_forms::detail::modal_cause(*candidate);
         return dialog;
     }
     bool blocked = false;
@@ -509,12 +516,18 @@ OpenDialog find_open_dialog(AutomationCore& core, Window& window, std::span<cons
         dialog.drivable = model_drivable(*free_window);
         return dialog;
     }
+    // An in-window dialog's cause is its focus scope's: the scope it holds
+    // the window with began on the model's path or off it.
+    const Control::Ptr scope_root = window.active_focus_scope_root();
+    const std::uint64_t scope_cause =
+        scope_root != nullptr ? gui_forms::detail::focus_scope_cause(*scope_root) : 0U;
     for (const FlatNode& node : nodes) {
         if (node.role != SemanticRole::dialog || !node.modal) continue;
         dialog.open = true;
         dialog.id = node.stable_id.empty() ? detail::node_reference(node) : node.stable_id;
         dialog.drivable = model_drivable(window);
         dialog.window = &window;
+        dialog.cause = scope_cause;
         return dialog;
     }
     // While a modal layer's focus scope holds the window, the semantic
@@ -530,6 +543,7 @@ OpenDialog find_open_dialog(AutomationCore& core, Window& window, std::span<cons
         dialog.id = id.empty() ? std::string("dialog") : std::string(id);
         dialog.drivable = model_drivable(window);
         dialog.window = &window;
+        dialog.cause = scope_cause;
         return dialog;
     }
     return dialog;
@@ -801,8 +815,13 @@ struct PostedAct final {
     PreparedAct act{};
     ClientIdentity client{};
     std::shared_ptr<ActOutcome> outcome{};
+    // The call the act is: the model's causal path while it runs (M6).
+    std::uint64_t cause{};
 
     void operator()() const {
+        // The act's own code and what it posts are the model's path: a
+        // dialog opened there is the model's, any other the program's.
+        const gui_forms::detail::ModelCauseScope path(cause);
         // Held for the act: the outcome outlives a call that replied while
         // the act's modal loop still runs.
         const std::shared_ptr<ActOutcome> held = outcome;
@@ -1549,6 +1568,18 @@ void CoreAccess::note_dialog_opened(RunningCall& call, Window& window, std::span
     }
     if (dialog.id == "native") {
         text += "a system dialog opened: it needs the user, and no tool can close it; ask the user to answer it\n";
+        return;
+    }
+    // Opened during the call but off its path (a timer's tick, a worker's
+    // post, other program work): the program's, so the user's (M6).
+    if (dialog.cause != call.id.value) {
+        if (dialog.drivable) {
+            text += "a dialog opened: [" + dialog.id + "]; the program opened it on its own, and lets a model "
+                    "answer it: dialog_answer\n";
+            return;
+        }
+        text += "a dialog opened: [" + dialog.id + "]; the program opened it on its own (not your act), so it is "
+                "the user's: ask the user to answer it\n";
         return;
     }
     // The model's act opened it, so it is the model's (M1 (b), the chain
@@ -2355,7 +2386,7 @@ StepOutcome CoreAccess::post_act(RunningCall& call, FrameTime now) {
     if (!call.questions.held()) call.questions.open(call.id.value, call.question_options);
     // So are the effects the program reports (report_model_effect).
     detail::begin_model_effects();
-    PostedAct work{call.window, call.act, core.control().client(), call.outcome};
+    PostedAct work{call.window, call.act, core.control().client(), call.outcome, call.id.value};
     static_cast<void>((*window).begin_invoke(std::move(work)));
     if (AutomationPresenter* const presenter = core.control().presenter()) {
         (*presenter).activity(*window, AutomationActivity::acting);

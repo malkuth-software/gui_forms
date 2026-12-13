@@ -52,6 +52,10 @@ private:
 
 struct DispatchWork final {
     std::uint64_t sequence{};
+    // The model call on whose path the work was posted (current_model_cause
+    // at the post), restored while it runs: a dialog it opens is the
+    // model's (the MCP dialogs design, M6). 0 for other work.
+    std::uint64_t model_cause{};
     DispatchStateWord state{};
     std::function<void()> callback;
     // The control the work belongs to (D11: the dispatcher sees only its
@@ -293,6 +297,29 @@ void revoke_invokes(RevocableInvokes& invokes) noexcept;
 // Set by the thread itself, at its start, and cleared before it ends; an
 // observer, so the caller keeps them alive until it clears them.
 void set_thread_revocable_invokes(RevocableInvokes* invokes) noexcept;
+
+// The model's causal path (the MCP dialogs design, M6). The model call
+// whose own code the calling thread runs now: its act, synchronously, or
+// work that act posted (the post carries the call, DispatchWork), or a
+// close it asked for. 0 on every other path: a timer's tick, a frame
+// callback, a worker's post, the user's input, any post made off the path.
+// Only a dialog opened on the path is the model's; any other is the
+// program's. Each thread reads and writes only its own.
+[[nodiscard]] std::uint64_t current_model_cause() noexcept;
+// Sets the calling thread's model cause for its lifetime and restores the
+// one before (0 clears it: a nested loop, a timer's tick).
+class ModelCauseScope final {
+public:
+    explicit ModelCauseScope(std::uint64_t cause) noexcept;
+    ~ModelCauseScope();
+    ModelCauseScope(const ModelCauseScope&) = delete;
+    ModelCauseScope& operator=(const ModelCauseScope&) = delete;
+    ModelCauseScope(ModelCauseScope&&) = delete;
+    ModelCauseScope& operator=(ModelCauseScope&&) = delete;
+
+private:
+    std::uint64_t previous_{};
+};
 
 // Calls the host's wake, counting the request; nothing without a wake
 // handler (one set later wakes for what is pending,

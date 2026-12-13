@@ -1710,6 +1710,9 @@ FocusScopeId SurfaceRoot::begin_focus_scope(const Control::Ptr& root,
     state.root_id = (*root).runtime_id();
     state.options = options;
     focus_scopes_.push_back(state);
+    // Whose dialog it is (M6): the model's only when its own call path
+    // began the scope.
+    detail::note_focus_scope_cause(root);
     ++semantic_generation_;
     // Every raiser below may close and destroy this window: nothing of it is
     // read after that (the scope's identity is the caller's own copy).

@@ -27,11 +27,15 @@
 // outlives the act that opened it: the chain rule, M1 (b)), and lives on
 // the thread that opened it. Scopes nest: a call answering a dialog opens
 // its own scope inside the scope of the call whose act opened the dialog,
-// so a question raises into the innermost scope of its own thread. Ending
-// a scope cancels the virtual dialogs it holds, so the program sees an
-// ordinary cancel; no scope outlives its holder. There is no process-wide
-// current call: a question on a thread with no scope of its own is the
-// user's, whatever another thread's model is doing.
+// and a question raises into the scope of the call whose path asks it
+// (current_model_cause, M6): the call's act run synchronously, work that
+// act posted, or a close it asked for. A question a timer, a frame
+// callback, a worker's post or any other program work raises while a
+// scope is open is the program's, shown to the user. Ending a scope
+// cancels the virtual dialogs it holds, so the program sees an ordinary
+// cancel; no scope outlives its holder. There is no process-wide current
+// call: a question on a thread with no scope of its own is the user's,
+// whatever another thread's model is doing.
 //
 // The file scope (M5 (b)): a path a model gives is accepted only inside a
 // root: the request's initial folder and its tree, a document root the
@@ -123,7 +127,7 @@ void begin_model_questions(std::uint64_t call, const ModelQuestionOptions& optio
 // nothing the program asks afterwards is answered for a model; `asked` then
 // takes nothing. A call holding no scope changes nothing.
 void end_model_questions(std::uint64_t call, std::vector<ModelQuestion>& asked) noexcept;
-// Whether a scope is open on this thread.
+// Whether the calling thread is on the path of a call whose scope is open.
 [[nodiscard]] bool model_questions_open() noexcept;
 
 // The model's question scope, owned by the call that opened it (audit H2)

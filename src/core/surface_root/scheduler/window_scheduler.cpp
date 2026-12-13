@@ -4,6 +4,7 @@
 #include "../../control/control/control_tree_access.hpp"
 #include "../../scheduler/request/scheduled_frame_request.hpp"
 #include "../../failure/fail_fast.hpp"
+#include "../../dispatcher/state/dispatcher_state.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 
 #include <algorithm>
@@ -261,6 +262,10 @@ FrameRequestToken SurfaceRoot::schedule_resting_ui_timer(
 }
 
 FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
+    // A timer's tick and a frame callback are the program's own work, never
+    // the model's path, even when they run inside a model's act (its nested
+    // loop): a dialog they open is the program's (M6).
+    const detail::ModelCauseScope off_path(0U);
     require_root_thread("frame schedule polling");
     if (frame_phases_.within(detail::FramePhase::frame_poll)) {
         metrics_.record_reentrant_frame_poll();

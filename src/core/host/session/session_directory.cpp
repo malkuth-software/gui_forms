@@ -1,9 +1,11 @@
 #include "session_directory.hpp"
+#include "../../dispatcher/state/dispatcher_state.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
 #include <cstddef>
 #include <atomic>
 #include <cstdint>
+#include <memory>
 #include <stxlib/threads.hpp>
 #include <utility>
 #include <variant>
@@ -19,8 +21,15 @@ struct WindowSessionEntry final {
     bool model_gesture{};
     bool model_gesture_cancelled{};
     std::uint64_t model_events_dropped{};
-    // The window runs a modal loop (ApplicationWindows::show_modal).
+    // The window runs a modal loop (ApplicationWindows::show_modal), and
+    // the model call whose path showed it (M6), or 0.
     bool shown_modally{};
+    std::uint64_t modal_cause{};
+};
+
+struct FocusScopeCause final {
+    std::weak_ptr<const Control> root{};
+    std::uint64_t cause{};
 };
 
 struct InputGateEntry final {
@@ -53,6 +62,7 @@ struct SessionDirectory final {
     NativeGateEntry native_gate{};
     ReadyHookEntry ready{};
     RouteObserverEntry route{};
+    std::vector<FocusScopeCause> focus_scopes{};
 };
 
 // Whether an observer is installed: read for every routed event without the
@@ -132,11 +142,62 @@ std::uint64_t model_events_dropped(const SurfaceRoot& window) noexcept {
 }
 
 void note_shown_modally(const SurfaceRoot& window, const bool modal) noexcept {
+    const std::uint64_t cause = modal ? current_model_cause() : 0U;
     SessionDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
     for (WindowSessionEntry& entry : table.entries) {
-        if (entry.window == &window) entry.shown_modally = modal;
+        if (entry.window != &window) continue;
+        entry.shown_modally = modal;
+        entry.modal_cause = cause;
     }
+}
+
+std::uint64_t modal_cause(const SurfaceRoot& window) noexcept {
+    SessionDirectory& table = directory();
+    const stxlib::ScopedLock lock(table.mutex);
+    for (const WindowSessionEntry& entry : table.entries) {
+        if (entry.window == &window) return entry.modal_cause;
+    }
+    return 0U;
+}
+
+void note_focus_scope_cause(const std::shared_ptr<const Control>& root) noexcept {
+    if (!root) return;
+    const std::uint64_t cause = current_model_cause();
+    SessionDirectory& table = directory();
+    const stxlib::ScopedLock lock(table.mutex);
+    std::vector<FocusScopeCause>& scopes = table.focus_scopes;
+    // Roots that are gone first: their entries say nothing any more.
+    std::size_t kept = 0U;
+    for (std::size_t index = 0U; index < scopes.size(); ++index) {
+        if (scopes[index].root.expired()) continue;
+        if (kept != index) scopes[kept] = std::move(scopes[index]);
+        ++kept;
+    }
+    scopes.resize(kept);
+    for (FocusScopeCause& entry : scopes) {
+        if (entry.root.lock() != root) continue;
+        entry.cause = cause;
+        return;
+    }
+    // Off the path with no entry: nothing to record (0 is the default).
+    if (cause == 0U) return;
+    if (scopes.size() >= maximum_focus_scope_causes) scopes.erase(scopes.begin());
+    try {
+        scopes.push_back(FocusScopeCause{root, cause});
+    } catch (...) {
+        // Out of memory: the dialog is the program's, the safe answer.
+    }
+}
+
+std::uint64_t focus_scope_cause(const Control& root) noexcept {
+    SessionDirectory& table = directory();
+    const stxlib::ScopedLock lock(table.mutex);
+    for (const FocusScopeCause& entry : table.focus_scopes) {
+        const std::shared_ptr<const Control> held = entry.root.lock();
+        if (held.get() == &root) return entry.cause;
+    }
+    return 0U;
 }
 
 bool shown_modally(const SurfaceRoot& window) noexcept {
