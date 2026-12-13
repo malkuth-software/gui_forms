@@ -8,6 +8,7 @@
 #include "gui_forms/c/gf_abi.h"
 #include "../events/abi_lent_scratch.hpp"
 
+#include "gui_forms/animation/frame_publication/frame_publication.hpp"
 #include "gui_forms/binding.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/controls/user_control.hpp"
@@ -15,6 +16,7 @@
 #include "gui_forms/live_surface/surface/live_surface.hpp"
 #include "gui_forms/live_surface/wake_connection/live_surface_wake_connection.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
+#include "gui_forms/window.hpp"
 
 #include <atomic>
 #include <cstddef>
@@ -41,6 +43,27 @@ struct CustomPropertyDefinition final {
 struct BoundSurfaceWake final {
     std::atomic<bool> connected{true};
     std::atomic<bool> queued{};
+};
+
+// A custom control's attachment as a publication's need found it (since
+// 1.9): the root it was in, that root's window, and the control's slot
+// there. The C ABI's lifetime token for preview availability: a grant is
+// handed to the caller only while it is current, so a control that left its
+// window, came back to it, or whose window is closing is never granted.
+// GUI.Forms' C++ FramePublication checks the window alone; the slot and the
+// host phase are the ABI's (owner, 2026-12-12: the enhanced attachment
+// exists only at the ABI).
+class PublicationAttachment final {
+public:
+    void record(const Control& control);
+    void clear() noexcept;
+    [[nodiscard]] bool recorded() const noexcept { return root_ != nullptr; }
+    [[nodiscard]] bool current(const Control& control) const noexcept;
+
+private:
+    const SurfaceRoot* root_{};
+    WindowRef window_{};
+    detail::tracker::Slot slot_{};
 };
 
 // The state a custom control keeps whatever its base: the caller's
@@ -94,6 +117,22 @@ public:
     // posts one repaint to the UI thread.
     void connect_wake(Control& control);
     void disconnect_wake() noexcept;
+    // Preview availability (since 1.9, open_publication to
+    // close_publication in gf_abi.h). UI thread. open copies spec, closing
+    // an open publication first; need records the attachment and opens the
+    // need; the paint releases the grant outstanding when it began.
+    [[nodiscard]] gf_status open_publication(Control& control, const gf_publication_spec& spec);
+    [[nodiscard]] gf_status need_publication(Control& control);
+    [[nodiscard]] gf_status withdraw_publication() noexcept;
+    [[nodiscard]] gf_status decline_publication(std::uint64_t ticket);
+    [[nodiscard]] gf_status close_publication() noexcept;
+    [[nodiscard]] PublicationTicket publication_outstanding() const noexcept { return publication_.outstanding(); }
+    void note_publication_painted(PublicationTicket seen);
+    // The control left its window: nothing granted there is handed out.
+    void revoke_publication() noexcept;
+    // The window's grant: hands it to the caller while the attachment
+    // holds, else revokes. Called by the publication's grant target.
+    void grant_publication(Control& control, PublicationGrant grant);
     // Arms release: from here a revoke, or the state's destruction, calls
     // it. Armed by the create slot after the registry holds the control, so
     // a refused create calls no callback.
@@ -127,6 +166,11 @@ private:
     // can withdraw it (A-gf-abi-02-F3).
     WindowRef presented_in_;
     std::weak_ptr<Control> presented_control_;
+    // The caller's publication (since 1.9) and its attachment.
+    gf_publication_spec publication_spec_{};
+    bool publication_open_{};
+    PublicationAttachment publication_attachment_{};
+    PublicationHandle publication_{};
     bool armed_{};
     bool revoked_{};
     // The text set_property lends the callback (abi_lent_scratch.hpp): set
@@ -153,6 +197,9 @@ public:
     // at any step, add_reference's storage included, calls no release and
     // leaves the caller its context (A-gf-abi-03-F6).
     void arm_release() noexcept;
+
+    // See CustomControlState's publication calls (since 1.9).
+    [[nodiscard]] CustomControlState& state() noexcept { return state_; }
 
     // See CustomControlState::bind_surface and unbind_surface.
     void bind_surface(std::shared_ptr<LiveSurface> surface);
@@ -186,6 +233,8 @@ enum class CustomNotifyResult : std::uint32_t {
 
 // Raises property index's changed event when control is a custom control.
 [[nodiscard]] CustomNotifyResult notify_custom_changed(Control& control, std::size_t index);
+// The state of control when it is a custom control, else null. UI thread.
+[[nodiscard]] CustomControlState* custom_state(Control& control) noexcept;
 // Binds surface to control, or lets it go; false when control is not a
 // custom control. UI thread.
 [[nodiscard]] bool bind_custom_surface(Control& control, std::shared_ptr<LiveSurface> surface);

@@ -101,7 +101,10 @@ surface, the generation shown and the tick's display timing
 (`LiveSurface::notify_presented`, `LiveDisplayTiming`). A stalled UI thread
 never stops a producer: the pacer releases the frame after one and a half
 refreshes and counts the refreshes missed. The Windows host reports the
-compositor's vertical blank, or a 60 Hz cadence without one.
+compositor's vertical blank, or a 60 Hz cadence without one. The pacer is the
+continual end of preview availability (animation-and-live-content.md): an
+armed producer holds a need, each frame decision is a grant, and no
+producer is granted more than one frame per refresh.
 
 ## Placement in a window
 

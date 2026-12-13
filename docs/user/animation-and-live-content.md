@@ -13,6 +13,7 @@ machinery underneath.
 | Parts of a window move now and then: a spinner, a progress sweep, a hover fade | An `AnimationTimer` in a retained control | The window's UI thread |
 | A region that changes continuously, or work kept off the window's thread: a ticker, a live board, a busy chart | A `SubSurfaceHost` with a control tree of its own | The sub-surface's own thread |
 | Pixels your code writes itself: a decoder, a waveform, a game view | A `LiveSurface` paced by its `LiveSurfacePacer` | Your producer thread, or the window's UI thread woken by the pacer |
+| A preview that follows input faster than the display: a floating shape under the pointer, a drag readout | A `FramePublication` in the control | The window's UI thread, granted by the window |
 
 All three follow the same rule: change what changed, damage only that, and
 let the window decide when to paint. Nothing redraws every frame by itself,
@@ -68,6 +69,34 @@ control's `attached_window()` is null; use the sub-surface's own timer
 
 Work that is not drawing, such as a press-and-hold repeat, uses
 `Window::schedule_ui_timer` instead, and the control stops it itself.
+
+## Preview availability
+
+Input can arrive far faster than a display shows frames: a pointer at
+1,000 Hz over a 60 Hz display. Rendering each sample costs CPU for frames
+nobody sees. GUI.Forms turns the exchange around: the producer says it has
+something to publish and holds that need open; the host grants one
+publication opportunity whenever it can take a frame. Neither side can
+demand. The producer never forces a paint or a present, and the host never
+pulls content outside a grant. The rule is `PublicationGate`
+(`<gui_forms/scheduler/publication_gate/publication_gate.hpp>`):
+
+- one grant outstanding at a time, released once the host took its
+  content (a paint, or a presenter's report) or the producer declines;
+- never more than one grant for a display frame, at any display rate;
+- no grant and no wake while no need is open.
+
+It has two hosts and two modes. `FramePublication<Owner, Value>`
+(`<gui_forms/animation.hpp>`) hosts it on a control's window in retained
+mode: `submit(value)` replaces the waiting value and opens the need; the
+grant calls the owner's apply member with the newest value; the
+control's `on_paint` reads `outstanding()` first and calls
+`note_painted(ticket)` last. Cancel on detach and before applying a
+terminal event (press, release, placement) directly. A handle that
+outlives its control, or whose control left its window, is never granted.
+`LiveSurfacePacer` hosts the same gate on a live surface in continual mode:
+`arm()` opens the need, `idle()` closes it, and a frame decision is the
+grant.
 
 ## Worked examples
 

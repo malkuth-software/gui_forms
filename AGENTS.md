@@ -449,13 +449,9 @@ and the layout is unchanged. The probe uses a temporary instrumented copy
 of the view source and writes cost-new.log and caret-new.log. The timing
 run succeeds only if both experiments accept all four intervals.
 
-The standalone FrameUpdate check uses the animation test's ASan and UBSan
-compile and link settings in a temporary directory on the M4. It exercises
-display timing, late polls, paint gating, reentry, idle and revocation.
-
-```sh
-~/.local/bin/m4build -- /opt/homebrew/bin/python3 -B tools/host_audit/frame_update.py /Volumes/Storage/gui_forms_integration/codex-forms-8e714b3ce136
-```
+Preview availability (PublicationGate, FramePublication, LiveSurfacePacer)
+is covered by gui_forms_tests' gui_forms_publication_tests and the pacer
+tests, which replace the standalone FrameUpdate check.
 
 For the attachment pilot on the M4, use the host audit compile database
 above. Rebuild the isolated members after header edits with
