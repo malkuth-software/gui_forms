@@ -1,9 +1,11 @@
 #include "session_directory.hpp"
+#include "../../dispatcher/state/dispatcher_state.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
 #include <cstddef>
 #include <atomic>
 #include <cstdint>
+#include <memory>
 #include <stxlib/threads.hpp>
 #include <utility>
 #include <variant>
@@ -19,8 +21,15 @@ struct WindowSessionEntry final {
     bool model_gesture{};
     bool model_gesture_cancelled{};
     std::uint64_t model_events_dropped{};
-    // The window runs a modal loop (ApplicationWindows::show_modal).
+    // The window runs a modal loop (ApplicationWindows::show_modal), and
+    // the model call whose path showed it (M6), or 0.
     bool shown_modally{};
+    std::uint64_t modal_cause{};
+};
+
+struct FocusScopeCause final {
+    std::weak_ptr<const Control> root{};
+    std::uint64_t cause{};
 };
 
 struct InputGateEntry final {
@@ -53,6 +62,7 @@ struct SessionDirectory final {
     NativeGateEntry native_gate{};
     ReadyHookEntry ready{};
     RouteObserverEntry route{};
+    std::vector<FocusScopeCause> focus_scopes{};
 };
 
 // Whether an observer is installed: read for every routed event without the
@@ -150,13 +160,80 @@ std::uint64_t model_events_dropped(const SurfaceRoot& window) noexcept {
 }
 
 void note_shown_modally(const SurfaceRoot& window, const bool modal) noexcept {
+    const std::uint64_t cause = modal ? current_model_cause() : 0U;
     SessionDirectory& table = directory();
     const stxlib::ScopedLock lock(table.mutex);
     for (WindowSessionEntry& entry : table.entries) {
+        if (entry.window != &window) {
+            continue;
+        }
+        entry.shown_modally = modal;
+        entry.modal_cause = cause;
+    }
+}
+
+std::uint64_t modal_cause(const SurfaceRoot& window) noexcept {
+    SessionDirectory& table = directory();
+    const stxlib::ScopedLock lock(table.mutex);
+    for (const WindowSessionEntry& entry : table.entries) {
         if (entry.window == &window) {
-            entry.shown_modally = modal;
+            return entry.modal_cause;
         }
     }
+    return 0U;
+}
+
+void note_focus_scope_cause(const std::shared_ptr<const Control>& root) noexcept {
+    if (!root) {
+        return;
+    }
+    const std::uint64_t cause = current_model_cause();
+    SessionDirectory& table = directory();
+    const stxlib::ScopedLock lock(table.mutex);
+    std::vector<FocusScopeCause>& scopes = table.focus_scopes;
+    // Roots that are gone first: their entries say nothing any more.
+    std::size_t kept = 0U;
+    for (std::size_t index = 0U; index < scopes.size(); ++index) {
+        if (scopes[index].root.expired()) {
+            continue;
+        }
+        if (kept != index) {
+            scopes[kept] = std::move(scopes[index]);
+        }
+        ++kept;
+    }
+    scopes.resize(kept);
+    for (FocusScopeCause& entry : scopes) {
+        if (entry.root.lock() != root) {
+            continue;
+        }
+        entry.cause = cause;
+        return;
+    }
+    // Off the path with no entry: nothing to record (0 is the default).
+    if (cause == 0U) {
+        return;
+    }
+    if (scopes.size() >= maximum_focus_scope_causes) {
+        scopes.erase(scopes.begin());
+    }
+    try {
+        scopes.push_back(FocusScopeCause{root, cause});
+    } catch (...) {
+        // Out of memory: the dialog is the program's, the safe answer.
+    }
+}
+
+std::uint64_t focus_scope_cause(const Control& root) noexcept {
+    SessionDirectory& table = directory();
+    const stxlib::ScopedLock lock(table.mutex);
+    for (const FocusScopeCause& entry : table.focus_scopes) {
+        const std::shared_ptr<const Control> held = entry.root.lock();
+        if (held.get() == &root) {
+            return entry.cause;
+        }
+    }
+    return 0U;
 }
 
 bool shown_modally(const SurfaceRoot& window) noexcept {
@@ -292,156 +369,6 @@ void notify_route(const SurfaceRoot& window, const RouteRecord& record) noexcept
         return;
     }
     route.observer(route.context, window, record);
-}
-
-namespace {
-
-struct ModelQuestions final {
-    std::uint64_t call{};
-    ModelQuestionAnswer answer{ModelQuestionAnswer::none};
-    std::vector<ModelQuestion> asked{};
-};
-
-// Never destroyed: a question asked as the process exits finds it.
-ModelQuestions& model_questions() noexcept {
-    static ProcessStatic<ModelQuestions> questions{};
-    return questions.get();
-}
-
-bool buttons_offer(HostMessageButtons buttons, HostDialogChoice choice) noexcept {
-    switch (buttons) {
-    case HostMessageButtons::ok: return choice == HostDialogChoice::ok;
-    case HostMessageButtons::ok_cancel: return choice == HostDialogChoice::ok || choice == HostDialogChoice::cancel;
-    case HostMessageButtons::yes_no: return choice == HostDialogChoice::yes || choice == HostDialogChoice::no;
-    case HostMessageButtons::yes_no_cancel:
-        return choice == HostDialogChoice::yes || choice == HostDialogChoice::no || choice == HostDialogChoice::cancel;
-    case HostMessageButtons::retry_cancel:
-        return choice == HostDialogChoice::retry || choice == HostDialogChoice::cancel;
-    case HostMessageButtons::abort_retry_ignore:
-    case HostMessageButtons::cancel_try_continue: return false;
-    }
-    return false;
-}
-
-// The answer to a message question: save is Yes (OK where there is no
-// Yes), discard is No; anything else, or a choice the buttons lack,
-// cancels. A message with only OK is acknowledged.
-HostDialogChoice model_choice(HostMessageButtons buttons, ModelQuestionAnswer answer) noexcept {
-    if (buttons == HostMessageButtons::ok) {
-        return HostDialogChoice::ok;
-    }
-    if (answer == ModelQuestionAnswer::save) {
-        if (buttons_offer(buttons, HostDialogChoice::yes)) {
-            return HostDialogChoice::yes;
-        }
-        if (buttons_offer(buttons, HostDialogChoice::ok)) {
-            return HostDialogChoice::ok;
-        }
-    }
-    if (answer == ModelQuestionAnswer::discard && buttons_offer(buttons, HostDialogChoice::no)) {
-        return HostDialogChoice::no;
-    }
-    return HostDialogChoice::none;
-}
-
-} // namespace
-
-void begin_model_questions(const std::uint64_t call, const ModelQuestionAnswer answer) noexcept {
-    ModelQuestions& questions = model_questions();
-    questions.call = call;
-    questions.answer = answer;
-    questions.asked.clear();
-}
-
-void end_model_questions(const std::uint64_t call, std::vector<ModelQuestion>& asked) noexcept {
-    ModelQuestions& questions = model_questions();
-    if (questions.call == 0U || (call != 0U && call != questions.call)) {
-        return;
-    }
-    asked = std::move(questions.asked);
-    questions.asked.clear();
-    questions.call = 0U;
-    questions.answer = ModelQuestionAnswer::none;
-}
-
-bool model_questions_open() noexcept {
-    const bool open = model_questions().call != 0U;
-    return open;
-}
-
-ModelQuestionScope::~ModelQuestionScope() {
-    std::vector<ModelQuestion> dropped{};
-    end(dropped);
-}
-
-ModelQuestionScope::ModelQuestionScope(ModelQuestionScope&& other) noexcept : call_(other.call_) {
-    other.call_ = 0U;
-}
-
-ModelQuestionScope& ModelQuestionScope::operator=(ModelQuestionScope&& other) noexcept {
-    if (this == &other) {
-        return *this;
-    }
-    std::vector<ModelQuestion> dropped{};
-    end(dropped);
-    call_ = other.call_;
-    other.call_ = 0U;
-    return *this;
-}
-
-void ModelQuestionScope::open(const std::uint64_t call, const ModelQuestionAnswer answer) noexcept {
-    std::vector<ModelQuestion> dropped{};
-    end(dropped);
-    begin_model_questions(call, answer);
-    call_ = call;
-}
-
-void ModelQuestionScope::end(std::vector<ModelQuestion>& asked) noexcept {
-    if (call_ == 0U) {
-        return;
-    }
-    end_model_questions(call_, asked);
-    call_ = 0U;
-}
-
-void ModelQuestionScope::forget() noexcept {
-    call_ = 0U;
-}
-
-bool ModelQuestionScope::held() const noexcept {
-    const bool holding = call_ != 0U;
-    return holding;
-}
-
-bool answer_model_question(const HostDialogRequest& request, HostDialogResult& result) {
-    ModelQuestions& questions = model_questions();
-    if (questions.call == 0U) {
-        return false;
-    }
-    ModelQuestion asked{};
-    result.status = {};
-    result.request_id = request.request_id;
-    if (const HostMessageDialogRequest* const message = std::get_if<HostMessageDialogRequest>(&request.payload)) {
-        asked.title = (*message).title;
-        asked.message = (*message).message;
-        asked.buttons = (*message).buttons;
-        asked.choice = model_choice((*message).buttons, questions.answer);
-        HostMessageDialogResult answer{};
-        answer.outcome = asked.choice == HostDialogChoice::none ? HostDialogOutcome::cancelled
-                                                                : HostDialogOutcome::accepted;
-        answer.choice = asked.choice;
-        result.payload = answer;
-    } else if (std::holds_alternative<HostColorDialogRequest>(request.payload)) {
-        asked.path_dialog = true;
-        asked.title = "a color dialog";
-        result.payload = HostColorDialogResult{};
-    } else {
-        asked.path_dialog = true;
-        asked.title = "a file or folder dialog";
-        result.payload = HostPathDialogResult{};
-    }
-    questions.asked.push_back(std::move(asked));
-    return true;
 }
 
 } // namespace gui_forms::detail

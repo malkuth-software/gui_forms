@@ -37,7 +37,7 @@ control: the user has it; your first act asks them
 window "Untitled - Plan Paint" [main] active 1024x768
   toolbar "Tools" [tools]
     button "Save" [tools.save] focusable actions=press
-    button "Open..." [tools.open] focusable needs_user actions=press press=opens_dialog instead=plan_paint_open
+    button "Open..." [tools.open] focusable actions=press press=opens_dialog
   list "Layers" [layers] focusable multiselectable rows=1..12/240 (228 more rows not shown: act on a row by its ID, as [layers.1] is named, even when it is not shown)
   slider "Zoom" [zoom] focusable value=100 range=10..800 actions=increment,decrement,set_value
 ```
@@ -50,11 +50,10 @@ A line is `role "name" [ID]`, then:
 | `focused`, `selected`, `checked`, `mixed`, `read_only`, `expanded`, `busy`, `protected`, `invalid`, `checkable`, `multiselectable`, `focusable`, `modal` | Semantic states; `focused` is never shown on a password field |
 | `default`, `cancel` | The button Enter presses, the button Escape presses |
 | `hovered`, `pressed` | The pointer's visual state |
-| `needs_user` | Pressing it opens a dialog the user answers |
 | `value=`, `range=a..b` | The value (a number, or quoted text cut at 200 bytes; `text` reads all of it) and the range |
 | `bounds=x,y,wxh` | With `bounds` true: logical pixels in window coordinates, the space `pointer` uses |
 | `actions=` | The actions it takes besides focus |
-| `press=opens_dialog`, `press=opens_popup`, `instead=` | What its press opens, and the program's tool that does the same with arguments and no dialog |
+| `press=opens_dialog`, `press=opens_popup` | What its press opens; a dialog it opens is read with `dialogs` and answered with `dialog_answer` |
 | `rows=first..last/total` | A virtualized list shows a window of its rows; a row it does not show is still reached by its ID |
 
 Roles are the semantic roles (`button`, `text_box`, `list_item`, `menu_item`, `tree_item`,

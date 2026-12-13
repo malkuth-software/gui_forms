@@ -21,6 +21,10 @@ struct ApplicationWindowState final {
     // The run this window belongs to; empty for a state made outside a run.
     std::weak_ptr<ApplicationRunState> run{};
     std::function<void()> request_close{};
+    // The model call whose path asked for the close (request_close under
+    // current_model_cause), taken by the close request it becomes, so the
+    // closing handler runs on that path (M6); 0 for the program's own.
+    std::uint64_t close_cause{};
     std::function<void()> show{};
     std::function<void()> hide{};
     std::function<void()> toggle_full_screen{};

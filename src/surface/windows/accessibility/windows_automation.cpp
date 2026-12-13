@@ -749,7 +749,8 @@ HRESULT UiaElement::property_value(const SemanticNode& client, const SemanticLoc
         return S_OK;
     case UIA_NamePropertyId: return set_text(out, node.name);
     case UIA_AutomationIdPropertyId: return set_text(out, node.stable_id);
-    case UIA_HelpTextPropertyId: return set_text(out, node.description);
+    // The validation message of an invalid field, else the description (M9).
+    case UIA_HelpTextPropertyId: return set_text(out, semantic_help_text(node));
     case UIA_FullDescriptionPropertyId: return set_text(out, node.description);
     case UIA_FrameworkIdPropertyId: return set_wide_text(out, framework_id);
     case UIA_IsEnabledPropertyId:

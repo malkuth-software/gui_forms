@@ -29,6 +29,7 @@
 #include "../control/automation_control.hpp"
 #include "../model_extensions/diagnostic_sections.hpp"
 #include "../tools/automation_tools.hpp"
+#include "../../../core/host/session/model_dialogs.hpp"
 
 #include "gui_forms/application/application.hpp"
 #include "gui_forms/scheduler/types/scheduler_types.hpp"
@@ -173,17 +174,23 @@ struct FlatNode final {
     // its rows and counts them all.
     std::size_t position_in_set{};
     std::size_t set_size{};
-    // It opens a dialog the user answers (MCP round 1): marked with
-    // set_opens_dialog, or a name ending in "..." or the ellipsis; with the
-    // program's dialog-free tool for it, when it has one.
+    // It opens a dialog (MCP round 1): marked with set_opens_dialog, or a
+    // name ending in "..." or the ellipsis. The dialog is answered with
+    // dialog_answer (the MCP dialogs design: no program has dialog tools).
     bool opens_dialog{};
-    std::string dialog_tool{};
-    // A dialog's default button (Enter presses it: Button::default_button
-    // or the window's accept_button) and its cancel button (Escape: the
-    // window's cancel_button or a button whose dialog result is cancel)
-    // (MCP round 3).
+    // A dialog's default button (Enter presses it) and its cancel button
+    // (Escape), from the node's dialog_button (M9: Button::default_button,
+    // a cancel dialog result, the window's accept and cancel buttons).
     bool default_button{};
     bool cancel_button{};
+    // The form facts (M9): the unit a number counts in, the node labelling
+    // this one, and why it is invalid.
+    std::string unit{};
+    std::string labelled_by{};
+    std::string validation_message{};
+    // A range node's small step, when it publishes one.
+    bool has_step{};
+    double small_step{};
     [[nodiscard]] bool protected_content() const noexcept {
         const bool hidden = has_semantic_state(states, SemanticState::protected_content);
         return hidden;
@@ -320,6 +327,11 @@ private:
 
     StepOutcome step_call(RunningCall& call, FrameTime now);
     void prune_windows() noexcept;
+    // Ends the held scopes whose dialogs are no longer open, and tells the
+    // presenter which virtual dialogs opened and closed since it was last
+    // told (M4).
+    void prune_held_scopes() noexcept;
+    void note_virtual_dialogs() noexcept;
     // Tells the presenter when no call runs any more.
     void note_calls_finished() noexcept;
     // A finished top-level call's reply gains what the model must know
@@ -336,9 +348,24 @@ private:
     bool ended_{};
     std::uint64_t next_window_number_{1U};
     std::vector<std::unique_ptr<RunningCall>> calls_{};
-    // The dialogs a model's act opened, by the ID find_open_dialog gives:
-    // the model may close them (as Cancel), never submit them (MCP round 1).
-    std::vector<std::string> model_dialogs_{};
+    // The dialogs a model's act opened (or a dialog it holds opened: the
+    // chain rule, M1 (b)), by the ID find_open_dialog gives: the model may
+    // answer them (dialog_answer) and close them. `destructive`: the act
+    // that opened it was destructive, so its accept button asks the
+    // launch's one question.
+    struct ModelDialog final {
+        std::string id{};
+        bool destructive{};
+    };
+    std::vector<ModelDialog> model_dialogs_{};
+    // The question scopes of acts that finished while a virtual dialog they
+    // opened stayed open (the chain rule): kept until the dialog is
+    // answered or cancelled, or the session's model work is dropped. A scope
+    // that ends cancels its dialog.
+    std::vector<gui_forms::detail::ModelQuestionScope> held_scopes_{};
+    // The virtual dialogs the presenter was told of (M4), by number.
+    std::vector<std::uint64_t> presented_dialogs_{};
+    std::uint64_t presented_generation_{};
     // Each command tool's spec as first seen, for the launch (round 2:
     // stable specs, so tools/list_changed goes out only when a command
     // comes or goes).

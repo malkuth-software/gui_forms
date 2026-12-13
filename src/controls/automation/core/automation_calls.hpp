@@ -6,11 +6,15 @@
 
 #include "automation_internal.hpp"
 #include "../../../core/host/session/session_directory.hpp"
+#include "../../../core/host/session/model_dialogs.hpp"
 
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
+#include <string>
+#include <string_view>
 #include <vector>
 
 namespace gui_forms::automation {
@@ -45,7 +49,73 @@ enum class ActKind : std::uint8_t {
     close_window,
     // Every program window asked to close (disconnect).
     close_windows,
+    // dialog_answer's fields, written in order (each as the user's edit is:
+    // a set_value, a toggle's press, a choice's select).
+    dialog_fill,
+    // dialog_answer's answer to a virtual dialog (a host dialog the model
+    // answers in place of the native panel).
+    virtual_answer,
 };
+
+// One field dialog_answer writes: the node, by its control and virtual
+// child, and the action that sets it.
+struct FieldWrite final {
+    std::string field{};
+    std::uint64_t control_runtime_id{};
+    std::string virtual_child{};
+    SemanticAction action{SemanticAction::set_value};
+    std::string value{};
+};
+
+// ---- dialogs as forms (automation_dialogs.cpp) ---------------------------------
+
+namespace detail {
+
+using gui_forms::detail::ModelDialogAnswer;
+
+// A field's or button's ID in a form: its stable ID, else "#r<runtime>".
+[[nodiscard]] std::string field_id(const FlatNode& node);
+// Appends `"form":{fields, buttons, schema}` for the tree dialog
+// nodes[first, end): text, number (with range, step and unit), boolean and
+// choice fields, password fields as write-only, and buttons with their
+// role (accept, cancel, other).
+void append_tree_form(std::span<const FlatNode> nodes, std::size_t first, std::size_t end, std::string& json);
+// A host dialog's kind ("message", "open_file", "save_file", "folder",
+// "color"), its title, and one line saying what it asks.
+[[nodiscard]] const char* host_dialog_kind(const HostDialogRequest& request) noexcept;
+[[nodiscard]] std::string host_dialog_title(const HostDialogRequest& request);
+[[nodiscard]] std::string host_dialog_summary(const HostDialogRequest& request);
+// Appends a host dialog's form, as append_tree_form does (with its
+// message, filters and suggested name).
+void append_host_form(const HostDialogRequest& request, std::string& json);
+// Why a plan of writes was refused.
+struct FieldPlanFailure final {
+    ToolError error{ToolError::invalid_arguments};
+    std::string message{};
+    std::string hint{};
+};
+// The writes that set the dialog nodes[first, end)'s fields to `fields`
+// (an object of field ID to value), in the object's order; a boolean
+// already as asked is not written. False with `failure` for a field the
+// dialog lacks, a password field, a disabled or read-only one, or a value
+// of the wrong kind or out of range: nothing is written then.
+[[nodiscard]] bool plan_field_writes(std::span<const FlatNode> nodes, std::size_t first, std::size_t end,
+                                     const JsonValue& fields, std::vector<FieldWrite>& writes,
+                                     FieldPlanFailure& failure);
+// The button `button` names in the dialog ("accept", "cancel", or a
+// button's ID), or no_parent; and the buttons, as a hint.
+[[nodiscard]] std::size_t find_form_button(std::span<const FlatNode> nodes, std::size_t first, std::size_t end,
+                                           std::string_view button);
+[[nodiscard]] std::string button_list(std::span<const FlatNode> nodes, std::size_t first, std::size_t end);
+// A host dialog's answer: its fields from `fields` (path, paths, folder,
+// color, filter, overwrite; null for none) and its button from
+// `arguments`' button (accept, cancel, a message's choice). False with
+// `error` for a malformed one; whether it fits the dialog is
+// check_model_dialog_answer's.
+[[nodiscard]] bool read_host_answer(const JsonValue* fields, const JsonValue& arguments, ModelDialogAnswer& answer,
+                                    std::string& error);
+
+} // namespace detail
 
 // An act prepared and checked, performed at a later dispatcher turn so that
 // a handler's modal loop never holds the call (study 14, "Modal loops").
@@ -71,9 +141,10 @@ struct PreparedAct final {
     ToolEntry entry{};
     std::string arguments_json{};
     bool destructive{};
-    // The target opens a dialog: the program's dialog-free tool for it, or
-    // empty, named when the dialog opens.
-    std::string dialog_tool{};
+    // dialog_fill: the writes; virtual_answer: the dialog and its answer.
+    std::vector<FieldWrite> writes{};
+    std::uint64_t virtual_dialog{};
+    HostDialogResult virtual_result{};
     // close_window: the window's handle.
     ApplicationWindowHandle window_handle{};
     // close_windows: the program's windows.
@@ -86,6 +157,10 @@ struct PreparedAct final {
 // What a posted act did, read by the call that posted it. UI thread only.
 struct ActOutcome final {
     bool ran{};
+    // The act's call returned. Until then a modal loop it entered (a dialog
+    // it opened: a modal window, a virtual dialog) holds it, and the call
+    // replies once the dialog is open (the MCP dialogs design).
+    bool returned{};
     bool performed{};
     std::string detail{};
     // A registry tool's own reply, when the act was one.
@@ -178,11 +253,21 @@ struct AutomationCore::RunningCall final {
     std::string reset_left{};
     std::vector<std::string> reset_windows{};
     std::vector<std::string> reset_dialogs{};
-    // on_unsaved: the answer to a question the program raises during the
-    // call; the model's question scope the call holds open (post_act), which
-    // ends with the call at the latest.
-    gui_forms::detail::ModelQuestionAnswer unsaved{gui_forms::detail::ModelQuestionAnswer::none};
+    // What answers a question the program raises during the call
+    // (on_unsaved, on_dialog, and whether a question no pre-answer covers
+    // becomes a virtual dialog), and the model's question scope the call
+    // holds open (post_act), which ends with the call at the latest, or
+    // passes to the core when the call's act opened a virtual dialog.
+    gui_forms::detail::ModelQuestionOptions question_options{};
     gui_forms::detail::ModelQuestionScope questions{};
+    // dialog_answer on a tree dialog: the button pressed once the fields
+    // are written and the window settled with none invalid (pending), and
+    // the fields written (their nodes, to read their validity).
+    bool press_pending{};
+    PreparedAct press{};
+    std::vector<FieldWrite> written{};
+    // dialog_answer: the dialog answered, for the reply.
+    std::string answered_dialog{};
     // disconnect: the hard mode, whose program questions go to the user
     // unless discard_unsaved answers them.
     bool disconnect_hard{};

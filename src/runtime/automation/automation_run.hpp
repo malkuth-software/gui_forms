@@ -75,6 +75,10 @@ struct AutomationLaunch final {
     bool appearance_review{};
     // --mcp-script <file>; empty for none.
     std::string script_path{};
+    // --mcp-files <folder>, each one given (the MCP dialogs design, M5 (b)):
+    // folders a model's paths in the program's file dialogs may lie in,
+    // besides each dialog's own folder and the program's document folders.
+    std::vector<std::string> file_roots{};
     // --mcp-socket: print where this program's attach socket is (each
     // running instance's) or would be, and exit (owner, attach revision 3).
     bool print_socket{};

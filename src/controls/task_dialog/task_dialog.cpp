@@ -508,6 +508,13 @@ void TaskDialog::rebuild_children() {
         if (definition.stable_id == preferred) {
             (*control).visual_style = ButtonVisualStyle::accent;
         }
+        // Enter presses the preferred button and Escape the cancel one:
+        // published as the dialog's accept and cancel (M9).
+        if (definition.stable_id == preferred) {
+            (*control).set_semantic_dialog_button(SemanticDialogButton::accept);
+        } else if (definition.standard == TaskDialogStandardButton::cancel) {
+            (*control).set_semantic_dialog_button(SemanticDialogButton::cancel);
+        }
         add_child(control);
         state.child_tokens_.push_back((*control).clicked().subscribe(
             *this, Delegate<ButtonBase&>::bind<TaskDialog, &TaskDialog::on_child_button>(*this)));

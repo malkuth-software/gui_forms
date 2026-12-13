@@ -113,6 +113,14 @@ void append_node(std::ostringstream& stream, const SemanticNode& node) {
     stream << ",\"tool_tip\":";
     append_json_string(stream, node.tool_tip);
     stream << ",\"announces_on_appearance\":" << (node.announces_on_appearance ? "true" : "false");
+    stream << ",\"unit\":";
+    append_json_string(stream, node.unit);
+    stream << ",\"labelled_by\":";
+    append_json_string(stream, node.labelled_by);
+    stream << ",\"validation_message\":";
+    append_json_string(stream, node.validation_message);
+    stream << ",\"dialog_button\":";
+    append_json_string(stream, semantic_dialog_button_name(node.dialog_button));
     stream << ",\"bounds\":[" << detail::JsonNumber{node.bounds.x} << ',' << detail::JsonNumber{node.bounds.y}
            << ',' << detail::JsonNumber{node.bounds.width} << ',' << detail::JsonNumber{node.bounds.height} << ']';
     // Written only under a contain or cover (stage VA), so a snapshot of a
@@ -226,6 +234,23 @@ const char* semantic_orientation_name(SemanticOrientation orientation) noexcept 
     return "horizontal";
 }
 
+const char* semantic_dialog_button_name(SemanticDialogButton button) noexcept {
+    switch (button) {
+    case SemanticDialogButton::none: return "none";
+    case SemanticDialogButton::accept: return "accept";
+    case SemanticDialogButton::cancel: return "cancel";
+    }
+    return "none";
+}
+
+const std::string& semantic_help_text(const SemanticNode& node) noexcept {
+    const bool invalid = has_semantic_state(node.states, SemanticState::invalid);
+    if (invalid && !node.validation_message.empty()) {
+        return node.validation_message;
+    }
+    return node.description;
+}
+
 const char* semantic_text_result_name(SemanticTextResult result) noexcept {
     switch (result) {
     case SemanticTextResult::done: return "done";
@@ -329,13 +354,14 @@ const char* semantic_state_name(SemanticState state) noexcept {
 namespace {
 // The admitted node fields beyond the basic ones every node has: RB-22,
 // DK-40, the stage A vocabulary (12.13), the plain tooltip (owner,
-// 2026-10-28) and the announcement on appearance (owner, 2026-11-08), in
-// that order.
+// 2026-10-28), the announcement on appearance (owner, 2026-11-08) and the
+// form fields (the MCP dialogs design, M9, accepted 2026-12-11), in that
+// order.
 constexpr const char* semantic_field_table[] = {
     "position_in_set", "set_size", "has_popup", "controlled_panel", "orientation",
     "level", "modal", "row_index", "column_index", "row_count", "column_count", "access_key",
     "small_step", "large_step", "text_selection", "multiline", "tool_tip",
-    "announces_on_appearance",
+    "announces_on_appearance", "unit", "labelled_by", "validation_message", "dialog_button",
 };
 } // namespace
 

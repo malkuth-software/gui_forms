@@ -117,6 +117,21 @@ HostServiceStatus HeadlessHostServices::write_clipboard_image_impl(HostImageView
 }
 #endif
 
+bool HeadlessHostServices::run_nested_turns_impl(NestedTurnCondition settled, const void* context) {
+    if (!nested_turn_) {
+        return false;
+    }
+    ++nested_loops_;
+    // The turn is copied: a turn may replace it.
+    const NestedTurn turn = nested_turn_;
+    bool quit = false;
+    for (std::size_t count = 0U; count < maximum_nested_turns && !quit && !settled(context); ++count) {
+        // The services outlive their nested turns: held.
+        quit = !gui_forms::detail::call_out_held_relaying("headless.nested_turn", turn);
+    }
+    return true;
+}
+
 HostDialogResult HeadlessHostServices::show_dialog_impl(
     const HostDialogRequest& request) {
     HostDialogResult result;

@@ -86,11 +86,23 @@ failure is an MCP tool result the model reads. Connecting is in
 - **The user takes control back.** The running call or batch stops with
   `user_took_control`; a gesture the user pressed into is canceled and the rest of it
   never reaches the program.
-- **A dialog.** A model never submits a dialog. One its act opened is closed as Cancel
-  (`act close` on it, or `reset`); one the program opened, or a system dialog, is the
-  user's, and acts fail as `dialog_open` until it closes. A message box the program
-  raises during a call is answered for the model (`on_unsaved` save is Yes or OK, discard
-  is No, none cancels) and reported, never shown; a file dialog is canceled and reported.
+- **A dialog.** A dialog a model's act opened is the model's: `dialogs` reads it as a
+  form and `dialog_answer` sets its fields and presses its button in one call, or `act
+  close` and `reset` cancel it. A dialog that dialog opens is the model's too. A
+  destructive mark or a user step inside it still asks the user. One the program opened by
+  itself, or a system dialog, is the user's, and acts fail as `dialog_open` until it
+  closes, unless the program marked its window drivable.
+- **A host dialog under a call.** A message box the program raises during a call is
+  answered for the model (`on_unsaved` save is Yes or OK, discard is No) and reported,
+  never shown. Otherwise it and any file, folder or colour dialog become a virtual
+  dialog, `host:<n>`: the call replies naming it, the program waits on it, and
+  `dialog_answer` answers it. `on_dialog` answers it ahead. Under `--mcp-shared` the user
+  sees that the model is answering it and may take control back, which cancels it.
+  Under `close` and `disconnect` it is canceled and reported.
+- **Paths.** A path a model gives a file dialog must lie in the dialog's own folder, a
+  folder the program declared (`add_model_file_root`) or a `--mcp-files` folder, with no
+  symbolic link on the way; elsewhere it is `declined`. Replacing an existing file needs
+  `overwrite` true and is a destructive act.
 - **An exception in a handler.** A `std::exception` from a program tool becomes an
   `internal` failure naming the tool; from an inspect section, a line in its text.
 

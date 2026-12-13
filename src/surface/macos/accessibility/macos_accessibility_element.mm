@@ -581,7 +581,8 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
         "macos.accessibility_element.accessibilityHelp", &run_accessibility_element_accessibility_help, self);
 }
 
-- (NSString*)answerAccessibilityHelp { return native_string(_node.description); }
+// The validation message of an invalid field, else the description (M9).
+- (NSString*)answerAccessibilityHelp { return native_string(gui_forms::semantic_help_text(_node)); }
 - (NSString*)accessibilityIdentifier {
     return gui_forms::detail::call_failing_fast(
         "macos.accessibility_element.accessibilityIdentifier",

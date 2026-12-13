@@ -3,6 +3,7 @@
 
 #include "../../../core/failure/proven_calls.hpp"
 #include "../../../core/host/session/session_directory.hpp"
+#include "../../../core/dispatcher/state/dispatcher_state.hpp"
 #include "../../commands/command_directory/command_directory.hpp"
 #include "../marks/automation_marks_internal.hpp"
 #include "../model_extensions/model_inspect_sections.hpp"
@@ -17,10 +18,12 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <limits>
+#include <system_error>
 
 namespace gui_forms::automation {
 
@@ -47,6 +50,16 @@ constexpr std::string_view on_unsaved_property =
     "\"on_unsaved\":{\"type\":\"string\",\"enum\":[\"save\",\"discard\"],\"description\":\"The answer to "
     "a save changes? question the act raises: save or discard; without it the act stops at the question and "
     "replies with it.\"}";
+
+// An acting call's answer, ahead, to a file, folder, colour or message
+// dialog the program raises meanwhile (the MCP dialogs design, M3 (c)).
+constexpr std::string_view on_dialog_property =
+    "\"on_dialog\":{\"type\":\"object\",\"description\":\"The answer to a file, folder, colour or "
+    "message dialog the act raises, given ahead: fields as dialog_answer takes them (path, paths, folder, "
+    "color, filter, overwrite) and button (accept, cancel, or a message's choice such as yes). Without it "
+    "the dialog stays open, not shown, and the reply names it for dialog_answer. overwrite true makes the act "
+    "destructive.\",\"properties\":{\"fields\":{\"type\":\"object\"},\"button\":{\"type\":"
+    "\"string\"}},\"additionalProperties\":false}";
 
 std::string object_schema(std::string_view properties) {
     std::string schema = "{\"type\":\"object\",\"properties\":{";
@@ -127,8 +140,8 @@ void append_built_in_specs(std::vector<ToolSpec>& specs, std::span<const Inspect
     specs.push_back(built_in(
         "snapshot", "Snapshot",
         "The control tree as an outline: each node's role, name, [stable ID], states and value, the actions it "
-        "takes and what its press opens (needs_user: it opens a dialog the user answers; instead= names a tool "
-        "that does the same without one; default and cancel: the buttons Enter and Escape press). A virtualized "
+        "takes and what its press opens (press=opens_dialog: it opens a dialog, which dialogs reads and "
+        "dialog_answer answers; default and cancel: the buttons Enter and Escape press). A virtualized "
         "list says how many rows it does not show. Narrow it with root and filter; actions false leaves the "
         "actions out. A read: it needs no control.",
         object_schema("\"root\":{\"type\":\"string\",\"description\":\"a node's stable ID: only its subtree "
@@ -157,8 +170,10 @@ void append_built_in_specs(std::vector<ToolSpec>& specs, std::span<const Inspect
         "act", "Act",
         "A semantic action on a node (press, select, expand, collapse, focus, set_value, increment, decrement, "
         "show_menu, close), scroll_into_view, or invoke_command on a command's stable ID. A row a virtualized list "
-        "does not show is reached by its ID. A dialog you opened may be closed (close on the dialog, as Cancel), "
-        "never submitted. close on a program window's own ID closes the window: save first, then close. A "
+        "does not show is reached by its ID. A dialog your act opens is yours: dialogs reads it and "
+        "dialog_answer answers it (or close on the dialog cancels it). A file, folder, colour or message dialog "
+        "the program raises is never shown: on_dialog answers it ahead; without it the reply names it, still "
+        "open, for dialog_answer. close on a program window's own ID closes the window: save first, then close. A "
         "question the program raises during an act (save changes?) is yours and never shown: with no "
         "on_unsaved the act stops there, the program stays as it was, and the reply gives the question and its "
         "choices; on_unsaved save or discard answers it. Waits for idle and replies with what changed; terse "
@@ -171,7 +186,7 @@ void append_built_in_specs(std::vector<ToolSpec>& specs, std::span<const Inspect
                       "actions are in snapshot's actions=\"},\"value\":{\"type\":\"string\",\"description\":"
                       "\"the new value, for set_value\"},"
                       "\"terse\":{\"type\":\"boolean\",\"description\":\"true gives the reply's changes as "
-                      "counts\"}," + std::string(on_unsaved_property)),
+                      "counts\"}," + std::string(on_unsaved_property) + "," + std::string(on_dialog_property)),
         ToolAccess::acting));
     specs.push_back(built_in(
         "reset", "Reset",
@@ -303,6 +318,31 @@ void append_built_in_specs(std::vector<ToolSpec>& specs, std::span<const Inspect
                       section_items + "]},\"description\":\"the sections shown, in this order\"}"),
         ToolAccess::read_only));
     specs.push_back(built_in(
+        "dialogs", "Dialogs",
+        "The open dialogs, each as a form: its id, kind (window, layer, a host dialog: message, open_file, "
+        "save_file, folder, color), title, owner and form {fields, buttons, schema}. A field has an id, label, "
+        "kind (text, number with range, step and unit, boolean, choice with its choices, password: write-only), "
+        "its value and why it is invalid; a button has an id and its role (accept, cancel, other). owner model: "
+        "your act opened it, and dialog_answer answers it; owner program: the program lets a model answer it; "
+        "owner user: the program opened it, and it is the user's. A read: it needs no control.",
+        "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}", ToolAccess::read_only));
+    specs.push_back(built_in(
+        "dialog_answer", "Answer a dialog",
+        "Answers an open dialog in one call: sets its fields (by the ids dialogs gives) and presses a button "
+        "(accept, the default; cancel; or a button's id; a message's choice such as yes or no). Fields are "
+        "written in order, as the user edits them; a field the dialog then shows invalid stops it before the "
+        "press, and the reply says why. A path outside the dialog's folder, the program's document folders and "
+        "the launch's --mcp-files folders is declined; replacing an existing file needs overwrite true and is "
+        "destructive. Replies with what changed, a dialog the press opened included. An act: it takes control "
+        "first.",
+        object_schema("\"dialog\":{\"type\":\"string\",\"description\":\"the dialog's id from dialogs; "
+                      "default the newest one you may answer\"},\"fields\":{\"type\":\"object\","
+                      "\"description\":\"field id to value, as the dialog's form schema gives them\"},"
+                      "\"button\":{\"type\":\"string\",\"description\":\"accept (the default), cancel, "
+                      "a button's id, or a message's choice\"},\"terse\":{\"type\":\"boolean\","
+                      "\"description\":\"true gives the reply's changes as counts\"}"),
+        ToolAccess::acting));
+    specs.push_back(built_in(
         "batch", "Batch",
         "Several steps in one call with one combined reply: each step is {\"tool\": name, ...that tool's arguments} "
         "or an expect guard {\"expect\": \"node\"|\"visual\", target, state, value, exists, drawn}. The batch stops "
@@ -344,7 +384,8 @@ bool built_in_name(std::string_view name) noexcept {
     const bool known = name == "windows" || name == "snapshot" || name == "act" || name == "pointer" ||
                        name == "keyboard" || name == "text" || name == "wait" || name == "capture" ||
                        name == "inspect" || name == "batch" || name == "release_control" || name == "find" ||
-                       name == "reset" || name == "disconnect" || name == "close";
+                       name == "reset" || name == "disconnect" || name == "close" || name == "dialogs" ||
+                       name == "dialog_answer";
     return known;
 }
 
@@ -404,13 +445,57 @@ struct OpenDialog final {
     std::string id{};
     // The dialog's window, for a dialog that is a window of its own.
     Window* window{};
+    // A virtual dialog's number (a host dialog a model answers, "host:<n>"),
+    // or 0.
+    std::uint64_t virtual_dialog{};
+    // The model call on whose path the dialog opened, or 0 for a dialog
+    // the program opened on its own (a timer, a worker's post, M6).
+    std::uint64_t cause{};
 };
+
+// A virtual dialog's ID, and the number an ID names (0 for none).
+std::string virtual_dialog_id(std::uint64_t dialog) {
+    std::string id = "host:" + std::to_string(dialog);
+    return id;
+}
+
+std::uint64_t virtual_dialog_named(std::string_view id) noexcept {
+    constexpr std::string_view prefix = "host:";
+    if (id.size() <= prefix.size() || id.compare(0U, prefix.size(), prefix) != 0) {
+        return 0U;
+    }
+    std::uint64_t dialog = 0U;
+    const char* const first = id.data() + prefix.size();
+    const char* const last = id.data() + id.size();
+    const std::from_chars_result read = std::from_chars(first, last, dialog);
+    if (read.ec != std::errc{} || read.ptr != last) {
+        return 0U;
+    }
+    return dialog;
+}
 
 // Whether a dialog holds the program: a GUI.Forms window the others are
 // modal under, a modal dialog node inside `window`, or an operating
 // system dialog (every window modal under something that is not ours).
 OpenDialog find_open_dialog(AutomationCore& core, Window& window, std::span<const FlatNode> nodes) {
     OpenDialog dialog{};
+    // A host dialog raised under a model's call is a virtual dialog, the
+    // newest first: the model's to answer (the MCP dialogs design, M3). It
+    // holds every window, as the native panel would.
+    std::vector<gui_forms::detail::VirtualDialogView> virtual_dialogs{};
+    gui_forms::detail::fill_virtual_dialogs(virtual_dialogs);
+    for (const gui_forms::detail::VirtualDialogView& view : virtual_dialogs) {
+        if (view.state != gui_forms::detail::VirtualDialogState::open) {
+            continue;
+        }
+        dialog.open = true;
+        dialog.drivable = true;
+        dialog.virtual_dialog = view.dialog;
+        dialog.id = virtual_dialog_id(view.dialog);
+        // Only a question on a call's path becomes a virtual dialog.
+        dialog.cause = view.call;
+        return dialog;
+    }
     std::vector<Window*> windows{};
     core.fill_windows(windows);
     // A window run modally is the dialog (round 2: Plan Paint's Resize
@@ -426,6 +511,7 @@ OpenDialog find_open_dialog(AutomationCore& core, Window& window, std::span<cons
         dialog.window = candidate;
         dialog.id = core.window_stable_id(*candidate);
         dialog.drivable = model_drivable(*candidate);
+        dialog.cause = gui_forms::detail::modal_cause(*candidate);
         return dialog;
     }
     bool blocked = false;
@@ -455,6 +541,11 @@ OpenDialog find_open_dialog(AutomationCore& core, Window& window, std::span<cons
         dialog.drivable = model_drivable(*free_window);
         return dialog;
     }
+    // An in-window dialog's cause is its focus scope's: the scope it holds
+    // the window with began on the model's path or off it.
+    const Control::Ptr scope_root = window.active_focus_scope_root();
+    const std::uint64_t scope_cause =
+        scope_root != nullptr ? gui_forms::detail::focus_scope_cause(*scope_root) : 0U;
     for (const FlatNode& node : nodes) {
         if (node.role != SemanticRole::dialog || !node.modal) {
             continue;
@@ -463,6 +554,7 @@ OpenDialog find_open_dialog(AutomationCore& core, Window& window, std::span<cons
         dialog.id = node.stable_id.empty() ? detail::node_reference(node) : node.stable_id;
         dialog.drivable = model_drivable(window);
         dialog.window = &window;
+        dialog.cause = scope_cause;
         return dialog;
     }
     // While a modal layer's focus scope holds the window, the semantic
@@ -480,10 +572,31 @@ OpenDialog find_open_dialog(AutomationCore& core, Window& window, std::span<cons
         dialog.id = id.empty() ? std::string("dialog") : std::string(id);
         dialog.drivable = model_drivable(window);
         dialog.window = &window;
+        dialog.cause = scope_cause;
         return dialog;
     }
     return dialog;
 }
+
+// An open dialog as the dialogs tool lists it.
+struct ListedDialog final {
+    std::string id{};
+    // window, layer, native, or a host dialog's kind.
+    std::string kind{};
+    std::string title{};
+    // model, program (the program lets a model answer it) or user.
+    std::string owner{};
+    Window* window{};
+    std::uint64_t virtual_dialog{};
+    // A tree dialog's nodes and its range among them.
+    std::vector<FlatNode> nodes{};
+    std::size_t first{};
+    std::size_t end{};
+    // A virtual dialog's request.
+    HostDialogRequest request{};
+    // The act that opened it was destructive: its accept asks consent.
+    bool destructive{};
+};
 
 // ---- performing an act ------------------------------------------------------------------
 
@@ -657,6 +770,19 @@ bool perform_act(Window& window, const PreparedAct& act, const ClientIdentity& c
         }
         return true;
     }
+    case ActKind::virtual_answer: {
+        // The nested turn that waits on the dialog sees the answer and
+        // returns it to the program (HostServices::show_dialog).
+        const bool answered = gui_forms::detail::answer_virtual_dialog(act.virtual_dialog, act.virtual_result);
+        if (!answered) {
+            outcome.detail = "the dialog is no longer open";
+        }
+        return answered;
+    }
+    case ActKind::dialog_fill:
+        // Written by PostedAct, which holds the window weakly between fields.
+        outcome.detail = "a form's fields are written by the posted act";
+        return false;
     case ActKind::registry: {
         ModelToolCall invocation{};
         invocation.arguments_json = act.arguments_json.data();
@@ -718,28 +844,61 @@ void post_close_barrier(const WindowRef& window, const std::shared_ptr<ActOutcom
     (*outcome).closes_delivered = true;
 }
 
+// dialog_answer's fields, written in order as the user edits them. The
+// writes are copied and the window found again before each one: a field's
+// handler is application code, and may close the window or change the act.
+bool write_fields(const WindowRef& window, const std::vector<FieldWrite>& planned, ActOutcome& outcome) {
+    const std::vector<FieldWrite> writes = planned;
+    for (const FieldWrite& write : writes) {
+        Window* const target = window.get();
+        if (target == nullptr) {
+            outcome.detail = "the window closed while its fields were written";
+            return false;
+        }
+        const bool written = (*target).perform_semantic_action(RuntimeId{write.control_runtime_id},
+                                                               write.virtual_child, write.action, write.value);
+        if (!written) {
+            outcome.detail = "the field " + write.field + " refused the value";
+            return false;
+        }
+    }
+    return true;
+}
+
 struct PostedAct final {
     WindowRef window{};
     PreparedAct act{};
     ClientIdentity client{};
     std::shared_ptr<ActOutcome> outcome{};
+    // The call the act is: the model's causal path while it runs (M6).
+    std::uint64_t cause{};
 
     void operator()() const {
-        (*outcome).ran = true;
+        // The act's own code and what it posts are the model's path: a
+        // dialog opened there is the model's, any other the program's.
+        const gui_forms::detail::ModelCauseScope path(cause);
+        // Held for the act: the outcome outlives a call that replied while
+        // the act's modal loop still runs.
+        const std::shared_ptr<ActOutcome> held = outcome;
+        (*held).ran = true;
         Window* const target = window.get();
         if (target == nullptr) {
-            (*outcome).detail = "the window closed";
+            (*held).detail = "the window closed";
+            (*held).returned = true;
             return;
         }
         try {
-            (*outcome).performed = perform_act(*target, act, client, *outcome);
-            if ((*outcome).performed && (act.kind == ActKind::close_window || act.kind == ActKind::close_windows)) {
-                post_close_barrier(window, outcome);
+            const bool performed = act.kind == ActKind::dialog_fill ? write_fields(window, act.writes, *held)
+                                                                    : perform_act(*target, act, client, *held);
+            (*held).performed = performed;
+            if (performed && (act.kind == ActKind::close_window || act.kind == ActKind::close_windows)) {
+                post_close_barrier(window, held);
             }
         } catch (const std::exception& failure) {
-            (*outcome).performed = false;
-            (*outcome).detail = std::string("the act failed: ") + failure.what();
+            (*held).performed = false;
+            (*held).detail = std::string("the act failed: ") + failure.what();
         }
+        (*held).returned = true;
     }
 };
 
@@ -1142,6 +1301,74 @@ void AutomationCore::drop_model_work() noexcept {
     }
     std::vector<gui_forms::detail::ModelQuestion> asked{};
     gui_forms::detail::end_model_questions(0U, asked);
+    // Every scope ended above, the held ones' too (their dialogs cancelled).
+    for (gui_forms::detail::ModelQuestionScope& scope : held_scopes_) {
+        scope.forget();
+    }
+    held_scopes_.clear();
+    model_dialogs_.clear();
+}
+
+void AutomationCore::prune_held_scopes() noexcept {
+    std::size_t index = 0U;
+    while (index < held_scopes_.size()) {
+        if (gui_forms::detail::call_holds_open_dialogs(held_scopes_[index].call())) {
+            ++index;
+            continue;
+        }
+        // Its dialogs were answered or cancelled: the scope ends, so what
+        // the program asks next is no longer this call's.
+        std::vector<gui_forms::detail::ModelQuestion> dropped{};
+        held_scopes_[index].end(dropped);
+        held_scopes_.erase(held_scopes_.begin() + static_cast<std::ptrdiff_t>(index));
+    }
+}
+
+void AutomationCore::note_virtual_dialogs() noexcept {
+    AutomationPresenter* const presenter = control_.presenter();
+    const std::uint64_t generation = gui_forms::detail::virtual_dialog_generation();
+    if (presenter == nullptr || generation == presented_generation_) {
+        return;
+    }
+    presented_generation_ = generation;
+    try {
+        std::vector<gui_forms::detail::VirtualDialogView> views{};
+        gui_forms::detail::fill_virtual_dialogs(views);
+        // Closed since the presenter was told.
+        std::size_t index = 0U;
+        while (index < presented_dialogs_.size()) {
+            bool open = false;
+            for (const gui_forms::detail::VirtualDialogView& view : views) {
+                open = open || (view.dialog == presented_dialogs_[index] &&
+                                view.state == gui_forms::detail::VirtualDialogState::open);
+            }
+            if (open) {
+                ++index;
+                continue;
+            }
+            const std::uint64_t closed = presented_dialogs_[index];
+            presented_dialogs_.erase(presented_dialogs_.begin() + static_cast<std::ptrdiff_t>(index));
+            (*presenter).model_dialog_closed(closed);
+        }
+        // Opened since (M4 (a): a shared launch's presenter draws it as the
+        // model's).
+        for (const gui_forms::detail::VirtualDialogView& view : views) {
+            if (view.state != gui_forms::detail::VirtualDialogState::open) {
+                continue;
+            }
+            if (std::find(presented_dialogs_.begin(), presented_dialogs_.end(), view.dialog) !=
+                presented_dialogs_.end()) {
+                continue;
+            }
+            presented_dialogs_.push_back(view.dialog);
+            (*presenter).model_dialog_shown(view.dialog, detail::host_dialog_title(view.request),
+                                            detail::host_dialog_summary(view.request));
+        }
+    } catch (...) {
+        // Out of memory telling the presenter: the dialog is still answered
+        // through dialogs and dialog_answer; the next change tells it again.
+        presented_generation_ = 0U;
+    }
 }
 
 void AutomationCore::end_session() noexcept {
@@ -1198,62 +1425,13 @@ void AutomationCore::set_client(const ClientIdentity& client) {
     control_.set_client(client);
 }
 
-namespace {
-
-// The runtime IDs of a window's default and cancel buttons (FlatNode::
-// default_button, cancel_button), walking its tree with a work list.
-void find_dialog_buttons(Window& window, std::vector<std::uint64_t>& defaults, std::vector<std::uint64_t>& cancels) {
-    const Control::Ptr accept = window.accept_button();
-    const Control::Ptr cancel = window.cancel_button();
-    if (accept) {
-        defaults.push_back((*accept).runtime_id().value);
-    }
-    if (cancel) {
-        cancels.push_back((*cancel).runtime_id().value);
-    }
-    stx::Vector<Control::Ptr> work{};
-    const Control::Ptr root = window.root();
-    if (root) {
-        work.append_or_throw(root);
-    }
-    while (!work.empty()) {
-        const Control::Ptr control = work.take_last();
-        if (const Button* const button = dynamic_cast<const Button*>(control.get())) {
-            if ((*button).default_button.read()) {
-                defaults.push_back((*button).runtime_id().value);
-            }
-            if ((*button).dialog_result.read() == DialogResult::cancel) {
-                cancels.push_back((*button).runtime_id().value);
-            }
-        }
-        for (std::size_t index = 0U; index < (*control).child_count(); ++index) {
-            Control::Ptr child = (*control).child_at(index);
-            if (child) {
-                work.append_or_throw(std::move(child));
-            }
-        }
-    }
-}
-
-} // namespace
-
 void AutomationCore::flatten_window(Window& window, std::vector<FlatNode>& nodes) {
     const SemanticSnapshot snapshot = window.semantic_snapshot();
     const InteractionSnapshot interaction = window.interaction_snapshot();
+    // A node's dialog button comes with it (SemanticNode::dialog_button,
+    // M9): the window's accept and cancel buttons, a default button, a
+    // button whose result is cancel.
     detail::flatten_snapshot(snapshot, interaction, nodes);
-    std::vector<std::uint64_t> defaults{};
-    std::vector<std::uint64_t> cancels{};
-    find_dialog_buttons(window, defaults, cancels);
-    if (defaults.empty() && cancels.empty()) {
-        return;
-    }
-    for (FlatNode& node : nodes) {
-        if (node.is_virtual) {
-            continue;
-        }
-        node.default_button = std::find(defaults.begin(), defaults.end(), node.runtime_id) != defaults.end();
-        node.cancel_button = std::find(cancels.begin(), cancels.end(), node.runtime_id) != cancels.end();
-    }
 }
 
 std::uint64_t AutomationCore::tool_generation() const {
@@ -1322,8 +1500,9 @@ void AutomationCore::fill_tool_specs(std::vector<ToolSpec>& specs) {
             spec.description += " (" + state.shortcut + ")";
         }
         spec.description += ". A question it raises (save changes?) is yours and never shown: with no on_unsaved "
-                            "the call stops there and replies with it; save first, or pass on_unsaved";
-        spec.input_schema = object_schema(on_unsaved_property);
+                            "the call stops there and replies with it; save first, or pass on_unsaved. A dialog "
+                            "it opens is yours to answer with dialog_answer, or ahead with on_dialog";
+        spec.input_schema = object_schema(std::string(on_unsaved_property) + "," + std::string(on_dialog_property));
         spec.access = ToolAccess::acting;
         spec.destructive = state.destructive;
         spec.settles = true;
@@ -1350,7 +1529,7 @@ bool tool_schema(std::string_view tool, std::string& schema) {
         return false;
     }
     if (tool.compare(0U, command_tool_prefix.size(), command_tool_prefix) == 0 && find_command_tool(tool) != nullptr) {
-        schema = object_schema(std::string_view{});
+        schema = object_schema(std::string(on_unsaved_property) + "," + std::string(on_dialog_property));
         return true;
     }
     ToolEntry entry{};
@@ -1439,11 +1618,27 @@ struct CoreAccess final {
     StepOutcome find_tool(RunningCall& call, Window& window);
     StepOutcome reset_tool(RunningCall& call, FrameTime now);
     StepOutcome reset_wait(RunningCall& call, FrameTime now);
-    // After an act: a dialog that it opened is the model's to close, never
-    // to submit; the reply says so.
+    // After an act: a dialog that it opened is the model's to answer
+    // (dialog_answer) or close; the reply says so.
     void note_dialog_opened(RunningCall& call, Window& window, std::span<const FlatNode> after, std::string& text);
-    // Whether `dialog` is open and the model's own (one its act opened).
+    // Whether `dialog` is open and the model's own (one its act opened, or
+    // one a dialog of its own opened), and whether the act that opened the
+    // dialog `id` was destructive (its accept button then asks consent).
     [[nodiscard]] bool model_dialog(const OpenDialog& dialog) const;
+    [[nodiscard]] bool model_dialog_destructive(std::string_view id) const;
+    // The dialogs tool, and dialog_answer: its plan, the press after its
+    // fields, and the answer to a virtual dialog.
+    StepOutcome dialogs_tool();
+    // Every open dialog, the newest first: virtual dialogs, modal windows,
+    // then each window's modal layers; a system dialog last.
+    void list_dialogs(std::vector<ListedDialog>& dialogs);
+    StepOutcome dialog_answer_tool(RunningCall& call, FrameTime now);
+    StepOutcome press_after_fill(RunningCall& call, Window& window, FrameTime now);
+    StepOutcome answer_virtual(RunningCall& call, std::uint64_t dialog, FrameTime now);
+    // A virtual dialog the call's own act raised and still open: the call
+    // replies naming it, and its question scope passes to the core, so the
+    // dialog waits for dialog_answer (the chain rule). False when none.
+    bool settle_on_virtual_dialog(RunningCall& call, FrameTime now, StepOutcome& outcome);
     StepOutcome registry_tool(RunningCall& call, const ToolEntry& entry, std::string_view arguments_json,
                               FrameTime now);
 
@@ -1507,6 +1702,27 @@ StepOutcome CoreAccess::windows_tool() {
         text += "the user has it; your first act asks them";
     }
     text += "\n";
+    // A dialog waiting on the model, so it is found without a snapshot.
+    std::vector<gui_forms::detail::VirtualDialogView> views{};
+    gui_forms::detail::fill_virtual_dialogs(views);
+    for (const gui_forms::detail::VirtualDialogView& view : views) {
+        if (view.state != gui_forms::detail::VirtualDialogState::open) {
+            continue;
+        }
+        text += "dialog: " + detail::host_dialog_summary(view.request) + " [" + virtual_dialog_id(view.dialog) +
+                "] waits for your dialog_answer\n";
+    }
+    // A program tool refused at registration is never served: said here so
+    // the refusal cannot pass unseen (the MCP dialogs study).
+    const std::size_t refused = model_tool_refusal_count();
+    for (std::size_t index = 0U; index < refused; ++index) {
+        ModelToolRefusal refusal{};
+        if (!model_tool_refusal(index, refusal)) {
+            break;
+        }
+        text += "note: the program's tool \"" + std::string(refusal.name) + "\" was refused (" +
+                model_tool_registration_name(refusal.reason) + ") and is not served\n";
+    }
     return StepOutcome::finished(ToolReply::success(std::move(text)));
 }
 
@@ -1516,24 +1732,48 @@ void CoreAccess::note_dialog_opened(RunningCall& call, Window& window, std::span
     if (!dialog.open || dialog.id == call.dialog_before) {
         return;
     }
-    if (dialog.drivable) {
-        text += "a dialog opened: [" + dialog.id + "]; the program lets a model answer it\n";
+    if (dialog.virtual_dialog != 0U) {
+        gui_forms::detail::VirtualDialogView view{};
+        if (gui_forms::detail::find_virtual_dialog(dialog.virtual_dialog, view)) {
+            text += "a dialog opened: " + detail::host_dialog_summary(view.request) + " [" + dialog.id +
+                    "]; it is yours and not shown: read it with dialogs and answer it with dialog_answer (or close "
+                    "it as Cancel)\n";
+        }
         return;
     }
     if (dialog.id == "native") {
         text += "a system dialog opened: it needs the user, and no tool can close it; ask the user to answer it\n";
-    } else {
-        std::vector<std::string>& opened = core.model_dialogs_;
-        if (std::find(opened.begin(), opened.end(), dialog.id) == opened.end()) {
-            opened.push_back(dialog.id);
+        return;
+    }
+    // Opened during the call but off its path (a timer's tick, a worker's
+    // post, other program work): the program's, so the user's (M6).
+    if (dialog.cause != call.id.value) {
+        if (dialog.drivable) {
+            text += "a dialog opened: [" + dialog.id + "]; the program opened it on its own, and lets a model "
+                    "answer it: dialog_answer\n";
+            return;
         }
-        text += "a dialog opened: [" + dialog.id +
-                "]; it needs the user: ask them to answer it, or close it as Cancel (act close on [" + dialog.id +
-                "], or reset); a model never submits a dialog\n";
+        text += "a dialog opened: [" + dialog.id + "]; the program opened it on its own (not your act), so it is "
+                "the user's: ask the user to answer it\n";
+        return;
     }
-    if (!call.act.dialog_tool.empty()) {
-        text += "next time, the tool " + call.act.dialog_tool + " does this with arguments and no dialog\n";
+    // The model's act opened it, so it is the model's (M1 (b), the chain
+    // rule): a dialog the model's own dialog opens is the model's too.
+    std::vector<AutomationCore::ModelDialog>& opened = core.model_dialogs_;
+    bool known = false;
+    for (const AutomationCore::ModelDialog& entry : opened) {
+        known = known || entry.id == dialog.id;
     }
+    if (!known) {
+        opened.push_back(AutomationCore::ModelDialog{dialog.id, call.act.destructive});
+    }
+    if (dialog.drivable) {
+        text += "a dialog opened: [" + dialog.id + "]; the program lets a model answer it: dialog_answer\n";
+        return;
+    }
+    text += "a dialog opened: [" + dialog.id +
+            "]; it is yours: read it with dialogs and answer it with dialog_answer, or close it as Cancel (act "
+            "close on [" + dialog.id + "], or reset)\n";
 }
 
 StepOutcome CoreAccess::find_tool(RunningCall& call, Window& window) {
@@ -1646,6 +1886,26 @@ StepOutcome CoreAccess::reset_tool(RunningCall& call, FrameTime now) {
     }
     std::string done{};
     std::string left{};
+    // The model's host dialogs are cancelled first, as the user's Escape on
+    // the native panel: each scope that holds one ends.
+    std::vector<gui_forms::detail::VirtualDialogView> views{};
+    gui_forms::detail::fill_virtual_dialogs(views);
+    for (gui_forms::detail::ModelQuestionScope& scope : core.held_scopes_) {
+        std::vector<gui_forms::detail::ModelQuestion> dropped{};
+        scope.end(dropped);
+    }
+    core.held_scopes_.clear();
+    for (const gui_forms::detail::VirtualDialogView& view : views) {
+        if (view.state != gui_forms::detail::VirtualDialogState::open) {
+            continue;
+        }
+        if (gui_forms::detail::virtual_dialog_state(view.dialog) == gui_forms::detail::VirtualDialogState::open) {
+            continue;
+        }
+        done += "cancelled the dialog [" + virtual_dialog_id(view.dialog) + "] (" +
+                detail::host_dialog_summary(view.request) + ")\n";
+    }
+
     for (Window* const window : windows) {
         const std::string window_id = core.window_stable_id(*window);
         std::vector<FlatNode> nodes{};
@@ -1782,12 +2042,15 @@ bool CoreAccess::resolve_for_act(RunningCall& call, Window& window, std::vector<
     core.flatten_window(window, nodes);
     index = no_parent;
     const OpenDialog dialog = find_open_dialog(core, window, nodes);
-    if (dialog.open && (!dialog.drivable || (dialog.window != nullptr && dialog.window != &window))) {
-        std::string hint = dialog.drivable ? "act in the dialog's window [" + dialog.id + "]"
-                                           : "read it with snapshot and ask the user to answer it";
-        if (!dialog.drivable && model_dialog(dialog)) {
-            hint = "you opened it: close it as Cancel (act close on [" + dialog.id +
-                   "], or reset); a model never submits a dialog";
+    // The model acts inside a dialog it opened (M1 (b)) or one the program
+    // lets a model answer; one the program opened is the user's (M6 (a)).
+    const bool answerable = dialog.drivable || model_dialog(dialog);
+    const bool elsewhere = dialog.virtual_dialog != 0U || (dialog.window != nullptr && dialog.window != &window);
+    if (dialog.open && (!answerable || elsewhere)) {
+        std::string hint = answerable ? "act in the dialog's window [" + dialog.id + "]"
+                                      : "the program opened it: it is the user's; ask the user to answer it";
+        if (dialog.virtual_dialog != 0U) {
+            hint = "read it with dialogs and answer it with dialog_answer (dialog " + dialog.id + ")";
         }
         reply = ToolReply::failure(ToolError::dialog_open, "a dialog is open: [" + dialog.id + "]", hint);
         return false;
@@ -1864,9 +2127,28 @@ bool CoreAccess::resolve_for_act(RunningCall& call, Window& window, std::vector<
 }
 
 bool CoreAccess::model_dialog(const OpenDialog& dialog) const {
-    const std::vector<std::string>& opened = core.model_dialogs_;
-    const bool own = dialog.open && std::find(opened.begin(), opened.end(), dialog.id) != opened.end();
-    return own;
+    if (!dialog.open) {
+        return false;
+    }
+    // A virtual dialog is raised only under a model's call.
+    if (dialog.virtual_dialog != 0U) {
+        return true;
+    }
+    for (const AutomationCore::ModelDialog& entry : core.model_dialogs_) {
+        if (entry.id == dialog.id) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool CoreAccess::model_dialog_destructive(std::string_view id) const {
+    for (const AutomationCore::ModelDialog& entry : core.model_dialogs_) {
+        if (entry.id == id) {
+            return entry.destructive;
+        }
+    }
+    return false;
 }
 
 StepOutcome CoreAccess::prepare_act(RunningCall& call, Window& window, FrameTime now) {
@@ -1899,6 +2181,20 @@ StepOutcome CoreAccess::prepare_act(RunningCall& call, Window& window, FrameTime
             if (!dialog_control && dialog.id == core.window_stable_id(window)) {
                 dialog_control = window.root();
             }
+        }
+        gui_forms::detail::VirtualDialogView view{};
+        if (target.has_value() && dialog.virtual_dialog != 0U && *target == dialog.id &&
+            gui_forms::detail::find_virtual_dialog(dialog.virtual_dialog, view)) {
+            // Cancel, as the user's Escape on the native panel.
+            gui_forms::detail::ModelDialogAnswer cancel{};
+            cancel.cancel = true;
+            PreparedAct& act = call.act;
+            act.kind = ActKind::virtual_answer;
+            act.virtual_dialog = dialog.virtual_dialog;
+            act.virtual_result = gui_forms::detail::check_model_dialog_answer(view.request, cancel).result;
+            act.summary = "close [" + dialog.id + "] (as Cancel)";
+            call.before = std::move(nodes);
+            return post_act(call, now);
         }
         if (dialog_control && !dialog.drivable && model_dialog(dialog)) {
             // Escape, as the user cancels: the dialog's own node lies
@@ -1996,7 +2292,14 @@ StepOutcome CoreAccess::prepare_act(RunningCall& call, Window& window, FrameTime
     }
     act.protected_target = node.protected_content();
     act.destructive = window_destructive(window) || detail::action_destructive_mark(node.stable_id, *action);
-    act.dialog_tool = node.dialog_tool;
+    // The accept button of a dialog a destructive act opened asks the
+    // launch's one question (M1 (b)).
+    if (*action == SemanticAction::press && node.default_button) {
+        const OpenDialog dialog = find_open_dialog(core, window, nodes);
+        if (dialog.open && model_dialog_destructive(dialog.id)) {
+            act.destructive = true;
+        }
+    }
     act.summary = *action_name + " " + detail::node_reference(node) + " (semantic action)";
     // A navigator entry or a command-like item offers both: select moves the
     // selection there and opens nothing, which a model reading the reply
@@ -2014,8 +2317,10 @@ StepOutcome CoreAccess::prepare_command(RunningCall& call, Window& window, Comma
     core.flatten_window(window, nodes);
     const OpenDialog dialog = find_open_dialog(core, window, nodes);
     if (dialog.open && !dialog.drivable) {
-        return StepOutcome::finished(ToolReply::failure(ToolError::dialog_open, "a dialog is open: [" + dialog.id + "]",
-                                                        "read it with snapshot and ask the user to answer it"));
+        return StepOutcome::finished(ToolReply::failure(
+            ToolError::dialog_open, "a dialog is open: [" + dialog.id + "]",
+            model_dialog(dialog) ? "it is yours: answer it with dialog_answer, or close it as Cancel"
+                                 : "the program opened it: it is the user's; ask the user to answer it"));
     }
     const CommandState& state = command.state();
     if (!state.enabled) {
@@ -2027,7 +2332,6 @@ StepOutcome CoreAccess::prepare_command(RunningCall& call, Window& window, Comma
     act.kind = ActKind::command;
     act.command_id = command.stable_id();
     act.destructive = state.destructive || window_destructive(window);
-    static_cast<void>(detail::opens_dialog_mark(command.stable_id(), act.dialog_tool));
     act.summary = "invoke_command [" + command.stable_id() + "]";
     call.before = std::move(nodes);
     return consent_then_post(call, now);
@@ -2295,6 +2599,11 @@ StepOutcome CoreAccess::prepare_selection(RunningCall& call, Window& window, Fra
 }
 
 StepOutcome CoreAccess::consent_then_post(RunningCall& call, FrameTime now) {
+    // Replacing a file ahead (on_dialog overwrite) is destructive (M5 (b)).
+    const gui_forms::detail::ModelQuestionOptions& options = call.question_options;
+    if (options.pre_answered && options.pre_answer.overwrite) {
+        call.act.destructive = true;
+    }
     if (!call.act.destructive) {
         return post_act(call, now);
     }
@@ -2346,10 +2655,13 @@ StepOutcome CoreAccess::post_act(RunningCall& call, FrameTime now) {
     call.outcome = gui_forms::detail::make_library_shared<ActOutcome>();
     // A question the program raises from here to the reply is the model's,
     // a close's prompt included, which comes after the act returns.
-    call.questions.open(call.id.value, call.unsaved);
+    // dialog_answer's press after its fields keeps the scope it opened.
+    if (!call.questions.held()) {
+        call.questions.open(call.id.value, call.question_options);
+    }
     // So are the effects the program reports (report_model_effect).
     detail::begin_model_effects();
-    PostedAct work{call.window, call.act, core.control().client(), call.outcome};
+    PostedAct work{call.window, call.act, core.control().client(), call.outcome, call.id.value};
     static_cast<void>((*window).begin_invoke(std::move(work)));
     if (AutomationPresenter* const presenter = core.control().presenter()) {
         (*presenter).activity(*window, AutomationActivity::acting);
@@ -2361,7 +2673,9 @@ StepOutcome CoreAccess::post_act(RunningCall& call, FrameTime now) {
 }
 
 StepOutcome CoreAccess::settle(RunningCall& call, FrameTime now) {
-    const ActOutcome& outcome = *call.outcome;
+    // Held: the outcome is the posted act's too.
+    const std::shared_ptr<ActOutcome> held_outcome = call.outcome;
+    const ActOutcome& outcome = *held_outcome;
     Window* const window = call.window.get();
     if (!outcome.ran) {
         if (window == nullptr) {
@@ -2374,7 +2688,39 @@ StepOutcome CoreAccess::settle(RunningCall& call, FrameTime now) {
             ToolReply::failure(ToolError::timeout, "the window did not reach the act",
                                "its UI thread is busy; wait and take a snapshot"));
     }
-    if (!outcome.performed) {
+    // A host dialog the act raised waits for the model (M3): the call
+    // replies naming it while the program's call stays in the dialog.
+    StepOutcome on_dialog = StepOutcome::finished(ToolReply::success(std::string{}));
+    if (settle_on_virtual_dialog(call, now, on_dialog)) {
+        return on_dialog;
+    }
+    if (!outcome.returned) {
+        // The act is held by a modal loop it entered: a dialog it opened (a
+        // modal window). The call replies once the dialog is open, as for a
+        // dialog that opens and returns; the act goes on in the loop.
+        bool opened = false;
+        if (window != nullptr) {
+            std::vector<FlatNode> nodes{};
+            core.flatten_window(*window, nodes);
+            const OpenDialog dialog = find_open_dialog(core, *window, nodes);
+            opened = dialog.open && dialog.id != call.dialog_before;
+        }
+        if (!opened) {
+            if (now < call.deadline) {
+                return StepOutcome::resume_at(now + core.settings().poll_interval);
+            }
+            return StepOutcome::finished(ToolReply::failure(
+                ToolError::timeout, "the act is still running: the program has not returned from it",
+                "wait, then take a snapshot"));
+        }
+    }
+    // A program tool that does not settle replies as its handler did
+    // (M8 (a): posted, so a dialog it raised was the model's).
+    if (call.act.kind == ActKind::registry && !call.act.entry.spec.settles && outcome.returned &&
+        outcome.reply.has_value()) {
+        return StepOutcome::finished(*outcome.reply);
+    }
+    if (!outcome.performed && outcome.returned) {
         if (outcome.reply.has_value()) {
             return StepOutcome::finished(*outcome.reply);
         }
@@ -2410,6 +2756,11 @@ StepOutcome CoreAccess::settle(RunningCall& call, FrameTime now) {
                                         : call.deadline;
     if (!idle && now < limit) {
         return StepOutcome::resume_at(now + core.settings().poll_interval);
+    }
+    // dialog_answer: the fields are written; the button is pressed unless
+    // one of them is now invalid.
+    if (call.press_pending && window != nullptr) {
+        return press_after_fill(call, *window, now);
     }
     // A registry tool's reply is its own; the diff follows it.
     std::string text{};
@@ -2663,8 +3014,8 @@ StepOutcome CoreAccess::disconnect_tool(RunningCall& call, FrameTime now) {
     core.program_window_handles(act.window_handles);
     act.summary = call.discard_unsaved ? "disconnected (hard); unsaved changes discarded and every window closed"
                                        : "disconnected; every window closed and the program is ending";
-    call.unsaved = call.discard_unsaved ? gui_forms::detail::ModelQuestionAnswer::discard
-                                        : gui_forms::detail::ModelQuestionAnswer::none;
+    call.question_options.unsaved = call.discard_unsaved ? gui_forms::detail::ModelQuestionAnswer::discard
+                                                         : gui_forms::detail::ModelQuestionAnswer::none;
     if (call.discard_unsaved) {
         core.end_session();
     }
@@ -2694,7 +3045,7 @@ bool CoreAccess::needs_control(const RunningCall& call) {
     // order to tell it to close, paradoxically is an action"): it takes
     // control as any act does in the launch's mode, then closes per its mode.
     if (tool == "act" || tool == "pointer" || tool == "keyboard" || tool == "reset" || tool == "disconnect" ||
-        tool == "close") {
+        tool == "close" || tool == "dialog_answer") {
         return true;
     }
     if (tool == "text") {
@@ -2774,13 +3125,19 @@ StepOutcome CoreAccess::registry_tool(RunningCall& call, const ToolEntry& entry,
         core.flatten_window(*window, nodes);
         const OpenDialog dialog = find_open_dialog(core, *window, nodes);
         if (dialog.open && (!dialog.drivable || (dialog.window != nullptr && dialog.window != window))) {
-            return StepOutcome::finished(ToolReply::failure(
-                ToolError::dialog_open, "a dialog is open: [" + dialog.id + "]",
-                dialog.drivable ? "act in the dialog's window [" + dialog.id + "]"
-                                : "read it with snapshot and ask the user to answer it"));
+            std::string hint = dialog.drivable ? "act in the dialog's window [" + dialog.id + "]"
+                                               : "the program opened it: it is the user's; ask the user to answer it";
+            if (!dialog.drivable && model_dialog(dialog)) {
+                hint = "it is yours: answer it with dialog_answer (dialog " + dialog.id + "), or close it as Cancel";
+            }
+            return StepOutcome::finished(
+                ToolReply::failure(ToolError::dialog_open, "a dialog is open: [" + dialog.id + "]", hint));
         }
     }
-    if (entry.spec.access == ToolAccess::acting && entry.spec.settles && entry.spec.thread == ToolThread::ui) {
+    // Every acting tool on the UI thread runs posted (M8 (a)), so a dialog
+    // its handler raises is the model's and the call replies naming it; one
+    // that does not settle replies as soon as its handler returns.
+    if (entry.spec.access == ToolAccess::acting && entry.spec.thread == ToolThread::ui) {
         if (window == nullptr) {
             ToolReply refusal{};
             window = call_window(call, refusal);
@@ -2852,16 +3209,37 @@ StepOutcome CoreAccess::first_step(RunningCall& call, FrameTime now) {
     const std::optional<std::string> unsaved = detail::text_member(call.arguments, "on_unsaved");
     if (unsaved.has_value()) {
         if (*unsaved == "save") {
-            call.unsaved = gui_forms::detail::ModelQuestionAnswer::save;
+            call.question_options.unsaved = gui_forms::detail::ModelQuestionAnswer::save;
         } else if (*unsaved == "discard") {
-            call.unsaved = gui_forms::detail::ModelQuestionAnswer::discard;
+            call.question_options.unsaved = gui_forms::detail::ModelQuestionAnswer::discard;
         } else {
             return StepOutcome::finished(ToolReply::failure(ToolError::invalid_arguments,
                                                             "no on_unsaved " + *unsaved, "save or discard"));
         }
     }
+    if (const detail::JsonValue* const on_dialog = call.arguments.find("on_dialog")) {
+        if ((*on_dialog).kind != detail::JsonKind::object) {
+            return StepOutcome::finished(ToolReply::failure(ToolError::invalid_arguments,
+                                                            "on_dialog is an object: {fields, button}"));
+        }
+        const detail::JsonValue* const fields = (*on_dialog).find("fields");
+        std::string error{};
+        gui_forms::detail::ModelDialogAnswer answer{};
+        if (!detail::read_host_answer(fields, *on_dialog, answer, error)) {
+            return StepOutcome::finished(ToolReply::failure(ToolError::invalid_arguments, "on_dialog: " + error));
+        }
+        call.question_options.pre_answered = true;
+        call.question_options.pre_answer = std::move(answer);
+    }
+    // A host dialog no answer covers waits as a virtual dialog for
+    // dialog_answer (M3 (c)), except under a close or disconnect, whose
+    // questions stop the close (the program stays as it was).
+    call.question_options.virtual_dialogs = tool != "close" && tool != "disconnect";
     if (tool == "windows") {
         return windows_tool();
+    }
+    if (tool == "dialogs") {
+        return dialogs_tool();
     }
     if (tool == "release_control") {
         return release_control_tool();
@@ -2884,6 +3262,9 @@ StepOutcome CoreAccess::first_step(RunningCall& call, FrameTime now) {
     }
     if (tool == "close") {
         return close_tool(call, now);
+    }
+    if (tool == "dialog_answer") {
+        return dialog_answer_tool(call, now);
     }
     if (tool == "batch") {
         return prepare_batch(call, now);
@@ -2952,6 +3333,395 @@ StepOutcome CoreAccess::first_step(RunningCall& call, FrameTime now) {
     }
     return StepOutcome::finished(
         ToolReply::failure(ToolError::unknown_tool, "no tool " + tool, "list the tools to see what this program has"));
+}
+
+// ---- dialogs (the MCP dialogs design, M1 to M6) ---------------------------------------------
+
+void CoreAccess::list_dialogs(std::vector<ListedDialog>& dialogs) {
+    dialogs.clear();
+    std::vector<gui_forms::detail::VirtualDialogView> views{};
+    gui_forms::detail::fill_virtual_dialogs(views);
+    for (const gui_forms::detail::VirtualDialogView& view : views) {
+        if (view.state != gui_forms::detail::VirtualDialogState::open) {
+            continue;
+        }
+        ListedDialog listed{};
+        listed.id = virtual_dialog_id(view.dialog);
+        listed.kind = detail::host_dialog_kind(view.request);
+        listed.title = detail::host_dialog_title(view.request);
+        listed.owner = "model";
+        listed.virtual_dialog = view.dialog;
+        listed.request = view.request;
+        dialogs.push_back(std::move(listed));
+    }
+    std::vector<Window*> windows{};
+    core.fill_windows(windows);
+    // A modal window is the dialog; the newest is the one the user faces.
+    for (std::size_t index = windows.size(); index > 0U; --index) {
+        Window* const candidate = windows[index - 1U];
+        if (!gui_forms::detail::shown_modally(*candidate)) {
+            continue;
+        }
+        ListedDialog listed{};
+        listed.id = core.window_stable_id(*candidate);
+        listed.kind = "window";
+        listed.title = (*candidate).text.read();
+        listed.window = candidate;
+        core.flatten_window(*candidate, listed.nodes);
+        listed.first = 0U;
+        listed.end = listed.nodes.size();
+        dialogs.push_back(std::move(listed));
+    }
+    bool native = false;
+    for (Window* const candidate : windows) {
+        if (core.passive_popup_window(*candidate) || gui_forms::detail::shown_modally(*candidate)) {
+            continue;
+        }
+        std::vector<FlatNode> nodes{};
+        core.flatten_window(*candidate, nodes);
+        bool found = false;
+        for (std::size_t index = 0U; index < nodes.size(); ++index) {
+            const FlatNode& node = nodes[index];
+            if (node.role != SemanticRole::dialog || !node.modal) {
+                continue;
+            }
+            ListedDialog listed{};
+            listed.id = node.stable_id.empty() ? detail::node_reference(node) : node.stable_id;
+            listed.kind = "layer";
+            listed.title = node.name;
+            listed.window = candidate;
+            listed.first = index;
+            listed.end = index + node.subtree_size;
+            listed.nodes = nodes;
+            dialogs.push_back(std::move(listed));
+            found = true;
+        }
+        if (!found) {
+            // The focus scope of a modal layer roots the snapshot below the
+            // dialog node (find_open_dialog): the whole snapshot is its form.
+            const OpenDialog dialog = find_open_dialog(core, *candidate, nodes);
+            if (dialog.open && dialog.virtual_dialog == 0U && dialog.window == candidate &&
+                !gui_forms::detail::shown_modally(*candidate)) {
+                ListedDialog listed{};
+                listed.id = dialog.id;
+                listed.kind = "layer";
+                listed.window = candidate;
+                listed.first = 0U;
+                listed.end = nodes.size();
+                listed.nodes = std::move(nodes);
+                dialogs.push_back(std::move(listed));
+            } else if (dialog.open && dialog.id == "native") {
+                native = true;
+            }
+        }
+    }
+    for (ListedDialog& listed : dialogs) {
+        if (listed.virtual_dialog != 0U) {
+            continue;
+        }
+        OpenDialog open{};
+        open.open = true;
+        open.id = listed.id;
+        if (model_dialog(open)) {
+            listed.owner = "model";
+            listed.destructive = model_dialog_destructive(listed.id);
+        } else if (listed.window != nullptr && model_drivable(*listed.window)) {
+            listed.owner = "program";
+        } else {
+            listed.owner = "user";
+        }
+    }
+    if (native) {
+        ListedDialog listed{};
+        listed.id = "native";
+        listed.kind = "native";
+        listed.title = "a system dialog";
+        listed.owner = "user";
+        dialogs.push_back(std::move(listed));
+    }
+}
+
+StepOutcome CoreAccess::dialogs_tool() {
+    std::vector<ListedDialog> dialogs{};
+    list_dialogs(dialogs);
+    std::string json = "{\"dialogs\":[";
+    for (std::size_t index = 0U; index < dialogs.size(); ++index) {
+        const ListedDialog& listed = dialogs[index];
+        if (index != 0U) {
+            json += ',';
+        }
+        json += "{\"id\":";
+        detail::append_json_string(listed.id, json);
+        json += ",\"kind\":";
+        detail::append_json_string(listed.kind, json);
+        json += ",\"title\":";
+        detail::append_json_string(listed.title, json);
+        json += ",\"owner\":";
+        detail::append_json_string(listed.owner, json);
+        if (listed.window != nullptr) {
+            json += ",\"window\":";
+            detail::append_json_string(core.window_stable_id(*listed.window), json);
+        }
+        if (listed.destructive) {
+            json += ",\"destructive\":true";
+        }
+        if (listed.owner == "user") {
+            // The user's: its form is not the model's to read as one to fill.
+            json += ",\"answerable\":false}";
+            continue;
+        }
+        json += ",\"answerable\":true,";
+        if (listed.virtual_dialog != 0U) {
+            detail::append_host_form(listed.request, json);
+        } else {
+            detail::append_tree_form(listed.nodes, listed.first, listed.end, json);
+        }
+        json += '}';
+    }
+    json += "]}";
+    if (dialogs.empty()) {
+        json = "{\"dialogs\":[]}";
+    }
+    return StepOutcome::finished(ToolReply::success(std::move(json)));
+}
+
+StepOutcome CoreAccess::dialog_answer_tool(RunningCall& call, FrameTime now) {
+    std::vector<ListedDialog> dialogs{};
+    list_dialogs(dialogs);
+    const std::optional<std::string> named = detail::text_member(call.arguments, "dialog");
+    std::size_t chosen = dialogs.size();
+    for (std::size_t index = 0U; index < dialogs.size() && chosen == dialogs.size(); ++index) {
+        const bool match = named.has_value() ? dialogs[index].id == *named : dialogs[index].owner != "user";
+        if (match) {
+            chosen = index;
+        }
+    }
+    if (chosen == dialogs.size()) {
+        std::string listed{};
+        for (const ListedDialog& dialog : dialogs) {
+            if (!listed.empty()) {
+                listed += ", ";
+            }
+            listed += dialog.id + " (" + dialog.owner + ")";
+        }
+        return StepOutcome::finished(ToolReply::failure(
+            ToolError::not_found,
+            named.has_value() ? "no open dialog [" + *named + "]" : std::string("no open dialog you may answer"),
+            listed.empty() ? std::string("no dialog is open") : "open dialogs: " + listed));
+    }
+    ListedDialog& dialog = dialogs[chosen];
+    if (dialog.owner == "user") {
+        // M6 (a): what the program opened by itself is the user's.
+        return StepOutcome::finished(ToolReply::failure(
+            ToolError::dialog_open, "the program opened [" + dialog.id + "]: it is the user's to answer",
+            "ask the user to answer it, then carry on"));
+    }
+    call.answered_dialog = dialog.id;
+    if (dialog.virtual_dialog != 0U) {
+        return answer_virtual(call, dialog.virtual_dialog, now);
+    }
+    Window* const window = dialog.window;
+    if (window == nullptr) {
+        return StepOutcome::finished(ToolReply::failure(ToolError::window_gone, "the dialog's window closed"));
+    }
+    call.window = (*window).window_ref();
+    const std::span<const FlatNode> nodes(dialog.nodes);
+    const std::optional<std::string> button = detail::text_member(call.arguments, "button");
+    const std::string pressed = button.has_value() ? *button : std::string("accept");
+    const std::size_t button_index = detail::find_form_button(nodes, dialog.first, dialog.end, pressed);
+    if (button_index == no_parent) {
+        return StepOutcome::finished(ToolReply::failure(ToolError::not_found,
+                                                        "[" + dialog.id + "] has no button " + pressed,
+                                                        detail::button_list(nodes, dialog.first, dialog.end)));
+    }
+    const FlatNode& target = nodes[button_index];
+    if (!has_semantic_state(target.states, SemanticState::enabled)) {
+        return StepOutcome::finished(ToolReply::failure(ToolError::disabled,
+                                                        detail::node_reference(target) + " is disabled",
+                                                        "set the fields it waits for first"));
+    }
+    std::string what{};
+    if (!target.stable_id.empty() && detail::pending_user_step(target.stable_id, what)) {
+        // A user step stays the user's inside a model's dialog (M1 (b)).
+        return StepOutcome::finished(ToolReply::failure(
+            ToolError::needs_user, detail::node_reference(target) + " needs the user: " + what,
+            "wait with until user_step and step " + target.stable_id + ", then carry on"));
+    }
+    std::vector<FieldWrite> writes{};
+    if (const detail::JsonValue* const fields = call.arguments.find("fields")) {
+        detail::FieldPlanFailure failure{};
+        if (!detail::plan_field_writes(nodes, dialog.first, dialog.end, *fields, writes, failure)) {
+            return StepOutcome::finished(ToolReply::failure(failure.error, failure.message, failure.hint));
+        }
+    }
+    PreparedAct press{};
+    press.kind = ActKind::semantic;
+    press.control_runtime_id = target.control_runtime_id;
+    press.virtual_child = target.is_virtual ? target.stable_id : std::string{};
+    press.action = SemanticAction::press;
+    // The accept of a dialog a destructive act opened, and a button marked
+    // destructive, ask the launch's one question (M1 (b)).
+    const bool cancelling = target.cancel_button;
+    press.destructive = !cancelling && (dialog.destructive || window_destructive(*window) ||
+                                        detail::action_destructive_mark(target.stable_id, SemanticAction::press));
+    press.summary = "answered [" + dialog.id + "]: pressed " + detail::node_reference(target) + " \"" + target.name +
+                    "\"";
+    if (!writes.empty()) {
+        press.summary += " after " + std::to_string(writes.size()) + " field(s)";
+    }
+    call.before = std::move(dialog.nodes);
+    if (writes.empty()) {
+        call.act = std::move(press);
+        return consent_then_post(call, now);
+    }
+    // The question comes before any field is written, so a refusal leaves
+    // the dialog as it was.
+    PreparedAct& fill = call.act;
+    fill.kind = ActKind::dialog_fill;
+    fill.writes = writes;
+    fill.destructive = press.destructive;
+    fill.summary = "filled " + std::to_string(writes.size()) + " field(s) of [" + dialog.id + "]";
+    call.written = std::move(writes);
+    press.destructive = false;
+    call.press = std::move(press);
+    call.press_pending = true;
+    return consent_then_post(call, now);
+}
+
+StepOutcome CoreAccess::press_after_fill(RunningCall& call, Window& window, FrameTime now) {
+    call.press_pending = false;
+    std::vector<FlatNode> nodes{};
+    core.flatten_window(window, nodes);
+    // A field the form now shows invalid stops the answer before the press
+    // (M2): the dialog stays open as filled.
+    for (const FieldWrite& write : call.written) {
+        for (const FlatNode& node : nodes) {
+            const bool same = node.control_runtime_id == write.control_runtime_id &&
+                              (write.virtual_child.empty() ? !node.is_virtual : node.stable_id == write.virtual_child);
+            if (!same || !has_semantic_state(node.states, SemanticState::invalid)) {
+                continue;
+            }
+            std::string message = "the field " + write.field + " is invalid";
+            if (!node.validation_message.empty()) {
+                message += ": " + node.validation_message;
+            }
+            return StepOutcome::finished(ToolReply::failure(
+                ToolError::invalid_arguments, std::move(message),
+                "nothing was pressed and the dialog stays open as filled; answer it again with a valid value"));
+        }
+    }
+    // The fields' changes are part of the reply's diff: `before` stays the
+    // dialog before the fill.
+    PreparedAct press = std::move(call.press);
+    call.act = std::move(press);
+    return post_act(call, now);
+}
+
+StepOutcome CoreAccess::answer_virtual(RunningCall& call, std::uint64_t dialog, FrameTime now) {
+    gui_forms::detail::VirtualDialogView view{};
+    if (!gui_forms::detail::find_virtual_dialog(dialog, view) ||
+        view.state != gui_forms::detail::VirtualDialogState::open) {
+        return StepOutcome::finished(
+            ToolReply::failure(ToolError::not_found, "the dialog [" + virtual_dialog_id(dialog) + "] is not open"));
+    }
+    gui_forms::detail::ModelDialogAnswer answer{};
+    std::string error{};
+    if (!detail::read_host_answer(call.arguments.find("fields"), call.arguments, answer, error)) {
+        return StepOutcome::finished(ToolReply::failure(ToolError::invalid_arguments, std::move(error)));
+    }
+    const gui_forms::detail::ModelAnswerVerdict verdict = gui_forms::detail::check_model_dialog_answer(view.request,
+                                                                                                    answer);
+    const std::string id = virtual_dialog_id(dialog);
+    switch (verdict.check) {
+    case gui_forms::detail::ModelAnswerCheck::accepted: break;
+    case gui_forms::detail::ModelAnswerCheck::outside_scope:
+        // M5 (b): outside the file scope, declined; the dialog stays open.
+        return StepOutcome::finished(ToolReply::failure(
+            ToolError::declined, verdict.reason,
+            "paths go inside the dialog's folder, the program's document folders or a --mcp-files folder; [" + id +
+                "] stays open"));
+    case gui_forms::detail::ModelAnswerCheck::needs_overwrite:
+        return StepOutcome::finished(ToolReply::failure(
+            ToolError::invalid_arguments, verdict.reason,
+            "set the field overwrite true to replace it (a destructive act: the user is asked once), or give "
+            "another path; [" + id + "] stays open"));
+    case gui_forms::detail::ModelAnswerCheck::invalid:
+    case gui_forms::detail::ModelAnswerCheck::refused:
+        return StepOutcome::finished(ToolReply::failure(ToolError::invalid_arguments, verdict.reason,
+                                                        "read its form with dialogs; [" + id + "] stays open"));
+    }
+    ToolReply refusal{};
+    Window* const window = call_window(call, refusal);
+    if (window == nullptr) {
+        return StepOutcome::finished(std::move(refusal));
+    }
+    PreparedAct& act = call.act;
+    act.kind = ActKind::virtual_answer;
+    act.virtual_dialog = dialog;
+    act.virtual_result = verdict.result;
+    // Replacing a file is destructive (M5 (b)).
+    act.destructive = verdict.overwrites;
+    act.summary = "answered [" + id + "] " + detail::host_dialog_summary(view.request);
+    if (answer.cancel) {
+        act.summary += ": cancelled";
+    } else if (!answer.paths.empty()) {
+        act.summary += ": " + answer.paths.front();
+        if (answer.paths.size() > 1U) {
+            act.summary += " and " + std::to_string(answer.paths.size() - 1U) + " more";
+        }
+    }
+    core.flatten_window(*window, call.before);
+    return consent_then_post(call, now);
+}
+
+bool CoreAccess::settle_on_virtual_dialog(RunningCall& call, FrameTime now, StepOutcome& outcome) {
+    if (!call.questions.held()) {
+        return false;
+    }
+    std::vector<gui_forms::detail::VirtualDialogView> views{};
+    gui_forms::detail::fill_virtual_dialogs(views);
+    const gui_forms::detail::VirtualDialogView* raised = nullptr;
+    for (const gui_forms::detail::VirtualDialogView& view : views) {
+        if (view.state != gui_forms::detail::VirtualDialogState::open) {
+            continue;
+        }
+        if (view.call != call.questions.call()) {
+            continue;
+        }
+        raised = &view;
+        break;
+    }
+    if (raised == nullptr) {
+        return false;
+    }
+    std::string text = "ok: " + call.act.summary + "\n";
+    Window* const window = call.window.get();
+    if (window != nullptr) {
+        std::vector<FlatNode> after{};
+        core.flatten_window(*window, after);
+        detail::DiffOptions diff{};
+        diff.maximum_entries = core.settings().maximum_diff_entries;
+        diff.terse = call.terse;
+        diff.scope_before = call.scope_before;
+        diff.scope_after = detail::modal_scope_of(*window);
+        detail::append_diff(call.before, after, diff, text);
+    }
+    const std::string id = virtual_dialog_id((*raised).dialog);
+    text += "a dialog opened: " + detail::host_dialog_summary((*raised).request) + " [" + id +
+            "]; it is yours and not shown: read it with dialogs and answer it with dialog_answer (dialog " + id +
+            "), or close it as Cancel; the program waits on it";
+    const std::int64_t elapsed = std::chrono::duration_cast<std::chrono::milliseconds>(now - call.started).count();
+    text += "\nreplied after " + std::to_string(elapsed) + " ms";
+    // The scope passes to the core: it ends, cancelling the dialog, when
+    // the dialog closes, at reset, take-back or the end of the session.
+    core.held_scopes_.push_back(std::move(call.questions));
+    std::vector<std::string> described{};
+    detail::take_model_effects(described);
+    for (const std::string& effect : described) {
+        text += "\neffect: " + effect;
+    }
+    outcome = StepOutcome::finished(ToolReply::success(std::move(text)));
+    return true;
 }
 
 // ---- batch (ruling 22) ---------------------------------------------------------------------
@@ -3316,9 +4086,32 @@ bool append_model_questions(const std::vector<gui_forms::detail::ModelQuestion>&
                             std::string& text) {
     bool stopped = false;
     for (const gui_forms::detail::ModelQuestion& question : asked) {
+        if (question.dialog != 0U) {
+            // A virtual dialog (M3): the model's, never shown.
+            const std::string id = "[host:" + std::to_string(question.dialog) + "]";
+            text += "\nquestion: the program asked \"" + question.title;
+            if (!question.path_dialog && !question.message.empty()) {
+                text += ": " + question.message;
+            }
+            if (question.model_answered) {
+                text += "\" " + id + ", answered with dialog_answer; not shown to the user";
+                continue;
+            }
+            text += "\" " + id + ", cancelled; not shown to the user";
+            if (!question.path_dialog && question.buttons != HostMessageButtons::ok) {
+                stopped = true;
+            }
+            continue;
+        }
         if (question.path_dialog) {
-            text += "\nquestion: the program opened " + question.title +
-                    "; it was cancelled, not shown (give a path to the program's own tool instead)";
+            text += "\nquestion: the program opened " + question.title;
+            if (!question.refusal.empty()) {
+                text += "; your on_dialog answer was refused (" + question.refusal + "), so it was cancelled, not shown";
+            } else if (question.choice == HostDialogChoice::ok) {
+                text += "; answered from on_dialog, not shown";
+            } else {
+                text += "; it was cancelled, not shown (answer it ahead with on_dialog, or call without close)";
+            }
             continue;
         }
         text += "\nquestion: the program asked \"" + question.title;
@@ -3424,6 +4217,8 @@ CallStart AutomationCore::begin(std::string_view tool, std::string arguments_jso
     CallStart start{};
     control_.note_model_call(now);
     control_.tick(now);
+    prune_held_scopes();
+    note_virtual_dialogs();
     if (calls_.size() >= settings_.maximum_running_calls) {
         start.outcome = StepOutcome::finished(ToolReply::failure(
             ToolError::busy, "the program is running " + std::to_string(calls_.size()) + " calls", "try again"));
@@ -3467,22 +4262,37 @@ CallStart AutomationCore::begin(std::string_view tool, std::string arguments_jso
 
 StepOutcome AutomationCore::step(CallId id, FrameTime now) {
     control_.tick(now);
+    prune_held_scopes();
+    note_virtual_dialogs();
     for (std::size_t index = 0U; index < calls_.size(); ++index) {
         if ((*calls_[index]).id != id) {
             continue;
         }
-        RunningCall& call = *calls_[index];
+        // Held by its own pointer: a step may begin or cancel other calls
+        // (a nested turn runs their steps), so neither the reference nor
+        // the index is kept across it.
+        RunningCall* const call = calls_[index].get();
         StepOutcome outcome = StepOutcome::finished(ToolReply::failure(ToolError::internal, "the call failed"));
         try {
-            outcome = step_call(call, now);
+            outcome = step_call(*call, now);
         } catch (const std::exception& failure) {
             outcome = StepOutcome::finished(ToolReply::failure(ToolError::internal, failure.what()));
         }
+        std::size_t found = calls_.size();
+        for (std::size_t again = 0U; again < calls_.size(); ++again) {
+            if (calls_[again].get() == call) {
+                found = again;
+            }
+        }
+        if (found == calls_.size()) {
+            return StepOutcome::finished(ToolReply::failure(ToolError::cancelled, "the call was cancelled"));
+        }
         if (outcome.done()) {
-            finish_reply(call, outcome);
-            calls_.erase(calls_.begin() + static_cast<std::ptrdiff_t>(index));
+            finish_reply(*call, outcome);
+            calls_.erase(calls_.begin() + static_cast<std::ptrdiff_t>(found));
             note_calls_finished();
         }
+        note_virtual_dialogs();
         return outcome;
     }
     return StepOutcome::finished(ToolReply::failure(ToolError::cancelled, "the call is not running"));

@@ -5,6 +5,7 @@
 #include "../surface_root/access/surface_lifetime_access.hpp"
 #include "../surface_root/access/surface_application_access.hpp"
 #include "../host/session/session_directory.hpp"
+#include "../dispatcher/state/dispatcher_state.hpp"
 #include "../resources/fonts/core_font_start.hpp"
 #include "host_start.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
@@ -419,7 +420,18 @@ bool ApplicationWindowHandle::active() const noexcept {
     return active;
 }
 HostServiceStatus ApplicationWindowHandle::request_close() const {
+    // The close the model's act asks for is on its path: the closing
+    // handler's question is the model's (M6), whether the host asks it
+    // within this call or at a later turn.
+    const std::shared_ptr<detail::ApplicationWindowState> state = state_.lock();
+    const bool own_thread = state && (*state).thread == stxlib::current_thread();
+    if (own_thread) {
+        (*state).close_cause = detail::current_model_cause();
+    }
     const HostServiceStatus result = request(state_, &detail::ApplicationWindowState::request_close, false);
+    if (own_thread && !result.accepted()) {
+        (*state).close_cause = 0U;
+    }
     return result;
 }
 HostServiceStatus ApplicationWindowHandle::show() const {
@@ -1075,6 +1087,9 @@ ApplicationModalResult ApplicationWindows::show_modal(ApplicationWindow&& window
             gui_forms::detail::note_shown_modally(*live, true);
         }
         try {
+            // The modal loop's turns are not the opener's path: each post
+            // carries its own cause, and timers and input none (M6).
+            const detail::ModelCauseScope loop(0U);
             result.status = windowing.run_modal(id);
         } catch (...) {
             subscription.disconnect();

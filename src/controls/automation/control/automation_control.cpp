@@ -12,6 +12,10 @@ namespace gui_forms::automation {
 
 AutomationPresenter::~AutomationPresenter() = default;
 
+void AutomationPresenter::model_dialog_shown(std::uint64_t, std::string_view, std::string_view) {}
+
+void AutomationPresenter::model_dialog_closed(std::uint64_t) noexcept {}
+
 std::string client_label(const ClientIdentity& client) {
     if (!client.model_name.empty() && !client.client_name.empty()) {
         std::string label = client.model_name + " via " + client.client_name;

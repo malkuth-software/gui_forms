@@ -1,6 +1,7 @@
 #include "gui_forms/automation/marks/automation_marks.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 #include "automation_marks_internal.hpp"
+#include "../../../core/host/session/model_dialogs.hpp"
 
 #include "gui_forms/window.hpp"
 #include "gui_forms/detail/process_static.hpp"
@@ -40,7 +41,6 @@ struct UserStep final {
 
 struct DialogOpener final {
     std::string stable_id{};
-    std::string tool{};
 };
 
 // A pending state the program declared (set_model_pending_state).
@@ -313,8 +313,11 @@ bool set_opens_dialog(const char* stable_id, bool opens, const char* dialog_free
     if (!read_text(stable_id, identity)) {
         return false;
     }
-    std::string_view tool{};
-    if (dialog_free_tool != nullptr && *dialog_free_tool != '\0' && !read_text(dialog_free_tool, tool)) {
+    // The dialog-free tool is retired (the MCP dialogs design, M7 (b)): the
+    // dialog is answered with dialog_answer. The name is still read, so a
+    // call that was refused stays refused.
+    std::string_view retired{};
+    if (dialog_free_tool != nullptr && *dialog_free_tool != '\0' && !read_text(dialog_free_tool, retired)) {
         return false;
     }
     MarkTable& table = marks();
@@ -323,15 +326,13 @@ bool set_opens_dialog(const char* stable_id, bool opens, const char* dialog_free
         if (table.dialog_openers[index].stable_id != identity) {
             continue;
         }
-        if (opens) {
-            table.dialog_openers[index].tool = std::string(tool);
-        } else {
+        if (!opens) {
             table.dialog_openers.erase(table.dialog_openers.begin() + static_cast<std::ptrdiff_t>(index));
         }
         return true;
     }
     if (opens) {
-        table.dialog_openers.push_back(DialogOpener{std::string(identity), std::string(tool)});
+        table.dialog_openers.push_back(DialogOpener{std::string(identity)});
     }
     return true;
 }
@@ -349,6 +350,15 @@ bool opens_dialog(const char* stable_id) noexcept {
         }
     }
     return false;
+}
+
+bool add_model_file_root(const char* absolute_folder) {
+    std::string_view folder{};
+    if (!read_text(absolute_folder, folder)) {
+        return false;
+    }
+    const bool added = gui_forms::detail::add_model_file_root(folder);
+    return added;
 }
 
 void set_clipboard_readable_by_model(bool readable) noexcept {
@@ -617,15 +627,13 @@ std::string app_note_copy() {
 }
 
 
-bool opens_dialog_mark(std::string_view stable_id, std::string& tool) {
+bool opens_dialog_mark(std::string_view stable_id) {
     MarkTable& table = marks();
     const stxlib::ScopedLock lock(table.mutex);
     for (const DialogOpener& opener : table.dialog_openers) {
-        if (opener.stable_id != stable_id) {
-            continue;
+        if (opener.stable_id == stable_id) {
+            return true;
         }
-        tool = opener.tool;
-        return true;
     }
     return false;
 }
