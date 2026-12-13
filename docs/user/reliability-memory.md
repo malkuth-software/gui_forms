@@ -13,7 +13,9 @@ handed out again. A change of row order can end a borrow without killing
 a single object. A remote release can end an object's life before its
 storage becomes available to the allocating thread.
 
-Compare [how desktop toolkits own controls](design-comparison.md#controls-and-events)
+See [Ownership, borrowing and reclamation](ownership.md) for how a loan
+ends, when callbacks release their targets and how to test which objects
+remain after shutdown. Compare [how desktop toolkits own controls](design-comparison.md#controls-and-events)
 and [how languages handle references](design-comparison.md#ownership-in-other-languages).
 
 ## The allocator
@@ -454,11 +456,11 @@ give the control count, retention flag and two durations in milliseconds.
   construction from a contiguous range. A compile test should reject
   passing a tracked view to a plain parameter by accident. Raw pointers
   obtained earlier still require a lifetime rule.
-* **Locate retaining edges.** Test closing a tree with a subscription,
-  a posted task and a service observer separately. Keep weak probes
-  to the root and descendants. Verify that the intended survivors alone
-  remain, then release them and verify expiry. A weak parent by itself
-  cannot eliminate callback cycles.
+* **Extend survivor testing.** The [ownership study](ownership.md#testing-for-unintended-survivors)
+  covers posted work, subscriptions, deliberate retention and release
+  of a complete tree. Apply the same identity checks to other long-lived
+  services and managed callbacks. Verify the exact survivors at each
+  service’s own shutdown boundary.
 * **Limit work in one turn.** Finish thread-affine detachment and
   cancellation before returning control to the application. A proposed
   reclamation queue could release disconnected branches within a time

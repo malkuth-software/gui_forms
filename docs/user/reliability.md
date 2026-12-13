@@ -216,6 +216,7 @@ windowing-reliability
 why-trust-gui-forms
 reliability-errors
 reliability-memory
+ownership
 reliability-state
 reliability-threads
 reliability-math
