@@ -442,7 +442,7 @@ html[data-theme="dark"] .gf-comparison {
 }
 .gf-comparison table {
   width: 100%;
-  min-width: 45em;
+  min-width: 49em;
   font-size: .86em;
   line-height: 1.32;
   table-layout: fixed;
@@ -462,7 +462,7 @@ html[data-theme="dark"] .gf-comparison {
   background: var(--neutral);
 }
 .gf-comparison table th:first-child {
-  width: 29%;
+  width: 27%;
   position: sticky;
   left: 0;
   text-align: left;
@@ -473,3 +473,13 @@ html[data-theme="dark"] .gf-comparison {
 }
 .gf-comparison table td.benefit { background: var(--benefit); }
 .gf-comparison table td.cost { background: var(--cost); }
+/* An identifier breaks only at the <wbr> after :: or _, never inside a word. */
+.gf-comparison table code {
+  font-size: .92em;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  overflow-wrap: normal;
+  word-break: keep-all;
+}
