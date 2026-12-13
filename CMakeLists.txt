@@ -138,6 +138,9 @@ option(GUI_FORMS_BUILD_AUDIO "Build portable PCM audio service" OFF)
 set(GUI_FORMS_AUDIO_VORBIS_BACKEND "stx" CACHE STRING "Ogg decoder: stx (default) or stb")
 set_property(CACHE GUI_FORMS_AUDIO_VORBIS_BACKEND PROPERTY STRINGS stx stb)
 option(GUI_FORMS_BUILD_AUDIO_LOOP_TRANSPORT "Build the development audio loop transport" OFF)
+# gui_forms.a661 (cmake/A661.cmake): ARINC 661 definition files. Not in a
+# high-integrity build.
+option(GUI_FORMS_BUILD_A661 "Build the ARINC 661 definition-file library (GUIForms::A661)" ON)
 option(GUI_FORMS_ENABLE_SKIA "Build the private CPU-only Skia adapter" ON)
 option(GUI_FORMS_ENABLE_MACOS_HOST "Build the native AppKit host" ${APPLE})
 option(GUI_FORMS_ENABLE_WINDOWS_HOST "Build the native Win32 host" ${WIN32})
@@ -3014,6 +3017,9 @@ endif()
 # Installed consumers need the notices for the code incorporated in the library.
 if(GUI_FORMS_BUILD_AUDIO)
     include(cmake/Audio.cmake)
+endif()
+if(GUI_FORMS_BUILD_A661 AND NOT GUI_FORMS_HIGH_INTEGRITY)
+    include(cmake/A661.cmake)
 endif()
 
 # No installed GUI.Forms program or library needs a run-time search path for

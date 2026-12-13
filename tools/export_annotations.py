@@ -63,8 +63,8 @@ A class's mark covers its members, static data members, vtable and typeinfo,
 which classes thrown, caught or dynamic_cast across the boundary need.
 
 Not annotated: include/gui_forms/c/ and drawing_c_api.h (the C
-interfaces carry their own macros and allowlists), include/gui_forms/audio/ (a static library outside the
-Application archives), threading.hpp (its own library),
+interfaces carry their own macros and allowlists), include/gui_forms/audio/ and include/gui_forms/a661/ (static libraries outside
+the Application archives), threading.hpp (its own library),
 the export headers themselves, and class templates (their members are
 instantiated in each consumer; none is explicitly instantiated in a library).
 """
@@ -84,7 +84,7 @@ THREADING_MACRO = 'GUI_FORMS_THREADING_API'
 MACROS = (MACRO, THREADING_MACRO)
 EXPORT_INCLUDE = '#include "gui_forms/export/application_export.hpp"'
 
-EXCLUDED_DIRECTORIES = ('c', 'audio', 'export')
+EXCLUDED_DIRECTORIES = ('c', 'audio', 'a661', 'export')
 EXCLUDED_FILES = ('drawing_c_api.h', 'threading.hpp')
 
 CLASS_KEYS = ('class', 'struct', 'union')

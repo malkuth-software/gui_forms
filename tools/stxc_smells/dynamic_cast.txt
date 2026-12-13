@@ -2,6 +2,9 @@
 # (tools/check_stxc_smells.py dynamic_cast). `dispatch:` a polymorphic downcast at a dispatch boundary
 # (house style admits RTTI there); `value:` a hand-written property-value conversion for as_type (H1).
 # None is a value conversion today. <path> | <key> | <verdict>; a TODO verdict still fails.
+src/a661/display/display.cpp | ButtonBase* const button = dynamic_cast<ButtonBase*>(&control); | dispatch: the ARINC 661 display subscribes to the interaction its address table names on whichever control type the form made
+src/a661/display/display.cpp | ListControl* const list = dynamic_cast<ListControl*>(&control); | dispatch: the ARINC 661 display subscribes to the interaction its address table names on whichever control type the form made
+src/a661/display/display.cpp | TextBox* const box = dynamic_cast<TextBox*>(&control); | dispatch: the ARINC 661 display subscribes to the interaction its address table names on whichever control type the form made
 src/abi/stable/classes/abi_class_bridge.cpp | ClassBridge* bridge = dynamic_cast<ClassBridge*>(component.get()); | dispatch: the C ABI receives a base handle and asks which class it holds
 src/abi/stable/custom/abi_composite.cpp | ButtonBase* const button = dynamic_cast<ButtonBase*>(&owner); | dispatch: the C ABI receives a base handle and asks which class it holds
 src/abi/stable/custom/abi_composite.cpp | if (dynamic_cast<const ButtonBase *>(control.get()) != nullptr) { | dispatch: the C ABI receives a base handle and asks which class it holds

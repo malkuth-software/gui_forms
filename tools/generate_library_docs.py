@@ -176,6 +176,12 @@ LIBRARY_GROUPS: tuple[Group, ...] = (
     Group("audio", "Audio",
           "PCM clips, Ogg decoding and the audio engine in `GUIForms::Audio`.",
           ("audio",)),
+    Group("a661", "ARINC 661 definition files",
+          "ARINC 661 definition files in `GUIForms::A661`: the indexed model "
+          "with source locations and refusals, the widget map, the "
+          "translation to a form with its address table, and the in-process "
+          "display that addresses the controls by layer and widget.",
+          ("a661",)),
     Group("c-abi", "C ABI",
           "The C function tables for GUI.Forms and GUI.Drawing and the C++ "
           "convenience wrapper over them: the sealed ABI 1 (gui_forms/c/) and "
