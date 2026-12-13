@@ -8,6 +8,7 @@
 // expect: X	*	0	void (Control &, int)
 // expect: X	*	0	void (int)
 // expect: A	*	0	*
+// expect-none: X	*	*	void ()
 // expect-none: A	*	*	*set_width*
 struct Control {
     int width;
@@ -46,4 +47,12 @@ void apply(Control &control) {
 void (*remember())(int) {
     void (*kept)(int) = log_value;
     return kept;
+}
+
+// A call through a noexcept pointer passes nothing on (no X): only a
+// noexcept function converts to it, and that function is judged itself.
+void quiet() noexcept {}
+constexpr void (*quiet_table[1])() noexcept = {quiet};
+void call_quiet() {
+    quiet_table[0]();
 }

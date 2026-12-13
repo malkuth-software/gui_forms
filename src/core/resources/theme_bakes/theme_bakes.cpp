@@ -1,6 +1,7 @@
 #include "theme_bakes.hpp"
 
 #include "../../failure/fail_fast.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <atomic>
 #include <cstddef>
@@ -18,7 +19,7 @@ namespace {
 std::string_view bake_stem(std::string_view name) noexcept {
     for (const std::string_view suffix : {std::string_view("_up"), std::string_view("_down")}) {
         if (name.size() > suffix.size() && name.ends_with(suffix)) {
-            return name.substr(0U, name.size() - suffix.size());
+            return text_slice(name, 0U, name.size() - suffix.size());
         }
     }
     const std::size_t dash = name.rfind('-');
@@ -30,7 +31,7 @@ std::string_view bake_stem(std::string_view name) noexcept {
             return name;
         }
     }
-    return name.substr(0U, dash);
+    return text_slice(name, 0U, dash);
 }
 
 #if defined(NDEBUG)

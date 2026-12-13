@@ -55,6 +55,10 @@ struct AxisSpan final {
         return folded < size ? folded : period - 1 - folded;
     }
     case FrameImageWrap::clamp: break;
+    default:
+        // A wrap outside the enumeration clamps too: the edge pixel, never a
+        // read outside the image.
+        break;
     }
     return std::clamp<std::int64_t>(index, 0, size - 1);
 }

@@ -130,7 +130,8 @@ struct GUI_FORMS_API MessageArgument final {
 
 // Whether `translation` has the same placeholders as `message`, each the same
 // number of times (in any order).
-[[nodiscard]] GUI_FORMS_API bool same_message_placeholders(std::string_view message, std::string_view translation);
+[[nodiscard]] GUI_FORMS_API bool same_message_placeholders(std::string_view message,
+                                                         std::string_view translation) noexcept;
 
 // `text` with each placeholder an argument names replaced by its value, in
 // one pass: a value is never searched for placeholders, and a placeholder no

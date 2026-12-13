@@ -1,4 +1,5 @@
 #include "../../collections/array.hpp"
+#include "../../failure/proven_calls.hpp"
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 
 #include <array>
@@ -196,14 +197,17 @@ static_assert(style_property_use_names.size() == static_cast<std::size_t>(StyleP
     if (name.size() < 3U || name[0] != '-' || name[1] != '-') {
         return false;
     }
-    const bool kebab = is_kebab_name(name.substr(2U));
+    const bool kebab = is_kebab_name(text_slice(name, 2U));
     return kebab;
 }
 
 // Whether `name` (with its `--`) is an engine input's, as sheets write it
 // (`--pointer-x` for pointer_x).
 [[nodiscard]] bool names_engine_input(const std::string_view name) noexcept {
-    const std::string_view written = name.substr(2U);
+    if (name.size() < 2U) {
+        return false;
+    }
+    const std::string_view written = text_slice(name, 2U);
     for (std::size_t input = 0U; input < engine_input_count; ++input) {
         const std::string_view registered = engine_input_name(static_cast<EngineInput>(input));
         if (registered.size() != written.size()) {

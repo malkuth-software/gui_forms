@@ -1,6 +1,7 @@
 #include "gui_forms/live_surface/pacer/live_surface_pacer.hpp"
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/live_surface/surface/live_surface.hpp"
 
 #include "../state/live_surface_state.hpp"
@@ -100,7 +101,17 @@ struct LivePacerReady final {
 
 namespace {
 
+// The producer's callback, called behind the relaying gate.
+struct PacerReadyCall final {
+    const std::function<void()>* ready{};
+    void operator()() const {
+        (*ready)();
+    }
+};
+
 // The posted call: runs the producer's callback unless the pacer has gone.
+// A std::exception from the callback passes on to the dispatcher that runs
+// the post, which keeps it as the work's fault; anything else fails fast.
 struct RunPacerReady final {
     std::weak_ptr<LivePacerReady> state;
     void operator()() const {
@@ -109,7 +120,11 @@ struct RunPacerReady final {
             return;
         }
         (*live).posted.store(false, std::memory_order_release);
-        (*live).ready();
+        PacerReadyCall call{&(*live).ready};
+        // Held by its caller: `live` keeps the pacer's ready state across the
+        // call, so the producer's callback cannot destroy what it reads.
+        static_cast<void>(
+            call_out_relaying(CallOutCaller::held_by_caller(), "live_surface.pacer_ready", call));
     }
 };
 

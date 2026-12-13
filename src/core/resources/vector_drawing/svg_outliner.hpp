@@ -1,6 +1,7 @@
 #pragma once
 
 #include "svg_baseline.hpp"
+#include "../../failure/proven_calls.hpp"
 #include "stx_fontpack/loader.hpp"
 #include "../fonts/bundled_font_set.hpp"
 #include "../fonts/program_typefaces.hpp"
@@ -149,13 +150,13 @@ private:
         const FontFamilyRecord* record = nullptr;
         while (!names.empty() && !record) {
             const std::size_t comma = names.find(',');
-            std::string_view name = names.substr(0, comma);
-            names = comma == std::string_view::npos ? std::string_view{} : names.substr(comma + 1);
+            std::string_view name = text_slice(names, 0U, comma);
+            names = comma == std::string_view::npos ? std::string_view{} : text_slice(names, comma + 1U);
             const std::size_t first = name.find_first_not_of(" \t\r\n");
             if (first == std::string_view::npos) { continue; }
-            name = name.substr(first, name.find_last_not_of(" \t\r\n") - first + 1);
+            name = text_slice(name, first, name.find_last_not_of(" \t\r\n") - first + 1U);
             if (name.size() >= 2 && (name.front() == '\'' || name.front() == '"') && name.back() == name.front()) {
-                name = name.substr(1, name.size() - 2);
+                name = text_slice(name, 1U, name.size() - 2U);
             } else if (const GenericFontFamily* generic = generic_font_family(name)) {
                 record = font_family_record((*generic).family);
                 continue;

@@ -4,6 +4,7 @@
 
 #include "../../xml/xml_document/xml_document.hpp"
 #include "../../resources/user_themes/theme_files.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
 #include <cstdio>
@@ -51,6 +52,8 @@ MessageRefusal message_refusal_of(LocaleRefusal refusal) noexcept {
     case LocaleRefusal::unbalanced_bidi:
         return MessageRefusal::unbalanced_bidi;
     default:
+        // Text that is not UTF-8 or holds NUL (invalid_text) is refused as a
+        // control character; the help field's check makes no other refusal.
         return MessageRefusal::control_character;
     }
 }
@@ -111,7 +114,8 @@ void log_rejections(const AvailableLanguage& language, const std::vector<Message
         const std::string_view reason = message_refusal_name(rejection.reason);
         std::fprintf(stderr, "gui-forms-messages: %s: %.*s %.*s; built-in text shown\n", language.tag.c_str(),
                      static_cast<int>(std::min<std::size_t>(rejection.name.size(), maximum_message_name_bytes)),
-                     rejection.name.data(), static_cast<int>(reason.size()), reason.data());
+                     rejection.name.data(),
+                     static_cast<int>(std::min<std::size_t>(reason.size(), maximum_message_name_bytes)), reason.data());
     }
     if (rejections.size() > shown) {
         std::fprintf(stderr, "gui-forms-messages: %s: %zu more terms refused; built-in text shown\n",
@@ -333,7 +337,7 @@ bool tag_before(const AvailableLanguage& left, const AvailableLanguage& right) {
 }
 
 std::string_view primary_of(std::string_view tag) noexcept {
-    return tag.substr(0U, tag.find('-'));
+    return text_slice(tag, 0U, tag.find('-'));
 }
 
 constexpr std::string_view pack_prefix = "locales-";
@@ -364,12 +368,39 @@ std::vector<std::string> message_placeholders(std::string_view text) {
     return names;
 }
 
-bool same_message_placeholders(std::string_view message, std::string_view translation) {
-    std::vector<std::string> expected = message_placeholders(message);
-    std::vector<std::string> found = message_placeholders(translation);
-    std::sort(expected.begin(), expected.end());
-    std::sort(found.begin(), found.end());
-    return expected == found;
+namespace {
+
+// How many placeholders named `name` `text` holds.
+std::size_t placeholder_count(std::string_view text, std::string_view name) noexcept {
+    std::size_t count = 0U;
+    for (std::size_t open = text.find('{'); open != std::string_view::npos; open = text.find('{', open + 1U)) {
+        const std::size_t length = placeholder_length(text, open);
+        if (length != 0U && text_slice(text, open + 1U, length) == name) {
+            ++count;
+        }
+    }
+    return count;
+}
+
+// Whether every placeholder of `from` occurs in `to` as often as in `from`.
+bool placeholders_within(std::string_view from, std::string_view to) noexcept {
+    for (std::size_t open = from.find('{'); open != std::string_view::npos; open = from.find('{', open + 1U)) {
+        const std::size_t length = placeholder_length(from, open);
+        if (length == 0U) {
+            continue;
+        }
+        const std::string_view name = text_slice(from, open + 1U, length);
+        if (placeholder_count(from, name) != placeholder_count(to, name)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+} // namespace
+
+bool same_message_placeholders(std::string_view message, std::string_view translation) noexcept {
+    return placeholders_within(message, translation) && placeholders_within(translation, message);
 }
 
 std::string format_message(std::string_view text, std::span<const MessageArgument> arguments) {

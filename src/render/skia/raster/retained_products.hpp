@@ -34,6 +34,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <memory>
+#include <optional>
 #include <span>
 #include <string_view>
 
@@ -236,12 +237,25 @@ public:
     TextOrientation orientation{TextOrientation::horizontal};
     double degrees{};
     text::ShapedText shaped;
-    bool has_coverage{};
-    OrientedRunKey key{};
-    text::GlyphRunCoverage coverage;
-    // Declared after `coverage`, which it borrows, so it is released first.
+    // The run's coverage and the key it was made for, once made.
+    struct KeptCoverage final {
+        OrientedRunKey key{};
+        text::GlyphRunCoverage coverage;
+    };
+    std::optional<KeptCoverage> kept;
+    // Declared after `kept`, whose coverage it borrows, so it is released first.
     sk_sp<SkImage> coverage_image;
 };
+
+// The coverage `memo` keeps for the run at `key`, or null when it keeps
+// none or one made for another key.
+[[nodiscard]] inline const text::GlyphRunCoverage* kept_coverage(const OrientedTextMemo& memo,
+                                                                 const OrientedRunKey& key) noexcept {
+    if (!memo.kept.has_value() || !same_oriented_run((*memo.kept).key, key)) {
+        return nullptr;
+    }
+    return &(*memo.kept).coverage;
+}
 
 // Whether `memo` holds the shaping of this run (text, font, turn) by the
 // engine whose identity is `engine`, at face revision `face_revision` (TextShapeEngine::face_revision).

@@ -1,5 +1,6 @@
 #include "gui_forms/platform/page_files.hpp"
 #include "content_arrival.hpp"
+#include "../../failure/proven_calls.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
 #include <algorithm>
@@ -7,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <limits>
 #include <list>
 #include <string>
 #include <string_view>
@@ -48,7 +50,7 @@ bool plainly_relative(std::string_view path) noexcept {
         if (end == std::string_view::npos) {
             end = path.size();
         }
-        if (path.substr(start, end - start) == "..") {
+        if (text_slice(path, start, end - start) == "..") {
             return false;
         }
         start = end + 1U;
@@ -312,6 +314,8 @@ void report_unusable_page_file(std::string_view path, std::string_view why) {
     std::fprintf(stderr, "GUI.Forms: the page file %s is not used (%s, refusal %u); fetched again in %lld s.\n",
                  shown.c_str(), reason.c_str(), static_cast<unsigned int>(refusals),
                  static_cast<long long>(window.count() / 1000));
+    // back_off_after never exceeds longest_back_off, which fits the fetch's int.
+    static_assert(longest_back_off.count() <= std::numeric_limits<int>::max());
     if (started != 0U) {
         detail::start_page_fetch(started, started_path, static_cast<int>(window.count()));
     }

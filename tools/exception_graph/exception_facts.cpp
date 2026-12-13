@@ -499,7 +499,18 @@ public:
                 unknown();
                 return true;
             }
-            const std::string Signature = F.signatureOf(pointerCallType(Callee));
+            // A call through a noexcept pointer passes nothing on: only a
+            // noexcept function converts to one, and what that function
+            // throws ends there, where the graph judges it. No X then, so the
+            // call does not reach the table entries of a signature that
+            // ignores the exception specification.
+            const QualType Pointee = pointerCallType(Callee);
+            const FunctionProtoType *Prototype =
+                Pointee.isNull() ? nullptr : (*Pointee.getCanonicalType()).getAs<FunctionProtoType>();
+            if (Prototype != nullptr && (*Prototype).isNothrow()) {
+                return true;
+            }
+            const std::string Signature = F.signatureOf(Pointee);
             if (!Signature.empty()) {
                 F.out() << "X\t" << Id << '\t' << current() << '\t' << Signature << '\n';
             }

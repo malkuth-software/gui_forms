@@ -4392,20 +4392,21 @@ void SkiaRaster::draw_retained_oriented_text_utf8(const Point origin, const std:
         if (!plan.drawable) {
             return;
         }
-        if (!(*memo).has_coverage || !same_oriented_run((*memo).key, plan.key)) {
+        const text::GlyphRunCoverage* const kept = kept_coverage(*memo, plan.key);
+        if (kept == nullptr) {
             (*impl_).retained_misses = (*impl_).retained_misses + 1U;
             (*impl_).draw_rotated_run(*canvas, (*memo).shaped, font_spec, origin, color, degrees);
             return;
         }
         // As draw_rotated_run with the kept coverage: composited with the
         // shared rule, else blended by Skia as a mask.
-        if ((*memo).coverage.pixels.empty()) {
+        if ((*kept).pixels.empty()) {
             return;
         }
-        const std::int64_t left = static_cast<std::int64_t>(std::floor(plan.device_x)) + (*memo).coverage.left;
-        const std::int64_t top = static_cast<std::int64_t>(std::floor(plan.device_y)) + (*memo).coverage.top;
-        const detail::TextCoverage placed{.pixels = (*memo).coverage.pixels, .width = (*memo).coverage.width,
-                                          .height = (*memo).coverage.height, .left = left, .top = top};
+        const std::int64_t left = static_cast<std::int64_t>(std::floor(plan.device_x)) + (*kept).left;
+        const std::int64_t top = static_cast<std::int64_t>(std::floor(plan.device_y)) + (*kept).top;
+        const detail::TextCoverage placed{.pixels = (*kept).pixels, .width = (*kept).width,
+                                          .height = (*kept).height, .left = left, .top = top};
         if ((*impl_).composite_coverage(*canvas, placed, color)) {
             return;
         }
@@ -4418,10 +4419,11 @@ void SkiaRaster::draw_retained_oriented_text_utf8(const Point origin, const std:
     (*canvas).translate(static_cast<SkScalar>(origin.x), static_cast<SkScalar>(origin.y));
     (*canvas).rotate(turned_run_degrees(orientation));
     const OrientedRunPlan plan = turned_run_plan((*canvas).getTotalMatrix());
-    if (plan.drawable && plan.keyed && (*memo).has_coverage && same_oriented_run((*memo).key, plan.key)) {
+    const text::GlyphRunCoverage* const kept = plan.drawable && plan.keyed ? kept_coverage(*memo, plan.key) : nullptr;
+    if (kept != nullptr) {
         if ((*memo).coverage_image) {
-            const std::int64_t left = static_cast<std::int64_t>(std::floor(plan.device_x)) + (*memo).coverage.left;
-            const std::int64_t top = static_cast<std::int64_t>(std::floor(plan.device_y)) + (*memo).coverage.top;
+            const std::int64_t left = static_cast<std::int64_t>(std::floor(plan.device_x)) + (*kept).left;
+            const std::int64_t top = static_cast<std::int64_t>(std::floor(plan.device_y)) + (*kept).top;
             Impl::draw_mask_image(*canvas, *(*memo).coverage_image, left, top, color);
         }
     } else {
@@ -4460,7 +4462,7 @@ void SkiaRaster::Impl::prepare_oriented_text(const SkMatrix& matrix, const Point
     if (!plan.drawable || !plan.keyed) {
         return;
     }
-    if ((*memo).has_coverage && same_oriented_run((*memo).key, plan.key)) {
+    if (kept_coverage(*memo, plan.key) != nullptr) {
         return;
     }
     // The whole run (no window), so that it serves a draw under any clip.
@@ -4476,10 +4478,8 @@ void SkiaRaster::Impl::prepare_oriented_text(const SkMatrix& matrix, const Point
         return;
     }
     (*memo).coverage_image.reset();
-    (*memo).coverage = std::move(made);
-    (*memo).key = plan.key;
-    (*memo).has_coverage = true;
-    (*memo).coverage_image = borrowed_coverage_image((*memo).coverage);
+    (*memo).kept = OrientedTextMemo::KeptCoverage{.key = plan.key, .coverage = std::move(made)};
+    (*memo).coverage_image = borrowed_coverage_image((*(*memo).kept).coverage);
 }
 
 void SkiaRaster::draw_rotated_glyph_runs(const Point anchor, const GlyphRunsView& view, const FontSpec font_spec,

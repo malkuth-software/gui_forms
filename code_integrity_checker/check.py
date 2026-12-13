@@ -292,9 +292,10 @@ def product_operands(text: str) -> list[str]:
 
 
 def constant_extent(declarations: str, owner: str) -> bool:
-    """Whether owner is declared with a literal extent: std::array<T, N>, or a vector built with N elements."""
+    """Whether owner is declared with a literal extent: std::array<T, N> or stx::Array<T, N>, or a vector
+    built with N elements."""
     name = re.escape(owner)
-    array = re.search(r"\bstd\s*::\s*array\s*<[^;]*?,\s*[1-9][0-9]*[uUlL]*\s*>\s*" + name + r"\b", declarations)
+    array = re.search(r"\b(?:std\s*::\s*array|stx\s*::\s*Array)\s*<[^;]*?,\s*[1-9][0-9]*[uUlL]*\s*>\s*" + name + r"\b", declarations)
     sized = re.search(r"\bstd\s*::\s*vector\s*<[^;]*?>\s*" + name + r"\s*\(\s*[1-9][0-9]*[uUlL]*\s*\)", declarations)
     return array is not None or sized is not None
 
@@ -383,11 +384,13 @@ def empty_pointer_endpoints(path: str, source: str, function: Function) -> list[
     for match in pattern.finditer(function.text):
         preceding = function.text[:match.start()]
         owner = match.group("owner")
-        # std::string has a valid terminator. A fixed std::array with a
-        # positive literal extent has storage even before any element is used.
-        # std::array<T, 0> is deliberately left as a candidate.
+        # std::string has a valid terminator. A fixed std::array or
+        # stx::Array with a positive literal extent has storage even before
+        # any element is used. An extent of 0 is deliberately left as a
+        # candidate.
         declarations = source[max(0, function.start - 500):function.start] + preceding
-        owning_type = re.compile(r"\bstd\s*::\s*(?:array\s*<[^>,]+,\s*[1-9][0-9]*[uUlL]*\s*>|string\b|basic_string\s*<[^>]*>)"
+        owning_type = re.compile(r"\b(?:std\s*::\s*(?:array\s*<[^>,]+,\s*[1-9][0-9]*[uUlL]*\s*>|string\b|basic_string\s*<[^>]*>)|"
+                                 r"stx\s*::\s*Array\s*<[^>,]+,\s*[1-9][0-9]*[uUlL]*\s*>)"
                                  r"\s*(?:const\s*)?[*&]?\s*" + re.escape(owner) + r"\b")
         if owning_type.search(declarations):
             continue

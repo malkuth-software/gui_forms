@@ -243,6 +243,7 @@ private:
     case StrokeJoin::round: return SkPaint::kRound_Join;
     case StrokeJoin::bevel: return SkPaint::kBevel_Join;
     case StrokeJoin::miter:
+    // miter, and a value outside StrokeJoin, take Skia's miter join below.
     default: break;
     }
     return SkPaint::kMiter_Join;
@@ -253,6 +254,7 @@ private:
     case StrokeCap::round: return SkPaint::kRound_Cap;
     case StrokeCap::square: return SkPaint::kSquare_Cap;
     case StrokeCap::butt:
+    // butt, and a value outside StrokeCap, take Skia's butt cap below.
     default: break;
     }
     return SkPaint::kButt_Cap;
@@ -414,6 +416,7 @@ template <typename Generator>
         return generate_reserved(scratch, area, static_cast<std::size_t>(path.countPoints()), fill);
     }
     case detail::PaintOutline::line:
+    // A line has no fill, and a value outside PaintOutline fills nothing: invalid below.
     default: break;
     }
     return kernels::GeneratorStatus::invalid;
@@ -433,6 +436,7 @@ template <typename Generator>
     }
     case detail::PaintOutline::rounded_rect: return SkPath::RRect(sk_rrect(geometry.rect, geometry.radii));
     case detail::PaintOutline::rect:
+    // rect, and a value outside PaintOutline, stroke the square-cornered rectangle below.
     default: break;
     }
     return SkPath::RRect(sk_rrect(geometry.rect, PaintCornerRadii{}));
@@ -649,6 +653,7 @@ public:
         }
         kernels::GradientGeometry geometry{kernels::LinearGradient{start, end}};
         switch (gradient.gradient) {
+        // The linear geometry is the one set above.
         case detail::PaintGradientKind::linear: break;
         case detail::PaintGradientKind::radial:
             geometry = kernels::RadialGradient{start, circle_radius};

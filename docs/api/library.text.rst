@@ -4309,7 +4309,7 @@ Functions, constants and aliases
 
    The placeholders of ``text`` in the order they occur, repeats kept: each ``{name}`` whose name is one or more ASCII letters, digits or '_'. Other braces are text.
 
-.. cpp:function:: bool same_message_placeholders(std::string_view message, std::string_view translation)
+.. cpp:function:: bool same_message_placeholders(std::string_view message, std::string_view translation) noexcept
 
    Whether ``translation`` has the same placeholders as ``message``, each the same number of times (in any order).
 

@@ -1,4 +1,5 @@
 #include "../../core/collections/array.hpp"
+#include "../../core/failure/proven_calls.hpp"
 #include "gui_forms/controls/settings.hpp"
 
 #include "gui_forms/component.hpp"
@@ -266,8 +267,8 @@ stxlib::TextView checked_view(const std::string&& text) = delete;
         rest = std::string_view();
         return true;
     }
-    field = rest.substr(0, space);
-    rest = rest.substr(space + 1U);
+    field = text_slice(rest, 0U, space);
+    rest = text_slice(rest, space + 1U);
     return true;
 }
 
@@ -544,6 +545,10 @@ void require_index(const std::size_t index, const std::size_t count, const stxli
     case Kind::ribbon: added = schema.add_text(key_view(key), ribbon_text_bytes, ""); break;
     case Kind::recent: added = schema.add_text_list(key_view(key), recent_path_bytes, maximum); break;
     case Kind::bookmarks: added = schema.add_text_list(key_view(key), bookmark_bytes, maximum); break;
+    default:
+        // A value outside Kind keeps no item.
+        added = stxlib::OperationStatus::failure(plan_refusal(stxlib::HostCode::invalid_value));
+        break;
     }
     if (added.failed()) {
         return added;

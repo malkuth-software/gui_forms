@@ -2074,10 +2074,11 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
     }
     key.offset_x = sixty_fourths(static_cast<double>(device_x));
     key.offset_y = sixty_fourths(static_cast<double>(device_y));
-    if (!(*memo).has_coverage || !same_oriented_run((*memo).key, key)) {
+    const text::GlyphRunCoverage* const kept = kept_coverage(*memo, key);
+    if (kept == nullptr) {
         return FrameTextState::other_turn;
     }
-    const text::GlyphRunCoverage& coverage = (*memo).coverage;
+    const text::GlyphRunCoverage& coverage = *kept;
     if (coverage.pixels.empty()) {
         return FrameTextState::blank;
     }
