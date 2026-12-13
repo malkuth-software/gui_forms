@@ -2469,6 +2469,107 @@ def read_cost():
     s.out('read-cost.svg', 'Nanoseconds per indexed read, plain span against checked borrow')
 
 
+# ---------------------------------------------------------------- ownership: four references through one close
+@figure
+def reference_lifetimes():
+    """ownership.md "What a reference preserves": what each reference still means at four moments."""
+    s = Svg()
+    y = s.header('What each reference still means',
+                 'A list of rows in a window, one owner of it, and three other ways to reach it. '
+                 'A handler reorders the list, then the window closes. Nothing is freed until step 3, '
+                 'yet the borrowed view stops being valid at step 2.')
+    OK, STALE, GONE = '#eaf6ec', '#ffeeee', '#eef1f4'
+    lx, cx0, gap = L, L + 148, 8
+    cw = (R - cx0 - 3 * gap) / 4
+    cols = ['1  Lend a view', '2  A handler reorders the list', '3  The last owner is released',
+            '4  The storage is collected']
+    y += 22
+    hy = y
+    for i, c in enumerate(cols):
+        x = cx0 + i * (cw + gap)
+        s.para(x + cw / 2, y, c, cw - 6, SZ, INK, True, anchor='middle')
+    y += 52
+    rows = [
+        ('The list', 'its owner', [
+            (OK, GRN, 'Alive', ['generation 7']),
+            (OK, GRN, 'Alive', ['generation 8', 'order changed']),
+            (GONE, LINE, 'Destroyed', ['last owner gone']),
+            (GONE, LINE, 'Gone', [])]),
+        ('A borrowed view', 'checked build', [
+            (OK, GRN, 'Valid', ['stamped 7']),
+            (STALE, RED, 'Stale', ['a read refuses', 'bytes still there']),
+            (GONE, LINE, 'Ended', []),
+            (GONE, LINE, 'Ended', [])]),
+        ('A weak reference', '', [
+            (OK, GRN, 'Acquires', ['the list']),
+            (OK, GRN, 'Acquires', ['the same list']),
+            (STALE, RED, 'Fails', ['nothing to acquire']),
+            (STALE, RED, 'Fails', [])]),
+        ('The storage', 'allocator', [
+            (WHITE, LINE, 'Allocated', []),
+            (WHITE, LINE, 'Allocated', ['nothing freed']),
+            (WHITE, LINE, 'Released', ['to its page']),
+            (OK, GRN, 'Free', ['for the next allocation'])]),
+    ]
+    for name, sub, cells in rows:
+        hs = []
+        for fill, col, title, lines in cells:
+            hs.append(len(lines) * LH + round(SZ * 1.3) + 12 + sum(len(wrap(t, cw - 18)) - 1 for t in lines) * LH)
+        h = max(max(hs), 46)
+        s.text(lx, y + h / 2 - (3 if sub else -5), name, SZ, INK, bold=True)
+        if sub:
+            s.text(lx, y + h / 2 + 15, sub, SZ, MUTED)
+        for i, (fill, col, title, lines) in enumerate(cells):
+            s.node(cx0 + i * (cw + gap), y, cw, title, lines, col, h, fill, tcol=col if col != LINE else INK)
+        y += h + gap
+    for i in range(1, 4):
+        x = cx0 + i * (cw + gap) - gap / 2
+        s.poly([(x, hy - 14), (x, y - gap)], LINE, 1, dash='3 4', arrow=False, check=False)
+    s.h = y + 12
+    s.out('reference-lifetimes.svg', 'What each kind of reference still means as a list is reordered and released')
+
+
+# ---------------------------------------------------------------- memory: what closing a window does
+@figure
+def window_teardown():
+    """reliability-memory.md "Time spent releasing a window": where the work goes."""
+    s = Svg()
+    y = s.header('What closing a window does',
+                 'The order of the work on the window\'s thread, then the storage. '
+                 'The tree is taken apart by a loop with one frame per level, not by recursion, so a deep tree cannot exhaust the stack.')
+    y += 18
+    steps = [('Close requested', ['the closing handler', 'can cancel']),
+             ('Closed', ['the window leaves', 'its run']),
+             ('Release the tree', ['a loop, one level', 'per frame']),
+             ('Each child', ['goes before its own', 'children; weak links', 'expire']),
+             ('Destroyed', ['when its last owner', 'goes; one held', 'elsewhere survives'])]
+    n = len(steps)
+    gap = 14
+    bw = (R - L - gap * (n - 1)) / n
+    boxes = []
+    for i, (t, sub) in enumerate(steps):
+        boxes.append(s.node(L + i * (bw + gap), y, bw, t, sub, ACC if i >= 2 else INK, 142))
+        if i:
+            x = L + i * (bw + gap)
+            s.poly([(x - gap + 1, y + 71), (x - 1, y + 71)], LINE, 1.4)
+    bh = max(b.h for b in boxes)
+    x3 = L + 2 * (bw + gap)
+    s.poly([(x3, y + bh + 10), (R, y + bh + 10)], ACC, 1.4, arrow=False, check=False)
+    s.text((x3 + R) / 2, y + bh + 32, 'about 1 µs per control, measured', SZ, ACC, 'middle', bold=True)
+    y += bh + 70
+    s.text(L, y, 'Where each block of storage goes', SZ, INK, bold=True)
+    y += 16
+    half = (R - L - 16) / 2
+    a = s.node(L, y, half, 'Freed on its own thread', ['set in the page owner\'s free map', 'reusable at once, no lock'], GRN, 84)
+    b = s.node(L + half + 16, y, half, 'Freed from another thread', ['set in the page\'s remote map', 'collected later by the page owner'], PUR, 84)
+    y += 84 + 18
+    y = s.para(L, y, 'A renderer or worker that held the last reference to a buffer releases it on its own thread; '
+                 'the block returns to the thread that allocated it without either thread waiting for the other.',
+           R - L, SZ, MUTED)
+    s.h = y + 8
+    s.out('window-teardown.svg', 'The order of work when a window closes, and where its storage goes')
+
+
 if __name__ == '__main__':
     import sys
     for name, fn in FIGS.items():

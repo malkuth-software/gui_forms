@@ -427,6 +427,8 @@ two span types are identical and the difference is zero.
 
 ### Time spent releasing a window
 
+![Closing a window: the close request, which the closing handler can cancel; the window leaving its run; then a loop releases the tree one level per frame, each child before its own children, at about one microsecond per control. A block freed on its own thread is reusable at once; one freed from another thread is collected later by the page owner.](diagrams/window-teardown.svg)
+
 | Controls | Last owner, median | Last owner, longest | Root retained, median | Later root release, median |
 |---:|---:|---:|---:|---:|
 | 66 | 0.063 ms | 0.076 ms | 0.050 ms | 0.012 ms |

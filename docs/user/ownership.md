@@ -28,6 +28,8 @@ payload has gone. Each case needs a different test of validity.
 | A borrowed sequence | The elements for the duration of a valid loan | A structural edit can end the loan in place |
 | A queued C ABI invocation | A reference to the target and a callback with a release obligation | Disposal can make invocation ineligible before the queue drains |
 
+![A list in a window, its owner and three other ways to reach it, at four moments. After a handler reorders the list the borrowed view is stale although nothing has been freed; after the last owner is released the weak reference fails; the storage becomes free for the next allocation last.](diagrams/reference-lifetimes.svg)
+
 Pick the weakest reference that still does the job, because every strong
 reference is a survivor at close. Moving a selected editor between
 windows needs an owner. An action that should disappear with that editor
