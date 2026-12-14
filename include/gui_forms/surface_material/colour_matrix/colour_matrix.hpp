@@ -188,10 +188,9 @@ struct GUI_FORMS_API MaterialColourStages final {
 class GUI_FORMS_API MaterialColourFilter final {
 public:
     MaterialColourFilter() noexcept;
-    // Explicit (STXC implicit-conversion): it allocates, so a filter is made
-    // by name, `material.colour_filter = MaterialColourFilter(matrix);`.
+    // Implicit, as std::optional's is: `material.colour_filter = matrix;`.
     // Throws std::bad_alloc when the matrix cannot be held.
-    explicit MaterialColourFilter(const MaterialColourMatrix& matrix);
+    MaterialColourFilter(const MaterialColourMatrix& matrix);
     // The matrix, then the table. Throws std::bad_alloc when they cannot
     // be held.
     MaterialColourFilter(const MaterialColourMatrix& matrix, const MaterialColourTable& table);

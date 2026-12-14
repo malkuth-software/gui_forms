@@ -211,11 +211,13 @@ what = "fixed-width integer types; container loop counters are std::size_t (JSF 
 exempt = ["host", "generated", "c_language"]
 
 # The four unsafe silent conversions (integrity upgrade, section 3): gates
-# only, with shrink-only baselines. Every other value-preserving conversion
-# (int32_t to double, float to double, unscoped enum to int, T* to void*,
-# comparisons between them) stays allowed. Each pass names what implies it:
-# a house style section (notes HOUSE_STYLE.md) or, where none does, the
-# integrity upgrade's section 3 alone.
+# only, with shrink-only baselines. They report what is dangerous or may be
+# undefined; every conversion that keeps its value and leaves nothing
+# pointing at a dead object (int32_t to double, float to double, unscoped
+# enum to int, T* to void*, a widening converting constructor, an upcast
+# to a base with a virtual destructor) stays allowed. Each pass names what
+# implies it: a house style section (notes HOUSE_STYLE.md) or, where none
+# does, the integrity upgrade's section 3 alone.
 
 [[pass]]
 id = "narrow-multiply"
@@ -230,11 +232,13 @@ id = "array-decay"
 item = "IU3"
 kind = "tool"
 rules = ["array-decay"]
-what = "no array-to-pointer decay outside the named helpers: pass a span or a borrowed view (house style 7: borrowed spans; 3: state array shape and active length)"
+what = "no array-to-pointer decay that no extent check or named helper covers: pass a span or a borrowed view (house style 7: borrowed spans; 3: state array shape and active length)"
 exempt = ["host", "generated"]
 # The functions an array may decay in: stx::Array's own members (its view,
 # data and iterators carry Count), and the literal types that keep the
-# bound beside the pointer they store.
+# bound beside the pointer they store. GUI.Forms names no extent checks
+# (`extent_checks`, STXlib's FFT kernels have one): every decay outside
+# these helpers is reported.
 [pass.options]
 helpers = [
     "stx::Array::*",
@@ -244,11 +248,11 @@ helpers = [
 ]
 
 [[pass]]
-id = "implicit-conversion"
+id = "dangerous-conversion"
 item = "IU3"
 kind = "tool"
-rules = ["implicit-conversion"]
-what = "every converting constructor and conversion operator is explicit; extends STXC E5 (CAST-5) from verdicts to a gate (house style 11 and 9 ask it where an implicit conversion changes meaning; this gate asks it of every one)"
+rules = ["dangerous-conversion"]
+what = "no view made implicitly from a temporary that outlives the statement where -Wdangling does not see it; no std::unique_ptr upcast to a base without a virtual destructor; no string or string view from a character pointer that may be null; implicit narrowing stays the narrowing pass's (house style 1: a borrow of an argument refuses temporaries; 11: explicit where an implicit conversion changes meaning; 2: failure at foreign interfaces)"
 exempt = ["host", "generated"]
 
 [[pass]]

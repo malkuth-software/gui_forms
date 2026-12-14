@@ -9696,7 +9696,7 @@ bool SurfaceRoot::content_wash_group(const Rect bounds, PaintGroup& group) {
     detail::ModelSignState& sign = model_sign_state();
     if (!sign.wash_effect) {
         PaintGroupEffect wash{};
-        wash.colour_filter = MaterialColourFilter(MaterialColourMatrix::saturate(content_wash_));
+        wash.colour_filter = MaterialColourMatrix::saturate(content_wash_);
         sign.wash_effect = gui_forms::detail::make_library_shared<const PaintGroupEffect>(std::move(wash));
     }
     group.bounds = bounds;
