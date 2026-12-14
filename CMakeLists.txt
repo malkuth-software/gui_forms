@@ -2149,6 +2149,8 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
     find_library(GUI_FORMS_COREGRAPHICS CoreGraphics REQUIRED)
     find_library(GUI_FORMS_UNIFORMTYPEIDENTIFIERS UniformTypeIdentifiers REQUIRED)
     find_library(GUI_FORMS_COREFOUNDATION CoreFoundation REQUIRED)
+    # The touch screen's own reports (IOHIDManager; macos_touch_source.mm).
+    find_library(GUI_FORMS_IOKIT IOKit REQUIRED)
     # Desktop notifications (UNUserNotificationCenter), which a
     # high-integrity build does not compile or link (cmake/HighIntegrity.cmake).
     set(_gf_user_notifications "")
@@ -2171,6 +2173,10 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
         src/surface/macos/view/macos_view_scheduling.mm
         src/surface/macos/view/macos_view_drawing.mm
         src/surface/macos/view/macos_view_input.mm
+        src/surface/macos/view/macos_touch_source.mm
+        src/host/touch/touch_contact_rules.cpp
+        src/host/touch/touch_digitizer.cpp
+        src/host/touch/touch_surface_routes.cpp
         src/surface/macos/view/macos_view_accessibility.mm
         src/surface/macos/view/macos_view_diagnostics.mm
         src/surface/macos/accessibility/macos_accessibility_element.mm
@@ -2202,6 +2208,7 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
                 ${GUI_FORMS_COREGRAPHICS}
                 ${GUI_FORMS_UNIFORMTYPEIDENTIFIERS}
                 ${GUI_FORMS_COREFOUNDATION}
+                ${GUI_FORMS_IOKIT}
                 ${_gf_user_notifications}
     )
 
@@ -2234,7 +2241,7 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
     endif()
     set(GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES ${GUI_FORMS_APPKIT} ${GUI_FORMS_QUARTZCORE}
         ${GUI_FORMS_COREGRAPHICS} ${GUI_FORMS_UNIFORMTYPEIDENTIFIERS} ${GUI_FORMS_COREFOUNDATION}
-        ${_gf_user_notifications})
+        ${GUI_FORMS_IOKIT} ${_gf_user_notifications})
     gui_forms_application_library(gui_forms_application
         ARCHIVES ${_gf_application_archives}
         LIBRARIES ${_gf_application_libraries} ${GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES})

@@ -27,6 +27,7 @@
 #include "../accessibility/macos_accessibility_element.hpp"
 #include "macos_view_diagnostics.hpp"
 #include "macos_presentation.hpp"
+#include "../../../host/touch/touch_contact_rules.hpp"
 
 #include <cstdint>
 #include <optional>
@@ -236,6 +237,13 @@ NS_ASSUME_NONNULL_BEGIN
     __weak NSWindow* _Nullable _firstShowParent;
     MacFirstShowPhase _firstShowPhase;
     BOOL _firstShowDisplaying;
+    // Touch screen contacts (macos_touch_source.hpp): the view's
+    // registration as a touch surface (0 while it has none), the shared
+    // touch rules' state for the contacts routed to it, and the hold wake a
+    // pending contact asked for (TouchReport::arm_hold), nil when none.
+    std::uint64_t _touchSurfaceToken;
+    gui_forms::host::touch_detail::TouchTracker _touchTracker;
+    CFRunLoopTimerRef _Nullable _touchHoldTimer;
 }
 - (instancetype)initWithModel:(std::unique_ptr<Window>)model
        transparentFullSizeContent:(BOOL)transparentFullSizeContent
@@ -448,6 +456,31 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSArray<NSAttributedStringKey>*)answerValidAttributesForMarkedText;
 - (NSRect)answerFirstRectForCharacterRange:(NSRange)range actualRange:(nullable NSRangePointer)actualRange;
 - (void)answerDoCommandBySelector:(SEL)selector;
+// Touch screen contacts (macos_touch_source.hpp), touch kept apart from
+// the mouse. The touch source sends each contact routed to this view, at
+// `point` in screen points (unread for a lost contact); the view runs the
+// shared touch rules (touch_contact_rules.hpp) on it and dispatches what
+// they return, as the Linux and Windows hosts do: pointer events on the
+// contact's own pointer, the gesture, the hold ring, the context request.
+// A window a modal session disables drops them (a ring shown still
+// closes); the rules follow the contacts regardless.
+- (void)receiveTouchContact:(gui_forms::host::touch_detail::TouchSampleAction)action
+                   identity:(std::uint32_t)identity
+                screenPoint:(NSPoint)point
+                  timestamp:(std::uint64_t)nanoseconds;
+// The hold wake came (the timer receiveTouchContact: armed).
+- (void)answerTouchHoldElapsed;
+// Registers the view as a touch surface once it is in a window.
+- (void)registerTouchSurface;
+// Withdraws the view as a touch surface: the contacts it follows end as
+// lost (a pressed button released, a pan cancelled, the ring closed) and
+// the hold wake stops.
+- (void)withdrawTouchSurface;
+// Withdraws it without dispatching anything (the view is going away).
+- (void)forgetTouchSurface;
+// Whether a mouse event is a touch contact's echo, not mouse input
+// (touch_echoes_mouse_event).
+- (BOOL)mouseEventEchoesTouch:(NSEvent*)event;
 @end
 
 // The view's own accessibility element and the semantic queries its

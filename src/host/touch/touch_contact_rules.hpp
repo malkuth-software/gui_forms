@@ -3,7 +3,8 @@
 // every host feeds (owner, 2026-12-01: "a cross-platform surface issue"),
 // so controls see the same events everywhere. A host reads its platform's
 // contacts (Windows WM_POINTER* for PT_TOUCH and PT_PEN, X11 XI2 touch
-// events, Wayland wl_touch) into TouchContactSample values and dispatches
+// events, Wayland wl_touch, a macOS USB touch screen's own reports through
+// touch_digitizer.hpp) into TouchContactSample values and dispatches
 // what these rules return. Before them the Windows host left every pointer
 // message to DefWindowProc, which promotes touch and pen to mouse
 // messages: one contact at a time, the button the device or Windows' own

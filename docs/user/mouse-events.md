@@ -183,9 +183,14 @@ The Linux X11 host selects XInput 2.2 touch events (`XI_TouchBegin`,
 `XI_TouchUpdate`, `XI_TouchEnd`) on each window where the server and the
 build have them, so the server does not turn a touch into pointer events
 for the window; elsewhere a touch is the server's pointer emulation. There
-is no Wayland host. macOS has no touch screens: a trackpad's pinch,
-rotate, smart zoom and two-finger scroll (with phases and momentum) arrive
-as gestures and precise wheels.
+is no Wayland host. macOS gives programs no touch screen input, so the
+macOS host reads a USB HID touch screen itself through IOKit's HID manager
+(a panel whose report layout GUI.Forms knows), without an exclusive claim
+of the device: each finger is its own contact, routed to the window it
+landed on until it lifts, and a mouse event the system makes from the same
+touch is dropped. A trackpad is not a touch screen: its pinch, rotate,
+smart zoom and two-finger scroll (with phases and momentum) arrive as
+gestures and precise wheels.
 
 ## What each host offers
 
@@ -194,7 +199,7 @@ as gestures and precise wheels.
 | Click count | 2 from `WM_*BUTTONDBLCLK` (`CS_DBLCLKS`), otherwise 1; a third press counts 1 | `NSEvent.clickCount` (1, 2, 3 and more) | **emulated**: counted by the host from each press's time and position, against `Net/DoubleClickTime` and `Net/DoubleClickDistance` (2 pixels when the desktop offers none) | the count in the `PointerEvent` |
 | Double-click time | `GetDoubleClickTime` | `NSEvent.doubleClickInterval` | XSETTINGS `Net/DoubleClickTime`, or the 400 ms default | 500 ms |
 | `MouseHover` | the platform's `WM_MOUSEHOVER`, using its hover time and rectangle | the window's timer, 400 ms by default | the window's timer, 400 ms by default | the window's timer |
-| Pointer context request | `WM_CONTEXTMENU`, after the right button's release; a touch or pen held still | `menuForEvent:` (the right button's press, or Control-click) | **emulated**: the right button's press, reported after the press itself | `dispatch_context_request` |
+| Pointer context request | `WM_CONTEXTMENU`, after the right button's release; a touch or pen held still | `menuForEvent:` (the right button's press, or Control-click); a touch held still | **emulated**: the right button's press, reported after the press itself | `dispatch_context_request` |
 | Keyboard context request | `WM_CONTEXTMENU` (Shift+F10, the Menu key) | the accessibility show-menu action only (VoiceOver VO+Shift+M) | **emulated**: the Menu key or Shift+F10, when no control handled the key | `dispatch_context_request` |
 
 The X11 protocol has no click count and no context-menu event, so the Linux

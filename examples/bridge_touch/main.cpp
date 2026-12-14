@@ -515,9 +515,6 @@ int verify(Station& host, gf::Window& window) {
     return 0;
 }
 
-#if defined(HELM_WAVESHARE)
-int run_touch(gf::Application&, std::unique_ptr<gf::Window>, gf::ApplicationWindowOptions, std::string_view&);
-#endif
 int run(const bool interactive) {
     gf::install_built_in_effect_registry();
     gf::ApplicationConfig config{};
@@ -539,12 +536,8 @@ int run(const bool interactive) {
         options.title = "Helm   /   Bridge simulator";
         options.initial_size = size;
         options.minimum_size = {800,520};
-#if defined(HELM_WAVESHARE)
-        return run_touch(app,std::move(window),std::move(options),(*(*host).settings).last);
-#else
         const gf::ApplicationResult result = app.run(std::move(window),std::move(options));
         return result.accepted() ? 0 : 3;
-#endif
     }
     gf::OffscreenRasterCreateResult made = gf::OffscreenRaster::create();
     if (!made.succeeded()) { return 4; }
