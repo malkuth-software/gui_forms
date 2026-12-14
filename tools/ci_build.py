@@ -48,9 +48,10 @@ def check_windows_sdk_imports(sdk: Path) -> None:
 
     Every Windows binary links libc++ and STXlib's runtime statically
     (cmake/llvm-windows-msvc-own.cmake), so a DLL or program imports
-    Windows system DLLs, ucrtbase.dll and GUI.Forms' own DLLs only; the
-    forbidden names (Microsoft, GCC and LLVM runtimes, the api-ms-win-crt
-    forwarders) are package_notices.py's. CMake's and meson's own probes
+    Windows system DLLs and GUI.Forms' own DLLs only, no C runtime DLL
+    (STXlib's C library is linked in); the forbidden names (Microsoft, GCC
+    and LLVM runtimes, ucrtbase and the api-ms-win-crt forwarders) are
+    package_notices.py's. CMake's and meson's own probes
     (CMakeFiles, meson-private: compiler checks linked with the tools'
     defaults, never shipped) are not looked at. Prints each image's non-system imports. A program
     that consumes GUI.Forms points own_runtime.py evidence --dlls at its

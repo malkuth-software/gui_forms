@@ -228,8 +228,8 @@ include(cmake/LocalizablePlugin.cmake)
 # runtime statically, so no build output or program package imports a
 # runtime DLL. GUI.Forms 1.0 ships x86_64-pc-windows-msvc on STXlib's own
 # runtime (owner, 2026-11-24; cmake/llvm-windows-msvc-own.cmake): libc++
-# and STXlib's startup and C++ runtime are linked in, and the C library is
-# ucrtbase.dll. A MinGW-w64 build (MINGW, below) still links the LLVM
+# and STXlib's startup, C++ runtime and C library are linked in, so no
+# image imports ucrtbase.dll or an api-ms-win-crt-* forwarder. A MinGW-w64 build (MINGW, below) still links the LLVM
 # runtimes, winpthreads and the MinGW-w64 CRT statically and never a GCC
 # runtime (libgcc_s, libstdc++). A program is one module (owner, 2026-11-15: every
 # independently delivered program holds exactly one copy of any routine):

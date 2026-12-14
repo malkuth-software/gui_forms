@@ -13,7 +13,9 @@ template_harness harness/windows_toolchain.json pins); every header and library 
             commit gui_forms' stx.lock names) and the LLVM 23.1.7 source
             (sha256-pinned), builds static libc++ with STXlib's
             tools/windows_libcxx/build_libcxx.sh, and builds STXlib's
-            src/hosted/windows/own_runtime project with cmake/
+            src/hosted/windows/own_runtime project (the startup objects,
+            the C++ runtime, the C library with llvm-libc's portable core
+            from the same LLVM source, the import libraries) with cmake/
             llvm-windows-msvc.cmake into <out>/own-runtime. A stamp of
             the inputs skips a build whose inputs match (CI restores <out>
             from a cache). --arch x64 or arm64 picks the target (default:
@@ -30,11 +32,15 @@ template_harness harness/windows_toolchain.json pins); every header and library 
   evidence  for a configured and built tree: the compiler's #include
             search list (clang -v), which must hold libc++'s, clang's
             resource, STXlib's C library and Windows API directories and
-            nothing else; every link map (GUI_FORMS_LINK_MAP), none naming
-            a MinGW, Visual C++ or Windows SDK file; and, with --dlls, the
-            imports of every DLL under that folder, the C ABI DLL among them
-            (ci_build.check_windows_sdk_imports' rule: Windows system DLLs,
-            ucrtbase.dll and GUI.Forms' own DLLs only).
+            nothing else; the link commands, which must name STXlib's C
+            library (stxlib_libc.lib) and libc++ and never ucrtbase.lib;
+            every link map (GUI_FORMS_LINK_MAP), none naming a MinGW,
+            Visual C++ or Windows SDK file; and the imports of every program
+            and DLL in the tree and, with --dlls, under that folder, the C
+            ABI DLL among them (ci_build.check_windows_sdk_imports' rule:
+            Windows system DLLs and GUI.Forms' own DLLs only; never
+            ucrtbase.dll, an api-ms-win-crt-* forwarder or any other C or
+            C++ runtime DLL: TC-5, docs/integrity/STXC.md).
 
 On a host other than Windows the build is a cross build (CMAKE_SYSTEM_NAME
 Windows through wrapper toolchain files), for checking the target on a Mac.
@@ -64,7 +70,8 @@ LLVM_VERSION: str = '23.1.7'
 LLVM_SOURCE_URL: str = (f'https://github.com/llvm/llvm-project/releases/download/llvmorg-{LLVM_VERSION}/'
                         f'llvm-project-{LLVM_VERSION}.src.tar.xz')
 LLVM_SOURCE_SHA256: str = 'dad1251bcc0b96000c6dc68097b571b7de9794cb77c30c0adbd35d297de6923c'
-# The parts of the LLVM source a runtimes build of libc++ reads.
+# The parts of the LLVM source a runtimes build of libc++ reads; libc/ is also STXlib's C library's
+# portable core (its src/hosted/windows/libc).
 LLVM_SOURCE_PARTS: tuple[str, ...] = ('runtimes/', 'libcxx/', 'libcxxabi/', 'libc/', 'cmake/', 'llvm/cmake/',
                                       'llvm/utils/', 'third-party/')
 # Files whose content decides the result, beside the two pins.
@@ -288,7 +295,7 @@ def build_libcxx(stxlib: Path, llvm_source: Path, out: Path, jobs: int, arch: st
     return prefix
 
 
-def build_own_runtime(stxlib: Path, libcxx: Path, out: Path, arch: str = 'x64') -> Path:
+def build_own_runtime(stxlib: Path, libcxx: Path, llvm_source: Path, out: Path, arch: str = 'x64') -> Path:
     tree: Path = out / 'own-runtime'
     toolchain: Path = ROOT / 'cmake/llvm-windows-msvc.cmake'
     if platform.system() != 'Windows':
@@ -298,7 +305,8 @@ def build_own_runtime(stxlib: Path, libcxx: Path, out: Path, arch: str = 'x64') 
         '-DCMAKE_BUILD_TYPE=Release', f'-DCMAKE_TOOLCHAIN_FILE={toolchain.as_posix()}',
         f'-DGUI_FORMS_WINDOWS_ARCH={arch}',
         '-DGUI_FORMS_MSVC_RUNTIME=OWN', f'-DGUI_FORMS_OWN_RUNTIME_SOURCE={stxlib.as_posix()}',
-        f'-DGUI_FORMS_LIBCXX_PREFIX={libcxx.as_posix()}')
+        f'-DGUI_FORMS_LIBCXX_PREFIX={libcxx.as_posix()}',
+        f'-DSTXLIB_LLVM_LIBC_SOURCE={(llvm_source / "libc").as_posix()}')
     run('cmake', '--build', tree)
     return tree
 
@@ -321,7 +329,7 @@ def command_build(arguments: argparse.Namespace) -> None:
     stamp_path: Path = out / 'stamp.json'
     current: bool = (stamp_path.is_file()
                      and json.loads(stamp_path.read_text(encoding='utf-8')) == stamp
-                     and (out / 'own-runtime/lib/ucrtbase.lib').is_file()
+                     and (out / 'own-runtime/lib/stxlib_libc.lib').is_file()
                      and (out / 'libcxx/lib/libc++.lib').is_file()
                      and (out / 'libcxx/LICENSE.TXT').is_file())
     if current:
@@ -331,7 +339,7 @@ def command_build(arguments: argparse.Namespace) -> None:
         fetch_stxlib(repository, commit, out / 'stxlib')
         llvm_source: Path = fetch_llvm_source(out)
         libcxx: Path = build_libcxx(out / 'stxlib', llvm_source, out, arguments.jobs, arch)
-        build_own_runtime(out / 'stxlib', libcxx, out, arch)
+        build_own_runtime(out / 'stxlib', libcxx, llvm_source, out, arch)
         # The source and the libc++ build tree are not needed again.
         shutil.rmtree(llvm_source, ignore_errors=True)
         shutil.rmtree(out / 'libcxx-tree', ignore_errors=True)
@@ -429,7 +437,8 @@ def check_link_commands(tree: Path) -> list[str]:
     With -nostdlib and /NODEFAULTLIB (cmake/llvm-windows-msvc-own.cmake) a
     link reads only what its command names, so the commands are the complete
     list of libraries: none may lie in a forbidden folder, and the links must
-    name the own runtime's C library (ucrtbase.lib) and libc++ (libc++.lib).
+    name the own runtime's C library (stxlib_libc.lib) and libc++ (libc++.lib), and none may name
+    ucrtbase.lib.
     lld's map lists archive members without their archive, so it cannot.
     """
     listing: str = subprocess.run(['ninja', '-C', str(tree), '-t', 'commands'], capture_output=True, text=True,
@@ -450,20 +459,27 @@ def check_link_commands(tree: Path) -> list[str]:
                 libraries.add(Path(value.replace('\\', '/')).name.lower())
     print(f'link commands: {len(links)}; libraries named: {", ".join(sorted(libraries))}', flush=True)
     required: str
-    for required in ('ucrtbase.lib', 'libc++.lib'):
+    for required in ('stxlib_libc.lib', 'libc++.lib'):
         if required not in libraries:
             problems.append(f'no link names {required}: not an own-runtime link')
+    if 'ucrtbase.lib' in libraries:
+        problems.append('a link names ucrtbase.lib: the C library is stxlib_libc.lib')
     return problems
 
 
 def command_evidence(arguments: argparse.Namespace) -> None:
     tree: Path = arguments.build.resolve()
     problems: list[str] = check_include_list(tree) + check_link_commands(tree) + check_link_maps(tree)
-    if arguments.dlls is not None:
-        sys.path.insert(0, str(ROOT / 'tools'))
-        from ci_build import check_windows_sdk_imports
+    sys.path.insert(0, str(ROOT / 'tools'))
+    from ci_build import check_windows_sdk_imports
+    # TC-5: no program or DLL of the tree, nor of --dlls, imports a C or C++ runtime DLL.
+    folders: list[Path] = [tree]
+    if arguments.dlls is not None and arguments.dlls.resolve() != tree:
+        folders.append(arguments.dlls.resolve())
+    folder: Path
+    for folder in folders:
         try:
-            check_windows_sdk_imports(arguments.dlls.resolve())
+            check_windows_sdk_imports(folder)
         except RuntimeError as error:
             problems.append(str(error))
     problem: str

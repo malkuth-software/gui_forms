@@ -2,15 +2,16 @@
 # cmake/llvm-windows-msvc.cmake after it has found the LLVM tools: the
 # no-MinGW switch (owner, 2026-11-17; projects desks/coordinator/
 # NO_MINGW_SWITCH.md). Every Microsoft-runtime-shaped piece is STXlib's:
-#   - the C library headers and the UCRT's export list
-#     (src/hosted/windows/crt/include, crt/ucrtbase.def);
+#   - the C library and its headers (src/hosted/windows/libc,
+#     src/hosted/windows/crt/include), linked statically as stxlib_libc.lib;
 #   - the Windows API headers and one export list per system DLL
 #     (src/hosted/windows/api/include, api/lib/<dll>.def);
 #   - the startup objects (src/hosted/windows_msvc_startup) and the C++
 #     runtime (src/hosted/windows/msvc_runtime);
 #   - libc++ 23, static, built against those headers with
 #     _LIBCPP_NO_VCRUNTIME (tools/windows_libcxx).
-# The one system C library is the UCRT DLL (ucrtbase.dll). No Visual C++
+# No image imports a C runtime DLL (ucrtbase.dll, api-ms-win-crt-*): the C
+# library sits on kernel32 alone. No Visual C++
 # tools, Windows SDK or MinGW folder is searched for a header or a library;
 # only the compiler binaries and clang's own resource headers come from the
 # pinned toolchain folder.
@@ -127,7 +128,7 @@ set(_gf_own_libraries "")
 if(GUI_FORMS_OWN_RUNTIME_PREFIX)
     set(_gf_own_lib "${GUI_FORMS_OWN_RUNTIME_PREFIX}/lib")
     foreach(_gf_required IN ITEMS stx_msvc_startup.lib stxlib_msvc_runtime_static.lib
-                                  stxlib_msvc_runtime_module.lib ucrtbase.lib kernel32.lib)
+                                  stxlib_msvc_runtime_module.lib stxlib_libc.lib kernel32.lib)
         if(NOT EXISTS "${_gf_own_lib}/${_gf_required}")
             message(FATAL_ERROR "GUI_FORMS_MSVC_RUNTIME=OWN: ${_gf_own_lib} has no ${_gf_required} "
                                 "(build STXlib's src/hosted/windows/own_runtime into GUI_FORMS_OWN_RUNTIME_PREFIX)")
