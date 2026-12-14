@@ -93,4 +93,4 @@
 # its file (svg_reader_tests test_selection_is_independent_of_the_rest).
 [stx]
 repository = "malkuth-software/stx"
-commit = "61ce40901729d8d96fd4cc752454b0a3c44b24c4"
+commit = "cede5aee3114337ecf5b4680b65666ddc7b7aff0"
