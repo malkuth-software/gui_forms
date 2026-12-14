@@ -31,7 +31,7 @@ namespace gui_forms::form_language {
 [[nodiscard]] std::string_view geometry_corner_name(GeometryCorner corner) noexcept;
 
 // The attributes that write an authored coordinate or extent: refused on a
-// geometry element (E822), whose place is its container's layout.
+// geometry element (E824), whose place is its container's layout.
 [[nodiscard]] bool geometry_coordinate_attribute(std::string_view name) noexcept;
 
 } // namespace gui_forms::form_language

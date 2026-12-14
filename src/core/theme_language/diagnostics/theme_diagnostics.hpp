@@ -276,7 +276,7 @@ enum class DiagnosticCode : std::uint16_t {
     // absolute coordinate, a placement its kind or its container does not
     // admit, a reference to anything but a direct child (or an earlier
     // well), an unknown attribute, or content; the detail names which.
-    form_geometry_invalid = 822,
+    form_geometry_invalid = 824,
     // E9xx composite-control documents (cp34, the composite-control language,
     // design note 5.3): the document is refused, every defect reported.
     // A composite-control document (`.control`) that is not XML of the bounded subset: the detail

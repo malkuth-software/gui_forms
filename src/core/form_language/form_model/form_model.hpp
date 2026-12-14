@@ -121,7 +121,7 @@
 // The ids are the container's direct children's (`around` and a fold's
 // target may also name an earlier well of the container). Lengths are
 // the form's: `width`, `depth` and `outset` in px, em, rem or % (a depth in
-// no %); `classes` gives the theme its classes. E822 refuses an absolute
+// no %); `classes` gives the theme its classes. E824 refuses an absolute
 // coordinate (x, y, left, top, right, bottom, bounds, height, points, or a
 // fold end written as numbers), a placement the kind or the container does
 // not admit, a reference to anything but a child, and an unknown

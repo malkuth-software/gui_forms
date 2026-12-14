@@ -130,7 +130,7 @@ A refused document generates nothing.
 | E818 `form_binding_option_invalid` | an unknown `bind` attribute, or a misplaced one, such as `mode="two-way"` on a one-way property |
 | E820 `form_property_renamed` | a property the language spells another way: `layout-direction` is written `right-to-left` (left-to-right is `no`, right-to-left is `yes`, inherit is `inherit`) |
 | E821 `form_xml_invalid` | a document that is not well-formed XML in the reader's subset (the detail names what the reader found), text inside an object, or a missing, wrong or extra `xmlns` |
-| E822 `form_geometry_invalid` | a geometry element (`well`, `seam`, `fold`, `shelf`, `relief`) with an authored coordinate, a placement its kind or its panel does not admit, a reference to anything but a direct child, an unknown attribute or any content; see layout.md, Geometry |
+| E824 `form_geometry_invalid` | a geometry element (`well`, `seam`, `fold`, `shelf`, `relief`) with an authored coordinate, a placement its kind or its panel does not admit, a reference to anything but a direct child, an unknown attribute or any content; see layout.md, Geometry |
 | E999 `not_yet_built` | a reserved form, such as a binding's `converter` |
 
 Loading a document at run time adds two:

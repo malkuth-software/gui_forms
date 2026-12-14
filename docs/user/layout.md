@@ -303,7 +303,7 @@ in a theme:
 flex-panel seam.between { color: role(muted-ink-on-paper); }
 ```
 
-E822 refuses a geometry element with an authored coordinate (`x`, `y`,
+E824 refuses a geometry element with an authored coordinate (`x`, `y`,
 `left`, `top`, `bounds`, `points`, a fold end written as numbers), a
 placement its kind or its panel does not admit, or a reference to anything
 but a child. A theme declaration of a length on a geometry object is
