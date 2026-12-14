@@ -84,6 +84,9 @@ env:
   TOOLS_FLAGS: -O0 -DNDEBUG
   # The jobs that compile the tools' objects ahead (tools-shards).
   TOOLS_SHARDS: 2
+# Runners: a Linux x64 job runs on the self-hosted NUC (the label in the org
+# variable LINUX_X64_RUNNER) for a same-repository event, and on GitHub's
+# ubuntu-24.04 for a fork's pull request or while the variable is unset.
 jobs:
   # The build-time tools' objects, compiled ahead in TOOLS_SHARDS jobs
   # (tools/ci_compile_shard.py, as native.yml's compile-shards job does for
@@ -100,7 +103,7 @@ jobs:
   # which no single job may hold under the 30-minute budget.
   tools-shards:
     name: exception-graph-tools (${{ matrix.shard }})
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
     continue-on-error: true
     strategy:
@@ -262,7 +265,7 @@ jobs:
     needs: tools-shards
     # After the shards whatever their result: they only save work.
     if: ${{ !cancelled() }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 50
     outputs:
       scope: ${{ steps.scope.outputs.scope }}
@@ -547,7 +550,7 @@ jobs:
     name: exception-graph-facts (${{ matrix.shard }})
     needs: prepare
     if: needs.prepare.outputs.scope != 'none'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -623,7 +626,7 @@ jobs:
     name: exception-graph
     needs: [prepare, facts]
     if: always() && !cancelled() && needs.prepare.result == 'success'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 20
     steps:
       - name: Nothing to check
