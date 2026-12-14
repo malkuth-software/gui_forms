@@ -1701,17 +1701,18 @@ StepOutcome CoreAccess::windows_tool() {
     // A program tool refused at registration is never served: said here so
     // the refusal cannot pass unseen (the MCP dialogs study).
     const std::size_t refused = model_tool_refusal_count();
-    for (std::size_t index = 0U; index < refused; ++index) {
+    const std::size_t first_kept = refused > maximum_model_tool_refusals ? refused - maximum_model_tool_refusals : 0U;
+    if (first_kept > 0U) {
+        text += "note: " + std::to_string(first_kept) +
+                " earlier program tool registrations were refused and are not served\n";
+    }
+    for (std::size_t index = first_kept; index < refused; ++index) {
         ModelToolRefusal refusal{};
         if (!model_tool_refusal(index, refusal)) {
             break;
         }
         text += "note: the program's tool \"" + std::string(refusal.name) + "\" was refused (" +
                 model_tool_registration_name(refusal.reason) + ") and is not served\n";
-    }
-    if (refused > maximum_model_tool_refusals) {
-        text += "note: " + std::to_string(refused - maximum_model_tool_refusals) +
-                " more of the program's tool registrations were refused and are not served\n";
     }
     return StepOutcome::finished(ToolReply::success(std::move(text)));
 }
