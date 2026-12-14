@@ -937,7 +937,7 @@ void paint_text(Painter& painter, const PartPaint& part, Color color) {
         return;
     }
     const Size measured = part.measured_text.present() ? *part.measured_text.value()
-                                             : painter.measure_text_utf8(part.text, part.font);
+                                             : painter.measure_text_utf8(unchecked_view(part.text), part.font);
     const double line_height = std::max(measured.height, part.font.size * 1.2);
     const double ascent = std::max(part.font.size, line_height * 0.82);
     const bool turned = part.orientation != TextOrientation::horizontal;
@@ -963,9 +963,9 @@ void paint_text(Painter& painter, const PartPaint& part, Color color) {
     painter.save();
     painter.clip_rect(part.bounds);
     if (turned) {
-        painter.draw_turned_text_utf8(origin, part.text, part.font, color, part.orientation);
+        painter.draw_turned_text_utf8(origin, unchecked_view(part.text), part.font, color, part.orientation);
     } else {
-        painter.draw_text_utf8(origin, part.text, part.font, color);
+        painter.draw_text_utf8(origin, unchecked_view(part.text), part.font, color);
     }
     painter.restore();
 }
@@ -978,7 +978,7 @@ void paint_rotated_text(Painter& painter, const PartPaint& part, Color color) {
         return;
     }
     const Size measured = part.measured_text.present() ? *part.measured_text.value()
-                                             : painter.measure_text_utf8(part.text, part.font);
+                                             : painter.measure_text_utf8(unchecked_view(part.text), part.font);
     const double line_height = std::max(measured.height, part.font.size * 1.2);
     const double ascent = std::max(part.font.size, line_height * 0.82);
     double along = 0.0;
@@ -1007,7 +1007,7 @@ void paint_rotated_text(Painter& painter, const PartPaint& part, Color color) {
     const Rect clip = rotated_text_bounds(corner, box);
     painter.save();
     painter.clip_rect(clip);
-    painter.draw_rotated_text_utf8(origin, part.text, part.font, color, part.text_angle);
+    painter.draw_rotated_text_utf8(origin, unchecked_view(part.text), part.font, color, part.text_angle);
     painter.restore();
 }
 
@@ -1979,7 +1979,7 @@ void detail::paint_text_part_at_of(Painter& painter, const detail::tracker::Reco
     }
     // The line box paint_text centres the text in: its height and ascent.
     const Size measured = part.measured_text.present() ? *part.measured_text.value()
-                                             : painter.measure_text_utf8(part.text, part.font);
+                                             : painter.measure_text_utf8(unchecked_view(part.text), part.font);
     const double line_height = std::max(measured.height, part.font.size * 1.2);
     const double ascent = std::max(part.font.size, line_height * 0.82);
     part.alignment = PartTextAlignment::start;

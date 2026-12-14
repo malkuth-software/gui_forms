@@ -40,7 +40,7 @@ enum class FramebufferCopy : std::uint8_t {
 // `rows` rows of `image`, against the framebuffer's rows from `first_row` on.
 void copy_framebuffer_rows(const PartRasterView& image, PaintFramebuffer& framebuffer, std::uint32_t width,
                            std::uint32_t rows, std::uint32_t first_row, FramebufferCopy direction) noexcept {
-    const std::span<std::byte> pixels = framebuffer.pixels();
+    const BorrowedMutableSpan<std::byte> pixels = framebuffer.pixels();
     const std::size_t framebuffer_row = framebuffer.row_bytes();
     const std::size_t row_length = static_cast<std::size_t>(width) * 4U;
     // The direction picks which buffer is written, and each buffer's row pitch.
@@ -201,7 +201,7 @@ bool SurfaceRoot::remake_backplane_bands(const BackplaneRegion& region) {
             return false;
         }
         const PartRasterView to = (*image).view();
-        const std::span<const std::uint8_t> from = (*held.image).pixels();
+        const BorrowedSpan<std::uint8_t> from = (*held.image).pixels();
         const std::size_t from_row = (*held.image).row_bytes();
         const std::size_t length = static_cast<std::size_t>(region.extent.width) * 4U;
         if (to.row_bytes < length || from_row < length) {

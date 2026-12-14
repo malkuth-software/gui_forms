@@ -1427,7 +1427,7 @@ private:
             const std::int64_t coverage_top = coverage.top;
             const std::size_t coverage_width = coverage.width;
             const std::size_t source_row_bytes = raster.row_bytes();
-            const std::span<const std::uint8_t> source_bytes = raster.pixels();
+            const BorrowedSpan<std::uint8_t> source_bytes = raster.pixels();
             std::uint8_t* const product_pixels = view.pixels.data();
             const std::size_t product_row_bytes = view.row_bytes;
             for (std::int64_t row = top; row < bottom; ++row) {
