@@ -96,6 +96,27 @@ if(gallery_page_forms AND TARGET GUIForms::form_compiler)
     target_link_libraries(installed_gallery_page_forms PRIVATE
         GUIForms::Controls GUIForms::Lab GUIForms::DemoControls)
     set_target_properties(installed_gallery_page_forms PROPERTIES NO_SYSTEM_FROM_IMPORTED TRUE)
+    # The four bridge panels name the bridge composites (demo/bridge/controls),
+    # generated once here as the Gallery model generates them.
+    set(bridge_directory "${CMAKE_CURRENT_SOURCE_DIR}/../../demo/bridge/controls")
+    file(GLOB bridge_controls CONFIGURE_DEPENDS "${bridge_directory}/*.control")
+    set(bridge_composites "")
+    foreach(bridge_control IN LISTS bridge_controls)
+        get_filename_component(bridge_stem "${bridge_control}" NAME_WE)
+        string(REPLACE "-" ";" bridge_words "${bridge_stem}")
+        set(bridge_class "")
+        foreach(bridge_word IN LISTS bridge_words)
+            string(SUBSTRING "${bridge_word}" 0 1 bridge_first)
+            string(SUBSTRING "${bridge_word}" 1 -1 bridge_rest)
+            string(TOUPPER "${bridge_first}" bridge_first)
+            string(APPEND bridge_class "${bridge_first}${bridge_rest}")
+        endforeach()
+        string(REPLACE "-" "_" bridge_header "${bridge_stem}")
+        gui_forms_add_control(installed_gallery_page_forms "${bridge_control}"
+            CLASS ${bridge_class} NAMESPACE installed_gallery_pages::bridge)
+        list(APPEND bridge_composites
+            "${bridge_control},installed_gallery_pages::bridge::${bridge_class},${bridge_header}_control.hpp")
+    endforeach()
     foreach(page_form IN LISTS gallery_page_forms)
         get_filename_component(page_stem "${page_form}" NAME_WE)
         string(MAKE_C_IDENTIFIER "${page_stem}" page_identifier)
@@ -113,6 +134,8 @@ if(gallery_page_forms AND TARGET GUIForms::form_compiler)
             set(page_composites COMPOSITES
                 "${composite_directory}/toggle-pill.control,installed_gallery_pages::composites::TogglePill,toggle_pill_control.hpp"
                 "${composite_directory}/card-with-action.control,installed_gallery_pages::composites::CardWithAction,card_with_action_control.hpp")
+        elseif(page_stem MATCHES "^(avionics|naval|radio|engine-room)-panel$")
+            set(page_composites COMPOSITES ${bridge_composites})
         endif()
         gui_forms_add_form(installed_gallery_page_forms "${page_form}"
             CLASS ${page_identifier}_document NAMESPACE installed_gallery_pages
