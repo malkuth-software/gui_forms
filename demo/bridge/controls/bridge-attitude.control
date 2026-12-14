@@ -20,7 +20,7 @@
         <bind property="text" to="self.caption" mode="one-way"/>
       </label>
       <label id="@pitch-caption" classes="bridge-unit" margin="0" text="PITCH"/>
-      <linear-gauge id="@pitch-scale" margin="0" bounds="0 0 176 26" maximum="30" minimum="-30"
+      <linear-gauge id="@pitch-scale" margin="0" item-style="width: 176px; height: 26px" maximum="30" minimum="-30"
           tick-frequency="10" show-value="false">
         <bind property="value" to="self.pitch" mode="one-way"/>
       </linear-gauge>
@@ -28,7 +28,7 @@
         <bind property="text" to="self.pitch-text" mode="one-way"/>
       </label>
       <label id="@roll-caption" classes="bridge-unit" margin="0" text="ROLL"/>
-      <linear-gauge id="@roll-scale" margin="0" bounds="0 0 176 26" maximum="60" minimum="-60"
+      <linear-gauge id="@roll-scale" margin="0" item-style="width: 176px; height: 26px" maximum="60" minimum="-60"
           tick-frequency="15" show-value="false">
         <bind property="value" to="self.roll" mode="one-way"/>
       </linear-gauge>

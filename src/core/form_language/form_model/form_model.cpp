@@ -302,6 +302,20 @@ private:
     return true;
 }
 
+// `text` without its leading and trailing XML whitespace.
+[[nodiscard]] std::string_view xml_trimmed(std::string_view text) noexcept {
+    std::size_t first = 0U;
+    while (first < text.size() && xml_space(text[first])) {
+        ++first;
+    }
+    std::size_t end = text.size();
+    while (end > first && xml_space(text[end - 1U])) {
+        --end;
+    }
+    const std::string_view trimmed = text.substr(first, end - first);
+    return trimmed;
+}
+
 // Whether any of `element`'s child elements is a `bind`.
 [[nodiscard]] bool holds_bindings(const stxlib::xml::Document& document, const stxlib::xml::NodeRef element) noexcept {
     for (std::optional<stxlib::xml::NodeRef> child = detail::xml_first_element(document, element); child.has_value();
@@ -367,6 +381,17 @@ private:
     // maximum_grid_span_extent] (an extent).
     [[nodiscard]] std::optional<std::uint32_t> span_number(const ValueTokens& value, std::size_t position,
                                                            std::uint32_t minimum) const;
+    // The reserved `placement` attribute `attribute` of the element
+    // `index`, the object `owner`'s (form_model.hpp, Placement): recorded
+    // or reported, true; false when the owner's type neither places by
+    // bounds nor flows, so the name is read as an ordinary property.
+    [[nodiscard]] bool read_placement(std::uint32_t index, std::uint32_t attribute, ObjectIndex owner,
+                                      FormModel& scratch);
+    // E822 for `bounds` written or bound (`written`, at `offset`) on
+    // `object`, a child of a CSS layout panel: true when it was reported.
+    [[nodiscard]] bool refuse_bounds_in_flow(const FormModel& scratch, const FormObject& object,
+                                             const PropertyDescriptor& descriptor, std::size_t offset,
+                                             std::string_view written);
     // The property attribute `attribute` of the element `index`, the
     // object `owner`'s; `written_names` holds the registered names already
     // written on it.
@@ -680,6 +705,9 @@ ObjectIndex ModelBuilder::read_object(const std::uint32_t index, std::optional<O
                    "only the root declares the namespace, and no prefix is declared");
             continue;
         }
+        if (name == form_placement_attribute && read_placement(index, attribute, self, scratch)) {
+            continue;
+        }
         read_attribute(index, attribute, self, written, scratch);
     }
     // The bindings, after the attributes and before the children, so that
@@ -693,6 +721,56 @@ ObjectIndex ModelBuilder::read_object(const std::uint32_t index, std::optional<O
         }
     }
     return self;
+}
+
+bool ModelBuilder::read_placement(std::uint32_t index, std::uint32_t attribute, ObjectIndex owner,
+                                  FormModel& scratch) {
+    FormObject& object = scratch.objects[owner.value];
+    // An object of an unknown type has been reported once.
+    if (object.schema_type >= schema_.types.size()) {
+        return true;
+    }
+    const FormSchemaType& type = schema_.types[object.schema_type];
+    const bool flows = form_type_flows_children(type);
+    if (!type.places_by_bounds && !flows) {
+        return false;
+    }
+    const std::size_t name_offset = attribute_offset(index, attribute);
+    if (flows) {
+        report(DiagnosticCode::form_placement_invalid, name_offset, object.stable_id, form_placement_attribute,
+               "a " + type.name + " places its children by flow; placement=\"absolute\" belongs on a panel or "
+               "group-box");
+        return true;
+    }
+    const stxlib::xml::NodeRef element{index};
+    const std::string_view value = xml_trimmed(detail::xml_attribute_value(document_, element, attribute));
+    if (value != form_placement_absolute) {
+        report(DiagnosticCode::form_placement_invalid, value_start(index, attribute), object.stable_id,
+               form_placement_attribute, "a " + type.name + " places its children by their bounds: write absolute");
+        return true;
+    }
+    object.placement_marked = true;
+    return true;
+}
+
+bool ModelBuilder::refuse_bounds_in_flow(const FormModel& scratch, const FormObject& object,
+                                         const PropertyDescriptor& descriptor, std::size_t offset,
+                                         std::string_view written) {
+    if (descriptor.name != "bounds" || !object.parent) {
+        return false;
+    }
+    const std::size_t parent_schema_type = scratch.objects[(*object.parent).value].schema_type;
+    if (parent_schema_type >= schema_.types.size()) {
+        return false;
+    }
+    const FormSchemaType& parent_type = schema_.types[parent_schema_type];
+    if (!form_type_flows_children(parent_type)) {
+        return false;
+    }
+    report(DiagnosticCode::form_bounds_in_flow, offset, object.stable_id, written,
+           "a " + parent_type.name + " places its children: give a size as item-style=\"width: 90px; "
+           "height: 28px\", or leave it out and the child takes its content's size");
+    return true;
 }
 
 void ModelBuilder::read_span(std::uint32_t index, ObjectIndex owner, FormModel& scratch) {
@@ -949,6 +1027,10 @@ void ModelBuilder::read_attribute(std::uint32_t index, std::uint32_t attribute, 
                "names in `classes`");
         return;
     }
+    if (provider == FormPropertyProvider::object_type &&
+        refuse_bounds_in_flow(scratch, object, descriptor, name_offset, written)) {
+        return;
+    }
     // XML refuses an attribute written twice; a registered name reached by
     // two spellings is the same member written twice.
     if (!written_names.remember(descriptor.name)) {
@@ -961,6 +1043,14 @@ void ModelBuilder::read_attribute(std::uint32_t index, std::uint32_t attribute, 
     record.schema_property = *property;
     record.attribute = attribute;
     record.position = cursor_.locate(ByteOffset{static_cast<std::uint32_t>(name_offset)});
+    // A form root's client size may be the word `content` (form_model.hpp,
+    // The window's size), held as that text; two numbers read below.
+    const bool window_size = !object.parent && type.name == form_root_type_name && descriptor.name == "client_size";
+    if (window_size && xml_trimmed(text) == form_client_size_content) {
+        record.value = BindingValue{std::string(form_client_size_content)};
+        scratch.properties.push_back(std::move(record));
+        return;
+    }
     ValueReading reading{};
     if (descriptor.kind == BindingValueKind::text) {
         // The whole value is the text (form_model.hpp); a form's button
@@ -1364,6 +1454,9 @@ void ModelBuilder::read_bind(std::uint32_t index, ObjectIndex owner, WrittenName
                "the property is not bindable");
         return;
     }
+    if (refuse_bounds_in_flow(scratch, object, descriptor, property_offset, written)) {
+        return;
+    }
     // Written as an attribute too, or bound by an earlier bind.
     if (!written_names.remember(descriptor.name)) {
         report(DiagnosticCode::form_member_repeated, property_offset, stable_id, written, {});
@@ -1718,6 +1811,21 @@ std::string_view ModelBuilder::token_text(std::uint32_t index) const noexcept {
 
 } // namespace
 
+bool form_type_flows_children(const FormSchemaType& type) noexcept {
+    for (const PropertyDescriptor& provided : type.child_properties) {
+        if (provided.name == "item_style") {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool form_client_size_is_content(const BindingValue& value) noexcept {
+    const std::string* const text = std::get_if<std::string>(&value);
+    const bool content = text != nullptr && *text == form_client_size_content;
+    return content;
+}
+
 FormSchemaType form_root_type() {
     FormSchemaType type{};
     type.name = std::string(form_root_type_name);
@@ -1725,7 +1833,9 @@ FormSchemaType form_root_type() {
     type.properties.emplace_back("text", BindingValueKind::text, "Appearance", "The window's title.", std::nullopt,
                                  Dirty::none);
     type.properties.emplace_back("client_size", BindingValueKind::size, "Layout",
-                                 "The size of the window's client area.", std::nullopt, Dirty::none);
+                                 "The size of the window's client area, or content to size it to the root "
+                                 "control's content.",
+                                 std::nullopt, Dirty::none);
     type.properties.emplace_back("accept_button", BindingValueKind::text, "Behavior",
                                  "The stable ID of the button Enter activates.", std::nullopt, Dirty::none);
     type.properties.emplace_back("cancel_button", BindingValueKind::text, "Behavior",

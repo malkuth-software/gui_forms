@@ -10,6 +10,73 @@ subset of the CSS properties and is checked against Chromium. The other
 containers keep the Windows Forms model of absolute bounds, Dock and Anchor,
 and every container shares one base `Control` policy.
 
+## Flow first
+
+A GUI.Forms window places its controls by flow: a CSS container puts each
+child, and each child takes its natural size from its content, measured with
+the window's text engine. A form gives no control a position, and a size
+only where the design needs one, in the child's `item-style`. A translation,
+a larger text scale or right-to-left text then reflows the window instead
+of clipping it.
+
+```xml
+<form xmlns="urn:gui-forms:form:1" id="rename.window" text="Rename"
+    client-size="content" accept-button="rename.ok" cancel-button="rename.cancel">
+  <grid-panel id="rename.root" padding="16"
+      style="grid-template-columns: auto 1fr; grid-template-rows: auto 1fr auto; gap: 0.5rem 0.75rem">
+    <label id="rename.caption" text="New name"/>
+    <text-box id="rename.name"/>
+    <text-box id="rename.notes" multiline="true" item-style="grid-column: 1 / 3"/>
+    <flex-panel id="rename.actions" item-style="grid-column: 1 / 3"
+        style="justify-content: end; column-gap: 0.5rem">
+      <button id="rename.ok" text="Rename"/>
+      <button id="rename.cancel" text="Cancel"/>
+    </flex-panel>
+  </grid-panel>
+</form>
+```
+
+- The caption column is as wide as its text; the name box takes the rest.
+- The multi-line notes box fills the space its row and columns assign.
+  Its natural size (20 × 2 `ch`) is only a floor, used where the grid has
+  no definite height ([Natural sizes](#natural-sizes-of-the-stock-controls)).
+- The buttons take their text's width and end at the trailing edge, the
+  left edge right to left.
+- `client-size="content"` sizes the window to the grid's max-content size
+  and sets the window's minimum size from the grid's min-content width. It
+  is measured once, when the window is made (`Window::size_client_to_content`),
+  before a host shows it.
+
+A child of a CSS container that writes `bounds` is refused (E822): its
+size is `item-style="width: 90px; height: 28px"`, or nothing. The text-scale
+overflow test loads every form in these docs and the examples at text scales
+1.0, 1.5 and 2.0, left to right and right to left, and requires no overflow
+record.
+
+### Absolute placement
+
+Coordinates are the opt-out, for a composition that is a picture: an
+instrument face, a port of a Windows Forms designer file, a game board. A
+`Panel`, `GroupBox`, their scaled kinds, a `TabPage` and a `UserControl`
+place their children by `bounds`, `dock` and `anchor`, as Windows Forms
+does ([The Windows Forms containers](#the-windows-forms-containers)). The
+container writes it:
+
+```xml
+<panel id="dial.face" placement="absolute">
+  <radial-gauge id="dial.speed" bounds="0 0 112 112"/>
+  <label id="dial.unit" text="kn" bounds="40 80 32 20"/>
+</panel>
+```
+
+`placement="absolute"` is the only value and changes nothing at run time;
+it is refused on a CSS container (E823). The docs, the examples, the
+templates and the mockups write it wherever they place by coordinates, and
+the example lint (`tools/check_example_placement.py`) fails on one that
+does not. In C++ the same mark is a `// placement: absolute` comment on or
+just above a `set_bounds` or `set_requested_bounds` with literal
+coordinates.
+
 ## Coordinates and units
 
 All layout runs in logical pixels. The window has a `scale` (1.0, 2.0, and
@@ -234,19 +301,19 @@ Each panel's reference page lists every property, with examples.
 
 A form chooses the container. Its `style` attribute and the children's
 `item-style` attributes set layout, and a theme stylesheet can give the
-panel's class a colour. For example, the Gallery's CSS Layout Panels page
-uses a flex row that can wrap and puts a rule between neighbouring items.
+panel's class a colour. For example, a wrapping row of actions, each at
+least 90 px wide:
 
 ```xml
-<flex-panel id="actions" classes="divided"
-    style="flex-wrap: balance; row-gap: 0.375rem; column-gap: 0.5rem; place-content: start center; column-rule: 1px solid currentColor">
-  <button id="actions.back" text="Back" bounds="0 0 90 28" margin="0"/>
-  <button id="actions.next" text="Next" bounds="0 0 90 28" margin="0"/>
+<flex-panel id="actions" classes="actions"
+    style="flex-wrap: wrap; row-gap: 0.375rem; column-gap: 0.5rem; place-content: start center">
+  <button id="actions.back" text="Back" margin="0" item-style="min-width: 90px"/>
+  <button id="actions.next" text="Next" margin="0" item-style="min-width: 90px"/>
 </flex-panel>
 ```
 
 ```css
-flex-panel.divided {
+flex-panel.actions {
   color: role(muted-ink-on-paper);
 }
 ```
@@ -256,19 +323,27 @@ sets no lengths, so density follows the theme's root font size through
 `rem`. A theme rule that defines `--row-gap` or `--column-gap` is dropped
 with W107, and a `var()` in a gap is refused with E405.
 
-Use `flex-wrap: balance` for a wrapping toolbar. It keeps the ordinary
-number of lines and chooses breaks that minimize the sum of squared
-unused lengths before flex growth. Four equal buttons that fit three
-across split two and two. Unequal buttons are balanced by width, or
-by height in a column. Ties fill the earlier lines first. Combine it
-with `wrap-reverse` for reversed line stacking. The same keywords work
-in `flex-flow`. Ordinary `wrap` remains the cheaper greedy policy.
-The balanced pass reuses solver storage and takes O(n log n) time.
-
 `place-content` sets `align-content` then `justify-content` on a FlexPanel
 or GridPanel. One value supplies both. A later longhand replaces just its
 own value. A program can change the same layout with the panel's property
 cells or replace the entire inline style with `set_property_value("style", ...)`.
+
+### Draft CSS
+
+These features are drafts in CSS, not yet in a browser GUI.Forms is
+checked against. GUI.Forms provides them and may change them with CSS:
+
+- `flex-wrap: balance` (CSS Flexbox Level 2 draft);
+- the gap rules `row-rule` and `column-rule` (CSS Gap Decorations draft).
+
+`flex-wrap: balance` keeps the ordinary number of lines and chooses breaks
+that minimize the sum of squared unused lengths before flex growth. Four
+equal buttons that fit three across split two and two. Unequal buttons
+are balanced by width, or by height in a column. Ties fill the earlier
+lines first. Combine it with `wrap-reverse` for reversed line stacking.
+The same keywords work in `flex-flow`. Ordinary `wrap` remains the cheaper
+greedy policy. The balanced pass reuses solver storage and takes
+O(n log n) time.
 
 On a FlexPanel, `row-rule` draws a horizontal line and `column-rule` a
 vertical one. In a row, a vertical separator stops at its own flex line.
@@ -390,7 +465,9 @@ At 10,000 children:
 ## The Windows Forms containers
 
 `Panel`, `GroupBox`
-: Absolute placement by `requested_bounds`, plus Dock and Anchor.
+: Absolute placement by `requested_bounds`, plus Dock and Anchor. A form
+  marks such a container `placement="absolute"` ([Absolute
+  placement](#absolute-placement)).
   - Dock consumes children in reverse z-order, backmost first, so that the
     topmost child receives the remaining fill area.
   - The order in which children were added differs from Windows Forms:

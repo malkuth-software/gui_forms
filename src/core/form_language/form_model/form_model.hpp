@@ -105,6 +105,29 @@
 // to 1; `anchor` is required. The children write `area="<name>"` or
 // `cell="<row> <column>"`, the child properties such a type provides.
 //
+// Placement (layout study, decisions 2 and 3): a CSS layout panel (a type
+// that provides its children `item_style`: flex-panel, grid-panel,
+// block-panel) places its children by flow, so `bounds` on one of its
+// children, written or bound, is refused (E822 form_bounds_in_flow): the
+// child's size is its item style's `width` and `height`. A container that
+// places its children by their bounds (FormSchemaType::places_by_bounds:
+// panel, group-box, their scaled kinds, tab-page, user-control) admits the
+// reserved attribute `placement="absolute"`, which states that placement
+// and changes nothing: such a container places absolutely whether or not
+// it is written (FormObject::placement_marked records it, for the example
+// lint). Any other value there, or `placement` on a CSS layout panel, is
+// E823 form_placement_invalid. Elsewhere `placement` is an ordinary name:
+// a type's own property of that name (an anchored overlay layer's), or
+// E804.
+//
+// The window's size (layout study, decision 4): the form root's
+// `client-size` is two numbers, or the word `content`
+// (form_client_size_content), which sizes the client area to the root
+// control's max-content size and takes the window's minimum size from its
+// min-content width (Window::size_client_to_content). The model holds
+// `content` as the text "content" in the property's value; two numbers
+// are a Size, as for any size property.
+//
 // The root declares the vocabulary, `xmlns="urn:gui-forms:form:1"`
 // (form_namespace); a missing or other namespace, or any other `xmlns`
 // attribute, is E821. Every object has an `id`; one without is E801.
@@ -207,6 +230,11 @@ struct FormSchemaType final {
     // child writes in its own block (attached properties: a table cell, a
     // flow break). No name here is also a property of every control.
     std::vector<PropertyDescriptor> child_properties{};
+    // Whether objects of the type place their children by their bounds
+    // (the Windows Forms model, with Dock and Anchor), and so admit the
+    // reserved attribute `placement="absolute"` (Placement above). Set by
+    // the catalog for the containers that do.
+    bool places_by_bounds{};
     // Whether objects of the type hold `span` blocks (HoldsGridSpans), and
     // how the loader defines one.
     bool holds_spans{};
@@ -382,6 +410,22 @@ inline constexpr std::string_view form_bind_mode_attribute = "mode";
 inline constexpr std::string_view form_bind_update_attribute = "update";
 inline constexpr std::string_view form_bind_converter_attribute = "converter";
 
+// The reserved placement attribute and its one value (Placement above).
+inline constexpr std::string_view form_placement_attribute = "placement";
+inline constexpr std::string_view form_placement_absolute = "absolute";
+
+// The word a form root's `client-size` may hold instead of two numbers
+// (form_model.hpp, The window's size), and how the model holds it.
+inline constexpr std::string_view form_client_size_content = "content";
+
+// Whether objects of `type` place their children by flow: the type provides
+// its children `item_style` (a CSS layout panel).
+[[nodiscard]] bool form_type_flows_children(const FormSchemaType& type) noexcept;
+
+// Whether `value`, a form root's client_size as the model holds it, is
+// `content` rather than a Size.
+[[nodiscard]] bool form_client_size_is_content(const BindingValue& value) noexcept;
+
 // The reserved form type's schema, for the caller to list with the
 // registry's types.
 [[nodiscard]] FormSchemaType form_root_type();
@@ -407,6 +451,9 @@ struct FormObject final {
     // start tags; FormSyntax), and where its start tag begins.
     std::uint32_t element{};
     theme_language::SourcePosition position{};
+    // Whether the object writes `placement="absolute"` (Placement above):
+    // only an object whose type places its children by their bounds.
+    bool placement_marked{};
 };
 
 // Which type declares a written property.

@@ -174,6 +174,111 @@ constexpr ControlAnatomy group_box_anatomy{
 
 } // namespace
 
+namespace {
+
+// The caption band's height for `caption_font`, as caption_bounds and the
+// frame use it.
+double caption_band(const FontSpec& caption_font) noexcept {
+    return std::max(16.0, caption_font.size + 4.0);
+}
+
+// One axis of a query with `inset` taken off a definite or at-most extent;
+// the content kinds pass through.
+AvailableExtent deflated(const AvailableExtent extent, const double inset) noexcept {
+    if (extent.kind != AvailableExtentKind::definite && extent.kind != AvailableExtentKind::at_most) {
+        return extent;
+    }
+    const AvailableExtent smaller{extent.kind, LogicalLength{std::max(0.0, extent.extent.value() - inset)}};
+    return smaller;
+}
+
+} // namespace
+
+// A ScaledGroupBox places in its design space and keeps its own rules.
+Insets GroupBox::dock_insets() const noexcept {
+    if (scales_design_space()) {
+        return Insets{};
+    }
+    const Insets band{0.0, caption_band(text_font(font.read())), 0.0, 0.0};
+    return band;
+}
+
+Control* GroupBox::fill_child() const noexcept {
+    if (scales_design_space()) {
+        return nullptr;
+    }
+    const ChildView shown = children();
+    for (const Control::Ptr& child : shown) {
+        if (child && (*child).visible.read() && (*child).dock.read() == DockStyle::fill) {
+            return child.get();
+        }
+    }
+    return nullptr;
+}
+
+// recursion-bound: maximum_control_tree_depth; stack 160 bytes per level
+Size GroupBox::measure_through_fill(Control& content, const LayoutConstraint& constraint) {
+    const Insets own = padding.read();
+    const Insets band = dock_insets();
+    const Insets margin = content.margin.read();
+    const double horizontal = own.left + own.right + band.left + band.right + margin.left + margin.right;
+    const double vertical = own.top + own.bottom + band.top + band.bottom + margin.top + margin.bottom;
+    const LayoutConstraint inner{deflated(constraint.width, horizontal), deflated(constraint.height, vertical)};
+    const Size measured = content.measure_for_layout(inner);
+    Size result{measured.width + horizontal, measured.height + vertical};
+    // The caption stays readable: the box is at least as wide as its caption.
+    result.width = std::max(result.width, estimated_text_width(caption_text(), text_font(font.read())) + 30.0);
+    const Rect requested = requested_bounds();
+    if (!auto_size.read() && requested.width > 0.0) {
+        result.width = requested.width;
+    }
+    if (!auto_size.read() && requested.height > 0.0) {
+        result.height = requested.height;
+    }
+    result.width = std::max(result.width, minimum_size.read().width);
+    result.height = std::max(result.height, minimum_size.read().height);
+    if (maximum_size.read().width > 0.0) {
+        result.width = std::min(result.width, maximum_size.read().width);
+    }
+    if (maximum_size.read().height > 0.0) {
+        result.height = std::min(result.height, maximum_size.read().height);
+    }
+    return result;
+}
+
+// recursion-bound: maximum_control_tree_depth; stack 96 bytes per level
+Size GroupBox::measure(const Size available) {
+    Control* const content = fill_child();
+    if (content == nullptr) {
+        const Size base = Panel::measure(available);
+        return base;
+    }
+    const Size finite{std::isfinite(available.width) ? std::clamp(available.width, 0.0, practical_unbounded_extent)
+                                                     : practical_unbounded_extent,
+                      std::isfinite(available.height) ? std::clamp(available.height, 0.0, practical_unbounded_extent)
+                                                      : practical_unbounded_extent};
+    const LayoutConstraint constraint{layout_constraint_at_most(finite)};
+    const Size through = measure_through_fill(*content, constraint);
+    return through;
+}
+
+// recursion-bound: maximum_control_tree_depth; stack 96 bytes per level
+Size GroupBox::measure_intrinsic(const LayoutConstraint& constraint) {
+    Control* const content = fill_child();
+    if (content == nullptr) {
+        const Size base = Panel::measure_intrinsic(constraint);
+        return base;
+    }
+    Size measured = measure_through_fill(*content, constraint);
+    if (constraint.width.kind == AvailableExtentKind::definite) {
+        measured.width = constraint.width.extent.value();
+    }
+    if (constraint.height.kind == AvailableExtentKind::definite) {
+        measured.height = constraint.height.extent.value();
+    }
+    return measured;
+}
+
 std::string GroupBox::caption_text() const {
     return use_mnemonic.read() ? parse_mnemonic_text(text.read()).display_text : text.read();
 }
@@ -181,7 +286,7 @@ std::string GroupBox::caption_text() const {
 Rect GroupBox::caption_bounds() const {
     const Rect bounds = local_bounds();
     const FontSpec caption_font = text_font(font.read());
-    const double caption_height = std::max(16.0, caption_font.size + 4.0);
+    const double caption_height = caption_band(caption_font);
     const double caption_width = std::min(
         std::max(0.0, bounds.width - 18.0),
         estimated_text_width(caption_text(), caption_font) + 12.0);
@@ -202,7 +307,7 @@ const ControlAnatomy& GroupBox::anatomy() const noexcept {
 void GroupBox::publish_part_geometry(std::span<PartGeometry> geometry) const {
     const Rect bounds = local_bounds();
     const FontSpec caption_font = text_font(font.read());
-    const double caption_height = std::max(16.0, caption_font.size + 4.0);
+    const double caption_height = caption_band(caption_font);
     const double rule_y = std::max(10.5, caption_height * 0.66);
     // The one-unit frame stroked half a unit inside the rule line.
     const Rect frame{0.0, rule_y - 0.5, bounds.width,

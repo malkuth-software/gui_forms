@@ -60,10 +60,29 @@ then maps every Windows Forms type to its GUI.Forms counterpart.
     client-size="400 140"
     accept-button="confirm.ok"
     cancel-button="confirm.cancel">
-  <panel id="confirm.root">
+  <panel id="confirm.root" placement="absolute">
     <button id="confirm.ok" text="OK" bounds="200 96 88 32" anchor="bottom right"/>
     <button id="confirm.cancel" text="Cancel" bounds="296 96 88 32" anchor="bottom right"/>
   </panel>
+</form>
+```
+
+This is the Windows Forms layout, carried over: `bounds` and `anchor` on a
+GUI.Forms Panel, which writes `placement="absolute"`. The same window in
+flow, as GUI.Forms recommends, sizes its buttons to their text, so a
+translation cannot clip them:
+
+```xml
+<form xmlns="urn:gui-forms:form:1" id="confirm.window"
+    text="Confirm"
+    client-size="content"
+    accept-button="confirm.ok"
+    cancel-button="confirm.cancel">
+  <flex-panel id="confirm.root" padding="16"
+      style="justify-content: end; align-items: end; column-gap: 0.5rem; min-height: 6em">
+    <button id="confirm.ok" text="OK"/>
+    <button id="confirm.cancel" text="Cancel"/>
+  </flex-panel>
 </form>
 ```
 

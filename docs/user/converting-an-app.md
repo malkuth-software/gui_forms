@@ -14,18 +14,20 @@ text box, a button and a list. Its finished form is GUI.Forms' reference app.
 
 ## Before
 
-The original program builds its controls in a constructor, places them, and
-subscribes to the button:
+The original program builds its controls in a constructor, puts them in a
+GUI.Forms GridPanel, and subscribes to the button:
 
 ```cpp
 Greeter::Greeter()
-    : root(gf::make_control<gf::Panel>(gf::StableId("example.root"))),
+    : root(gf::make_control<gf::GridPanel>(gf::StableId("example.root"))),
       greeting(gf::make_control<gf::Label>(gf::StableId("example.greeting"), "Type a name, then press Greet.")),
       name(gf::make_control<gf::TextBox>(gf::StableId("example.name"))),
       greet(gf::make_control<gf::Button>(gf::StableId("example.greet"), "Greet")),
       greeted(gf::make_control<gf::ListBox>(gf::StableId("example.greeted"))) {
-    (*greeting).set_bounds({20.0, 20.0, 380.0, 28.0});
-    // ... the other bounds, then add_child for each control ...
+    (*root).padding = gf::Insets{.left = 20.0, .top = 20.0, .right = 20.0, .bottom = 20.0};
+    (*root).set_property_value("style", gf::BindingValue{std::string(
+        "grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr; gap: 12px")});
+    // ... add_child for each control; the label and the list span both columns ...
     gf::on((*greet).clicked(), *this, &Greeter::on_greet);
 }
 ```
@@ -42,19 +44,23 @@ become attributes:
 <?xml version="1.0" encoding="UTF-8"?>
 <form xmlns="urn:gui-forms:form:1" id="example.window"
     text="GUI.Forms example"
-    client-size="420 360"
+    client-size="content"
     accept-button="example.greet">
-  <panel id="example.root">
-    <label id="example.greeting" text="Type a name, then press Greet." bounds="20 20 380 28"/>
-    <text-box id="example.name" bounds="20 60 260 30" tab-index="0"/>
-    <button id="example.greet" text="Greet" bounds="292 60 108 30" tab-index="1"/>
-    <list-box id="example.greeted" bounds="20 136 380 164" tab-index="2"/>
-  </panel>
+  <grid-panel id="example.root" padding="20"
+      style="grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr; gap: 12px">
+    <label id="example.greeting" text="Type a name, then press Greet." item-style="grid-column: 1 / 3"/>
+    <text-box id="example.name" tab-index="0"/>
+    <button id="example.greet" text="Greet" tab-index="1"/>
+    <list-box id="example.greeted" tab-index="2" item-style="grid-column: 1 / 3"/>
+  </grid-panel>
 </form>
 ```
 
-The window's own settings move into the document as well. The title, the
-client size and the default button were window options or calls in `main`.
+The grid holds the layout: the text box takes the first column's width and
+the button its own, the label and the list span both, and the list's row
+takes the height left. The window's own settings move into the document as
+well. The title, the client size and the default button were window options
+or calls in `main`; `client-size="content"` sizes the window to the grid.
 
 Generate the window class in CMake:
 
@@ -86,10 +92,10 @@ struct GreeterModel final {
 ```
 
 ```xml
-<button id="example.greet" text="Greet" bounds="292 60 108 30">
+<button id="example.greet" text="Greet">
   <bind property="command" to="greet"/>
 </button>
-<check-box id="example.shout" text="Shout the greeting" bounds="20 100 380 28">
+<check-box id="example.shout" text="Shout the greeting" item-style="grid-column: 1 / 3">
   <bind property="checked" to="shout"/>
 </check-box>
 ```
@@ -154,7 +160,7 @@ A form document cannot hold color or font properties (E813). Every inline
 the object names its role instead:
 
 ```xml
-<label id="example.greeting" text="Type a name, then press Greet." bounds="20 20 380 28" classes="greeting"/>
+<label id="example.greeting" text="Type a name, then press Greet." item-style="grid-column: 1 / 3" classes="greeting"/>
 ```
 
 ```css

@@ -21,6 +21,7 @@
 #include "gui_forms/component.hpp"
 #include "gui_forms/control.hpp"
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -60,6 +61,26 @@ inline constexpr bool form_component_alone = std::is_base_of_v<Component, Type> 
                                              !std::is_base_of_v<Control, Type> &&
                                              std::is_default_constructible_v<Type>;
 
+// The registry types whose objects place their children by their bounds,
+// with Dock and Anchor (the Windows Forms model; docs/user/layout.md), and
+// so admit `placement="absolute"` in a document (form_model.hpp,
+// Placement). A type absent here either places its children its own way
+// (a split container, a strip, a CSS layout panel) or holds none a
+// document places.
+inline constexpr std::array<std::string_view, 9> form_absolute_containers{
+    "panel",        "group_box",    "scaled_panel", "scaled_group_box", "material_panel",
+    "user_control", "tab_page",     "splitter_panel", "wizard_page"};
+
+// Whether the registry type `id` is one of form_absolute_containers.
+[[nodiscard]] constexpr bool form_places_by_bounds(std::string_view id) noexcept {
+    for (const std::string_view container : form_absolute_containers) {
+        if (container == id) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // A TabControl's document children: a TabPage becomes a page (add_page),
 // anything else is left to add_child. The loader's FormChildAdopter.
 [[nodiscard]] bool adopt_tab_page(Control& owner, const Control::Ptr& child);
@@ -70,6 +91,7 @@ void add_catalog_type(const FormCatalogEntry& entry, form_language::FormSchema& 
         form_language::FormSchemaType type = form_language::form_control_type<Type>(std::string(entry.id));
         type.cpp_type = "gui_forms::" + std::string(entry.cpp_type);
         type.header = std::string(entry.header);
+        type.places_by_bounds = form_places_by_bounds(entry.id);
         if (entry.id == "tab_control") {
             type.adopt_child = &adopt_tab_page;
             type.adopted_type = "gui_forms::TabPage";

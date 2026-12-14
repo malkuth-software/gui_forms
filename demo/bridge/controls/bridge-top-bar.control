@@ -30,7 +30,7 @@
         <bind property="text" to="self.time-text" mode="one-way"/>
       </label>
       <button id="@alerts" margin="0" text="ALERTS" accessible-name="Alerts"/>
-      <badge id="@count" margin="0" bounds="0 0 28 18">
+      <badge id="@count" margin="0" item-style="width: 28px; height: 18px">
         <bind property="count" to="self.alert-count" mode="one-way"/>
       </badge>
     </flex-panel>

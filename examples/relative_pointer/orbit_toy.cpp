@@ -75,13 +75,24 @@ void OrbitView::ended(const gui_forms::RelativePointerEnded& ended) {
 }
 
 OrbitToy::OrbitToy(gui_forms::Application* application) {
-    root = gui_forms::make_control<gui_forms::Panel>(gui_forms::StableId("orbit.root"));
+    root = gui_forms::make_control<gui_forms::FlexPanel>(gui_forms::StableId("orbit.root"));
     capsule = gui_forms::make_control<gui_forms::Button>(gui_forms::StableId("orbit.capsule"), "Menu");
-    (*capsule).set_requested_bounds({0.0, 0.0, 72.0, 32.0});
     view = gui_forms::make_control<OrbitView>(gui_forms::StableId("orbit.view"));
-    (*view).set_requested_bounds({0.0, 32.0, 480.0, 288.0});
+    // A column: the capsule, 72 by 32 at the leading edge (the shell region
+    // below), then the view, which takes the rest of the window.
+    (*root).flex_direction = gui_forms::FlexDirection::column;
     (*root).add_child(capsule);
     (*root).add_child(view);
+    gui_forms::FlexItemLayout capsule_item{};
+    capsule_item.width = gui_forms::SizeValue{gui_forms::SizeKind::length_percentage,
+                                              gui_forms::LengthPercentage{gui_forms::LogicalLength{72.0}, 0.0}};
+    capsule_item.height = gui_forms::SizeValue{gui_forms::SizeKind::length_percentage,
+                                               gui_forms::LengthPercentage{gui_forms::LogicalLength{32.0}, 0.0}};
+    capsule_item.align_self = gui_forms::LayoutAlignment::start;
+    (*root).set_item_layout(*capsule, capsule_item);
+    gui_forms::FlexItemLayout view_item{};
+    view_item.flex.grow = gui_forms::FlexFactor{1.0};
+    (*root).set_item_layout(*view, view_item);
     const gui_forms::Size client{480.0, 320.0};
     window = application != nullptr ? std::make_unique<gui_forms::Window>(*application, root, client)
                                     : std::make_unique<gui_forms::Window>(root, client);

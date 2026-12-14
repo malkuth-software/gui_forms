@@ -2,9 +2,9 @@
 <!-- One button; owned_events.cpp attaches and revokes its handler. -->
 <form xmlns="urn:gui-forms:form:1" id="example.window"
     text="Owned events"
-    client-size="200 60">
+    client-size="content">
 
-  <panel id="example.root">
-    <button id="example.run" text="Run" bounds="12 12 120 32"/>
-  </panel>
+  <flex-panel id="example.root" padding="12">
+    <button id="example.run" text="Run" item-style="min-width: 120px"/>
+  </flex-panel>
 </form>

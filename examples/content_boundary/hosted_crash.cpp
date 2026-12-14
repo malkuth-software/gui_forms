@@ -20,7 +20,7 @@
 #include <gui_forms/control/stable_id/stable_id.hpp>
 #include <gui_forms/controls/button.hpp>
 #include <gui_forms/controls/label.hpp>
-#include <gui_forms/controls/panel.hpp>
+#include <gui_forms/controls/flex_panel.hpp>
 #include <gui_forms/event.hpp>
 #include <gui_forms/window/window.hpp>
 #include <stxlib/clocks.hpp>
@@ -165,19 +165,26 @@ int main(int argument_count, char** arguments) {
     const std::filesystem::path executable = program_path(argument_count, arguments);
     require(executable.is_absolute(), "pass the crashing program's absolute path");
 
-    std::shared_ptr<gf::Panel> root = gf::make_control<gf::Panel>(gf::StableId("hosted.root"));
+    std::shared_ptr<gf::FlexPanel> root = gf::make_control<gf::FlexPanel>(gf::StableId("hosted.root"));
+    std::shared_ptr<gf::FlexPanel> actions = gf::make_control<gf::FlexPanel>(gf::StableId("hosted.actions"));
     std::shared_ptr<gf::ContentSurface> surface = gf::make_control<gf::ContentSurface>(gf::StableId("hosted.surface"));
     std::shared_ptr<gf::Label> status = gf::make_control<gf::Label>(gf::StableId("hosted.status"));
     std::shared_ptr<gf::Button> restart = gf::make_control<gf::Button>(gf::StableId("hosted.restart"), "Restart");
     std::shared_ptr<gf::Button> count = gf::make_control<gf::Button>(gf::StableId("hosted.count"), "Count");
-    (*surface).set_requested_bounds({8.0, 8.0, 304.0, 160.0});
-    (*status).set_requested_bounds({8.0, 176.0, 304.0, 24.0});
-    (*restart).set_requested_bounds({8.0, 208.0, 96.0, 28.0});
-    (*count).set_requested_bounds({112.0, 208.0, 96.0, 28.0});
+    // A column: the surface takes the height left, then the status line and
+    // the row of buttons, each at its content's size.
+    (*root).flex_direction = gf::FlexDirection::column;
+    (*root).row_gap = gf::LengthPercentage{gf::LogicalLength{8.0}, 0.0};
+    (*root).padding = gf::Insets{.left = 8.0, .top = 8.0, .right = 8.0, .bottom = 8.0};
+    (*actions).column_gap = gf::LengthPercentage{gf::LogicalLength{8.0}, 0.0};
+    (*actions).add_child(restart);
+    (*actions).add_child(count);
     (*root).add_child(surface);
     (*root).add_child(status);
-    (*root).add_child(restart);
-    (*root).add_child(count);
+    (*root).add_child(actions);
+    gf::FlexItemLayout fills{};
+    fills.flex.grow = gf::FlexFactor{1.0};
+    (*root).set_item_layout(*surface, fills);
     gf::Window window(root, gf::Size{320.0, 244.0});
     Shell shell(*surface, *status, *restart, *count, executable);
     window.perform_layout();

@@ -84,8 +84,8 @@ add_custom_command(TARGET notes POST_BUILD
 
 ## 3. The form document
 
-A form says what exists: controls, their stable IDs, their places, their
-property values and their bindings. It holds no colours, no fonts and no
+A form says what exists: controls, their stable IDs, the layout panels that
+place them, their property values and their bindings. It holds no colours, no fonts and no
 program code.
 
 ```xml
@@ -93,19 +93,28 @@ program code.
 <!-- forms/notes.form -->
 <form xmlns="urn:gui-forms:form:1" id="notes.window"
     text="Notes"
-    client-size="420 320"
+    client-size="content"
     accept-button="notes.add">
-  <panel id="notes.root">
-    <label id="notes.heading" text="Notes" bounds="16 12 388 28" classes="heading"/>
-    <text-box id="notes.entry" bounds="16 48 300 28" placeholder-text="Type a note"/>
-    <button id="notes.add" text="Add" bounds="324 46 80 32">
+  <grid-panel id="notes.root" padding="16"
+      style="grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr auto; gap: 8px; min-height: 18em">
+    <label id="notes.heading" text="Notes" classes="heading" item-style="grid-column: 1 / 3"/>
+    <text-box id="notes.entry" placeholder-text="Type a note"/>
+    <button id="notes.add" text="Add">
       <bind property="command" to="add"/>
     </button>
-    <list-box id="notes.list" bounds="16 88 388 192"/>
-    <label id="notes.status" text="No notes yet." bounds="16 288 388 24" classes="status"/>
-  </panel>
+    <list-box id="notes.list" item-style="grid-column: 1 / 3"/>
+    <label id="notes.status" text="No notes yet." classes="status" item-style="grid-column: 1 / 3"/>
+  </grid-panel>
 </form>
 ```
+
+- **Layout panels place the controls.** The grid, a GUI.Forms GridPanel,
+  gives the entry the first column and the button its own width; the list's
+  row takes the height left. Each control takes its size from its content,
+  and `client-size="content"` sizes the window to the grid, so a longer
+  translation or a larger text scale needs no change here. Placing by
+  coordinates (`bounds`) is the exception: its container writes
+  `placement="absolute"`.
 
 - **Objects** are elements named by their type, with the stable ID in `id`;
   the root declares `xmlns="urn:gui-forms:form:1"`. The root `form` is the

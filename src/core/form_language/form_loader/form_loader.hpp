@@ -36,9 +36,13 @@ namespace gui_forms::form_language {
 
 // The window a form root describes, for the caller to apply: its title,
 // client size, and the stable IDs of its accept and cancel buttons.
+// `client-size="content"` sets size_to_content and leaves client_size
+// empty: the caller sizes the window from its root
+// (Window::size_client_to_content).
 struct LoadedWindow final {
     std::string title{};
     std::optional<Size> client_size{};
+    bool size_to_content{};
     std::string accept_button{};
     std::string cancel_button{};
 };

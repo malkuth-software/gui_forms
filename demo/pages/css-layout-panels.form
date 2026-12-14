@@ -38,27 +38,23 @@
       <button id="gallery.css-layout.flex.row.item.0"
           text="Grow 1"
           visual-style="command"
-          bounds="0 0 140 28"
           margin="0"
-          item-style="flex-grow: 1"/>
+          item-style="flex-grow: 1; width: 140px; height: 28px"/>
       <button id="gallery.css-layout.flex.row.item.1"
           text="Grow 1"
           visual-style="command"
-          bounds="0 0 140 28"
           margin="0"
-          item-style="flex-grow: 1"/>
+          item-style="flex-grow: 1; width: 140px; height: 28px"/>
       <button id="gallery.css-layout.flex.row.item.2"
           text="Grow 2"
           visual-style="command"
-          bounds="0 0 140 28"
           margin="0"
-          item-style="flex-grow: 2"/>
+          item-style="flex-grow: 2; width: 140px; height: 28px"/>
       <button id="gallery.css-layout.flex.row.pushed"
           text="Auto margin"
           visual-style="accent"
-          bounds="0 0 120 28"
           margin="0"
-          item-style="margin-left: auto"/>
+          item-style="margin-left: auto; width: 120px; height: 28px"/>
     </flex-panel>
     <flex-panel id="gallery.css-layout.flex.column"
         accessible-name="Centered flex column"
@@ -68,17 +64,17 @@
       <button id="gallery.css-layout.flex.column.item.0"
           text="W"
           visual-style="standard"
-          bounds="0 0 60 26"
+          item-style="width: 60px; height: 26px"
           margin="0"/>
       <button id="gallery.css-layout.flex.column.item.1"
           text="WW"
           visual-style="standard"
-          bounds="0 0 100 26"
+          item-style="width: 100px; height: 26px"
           margin="0"/>
       <button id="gallery.css-layout.flex.column.item.2"
           text="WWW"
           visual-style="standard"
-          bounds="0 0 140 26"
+          item-style="width: 140px; height: 26px"
           margin="0"/>
     </flex-panel>
   </scaled-group-box>
@@ -169,18 +165,17 @@
       <button id="gallery.css-layout.block.stack.item.0"
           text="Block"
           visual-style="command"
-          bounds="0 0 0 20"
+          item-style="height: 20px"
           margin="4 0"/>
       <button id="gallery.css-layout.block.stack.item.1"
           text="Auto margins"
           visual-style="accent"
-          bounds="0 0 0 20"
           margin="4 0"
-          item-style="max-width: 200px; margin-right: auto; margin-left: auto"/>
+          item-style="max-width: 200px; margin-right: auto; margin-left: auto; height: 20px"/>
       <button id="gallery.css-layout.block.stack.item.2"
           text="Block"
           visual-style="command"
-          bounds="0 0 0 20"
+          item-style="height: 20px"
           margin="4 0"/>
     </block-panel>
     <block-panel id="gallery.css-layout.block.line"

@@ -313,6 +313,8 @@ void FormLoader::bind_property(const FormProperty& property, const PropertyDescr
 void FormLoader::set_window_property(const std::string& name, const BindingValue& value, LoadedWindow& window) {
     if (name == "text") {
         window.title = std::get<std::string>(value);
+    } else if (name == "client_size" && form_client_size_is_content(value)) {
+        window.size_to_content = true;
     } else if (name == "client_size") {
         window.client_size = std::get<Size>(value);
     } else if (name == "accept_button") {

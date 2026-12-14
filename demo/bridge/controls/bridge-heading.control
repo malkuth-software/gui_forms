@@ -19,7 +19,7 @@
       <label id="@caption" classes="bridge-caption" margin="0">
         <bind property="text" to="self.caption" mode="one-way"/>
       </label>
-      <linear-gauge id="@tape" margin="0" bounds="0 0 208 30" maximum="360" minimum="0"
+      <linear-gauge id="@tape" margin="0" item-style="width: 208px; height: 30px" maximum="360" minimum="0"
           tick-frequency="30" show-value="false">
         <bind property="value" to="self.heading" mode="one-way"/>
       </linear-gauge>
