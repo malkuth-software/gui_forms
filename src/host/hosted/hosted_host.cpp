@@ -41,6 +41,10 @@ namespace {
 // alone.
 inline constexpr std::chrono::milliseconds frame_interval{16};
 inline constexpr std::chrono::milliseconds idle_wait{std::chrono::hours(24)};
+// How long the start waits for the frame's environment after its size, and
+// how often it looks meanwhile.
+inline constexpr std::chrono::milliseconds environment_wait{500};
+inline constexpr std::chrono::milliseconds environment_poll{20};
 
 // One window's layer: its id on the wire, what was last sent for it, and
 // where it lies in the manager's surface (for the frame's pointer events).
@@ -375,6 +379,11 @@ private:
     bool automation_started_{};
     stxlib::ConditionVariable calls_changed_{};
     bool pump_started_{};
+    // The frame went away without asking the program to stop (the pump's
+    // thread sets it, host_work reads it).
+    std::atomic<bool> frame_lost_{false};
+    // An environment arrived (start reads it before the pump starts).
+    std::atomic<bool> environment_seen_{false};
 
     // Guards everything below.
     mutable stxlib::Mutex mutex_{};
@@ -467,9 +476,24 @@ gui_forms::detail::SealedPageFunctions HostedSurfaceHost::sealed_pages() const n
 surface_detail::SurfaceHostStart HostedSurfaceHost::start() {
     // The frame configures the document right after the hello; the first
     // layout waits for that size, so the first frame is painted at it
-    // (paint first, then display).
+    // (paint first, then display). Its environment follows at once (a
+    // document's name and recovery path, which the program's first window
+    // may read): it is waited for a short bound after the size.
     HostedClient& client = *client_;
-    while ((*client_).request().width == 0U && client.pump(idle_wait)) {
+    std::chrono::steady_clock::time_point environment_deadline{};
+    bool configured = false;
+    for (;;) {
+        if (!configured && client.request().width != 0U) {
+            configured = true;
+            environment_deadline = std::chrono::steady_clock::now() + environment_wait;
+        }
+        if (configured && (environment_seen_.load(std::memory_order_acquire) ||
+                           std::chrono::steady_clock::now() >= environment_deadline)) {
+            break;
+        }
+        if (!client.pump(configured ? environment_poll : idle_wait)) {
+            break;
+        }
         std::vector<HostedClientInput> early{};
         client.take_input(early);
         for (HostedClientInput& input : early) {
@@ -836,6 +860,8 @@ void HostedSurfaceHost::read_layer_state(std::span<const surface_detail::Surface
     if (!published_sent_ || published_generation_ != gui_forms::detail::hosted_document_state_generation()) {
         queue_state();
     }
+    // A settle: the recovery copy, when one is due.
+    gui_forms::detail::settle_hosted_recovery(false);
 }
 
 void HostedSurfaceHost::run_semantic_action(const HostedSemanticActionRecord& action) {
@@ -912,6 +938,9 @@ void HostedSurfaceHost::close_answered(std::uint64_t query, bool allowed) {
 }
 
 void HostedSurfaceHost::host_work() {
+    if (frame_lost_.load(std::memory_order_acquire)) {
+        gui_forms::detail::settle_hosted_recovery(true);
+    }
     stxlib::Optional<HostedEnvironmentRecord> environment{};
     stx::Vector<HostedSemanticActionRecord> actions{};
     {
@@ -1089,7 +1118,15 @@ void HostedSurfaceHost::pump_loop(const stxlib::StopSignal& stop) {
         }
         if (!running) {
             // The frame asked the program to stop, or went away: every
-            // window closes and the run ends.
+            // window closes and the run ends. A frame that went away gets
+            // the last recovery copy first (host_work runs before the
+            // close, in queue order).
+            if (!client.stop_requested()) {
+                frame_lost_.store(true, std::memory_order_release);
+                surface_detail::SurfaceInputRecord work{};
+                work.kind = surface_detail::SurfaceInputKind::host_work;
+                static_cast<void>(queue_.post(std::move(work)));
+            }
             post_close();
             return;
         }
@@ -1163,6 +1200,10 @@ void HostedSurfaceHost::take_input(HostedClientInput& input) {
         return;
     }
     case HostedMessageKind::environment: {
+        // Noted at once too, so a program's first window finds its name and
+        // recovery path (read_hosted_recovery) before the next host_work.
+        gui_forms::detail::note_hosted_document(input.environment.document, input.environment.recovery_path);
+        environment_seen_.store(true, std::memory_order_release);
         {
             const stxlib::ScopedLock lock(mutex_);
             environment_ = stxlib::Optional<HostedEnvironmentRecord>::of(std::move(input.environment));

@@ -46,6 +46,19 @@
 // registered once per kind in the frame, each with a required `document`.
 // A document's name is unique among the running documents.
 //
+// Lifecycle: a program that hangs is veiled "Not responding" with a
+// Terminate button; one that stops (a crash, an exit, a kill) is veiled
+// with what stopped it and Reopen and Close buttons. Reopen starts it again
+// in the same control under the same name, at the next generation (a
+// model's call naming the older generation is refused). Nothing restarts
+// by itself. A program given a recovery path writes its recovery copy
+// there while it has unsaved changes (hosted_document_state.hpp); the next
+// start finds the copy and offers it (recovery_offered), so a crash, or a
+// frame that crashed, loses no more than the copy's age. Closing a frame
+// asks each document's own save question in turn (HostedCloseSequence).
+// Each document keeps a lifecycle log (and appends it to a file when
+// given one).
+//
 // The frame's theme reaches the program by name (HostedEnvironmentRecord):
 // the program builds the same theme with its own GUI.Forms, and follows the
 // frame's changes. Retained mode throughout: the control lays out when its
@@ -87,8 +100,12 @@ struct GUI_FORMS_API HostedDocumentOptions final {
     std::string kind{};
     // The folders a model's paths may lie in, handed to the program.
     std::vector<std::string> file_roots{};
-    // Where the program writes its recovery copy; empty for none.
+    // Where the program writes its recovery copy; empty for none. A frame
+    // gives each document its own, in the user's application data for the
+    // frame, kept across the frame's runs.
     std::string recovery_path{};
+    // A file the document's lifecycle log is appended to; empty for none.
+    std::string log_path{};
     std::uint64_t slot_bytes{default_hosted_slot_bytes};
     std::chrono::milliseconds start_timeout{default_hosted_start_timeout};
     std::chrono::milliseconds stop_grace{default_hosted_stop_grace};
@@ -120,7 +137,16 @@ struct GUI_FORMS_API HostedDocumentRequest final {
     bool handled{};
 };
 
+// A recovery copy found when the program starts (start, Reopen): left in
+// place for the program to read (read_hosted_recovery) unless a handler
+// clears `recover`, which deletes it.
+struct GUI_FORMS_API HostedRecoveryOffer final {
+    std::string path{};
+    bool recover{true};
+};
+
 class HostedLayerOverlay;
+class Button;
 
 class GUI_FORMS_API HostedDocument final : public Control {
 public:
@@ -140,8 +166,22 @@ public:
     void terminate();
     // Asks the program whether the document may close; the answer comes
     // through close_answered (false meanwhile: the program's own question
-    // is up). False when the program is not running.
+    // is up). False when the program is not running. An agreed close
+    // deletes the recovery copy (the program asked about its changes).
     bool request_close();
+    // Starts the program again with its options, under the same name, at
+    // the next generation (the Reopen button). Throws what start throws.
+    void reopen();
+    // The Close button of a stopped document: the frame closes the panel.
+    [[nodiscard]] Event<>& close_requested() noexcept { return close_requested_; }
+    // A recovery copy was found at start (HostedRecoveryOffer).
+    [[nodiscard]] Event<HostedRecoveryOffer&>& recovery_offered() noexcept { return recovery_offered_; }
+    // What happened to the document, oldest first (starts, states, stops
+    // and their causes, close answers, recovery offers); the newest
+    // lifecycle_log_lines are kept.
+    static constexpr std::size_t lifecycle_log_lines = 200U;
+    [[nodiscard]] const std::vector<std::string>& lifecycle_log() const& noexcept { return lifecycle_log_; }
+    const std::vector<std::string>& lifecycle_log() const&& = delete;
 
     [[nodiscard]] const HostedDocumentOptions& options() const& noexcept { return options_; }
     const HostedDocumentOptions& options() const&& = delete;
@@ -207,6 +247,7 @@ protected:
     void on_text_input(TextInputEvent& event) override;
     void on_focus_changed(bool focused) override;
     void on_attached_to_window() override;
+    void on_layout() override;
     void on_detaching_from_window(SurfaceRoot& former_window) noexcept override;
 
 private:
@@ -232,6 +273,12 @@ private:
     void menu_invoked(const MenuStripInvocation& invocation);
     // The program's own tools, asked once per kind when its document first
     // shows, and registered in the frame when they arrive.
+    void status_seen(ContentSurfaceStatus status);
+    void log(std::string line);
+    void offer_recovery();
+    void reopen_pressed();
+    void close_pressed();
+    void terminate_pressed();
     void request_kind_tools();
     void register_kind_tools(std::uint64_t call);
 
@@ -259,8 +306,46 @@ private:
     std::shared_ptr<MenuStrip> menu_strip_{};
     // The routed call that asks the program's tools; 0 for none.
     std::uint64_t kind_tools_call_{};
+    // The lifecycle buttons, shown over the veil for the states that offer
+    // them.
+    std::shared_ptr<Button> reopen_button_{};
+    std::shared_ptr<Button> close_button_{};
+    std::shared_ptr<Button> terminate_button_{};
+    Event<> close_requested_{};
+    Event<HostedRecoveryOffer&> recovery_offered_{};
+    std::vector<std::string> lifecycle_log_{};
     // The window's theme, followed while attached.
     SubscriptionToken theme_subscription_{};
+};
+
+// Closing a frame with documents: each document's own save question in
+// turn, each asked when the one before agreed; a refusal stops the
+// sequence (the frame stays open). finished(true) when every document
+// agreed (or had stopped), finished(false) at the first refusal. The frame
+// cancels its own close, runs the sequence, and closes when it finished
+// with true. UI thread.
+class GUI_FORMS_API HostedCloseSequence final : public Component {
+public:
+    explicit HostedCloseSequence(std::vector<std::shared_ptr<HostedDocument>> documents);
+    ~HostedCloseSequence() override;
+    HostedCloseSequence(const HostedCloseSequence&) = delete;
+    HostedCloseSequence& operator=(const HostedCloseSequence&) = delete;
+
+    // Asks the first document; a sequence with none to ask finishes at
+    // once.
+    void begin();
+    [[nodiscard]] bool running() const noexcept { return running_; }
+    [[nodiscard]] Event<bool>& finished() noexcept { return finished_; }
+
+private:
+    void ask_next();
+    void answered(bool allowed);
+
+    std::vector<std::shared_ptr<HostedDocument>> documents_{};
+    std::size_t next_{};
+    bool running_{};
+    SubscriptionToken answer_subscription_{};
+    Event<bool> finished_{};
 };
 
 } // namespace gui_forms

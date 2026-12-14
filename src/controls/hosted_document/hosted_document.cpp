@@ -7,6 +7,7 @@
 #include "../../core/content/hosted/hosted_automation_hook.hpp"
 #include "../../core/json/json_reader/json_reader.hpp"
 #include "gui_forms/automation/tools/model_tools.hpp"
+#include "gui_forms/controls/button.hpp"
 #include "gui_forms/host/services/host_services.hpp"
 #include "gui_forms/dispatcher/window_dispatcher/window_dispatcher.hpp"
 #include "gui_forms/events/mouse_events/mouse_events.hpp"
@@ -16,6 +17,9 @@
 
 #include <algorithm>
 #include <cstddef>
+#include <filesystem>
+#include <fstream>
+#include <system_error>
 #include <iterator>
 #include <stdexcept>
 #include <string>
@@ -380,7 +384,20 @@ std::vector<std::string>& asked_kinds() {
     return kinds;
 }
 
-const char* status_word(ContentSurfaceStatus status) noexcept {
+// A path given as UTF-8 text (the options' texts), and a path as UTF-8.
+std::filesystem::path utf8_path(const std::string& text) {
+    const std::u8string spelled(text.begin(), text.end());
+    std::filesystem::path path(spelled);
+    return path;
+}
+
+std::string utf8_text(const FilePath& path) {
+    const std::u8string spelled = path.u8string();
+    std::string text(spelled.begin(), spelled.end());
+    return text;
+}
+
+const char* content_status_word(ContentSurfaceStatus status) noexcept {
     switch (status) {
     case ContentSurfaceStatus::live:
         return "live";
@@ -416,7 +433,7 @@ void documents_tool(void* context, const ModelToolCall& call, ModelToolReply& re
             text += " [" + shown.options().kind + "]";
         }
         text += " ";
-        text += status_word(shown.status());
+        text += content_status_word(shown.status());
         text += " generation " + std::to_string(shown.generation());
         if (!shown.title().empty()) {
             text += " \"" + shown.title() + "\"";
@@ -482,6 +499,22 @@ void HostedDocument::initialize_control_tree() {
     on((*surface_).mouse_up(), *this, &HostedDocument::surface_mouse);
     on((*surface_).mouse_move(), *this, &HostedDocument::surface_mouse);
     on((*surface_).mouse_wheel(), *this, &HostedDocument::surface_mouse);
+    on((*surface_).status_changed(), *this, &HostedDocument::status_seen);
+    (*surface_).set_status_caption(ContentSurfaceStatus::failed, "This document stopped");
+    (*surface_).set_status_caption(ContentSurfaceStatus::ended, "This document closed");
+    // The lifecycle buttons, over the veil; shown by status_seen.
+    reopen_button_ = make_control<Button>(StableId(prefix + ".reopen"), "Reopen");
+    close_button_ = make_control<Button>(StableId(prefix + ".close"), "Close");
+    terminate_button_ = make_control<Button>(StableId(prefix + ".terminate"), "Terminate");
+    (*reopen_button_).visible = false;
+    (*close_button_).visible = false;
+    (*terminate_button_).visible = false;
+    add_child(reopen_button_);
+    add_child(close_button_);
+    add_child(terminate_button_);
+    on((*reopen_button_).click(), *this, &HostedDocument::reopen_pressed);
+    on((*close_button_).click(), *this, &HostedDocument::close_pressed);
+    on((*terminate_button_).click(), *this, &HostedDocument::terminate_pressed);
     // The program's menu, merged by the frame; never shown by the control.
     menu_strip_ = make_control<MenuStrip>(StableId(prefix + ".menu"));
     on((*menu_strip_).item_invoked(), *this, &HostedDocument::menu_invoked);
@@ -521,6 +554,9 @@ void HostedDocument::start(HostedDocumentOptions options) {
     ++statistics_.generation;
     connect_wake();
     kind_tools_call_ = 0U;
+    log("started generation " + std::to_string(statistics_.generation) + ": " +
+        utf8_text(options_.executable));
+    offer_recovery();
     std::vector<std::weak_ptr<HostedDocument>>& registry = document_registry();
     bool listed = false;
     for (const std::weak_ptr<HostedDocument>& entry : registry) {
@@ -537,6 +573,7 @@ void HostedDocument::start(HostedDocumentOptions options) {
 
 void HostedDocument::terminate() {
     revoke_requests();
+    log("terminated by the frame");
     (*surface_).terminate();
 }
 
@@ -545,6 +582,99 @@ bool HostedDocument::request_close() {
     pending_close_query_ = query;
     const bool asked = query != 0U;
     return asked;
+}
+
+void HostedDocument::reopen() {
+    // A copy: start takes its options, and the stored ones are replaced.
+    HostedDocumentOptions options = options_;
+    options.name = name_;
+    log("reopened");
+    start(std::move(options));
+}
+
+void HostedDocument::reopen_pressed() {
+    // The frame's input's edge: a program that cannot start again stays
+    // stopped, its cause in the log and on the veil.
+    try {
+        reopen();
+    } catch (const std::exception& error) {
+        log(std::string("reopen failed: ") + error.what());
+    }
+}
+
+void HostedDocument::close_pressed() {
+    close_requested_.emit();
+}
+
+void HostedDocument::terminate_pressed() {
+    terminate();
+}
+
+void HostedDocument::log(std::string line) {
+    if (lifecycle_log_.size() >= lifecycle_log_lines) {
+        lifecycle_log_.erase(lifecycle_log_.begin());
+    }
+    if (!options_.log_path.empty()) {
+        // A log that cannot be written leaves the kept lines.
+        std::ofstream file(utf8_path(options_.log_path), std::ios::binary | std::ios::app);
+        file << name_ << ": " << line << '\n';
+    }
+    lifecycle_log_.push_back(std::move(line));
+}
+
+void HostedDocument::offer_recovery() {
+    const std::string& path = options_.recovery_path;
+    std::error_code error{};
+    if (path.empty() || !std::filesystem::exists(utf8_path(path), error)) {
+        return;
+    }
+    HostedRecoveryOffer offer{};
+    offer.path = path;
+    recovery_offered_.emit(offer);
+    if (offer.recover) {
+        log("recovery copy offered to the program");
+        return;
+    }
+    std::filesystem::remove(utf8_path(path), error);
+    log("recovery copy declined and deleted");
+}
+
+void HostedDocument::status_seen(ContentSurfaceStatus status) {
+    const bool stopped = status == ContentSurfaceStatus::failed || status == ContentSurfaceStatus::ended ||
+                         status == ContentSurfaceStatus::abandoned;
+    std::string line = std::string("state ") + content_status_word(status);
+    if (stopped) {
+        revoke_requests();
+        const std::string& cause = (*surface_).failure();
+        if (!cause.empty()) {
+            line += ": " + cause;
+        }
+        std::string caption = status == ContentSurfaceStatus::ended ? "This document closed" : "This document stopped";
+        if (!cause.empty()) {
+            caption += ": " + cause;
+        }
+        (*surface_).set_status_caption(status, std::move(caption));
+    }
+    log(std::move(line));
+    (*reopen_button_).visible = stopped;
+    (*close_button_).visible = stopped;
+    (*terminate_button_).visible = status == ContentSurfaceStatus::stale;
+    invalidate(Dirty::layout | Dirty::semantics);
+}
+
+void HostedDocument::on_layout() {
+    Control::on_layout();
+    // The buttons under the veil's caption, centred: laid out when the
+    // status or the bounds change, never per event.
+    const Rect area = client_rectangle();
+    constexpr double width = 96.0;
+    constexpr double height = 28.0;
+    constexpr double gap = 8.0;
+    const double top = area.y + area.height / 2.0 + 24.0;
+    const double middle = area.x + area.width / 2.0;
+    (*terminate_button_).set_bounds(Rect{middle - width / 2.0, top, width, height});
+    (*reopen_button_).set_bounds(Rect{middle - width - gap / 2.0, top, width, height});
+    (*close_button_).set_bounds(Rect{middle + gap / 2.0, top, width, height});
 }
 
 ContentSurfaceStatus HostedDocument::status() const noexcept {
@@ -719,6 +849,12 @@ void HostedDocument::take_program_events() {
         } else if (const HostedCloseAnswered* const answered = std::get_if<HostedCloseAnswered>(&event)) {
             if ((*answered).query == pending_close_query_) {
                 pending_close_query_ = 0U;
+                log((*answered).allowed ? "close agreed" : "close refused");
+                if ((*answered).allowed && !options_.recovery_path.empty()) {
+                    // The program asked about its changes: no copy remains.
+                    std::error_code error{};
+                    std::filesystem::remove(utf8_path(options_.recovery_path), error);
+                }
                 close_answered_.emit((*answered).allowed);
             }
         } else if (const HostedRequestRaised* const raised = std::get_if<HostedRequestRaised>(&event)) {
@@ -1166,6 +1302,47 @@ void HostedDocument::menu_invoked(const MenuStripInvocation& invocation) {
     record.virtual_child = invocation.item.item_id;
     record.action = SemanticAction::press;
     static_cast<void>(link_.send_semantic_action(record));
+}
+
+} // namespace gui_forms
+
+namespace gui_forms {
+
+HostedCloseSequence::HostedCloseSequence(std::vector<std::shared_ptr<HostedDocument>> documents)
+    : documents_(std::move(documents)) {}
+
+HostedCloseSequence::~HostedCloseSequence() = default;
+
+void HostedCloseSequence::begin() {
+    running_ = true;
+    next_ = 0U;
+    ask_next();
+}
+
+void HostedCloseSequence::ask_next() {
+    while (next_ < documents_.size()) {
+        HostedDocument& document = *documents_[next_];
+        ++next_;
+        // A stopped document has nothing to ask: it agrees.
+        if (document.request_close()) {
+            on(document.close_answered(), *this, &HostedCloseSequence::answered);
+            return;
+        }
+    }
+    running_ = false;
+    finished_.emit(true);
+}
+
+void HostedCloseSequence::answered(bool allowed) {
+    if (!running_) {
+        return;
+    }
+    if (!allowed) {
+        running_ = false;
+        finished_.emit(false);
+        return;
+    }
+    ask_next();
 }
 
 } // namespace gui_forms
