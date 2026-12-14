@@ -1180,6 +1180,7 @@ protected:
         while (!settled(context)) {
             @autoreleasepool {
                 NSDate* const until = [NSDate dateWithTimeIntervalSinceNow:0.05];
+                // stxc-wait: host-modal at most 50 ms a turn; the virtual dialog's answer (the model's or the presenter panel's) ends the loop through `settled`
                 NSEvent* const event = [NSApp nextEventMatchingMask:NSEventMaskAny untilDate:until
                                                              inMode:NSModalPanelRunLoopMode dequeue:YES];
                 if (event == nil) {
