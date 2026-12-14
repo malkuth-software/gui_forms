@@ -1,0 +1,173 @@
+#pragma once
+
+// A document of a frame program that is another GUI.Forms program, in a
+// process of its own (docs/user/frame-programs.md). The frame shows the
+// program's primary window as this control's content (a ContentSurface, so
+// its status, watchdog, stale veil and termination are a content surface's)
+// and the program's other windows as the frame's own: popups, menus and
+// tooltips as overlays of the frame's window, placed where the program puts
+// them, and modal windows as sheets over the document, which block the
+// document only. A crash, a hang or a protocol breach ends only that
+// program: the control's status becomes `failed` or `stale`, its layers
+// close, and the frame and its other documents go on.
+//
+// Input follows the sub-surface rule: the frame's accelerator pre-filter
+// runs first; then every key and all text go to the program in order, each
+// key with a sequence number, Tab and the dialog keys included (the control
+// claims them in its preview); a key the program leaves unhandled comes
+// back and continues in the frame as if the control had not handled it
+// (bubble, accelerators, dialog keys, and Tab, which moves the focus past
+// the document). No key is dropped and none is delivered twice: a program
+// that stops reading is ended as failed. Pointer events go to the layer
+// they land on; a press outside a popup that lies outside the document
+// dismisses it.
+//
+// The frame's theme reaches the program by name (HostedEnvironmentRecord):
+// the program builds the same theme with its own GUI.Forms, and follows the
+// frame's changes. Retained mode throughout: the control lays out when its
+// bounds or the program's layers change, never per event.
+//
+// Placed in a DockWorkspace document panel by a frame (the panel's factory
+// returns the control). UI thread.
+
+#include "gui_forms/export/application_export.hpp"
+#include "gui_forms/content/hosted/hosted_content.hpp"
+#include "gui_forms/content/hosted/hosted_program.hpp"
+#include "gui_forms/control/control/control.hpp"
+#include "gui_forms/controls/content_surface.hpp"
+#include "gui_forms/event.hpp"
+#include "gui_forms/event/subscription_token/subscription_token.hpp"
+
+#include <chrono>
+#include <cstdint>
+#include <memory>
+#include <string>
+#include <vector>
+
+namespace gui_forms {
+
+class Theme;
+
+struct GUI_FORMS_API HostedDocumentOptions final {
+    // The program, by absolute path, and its arguments.
+    FilePath executable{};
+    std::vector<std::string> arguments{};
+    // The document's name in the frame's paths (`doc2`): a dotted-path
+    // segment, so no '.'; empty takes the control's stable ID.
+    std::string name{};
+    // What kind of document it is (the program's own word: `editor`,
+    // `viewer`); the frame's tools for the kind are registered once per
+    // kind (docs/user/frame-programs.md).
+    std::string kind{};
+    // The folders a model's paths may lie in, handed to the program.
+    std::vector<std::string> file_roots{};
+    // Where the program writes its recovery copy; empty for none.
+    std::string recovery_path{};
+    std::uint64_t slot_bytes{default_hosted_slot_bytes};
+    std::chrono::milliseconds start_timeout{default_hosted_start_timeout};
+    std::chrono::milliseconds stop_grace{default_hosted_stop_grace};
+};
+
+// What the control counted: every key sent comes back at most once, and a
+// returned key either continues in the frame or is discarded because the
+// focus moved on meanwhile.
+struct GUI_FORMS_API HostedDocumentStatistics final {
+    std::uint64_t keys_sent{};
+    std::uint64_t keys_returned{};
+    std::uint64_t returned_keys_resumed{};
+    std::uint64_t returned_keys_discarded{};
+    std::uint64_t layers_opened{};
+    std::uint64_t layers_closed{};
+    // How many times the program was started (start, Reopen).
+    std::uint64_t generation{};
+};
+
+class HostedLayerOverlay;
+
+class GUI_FORMS_API HostedDocument final : public Control {
+public:
+    static constexpr bool initialize_tree_after_construction = true;
+
+    explicit HostedDocument(StableId stable_id);
+    ~HostedDocument() override;
+    void initialize_control_tree();
+
+    // Starts the program, ending one that runs (its layers close first).
+    // Throws what make_hosted_content throws (std::invalid_argument,
+    // std::runtime_error) and std::invalid_argument for a name holding '.'.
+    void start(HostedDocumentOptions options);
+    // Ends the program (a stop, then a kill after its grace): status
+    // `terminating`, then `disconnected`.
+    void terminate();
+    // Asks the program whether the document may close; the answer comes
+    // through close_answered (false meanwhile: the program's own question
+    // is up). False when the program is not running.
+    bool request_close();
+
+    [[nodiscard]] const HostedDocumentOptions& options() const& noexcept { return options_; }
+    const HostedDocumentOptions& options() const&& = delete;
+    // The name in the frame's paths.
+    [[nodiscard]] const std::string& name() const& noexcept { return name_; }
+    const std::string& name() const&& = delete;
+    // The program's primary window's title, as it last sent it.
+    [[nodiscard]] const std::string& title() const& noexcept { return title_; }
+    const std::string& title() const&& = delete;
+    [[nodiscard]] Event<>& title_changed() noexcept { return title_changed_; }
+    [[nodiscard]] ContentSurfaceStatus status() const noexcept;
+    [[nodiscard]] Event<ContentSurfaceStatus>& status_changed() noexcept;
+    [[nodiscard]] const std::string& failure() const& noexcept;
+    const std::string& failure() const&& = delete;
+    [[nodiscard]] Event<bool>& close_answered() noexcept { return close_answered_; }
+    // The program's layers open now (the document layer included).
+    [[nodiscard]] std::vector<HostedLayerView> layers() const;
+    [[nodiscard]] const HostedProgramLink& link() const& noexcept { return link_; }
+    const HostedProgramLink& link() const&& = delete;
+    [[nodiscard]] const std::shared_ptr<ContentSurface>& surface() const& noexcept { return surface_; }
+    const std::shared_ptr<ContentSurface>& surface() const&& = delete;
+    [[nodiscard]] HostedDocumentStatistics statistics() const noexcept { return statistics_; }
+
+    // The program's events, on the UI thread (the link's doorbell posts it
+    // through the window's dispatcher). Public for the doorbell's functor.
+    void take_program_events();
+
+protected:
+    void on_preview_key_down(PreviewKeyDownEventArgs& arguments) override;
+    void on_key_down(KeyEventArgs& arguments) override;
+    void on_key_up(KeyEventArgs& arguments) override;
+    void on_text_input(TextInputEvent& event) override;
+    void on_focus_changed(bool focused) override;
+    void on_attached_to_window() override;
+    void on_detaching_from_window(SurfaceRoot& former_window) noexcept override;
+
+private:
+    struct LayerSlot;
+
+    void forward_key(KeyEventArgs& arguments, KeyAction action);
+    void surface_mouse(const MouseEventArgs& arguments);
+    void surface_mouse_down(const MouseEventArgs& arguments);
+    void theme_changed(const Theme& theme);
+    void send_environment();
+    void connect_wake();
+    void place_layer(const HostedLayerPlaced& placed);
+    void close_layer(std::uint32_t layer);
+    void close_all_layers() noexcept;
+    void key_returned(const HostedKeyReturned& returned);
+    [[nodiscard]] std::uint32_t document_layer() const;
+
+    HostedDocumentOptions options_{};
+    std::string name_{};
+    std::string title_{};
+    std::shared_ptr<ContentSurface> surface_{};
+    HostedProgramLink link_{};
+    std::vector<LayerSlot> slots_{};
+    std::vector<HostedProgramEvent> events_{};
+    std::uint64_t environment_generation_{};
+    std::uint64_t pending_close_query_{};
+    HostedDocumentStatistics statistics_{};
+    Event<> title_changed_{};
+    Event<bool> close_answered_{};
+    // The window's theme, followed while attached.
+    SubscriptionToken theme_subscription_{};
+};
+
+} // namespace gui_forms

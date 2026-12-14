@@ -297,6 +297,8 @@ public:
     void end_modal(HostWindowId modal) noexcept;
     [[nodiscard]] bool blocked(HostWindowId window) const noexcept;
     [[nodiscard]] std::size_t modal_depth() const noexcept { return modals_.size(); }
+    // Whether `window` is a modal scope's window now (run_modal).
+    [[nodiscard]] bool modal(HostWindowId window) const noexcept;
     // Whether `window` is `ancestor` or owned by it at any depth.
     [[nodiscard]] bool owned_by(HostWindowId window, HostWindowId ancestor) const noexcept;
 

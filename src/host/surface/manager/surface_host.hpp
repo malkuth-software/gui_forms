@@ -58,6 +58,42 @@ enum class SurfacePresentResult : std::uint8_t {
     failed,
 };
 
+// One window as a layered host shows it (SurfaceHost::layered): its raster,
+// where it lies in the surface's logical units, and what it is.
+enum class SurfaceHostLayerRole : std::uint8_t {
+    // The primary window: the surface itself.
+    primary,
+    // An owned, tool or floating window.
+    window,
+    // A popup layer (ApplicationWindow::popup) or a Splash.
+    popup,
+    // A window shown with run_modal.
+    modal,
+};
+
+struct SurfaceHostLayer final {
+    HostWindowId window{};
+    // The owner's id (SurfaceApplicationWindow::owner_id's window), or none.
+    HostWindowId owner{};
+    SurfaceHostLayerRole role{SurfaceHostLayerRole::window};
+    Rect content{};
+    double scale{1.0};
+    // The raster, owned by the manager, valid until the next turn.
+    const std::uint8_t* pixels{};
+    std::size_t row_bytes{};
+    std::uint32_t width{};
+    std::uint32_t height{};
+    // The raster composes its alpha (a popup, a transparent backdrop).
+    bool blended{};
+    // A Splash (a tooltip, a splashscreen): it takes no input.
+    bool splash{};
+    // The raster changed since the last present_layers (the whole of it is
+    // sent again: the layered host's frames carry no damage yet).
+    bool repainted{};
+    bool active{};
+    std::string_view title{};
+};
+
 // The surface's logical size (the desktop's units) and device scale when
 // the run begins.
 struct SurfaceHostStart final {
@@ -131,6 +167,26 @@ public:
     // no record follows. Message boxes are drawn by the manager and never
     // reach here.
     virtual HostServiceStatus start_dialog(const HostDialogRequest& request, std::uint64_t ticket) = 0;
+
+    // A layered host shows each window as a layer of its own instead of one
+    // composed surface (a program hosted in a frame program,
+    // src/host/hosted): the manager then composes nothing, draws no frames,
+    // title strips, tabs or cursor, and at each compose hands the host every
+    // shown window, back to front, through present_layers. acquire_surface
+    // and present are not called. The default is false.
+    [[nodiscard]] virtual bool layered() const noexcept;
+    // The shown windows, back to front, after every turn that changed one.
+    // A window missing from the list is closed or hidden. Called only when
+    // layered().
+    virtual void present_layers(std::span<const SurfaceHostLayer> layers);
+    // A key record with a sequence number (SurfaceInputRecord::sequence)
+    // that no window handled. The default ignores it.
+    virtual void key_unhandled(const SurfaceInputRecord& record);
+    // The answer to a close_query record. The default ignores it.
+    virtual void close_answered(std::uint64_t query, bool allowed);
+    // Runs on the manager's thread for each host_work record (a layered
+    // host applies the frame's theme there). The default does nothing.
+    virtual void host_work();
 };
 
 // Runs the windows on `host` until the primary window closes, on the

@@ -853,6 +853,15 @@ void SurfaceDesk::end_modal(HostWindowId modal) noexcept {
     }
 }
 
+bool SurfaceDesk::modal(HostWindowId window) const noexcept {
+    for (std::size_t scope = 0U; scope < modals_.size(); ++scope) {
+        if (modals_[scope].modal == window) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool SurfaceDesk::blocked(HostWindowId window) const noexcept {
     for (std::size_t scope = 0U; scope < modals_.size(); ++scope) {
         const std::vector<HostWindowId>& list = modals_[scope].blocked;

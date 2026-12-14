@@ -32,6 +32,7 @@
 // with where POSIX names the signal.
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/content/hosted/hosted_program.hpp"
 #include "gui_forms/content/hosted/hosted_protocol.hpp"
 #include "gui_forms/content/operation/content_operation.hpp"
 #include "gui_forms/events/input_events/input_events.hpp"
@@ -78,6 +79,10 @@ struct GUI_FORMS_API HostedContentOptions final {
     // it below the surface's termination grace, so the process is ended
     // before the surface stops waiting.
     std::chrono::milliseconds stop_grace{default_hosted_stop_grace};
+    // Hosted content, or a GUI.Forms program that runs as a document of a
+    // frame program (hosted_program.hpp). A program's role is named to it
+    // in its environment; its link is made beside it.
+    HostedRole role{HostedRole::content};
 };
 
 // The application's end of the input channel: forwards input to the
@@ -119,6 +124,8 @@ private:
 struct GUI_FORMS_API HostedContent final {
     std::unique_ptr<ContentProgram> program{};
     HostedInput input{};
+    // A program's link (HostedRole::program); empty for hosted content.
+    HostedProgramLink link{};
 };
 
 // Checks `options` and makes the program; nothing starts until the surface

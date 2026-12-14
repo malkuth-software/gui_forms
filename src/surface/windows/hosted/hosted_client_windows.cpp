@@ -121,6 +121,7 @@ std::unique_ptr<HostedClient> HostedClient::connect() {
     }
     (*client).channel_handle_ = reinterpret_cast<std::uintptr_t>(channel_handle);
     (*client).channel_state_ = std::move(state);
+    (*client).adopt_environment_role();
     encode_hosted_hello((*client).payload_);
     if (!(*client).send(HostedMessageKind::hello, (*client).payload_)) {
         return nullptr;

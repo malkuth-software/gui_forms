@@ -76,6 +76,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "../../../core/content/hosted/hosted_channel.hpp"
+#include "../../../core/content/hosted/hosted_program_link.hpp"
 
 #include <stxlib/stop_token.hpp>
 #include <stxlib/threads.hpp>
@@ -95,6 +96,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace gui_forms {
@@ -450,14 +452,20 @@ private:
 // The environment block the child starts with (CREATE_UNICODE_ENVIRONMENT):
 // the parent's variables with the hosted ones set, sorted by name; each
 // entry NUL-terminated, then one more NUL.
-std::vector<wchar_t> child_environment(std::uint64_t slot_bytes, HANDLE channel, HANDLE frames) {
+std::vector<wchar_t> child_environment(std::uint64_t slot_bytes, HostedRole role, HANDLE channel, HANDLE frames) {
     const std::uintptr_t channel_value = reinterpret_cast<std::uintptr_t>(channel);
     const std::uintptr_t frames_value = reinterpret_cast<std::uintptr_t>(frames);
-    const stx::Array<std::wstring, 4> ours{
+    // A content child is told no role: the parent's own variable is removed
+    // instead (a frame that is itself hosted must not pass its role on). An
+    // entry of only "NAME=" is that removal: replaced, never written.
+    const std::wstring role_value =
+        role == HostedRole::program ? ascii_wide(hosted_role_program_value) : std::wstring{};
+    const stx::Array<std::wstring, 5> ours{
         ascii_wide(hosted_environment_channel) + L"=" + std::to_wstring(channel_value),
         ascii_wide(hosted_environment_frames) + L"=" + std::to_wstring(frames_value),
         ascii_wide(hosted_environment_slot_bytes) + L"=" + std::to_wstring(slot_bytes),
         ascii_wide(hosted_environment_slot_count) + L"=" + std::to_wstring(hosted_slot_count),
+        ascii_wide(hosted_environment_role) + L"=" + role_value,
     };
     stx::Vector<std::wstring> entries{};
     {
@@ -479,6 +487,9 @@ std::vector<wchar_t> child_environment(std::uint64_t slot_bytes, HANDLE channel,
         }
     }
     for (const std::wstring& setting : ours.view()) {
+        if (setting.back() == L'=') {
+            continue;
+        }
         entries.append_or_throw(setting);
     }
     std::stable_sort(entries.mutable_view().begin(), entries.mutable_view().end(), EnvironmentNameBefore{});
@@ -638,7 +649,7 @@ void create_channel(OwnedHandle& parent_end, OwnedHandle& child_end) {
 // standard handles inherited, puts it in a new job that kills it with its
 // last handle and on an unhandled exception, and hands the process, its
 // thread and the job to `child`, still suspended (ChildProcess::resume).
-void spawn_child(const LaunchPlan& plan, std::uint64_t slot_bytes, HANDLE channel, HANDLE frames,
+void spawn_child(const LaunchPlan& plan, std::uint64_t slot_bytes, HostedRole role, HANDLE channel, HANDLE frames,
                  ChildProcess& child) {
     OwnedHandle job(CreateJobObjectW(nullptr, nullptr));
     if (job.get() == nullptr) {
@@ -654,7 +665,7 @@ void spawn_child(const LaunchPlan& plan, std::uint64_t slot_bytes, HANDLE channe
     standard.prepare();
     InheritedHandles inherited(channel, frames, standard);
     inherited.prepare();
-    std::vector<wchar_t> environment = child_environment(slot_bytes, channel, frames);
+    std::vector<wchar_t> environment = child_environment(slot_bytes, role, channel, frames);
     // CreateProcessW may write into the command line, so it gets a copy.
     std::vector<wchar_t> command_line(plan.command_line.begin(), plan.command_line.end());
     command_line.push_back(L'\0');
@@ -696,8 +707,10 @@ void wake_on_stop(void* const context) noexcept {
 class WindowsHostedProgram final : public ContentProgram {
 public:
     WindowsHostedProgram(HostedContentOptions options, LaunchPlan plan,
-                         std::shared_ptr<detail::HostedInputState> input)
-        : options_(std::move(options)), plan_(std::move(plan)), input_(std::move(input)) {}
+                         std::shared_ptr<detail::HostedInputState> input,
+                         std::shared_ptr<detail::HostedProgramState> program)
+        : options_(std::move(options)), plan_(std::move(plan)), input_(std::move(input)),
+          program_(std::move(program)) {}
 
     void run(ContentContext& context) override;
 
@@ -722,6 +735,8 @@ private:
     HostedContentOptions options_;
     LaunchPlan plan_;
     std::shared_ptr<detail::HostedInputState> input_;
+    // A program's link state; null for hosted content.
+    std::shared_ptr<detail::HostedProgramState> program_;
     ChildProcess child_{};
     std::vector<std::byte> outgoing_{};
     std::vector<std::byte> payload_{};
@@ -826,6 +841,21 @@ void WindowsHostedProgram::handle(const HostedMessage& message, ContentFrameSink
         // The parent's own kinds: a child never sends them (fails below).
         break;
     default:
+        // A program's own kinds (the reader admits them only in a
+        // program's session), decided once for every platform.
+        if (program_ && detail::hosted_program_kind(message.kind)) {
+            const detail::HostedProgramOutcome outcome =
+                detail::hosted_program_handle(*program_, message, region, options_.slot_bytes);
+            if (const detail::HostedProgramBreach* const failure = std::get_if<detail::HostedProgramBreach>(&outcome)) {
+                fail_protocol((*failure).reason);
+            }
+            if (const detail::HostedProgramRelease* const released =
+                    std::get_if<detail::HostedProgramRelease>(&outcome)) {
+                encode_hosted_slot(payload_, (*released).slot);
+                send_control(HostedMessageKind::release, payload_);
+            }
+            return;
+        }
         // A kind outside the protocol (fails below).
         break;
     }
@@ -896,7 +926,7 @@ void WindowsHostedProgram::run(ContentContext& context) {
     OwnedHandle child_frames(inheritable_section(frames.get()));
 
     const ChildGuard child_guard{child_};
-    spawn_child(plan_, options_.slot_bytes, child_end.get(), child_frames.get(), child_);
+    spawn_child(plan_, options_.slot_bytes, options_.role, child_end.get(), child_frames.get(), child_);
     // The child holds its own copies now; with the parent's copy of its end
     // closed, the channel breaks when the child's closes.
     child_end.reset();
@@ -930,7 +960,17 @@ void WindowsHostedProgram::run(ContentContext& context) {
     }
     child_.resume();
 
-    HostedMessageReader messages(true);
+    // A program's layers end with it, however it ends.
+    struct ProgramGuard final {
+        detail::HostedProgramState* program;
+        ~ProgramGuard() {
+            if (program != nullptr) {
+                detail::hosted_program_ended(*program);
+            }
+        }
+    };
+    const ProgramGuard program_guard{program_.get()};
+    HostedMessageReader messages(true, options_.role);
     HostedMessage message{};
     std::vector<std::byte> chunk{};
     std::uint64_t configured_generation = 0U;
@@ -977,6 +1017,9 @@ void WindowsHostedProgram::run(ContentContext& context) {
             deadline ? detail::hosted_wait_bound(*deadline) : detail::hosted_no_bound;
         static_cast<void>((*channel).wait(bound, detail::hosted_backlog_pending(*input_)));
         static_cast<void>(detail::hosted_flush_backlog(*input_));
+        if (program_ && detail::hosted_program_stalled(*program_)) {
+            fail_protocol("its input channel stopped reading");
+        }
         // A look after a wake, not a tick: the job's message is a prompt.
         if (!exited_at && child_.poll().ended) {
             exited_at = std::chrono::steady_clock::now();
@@ -1113,8 +1156,14 @@ HostedContent make_hosted_content(HostedContentOptions options) {
     options.stop_grace = std::min(options.stop_grace, hosted_maximum_timeout);
     LaunchPlan plan = plan_launch(options);
     std::shared_ptr<detail::HostedInputState> state = gui_forms::detail::make_library_shared<detail::HostedInputState>();
+    std::shared_ptr<detail::HostedProgramState> program{};
+    if (options.role == HostedRole::program) {
+        program = detail::make_hosted_program_state(state);
+    }
     HostedContent made{};
-    made.program = std::make_unique<WindowsHostedProgram>(std::move(options), std::move(plan), state);
+    made.link = HostedProgramLink(program);
+    made.program =
+        std::make_unique<WindowsHostedProgram>(std::move(options), std::move(plan), state, std::move(program));
     made.input = HostedInput(std::move(state));
     return made;
 }
