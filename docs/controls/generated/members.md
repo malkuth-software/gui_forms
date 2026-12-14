@@ -8,13 +8,13 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 3712 | 694 | 1590 | 952 | 2554 |
+| 3712 | 694 | 1590 | 986 | 2588 |
 
 ## GUI.Forms types
 
 | Type | Windows Forms | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|---|---|
-| `Control` | `Control` | 323 | 52 | 115 | 87 | 220 |
+| `Control` | `Control` | 323 | 52 | 115 | 96 | 229 |
 | `Component` | `Component` | 11 | 2 | 5 | 2 | 11 |
 | `ButtonBase` | `ButtonBase` | 36 | 4 | 9 | 4 | 20 |
 | `Button` | `Button` | 15 | 0 | 0 | 1 | 9 |
@@ -22,13 +22,13 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `LinkLabel` | `LinkLabel` | 4 | 2 | 10 | 2 | 0 |
 | `CommandBar` | `ToolStrip` | 9 | 32 | 22 | 15 | 3 |
 | `WindowCapsule` | GUI.Forms-only | 7 | 0 | 0 | 1 | 8 |
-| `TextBox` | `TextBox` | 32 | 4 | 1 | 14 | 31 |
+| `TextBox` | `TextBox` | 32 | 4 | 1 | 17 | 34 |
 | `TokenBox` | GUI.Forms-only | 12 | 0 | 0 | 2 | 14 |
 | `SearchField` | GUI.Forms-only | 9 | 0 | 0 | 3 | 12 |
 | `ButtonTextBox` | GUI.Forms-only | 12 | 0 | 0 | 4 | 16 |
 | `MaskedTextBox` | `MaskedTextBox` | 29 | 9 | 11 | 4 | 5 |
 | `RichTextBox` | `RichTextBox` | 29 | 26 | 20 | 6 | 18 |
-| `Label` | `Label` | 17 | 5 | 11 | 10 | 8 |
+| `Label` | `Label` | 17 | 5 | 11 | 11 | 9 |
 | `TextBlock` | GUI.Forms-only | 7 | 0 | 0 | 3 | 10 |
 | `Badge` | GUI.Forms-only | 7 | 0 | 0 | 0 | 7 |
 | `IndicatorLamp` | GUI.Forms-only | 12 | 0 | 0 | 1 | 13 |
@@ -36,7 +36,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `EmptyState` | GUI.Forms-only | 5 | 0 | 0 | 0 | 5 |
 | `Toast` | GUI.Forms-only | 4 | 0 | 0 | 1 | 5 |
 | `PictureBox` | `PictureBox` | 11 | 2 | 19 | 9 | 7 |
-| `SvgItem` | GUI.Forms-only | 0 | 0 | 0 | 3 | 3 |
+| `SvgItem` | GUI.Forms-only | 0 | 0 | 0 | 7 | 7 |
 | `ProgressBar` | `ProgressBar` | 20 | 2 | 11 | 10 | 11 |
 | `ProgressRing` | GUI.Forms-only | 10 | 0 | 0 | 0 | 10 |
 | `Spinner` | GUI.Forms-only | 4 | 0 | 0 | 0 | 4 |
@@ -53,10 +53,10 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ComboBox` | `ComboBox` | 30 | 15 | 13 | 7 | 8 |
 | `TreeView` | `TreeView` | 25 | 31 | 24 | 3 | 5 |
 | `ObjectView` | `ListView` | 30 | 25 | 45 | 22 | 11 |
-| `ListView` | `ListView` | 78 | 25 | 33 | 7 | 31 |
-| `TreeListView` | GUI.Forms-only | 37 | 0 | 0 | 5 | 42 |
+| `ListView` | `ListView` | 78 | 25 | 33 | 8 | 32 |
+| `TreeListView` | GUI.Forms-only | 37 | 0 | 0 | 6 | 43 |
 | `VirtualRowsView` | GUI.Forms-only | 46 | 0 | 0 | 2 | 48 |
-| `DataGridView` | `DataGridView` | 216 | 63 | 139 | 34 | 71 |
+| `DataGridView` | `DataGridView` | 216 | 63 | 139 | 35 | 72 |
 | `ChoiceGroup` | GUI.Forms-only | 7 | 0 | 0 | 2 | 9 |
 | `BreadcrumbTrail` | GUI.Forms-only | 12 | 0 | 0 | 3 | 15 |
 | `CheckBox` | `CheckBox` | 11 | 2 | 0 | 5 | 3 |
@@ -90,9 +90,9 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `DockSite` | GUI.Forms-only | 53 | 0 | 0 | 6 | 59 |
 | `DockNavigator` | GUI.Forms-only | 10 | 0 | 0 | 4 | 14 |
 | `TabPage` | `TabPage` | 7 | 2 | 7 | 6 | 1 |
-| `FlexPanel` | GUI.Forms-only | 5 | 0 | 0 | 2 | 7 |
+| `FlexPanel` | GUI.Forms-only | 5 | 0 | 0 | 3 | 8 |
 | `GridPanel` | GUI.Forms-only | 11 | 0 | 0 | 3 | 14 |
-| `BlockPanel` | GUI.Forms-only | 7 | 0 | 0 | 4 | 11 |
+| `BlockPanel` | GUI.Forms-only | 7 | 0 | 0 | 5 | 12 |
 | `FlowLayoutPanelCompat` | `FlowLayoutPanel` | 8 | 0 | 0 | 4 | 7 |
 | `TableLayoutPanelCompat` | `TableLayoutPanel` | 20 | 2 | 1 | 12 | 9 |
 | `ResponsiveTrackPanel` | GUI.Forms-only | 8 | 0 | 0 | 3 | 11 |
@@ -103,7 +103,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `Splitter` | `Splitter` | 11 | 3 | 10 | 4 | 5 |
 | `CommandOverflowPanel` | GUI.Forms-only | 3 | 0 | 0 | 3 | 6 |
 | `MasterDetailView` | GUI.Forms-only | 11 | 0 | 0 | 1 | 12 |
-| `ScrollableControl` | `ScrollableControl` | 24 | 0 | 1 | 10 | 16 |
+| `ScrollableControl` | `ScrollableControl` | 24 | 0 | 1 | 11 | 17 |
 | `ScrollBar` | `ScrollBar` | 20 | 2 | 10 | 4 | 6 |
 | `HScrollBar` | `HScrollBar` | 1 | 0 | 0 | 0 | 0 |
 | `VScrollBar` | `VScrollBar` | 1 | 0 | 0 | 1 | 0 |
@@ -176,9 +176,9 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `BindingContext` | `BindingContext` | 11 | 0 | 3 | 0 | 1 |
 | `TextBoxBase` | `TextBoxBase` | 21 | 19 | 3 | 6 | 2 |
 | `ListControl` | `ListControl` | 2 | 23 | 8 | 2 | 1 |
-| `UpDownBase` | `UpDownBase` | 9 | 3 | 12 | 6 | 0 |
+| `UpDownBase` | `UpDownBase` | 9 | 3 | 12 | 8 | 2 |
 | `BusinessCard` | GUI.Forms-only | 17 | 0 | 0 | 1 | 18 |
-| `Window` | `Form` | 315 | 27 | 52 | 45 | 299 |
+| `Window` | `Form` | 315 | 27 | 52 | 54 | 308 |
 
 ## Windows Forms types without a GUI.Forms type
 
@@ -318,7 +318,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `carried` | 125 |
 | `open` | 1 |
 | `review` | 13 |
-| `untested` | 693 |
+| `untested` | 727 |
 | `untested-mapped` | 115 |
 | `w-open` | 5 |
 
