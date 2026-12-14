@@ -2658,7 +2658,7 @@ bool MaterialReader::lower_filter() {
     if (filtered && table) {
         colour.colour_filter = MaterialColourFilter(composed, *table);
     } else if (filtered) {
-        colour.colour_filter = composed;
+        colour.colour_filter = MaterialColourFilter(composed);
     }
     if (shadowed) {
         shadow.color = filtered_colour(after_shadow, shadow.color);
