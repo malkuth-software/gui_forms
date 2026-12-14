@@ -710,6 +710,14 @@ void SurfaceRoot::FocusChangePublication::operator()() const {
 }
 
 void SurfaceRoot::reveal_focused(const Control::Ptr& control) {
+    // A control the window already shows whole is revealed: no pane moves.
+    // Without this, the walk below hands each outer scroller the inner
+    // scroller it found (so a tap on a button inside a pane scrolled to its
+    // corner brought the whole pane into an outer view), and a control
+    // larger than a viewport was glided to its start.
+    if (shown_whole(*control)) {
+        return;
+    }
     Control::Ptr revealed = control;
     for (Control::Ptr ancestor = (*control).parent(); ancestor; ancestor = (*ancestor).parent()) {
         if (!(*ancestor).is_alive() || !detail::ControlTreeAccess::indexed_by(*ancestor, segment())) {
@@ -7699,6 +7707,29 @@ void SurfaceRoot::paint_from_cover(const std::span<const Control::Ptr> path,
                             painted_controls, consumed_invalidations, chunks_rebuilt, chunks_reused);
         }
     }
+}
+
+bool SurfaceRoot::shown_whole(const Control& control) const {
+    if (!detail::ControlTreeAccess::indexed_by(control, segment()) || !control.effectively_visible()) {
+        return false;
+    }
+    const Rect bounds = absolute_bounds_of(control);
+    if (bounds.empty()) {
+        return false;
+    }
+    // A hundredth of a logical unit: the rounding of a scroll offset to
+    // whole device pixels is not a part hidden.
+    constexpr double tolerance = 0.01;
+    Rect shown{0.0, 0.0, client_extent_.width(), client_extent_.height()};
+    for (Control::Ptr ancestor = control.parent(); ancestor; ancestor = (*ancestor).parent()) {
+        if (!(*ancestor).is_alive() || !detail::ControlTreeAccess::indexed_by(*ancestor, segment())) {
+            return false;
+        }
+        shown = Rect::intersection(shown, absolute_child_viewport_of(*ancestor));
+    }
+    const bool whole = bounds.x >= shown.x - tolerance && bounds.y >= shown.y - tolerance &&
+                       bounds.right() <= shown.right() + tolerance && bounds.bottom() <= shown.bottom() + tolerance;
+    return whole;
 }
 
 Rect SurfaceRoot::absolute_child_viewport_of(const Control& control) const {

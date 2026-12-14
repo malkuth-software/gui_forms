@@ -1117,7 +1117,13 @@ public:
     // The touchpad gestures (gesture_events.hpp: pinch to magnify, rotate,
     // smart magnify, swipe), raised by on_gesture's base. Kept with the
     // mouse events, in their record.
-    [[nodiscard]] Event<const GestureEventArgs&>& gesture() { return mouse_events().gesture; }
+    // Reaching the event to subscribe is the opt-in: it sets gesture input
+    // (below), so the window asks its host for gestures and a touch pinch
+    // arrives as magnify with its turn, not as Ctrl+wheel lines.
+    [[nodiscard]] Event<const GestureEventArgs&>& gesture() {
+        set_gesture_input(true);
+        return mouse_events().gesture;
+    }
     // Whether this control handles touchpad gestures: a control that
     // overrides on_gesture or subscribes to gesture() sets it, so that its
     // window asks its host for them (SurfaceRoot::gesture_input_requested;
