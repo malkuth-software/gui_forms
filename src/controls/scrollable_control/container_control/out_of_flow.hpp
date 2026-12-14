@@ -20,6 +20,11 @@ namespace gui_forms::out_of_flow {
 // parent is a FlexPanel, GridPanel or BlockPanel, static
 // otherwise.
 [[nodiscard]] PositionKind position_in_parent(const Control& control) noexcept;
+// Whether a FlexPanel or GridPanel item style may lay `control` out as
+// `display: contents` (layout study, stage B): it is itself a FlexPanel,
+// GridPanel or BlockPanel, a container without painted parts of its own,
+// so that it can go without a box.
+[[nodiscard]] bool contents_capable(const Control& control) noexcept;
 
 // The containing block of `container`'s absolutely positioned children:
 // the padding box of the nearest positioned box from the container up (the
@@ -55,6 +60,8 @@ struct AbsoluteItem final {
     SizeValue max_width{SizeKind::none, {}};
     SizeValue max_height{SizeKind::none, {}};
     BoxSides<bool> auto_margin{};
+    // Width over height; zero for `auto`.
+    double aspect_ratio{};
 };
 
 // An item record's absolute-placement fields; FlexItemLayout,
@@ -69,6 +76,7 @@ template <typename ItemLayout> [[nodiscard]] AbsoluteItem absolute_item(const It
     item.max_width = layout.max_width;
     item.max_height = layout.max_height;
     item.auto_margin = layout.auto_margin;
+    item.aspect_ratio = layout.aspect_ratio;
     return item;
 }
 

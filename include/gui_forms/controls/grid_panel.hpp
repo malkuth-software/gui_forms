@@ -116,13 +116,23 @@ struct GUI_FORMS_API GridItemLayout final {
     // in-flow items. Either makes the child a positioned box, the
     // containing block of absolute children below it.
     ItemPositioning positioning{};
+    // `aspect-ratio`, width over height (zero for `auto`): an `auto` size
+    // takes the other, definite one through it (layout study, stage B).
+    double aspect_ratio{};
+    // `display: contents` (stage B): the child, a FlexPanel, GridPanel or
+    // BlockPanel, has no box; its visible children are this grid's items in
+    // its place. A GridPanel child's records for them apply, their area
+    // and cell placed against this grid; other children's take the
+    // defaults.
+    bool contents{};
 
     friend bool operator==(const GridItemLayout& left, const GridItemLayout& right) {
         return left.placement == right.placement && left.justify_self == right.justify_self &&
                left.align_self == right.align_self && left.width == right.width && left.height == right.height &&
                left.min_width == right.min_width && left.min_height == right.min_height &&
                left.max_width == right.max_width && left.max_height == right.max_height &&
-               left.auto_margin == right.auto_margin && left.positioning == right.positioning;
+               left.auto_margin == right.auto_margin && left.positioning == right.positioning &&
+               left.aspect_ratio == right.aspect_ratio && left.contents == right.contents;
     }
 };
 
@@ -218,6 +228,8 @@ public:
     // The arrange asks each item its content widths and its height at its
     // column width; the window's at-most measure would go unread.
     [[nodiscard]] bool measures_children_in_arrange() const noexcept override;
+    // Whether the last layout's style or item records use `rem`.
+    [[nodiscard]] bool uses_root_font_units() const noexcept override { return uses_rem_; }
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
@@ -298,7 +310,7 @@ private:
     // arranges and, when `assign`, publishes their slots.
     SolveResult solve(const SolveRequest& request, GridLayoutWorkspace& workspace);
     void gather_children();
-    void resolve_item_inputs();
+    void resolve_item_inputs(const SolveRequest& request);
     // Fills column_contributions_ for the items whose widths the solver
     // reads (an item stretched over fixed columns needs none).
     void measure_column_contributions(const SolveRequest& request, const GridLayoutWorkspace& workspace);
@@ -323,9 +335,19 @@ private:
     // Fills baseline_entry_ for `width` unless it already holds it.
     void solve_baselines(double width);
     BaselineEntry baseline_entry_{};
-    bool theme_row_gap_{};
-    bool theme_column_gap_{};
+    // An item's record: a child's, or for an item reached through a
+    // GridPanel child laid out as contents, the record that child keeps
+    // for it; null for the default.
+    [[nodiscard]] const ItemRecord* item_record(const Control& item) const noexcept;
     [[nodiscard]] const GridItemLayout& record_for(const Control& child) const noexcept;
+    // Whether `item` (a child, or an item reached through contents) is
+    // still where gather_children found it.
+    [[nodiscard]] bool current_item(const Control::Ptr& item) const noexcept;
+    // Publishes an item's slot, given in this grid's coordinates.
+    void publish_item_slot(const Control::Ptr& item, Rect slot);
+    // Whether the template's track lists name a line `name`, `name-start`
+    // or `name-end` on the axis of `list`.
+    [[nodiscard]] static bool list_names_area_lines(const GridTrackList& list, std::string_view name) noexcept;
     [[nodiscard]] const GridPlacement& placement_for(const Control& child) const noexcept;
     void forget_departed_children();
 
@@ -344,6 +366,17 @@ private:
     // does to the item records.
     std::uint64_t pass_{};
     std::vector<Control::Ptr> children_{};
+    // Per item, parallel to children_: its record with an aspect ratio
+    // transferred, and its font basis (zero where no unit asks for it).
+    std::vector<GridItemLayout> effective_{};
+    std::vector<FontRelativeBasis> item_fonts_{};
+    // The children laid out as contents, outermost first, and the content
+    // box's origin their items' slots are offset from.
+    std::vector<Control::Ptr> contents_children_{};
+    Point contents_origin_{};
+    // The grid's own font basis, for its tracks and gaps.
+    FontRelativeBasis container_font_{};
+    bool uses_rem_{};
     std::vector<GridItemStyle> placements_{};
     std::vector<GridItemInput> inputs_{};
     std::vector<GridItemContribution> column_contributions_{};

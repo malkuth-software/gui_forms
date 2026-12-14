@@ -112,11 +112,10 @@ def control_lines(index: int, control: Mapping[str, object]) -> tuple[str, str]:
         )
     systems_name: str = prefix + "_items"
     lines.append(array_line(systems_name, "ItemSystemDeclaration", ", ".join(system_entries), len(system_entries)))
-    gap_properties = ", .style_properties = panel_gap_properties" if control["id"] in ("grid_panel", "flex_panel") else ""
     initializer: str = (
         "ControlAnatomy{.control_id = \"" + str(control["id"]) + "\", .parts = " + parts_span + ", .states = " +
         span_of(states_name, len(states)) + ", .custom_states = " + span_of(custom_name, len(custom)) +
-        ", .item_systems = " + span_of(systems_name, len(system_entries)) + gap_properties + "}"
+        ", .item_systems = " + span_of(systems_name, len(system_entries)) + "}"
     )
     return "".join(lines), initializer
 

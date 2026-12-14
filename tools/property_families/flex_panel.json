@@ -134,11 +134,7 @@
       "sample": "LengthPercentage{LogicalLength{4.0}, 0.0}",
       "effects": "invalidation::bounds",
       "prepare": [
-        "if (!admitted_gap(incoming)) throw std::invalid_argument(\"FlexPanel row gap must be finite and nonnegative\");",
-        "if (theme_row_gap_) {",
-        "    theme_row_gap_ = false;",
-        "    invalidate(invalidation::bounds);",
-        "}"
+        "if (!admitted_gap(incoming)) throw std::invalid_argument(\"FlexPanel row gap must be finite and nonnegative\");"
       ]
     },
     {
@@ -159,11 +155,7 @@
       "sample": "LengthPercentage{LogicalLength{4.0}, 0.0}",
       "effects": "invalidation::bounds",
       "prepare": [
-        "if (!admitted_gap(incoming)) throw std::invalid_argument(\"FlexPanel column gap must be finite and nonnegative\");",
-        "if (theme_column_gap_) {",
-        "    theme_column_gap_ = false;",
-        "    invalidate(invalidation::bounds);",
-        "}"
+        "if (!admitted_gap(incoming)) throw std::invalid_argument(\"FlexPanel column gap must be finite and nonnegative\");"
       ]
     }
   ],

@@ -3,8 +3,10 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/layout/types/layout_types.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -20,22 +22,115 @@ namespace gui_forms {
 // element's own defaults (a fixture `div` is `display: block`) sets them
 // first.
 
-// A length and a percentage of the box CSS names for the property, summed:
-// `24px` is {24, 0}, `50%` is {0, 50}, `calc(100% - 24px)` is {-24, 100}.
+// What a length's font-relative units are worth for one element (layout
+// study, stage B), read at arrange from the fonts the settle resolved,
+// never at the write: `em` is the element's layout font size
+// (Control::layout_font, the text scale applied), `rem` the root's (the
+// topmost ancestor's layout font size) and `ch` the advance of "0" in the
+// element's layout font. A container resolves its own style against its
+// own basis and an item style against the item's.
+struct GUI_FORMS_API FontRelativeBasis final {
+    double em{};
+    double rem{};
+    double ch{};
+
+    friend constexpr bool operator==(const FontRelativeBasis& left, const FontRelativeBasis& right) noexcept {
+        return left.em == right.em && left.rem == right.rem && left.ch == right.ch;
+    }
+};
+
+// Which font-relative units some lengths use: what a container must
+// resolve before it lays out, and whether a root font change owes it a
+// layout (rem).
+struct GUI_FORMS_API FontUnitUse final {
+    bool em{};
+    bool rem{};
+    bool ch{};
+
+    friend constexpr bool operator==(const FontUnitUse& left, const FontUnitUse& right) noexcept {
+        return left.em == right.em && left.rem == right.rem && left.ch == right.ch;
+    }
+    [[nodiscard]] constexpr bool any() const noexcept { return em || rem || ch; }
+};
+
+struct LengthExpression;
+
+// A length, a percentage of the box CSS names for the property and the
+// font-relative units, summed: `24px` is {24, 0}, `50%` is {0, 50},
+// `calc(100% - 24px)` is {-24, 100}, `calc(2em + 4px)` is {4, 0, 2}. A
+// value bounded by min(), max() or clamp() adds `expression`, kept
+// immutable and shared by every copy, read by resolve_length; null for a
+// linear value.
 struct GUI_FORMS_API LengthPercentage final {
     LogicalLength length{};
     // Percent, not a fraction: 50 means half.
     double percent{};
-
-    friend constexpr bool operator==(const LengthPercentage& left,
-                                     const LengthPercentage& right) noexcept {
-        return left.length == right.length && left.percent == right.percent;
-    }
-    // Bit-equal fields (same_representation.hpp): a compare-and-skip test.
-    friend constexpr bool same_representation(const LengthPercentage& left, const LengthPercentage& right) noexcept {
-        return same_representation(left.length, right.length) && same_representation(left.percent, right.percent);
-    }
+    // Multiples of the font-relative units (FontRelativeBasis).
+    double em{};
+    double rem{};
+    double ch{};
+    std::shared_ptr<const LengthExpression> expression{};
 };
+
+// One step of a bounded length's expression, in postfix order: a term
+// pushes a linear length (its own expression null); a sum adds the two
+// values on top; a scale multiplies the top by `factor`; minimum and
+// maximum replace the top `operands` values by the least or the greatest;
+// clamp replaces the top three (lower bound, preferred, upper bound) by
+// CSS's max(lower, min(preferred, upper)).
+enum class LengthExpressionOperation : std::uint8_t { term, sum, scale, minimum, maximum, clamp };
+
+struct GUI_FORMS_API LengthExpressionNode final {
+    LengthExpressionOperation operation{LengthExpressionOperation::term};
+    // minimum and maximum: the operand count, 1 to
+    // maximum_length_expression_nodes.
+    std::uint8_t operands{};
+    // scale: the factor.
+    double factor{};
+    // term: the linear length.
+    LengthPercentage term{};
+};
+
+// The most nodes one bounded length holds; the reader refuses a longer
+// expression (E403), so the evaluation stack is a fixed array.
+inline constexpr std::size_t maximum_length_expression_nodes = 16U;
+
+// A bounded length's expression: `count` live nodes of the fixed array, in
+// postfix order, leaving exactly one value. Made by the layout style reader
+// and never changed after.
+struct GUI_FORMS_API LengthExpression final {
+    std::array<LengthExpressionNode, maximum_length_expression_nodes> nodes{};
+    std::uint8_t count{};
+};
+
+// Value equality: the linear parts, and the expressions node by node (two
+// null expressions are equal).
+[[nodiscard]] GUI_FORMS_API bool operator==(const LengthPercentage& left, const LengthPercentage& right) noexcept;
+// Bit-equal fields (same_representation.hpp): a compare-and-skip test.
+[[nodiscard]] GUI_FORMS_API bool same_representation(const LengthPercentage& left,
+                                                     const LengthPercentage& right) noexcept;
+
+// The font-relative units `value` uses, its expression's terms included.
+[[nodiscard]] GUI_FORMS_API FontUnitUse font_units(const LengthPercentage& value) noexcept;
+// Adds the units `value` uses to `use`.
+GUI_FORMS_API void add_font_units(FontUnitUse& use, const LengthPercentage& value) noexcept;
+// Whether `value` reads its percentage basis: a percent coefficient, in
+// its linear part or a term. A value that does not is definite against an
+// indefinite basis.
+[[nodiscard]] GUI_FORMS_API bool depends_on_percent(const LengthPercentage& value) noexcept;
+// Whether every coefficient, and every expression term and factor, is
+// finite.
+[[nodiscard]] GUI_FORMS_API bool finite_length(const LengthPercentage& value) noexcept;
+// Whether the linear coefficients are nonnegative: what a gap, a padding or
+// a size admits as written. An expression may still resolve below zero;
+// its user clamps the resolved value, as CSS does.
+[[nodiscard]] GUI_FORMS_API bool nonnegative_length(const LengthPercentage& value) noexcept;
+// The value in logical units against `percent_basis` (the extent the
+// property's percentage is of; pass zero when it is indefinite) and the
+// element's font basis. An expression is evaluated on a fixed stack of
+// maximum_length_expression_nodes doubles, allocating nothing.
+[[nodiscard]] GUI_FORMS_API double resolve_length(const LengthPercentage& value, double percent_basis,
+                                                  const FontRelativeBasis& font) noexcept;
 
 // `width`, `height`, their minimums and maximums, and `flex-basis`.
 enum class SizeKind : std::uint8_t {
@@ -57,7 +152,7 @@ struct GUI_FORMS_API SizeValue final {
     // Read for length_percentage and fit_content.
     LengthPercentage value{};
 
-    friend constexpr bool operator==(const SizeValue& left, const SizeValue& right) noexcept {
+    friend bool operator==(const SizeValue& left, const SizeValue& right) noexcept {
         return left.kind == right.kind && left.value == right.value;
     }
 };
@@ -67,8 +162,7 @@ struct GUI_FORMS_API AutoLengthPercentage final {
     bool automatic{};
     LengthPercentage value{};
 
-    friend constexpr bool operator==(const AutoLengthPercentage& left,
-                                     const AutoLengthPercentage& right) noexcept {
+    friend bool operator==(const AutoLengthPercentage& left, const AutoLengthPercentage& right) noexcept {
         return left.automatic == right.automatic && left.value == right.value;
     }
 };
@@ -80,17 +174,86 @@ template <typename Value> struct BoxSides final {
     Value bottom{};
     Value left{};
 
-    friend constexpr bool operator==(const BoxSides& left_sides, const BoxSides& right_sides) noexcept {
+    friend bool operator==(const BoxSides& left_sides, const BoxSides& right_sides) noexcept {
         return left_sides.top == right_sides.top && left_sides.right == right_sides.right &&
                left_sides.bottom == right_sides.bottom && left_sides.left == right_sides.left;
     }
 };
 
+// The inline-axis sides of a box as logical properties wrote them
+// (`margin-inline-start`, `inset-inline-end`, ...; layout study, stage B):
+// inline-start and inline-end, which a container maps onto left and right
+// by its effective direction when it lays out, never at the write
+// (physical_sides). The block axis needs none: with horizontal-tb the only
+// writing mode, block-start is top and block-end bottom, so those
+// properties are read as top and bottom. As in CSS's cascade, the side
+// written last wins: for each logical side and each physical side it can
+// map onto, whether the logical one was written after it (a side never
+// written counts as first).
+template <typename Value> struct InlineSides final {
+    Value start{};
+    Value end{};
+    bool start_written{};
+    bool end_written{};
+    bool start_after_left{};
+    bool start_after_right{};
+    bool end_after_left{};
+    bool end_after_right{};
+
+    friend bool operator==(const InlineSides& left_sides, const InlineSides& right_sides) noexcept {
+        return left_sides.start == right_sides.start && left_sides.end == right_sides.end &&
+               left_sides.start_written == right_sides.start_written &&
+               left_sides.end_written == right_sides.end_written &&
+               left_sides.start_after_left == right_sides.start_after_left &&
+               left_sides.start_after_right == right_sides.start_after_right &&
+               left_sides.end_after_left == right_sides.end_after_left &&
+               left_sides.end_after_right == right_sides.end_after_right;
+    }
+};
+
+// `sides` with the logical inline sides mapped on for `direction`: left to
+// right, inline-start is left and inline-end right; right to left the
+// reverse. A logical side replaces the physical one only where it was
+// written after it.
+template <typename Value>
+[[nodiscard]] BoxSides<Value> physical_sides(const BoxSides<Value>& sides, const InlineSides<Value>& logical,
+                                             LayoutDirection direction) {
+    BoxSides<Value> used = sides;
+    const bool right_to_left = direction == LayoutDirection::right_to_left;
+    const bool left_from_start = !right_to_left && logical.start_written && logical.start_after_left;
+    const bool left_from_end = right_to_left && logical.end_written && logical.end_after_left;
+    const bool right_from_end = !right_to_left && logical.end_written && logical.end_after_right;
+    const bool right_from_start = right_to_left && logical.start_written && logical.start_after_right;
+    if (left_from_start) {
+        used.left = logical.start;
+    } else if (left_from_end) {
+        used.left = logical.end;
+    }
+    if (right_from_end) {
+        used.right = logical.end;
+    } else if (right_from_start) {
+        used.right = logical.start;
+    }
+    return used;
+}
+
 // `display`. inline_flex and inline_grid (layout study, stage A) are admitted
 // only in a BlockPanel item style, on a FlexPanel and a GridPanel child
-// (Control::inline_display); they come last so the earlier values keep
-// their numbers.
-enum class DisplayKind : std::uint8_t { block, inline_level, inline_block, flex, grid, none, inline_flex, inline_grid };
+// (Control::inline_display); contents (stage B) only in a FlexPanel and a
+// GridPanel item style, on a FlexPanel, GridPanel or BlockPanel child
+// (Control::admits_contents_display). New values come last so the earlier
+// ones keep their numbers.
+enum class DisplayKind : std::uint8_t {
+    block,
+    inline_level,
+    inline_block,
+    flex,
+    grid,
+    none,
+    inline_flex,
+    inline_grid,
+    contents,
+};
 
 enum class PositionKind : std::uint8_t { static_position, relative, absolute };
 
@@ -183,7 +346,7 @@ struct GUI_FORMS_API FlexItemStyle final {
     SizeValue basis{};
     std::int32_t order{};
 
-    friend constexpr bool operator==(const FlexItemStyle& left, const FlexItemStyle& right) noexcept {
+    friend bool operator==(const FlexItemStyle& left, const FlexItemStyle& right) noexcept {
         return left.grow == right.grow && left.shrink == right.shrink && left.basis == right.basis &&
                left.order == right.order;
     }
@@ -198,7 +361,7 @@ struct GUI_FORMS_API TrackBreadth final {
     LengthPercentage length{};
     FractionFactor fraction{};
 
-    friend constexpr bool operator==(const TrackBreadth& left, const TrackBreadth& right) noexcept {
+    friend bool operator==(const TrackBreadth& left, const TrackBreadth& right) noexcept {
         return left.kind == right.kind && left.length == right.length && left.fraction == right.fraction;
     }
 };
@@ -213,7 +376,7 @@ struct GUI_FORMS_API GridTrackSize final {
     bool fit_content{};
     LengthPercentage fit_content_limit{};
 
-    friend constexpr bool operator==(const GridTrackSize& left, const GridTrackSize& right) noexcept {
+    friend bool operator==(const GridTrackSize& left, const GridTrackSize& right) noexcept {
         return left.minimum == right.minimum && left.maximum == right.maximum &&
                left.fit_content == right.fit_content && left.fit_content_limit == right.fit_content_limit;
     }
@@ -226,20 +389,42 @@ enum class AutoRepeatKind : std::uint8_t { none, auto_fill, auto_fit };
 // value may list (PLAN section 5).
 inline constexpr std::size_t maximum_grid_tracks = 10'000U;
 
+// One name a track list gives a line (`[label-start]`; layout study,
+// stage B). `line` counts the lines of the written list from zero, with
+// `repeat(<n>, ...)` expanded and an automatic repeat counted as no
+// tracks; the line at auto_repeat_index is the one before the automatic
+// repeat unless `after_auto_repeat`, which follows its tracks. Names inside
+// an automatic repeat are refused when read (E405).
+struct GUI_FORMS_API GridLineName final {
+    std::string name{};
+    std::uint32_t line{};
+    bool after_auto_repeat{};
+
+    friend bool operator==(const GridLineName& left, const GridLineName& right) {
+        return left.name == right.name && left.line == right.line &&
+               left.after_auto_repeat == right.after_auto_repeat;
+    }
+};
+
+// The most names one track list may give its lines.
+inline constexpr std::size_t maximum_grid_line_names = 1'024U;
+
 // A grid-template-columns or -rows value. `repeat(<n>, ...)` is expanded
 // into `tracks` when read; the one `repeat(auto-fill | auto-fit, ...)` a list
 // may hold is kept apart, to be repeated against the container's size, and
-// is inserted before `tracks[auto_repeat_index]`.
+// is inserted before `tracks[auto_repeat_index]`. `line_names` are the
+// names written in brackets, in the order written.
 struct GUI_FORMS_API GridTrackList final {
     std::vector<GridTrackSize> tracks{};
     AutoRepeatKind auto_repeat{AutoRepeatKind::none};
     std::uint32_t auto_repeat_index{};
     std::vector<GridTrackSize> auto_repeat_tracks{};
+    std::vector<GridLineName> line_names{};
 
     friend bool operator==(const GridTrackList& left, const GridTrackList& right) noexcept {
         return left.tracks == right.tracks && left.auto_repeat == right.auto_repeat &&
                left.auto_repeat_index == right.auto_repeat_index &&
-               left.auto_repeat_tracks == right.auto_repeat_tracks;
+               left.auto_repeat_tracks == right.auto_repeat_tracks && left.line_names == right.line_names;
     }
 };
 
@@ -291,12 +476,16 @@ struct GUI_FORMS_API GridContainerStyle final {
 };
 
 // One grid line reference: `auto`, a line number (one-based, negative from
-// the end, never zero), `span <n>`, or a named area's edge.
-enum class GridLineKind : std::uint8_t { automatic, line, span, area };
+// the end, never zero), `span <n>`, a single name (`area`: a named area's
+// edge, else the `<name>-start` or `<name>-end` line, else the first line
+// of that name), or `named`: the `number`th line named `area` (`<name>
+// <n>`, negative counting from the end; layout study, stage B).
+enum class GridLineKind : std::uint8_t { automatic, line, span, area, named };
 
 struct GUI_FORMS_API GridLine final {
     GridLineKind kind{GridLineKind::automatic};
     std::int32_t number{};
+    // The name, for `area` and `named`.
     std::string area{};
 
     friend bool operator==(const GridLine& left, const GridLine& right) {
@@ -333,13 +522,17 @@ struct GUI_FORMS_API LayoutStyle final {
     SizeValue max_height{SizeKind::none, {}};
     BoxSides<AutoLengthPercentage> margin{};
     BoxSides<LengthPercentage> padding{};
-    // row-gap and column-gap; `normal` is zero.
+    // The inline-axis sides logical properties wrote (InlineSides): the
+    // inset's, the margin's and the padding's.
+    InlineSides<AutoLengthPercentage> inset_inline{};
+    InlineSides<AutoLengthPercentage> margin_inline{};
+    InlineSides<LengthPercentage> padding_inline{};
+    // `aspect-ratio`: width over height, zero for `auto` (stage B).
+    double aspect_ratio{};
+    // row-gap and column-gap; `normal` is zero. Literal in the form: a
+    // theme sets no length (owner ruling, 2026-12-13).
     LengthPercentage row_gap{};
     LengthPercentage column_gap{};
-    // Typed theme bindings are opt-in. A literal gap, including zero,
-    // clears its binding and keeps the numeric value above.
-    bool theme_row_gap{};
-    bool theme_column_gap{};
     BoxAlignment alignment{};
     FlexContainerStyle flex{};
     FlexItemStyle flex_item{};
@@ -358,8 +551,9 @@ struct GUI_FORMS_API LayoutStyle final {
                left.min_width == right.min_width && left.min_height == right.min_height &&
                left.max_width == right.max_width && left.max_height == right.max_height &&
                left.margin == right.margin && left.padding == right.padding &&
+               left.inset_inline == right.inset_inline && left.margin_inline == right.margin_inline &&
+               left.padding_inline == right.padding_inline && left.aspect_ratio == right.aspect_ratio &&
                left.row_gap == right.row_gap && left.column_gap == right.column_gap &&
-               left.theme_row_gap == right.theme_row_gap && left.theme_column_gap == right.theme_column_gap &&
                left.alignment == right.alignment && left.flex == right.flex &&
                left.flex_item == right.flex_item && left.grid == right.grid &&
                left.grid_item == right.grid_item && left.text_align == right.text_align &&

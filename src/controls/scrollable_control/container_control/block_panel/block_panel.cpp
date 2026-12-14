@@ -42,12 +42,8 @@ AvailableExtent query_extent(double extent) noexcept {
     return definite_extent(LogicalLength{bounded});
 }
 
-double resolve_length(const LengthPercentage& value, double basis) noexcept {
-    return value.length.value() + basis * value.percent / 100.0;
-}
-
 bool plain_length(const SizeValue& value) noexcept {
-    return value.kind == SizeKind::length_percentage && value.value.percent == 0.0;
+    return value.kind == SizeKind::length_percentage && !depends_on_percent(value.value);
 }
 
 // Whether a size resolves to a length: a plain length always, a
@@ -56,7 +52,7 @@ bool definite_size(const SizeValue& value, bool percentage_basis) noexcept {
     if (value.kind != SizeKind::length_percentage) {
         return false;
     }
-    return value.value.percent == 0.0 || percentage_basis;
+    return !depends_on_percent(value.value) || percentage_basis;
 }
 
 double maximum_or_unbounded(double maximum) noexcept {
@@ -66,11 +62,15 @@ double maximum_or_unbounded(double maximum) noexcept {
 // A nonnegative length, or a calc() of a percentage and a length that may
 // be negative (`calc(100% - 24px)`); a negative used size is zero.
 bool admitted_length(const LengthPercentage& value) noexcept {
-    const double length = value.length.value();
-    if (!std::isfinite(length) || !std::isfinite(value.percent) || value.percent < 0.0) {
+    if (!finite_length(value) || value.percent < 0.0) {
         return false;
     }
-    return length >= 0.0 || value.percent > 0.0;
+    // A bounded length is clamped at zero where it is used.
+    if (value.expression != nullptr) {
+        return true;
+    }
+    return value.length.value() >= 0.0 || value.percent > 0.0 || value.em > 0.0 || value.rem > 0.0 ||
+           value.ch > 0.0;
 }
 
 bool admitted_size(const SizeValue& value, bool maximum) noexcept {
@@ -93,6 +93,9 @@ bool admitted_item_layout(const BlockFlowItemLayout& layout) noexcept {
     if (layout.vertical_align > InlineVerticalAlignment::bottom) {
         return false;
     }
+    if (!std::isfinite(layout.aspect_ratio) || layout.aspect_ratio < 0.0) {
+        return false;
+    }
     return admitted_size(layout.width, false) && admitted_size(layout.height, false) &&
            admitted_size(layout.min_width, false) && admitted_size(layout.min_height, false) &&
            admitted_size(layout.max_width, true) && admitted_size(layout.max_height, true) &&
@@ -112,11 +115,12 @@ struct SizeBounds final {
 };
 
 SizeBounds size_bounds(const SizeValue& minimum, const SizeValue& maximum, double basis, bool percentage_basis,
-                       double control_minimum, double control_maximum) noexcept {
+                       double control_minimum, double control_maximum, const FontRelativeBasis& font) noexcept {
     SizeBounds bounds{};
-    const double own_minimum = definite_size(minimum, percentage_basis) ? resolve_length(minimum.value, basis) : 0.0;
-    const double own_maximum = definite_size(maximum, percentage_basis) ? resolve_length(maximum.value, basis)
-                                                                        : unbounded;
+    const double own_minimum =
+        definite_size(minimum, percentage_basis) ? resolve_length(minimum.value, basis, font) : 0.0;
+    const double own_maximum =
+        definite_size(maximum, percentage_basis) ? resolve_length(maximum.value, basis, font) : unbounded;
     bounds.minimum = std::max(own_minimum, control_minimum);
     bounds.maximum = std::min(own_maximum, maximum_or_unbounded(control_maximum));
     return bounds;
@@ -174,8 +178,8 @@ const PropertyDescriptor& describe_item_style() {
         PropertyDescriptor{"item_style", BindingValueKind::text, "Layout",
                            "The child's block flow settings as a CSS inline style: display (block, "
                            "inline-block, or inline-flex on a flex panel and inline-grid on a grid panel), "
-                           "vertical-align, width, height, their minimums and maximums, auto margins, position "
-                           "and insets.",
+                           "vertical-align, width, height, their minimums and maximums, aspect-ratio, auto "
+                           "margins, position and insets.",
                            BindingValue{std::string{}}, invalidation::bounds},
         PropertyOperations{true, true, true, false});
     return descriptor;
@@ -417,25 +421,35 @@ void BlockPanel::gather_children() {
     children_.clear();
     children_.reserve(all.size());
     absolute_children_.clear();
+    item_fonts_.clear();
+    bool rem = false;
     for (const Control::Ptr& child : all) {
         if (!child || !is_current_layout_child(child) || !(*child).visible.read()) {
             continue;
         }
-        if (record_for(*child).positioning.position == PositionKind::absolute) {
+        const BlockFlowItemLayout& record = record_for(*child);
+        const FontUnitUse use = layout_style_property::item_box_units(record);
+        rem = rem || use.rem;
+        if (record.positioning.position == PositionKind::absolute) {
             absolute_children_.push_back(child);
             continue;
         }
         children_.push_back(child);
+        item_fonts_.push_back(layout_style_property::font_relative_basis(*child, use));
     }
+    uses_rem_ = rem;
 }
 
-// recursion-bound: maximum_control_tree_depth; stack 288 bytes per level
+// recursion-bound: maximum_control_tree_depth; stack 1536 bytes per level
 void BlockPanel::resolve_item_inputs(const SolveRequest& request) {
     const std::size_t count = children_.size();
     inputs_.resize(count);
     for (std::size_t index = 0U; index < count; ++index) {
         Control& child = *children_[index];
-        const BlockFlowItemLayout& layout = record_for(child);
+        const FontRelativeBasis font = item_fonts_[index];
+        BlockFlowItemLayout layout = record_for(child);
+        layout_style_property::transfer_aspect_ratio(layout.aspect_ratio, layout.width, layout.height, request.width,
+                                                     true, request.height, request.height_definite, font);
         BlockFlowItemInput& input = inputs_[index];
         input = BlockFlowItemInput{};
         input.level = layout.level;
@@ -453,10 +467,10 @@ void BlockPanel::resolve_item_inputs(const SolveRequest& request) {
         const Size control_maximum = child.maximum_size.read();
 
         const SizeBounds widths = size_bounds(layout.min_width, layout.max_width, request.width, true,
-                                              control_minimum.width, control_maximum.width);
+                                              control_minimum.width, control_maximum.width, font);
         double width = 0.0;
         if (definite_size(layout.width, true)) {
-            width = resolve_length(layout.width.value, request.width);
+            width = resolve_length(layout.width.value, request.width, font);
         } else if (block) {
             width = request.width - margins;
         } else {
@@ -478,11 +492,11 @@ void BlockPanel::resolve_item_inputs(const SolveRequest& request) {
 
         const SizeBounds heights = size_bounds(layout.min_height, layout.max_height, request.height,
                                                request.height_definite, control_minimum.height,
-                                               control_maximum.height);
+                                               control_maximum.height, font);
         const bool definite_height = definite_size(layout.height, request.height_definite);
         double content_height = 0.0;
         if (definite_height) {
-            content_height = resolve_length(layout.height.value, request.height);
+            content_height = resolve_length(layout.height.value, request.height, font);
         } else {
             const LayoutConstraint constraint{query_extent(width), max_content_extent()};
             content_height = child.measure_for_layout(constraint).height;
@@ -539,7 +553,8 @@ void BlockPanel::publish_slots(const BlockFlowLayoutWorkspace& workspace, Size c
             continue;
         }
         const Rect bounds = results[index].bounds;
-        const Point shift = relative_position_offset(record_for(*child).positioning, content_box, direction);
+        const FontRelativeBasis font = index < item_fonts_.size() ? item_fonts_[index] : FontRelativeBasis{};
+        const Point shift = relative_position_offset(record_for(*child).positioning, content_box, direction, font);
         const Rect slot{inset.left + bounds.x - offset.x + shift.x, inset.top + bounds.y - offset.y + shift.y,
                         bounds.width, bounds.height};
         set_child_layout(child, slot);
@@ -604,7 +619,10 @@ double BlockPanel::intrinsic_content_width(BlockFlowIntrinsicKind kind) {
         kind == BlockFlowIntrinsicKind::min_content ? min_content_extent() : max_content_extent();
     for (std::size_t index = 0U; index < count; ++index) {
         Control& child = *children_[index];
-        const BlockFlowItemLayout& layout = record_for(child);
+        const FontRelativeBasis font = item_fonts_[index];
+        BlockFlowItemLayout layout = record_for(child);
+        layout_style_property::transfer_aspect_ratio(layout.aspect_ratio, layout.width, layout.height, 0.0, false,
+                                                     0.0, false, font);
         BlockFlowItemInput& input = inputs_[index];
         input = BlockFlowItemInput{};
         input.level = layout.level;
@@ -614,10 +632,10 @@ double BlockPanel::intrinsic_content_width(BlockFlowIntrinsicKind kind) {
         // Percentages have no basis here and read as `auto` (CSS Sizing 3,
         // 5.2.1's cyclic percentages).
         const SizeBounds widths = size_bounds(layout.min_width, layout.max_width, 0.0, false,
-                                              child.minimum_size.read().width, child.maximum_size.read().width);
+                                              child.minimum_size.read().width, child.maximum_size.read().width, font);
         double width = 0.0;
         if (plain_length(layout.width)) {
-            width = layout.width.value.length.value();
+            width = resolve_length(layout.width.value, 0.0, font);
         } else {
             const LayoutConstraint constraint{extent, max_content_extent()};
             width = child.measure_for_layout(constraint).width;
@@ -728,6 +746,11 @@ stxlib::Optional<double> BlockPanel::last_baseline(double width) {
 }
 
 Size BlockPanel::measure_intrinsic(const LayoutConstraint& constraint) {
+    // Laid out as contents, the panel has no box: its children are its
+    // parent's items.
+    if (laid_out_as_contents()) {
+        return {};
+    }
     const Insets inset = padding.read();
     const double horizontal_padding = inset.left + inset.right;
     const double vertical_padding = inset.top + inset.bottom;
@@ -807,6 +830,10 @@ Size BlockPanel::measure(Size available) {
 
 void BlockPanel::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
+    // Laid out as contents, its parent places its children.
+    if (laid_out_as_contents()) {
+        return;
+    }
     forget_departed_children();
     const Insets inset = padding.read();
     const Size client{final_bounds.width, final_bounds.height};

@@ -44,12 +44,22 @@ struct GUI_FORMS_API FlexItemLayout final {
     // in-flow items. Either makes the child a positioned box, the
     // containing block of absolute children below it.
     ItemPositioning positioning{};
+    // `aspect-ratio`, width over height (zero for `auto`): an `auto` size
+    // takes the other, definite one through it (layout study, stage B).
+    double aspect_ratio{};
+    // `display: contents` (stage B): the child, a FlexPanel, GridPanel or
+    // BlockPanel, has no box; its visible children are this panel's items
+    // in its place, with the records it keeps for them when it is a
+    // FlexPanel and the defaults otherwise.
+    bool contents{};
 
     friend bool operator==(const FlexItemLayout& left, const FlexItemLayout& right) noexcept {
         return left.flex == right.flex && left.align_self == right.align_self && left.width == right.width &&
                left.height == right.height && left.min_width == right.min_width &&
                left.min_height == right.min_height && left.max_width == right.max_width &&
-               left.max_height == right.max_height && left.auto_margin == right.auto_margin && left.positioning == right.positioning;
+               left.max_height == right.max_height && left.auto_margin == right.auto_margin &&
+               left.positioning == right.positioning && left.aspect_ratio == right.aspect_ratio &&
+               left.contents == right.contents;
     }
 };
 
@@ -104,6 +114,8 @@ public:
     [[nodiscard]] bool measures_children_in_arrange() const noexcept override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
+    // Whether the last layout's style or item records use `rem`.
+    [[nodiscard]] bool uses_root_font_units() const noexcept override { return uses_rem_; }
 
 protected:
     void on_paint(Painter& painter, Rect local_damage) override;
@@ -172,9 +184,17 @@ private:
     // Fills baseline_entry_ for `width` unless it already holds it.
     void solve_baselines(double width);
     BaselineEntry baseline_entry_{};
-    bool theme_row_gap_{};
-    bool theme_column_gap_{};
+    // A child's record; for an item reached through a child laid out as
+    // contents, the record that child keeps for it when it is a FlexPanel,
+    // else the default.
     [[nodiscard]] const FlexItemLayout& record_for(const Control& child) const noexcept;
+    // Whether `item` (a child, or an item reached through contents) is
+    // still where gather_children found it.
+    [[nodiscard]] bool current_item(const Control::Ptr& item) const noexcept;
+    // Publishes an item's slot, given in this panel's coordinates: a
+    // child's directly, an item reached through contents in its contents
+    // parent's coordinates (Control::set_contents_item_layout).
+    void publish_item_slot(const Control::Ptr& item, Rect slot);
     void forget_departed_children();
 
     ItemMap items_{};
@@ -183,6 +203,17 @@ private:
     // (PLAN section 5): live length is the laid-out child count.
     std::uint64_t pass_{};
     std::vector<Control::Ptr> children_{};
+    // Per item, parallel to children_: its record with an aspect ratio
+    // transferred, and its font basis (zero where no unit asks for it).
+    std::vector<FlexItemLayout> effective_{};
+    std::vector<FontRelativeBasis> item_fonts_{};
+    // The children laid out as contents, outermost first, and the content
+    // box's origin their items' slots are offset from.
+    std::vector<Control::Ptr> contents_children_{};
+    Point contents_origin_{};
+    // The panel's own font basis, for its gaps.
+    FontRelativeBasis container_font_{};
+    bool uses_rem_{};
     std::vector<FlexItemInput> inputs_{};
     std::vector<ItemContent> contents_{};
     std::vector<FlexItemCross> crosses_{};

@@ -48,12 +48,16 @@ struct GUI_FORMS_API BlockFlowItemLayout final {
     ItemPositioning positioning{};
     // An inline item's alignment on its line.
     InlineVerticalAlignment vertical_align{InlineVerticalAlignment::baseline};
+    // `aspect-ratio`, width over height (zero for `auto`): an `auto` size
+    // takes the other, definite one through it (layout study, stage B).
+    double aspect_ratio{};
 
     friend bool operator==(const BlockFlowItemLayout& left, const BlockFlowItemLayout& right) noexcept {
         return left.level == right.level && left.width == right.width && left.height == right.height &&
                left.min_width == right.min_width && left.min_height == right.min_height &&
                left.max_width == right.max_width && left.max_height == right.max_height &&
-               left.auto_margin == right.auto_margin && left.positioning == right.positioning && left.vertical_align == right.vertical_align;
+               left.auto_margin == right.auto_margin && left.positioning == right.positioning &&
+               left.vertical_align == right.vertical_align && left.aspect_ratio == right.aspect_ratio;
     }
 };
 
@@ -140,6 +144,8 @@ public:
     [[nodiscard]] stxlib::Optional<double> first_baseline(double width) override;
     [[nodiscard]] stxlib::Optional<double> last_baseline(double width) override;
     [[nodiscard]] bool measures_children_in_arrange() const noexcept override;
+    // Whether the last layout's item records use `rem`.
+    [[nodiscard]] bool uses_root_font_units() const noexcept override { return uses_rem_; }
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
@@ -204,6 +210,10 @@ private:
 
     std::uint64_t pass_{};
     std::vector<Control::Ptr> children_{};
+    // Per item, parallel to children_: its font basis (zero where no unit
+    // asks for it).
+    std::vector<FontRelativeBasis> item_fonts_{};
+    bool uses_rem_{};
     std::vector<BlockFlowItemInput> inputs_{};
     BlockFlowLayoutWorkspace workspace_{};
     BlockFlowLayoutWorkspace arranged_{};

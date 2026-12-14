@@ -3597,6 +3597,8 @@ void Control::attach_child(Ptr child, std::size_t index) {
 
     (*child).parent_ = weak_from_this();
     (*child).parent_link_ = this;
+    // A new parent lays the child out afresh: no longer as contents.
+    (*child).laid_out_as_contents_ = false;
     // The child's ancestors changed: every kept resolution may read them,
     // and the places below it are made again.
     detail::advance_style_epoch();
@@ -4002,6 +4004,51 @@ void Control::set_child_layout(const Ptr& child, Rect bounds) {
         }
     }
 }
+
+namespace {
+
+// Whether `item` is a direct child of `container`, or reached from one
+// through controls laid out as contents. Bounded by the tree depth.
+bool reached_through_contents(const Control& container, const Control& item) noexcept {
+    const Control* parent = item.parent().get();
+    for (std::size_t depth = 0U; parent != nullptr && depth < maximum_control_tree_depth; ++depth) {
+        if (parent == &container) {
+            return true;
+        }
+        if (!(*parent).laid_out_as_contents()) {
+            return false;
+        }
+        parent = (*parent).parent().get();
+    }
+    return false;
+}
+
+} // namespace
+
+void Control::mark_laid_out_as_contents(const Ptr& item, bool contents) {
+    require_mutable();
+    if (!item || !(*item).is_alive() || !reached_through_contents(*this, *item)) {
+        throw std::invalid_argument("GUI.Forms contents layout requires a live item of this container");
+    }
+    (*item).laid_out_as_contents_ = contents;
+}
+
+void Control::set_contents_item_layout(const Ptr& item, Rect bounds) {
+    require_mutable();
+    if (!item || !(*item).is_alive() || !reached_through_contents(*this, *item)) {
+        throw std::invalid_argument("GUI.Forms contents layout requires a live item of this container");
+    }
+    const Ptr parent = (*item).parent();
+    (*parent).set_child_layout(item, bounds);
+}
+
+FontSpec Control::layout_font() const noexcept {
+    const FontSpec own = last_text_font_.answered ? last_text_font_.own : product::typography(*this).control;
+    const FontSpec font = text_font(own);
+    return font;
+}
+
+bool Control::uses_root_font_units() const noexcept { return false; }
 
 void Control::note_containing_block(const Control& child, const Control& ancestor) {
     SurfaceRoot* const owning_root = attached_root();
@@ -6369,6 +6416,11 @@ ResizeAxes Control::layout_resize_response() const noexcept {
 }
 
 bool Control::hit_test_local(Point local_point) const {
+    // A control laid out as contents has no box to hit; its children are
+    // tested on their own.
+    if (laid_out_as_contents_) {
+        return false;
+    }
     return Rect{0.0, 0.0, arranged_bounds_.width, arranged_bounds_.height}.contains(local_point);
 }
 

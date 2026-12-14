@@ -93,6 +93,8 @@ struct GUI_FORMS_API GridItemInput final {
     SizeValue min_height{};
     SizeValue max_width{SizeKind::none, {}};
     SizeValue max_height{SizeKind::none, {}};
+    // What the sizes' font-relative units are worth: the item's basis.
+    FontRelativeBasis font{};
 };
 
 struct GUI_FORMS_API GridContainerInput final {
@@ -108,6 +110,9 @@ struct GUI_FORMS_API GridContainerInput final {
     // left_to_right or right_to_left (an `inherit` is resolved by the
     // caller): mirrors the columns at output (PLAN section 4).
     LayoutDirection layout_direction{LayoutDirection::left_to_right};
+    // What the track sizes' font-relative units are worth: the container's
+    // basis (layout study, stage B).
+    FontRelativeBasis font{};
 };
 
 // One item's contributions to the tracks of one axis, outer sizes (margins

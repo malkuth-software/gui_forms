@@ -5,6 +5,8 @@
 
 #include "out_of_flow.hpp"
 
+#include "layout_style_property.hpp"
+
 #include "gui_forms/controls/block_panel.hpp"
 #include "gui_forms/controls/flex_panel.hpp"
 #include "gui_forms/controls/grid_panel.hpp"
@@ -22,25 +24,21 @@ namespace {
 constexpr double unbounded = std::numeric_limits<double>::infinity();
 
 bool admitted_inset(const AutoLengthPercentage& inset) noexcept {
-    return std::isfinite(inset.value.length.value()) && std::isfinite(inset.value.percent);
+    return finite_length(inset.value);
 }
 
-double resolve_length(const LengthPercentage& value, double basis) noexcept {
-    return value.length.value() + basis * value.percent / 100.0;
-}
-
-double resolve_minimum(const SizeValue& value, double basis) noexcept {
+double resolve_minimum(const SizeValue& value, double basis, const FontRelativeBasis& font) noexcept {
     if (value.kind != SizeKind::length_percentage) {
         return 0.0;
     }
-    return std::max(0.0, resolve_length(value.value, basis));
+    return std::max(0.0, resolve_length(value.value, basis, font));
 }
 
-double resolve_maximum(const SizeValue& value, double basis) noexcept {
+double resolve_maximum(const SizeValue& value, double basis, const FontRelativeBasis& font) noexcept {
     if (value.kind != SizeKind::length_percentage) {
         return unbounded;
     }
-    return std::max(0.0, resolve_length(value.value, basis));
+    return std::max(0.0, resolve_length(value.value, basis, font));
 }
 
 // A control's maximum dimension of zero is unbounded.
@@ -63,8 +61,9 @@ bool admitted_positioning(const ItemPositioning& positioning) noexcept {
         return false;
     }
     const BoxSides<AutoLengthPercentage>& inset = positioning.inset;
+    const InlineSides<AutoLengthPercentage>& logical = positioning.inset_inline;
     return admitted_inset(inset.top) && admitted_inset(inset.right) && admitted_inset(inset.bottom) &&
-           admitted_inset(inset.left);
+           admitted_inset(inset.left) && admitted_inset(logical.start) && admitted_inset(logical.end);
 }
 
 PositionKind position_in_parent(const Control& control) noexcept {
@@ -83,6 +82,11 @@ PositionKind position_in_parent(const Control& control) noexcept {
         return (*flow).item_positioning(control).position;
     }
     return PositionKind::static_position;
+}
+
+bool contents_capable(const Control& control) noexcept {
+    return dynamic_cast<const FlexPanel*>(&control) != nullptr || dynamic_cast<const GridPanel*>(&control) != nullptr ||
+           dynamic_cast<const BlockPanel*>(&control) != nullptr;
 }
 
 ContainingBlock resolve_containing_block(const Control& container) {
@@ -123,10 +127,17 @@ void fill_dependency_path(const Control& container, const ContainingBlock& block
     }
 }
 
-Rect place_absolute_child(Control& child, const AbsoluteItem& item, const ContainingBlock& block,
+Rect place_absolute_child(Control& child, const AbsoluteItem& given, const ContainingBlock& block,
                           const AbsoluteContainer& container) {
     const Rect box = block.box;
-    const BoxSides<AutoLengthPercentage>& inset = item.positioning.inset;
+    AbsoluteItem item = given;
+    // The logical insets map by the containing block's direction, as its
+    // over-constrained case does.
+    const BoxSides<AutoLengthPercentage> inset = used_insets(item.positioning, block.direction);
+    const FontRelativeBasis font =
+        layout_style_property::font_relative_basis(child, layout_style_property::absolute_item_units(item));
+    layout_style_property::transfer_aspect_ratio(item.aspect_ratio, item.width, item.height, box.width, true,
+                                                 box.height, true, font);
     const Insets margin = child.margin.read();
     const Size control_minimum = child.minimum_size.read();
     const Size control_maximums = child.maximum_size.read();
@@ -144,10 +155,12 @@ Rect place_absolute_child(Control& child, const AbsoluteItem& item, const Contai
     horizontal.start_inset = inset.left;
     horizontal.end_inset = inset.right;
     horizontal.definite_size = item.width.kind == SizeKind::length_percentage;
-    horizontal.size = horizontal.definite_size ? std::max(0.0, resolve_length(item.width.value, box.width)) : 0.0;
-    horizontal.minimum = std::max(resolve_minimum(item.min_width, box.width), control_minimum.width);
+    horizontal.size =
+        horizontal.definite_size ? std::max(0.0, resolve_length(item.width.value, box.width, font)) : 0.0;
+    horizontal.minimum = std::max(resolve_minimum(item.min_width, box.width, font), control_minimum.width);
     horizontal.maximum =
-        std::min(resolve_maximum(item.max_width, box.width), control_maximum(control_maximums.width));
+        std::min(resolve_maximum(item.max_width, box.width, font), control_maximum(control_maximums.width));
+    horizontal.font = font;
     horizontal.margin_start = margin.left;
     horizontal.margin_end = margin.right;
     horizontal.auto_margin_start = item.auto_margin.left;
@@ -168,10 +181,12 @@ Rect place_absolute_child(Control& child, const AbsoluteItem& item, const Contai
     vertical.start_inset = inset.top;
     vertical.end_inset = inset.bottom;
     vertical.definite_size = item.height.kind == SizeKind::length_percentage;
-    vertical.size = vertical.definite_size ? std::max(0.0, resolve_length(item.height.value, box.height)) : 0.0;
-    vertical.minimum = std::max(resolve_minimum(item.min_height, box.height), control_minimum.height);
+    vertical.size =
+        vertical.definite_size ? std::max(0.0, resolve_length(item.height.value, box.height, font)) : 0.0;
+    vertical.minimum = std::max(resolve_minimum(item.min_height, box.height, font), control_minimum.height);
     vertical.maximum =
-        std::min(resolve_maximum(item.max_height, box.height), control_maximum(control_maximums.height));
+        std::min(resolve_maximum(item.max_height, box.height, font), control_maximum(control_maximums.height));
+    vertical.font = font;
     vertical.margin_start = margin.top;
     vertical.margin_end = margin.bottom;
     vertical.auto_margin_start = item.auto_margin.top;

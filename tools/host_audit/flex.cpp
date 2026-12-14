@@ -107,7 +107,7 @@ void reader() {
           reopened == balanced, "balanced round trip");
     for (const char* bad : {"flex-wrap: balance nowrap", "flex-wrap: balance balance", "gap: 8px; row-rule: solid", "place-content: space-between baseline",
                             "column-rule: 3% solid", "row-rule: -2px solid", "row-rule: solid 2px dashed",
-                            "column-rule: 2px solid red", "row-rule: none 3px", "row-gap: var(--column-gap)", "column-gap: var(--foo)"}) {
+                            "column-rule: 2px solid red", "row-rule: none 3px", "row-gap: var(--row-gap)", "column-gap: var(--foo)"}) {
         check(parser.read_inline_style({"rejected", bad}, again, diagnostics) == StyleReadOutcome::refused &&
               again == style, "atomic rejection");
     }
@@ -137,14 +137,16 @@ public:
 };
 
 struct Reports final {
-    bool state_warning{};
+    bool refused_property{};
     void observe(const ThemeCompileResult& result) {
         for (const ThemeCompileDiagnostic& diagnostic : result.diagnostics()) {
-            if (diagnostic.code == "W107") { state_warning = true; }
+            if (diagnostic.code == "W107") { refused_property = true; }
         }
     }
 };
 
+// A theme sets no lengths: the gaps are the form's, and a rem gap follows
+// the root font size.
 void grid_bridge() {
     const std::shared_ptr<GridPanel> grid = make_control<GridPanel>(StableId("board"));
     const std::shared_ptr<Panel> first = make_control<Panel>(StableId("first"));
@@ -154,11 +156,11 @@ void grid_bridge() {
     (*grid).add_child(first);
     (*grid).add_child(second);
     (*grid).set_property_value("style", BindingValue{std::string{
-        "grid-template-columns: 20px; grid-template-rows: 10px 10px; row-gap:var(--row-gap);place-content:start"}});
+        "grid-template-columns: 20px; grid-template-rows: 10px 10px; row-gap: 0.5rem; place-content: start"}});
     Window window(grid, Size{100, 48}, std::make_shared<ApplicationResources>());
-    check((*grid).set_theme_sheet("grid-panel { --row-gap: 5px }"), "grid theme");
     window.perform_layout();
-    check((*second).arranged_bounds().y == 15, "themed grid rows");
+    const double rem = (*grid).layout_font().size;
+    check((*second).arranged_bounds().y == 10.0 + rem * 0.5, "rem grid rows");
     (*grid).row_gap = LengthPercentage{LogicalLength{2}, 0.0};
     window.perform_layout();
     check((*second).arranged_bounds().y == 12, "grid override");
@@ -173,37 +175,15 @@ void theme_bridge() {
         (*child).margin = Insets{};
         (*panel).add_child(child);
     }
-    const BindingValue variable{std::string{"column-gap:var(--column-gap);row-gap:var(--row-gap)"}};
-    (*panel).set_property_value("style", variable);
+    (*panel).set_property_value("style", BindingValue{std::string{"column-gap:7px;row-gap:4px"}});
     Window window(panel, Size{100, 48}, std::make_shared<ApplicationResources>());
-    check((*panel).set_theme_sheet("flex-panel.toolbar { --column-gap: 7px; --row-gap: 4px }"), "layout sheet");
-    window.perform_layout();
-    check((*panel).layout_snapshot().items()[1].bounds.x == 27, "theme supplies gap");
-    check((*panel).set_theme_sheet("flex-panel.toolbar { --column-gap: 9px }"), "replaced sheet");
-    window.perform_layout();
-    check((*panel).layout_snapshot().items()[1].bounds.x == 29, "theme reflow");
     Reports report{};
     SubscriptionToken listener = (*panel).theme_sheet_compiled().subscribe(
         Delegate<const ThemeCompileResult&>::bind<Reports, &Reports::observe>(report));
-    check((*panel).set_theme_sheet("flex-panel.toolbar { --column-gap: 11px } "
-                                   "flex-panel.toolbar:enabled { --column-gap: 21px }"), "state sheet");
+    check((*panel).set_theme_sheet("flex-panel.toolbar { --column-gap: 21px }"), "gap sheet");
     window.perform_layout();
-    check((*panel).layout_snapshot().items()[1].bounds.x == 31, "state layout ignored");
-    check(report.state_warning, "state rejected with W107");
-    check(!(*panel).set_theme_sheet("flex-panel.toolbar { --column-gap: -1px }"), "negative rejected");
-    window.perform_layout();
-    check((*panel).layout_snapshot().items()[1].bounds.x == 31, "invalid theme preserved");
-    (*panel).column_gap = LengthPercentage{};
-    window.perform_layout();
-    check((*panel).layout_snapshot().items()[1].bounds.x == 20, "direct zero overrides theme");
-    (*panel).set_property_value("style", BindingValue{std::string{"column-gap:var(--column-gap); gap: 3px"}});
-    window.perform_layout();
-    check((*panel).layout_snapshot().items()[1].bounds.x == 23, "literal takes precedence");
-    (*panel).set_property_value("style", variable);
-    window.perform_layout();
-    check((*panel).layout_snapshot().items()[1].bounds.x == 31, "rebind");
-    const std::optional<BindingValue> style = (*panel).property_value("style");
-    check(style && std::get<std::string>(*style).find("var(--column-gap)") != std::string::npos, "retain binding");
+    check((*panel).layout_snapshot().items()[1].bounds.x == 27, "theme sets no gap");
+    check(report.refused_property, "theme gap refused with W107");
     (*panel).set_property_value("style", BindingValue{std::string{"column-gap:8px;column-rule:2px solid"}});
     const Control::Ptr second = (*panel).child_at(1U);
     (*panel).set_child_property_value(*second, "item_style", BindingValue{std::string{"margin-left:auto"}});

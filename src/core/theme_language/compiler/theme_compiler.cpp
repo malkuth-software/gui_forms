@@ -2900,6 +2900,14 @@ bool CompilePass::lower_declarations(std::size_t rule_index, bool important, con
             continue;
         }
         PropertyClass kind = classify(folded_);
+        // A theme sets no lengths (layout study, stage B): the panels' gaps
+        // are the form's, in px, em or rem, and density follows the root
+        // font size through rem.
+        if (kind == PropertyClass::custom && (folded_ == "--row-gap" || folded_ == "--column-gap")) {
+            report(DiagnosticCode::property_not_admitted, property,
+                   property_ + ": a theme sets no gap; write the gap in the form, for example 0.5rem");
+            continue;
+        }
         if (kind == PropertyClass::custom && registered_anywhere(token_text(property))) {
             style_nodes_.push_back(static_cast<std::uint32_t>(child));
         }
