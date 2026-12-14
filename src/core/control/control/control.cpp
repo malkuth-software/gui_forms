@@ -58,11 +58,110 @@
 #include <limits>
 #include <new>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include <type_traits>
 #include <typeinfo>
+#include <unordered_map>
+
+// The dispose trace (GUI_FORMS_TRACE_DISPOSE, debug builds only): where a
+// control was disposed, named when a later mutation of it is refused.
+#if !defined(NDEBUG) && !defined(GUI_FORMS_HIGH_INTEGRITY)
+#define GUI_FORMS_DISPOSE_TRACE 1
+#include "gui_forms/detail/process_static.hpp"
+#include <stxlib/threads.hpp>
+#if __has_include(<execinfo.h>)
+#include <execinfo.h>
+#define GUI_FORMS_DISPOSE_TRACE_STACKS 1
+#endif
+#endif
 
 namespace gui_forms {
+
+#if defined(GUI_FORMS_DISPOSE_TRACE)
+namespace {
+
+// A debugging aid behind GUI_FORMS_TRACE_DISPOSE=1 in a debug build: each
+// control's dispose records its stack, and the DisposedError a later
+// mutation raises names the control, that stack and the mutating one.
+bool dispose_trace_requested() noexcept {
+    const char* const value = std::getenv("GUI_FORMS_TRACE_DISPOSE");
+    const bool requested = value != nullptr && value[0] != '\0' && !(value[0] == '0' && value[1] == '\0');
+    return requested;
+}
+
+bool dispose_trace_on() noexcept {
+    static const bool on = dispose_trace_requested();
+    return on;
+}
+
+std::string current_stack_text() {
+    std::string text{};
+#if defined(GUI_FORMS_DISPOSE_TRACE_STACKS)
+    std::array<void*, 48U> frames{};
+    const int count = backtrace(frames.data(), static_cast<int>(frames.size()));
+    char** const names = backtrace_symbols(frames.data(), count);
+    if (names != nullptr) {
+        for (int index = 1; index < count; ++index) {
+            text += "  ";
+            text += names[index];
+            text += "\n";
+        }
+        std::free(static_cast<void*>(names));
+    }
+#else
+    text = "  (no stack on this platform)\n";
+#endif
+    return text;
+}
+
+struct DisposeTraceTable final {
+    stxlib::Mutex mutex{};
+    std::unordered_map<std::uint64_t, std::string> stacks{};
+};
+
+// The traces kept: the most recent disposals, cleared when full.
+constexpr std::size_t maximum_dispose_traces = 4096U;
+
+DisposeTraceTable& dispose_traces() noexcept {
+    // Never destroyed: a control disposed as the process exits finds it.
+    static detail::ProcessStatic<DisposeTraceTable> table{};
+    return table.get();
+}
+
+void record_dispose_stack(const std::uint64_t runtime_id) {
+    std::string stack = current_stack_text();
+    DisposeTraceTable& table = dispose_traces();
+    const stxlib::ScopedLock lock(table.mutex);
+    if (table.stacks.size() >= maximum_dispose_traces) {
+        table.stacks.clear();
+    }
+    table.stacks[runtime_id] = std::move(stack);
+}
+
+std::string disposed_message(const Control& control) {
+    std::string message = "GUI.Forms cannot mutate a disposed control";
+    if (!dispose_trace_on()) {
+        return message;
+    }
+    message += " (";
+    message += control.stable_id().value();
+    message += ")\ndisposed at:\n";
+    {
+        DisposeTraceTable& table = dispose_traces();
+        const stxlib::ScopedLock lock(table.mutex);
+        const std::unordered_map<std::uint64_t, std::string>::const_iterator found =
+            table.stacks.find(control.runtime_id().value);
+        message += found == table.stacks.end() ? std::string("  (not recorded: disposing, or traced out)\n")
+                                               : (*found).second;
+    }
+    message += "mutated at:\n";
+    message += current_stack_text();
+    return message;
+}
+
+} // namespace
+#endif
 namespace ic = detail::ic::control;
 
 namespace {
@@ -4037,6 +4136,20 @@ void Control::mark_laid_out_as_contents(const Ptr& item, bool contents) {
     // Its measure answers change (nothing as contents, its box otherwise):
     // what it cached under the other answer is stale.
     (*item).advance_measure_generation();
+    // Its layout inputs change too: the pass arranges it again, even into a
+    // slot of the size it had (set_child_layout would read that as a move),
+    // so a box again places its own children, which its parent placed as
+    // contents.
+    constexpr Dirty effects = Dirty::arrange | Dirty::hit_test | Dirty::semantics | Dirty::accessibility;
+    if ((*item).attached_root() != nullptr) {
+        detail::SurfaceTreeAccess::mark_child_layout_slot(*(*item).attached_root(), *item, false);
+    } else {
+        detail::ControlTreeAccess::root_dirty(*item) |= effects;
+        detail::ControlTreeAccess::root_subtree_dirty(*item) |= effects;
+        for (Control* ancestor = (*item).parent_link_; ancestor != nullptr; ancestor = (*ancestor).parent_link_) {
+            detail::ControlTreeAccess::root_subtree_dirty(*ancestor) |= effects;
+        }
+    }
 }
 
 void Control::set_contents_item_layout(const Ptr& item, Rect bounds) {
@@ -7142,7 +7255,11 @@ bool Control::initialization_blocked() const noexcept {
 
 void Control::require_mutable() const {
     if (!is_alive()) {
+#if defined(GUI_FORMS_DISPOSE_TRACE)
+        throw DisposedError(disposed_message(*this));
+#else
         throw DisposedError("GUI.Forms cannot mutate a disposed control");
+#endif
     }
     if (attached_root() != nullptr) {
         detail::SurfaceTreeAccess::require_root_thread(*attached_root(), "control mutation");
@@ -7161,6 +7278,13 @@ void Control::verify_dispose_thread() {
 }
 
 void Control::on_dispose() noexcept {
+#if defined(GUI_FORMS_DISPOSE_TRACE)
+    // Allocation failure recording the trace ends the process (MEM52
+    // deviation, the fail-fast gate), in the debug builds that trace.
+    if (dispose_trace_on()) {
+        detail::call_failing_fast("control.dispose_trace", &record_dispose_stack, runtime_id().value);
+    }
+#endif
     // The control is no longer alive, and its parent and override go.
     advance_inherited_generation();
     if (data_bindings_) {
