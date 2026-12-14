@@ -3,6 +3,14 @@
 :root {
   color-scheme: light dark;
 }
+/* The palette: the roles the edges below are drawn in, so forced high
+   contrast replaces each by what it means, not by its position. The
+   chalk turns yellow where a key is hot. */
+:root {
+  ordinary-line: #c3d6ce;
+  dark-line: #ffd466;
+  selection-line: #88d6fa;
+}
 * {
   font-family: Carlito, content;
 }
@@ -36,15 +44,15 @@ menu-strip::part(gutter) {
 }
 tab-control::part(tab), page-strip::part(tab) {
   background: #1d4a3e;
-  border: 1px solid #c3d6ce;
+  border: 1px solid role(ordinary-line);
 }
 tab-control::part(tab):hover, page-strip::part(tab):hover {
   background: #235547;
-  border-color: #ffd466;
+  border-color: role(dark-line);
 }
 tab-control::part(tab):state(selected), page-strip::part(tab):state(selected) {
   background: #255971;
-  border-color: #88d6fa;
+  border-color: role(selection-line);
 }
 h-scroll-bar::part(track), v-scroll-bar::part(track) {
   background: #0f2a23;
@@ -52,7 +60,7 @@ h-scroll-bar::part(track), v-scroll-bar::part(track) {
 }
 h-scroll-bar::part(thumb), v-scroll-bar::part(thumb) {
   background: #2d5f51;
-  border: 1px solid #c3d6ce;
+  border: 1px solid role(ordinary-line);
 }
 list-view::part(group-band), property-list::part(group-header) {
   background: #ffffff00;
