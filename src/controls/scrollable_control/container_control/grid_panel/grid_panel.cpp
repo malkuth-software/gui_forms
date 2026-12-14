@@ -1449,13 +1449,19 @@ void GridPanel::measure_row_contributions(const GridContainerInput& container,
             }
         }
         // Its first baseline at its column size, for baseline alignment in
-        // its row.
-        const stxlib::Optional<double> baseline = child.first_baseline(width);
-        if (!is_alive()) {
-            return;
-        }
-        if (baseline.present()) {
-            contribution.baseline = *baseline.value();
+        // its row: asked only of an item that aligns by baseline (a baseline
+        // costs a text layout; the grid's own baseline asks for the rest
+        // when it is queried, solve_baselines).
+        const LayoutAlignment self = inputs_[index].align_self;
+        const LayoutAlignment used = self == LayoutAlignment::automatic ? container.align_items : self;
+        if (used == LayoutAlignment::baseline) {
+            const stxlib::Optional<double> baseline = child.first_baseline(width);
+            if (!is_alive()) {
+                return;
+            }
+            if (baseline.present()) {
+                contribution.baseline = *baseline.value();
+            }
         }
         const double outer = clamp_content(height, bounds) + margins;
         contribution.min_content = outer;
@@ -1619,7 +1625,15 @@ void GridPanel::solve_baselines(double width) {
     // one; otherwise the first item's own, or its border box bottom.
     const std::size_t chosen = aligned_item != count ? aligned_item : first_item;
     const Rect first_bounds = results[chosen].bounds;
-    const double chosen_baseline = row_contributions_[chosen].baseline;
+    double chosen_baseline = row_contributions_[chosen].baseline;
+    if (aligned_item == count) {
+        // Not aligned by baseline, so its contribution holds none: its own.
+        const stxlib::Optional<double> own_first = (*children_[chosen]).first_baseline(first_bounds.width);
+        if (!is_alive()) {
+            return;
+        }
+        chosen_baseline = own_first.present() ? *own_first.value() : std::numeric_limits<double>::quiet_NaN();
+    }
     const double first_offset = std::isnan(chosen_baseline) ? first_bounds.height : chosen_baseline;
     const stxlib::Optional<double> first = stxlib::Optional<double>::of(inset.top + first_bounds.y + first_offset);
     const Rect last_bounds = results[last_item].bounds;

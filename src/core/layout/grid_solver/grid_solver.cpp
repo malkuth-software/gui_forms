@@ -876,9 +876,14 @@ PlacedSpan place_in_area(const SelfPlacementInput& input) noexcept {
     const double maximum = (*input.sizes.maximum).kind == SizeKind::length_percentage
                                ? resolve_size(*input.sizes.maximum, input.area, infinity, input.font)
                                : infinity;
+    // An automatic minimum is content-based (6.6); with a definite preferred
+    // size (a percentage of the now-known area included) it is no larger
+    // than that size: the specified size suggestion.
+    const double automatic_minimum =
+        definite ? std::min(input.automatic_minimum, std::max(0.0, used)) : input.automatic_minimum;
     const double minimum = (*input.sizes.minimum).kind == SizeKind::length_percentage
                                ? resolve_size(*input.sizes.minimum, input.area, 0.0, input.font)
-                               : input.automatic_minimum;
+                               : automatic_minimum;
     used = std::max(minimum, std::min(used, maximum));
     used = std::max(0.0, used);
     const double start_margin = margins.start.automatic ? 0.0 : margins.start.length;
