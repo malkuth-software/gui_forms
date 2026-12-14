@@ -154,7 +154,8 @@ typedef struct gf_kit_section {
 static uint64_t kit_now_ms(void) {
     struct timespec now;
     memset(&now, 0, sizeof(now));
-    (void)clock_gettime(CLOCK_REALTIME, &now);
+    /* C11's clock, which every host's C library has; clock_gettime is POSIX's. */
+    (void)timespec_get(&now, TIME_UTC);
     const uint64_t milliseconds = (uint64_t)now.tv_sec * 1000u + (uint64_t)now.tv_nsec / 1000000u;
     return milliseconds;
 }
