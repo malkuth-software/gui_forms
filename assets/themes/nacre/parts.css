@@ -34,6 +34,12 @@ panel :family(panel)::role(face) {
   primitive: material;
   surface-finish: 0.8;
 }
+/* A key inside a well (a relation fact its panel writes) sits lower in
+   it; pressed, the rule below still takes it in. */
+:family(button):within(well)::role(face), :family(accent-button):within(well)::role(face) {
+  primitive: material;
+  seat: 3%;
+}
 :family(button):active::role(face), :family(accent-button):active::role(face) {
   primitive: material;
   seat: -4%;
@@ -41,6 +47,19 @@ panel :family(panel)::role(face) {
 :family(editor)::role(well), :family(choice)::role(well) {
   primitive: material;
   seat: -6%;
+}
+
+/* The sheet's geometry (the form declares it and sets every length):
+   wells are the paper pressed a shade deeper, seams and folds are creases
+   in the line colour, shelves and reliefs a lighter paper. */
+well {
+  background: #e6e4e8;
+}
+seam, fold {
+  color: role(ordinary-line);
+}
+shelf, relief {
+  background: #f6f4f3;
 }
 
 menu-strip::part(face), tool-strip::part(face), tool-strip-panel::part(face), status-strip::part(face) {
