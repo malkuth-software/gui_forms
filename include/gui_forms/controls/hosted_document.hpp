@@ -39,6 +39,13 @@
 // document panel's menu (DockWorkspace::set_panel_menu_strip); choosing an
 // item runs it in the program.
 //
+// A model reaches the program only through the frame (the program opens no
+// door of its own): the frame's automation routes a call whose dotted path
+// names the document (`doc2.main.ok`) to it, and lists the running
+// documents with the `documents` tool. The program's own tools are
+// registered once per kind in the frame, each with a required `document`.
+// A document's name is unique among the running documents.
+//
 // The frame's theme reaches the program by name (HostedEnvironmentRecord):
 // the program builds the same theme with its own GUI.Forms, and follows the
 // frame's changes. Retained mode throughout: the control lays out when its
@@ -125,7 +132,8 @@ public:
 
     // Starts the program, ending one that runs (its layers close first).
     // Throws what make_hosted_content throws (std::invalid_argument,
-    // std::runtime_error) and std::invalid_argument for a name holding '.'.
+    // std::runtime_error) and std::invalid_argument for a name holding '.'
+    // or one another running document has.
     void start(HostedDocumentOptions options);
     // Ends the program (a stop, then a kill after its grace): status
     // `terminating`, then `disconnected`.
@@ -156,6 +164,12 @@ public:
     [[nodiscard]] const std::shared_ptr<ContentSurface>& surface() const& noexcept { return surface_; }
     const std::shared_ptr<ContentSurface>& surface() const&& = delete;
     [[nodiscard]] HostedDocumentStatistics statistics() const noexcept { return statistics_; }
+    // How many times the program was started (a call naming an older
+    // generation is refused: the document restarted).
+    [[nodiscard]] std::uint64_t generation() const noexcept { return statistics_.generation; }
+    // The documents started in this process and not yet destroyed, oldest
+    // first: the router's lookup. UI thread.
+    [[nodiscard]] static std::vector<std::shared_ptr<HostedDocument>> running();
 
     // The program's requests (see the class comment).
     [[nodiscard]] Event<HostedDocumentRequest&>& request_raised() noexcept { return request_raised_; }
@@ -216,6 +230,10 @@ private:
     void state_published(const HostedPublishedRecord& state);
     void menu_arrived(const HostedMenuRecord& menu);
     void menu_invoked(const MenuStripInvocation& invocation);
+    // The program's own tools, asked once per kind when its document first
+    // shows, and registered in the frame when they arrive.
+    void request_kind_tools();
+    void register_kind_tools(std::uint64_t call);
 
     HostedDocumentOptions options_{};
     std::string name_{};
@@ -239,6 +257,8 @@ private:
     // The document layer's newest tree, in the program's coordinates.
     std::shared_ptr<const SemanticSnapshot> semantics_{};
     std::shared_ptr<MenuStrip> menu_strip_{};
+    // The routed call that asks the program's tools; 0 for none.
+    std::uint64_t kind_tools_call_{};
     // The window's theme, followed while attached.
     SubscriptionToken theme_subscription_{};
 };

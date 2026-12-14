@@ -42,6 +42,11 @@ struct HostedProgramState final {
     // and the newest request seen (each must be newer).
     stx::Vector<std::uint64_t> requests{};
     std::uint64_t newest_request{};
+    // The router's calls sent and not yet replied to (or forgotten), and
+    // the replies that arrived, until taken.
+    stx::Vector<std::uint64_t> calls{};
+    std::uint64_t next_call{1U};
+    stx::Vector<HostedAutomationReplyRecord> replies{};
     std::atomic<std::uint64_t> close_query{0U};
     // A lossless send found the program no longer reading; the worker ends
     // it as failed at its next turn.

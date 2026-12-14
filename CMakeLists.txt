@@ -858,6 +858,7 @@ add_library(gui_forms_core STATIC
     src/core/content/hosted/hosted_program_link.cpp
     src/core/content/hosted/hosted_program_wire.cpp
     src/core/content/hosted/hosted_document_state.cpp
+    src/core/content/hosted/hosted_automation_hook.cpp
     src/core/content/operation/content_worker.cpp
     src/core/content/types/content_types.cpp
     src/core/content/watchdog/content_watchdog.cpp
@@ -1471,6 +1472,7 @@ add_library(gui_forms_controls STATIC
     src/controls/indicator_lamp/indicator_lamp.cpp
     src/controls/content_surface/content_surface.cpp
     src/controls/hosted_document/hosted_document.cpp
+    src/controls/automation/router/frame_paths.cpp
     src/controls/content_text_editor/content_text_editor.cpp
     src/controls/info_banner/info_banner.cpp
     src/controls/empty_state/empty_state.cpp
@@ -2536,6 +2538,7 @@ if(GUI_FORMS_MCP)
         src/controls/automation/core/automation_reads.cpp
         src/controls/automation/core/automation_core.cpp
         src/controls/automation/core/automation_dialogs.cpp
+        src/controls/automation/core/automation_router.cpp
         src/controls/automation/model_extensions/model_form_tools.cpp
         src/controls/automation/model_extensions/model_inspect_sections.cpp
         src/controls/automation/model_extensions/diagnostic_sections.cpp
@@ -2588,6 +2591,7 @@ if(GUI_FORMS_MCP)
         endif()
         add_library(gui_forms_automation STATIC
             src/runtime/automation/automation_run.cpp
+            src/runtime/automation/hosted_automation.cpp
             src/runtime/automation/automation_script.cpp
             src/runtime/automation/attach_protocol.cpp
             src/runtime/automation/attach_server.cpp

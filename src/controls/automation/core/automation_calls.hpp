@@ -5,6 +5,7 @@
 // read-only tools and the conditions of wait and expect).
 
 #include "automation_internal.hpp"
+#include "gui_forms/content/hosted/hosted_program.hpp"
 #include "../../../core/host/session/session_directory.hpp"
 #include "../../../core/host/session/model_dialogs.hpp"
 
@@ -17,7 +18,23 @@
 #include <string_view>
 #include <vector>
 
+namespace gui_forms {
+class HostedDocument;
+} // namespace gui_forms
+
 namespace gui_forms::automation {
+
+// A call routed to a frame's document: the document (observed: it may
+// close), its link, the call's number on it, and its name for the reply.
+struct ForwardedCall final {
+    std::weak_ptr<HostedDocument> document{};
+    HostedProgramLink link{};
+    std::uint64_t call{};
+    std::string name{};
+    // The `generation` the call named (taken off its arguments before the
+    // schema check: it is the router's, not the tool's); none when absent.
+    std::optional<double> generation{};
+};
 
 enum class CallPhase : std::uint8_t {
     // Parsed; its first step runs next.
@@ -36,6 +53,9 @@ enum class CallPhase : std::uint8_t {
     // reset waits for the dialogs it cancelled to close (round 3: a modal
     // window closes after its nested loop ends, not at the key).
     resetting,
+    // The call went to a frame's document (automation_router.hpp) and
+    // waits for its reply.
+    forwarded,
 };
 
 enum class ActKind : std::uint8_t {
@@ -211,6 +231,8 @@ struct AutomationCore::RunningCall final {
     PreparedAct act{};
     std::shared_ptr<ActOutcome> outcome{};
     std::vector<FlatNode> before{};
+    // forwarded: where the call went.
+    ForwardedCall forwarded{};
     // The open dialog and the modal scope before the act (empty: none),
     // to tell what the act opened.
     std::string dialog_before{};

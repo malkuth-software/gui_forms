@@ -1,5 +1,6 @@
 #include "../../../core/collections/vector.hpp"
 #include "automation_calls.hpp"
+#include "automation_router.hpp"
 
 #include "../../../core/failure/fail_fast.hpp"
 #include "../../../core/failure/proven_calls.hpp"
@@ -1675,6 +1676,7 @@ StepOutcome CoreAccess::windows_tool() {
             text.insert(text.size() - 1U, " (waiting on a modal window)");
         }
     }
+    detail::append_document_lines(text);
     AutomationControl& control = core.control();
     text += "control: ";
     if (control.settings().appearance_review) {
@@ -3180,6 +3182,8 @@ StepOutcome CoreAccess::first_step(RunningCall& call, FrameTime now) {
             ToolError::needs_user, "your session ended (disconnect); the program is the user's",
             "start the program again to connect"));
     }
+    // A document's generation is the router's member, not the tool's.
+    detail::take_generation(call);
     std::string arguments_json{};
     detail::object_without(call.arguments, std::string_view{}, arguments_json);
     // Unknown members are refused, not ignored (MCP round 1).
@@ -3244,6 +3248,12 @@ StepOutcome CoreAccess::first_step(RunningCall& call, FrameTime now) {
         if (!call.control_checked) {
             return gate;
         }
+    }
+    // A call whose path names one of the frame's documents goes to it,
+    // after the frame's control gate (the frame decides for its documents).
+    StepOutcome routed = StepOutcome::resume_at(now);
+    if (detail::route_call(core, call, now, routed) != detail::RouteOutcome::frame) {
+        return routed;
     }
     if (tool == "reset") {
         return reset_tool(call, now);
@@ -4202,6 +4212,8 @@ StepOutcome AutomationCore::step_call(RunningCall& call, FrameTime now) {
         return access.batch_step(call, now);
     case CallPhase::resetting:
         return access.reset_wait(call, now);
+    case CallPhase::forwarded:
+        return detail::forwarded_step(*this, call, now);
     }
     return StepOutcome::finished(ToolReply::failure(ToolError::internal, "the call reached an unknown phase"));
 }
@@ -4297,7 +4309,9 @@ void AutomationCore::cancel(CallId id) noexcept {
         if ((*calls_[index]).id != id) {
             continue;
         }
-        // Its question scope, and its running batch step's, end with it.
+        // Its question scope, and its running batch step's, end with it;
+        // a document's reply to it is dropped.
+        detail::forget_forwarded(*calls_[index]);
         calls_.erase(calls_.begin() + static_cast<std::ptrdiff_t>(index));
         note_calls_finished();
         return;

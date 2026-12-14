@@ -85,6 +85,9 @@ struct AutomationSettings final {
     // GUI_FORMS_MCP_DIAGNOSTICS=1). A debug build serves them regardless
     // (diagnostic_sections.hpp).
     bool diagnostics{};
+    // The frame's instance name in dotted paths (frame_paths.hpp): a path
+    // may start with it; empty when the program has none.
+    std::string frame_name{};
 };
 
 // A running call, issued by begin. Never reused: the counter refuses at its

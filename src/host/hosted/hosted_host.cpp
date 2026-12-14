@@ -5,7 +5,9 @@
 #include "../../core/collections/vector.hpp"
 #include "../offscreen_font_lookup.hpp"
 #include "../../render/skia/executor/sealed_pages.hpp"
+#include "../../core/content/hosted/hosted_automation_hook.hpp"
 #include "gui_forms/application.hpp"
+#include "gui_forms/automation/tools/model_tools.hpp"
 #include "gui_forms/content/hosted/hosted_client.hpp"
 #include "gui_forms/content/hosted/hosted_document_state.hpp"
 #include "gui_forms/controls/menu_strip.hpp"
@@ -121,6 +123,7 @@ struct Outbox final {
     stx::Vector<HostedRequestRecord> requests{};
     stxlib::Optional<HostedPublishedRecord> state{};
     stxlib::Optional<HostedMenuRecord> menu{};
+    stx::Vector<HostedAutomationReplyRecord> replies{};
 };
 
 bool same_menu(const HostedMenuRecord& left, const HostedMenuRecord& right) noexcept {
@@ -302,7 +305,10 @@ std::shared_ptr<const Theme> theme_named(std::string_view name) {
 class HostedSurfaceHost final : public surface_detail::SurfaceHost {
 public:
     explicit HostedSurfaceHost(std::unique_ptr<HostedClient> client) noexcept : client_(std::move(client)) {}
-    ~HostedSurfaceHost() override { stop_pump(); }
+    ~HostedSurfaceHost() override {
+        stop_automation();
+        stop_pump();
+    }
 
     // ---- SurfaceHost -----------------------------------------------------
     [[nodiscard]] HostCapabilities capabilities() const override;
@@ -330,6 +336,12 @@ public:
 
     // The pump thread's body (hosted_pump_main).
     void pump_loop(const stxlib::StopSignal& stop);
+    // The automation thread's body (hosted_automation_main): the frame's
+    // routed calls, one at a time, in their order.
+    void automation_loop(const stxlib::StopSignal& stop);
+    // Whether the automation thread has a call to run, or must stop
+    // (`context` an AutomationWait).
+    static bool automation_wake(const void* context) noexcept;
 
 private:
     // Manager's thread: what present_layers reads of each window beyond its
@@ -342,6 +354,10 @@ private:
     void take_answer(const HostedAnswerRecord& answer);
     void start_pump();
     void stop_pump() noexcept;
+    // Pump thread: a routed call queued for the automation thread, which
+    // starts at the first.
+    void queue_automation(HostedAutomationCallRecord call);
+    void stop_automation() noexcept;
     // Pump thread: one message of the frame, as the manager's input.
     void take_input(HostedClientInput& input);
     void take_pointer(const HostedClientInput& input);
@@ -353,6 +369,11 @@ private:
     std::unique_ptr<HostedClient> client_;
     surface_detail::SurfaceInputQueue queue_{};
     stxlib::Thread pump_{};
+    // The routed calls' thread: it blocks while a call runs on the UI
+    // thread, which neither the pump nor the UI thread may.
+    stxlib::Thread automation_{};
+    bool automation_started_{};
+    stxlib::ConditionVariable calls_changed_{};
     bool pump_started_{};
 
     // Guards everything below.
@@ -372,6 +393,9 @@ private:
     // The dialogs the frame shows for the program.
     stx::Vector<DialogTicket> dialogs_{};
     std::uint64_t next_request_{1U};
+    // The frame's routed calls not yet run (calls_changed_ tells of one).
+    stx::Vector<HostedAutomationCallRecord> calls_{};
+    bool automation_stopping_{};
 
     // The manager's thread only.
     std::vector<UiLayer> ui_layers_{};
@@ -391,6 +415,16 @@ void hosted_pump_main(const stxlib::StopSignal& stop, void* context) noexcept {
     // on without their channel.
     try {
         host.pump_loop(stop);
+    } catch (const std::exception&) {
+        std::_Exit(1);
+    }
+}
+
+void hosted_automation_main(const stxlib::StopSignal& stop, void* context) noexcept {
+    HostedSurfaceHost& host = *static_cast<HostedSurfaceHost*>(context);
+    // The thread's edge (STXC-EXC), as the pump's.
+    try {
+        host.automation_loop(stop);
     } catch (const std::exception&) {
         std::_Exit(1);
     }
@@ -926,6 +960,86 @@ void HostedSurfaceHost::start_pump() {
     pump_started_ = true;
 }
 
+void HostedSurfaceHost::queue_automation(HostedAutomationCallRecord call) {
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        calls_.append_or_throw(std::move(call));
+    }
+    calls_changed_.notify_all();
+    if (automation_started_) {
+        return;
+    }
+    stxlib::OperationResult<stxlib::Thread> started = stxlib::Thread::start(&hosted_automation_main, this);
+    if (started.failed()) {
+        throw std::runtime_error("the hosted program could not start its automation thread");
+    }
+    automation_ = static_cast<stxlib::OperationResult<stxlib::Thread>&&>(started).take_value();
+    automation_started_ = true;
+}
+
+namespace {
+
+// What the automation thread waits on.
+struct AutomationWait final {
+    const HostedSurfaceHost* host{};
+};
+
+} // namespace
+
+bool HostedSurfaceHost::automation_wake(const void* context) noexcept {
+    const HostedSurfaceHost& host = *(*static_cast<const AutomationWait*>(context)).host;
+    const bool wake = host.automation_stopping_ || !host.calls_.empty();
+    return wake;
+}
+
+void HostedSurfaceHost::automation_loop(const stxlib::StopSignal& stop) {
+    const AutomationWait wait{this};
+    while (!stop.requested()) {
+        HostedAutomationCallRecord call{};
+        {
+            stxlib::ScopedLock lock(mutex_);
+            calls_changed_.wait(lock, &HostedSurfaceHost::automation_wake, &wait);
+            if (automation_stopping_) {
+                return;
+            }
+            stx::Vector<HostedAutomationCallRecord> rest{};
+            bool first = true;
+            for (HostedAutomationCallRecord& queued : calls_.mutable_view()) {
+                if (first) {
+                    call = std::move(queued);
+                    first = false;
+                } else {
+                    rest.append_or_throw(std::move(queued));
+                }
+            }
+            calls_ = std::move(rest);
+        }
+        HostedAutomationReplyRecord reply{};
+        gui_forms::detail::run_hosted_automation(call, reply);
+        {
+            const stxlib::ScopedLock lock(mutex_);
+            outbox_.replies.append_or_throw(std::move(reply));
+        }
+        (*client_).wake();
+    }
+}
+
+void HostedSurfaceHost::stop_automation() noexcept {
+    if (!automation_started_) {
+        return;
+    }
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        automation_stopping_ = true;
+    }
+    calls_changed_.notify_all();
+    automation_.request_stop();
+    // A call running finishes first: its window is gone by now, so its
+    // steps answer window_gone at once (AutomationRun::drive).
+    static_cast<void>(automation_.join());
+    automation_started_ = false;
+}
+
 void HostedSurfaceHost::stop_pump() noexcept {
     if (!pump_started_) {
         return;
@@ -1066,6 +1180,13 @@ void HostedSurfaceHost::take_input(HostedClientInput& input) {
         HostedAnswerRecord answer{};
         if (decode_hosted_answer(input.payload, answer)) {
             take_answer(answer);
+        }
+        return;
+    }
+    case HostedMessageKind::automation_call: {
+        HostedAutomationCallRecord call{};
+        if (decode_hosted_automation_call(input.payload, call)) {
+            queue_automation(std::move(call));
         }
         return;
     }
@@ -1222,6 +1343,19 @@ void HostedSurfaceHost::flush_outbox() {
     }
     if (taken.state.present()) {
         static_cast<void>(client.publish_state(*taken.state.value()));
+    }
+    for (const HostedAutomationReplyRecord& reply : taken.replies.view()) {
+        try {
+            static_cast<void>(client.publish_automation_reply(reply));
+        } catch (const std::exception&) {
+            // Over the wire's limits (a huge capture): the call fails, so the
+            // frame's call ends instead of waiting for ever.
+            HostedAutomationReplyRecord refused{};
+            refused.call = reply.call;
+            refused.error = static_cast<std::uint32_t>(ModelToolError::internal);
+            refused.message = "the document's reply was over the channel's limits";
+            static_cast<void>(client.publish_automation_reply(refused));
+        }
     }
     for (const HostedRequestRecord& request : taken.requests.view()) {
         bool closing = false;

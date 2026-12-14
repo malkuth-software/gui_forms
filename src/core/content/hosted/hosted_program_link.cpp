@@ -344,6 +344,42 @@ HostedProgramOutcome handle_commands(HostedProgramState& state, std::span<const 
     return handled();
 }
 
+// A reply to a call the router sent and still waits for; one to a call it
+// forgot is dropped, one to a call never sent (or replied to already) is a
+// breach. At most one reply waits per call.
+HostedProgramOutcome handle_automation_reply(HostedProgramState& state, std::span<const std::byte> payload) {
+    HostedAutomationReplyRecord record{};
+    if (!decode_hosted_automation_reply(payload, record)) {
+        return breach("a malformed automation reply");
+    }
+    HostedAutomationReplied replied{};
+    replied.call = record.call;
+    {
+        const stxlib::ScopedLock lock(state.mutex);
+        if (record.call == 0U || record.call >= state.next_call) {
+            return breach("an automation reply to no call");
+        }
+        bool waiting = false;
+        stx::Vector<std::uint64_t> kept{};
+        for (const std::uint64_t call : state.calls.view()) {
+            if (call == record.call) {
+                waiting = true;
+            } else {
+                kept.append_or_throw(std::uint64_t(call));
+            }
+        }
+        if (!waiting) {
+            // Forgotten (cancelled), or a second reply: dropped.
+            return handled();
+        }
+        state.calls = std::move(kept);
+        state.replies.append_or_throw(std::move(record));
+    }
+    // After the lock: posting takes it.
+    post_event(state, HostedProgramEvent{replied});
+    return handled();
+}
+
 } // namespace
 
 std::shared_ptr<HostedProgramState> make_hosted_program_state(std::shared_ptr<HostedInputState> input) {
@@ -380,8 +416,7 @@ HostedProgramOutcome hosted_program_handle(HostedProgramState& state, const Host
     case HostedMessageKind::commands:
         return handle_commands(state, message.payload);
     case HostedMessageKind::automation_reply:
-        // The router's kind; until a call is routed a program sends none.
-        return breach("an automation reply to no call");
+        return handle_automation_reply(state, message.payload);
     default:
         break;
     }
@@ -712,6 +747,77 @@ HostedSendResult HostedProgramLink::send_semantic_action(const HostedSemanticAct
     }
     const HostedSendResult result = send_lossless(*state_, HostedMessageKind::semantic_action, payload);
     return result;
+}
+
+std::uint64_t HostedProgramLink::send_automation_call(HostedAutomationCallRecord call) {
+    if (!state_ || !connected()) {
+        return 0U;
+    }
+    HostedProgramState& state = *state_;
+    {
+        const stxlib::ScopedLock lock(state.mutex);
+        call.call = state.next_call;
+    }
+    std::vector<std::byte> payload{};
+    try {
+        encode_hosted_automation_call(payload, call);
+    } catch (const std::length_error&) {
+        return 0U;
+    } catch (const std::invalid_argument&) {
+        return 0U;
+    }
+    {
+        const stxlib::ScopedLock lock(state.mutex);
+        // Calls are sent from the UI thread only, so the number is still
+        // the next one.
+        ++state.next_call;
+        state.calls.append_or_throw(std::uint64_t(call.call));
+    }
+    if (send_lossless(state, HostedMessageKind::automation_call, payload) != HostedSendResult::sent) {
+        forget_automation_call(call.call);
+        return 0U;
+    }
+    return call.call;
+}
+
+bool HostedProgramLink::take_automation_reply(std::uint64_t call, HostedAutomationReplyRecord& reply) {
+    if (!state_) {
+        return false;
+    }
+    HostedProgramState& state = *state_;
+    const stxlib::ScopedLock lock(state.mutex);
+    stx::Vector<HostedAutomationReplyRecord> kept{};
+    bool found = false;
+    for (HostedAutomationReplyRecord& waiting : state.replies.mutable_view()) {
+        if (!found && waiting.call == call) {
+            reply = std::move(waiting);
+            found = true;
+        } else {
+            kept.append_or_throw(std::move(waiting));
+        }
+    }
+    state.replies = std::move(kept);
+    return found;
+}
+
+void HostedProgramLink::forget_automation_call(std::uint64_t call) noexcept {
+    if (!state_) {
+        return;
+    }
+    HostedProgramState& state = *state_;
+    const stxlib::ScopedLock lock(state.mutex);
+    stx::Vector<std::uint64_t> kept{};
+    try {
+        for (const std::uint64_t waiting : state.calls.view()) {
+            if (waiting != call) {
+                kept.append_or_throw(std::uint64_t(waiting));
+            }
+        }
+    } catch (...) {
+        // Out of memory: the waiting list is lost, so every reply that
+        // arrives later is dropped as if forgotten.
+    }
+    state.calls = std::move(kept);
 }
 
 bool HostedProgramLink::connected() const noexcept {

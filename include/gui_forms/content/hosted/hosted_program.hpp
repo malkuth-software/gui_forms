@@ -123,6 +123,11 @@ struct GUI_FORMS_API HostedSemanticsArrived final {
     std::shared_ptr<const SemanticSnapshot> semantics{};
 };
 
+// The reply to a routed call arrived (take it with take_automation_reply).
+struct GUI_FORMS_API HostedAutomationReplied final {
+    std::uint64_t call{};
+};
+
 struct GUI_FORMS_API HostedMenuArrived final {
     HostedMenuRecord menu{};
 };
@@ -130,7 +135,7 @@ struct GUI_FORMS_API HostedMenuArrived final {
 using HostedProgramEvent =
     std::variant<HostedLayerPlaced, HostedLayerClosed, HostedLayerPainted, HostedKeyReturned, HostedCloseAnswered,
                  HostedRequestRaised, HostedRequestsRevoked, HostedStatePublished, HostedSemanticsArrived,
-                 HostedMenuArrived>;
+                 HostedMenuArrived, HostedAutomationReplied>;
 
 // What a send did.
 enum class HostedSendResult : std::uint8_t {
@@ -187,6 +192,18 @@ public:
     // The requests raised and not yet answered or revoked, oldest first.
     [[nodiscard]] std::vector<std::uint64_t> outstanding_requests() const;
     HostedSendResult send_semantic_action(const HostedSemanticActionRecord& action);
+
+    // A model's call routed to the program (the frame's router): sent with
+    // the next call number, which is returned (0 when not sent: not
+    // connected, or a record over the limits). Its reply is taken with
+    // take_automation_reply; a program that ends first never replies.
+    [[nodiscard]] std::uint64_t send_automation_call(HostedAutomationCallRecord call);
+    // The reply to call `call` when it has arrived (taken: a second take
+    // finds none). Any thread.
+    [[nodiscard]] bool take_automation_reply(std::uint64_t call, HostedAutomationReplyRecord& reply);
+    // Forgets call `call` (the model cancelled it): a reply that arrives
+    // later is discarded.
+    void forget_automation_call(std::uint64_t call) noexcept;
 
     // Whether the program's process is running and connected.
     [[nodiscard]] bool connected() const noexcept;

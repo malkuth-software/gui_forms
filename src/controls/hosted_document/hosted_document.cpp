@@ -4,6 +4,9 @@
 
 #include "../../core/surface_root/access/surface_forwarding_access.hpp"
 #include "../../core/surface_root/sub_surface/sub_surface_nodes.hpp"
+#include "../../core/content/hosted/hosted_automation_hook.hpp"
+#include "../../core/json/json_reader/json_reader.hpp"
+#include "gui_forms/automation/tools/model_tools.hpp"
 #include "gui_forms/host/services/host_services.hpp"
 #include "gui_forms/dispatcher/window_dispatcher/window_dispatcher.hpp"
 #include "gui_forms/events/mouse_events/mouse_events.hpp"
@@ -364,6 +367,99 @@ void check_name(const std::string& name) {
     }
 }
 
+// The documents started and not destroyed (HostedDocument::running), and
+// the kinds whose tools were asked for. UI thread: a frame's documents
+// live on its UI thread.
+std::vector<std::weak_ptr<HostedDocument>>& document_registry() {
+    static std::vector<std::weak_ptr<HostedDocument>> documents{};
+    return documents;
+}
+
+std::vector<std::string>& asked_kinds() {
+    static std::vector<std::string> kinds{};
+    return kinds;
+}
+
+const char* status_word(ContentSurfaceStatus status) noexcept {
+    switch (status) {
+    case ContentSurfaceStatus::live:
+        return "live";
+    case ContentSurfaceStatus::stale:
+        return "stale";
+    case ContentSurfaceStatus::failed:
+        return "failed";
+    case ContentSurfaceStatus::ended:
+        return "ended";
+    case ContentSurfaceStatus::terminating:
+        return "terminating";
+    case ContentSurfaceStatus::abandoned:
+        return "abandoned";
+    case ContentSurfaceStatus::disconnected:
+        return "not started";
+    case ContentSurfaceStatus::waiting:
+        return "starting";
+    }
+    return "starting";
+}
+
+// The frame's `documents` tool: each running document's name, kind,
+// state, generation, title and unsaved mark.
+void documents_tool(void* context, const ModelToolCall& call, ModelToolReply& reply) {
+    static_cast<void>(context);
+    static_cast<void>(call);
+    const std::vector<std::shared_ptr<HostedDocument>> documents = HostedDocument::running();
+    std::string text{};
+    for (const std::shared_ptr<HostedDocument>& document : documents) {
+        const HostedDocument& shown = *document;
+        text += shown.name();
+        if (!shown.options().kind.empty()) {
+            text += " [" + shown.options().kind + "]";
+        }
+        text += " ";
+        text += status_word(shown.status());
+        text += " generation " + std::to_string(shown.generation());
+        if (!shown.title().empty()) {
+            text += " \"" + shown.title() + "\"";
+        }
+        if (shown.unsaved()) {
+            text += " unsaved";
+        }
+        text += "\n";
+    }
+    if (text.empty()) {
+        text = "no documents are open\n";
+    } else {
+        text += "address a document's windows and nodes as <document>.<window>.<node>\n";
+    }
+    static_cast<void>(reply.text(text.data(), text.size()));
+}
+
+// A kind tool reached without a document (the router forwards every call
+// that names one).
+void kind_tool_unrouted(void* context, const ModelToolCall& call, ModelToolReply& reply) {
+    static_cast<void>(context);
+    static_cast<void>(call);
+    reply.fail(ModelToolError::invalid_arguments, "name the document this tool runs in", "documents lists them");
+}
+
+void register_documents_tool() {
+    static bool registered = false;
+    if (registered) {
+        return;
+    }
+    registered = true;
+    ModelToolSpec spec{};
+    spec.name = "documents";
+    spec.title = "Documents";
+    spec.description = "The frame's documents, each a program of its own: name, kind, state (live, stale, failed, "
+                       "ended), generation, title and unsaved mark. Address one's windows and nodes by dotted path, "
+                       "<document>.<window>.<node>.";
+    spec.input_schema = "{\"type\":\"object\",\"properties\":{},\"additionalProperties\":false}";
+    const ModelToolRegistration registration = register_model_tool(spec, &documents_tool, nullptr);
+    // A refusal is recorded and the windows tool reports it.
+    static_cast<void>(registration);
+}
+
 } // namespace
 
 HostedDocument::HostedDocument(StableId stable_id) : Control(std::move(stable_id)) {
@@ -399,6 +495,11 @@ void HostedDocument::start(HostedDocumentOptions options) {
         name = std::string(dot == std::string_view::npos ? own : own.substr(dot + 1U));
     }
     check_name(name);
+    for (const std::shared_ptr<HostedDocument>& other : running()) {
+        if (other.get() != this && (*other).name() == name) {
+            throw std::invalid_argument("another running document is named " + name);
+        }
+    }
     HostedContentOptions content{};
     content.executable = options.executable;
     content.arguments = options.arguments;
@@ -419,6 +520,16 @@ void HostedDocument::start(HostedDocumentOptions options) {
     link_ = made.link;
     ++statistics_.generation;
     connect_wake();
+    kind_tools_call_ = 0U;
+    std::vector<std::weak_ptr<HostedDocument>>& registry = document_registry();
+    bool listed = false;
+    for (const std::weak_ptr<HostedDocument>& entry : registry) {
+        listed = listed || entry.lock().get() == this;
+    }
+    if (!listed) {
+        registry.push_back(std::static_pointer_cast<HostedDocument>(shared_from_this()));
+    }
+    register_documents_tool();
     (*surface_).start_program(std::move(made.program), true);
     send_environment();
     invalidate(Dirty::semantics);
@@ -633,6 +744,10 @@ void HostedDocument::take_program_events() {
             }
         } else if (const HostedMenuArrived* const menu = std::get_if<HostedMenuArrived>(&event)) {
             menu_arrived((*menu).menu);
+        } else if (const HostedAutomationReplied* const replied = std::get_if<HostedAutomationReplied>(&event)) {
+            if ((*replied).call == kind_tools_call_ && kind_tools_call_ != 0U) {
+                register_kind_tools(kind_tools_call_);
+            }
         }
     }
 }
@@ -640,6 +755,9 @@ void HostedDocument::take_program_events() {
 void HostedDocument::place_layer(const HostedLayerPlaced& placed) {
     const HostedLayerView& view = placed.view;
     if (view.kind == HostedLayerKind::document) {
+        if (document_layer_shown_ == 0U) {
+            request_kind_tools();
+        }
         document_layer_shown_ = view.layer;
         if (view.title != title_) {
             title_ = view.title;
@@ -704,6 +822,77 @@ void HostedDocument::key_returned(const HostedKeyReturned& returned) {
     }
     ++statistics_.returned_keys_resumed;
     static_cast<void>(detail::SurfaceForwardingAccess::resume_unhandled_key(*root, focused, returned.key));
+}
+
+std::vector<std::shared_ptr<HostedDocument>> HostedDocument::running() {
+    std::vector<std::weak_ptr<HostedDocument>>& registry = document_registry();
+    std::vector<std::shared_ptr<HostedDocument>> documents{};
+    std::vector<std::weak_ptr<HostedDocument>> kept{};
+    for (const std::weak_ptr<HostedDocument>& entry : registry) {
+        std::shared_ptr<HostedDocument> document = entry.lock();
+        if (document) {
+            kept.push_back(entry);
+            documents.push_back(std::move(document));
+        }
+    }
+    registry = std::move(kept);
+    return documents;
+}
+
+void HostedDocument::request_kind_tools() {
+    const std::string& kind = options_.kind;
+    if (kind.empty()) {
+        return;
+    }
+    std::vector<std::string>& kinds = asked_kinds();
+    if (std::find(kinds.begin(), kinds.end(), kind) != kinds.end()) {
+        return;
+    }
+    HostedAutomationCallRecord call{};
+    call.model_cause = false;
+    call.tool = gui_forms::detail::hosted_tool_specs_call;
+    call.arguments_json = "{}";
+    kind_tools_call_ = link_.send_automation_call(std::move(call));
+    if (kind_tools_call_ != 0U) {
+        kinds.push_back(kind);
+    }
+}
+
+void HostedDocument::register_kind_tools(std::uint64_t call) {
+    kind_tools_call_ = 0U;
+    HostedAutomationReplyRecord reply{};
+    if (!link_.take_automation_reply(call, reply) || !reply.succeeded) {
+        return;
+    }
+    const gui_forms::detail::JsonReadResult read = gui_forms::detail::read_json(reply.structured_json);
+    const gui_forms::detail::JsonValue* const tools = read ? read.root.find("tools") : nullptr;
+    if (tools == nullptr || (*tools).kind != gui_forms::detail::JsonKind::array) {
+        return;
+    }
+    for (const gui_forms::detail::JsonValue& tool : (*tools).items) {
+        const gui_forms::detail::JsonValue* const name = tool.find("name");
+        const gui_forms::detail::JsonValue* const title = tool.find("title");
+        const gui_forms::detail::JsonValue* const description = tool.find("description");
+        const gui_forms::detail::JsonValue* const schema = tool.find("input_schema");
+        const gui_forms::detail::JsonValue* const acting = tool.find("acting");
+        const gui_forms::detail::JsonValue* const destructive = tool.find("destructive");
+        const gui_forms::detail::JsonValue* const settles = tool.find("settles");
+        if (name == nullptr || (*name).kind != gui_forms::detail::JsonKind::string) {
+            continue;
+        }
+        ModelToolSpec spec{};
+        spec.name = (*name).text.c_str();
+        spec.title = title != nullptr ? (*title).text.c_str() : nullptr;
+        spec.description = description != nullptr ? (*description).text.c_str() : "";
+        spec.input_schema = schema != nullptr ? (*schema).text.c_str() : nullptr;
+        spec.access = acting != nullptr && (*acting).boolean ? ModelToolAccess::acting : ModelToolAccess::read_only;
+        spec.destructive = destructive != nullptr && (*destructive).boolean;
+        spec.settles = settles != nullptr && (*settles).boolean;
+        // A name the frame has already (its own tool, another kind's) is
+        // refused and recorded; the windows tool reports it.
+        const ModelToolRegistration registration = register_model_tool(spec, &kind_tool_unrouted, nullptr);
+        static_cast<void>(registration);
+    }
 }
 
 Rect HostedDocument::caret() const noexcept {
