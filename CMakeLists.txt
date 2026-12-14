@@ -121,11 +121,9 @@ option(GUI_FORMS_CHECKED_BORROWS "Check borrowed views against their owners (the
 # The span hole (roadmap item 12): ON makes a checked view's conversion to
 # the plain std::span or std::string_view explicit, so it happens only at a
 # boundary the code names (detail::unchecked_view). It changes nothing
-# without GUI_FORMS_CHECKED_BORROWS. OFF until the checked tree's implicit
-# conversions are all spelled (the coordinator's queue entry for
-# claude/memory-gaps).
+# without GUI_FORMS_CHECKED_BORROWS.
 option(GUI_FORMS_EXPLICIT_BORROW_CONVERSIONS
-    "With checked borrows, convert a checked view to a plain one only explicitly" OFF)
+    "With checked borrows, convert a checked view to a plain one only explicitly" ON)
 # The reference arithmetic (owner, 2026-11-16): ON compiles every first-party
 # target with -ffp-contract=off and defines GUI_FORMS_REFERENCE_ARITHMETIC, so
 # the raster, engine, material, theme-kernel and effect paths fuse no
