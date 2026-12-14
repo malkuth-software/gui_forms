@@ -5,6 +5,7 @@
 #include "../../../host/draw/draw_reentry_guard.hpp"
 #include "windows_host.hpp"
 #include "windows_host_start.hpp"
+#include "windows_program_icon.hpp"
 #include "../../../core/host/windowing/frame_turn.hpp"
 #include "../../../core/host/windowing/first_frame_show_log.hpp"
 #include "../../../core/application/application_state.hpp"
@@ -1293,6 +1294,22 @@ Function load_function(HMODULE module, const char* name) noexcept {
     return function;
 }
 
+// The window's DPI (GetDpiForWindow, Windows 10 1607), or 0 before it or
+// for no window, where the system DPI's icon sizes serve.
+UINT window_dpi(HWND window) noexcept {
+    using GetDpiForWindowFunction = decltype(&::GetDpiForWindow);
+    const HMODULE user32 = GetModuleHandleW(L"user32.dll");
+    if (user32 == nullptr || window == nullptr) {
+        return 0U;
+    }
+    const GetDpiForWindowFunction function = load_function<GetDpiForWindowFunction>(user32, "GetDpiForWindow");
+    if (function == nullptr) {
+        return 0U;
+    }
+    const UINT dpi = function(window);
+    return dpi;
+}
+
 // The window's device scale as the system sees it, ignoring
 // run_scale_override: the scale the system draws the window's frame at.
 double query_system_scale(HWND window) noexcept {
@@ -2435,6 +2452,9 @@ public:
         }
         const std::optional<gui_forms::detail::PositiveFiniteScale> own = gui_forms::detail::PositiveFiniteScale::of(options_.scale_override);
         scale_ = own ? (*own).value() : query_scale(window);
+        // The program's icon at this monitor's DPI, unless the program set
+        // its own (windows_program_icon.hpp).
+        services_.apply_program_icons(window_dpi(window));
         const gui_forms::detail::BundledFontLocation font_location = bundled_font_location();
         std::shared_ptr<gui_forms::detail::BundledFontSet> fonts = load_bundled_fonts(font_location);
         RECT client{};
@@ -3757,6 +3777,10 @@ private:
             next = (*own).value();
         }
         if (next != scale_) { scale_ = next; dispatch(HostScaleEvent{scale_}); }
+        // The icons follow the monitor's DPI, not an overridden scale.
+        if (HIWORD(wparam) != 0U) {
+            services_.apply_program_icons(static_cast<UINT>(HIWORD(wparam)));
+        }
         if (const RECT* suggested = reinterpret_cast<const RECT*>(lparam)) {
             SetWindowPos(hwnd_, nullptr, (*suggested).left, (*suggested).top,
                          (*suggested).right - (*suggested).left,
@@ -6390,7 +6414,9 @@ bool register_host_window_class(HINSTANCE instance) noexcept {
     native_class.lpfnWndProc = window_procedure;
     native_class.hInstance = instance;
     native_class.hCursor = load_system_cursor(IDC_ARROW);
-    native_class.hIcon = LoadIconW(nullptr, IDI_APPLICATION);
+    // The executable's icon group 1 (gui_forms_application_identity), or
+    // Windows' generic icon when it has none (windows_program_icon.hpp).
+    gui_forms::host::windows_detail::fill_program_class_icons(native_class, instance);
     native_class.hbrBackground = nullptr;
     native_class.lpszClassName = window_class_name;
     const bool registered = RegisterClassExW(&native_class) != 0 || GetLastError() == ERROR_CLASS_ALREADY_EXISTS;

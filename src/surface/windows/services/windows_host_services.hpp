@@ -716,7 +716,9 @@ private:
                      SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED);
     }
 
-    // The large and small icons from the one image (empty: the class icon).
+    // The large and small icons from the one image; empty gives back the
+    // program's own icon (apply_program_icons), or the class icon when the
+    // executable has none.
     bool apply_chrome_icon(const HostImage& image) noexcept {
         HICON big_icon = nullptr;
         HICON small_icon = nullptr;
@@ -733,9 +735,15 @@ private:
                 }
                 return false;
             }
+            SendMessageW(owner_, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(big_icon));
+            SendMessageW(owner_, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(small_icon));
+            // The window no longer shows the program's icon.
+            program_icons_.release();
+        } else if (!program_icons_.apply(owner_, program_icon_dpi_)) {
+            SendMessageW(owner_, WM_SETICON, ICON_BIG, 0);
+            SendMessageW(owner_, WM_SETICON, ICON_SMALL, 0);
+            program_icons_.release();
         }
-        SendMessageW(owner_, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(big_icon));
-        SendMessageW(owner_, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(small_icon));
         // The window no longer uses the previous handles.
         if (big_icon_ != nullptr) {
             DestroyIcon(big_icon_);
@@ -748,14 +756,23 @@ private:
         return true;
     }
 
-    void release_chrome_icons() noexcept {
-        if (big_icon_ == nullptr && small_icon_ == nullptr) {
+    // The program's icon (the executable's icon group 1) at `dpi` (0: the
+    // system DPI), given to the window while the program has set no icon
+    // of its own; called when the window is made and when its DPI changes.
+    void apply_program_icons(UINT dpi) noexcept {
+        program_icon_dpi_ = dpi;
+        if (owner_ == nullptr || big_icon_ != nullptr) {
             return;
         }
-        if (owner_ != nullptr && IsWindow(owner_)) {
+        static_cast<void>(program_icons_.apply(owner_, dpi));
+    }
+
+    void release_chrome_icons() noexcept {
+        if (owner_ != nullptr && IsWindow(owner_) && (big_icon_ != nullptr || program_icons_.applied())) {
             SendMessageW(owner_, WM_SETICON, ICON_BIG, 0);
             SendMessageW(owner_, WM_SETICON, ICON_SMALL, 0);
         }
+        program_icons_.release();
         if (big_icon_ != nullptr) {
             DestroyIcon(big_icon_);
         }
@@ -856,6 +873,10 @@ private:
     // shutdown, after the window lets them go.
     HICON big_icon_{};
     HICON small_icon_{};
+    // The program's own icon at the window's DPI, shown while big_icon_ is
+    // null (windows_program_icon.hpp).
+    gui_forms::host::windows_detail::ProgramWindowIcons program_icons_{};
+    UINT program_icon_dpi_{};
     Size chrome_minimum_size_{};
     FormStartPosition pending_start_position_{FormStartPosition::windows_default_location};
     // A window state written while the window was hidden, for its next show.

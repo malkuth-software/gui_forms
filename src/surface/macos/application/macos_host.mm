@@ -227,6 +227,7 @@ int run_macos(std::unique_ptr<Window> model, MacHostOptions options) {
     @autoreleasepool {
         NSApplication* application = [NSApplication sharedApplication];
         [application setActivationPolicy:NSApplicationActivationPolicyRegular];
+        apply_identity_dock_icon();
         // The menu bar Application::create installed is left as it is
         // (macos_host_start.hpp).
         if (!macos_connected_menu_current()) {

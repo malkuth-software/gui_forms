@@ -3,6 +3,7 @@
 #include "../../../core/host/image/clipboard_png.hpp"
 #include "../../../core/host/image/host_image_pixels.hpp"
 #include "../application/linux_host_internal.hpp"
+#include "../application/linux_identity_icon.hpp"
 #include "x11_foreign_window.hpp"
 #include <X11/Xatom.h>
 #include <X11/Xproto.h>
@@ -314,11 +315,12 @@ MotifHints motif_hints_for(const WindowChrome &chrome) noexcept {
 
 // _NET_WM_ICON: width, height, then one straight-alpha ARGB pixel per
 // CARDINAL. Xlib passes format-32 data as longs, so each element is a long
-// even where long is 64 bits.
+// even where long is 64 bits. An empty image gives back the program's own
+// icon (its application identity), or none.
 void write_wm_icon(NativeWindow &window, const HostImage &image) {
   const Atom property = window.runtime.atom("_NET_WM_ICON");
   if (image.width == 0U) {
-    XDeleteProperty(window.runtime.display, window.xid, property);
+    gui_forms::host::write_identity_wm_icon(window.runtime.display, window.xid, property);
     return;
   }
   const std::size_t pixel_count = static_cast<std::size_t>(image.width) * image.height;

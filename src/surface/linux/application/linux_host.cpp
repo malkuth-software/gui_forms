@@ -4,6 +4,7 @@
 #include "../../../core/failure/fail_fast.hpp"
 #include "linux_host_internal.hpp"
 #include "linux_host_start.hpp"
+#include "linux_identity_icon.hpp"
 #include "../../../core/host/windowing/first_frame_show_log.hpp"
 #include "../../../core/application/application_state.hpp"
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -1552,8 +1553,11 @@ NativeWindow::NativeWindow(Runtime &host, LinuxApplicationWindow source)
   XStoreName(runtime.display, xid, entry.options.title.c_str());
   XClassHint identity{};
   identity.res_name = const_cast<char *>(entry.options.title.c_str());
-  identity.res_class = const_cast<char *>("GUI.Forms");
+  // The class the installed .desktop file's StartupWMClass names, and the
+  // program's own icon until the program sets one (linux_identity_icon.hpp).
+  identity.res_class = const_cast<char *>(identity_wm_class());
   XSetClassHint(runtime.display, xid, &identity);
+  write_identity_wm_icon(runtime.display, xid, runtime.atom("_NET_WM_ICON"));
   const unsigned long process_id = static_cast<unsigned long>(getpid());
   XChangeProperty(runtime.display, xid, runtime.atom("_NET_WM_PID"),
                   XA_CARDINAL, 32, PropModeReplace,
