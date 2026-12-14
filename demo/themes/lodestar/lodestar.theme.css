@@ -4,10 +4,12 @@
    design system's colours or code are used.
 
    The palette is the two `:root` blocks of custom properties below, one
-   per colour scheme. They are the only colour literals in the sheet:
-   every rule reads them through var() or through a colour role, so a
-   palette change is one place, and forced high contrast replaces each
-   role by meaning. The sheet sets no lengths: geometry belongs to the
+   per colour scheme. Every rule reads it through var() or through a
+   colour role. A role is resolved once for its scheme and cannot read a
+   custom property that varies by scheme (E416), so the role blocks
+   restate the palette's values for each scheme: a palette change is made
+   in the palette and in the role block of its scheme. Forced high
+   contrast replaces each role by meaning. The sheet sets no lengths: geometry belongs to the
    forms and the composites.
 
    Both styles follow the window's colour scheme: dark ink on a light
@@ -71,31 +73,61 @@
     bridge-select from signal-on-paper, bridge-active from success-on-paper,
     bridge-setpoint from command-link-ink-on-paper, bridge-caution from pending-ink-on-tint,
     bridge-warning from invalid-ink-on-tint, bridge-key-ink from ink-on-chrome;
-  ink-on-paper: var(--lodestar-ink) on var(--lodestar-face);
-  muted-ink-on-paper: var(--lodestar-muted) on var(--lodestar-face);
-  ink-on-soft-paper: var(--lodestar-ink) on var(--lodestar-ground);
-  ink-on-chrome: var(--lodestar-ink) on var(--lodestar-key);
-  ink-on-chrome-low: var(--lodestar-ink) on var(--lodestar-chrome-low);
-  disabled-ink-on-chrome: var(--lodestar-disabled) on var(--lodestar-key);
-  disabled-ink-on-paper: var(--lodestar-disabled) on var(--lodestar-face);
-  phosphor-on-instrument-black: var(--lodestar-active) on var(--lodestar-face);
-  signal-on-paper: var(--lodestar-select) on var(--lodestar-face);
-  success-on-paper: var(--lodestar-active) on var(--lodestar-face);
-  chrome: var(--lodestar-key);
-  chrome-low: var(--lodestar-chrome-low);
-  chrome-middle: var(--lodestar-chrome-middle);
-  chrome-highlight: var(--lodestar-chrome-high);
-  ordinary-line: var(--lodestar-edge);
-  dark-line: var(--lodestar-dark-edge);
-  focus: var(--lodestar-select);
-  bridge-ink: var(--lodestar-ink) on var(--lodestar-face);
-  bridge-muted: var(--lodestar-muted) on var(--lodestar-face);
-  bridge-select: var(--lodestar-select) on var(--lodestar-face);
-  bridge-active: var(--lodestar-active) on var(--lodestar-face);
-  bridge-setpoint: var(--lodestar-setpoint) on var(--lodestar-face);
-  bridge-caution: var(--lodestar-caution) on var(--lodestar-face);
-  bridge-warning: var(--lodestar-warning) on var(--lodestar-face);
-  bridge-key-ink: var(--lodestar-select) on var(--lodestar-key);
+  ink-on-paper: #4b5560 on #ffffff;
+  muted-ink-on-paper: #67707a on #ffffff;
+  ink-on-soft-paper: #4b5560 on #eef0f2;
+  ink-on-chrome: #4b5560 on #e3e6e9;
+  ink-on-chrome-low: #4b5560 on #d5d9de;
+  disabled-ink-on-chrome: #9aa1a8 on #e3e6e9;
+  disabled-ink-on-paper: #9aa1a8 on #ffffff;
+  phosphor-on-instrument-black: #2e7d32 on #ffffff;
+  signal-on-paper: #00758a on #ffffff;
+  success-on-paper: #2e7d32 on #ffffff;
+  chrome: #e3e6e9;
+  chrome-low: #d5d9de;
+  chrome-middle: #dce0e4;
+  chrome-highlight: #ffffff;
+  ordinary-line: #c3c8ce;
+  dark-line: #9aa1a8;
+  focus: #00758a;
+  bridge-ink: #4b5560 on #ffffff;
+  bridge-muted: #67707a on #ffffff;
+  bridge-select: #00758a on #ffffff;
+  bridge-active: #2e7d32 on #ffffff;
+  bridge-setpoint: #a3249b on #ffffff;
+  bridge-caution: #8a5a00 on #ffffff;
+  bridge-warning: #b3261e on #ffffff;
+  bridge-key-ink: #00758a on #e3e6e9;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    ink-on-paper: #a0a6ab on #1c2127;
+    muted-ink-on-paper: #838a91 on #1c2127;
+    ink-on-soft-paper: #a0a6ab on #14181c;
+    ink-on-chrome: #a0a6ab on #262c33;
+    ink-on-chrome-low: #a0a6ab on #20252b;
+    disabled-ink-on-chrome: #5c636a on #262c33;
+    disabled-ink-on-paper: #5c636a on #1c2127;
+    phosphor-on-instrument-black: #6db56f on #1c2127;
+    signal-on-paper: #4fb3c8 on #1c2127;
+    success-on-paper: #6db56f on #1c2127;
+    chrome: #262c33;
+    chrome-low: #20252b;
+    chrome-middle: #2a3037;
+    chrome-highlight: #3a424a;
+    ordinary-line: #353c44;
+    dark-line: #4a525a;
+    focus: #4fb3c8;
+    bridge-ink: #a0a6ab on #1c2127;
+    bridge-muted: #838a91 on #1c2127;
+    bridge-select: #4fb3c8 on #1c2127;
+    bridge-active: #6db56f on #1c2127;
+    bridge-setpoint: #d17acb on #1c2127;
+    bridge-caution: #d29a3a on #1c2127;
+    bridge-warning: #e0675b on #1c2127;
+    bridge-key-ink: #4fb3c8 on #262c33;
+  }
 }
 
 /* Grounds: the panel behind both styles, and the cards the composites
