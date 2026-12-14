@@ -28,7 +28,7 @@ Labels, images, progress and review cards.
    * - :cpp:class:`PictureBox <gui_forms::PictureBox>`
      - A box that displays one image from its window's image registry.
    * - :cpp:class:`SvgItem <gui_forms::SvgItem>`
-     - Displays a retained SVG drawing or a selected element in the drawing's original coordinates.
+     - Displays a retained SVG drawing, or one item of an SVG document at the item's own geometry.
    * - :cpp:class:`ProgressBar <gui_forms::ProgressBar>`
      - A bar that shows how far an operation has progressed.
    * - :cpp:class:`ProgressRing <gui_forms::ProgressRing>`

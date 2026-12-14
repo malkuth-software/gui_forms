@@ -601,6 +601,7 @@ __ZGVZN9gui_forms14ToolStripPanel*
 __ZGVZN9gui_forms14ToolTipRequest*
 __ZGVZN9gui_forms14TreeListColumn*
 __ZGVZN9gui_forms14UserThemeFiles*
+__ZGVZN9gui_forms14VectorDocument*
 __ZGVZN9gui_forms14XmlWriteResult*
 __ZGVZN9gui_forms15AllocationScope*
 __ZGVZN9gui_forms15AnatomyStateSet*
@@ -990,6 +991,7 @@ __ZGVZN9gui_forms17ToolStripItemSpec*
 __ZGVZN9gui_forms17TreeListRowSource*
 __ZGVZN9gui_forms17TreeListRowSplice*
 __ZGVZN9gui_forms17VectorPaintReport*
+__ZGVZN9gui_forms17VectorReadOptions*
 __ZGVZN9gui_forms17ViewportPlacement*
 __ZGVZN9gui_forms17VirtualRowMeasure*
 __ZGVZN9gui_forms17VirtualRowsColumn*
@@ -1314,6 +1316,7 @@ __ZGVZN9gui_forms20TextDecorationChange*
 __ZGVZN9gui_forms20TextMaskCancellation*
 __ZGVZN9gui_forms20ThemeStructureTokens*
 __ZGVZN9gui_forms20Utf8ValidationResult*
+__ZGVZN9gui_forms20VectorDocumentResult*
 __ZGVZN9gui_forms20VirtualRowsCallbacks*
 __ZGVZN9gui_forms20WindowBandAppearance*
 __ZGVZN9gui_forms20WindowCapsuleGesture*
@@ -2495,6 +2498,7 @@ __ZGVZNK9gui_forms14ToolStripPanel*
 __ZGVZNK9gui_forms14ToolTipRequest*
 __ZGVZNK9gui_forms14TreeListColumn*
 __ZGVZNK9gui_forms14UserThemeFiles*
+__ZGVZNK9gui_forms14VectorDocument*
 __ZGVZNK9gui_forms14XmlWriteResult*
 __ZGVZNK9gui_forms15AllocationScope*
 __ZGVZNK9gui_forms15AnatomyStateSet*
@@ -2884,6 +2888,7 @@ __ZGVZNK9gui_forms17ToolStripItemSpec*
 __ZGVZNK9gui_forms17TreeListRowSource*
 __ZGVZNK9gui_forms17TreeListRowSplice*
 __ZGVZNK9gui_forms17VectorPaintReport*
+__ZGVZNK9gui_forms17VectorReadOptions*
 __ZGVZNK9gui_forms17ViewportPlacement*
 __ZGVZNK9gui_forms17VirtualRowMeasure*
 __ZGVZNK9gui_forms17VirtualRowsColumn*
@@ -3208,6 +3213,7 @@ __ZGVZNK9gui_forms20TextDecorationChange*
 __ZGVZNK9gui_forms20TextMaskCancellation*
 __ZGVZNK9gui_forms20ThemeStructureTokens*
 __ZGVZNK9gui_forms20Utf8ValidationResult*
+__ZGVZNK9gui_forms20VectorDocumentResult*
 __ZGVZNK9gui_forms20VirtualRowsCallbacks*
 __ZGVZNK9gui_forms20WindowBandAppearance*
 __ZGVZNK9gui_forms20WindowCapsuleGesture*
@@ -4649,6 +4655,7 @@ __ZN9gui_forms14ToolStripPanel*
 __ZN9gui_forms14ToolTipRequest*
 __ZN9gui_forms14TreeListColumn*
 __ZN9gui_forms14UserThemeFiles*
+__ZN9gui_forms14VectorDocument*
 __ZN9gui_forms14XmlWriteResult*
 __ZN9gui_forms14compose_framesB*
 __ZN9gui_forms14compose_framesE*
@@ -5250,6 +5257,7 @@ __ZN9gui_forms17ToolStripItemSpec*
 __ZN9gui_forms17TreeListRowSource*
 __ZN9gui_forms17TreeListRowSplice*
 __ZN9gui_forms17VectorPaintReport*
+__ZN9gui_forms17VectorReadOptions*
 __ZN9gui_forms17ViewportPlacement*
 __ZN9gui_forms17VirtualRowMeasure*
 __ZN9gui_forms17VirtualRowsColumn*
@@ -5954,6 +5962,7 @@ __ZN9gui_forms20TextDecorationChange*
 __ZN9gui_forms20TextMaskCancellation*
 __ZN9gui_forms20ThemeStructureTokens*
 __ZN9gui_forms20Utf8ValidationResult*
+__ZN9gui_forms20VectorDocumentResult*
 __ZN9gui_forms20VirtualRowsCallbacks*
 __ZN9gui_forms20WindowBandAppearance*
 __ZN9gui_forms20WindowCapsuleGesture*
@@ -8389,6 +8398,7 @@ __ZNK[RO]9gui_forms14ToolStripPanel*
 __ZNK[RO]9gui_forms14ToolTipRequest*
 __ZNK[RO]9gui_forms14TreeListColumn*
 __ZNK[RO]9gui_forms14UserThemeFiles*
+__ZNK[RO]9gui_forms14VectorDocument*
 __ZNK[RO]9gui_forms14XmlWriteResult*
 __ZNK[RO]9gui_forms15AllocationScope*
 __ZNK[RO]9gui_forms15AnatomyStateSet*
@@ -8778,6 +8788,7 @@ __ZNK[RO]9gui_forms17ToolStripItemSpec*
 __ZNK[RO]9gui_forms17TreeListRowSource*
 __ZNK[RO]9gui_forms17TreeListRowSplice*
 __ZNK[RO]9gui_forms17VectorPaintReport*
+__ZNK[RO]9gui_forms17VectorReadOptions*
 __ZNK[RO]9gui_forms17ViewportPlacement*
 __ZNK[RO]9gui_forms17VirtualRowMeasure*
 __ZNK[RO]9gui_forms17VirtualRowsColumn*
@@ -9102,6 +9113,7 @@ __ZNK[RO]9gui_forms20TextDecorationChange*
 __ZNK[RO]9gui_forms20TextMaskCancellation*
 __ZNK[RO]9gui_forms20ThemeStructureTokens*
 __ZNK[RO]9gui_forms20Utf8ValidationResult*
+__ZNK[RO]9gui_forms20VectorDocumentResult*
 __ZNK[RO]9gui_forms20VirtualRowsCallbacks*
 __ZNK[RO]9gui_forms20WindowBandAppearance*
 __ZNK[RO]9gui_forms20WindowCapsuleGesture*
@@ -10283,6 +10295,7 @@ __ZN[KRO]9gui_forms14ToolStripPanel*
 __ZN[KRO]9gui_forms14ToolTipRequest*
 __ZN[KRO]9gui_forms14TreeListColumn*
 __ZN[KRO]9gui_forms14UserThemeFiles*
+__ZN[KRO]9gui_forms14VectorDocument*
 __ZN[KRO]9gui_forms14XmlWriteResult*
 __ZN[KRO]9gui_forms15AllocationScope*
 __ZN[KRO]9gui_forms15AnatomyStateSet*
@@ -10672,6 +10685,7 @@ __ZN[KRO]9gui_forms17ToolStripItemSpec*
 __ZN[KRO]9gui_forms17TreeListRowSource*
 __ZN[KRO]9gui_forms17TreeListRowSplice*
 __ZN[KRO]9gui_forms17VectorPaintReport*
+__ZN[KRO]9gui_forms17VectorReadOptions*
 __ZN[KRO]9gui_forms17ViewportPlacement*
 __ZN[KRO]9gui_forms17VirtualRowMeasure*
 __ZN[KRO]9gui_forms17VirtualRowsColumn*
@@ -10996,6 +11010,7 @@ __ZN[KRO]9gui_forms20TextDecorationChange*
 __ZN[KRO]9gui_forms20TextMaskCancellation*
 __ZN[KRO]9gui_forms20ThemeStructureTokens*
 __ZN[KRO]9gui_forms20Utf8ValidationResult*
+__ZN[KRO]9gui_forms20VectorDocumentResult*
 __ZN[KRO]9gui_forms20VirtualRowsCallbacks*
 __ZN[KRO]9gui_forms20WindowBandAppearance*
 __ZN[KRO]9gui_forms20WindowCapsuleGesture*
@@ -12177,6 +12192,7 @@ __ZT[VIST]N9gui_forms14ToolStripPanel*E
 __ZT[VIST]N9gui_forms14ToolTipRequest*E
 __ZT[VIST]N9gui_forms14TreeListColumn*E
 __ZT[VIST]N9gui_forms14UserThemeFiles*E
+__ZT[VIST]N9gui_forms14VectorDocument*E
 __ZT[VIST]N9gui_forms14XmlWriteResult*E
 __ZT[VIST]N9gui_forms15AllocationScope*E
 __ZT[VIST]N9gui_forms15AnatomyStateSet*E
@@ -12566,6 +12582,7 @@ __ZT[VIST]N9gui_forms17ToolStripItemSpec*E
 __ZT[VIST]N9gui_forms17TreeListRowSource*E
 __ZT[VIST]N9gui_forms17TreeListRowSplice*E
 __ZT[VIST]N9gui_forms17VectorPaintReport*E
+__ZT[VIST]N9gui_forms17VectorReadOptions*E
 __ZT[VIST]N9gui_forms17ViewportPlacement*E
 __ZT[VIST]N9gui_forms17VirtualRowMeasure*E
 __ZT[VIST]N9gui_forms17VirtualRowsColumn*E
@@ -12890,6 +12907,7 @@ __ZT[VIST]N9gui_forms20TextDecorationChange*E
 __ZT[VIST]N9gui_forms20TextMaskCancellation*E
 __ZT[VIST]N9gui_forms20ThemeStructureTokens*E
 __ZT[VIST]N9gui_forms20Utf8ValidationResult*E
+__ZT[VIST]N9gui_forms20VectorDocumentResult*E
 __ZT[VIST]N9gui_forms20VirtualRowsCallbacks*E
 __ZT[VIST]N9gui_forms20WindowBandAppearance*E
 __ZT[VIST]N9gui_forms20WindowCapsuleGesture*E
@@ -14071,6 +14089,7 @@ __ZT[hvc]*9gui_forms14ToolStripPanel*
 __ZT[hvc]*9gui_forms14ToolTipRequest*
 __ZT[hvc]*9gui_forms14TreeListColumn*
 __ZT[hvc]*9gui_forms14UserThemeFiles*
+__ZT[hvc]*9gui_forms14VectorDocument*
 __ZT[hvc]*9gui_forms14XmlWriteResult*
 __ZT[hvc]*9gui_forms15AllocationScope*
 __ZT[hvc]*9gui_forms15AnatomyStateSet*
@@ -14460,6 +14479,7 @@ __ZT[hvc]*9gui_forms17ToolStripItemSpec*
 __ZT[hvc]*9gui_forms17TreeListRowSource*
 __ZT[hvc]*9gui_forms17TreeListRowSplice*
 __ZT[hvc]*9gui_forms17VectorPaintReport*
+__ZT[hvc]*9gui_forms17VectorReadOptions*
 __ZT[hvc]*9gui_forms17ViewportPlacement*
 __ZT[hvc]*9gui_forms17VirtualRowMeasure*
 __ZT[hvc]*9gui_forms17VirtualRowsColumn*
@@ -14784,6 +14804,7 @@ __ZT[hvc]*9gui_forms20TextDecorationChange*
 __ZT[hvc]*9gui_forms20TextMaskCancellation*
 __ZT[hvc]*9gui_forms20ThemeStructureTokens*
 __ZT[hvc]*9gui_forms20Utf8ValidationResult*
+__ZT[hvc]*9gui_forms20VectorDocumentResult*
 __ZT[hvc]*9gui_forms20VirtualRowsCallbacks*
 __ZT[hvc]*9gui_forms20WindowBandAppearance*
 __ZT[hvc]*9gui_forms20WindowCapsuleGesture*
@@ -15965,6 +15986,7 @@ __ZZN9gui_forms14ToolStripPanel*
 __ZZN9gui_forms14ToolTipRequest*
 __ZZN9gui_forms14TreeListColumn*
 __ZZN9gui_forms14UserThemeFiles*
+__ZZN9gui_forms14VectorDocument*
 __ZZN9gui_forms14XmlWriteResult*
 __ZZN9gui_forms15AllocationScope*
 __ZZN9gui_forms15AnatomyStateSet*
@@ -16354,6 +16376,7 @@ __ZZN9gui_forms17ToolStripItemSpec*
 __ZZN9gui_forms17TreeListRowSource*
 __ZZN9gui_forms17TreeListRowSplice*
 __ZZN9gui_forms17VectorPaintReport*
+__ZZN9gui_forms17VectorReadOptions*
 __ZZN9gui_forms17ViewportPlacement*
 __ZZN9gui_forms17VirtualRowMeasure*
 __ZZN9gui_forms17VirtualRowsColumn*
@@ -16678,6 +16701,7 @@ __ZZN9gui_forms20TextDecorationChange*
 __ZZN9gui_forms20TextMaskCancellation*
 __ZZN9gui_forms20ThemeStructureTokens*
 __ZZN9gui_forms20Utf8ValidationResult*
+__ZZN9gui_forms20VectorDocumentResult*
 __ZZN9gui_forms20VirtualRowsCallbacks*
 __ZZN9gui_forms20WindowBandAppearance*
 __ZZN9gui_forms20WindowCapsuleGesture*
@@ -17859,6 +17883,7 @@ __ZZNK9gui_forms14ToolStripPanel*
 __ZZNK9gui_forms14ToolTipRequest*
 __ZZNK9gui_forms14TreeListColumn*
 __ZZNK9gui_forms14UserThemeFiles*
+__ZZNK9gui_forms14VectorDocument*
 __ZZNK9gui_forms14XmlWriteResult*
 __ZZNK9gui_forms15AllocationScope*
 __ZZNK9gui_forms15AnatomyStateSet*
@@ -18248,6 +18273,7 @@ __ZZNK9gui_forms17ToolStripItemSpec*
 __ZZNK9gui_forms17TreeListRowSource*
 __ZZNK9gui_forms17TreeListRowSplice*
 __ZZNK9gui_forms17VectorPaintReport*
+__ZZNK9gui_forms17VectorReadOptions*
 __ZZNK9gui_forms17ViewportPlacement*
 __ZZNK9gui_forms17VirtualRowMeasure*
 __ZZNK9gui_forms17VirtualRowsColumn*
@@ -18572,6 +18598,7 @@ __ZZNK9gui_forms20TextDecorationChange*
 __ZZNK9gui_forms20TextMaskCancellation*
 __ZZNK9gui_forms20ThemeStructureTokens*
 __ZZNK9gui_forms20Utf8ValidationResult*
+__ZZNK9gui_forms20VectorDocumentResult*
 __ZZNK9gui_forms20VirtualRowsCallbacks*
 __ZZNK9gui_forms20WindowBandAppearance*
 __ZZNK9gui_forms20WindowCapsuleGesture*

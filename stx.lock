@@ -88,6 +88,9 @@
 # (5dfda25 with its harness.lock moved).
 # fed1819 moves STXlib to its main with pool-claim-order.
 # 874c923 (stx#27) moves STXlib to ba77a95 (the settings store in stxlib::algorithms).
+# f9002c3 is the 2026-12-13 fold's stx; 5d7c14d (claude/svg-item) adds stx_svg's
+# element-path selection and an item's drawing independent of the rest of
+# its file (svg_reader_tests test_selection_is_independent_of_the_rest).
 [stx]
 repository = "malkuth-software/stx"
-commit = "f9002c31e5ee48d108fceb023aee108b946301b3"
+commit = "5d7c14d4fca6c0f70e0f9392ae7892728a89d335"

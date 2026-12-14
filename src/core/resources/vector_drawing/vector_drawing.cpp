@@ -24,6 +24,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
+#include <limits>
 #include <span>
 #include <string>
 #include <vector>
@@ -1261,13 +1263,15 @@ VectorDrawing::VectorDrawing(std::shared_ptr<const detail::VectorDrawingState> s
     : state_(std::move(state)) {}
 
 namespace {
-VectorReadResult import_svg(const std::span<const std::byte> svg, std::string_view element,
-                            std::span<const std::byte> font, const bool icon, bool embedded) {
+
+VectorReadResult import_svg(const std::span<const std::byte> svg, const std::string_view element,
+                            const VectorReadOptions& options) {
     VectorReadResult result{};
     const std::span<const char> text(stxlib::byte_view<const char>(svg.data()), svg.size());
-    const stx_svg::Limits limits = icon ? stx_svg::icon_limits() : stx_svg::Limits{};
-    detail::SvgOutliner outliner(font, embedded);
-    stx_svg::OwnedDrawing owned = stx_svg::read_drawing(text, limits, {&outliner, element});
+    const stx_svg::Limits limits = options.icon ? stx_svg::icon_limits() : stx_svg::Limits{};
+    detail::SvgOutliner outliner(options.text, options.font);
+    stx_svg::TextSource* const source = options.text == VectorText::skipped ? nullptr : &outliner;
+    stx_svg::OwnedDrawing owned = stx_svg::read_drawing(text, limits, stx_svg::ReadOptions{source, element});
     if (!owned.succeeded()) {
         result.error = read_failure_text(owned.failure());
         return result;
@@ -1276,14 +1280,96 @@ VectorReadResult import_svg(const std::span<const std::byte> svg, std::string_vi
     return result;
 }
 
-}
-VectorReadResult VectorDrawing::read(std::span<const std::byte> svg, bool icon) {
-    return import_svg(svg, {}, {}, icon, false);
+} // namespace
+
+VectorReadResult VectorDrawing::read(const std::span<const std::byte> svg, const std::string_view element,
+                                     const VectorReadOptions& options) {
+    return import_svg(svg, element, options);
 }
 
-VectorReadResult VectorDrawing::read_item(std::span<const std::byte> svg, std::string_view element,
-                                          std::span<const std::byte> font, bool icon) {
-    return import_svg(svg, element, font, icon, true);
+VectorReadResult VectorDrawing::read(const std::span<const std::byte> svg, const bool icon) {
+    VectorReadOptions options{};
+    options.text = icon ? VectorText::skipped : VectorText::bundled;
+    options.icon = icon;
+    return import_svg(svg, {}, options);
+}
+
+VectorReadResult VectorDrawing::read_item(const std::span<const std::byte> svg, const std::string_view element,
+                                          const std::span<const std::byte> font, const bool icon) {
+    VectorReadOptions options{};
+    if (!font.empty()) {
+        options.text = VectorText::supplied;
+    } else {
+        options.text = icon ? VectorText::skipped : VectorText::bundled;
+    }
+    options.font = font;
+    options.icon = icon;
+    return import_svg(svg, element, options);
+}
+
+struct VectorDocument::State final {
+    // The file and a supplied face, copied in; `options.font` is left empty
+    // and each read points it at `font`.
+    stxlib::Vector<std::byte> source{};
+    stxlib::Vector<std::byte> font{};
+    VectorReadOptions options{};
+    std::shared_ptr<const VectorDrawing> drawing{};
+};
+
+VectorDocument::VectorDocument(std::shared_ptr<const State> state) noexcept : state_(std::move(state)) {}
+
+namespace {
+
+// `bytes` copied into `copy`; false (copy empty) when storage is refused.
+bool copy_bytes(const std::span<const std::byte> bytes, stxlib::Vector<std::byte>& copy) noexcept {
+    if (bytes.empty()) {
+        return true;
+    }
+    if (copy.resize(bytes.size()).failed()) {
+        return false;
+    }
+    std::memcpy(copy.mutable_view().data(), bytes.data(), bytes.size());
+    return true;
+}
+
+} // namespace
+
+VectorDocumentResult VectorDocument::open(const std::span<const std::byte> svg, const VectorReadOptions& options) {
+    VectorDocumentResult result{};
+    // The read bounds the file (stx_svg's input limit) before it is copied.
+    VectorReadResult whole = import_svg(svg, {}, options);
+    if (!whole.drawing) {
+        result.error = std::move(whole.error);
+        return result;
+    }
+    std::shared_ptr<State> state = detail::make_library_shared<State>();
+    if (!copy_bytes(svg, (*state).source) || !copy_bytes(options.font, (*state).font)) {
+        result.error = "out_of_memory";
+        return result;
+    }
+    (*state).options = options;
+    (*state).options.font = {};
+    (*state).drawing = std::move(whole.drawing);
+    std::shared_ptr<const State> shared = std::move(state);
+    result.document = std::shared_ptr<const VectorDocument>(new VectorDocument(std::move(shared)));
+    return result;
+}
+
+const std::shared_ptr<const VectorDrawing>& VectorDocument::drawing() const noexcept {
+    return (*state_).drawing;
+}
+
+VectorReadResult VectorDocument::item(const std::string_view element) const {
+    const State& state = *state_;
+    if (element.empty()) {
+        VectorReadResult whole{};
+        whole.drawing = state.drawing;
+        return whole;
+    }
+    VectorReadOptions options = state.options;
+    options.font = std::span<const std::byte>(state.font.view().data(), state.font.count());
+    const std::span<const std::byte> source(state.source.view().data(), state.source.count());
+    return import_svg(source, element, options);
 }
 
 struct VectorPack::State final {
@@ -1386,6 +1472,221 @@ bool VectorDrawing::has_filters() const noexcept {
 std::size_t VectorDrawing::draw_count() const noexcept {
     const std::size_t count = (*state_).drawing().draws().size();
     return count;
+}
+
+namespace {
+
+// An axis-aligned box in the drawing's intrinsic units: empty while left >
+// right; `everything` for no clip.
+struct ContentBox final {
+    double left{std::numeric_limits<double>::infinity()};
+    double top{std::numeric_limits<double>::infinity()};
+    double right{-std::numeric_limits<double>::infinity()};
+    double bottom{-std::numeric_limits<double>::infinity()};
+};
+
+ContentBox everything() noexcept {
+    const double infinite = std::numeric_limits<double>::infinity();
+    const ContentBox box{-infinite, -infinite, infinite, infinite};
+    return box;
+}
+
+void include_point(ContentBox& box, const Point point) noexcept {
+    box.left = std::min(box.left, point.x);
+    box.top = std::min(box.top, point.y);
+    box.right = std::max(box.right, point.x);
+    box.bottom = std::max(box.bottom, point.y);
+}
+
+void include_box(ContentBox& box, const ContentBox& other) noexcept {
+    box.left = std::min(box.left, other.left);
+    box.top = std::min(box.top, other.top);
+    box.right = std::max(box.right, other.right);
+    box.bottom = std::max(box.bottom, other.bottom);
+}
+
+ContentBox meet(const ContentBox& first, const ContentBox& second) noexcept {
+    const ContentBox box{std::max(first.left, second.left), std::max(first.top, second.top),
+                         std::min(first.right, second.right), std::min(first.bottom, second.bottom)};
+    return box;
+}
+
+// content_bounds' measure: each fill's flattened curves and each stroke's
+// outline (VectorStroker, as the raster emitter strokes), in the intrinsic
+// units, cut by the clips over them (each clip the box of its shapes, and
+// its parent's). The groups' clips nest on `clips_`.
+class ContentMeasure final {
+public:
+    explicit ContentMeasure(const detail::VectorDrawingState& state)
+        : state_(state), drawing_(state.drawing()) {
+        const stx_svg::Frame& frame = drawing_.frame();
+        frame_ = detail::vector_frame_map(
+            frame, Rect{0.0, 0.0, static_cast<double>(frame.width), static_cast<double>(frame.height)});
+    }
+
+    [[nodiscard]] ContentBox measure() {
+        ContentBox painted{};
+        clips_.clear();
+        clips_.push_back(everything());
+        for (const stx_svg::Draw& draw : drawing_.draws()) {
+            switch (draw.kind) {
+            case stx_svg::DrawKind::begin_group: {
+                const ContentBox inside = meet(clips_.back(), clip_box(draw.clip));
+                clips_.push_back(inside);
+                break;
+            }
+            case stx_svg::DrawKind::end_group:
+                if (clips_.size() > 1U) {
+                    clips_.pop_back();
+                }
+                break;
+            case stx_svg::DrawKind::fill:
+            case stx_svg::DrawKind::stroke: {
+                const ContentBox shape = draw.kind == stx_svg::DrawKind::fill ? fill_box(draw.path, draw.map)
+                                                                                : stroke_box(draw);
+                include_box(painted, meet(meet(shape, clips_.back()), clip_box(draw.clip)));
+                break;
+            }
+            case stx_svg::DrawKind::begin_mask:
+            case stx_svg::DrawKind::end_mask:
+                // Masks are in mask_draws(); draws() holds none.
+                break;
+            default:
+                // A kind outside the enumeration paints nothing.
+                break;
+            }
+        }
+        return painted;
+    }
+
+private:
+    // `path` flattened within outline_tolerance in the intrinsic units
+    // under `to_units`, each point then mapped by `map`, into flat_points_.
+    FlattenedPath flatten(const std::uint32_t path, const detail::VectorMap& to_units,
+                          const detail::VectorMap& map) {
+        const double tolerance = outline_tolerance / std::max(max_stretch(to_units), 1e-9);
+        FlattenedPath flattened{};
+        for (std::size_t capacity = 1024U; capacity <= maximum_outline_points; capacity *= 4U) {
+            flat_points_.resize(capacity);
+            flat_contours_.resize(std::max<std::size_t>(capacity / 8U, 256U));
+            flattened = flatten_paint_path(state_.path(path), tolerance, flat_points_, flat_contours_);
+            if (!flattened.truncated) {
+                break;
+            }
+        }
+        for (std::size_t index = 0U; index < flattened.point_count; ++index) {
+            flat_points_[index] = detail::vector_apply(map, flat_points_[index]);
+        }
+        return flattened;
+    }
+
+    // A path's area through draw map `map_index`: its flattened curves.
+    ContentBox fill_box(const std::uint32_t path, const std::uint32_t map_index) {
+        const detail::VectorMap to_units =
+            detail::vector_multiply(frame_, detail::vector_map_of(drawing_.maps()[map_index]));
+        const FlattenedPath flattened = flatten(path, to_units, to_units);
+        ContentBox box{};
+        for (std::size_t index = 0U; index < flattened.point_count; ++index) {
+            include_point(box, flat_points_[index]);
+        }
+        return box;
+    }
+
+    // A stroke's outline: stroked in its own space (user space, or the
+    // intrinsic units for a non-scaling stroke) and mapped into the units.
+    ContentBox stroke_box(const stx_svg::Draw& draw) {
+        const stx_svg::Stroke& stroke = drawing_.strokes()[draw.stroke];
+        const detail::VectorMap to_units =
+            detail::vector_multiply(frame_, detail::vector_map_of(drawing_.maps()[draw.map]));
+        const bool non_scaling = stroke.non_scaling != 0U;
+        const detail::VectorMap identity{};
+        const detail::VectorMap to_stroke = non_scaling ? to_units : identity;
+        const detail::VectorMap from_stroke = non_scaling ? identity : to_units;
+        const FlattenedPath flattened = flatten(draw.path, to_units, to_stroke);
+        std::array<double, stx_svg::maximum_dashes> dashes{};
+        const std::size_t dash_count = std::min<std::size_t>(stroke.dash_count, dashes.size());
+        for (std::size_t index = 0U; index < dash_count; ++index) {
+            dashes[index] = static_cast<double>(stroke.dashes[index]);
+        }
+        detail::VectorStrokeShape shape{};
+        shape.half_width = static_cast<double>(stroke.width) * 0.5;
+        shape.join = stroke.join;
+        shape.miter_limit = static_cast<double>(stroke.miter_limit);
+        shape.cap = stroke.cap;
+        shape.dashes = std::span<const double>(dashes.data(), dash_count);
+        shape.dash_offset = static_cast<double>(stroke.dash_offset);
+        shape.tolerance = outline_tolerance / std::max(max_stretch(from_stroke), 1e-9);
+        stroker_.stroke(std::span<const Point>(flat_points_.data(), flattened.point_count),
+                        std::span<const FlattenedContour>(flat_contours_.data(), flattened.contour_count), shape);
+        ContentBox box{};
+        for (const Point point : stroker_.points()) {
+            include_point(box, detail::vector_apply(from_stroke, point));
+        }
+        return box;
+    }
+
+    // What clip `clip` lets through: its shapes' box, cut by its parents'.
+    // The chain is walked at most once per clip (a parent is an earlier
+    // clip, so a damaged chain still ends).
+    ContentBox clip_box(const std::uint32_t clip) {
+        ContentBox through = everything();
+        const std::span<const stx_svg::Clip> clips = drawing_.clips();
+        std::uint32_t at = clip;
+        for (std::size_t steps = 0U; at != stx_svg::no_index && at < clips.size() && steps < clips.size(); ++steps) {
+            const stx_svg::Clip& record = clips[at];
+            ContentBox shapes{};
+            const std::span<const stx_svg::ClipShape> all = drawing_.clip_shapes();
+            for (std::uint32_t offset = 0U; offset < record.shape_count; ++offset) {
+                const std::size_t position = static_cast<std::size_t>(record.first_shape) + offset;
+                if (position >= all.size()) {
+                    break;
+                }
+                include_box(shapes, fill_box(all[position].path, all[position].map));
+            }
+            through = meet(through, shapes);
+            at = record.parent;
+        }
+        return through;
+    }
+
+    const detail::VectorDrawingState& state_;
+    const stx_svg::Drawing& drawing_;
+    // User space to the intrinsic units.
+    detail::VectorMap frame_{};
+    std::vector<ContentBox> clips_{};
+    std::vector<Point> flat_points_{};
+    std::vector<FlattenedContour> flat_contours_{};
+    detail::VectorStroker stroker_{};
+};
+
+} // namespace
+
+Rect VectorDrawing::content_bounds() const {
+    ContentMeasure measure(*state_);
+    const ContentBox box = measure.measure();
+    if (!(box.left <= box.right && box.top <= box.bottom) || !std::isfinite(box.left) || !std::isfinite(box.top) ||
+        !std::isfinite(box.right) || !std::isfinite(box.bottom)) {
+        return Rect{};
+    }
+    // Whole units, so a raster cut at the box keeps the drawing's pixel
+    // phase, and a pixel the edge's coverage touches stays inside.
+    const double left = std::floor(box.left);
+    const double top = std::floor(box.top);
+    const double right = std::ceil(box.right);
+    const double bottom = std::ceil(box.bottom);
+    const Rect bounds{left, top, std::max(right - left, 1.0), std::max(bottom - top, 1.0)};
+    return bounds;
+}
+
+bool VectorDrawing::same_picture(const VectorDrawing& other) const noexcept {
+    if (state_ == other.state_) {
+        return true;
+    }
+    const std::span<const std::byte> mine = (*state_).drawing().bytes();
+    const std::span<const std::byte> theirs = (*other.state_).drawing().bytes();
+    const bool same = (*state_).text_present == (*other.state_).text_present && mine.size() == theirs.size() &&
+                      (mine.empty() || std::memcmp(mine.data(), theirs.data(), mine.size()) == 0);
+    return same;
 }
 
 VectorPaintReport VectorDrawing::paint(Painter& painter, const Rect destination, const VectorColours& colours) const {

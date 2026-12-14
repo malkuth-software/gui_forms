@@ -195,6 +195,16 @@ path = "src/controls/automation/tools/automation_tools.cpp"
 function = "call_tool_handler|call_inspect_section"
 kind = "mcp"
 
+# -- stx_svg's text source ---------------------------------------------------------
+
+# The reader calls TextSource::outline noexcept, from both of its walks: a
+# font face's allocation refused while one is selected ends as that run's
+# failure, and the reader counts the run as skipped text.
+[[edge]]
+path = "src/core/resources/vector_drawing/svg_outliner.hpp"
+function = "SvgOutliner::outline"
+kind = "svg_text_source"
+
 # -- event dispatch -------------------------------------------------------------
 
 [[edge]]

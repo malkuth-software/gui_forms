@@ -1598,6 +1598,7 @@ add_library(gui_forms_controls STATIC
     src/controls/panel/date_time_picker/date_time_picker.cpp
     src/controls/panel/month_calendar/month_calendar.cpp
     src/controls/drawing_surface/drawing_surface.cpp
+    src/controls/svg_item/svg_item.cpp
     src/controls/metrics_view/metrics_view.cpp
     src/controls/specimen/stock_specimens/stock_specimens.cpp
     src/controls/panel/text_box_base/text_box_base.cpp
