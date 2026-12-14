@@ -272,6 +272,11 @@ enum class DiagnosticCode : std::uint16_t {
     // object element holding text, and a missing, wrong or extra namespace
     // declaration (form_model.hpp).
     form_xml_invalid = 821,
+    // A geometry element (layout study 9.5) the form cannot hold: an
+    // absolute coordinate, a placement its kind or its container does not
+    // admit, a reference to anything but a direct child (or an earlier
+    // well), an unknown attribute, or content; the detail names which.
+    form_geometry_invalid = 822,
     // E9xx composite-control documents (cp34, the composite-control language,
     // design note 5.3): the document is refused, every defect reported.
     // A composite-control document (`.control`) that is not XML of the bounded subset: the detail

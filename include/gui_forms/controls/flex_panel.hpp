@@ -4,6 +4,8 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/controls/container_control.hpp"
 #include "gui_forms/layout/flex_solver/flex_solver.hpp"
+#include "gui_forms/layout/geometry/geometry.hpp"
+#include "gui_forms/layout/geometry/geometry_store.hpp"
 #include "gui_forms/layout/positioning/positioning.hpp"
 #include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/controls/flex_panel_capabilities.hpp"
@@ -12,6 +14,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string_view>
+#include <type_traits>
 #include <unordered_map>
 #include <vector>
 
@@ -97,6 +101,18 @@ public:
     }
     BorrowedSpan<RuntimeId> laid_out_children() const&& = delete;
 
+    // The panel's registered geometry (layout study 9.5), in declaration
+    // order: wells, seams, folds, shelves and reliefs, placed from the kept
+    // layout at each arrange that changed it and described behind the
+    // children. Each edit marks only the arrange; a refusal changes nothing.
+    // Placements: fill, around, between, edge, gaps, line, under, control,
+    // points (no `area`, which is a grid's). The borrow lasts until the next
+    // edit.
+    [[nodiscard]] GeometryOutcome define_geometry(GeometryDeclaration declaration);
+    [[nodiscard]] GeometryOutcome remove_geometry(std::string_view name);
+    [[nodiscard]] std::span<const GeometryDeclaration> geometry() const& noexcept { return geometry_.declarations(); }
+    std::span<const GeometryDeclaration> geometry() const&& = delete;
+
     [[nodiscard]] Size measure(Size available) override;
     void arrange(Rect final_bounds) override;
     // CSS Flexbox 8.5: the first line's baseline set (in a row, the shared
@@ -119,7 +135,7 @@ public:
 
 protected:
     void on_paint(Painter& painter, Rect local_damage) override;
-    [[nodiscard]] bool paints_scrolled_content() const noexcept override { return !gap_rules_.empty(); }
+    [[nodiscard]] bool paints_scrolled_content() const noexcept override { return geometry_.paints(); }
     [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     // Slots are published at the exact scroll position (publish_slots).
     [[nodiscard]] Point scrolled_slot_shift(Point position) const noexcept override;
@@ -237,9 +253,15 @@ private:
     // in view, and a first layout with a reversed axis opens on the
     // main-axis start, as CSS's scroll origin does.
     Point scrolled_shift_{};
-    LogicalLength row_rule_width_{};
-    LogicalLength column_rule_width_{};
-    stxlib::Vector<Rect> gap_rules_{};
+    // The registered geometry, and the pass's view of the layout for it
+    // (cleared after each resolve: it borrows the children).
+    detail::GeometryStore geometry_;
+    std::vector<detail::GeometryItemView> geometry_items_{};
+    std::vector<Rect> geometry_lines_{};
+    std::vector<detail::GeometryGutter> geometry_gutters_{};
+    // Resolves the geometry from the final arrange's workspace.
+    void resolve_geometry(const FlexContainerInput& container, const FlexLayoutWorkspace& workspace, Size content);
+    [[nodiscard]] static Point geometry_client_offset(const Control& panel) noexcept;
     // property_codemod begin FlexPanel (tools/property_families/flex_panel.json; generated, do not edit)
 public:
     // FlexPanel's property table: ScrollableControl's entries, then its own.
@@ -271,6 +293,17 @@ private:
     void prepare_write(const decltype(column_gap)& cell, LengthPercentage& incoming);
     void written(const decltype(column_gap)& cell);
     // property_codemod end FlexPanel
+};
+
+// The placements a FlexPanel's layout gives its geometry.
+template <>
+struct HoldsGeometry<FlexPanel> : std::true_type {
+    static constexpr GeometryPlacements placements = static_cast<GeometryPlacements>(
+        geometry_placement_bit(GeometryPlacement::fill) | geometry_placement_bit(GeometryPlacement::around) |
+        geometry_placement_bit(GeometryPlacement::between) | geometry_placement_bit(GeometryPlacement::edge) |
+        geometry_placement_bit(GeometryPlacement::gaps) | geometry_placement_bit(GeometryPlacement::line) |
+        geometry_placement_bit(GeometryPlacement::under) | geometry_placement_bit(GeometryPlacement::control) |
+        geometry_placement_bit(GeometryPlacement::points));
 };
 
 } // namespace gui_forms

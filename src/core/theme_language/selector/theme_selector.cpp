@@ -17,6 +17,7 @@
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
 #include "../../failure/proven_calls.hpp"
+#include "../../layout/geometry/geometry_anatomy.hpp"
 
 #include <algorithm>
 #include <cstddef>
@@ -133,7 +134,9 @@ template <std::size_t Count>
 }
 
 // The anatomy of the control type `registered`, or null when the
-// vocabulary has none. The anatomy is the vocabulary's, borrowed.
+// vocabulary has none. The anatomy is the vocabulary's, borrowed; a
+// geometry kind (`well`, `seam`, `fold`, `shelf`, `relief`) is a type of
+// every vocabulary, its anatomy the language's (layout study 9.5).
 [[nodiscard]] const ControlAnatomy* find_control(const SelectorVocabulary& vocabulary,
                                                  std::string_view registered) noexcept {
     for (const ControlAnatomy& anatomy : vocabulary.controls) {
@@ -141,7 +144,7 @@ template <std::size_t Count>
             return &anatomy;
         }
     }
-    return nullptr;
+    return gui_forms::detail::geometry_anatomy(registered);
 }
 
 // Whether `anatomy` declares the part `registered` among its own parts or
@@ -1134,6 +1137,25 @@ bool SelectorPass::materialize(const Alternative& alternative, RuleSpecificity s
                 selector.states.push_back(simple.state);
             }
         }
+    }
+    // A geometry kind's #name and .classes are its object's (the item's):
+    // the object is resolved as an item of its container (layout study 9.5).
+    if (gui_forms::detail::geometry_anatomy(selector.control_type) != nullptr) {
+        if (!selector.stable_id.empty()) {
+            if (!selector.item_id.empty() && selector.item_id != selector.stable_id) {
+                report(DiagnosticCode::selector_syntax, input_.selectors.first.value, "two geometry names");
+                return false;
+            }
+            selector.item_id = std::move(selector.stable_id);
+            selector.stable_id.clear();
+        }
+        for (std::string& name : selector.classes) {
+            if (std::find(selector.item_classes.begin(), selector.item_classes.end(), name) ==
+                selector.item_classes.end()) {
+                selector.item_classes.push_back(std::move(name));
+            }
+        }
+        selector.classes.clear();
     }
     // The ancestor compounds, nearest first.
     selector.ancestors.assign(workspace_.ancestors.rbegin(), workspace_.ancestors.rend());

@@ -3,6 +3,7 @@
 #include "../../src/core/layout/style_reader/layout_style_reader.cpp"
 #include "gui_forms/container_controls.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/layout/geometry/geometry.hpp"
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 #include "gui_forms/resources/application_resources/application_resources.hpp"
 
@@ -85,13 +86,11 @@ void reader() {
     const LayoutStyle base{};
     LayoutStyle style{};
     theme_language::ThemeDiagnosticList diagnostics{};
-    const theme_language::ThemeSource source{"inline", "PLACE-CONTENT: space-around center; row-rule: solid 2px;"
-                                                      "column-rule: CurrentColor 1px SOLID; gap: 4px 5px"};
+    const theme_language::ThemeSource source{"inline", "PLACE-CONTENT: space-around center; gap: 4px 5px"};
     check(parser.read_inline_style(source, style, diagnostics) == StyleReadOutcome::applied &&
           diagnostics.records().empty(), "read");
     check(style.alignment.align_content == LayoutAlignment::space_around &&
-          style.alignment.justify_content == LayoutAlignment::center &&
-          style.row_rule_width == LogicalLength{2} && style.column_rule_width == LogicalLength{1}, "rule values");
+          style.alignment.justify_content == LayoutAlignment::center, "alignment values");
     const std::string text = describe_layout_style(style, base);
     LayoutStyle again{};
     check(parser.read_inline_style({"roundtrip", text}, again, diagnostics) == StyleReadOutcome::applied &&
@@ -105,14 +104,24 @@ void reader() {
     LayoutStyle reopened{};
     check(parser.read_inline_style({"balance", saved}, reopened, diagnostics) == StyleReadOutcome::applied &&
           reopened == balanced, "balanced round trip");
-    for (const char* bad : {"flex-wrap: balance nowrap", "flex-wrap: balance balance", "gap: 8px; row-rule: solid", "place-content: space-between baseline",
-                            "column-rule: 3% solid", "row-rule: -2px solid", "row-rule: solid 2px dashed",
-                            "column-rule: 2px solid red", "row-rule: none 3px", "row-gap: var(--row-gap)", "column-gap: var(--foo)"}) {
+    for (const char* bad : {"flex-wrap: balance nowrap", "flex-wrap: balance balance", "place-content: space-between baseline",
+                            "row-gap: var(--row-gap)", "column-gap: var(--foo)"}) {
         check(parser.read_inline_style({"rejected", bad}, again, diagnostics) == StyleReadOutcome::refused &&
               again == style, "atomic rejection");
     }
-    check(parser.read_inline_style({"reset", "row-rule: none; place-content:center"}, again, diagnostics) ==
-          StyleReadOutcome::applied && again.row_rule_width.value() == 0.0 &&
+    // The retired rule spellings name the seam that replaces them (decision
+    // 7); a form's style refuses on the diagnostic.
+    for (const char* retired : {"row-rule: 2px solid", "COLUMN-RULE: 1px solid currentColor"}) {
+        theme_language::ThemeDiagnosticList named{};
+        LayoutStyle kept{};
+        static_cast<void>(parser.read_inline_style({"retired", retired}, kept, named));
+        check(named.records().size() == 1U &&
+              named.records().front().code == theme_language::DiagnosticCode::property_not_admitted &&
+              named.records().front().detail.find("<seam gaps=") != std::string::npos,
+              "retired rule names its seam");
+    }
+    check(parser.read_inline_style({"reset", "place-content:center"}, again, diagnostics) ==
+          StyleReadOutcome::applied &&
           again.alignment.align_content == LayoutAlignment::center &&
           again.alignment.justify_content == LayoutAlignment::center, "reset");
 }
@@ -184,7 +193,14 @@ void theme_bridge() {
     window.perform_layout();
     check((*panel).layout_snapshot().items()[1].bounds.x == 27, "theme sets no gap");
     check(report.refused_property, "theme gap refused with W107");
-    (*panel).set_property_value("style", BindingValue{std::string{"column-gap:8px;column-rule:2px solid"}});
+    (*panel).set_property_value("style", BindingValue{std::string{"column-gap:8px"}});
+    GeometryDeclaration seam{};
+    seam.kind = GeometryKind::seam;
+    seam.name = "columns";
+    seam.placement = GeometryPlacement::gaps;
+    seam.gaps = GeometryGaps::columns;
+    seam.width = LengthPercentage{LogicalLength{2}};
+    check((*panel).define_geometry(seam) == GeometryOutcome::applied, "column seam");
     const Control::Ptr second = (*panel).child_at(1U);
     (*panel).set_child_property_value(*second, "item_style", BindingValue{std::string{"margin-left:auto"}});
     check((*panel).set_theme_sheet(".toolbar { color: #111317 }"), "toolbar sheet");
@@ -297,7 +313,20 @@ void exercise(bool column, bool reversed, bool wrapped_back, bool rtl, bool bala
     Control& as_control = *panel;
     as_control.on_paint(painter, viewport);
     check(painter.rules.empty(), "default paint");
-    (*panel).set_property_value("style", BindingValue{css + ";row-rule: 2px solid;column-rule: 4px solid"});
+    // A seam between rows 2 wide and one between columns 4 wide, in the
+    // order the gaps are found: between lines first, then between items.
+    GeometryDeclaration rows{};
+    rows.kind = GeometryKind::seam;
+    rows.name = "rows";
+    rows.placement = GeometryPlacement::gaps;
+    rows.gaps = GeometryGaps::rows;
+    rows.width = LengthPercentage{LogicalLength{2}};
+    GeometryDeclaration columns = rows;
+    columns.name = "columns";
+    columns.gaps = GeometryGaps::columns;
+    columns.width = LengthPercentage{LogicalLength{4}};
+    check((*panel).define_geometry(column ? columns : rows) == GeometryOutcome::applied &&
+          (*panel).define_geometry(column ? rows : columns) == GeometryOutcome::applied, "gap seams");
     window.perform_layout();
     check(saved == (*panel).layout_snapshot().items()[0].bounds, "rule moved a child");
     as_control.on_paint(painter, viewport);
@@ -306,7 +335,8 @@ void exercise(bool column, bool reversed, bool wrapped_back, bool rtl, bool bala
     const Rect item = column ? Rect{wrapped_back != rtl ? 28.0 : 0.0,23,20,2} :
                                Rect{22,wrapped_back ? 28.0 : 0.0,4,20};
     check(painter.rules[0] == line && painter.rules[1] == item, "separator coordinates");
-    (*panel).set_property_value("style", BindingValue{css});
+    check((*panel).remove_geometry("rows") == GeometryOutcome::applied &&
+          (*panel).remove_geometry("columns") == GeometryOutcome::applied, "seams removed");
     window.perform_layout();
     painter.rules.clear();
     as_control.on_paint(painter, viewport);

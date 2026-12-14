@@ -803,6 +803,8 @@ add_library(gui_forms_core STATIC
     src/core/layout/flex_solver/flex_solver.cpp
     src/core/layout/grid_solver/grid_solver.cpp
     src/core/layout/grid_span/grid_span.cpp
+    src/core/layout/geometry/geometry.cpp
+    src/core/layout/geometry/geometry_anatomy.cpp
     src/core/layout/radial_layout/radial_layout.cpp
     src/core/layout/block_flow_solver/block_flow_solver.cpp
     src/core/layout/positioning/positioning.cpp
@@ -876,6 +878,7 @@ add_library(gui_forms_core STATIC
     src/core/theme_language/syntax_tree/theme_sheet_parser.cpp
     src/core/form_language/form_xml/form_xml.cpp
     src/core/form_language/form_model/form_model.cpp
+    src/core/form_language/form_model/form_geometry.cpp
     src/core/control_language/control_expression/control_expression.cpp
     src/core/control_language/control_model/control_model.cpp
     src/core/control_language/control_lock/control_lock.cpp

@@ -32,9 +32,11 @@
     <flex-panel id="gallery.css-layout.flex.row"
         accessible-name="Growing flex row"
         classes="muted divided"
-        style="flex-wrap: wrap; align-items: center; row-gap: 6px; column-gap: 8px; row-rule: 1px solid; column-rule: 1px solid currentColor"
+        style="flex-wrap: wrap; align-items: center; row-gap: 6px; column-gap: 8px"
         padding="6"
         bounds="18 38 560 114">
+      <seam name="rows" gaps="rows"/>
+      <seam name="columns" gaps="columns"/>
       <button id="gallery.css-layout.flex.row.item.0"
           text="Grow 1"
           visual-style="command"
@@ -63,8 +65,9 @@
     <flex-panel id="gallery.css-layout.flex.column"
         accessible-name="Centered flex column"
         classes="muted"
-        style="flex-direction: column; place-content: center; align-items: center; row-gap: 6px; row-rule: 1px solid"
+        style="flex-direction: column; place-content: center; align-items: center; row-gap: 6px"
         bounds="596 38 316 114">
+      <seam name="rows" gaps="rows"/>
       <button id="gallery.css-layout.flex.column.item.0"
           text="W"
           visual-style="standard"

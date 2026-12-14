@@ -46,6 +46,10 @@ inline constexpr std::size_t maximum_summary_items = 8U;
 // The reasons for `control`'s layout, one per line, as of its last
 // arrangement. UI thread.
 [[nodiscard]] std::string layout_reasons(const Control& control);
+// The target's registered geometry (layout study 9.5), one object a line:
+// kind, name, classes, where its container's last layout placed it and
+// its resolved width and depth; a control that holds none says so.
+[[nodiscard]] std::string geometry_reading(const Control& control);
 
 // The image registry's snapshot (Window::image_resource_snapshot) and the
 // counted allocations (allocation_statistics), as a few lines.

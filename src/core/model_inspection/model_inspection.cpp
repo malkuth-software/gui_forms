@@ -1,5 +1,6 @@
 #include "../collections/chunked.hpp"
 #include "model_inspection.hpp"
+#include "gui_forms/layout/geometry/geometry.hpp"
 
 #include "gui_forms/binding/value/binding_value.hpp"
 #include "gui_forms/layout/viewport_fit/viewport_fit.hpp"
@@ -246,6 +247,39 @@ std::string window_state_summary(const SemanticSnapshot& snapshot, std::size_t m
                     std::to_string(protected_empty) + " empty.");
     }
     return bounded(std::move(text), maximum);
+}
+
+std::string geometry_reading(const Control& control) {
+    std::string text{};
+    const std::vector<GeometryReading> readings = read_geometry(control);
+    if (readings.empty()) {
+        text.append("no geometry\n");
+    }
+    for (const GeometryReading& reading : readings) {
+        text.append(std::string(geometry_kind_name(reading.kind)));
+        text.append(reading.name.empty() ? " #" + std::to_string(reading.index) : " " + reading.name);
+        for (const std::string& name : reading.classes) {
+            text.append("." + name);
+        }
+        if (!reading.placed) {
+            text.append(": not placed (a reference names no laid-out child)\n");
+            continue;
+        }
+        text.append(": " + rect_text(reading.bounds));
+        if (reading.kind == GeometryKind::fold) {
+            text.append(" from " + std::to_string(reading.from.x) + "," + std::to_string(reading.from.y) + " to " +
+                        std::to_string(reading.to.x) + "," + std::to_string(reading.to.y));
+        }
+        if (reading.segments.size() > 1U) {
+            text.append(" in " + std::to_string(reading.segments.size()) + " gaps");
+        }
+        text.append(" width " + std::to_string(reading.width));
+        if (reading.depth != 0.0) {
+            text.append(" depth " + std::to_string(reading.depth));
+        }
+        text.push_back('\n');
+    }
+    return text;
 }
 
 std::string layout_reasons(const Control& control) {

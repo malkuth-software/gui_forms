@@ -235,11 +235,12 @@ Each panel's reference page lists every property, with examples.
 A form chooses the container. Its `style` attribute and the children's
 `item-style` attributes set layout, and a theme stylesheet can give the
 panel's class a colour. For example, the Gallery's CSS Layout Panels page
-uses a flex row that can wrap and puts a rule between neighbouring items.
+uses a flex row that can wrap and puts a seam between neighbouring items.
 
 ```xml
 <flex-panel id="actions" classes="divided"
-    style="flex-wrap: balance; row-gap: 0.375rem; column-gap: 0.5rem; place-content: start center; column-rule: 1px solid currentColor">
+    style="flex-wrap: balance; row-gap: 0.375rem; column-gap: 0.5rem; place-content: start center">
+  <seam name="between" gaps="columns"/>
   <button id="actions.back" text="Back" bounds="0 0 90 28" margin="0"/>
   <button id="actions.next" text="Next" bounds="0 0 90 28" margin="0"/>
 </flex-panel>
@@ -270,19 +271,47 @@ or GridPanel. One value supplies both. A later longhand replaces just its
 own value. A program can change the same layout with the panel's property
 cells or replace the entire inline style with `set_property_value("style", ...)`.
 
-On a FlexPanel, `row-rule` draws a horizontal line and `column-rule` a
-vertical one. In a row, a vertical separator stops at its own flex line.
-When the buttons wrap onto separate lines that separator disappears.
-A horizontal rule would then run between the lines. A column exchanges
-the two roles. The panel centres each rule in the resolved space between
-margin boxes or lines. It leaves the layout and hit targets unchanged.
+### Geometry
 
-The inline profile accepts a nonnegative pixel width, `solid` and optional
-`currentColor` in any order, or `none` to clear. The rule is clipped to
-the available gap. Its colour follows the panel's text colour, including
-high contrast. Unsupported values refuse the style before it changes the
-panel. The theme sheet continues to style the panel without choosing its
-layout algorithm.
+A panel's **geometry** is the shapes that belong to its layout rather
+than to any control: wells, seams, folds, shelves and reliefs. The form
+declares each one as a child element of the panel, placed only relative to
+the layout; the theme styles it as a part and sets none of its lengths.
+GUI.Forms GeometryStore resolves the shapes after the panel's layout and
+skips the work when the layout did not change; they paint behind the
+children, take no hit tests and never feed back into the layout.
+
+| Kind | Placement | Draws |
+|---|---|---|
+| `well` | `fill="content"`, `area="<grid area>"` (GridPanel), `around="<ids>"` | a recessed region |
+| `seam` | `between="<id> <id>"`, `edge="top\|bottom\|start\|end"`, `gaps="rows\|columns\|both"` | a line in a gap or along an edge |
+| `fold` | `from=` and `to=` each `[<id>:]<point> [<n>%]` | a crease between two layout points |
+| `shelf` | `line="<n>"`, `under="<ids>"` | a ledge under a flex, grid or block line |
+| `relief` | `for="<id>"` | a raised or sunk face behind one child |
+
+A point is `top-start`, `top`, `top-end`, `end`, `bottom-end`, `bottom`,
+`bottom-start`, `start` or `center`; `start` and `end` follow the
+panel's direction. An id names a direct child; `around` and a fold's end may
+also name an earlier well. `width` (a seam's thickness, a shelf's ledge,
+a fold's stroke), `depth` (a relief or well's seat) and `outset` are form
+lengths in `px`, `em`, `rem` or `%`. A seam between gaps is centred in each
+gap and clipped to it: in a flex row, a column seam stops at its own line,
+and a row seam runs between lines. `classes` and `name` select the object
+in a theme:
+
+```css
+flex-panel seam.between { color: role(muted-ink-on-paper); }
+```
+
+E822 refuses a geometry element with an authored coordinate (`x`, `y`,
+`left`, `top`, `bounds`, `points`, a fold end written as numbers), a
+placement its kind or its panel does not admit, or a reference to anything
+but a child. A theme declaration of a length on a geometry object is
+refused with W107. The former `row-rule` and `column-rule` properties are
+refused, in a form's style and in a theme, with a detail naming the
+`<seam gaps="rows|columns">` that replaces them. The inspect tool's
+`geometry` section lists a panel's objects and where its last layout placed
+each.
 
 ### Grid spans and placement
 

@@ -84,8 +84,6 @@ enum class PropertyId : std::uint8_t {
     gap,
     row_gap,
     column_gap,
-    row_rule,
-    column_rule,
     place_content,
     flex_direction,
     flex_wrap,
@@ -181,8 +179,6 @@ constexpr stx::Array<PropertyEntry, admitted_property_count> admitted_properties
     {"gap", PropertyId::gap},
     {"row-gap", PropertyId::row_gap},
     {"column-gap", PropertyId::column_gap},
-    {"row-rule", PropertyId::row_rule},
-    {"column-rule", PropertyId::column_rule},
     {"place-content", PropertyId::place_content},
     {"flex-direction", PropertyId::flex_direction},
     {"flex-wrap", PropertyId::flex_wrap},
@@ -2057,49 +2053,6 @@ bool read_alignment_pair(ValueReader& reader, std::size_t& index, std::size_t la
     return true;
 }
 
-// The inline flex profile admits a nonnegative pixel width, solid and
-// optional currentColor in any order. Missing widths and styles are not
-// guessed. 'none' explicitly clears a previously declared rule.
-bool read_rule(ValueReader& reader, std::size_t& index, std::size_t last, LogicalLength& width) {
-    if (is_ident(reader, index, last, "none")) {
-        ++index;
-        width = LogicalLength{};
-        return true;
-    }
-    bool solid = false;
-    bool colour = false;
-    bool sized = false;
-    while (index < last) {
-        if (!solid && is_ident(reader, index, last, "solid")) {
-            solid = true;
-        } else if (!colour && is_ident(reader, index, last, "currentcolor")) {
-            colour = true;
-        } else if (!sized && (is_kind(reader, index, last, TokenKind::dimension) ||
-                              is_kind(reader, index, last, TokenKind::number))) {
-            const std::size_t width_index = index;
-            LengthPercentage length{};
-            if (!read_length_percentage(reader, index, last, false, length)) {
-                return false;
-            }
-            // A rule is drawn at a fixed width: px only.
-            const bool pixels = length.em == 0.0 && length.rem == 0.0 && length.ch == 0.0;
-            if (!pixels) {
-                return refuse(reader, DiagnosticCode::unit_not_admitted, width_index, "a rule width in px");
-            }
-            width = length.length;
-            sized = true;
-            continue;
-        } else {
-            return refuse_token(reader, DiagnosticCode::value_form_not_admitted, index);
-        }
-        ++index;
-    }
-    if (!solid || !sized) {
-        return refuse_missing(reader, index);
-    }
-    return true;
-}
-
 bool read_display(ValueReader& reader, std::size_t& index, std::size_t last, DisplayKind& display) {
     if (index + 1U < last && is_kind(reader, index, last, TokenKind::ident) &&
         is_kind(reader, index + 1U, last, TokenKind::ident)) {
@@ -2306,10 +2259,6 @@ bool read_property_value(ValueReader& reader, PropertyId property, std::size_t& 
         return read_size(reader, index, last, SizeSlot::flex_basis, style.flex_item.basis);
     case PropertyId::order:
         return read_integer(reader, index, last, style.flex_item.order);
-    case PropertyId::row_rule:
-        return read_rule(reader, index, last, style.row_rule_width);
-    case PropertyId::column_rule:
-        return read_rule(reader, index, last, style.column_rule_width);
     case PropertyId::place_content:
         return read_alignment_pair<LayoutAlignment>(reader, index, last, content_alignment_keywords,
                                                     align_content_left_out, justify_content_left_out,
@@ -3079,19 +3028,6 @@ void begin_declaration(std::string& text, std::string_view name) {
     text += ": ";
 }
 
-void describe_rule(std::string& text, std::string_view name, LogicalLength width, LogicalLength base) {
-    if (width == base) {
-        return;
-    }
-    begin_declaration(text, name);
-    if (width.value() == 0.0) {
-        text += "none";
-        return;
-    }
-    append_number(text, width.value());
-    text += "px solid currentColor";
-}
-
 void describe_size(std::string& text, std::string_view name, const SizeValue& value, const SizeValue& base) {
     if (value == base) {
         return;
@@ -3347,6 +3283,15 @@ StyleReadOutcome LayoutStyleReader::read_inline_style(const ThemeSource& source,
             break;
         }
         PropertyId property = PropertyId::display;
+        // A rule between rows or columns is a seam the form declares (owner
+        // ruling, decision 7): the old spelling is refused, naming it.
+        const bool row_rule = equals_ascii_folded(name, "row-rule");
+        if (row_rule || equals_ascii_folded(name, "column-rule")) {
+            report(diagnostics, positions, source.file, DiagnosticCode::property_not_admitted, name_token.offset, name,
+                   row_rule ? "a seam: declare <seam gaps=\"rows\"/> in the panel"
+                            : "a seam: declare <seam gaps=\"columns\"/> in the panel");
+            continue;
+        }
         if (!find_property(name, property)) {
             const DiagnosticCode code = contains_folded(left_out_properties, name)
                                             ? DiagnosticCode::property_not_admitted
@@ -3396,8 +3341,6 @@ std::string describe_layout_style(const LayoutStyle& style, const LayoutStyle& b
     describe_length(text, "row-gap", style.row_gap, base.row_gap);
     describe_length(text, "column-gap", style.column_gap, base.column_gap);
     describe_number(text, "aspect-ratio", style.aspect_ratio, base.aspect_ratio);
-    describe_rule(text, "row-rule", style.row_rule_width, base.row_rule_width);
-    describe_rule(text, "column-rule", style.column_rule_width, base.column_rule_width);
     if (style.flex.direction != base.flex.direction) {
         begin_declaration(text, "flex-direction");
         text += keyword_name<FlexDirection>(flex_direction_keywords, style.flex.direction);

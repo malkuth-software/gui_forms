@@ -5,6 +5,7 @@
 
 #include "../../collections/array.hpp"
 #include "form_model.hpp"
+#include "form_geometry.hpp"
 #include "../../failure/proven_calls.hpp"
 #include "../../theme_language/tokenizer/theme_tokenizer.hpp"
 
@@ -334,6 +335,11 @@ public:
     // The spans' conflicts, and the placements against their parent's
     // spans (study 10.9): after the walk, since they need all of it.
     void check_spans(const FormModel& scratch);
+    // The geometry's references (layout study 9.5): each names a direct
+    // child of its container, or an earlier well where a well may be
+    // named; after the walk, since children follow their container's
+    // geometry elements.
+    void check_geometry(const FormModel& scratch);
     // Puts each object's parent-provided properties after its own, in the
     // parent's table order (ProvidedPropertyOrder).
     void order_provided_properties(FormModel& scratch) const;
@@ -350,6 +356,8 @@ private:
     ObjectIndex read_object(std::uint32_t index, std::optional<ObjectIndex> parent, FormModel& scratch);
     // A `span` element (node `index`) of `owner`, whose type holds spans.
     void read_span(std::uint32_t index, ObjectIndex owner, FormModel& scratch);
+    // A geometry element (node `index`, of `kind`) of `owner`.
+    void read_geometry(std::uint32_t index, GeometryKind kind, ObjectIndex owner, FormModel& scratch);
     // A `bind` element (node `index`) of `owner`, read after the owner's
     // attributes; `written_names` holds the registered names already
     // written or bound on it.
@@ -476,6 +484,7 @@ bool ModelBuilder::run(FormModel& scratch) {
     read_objects(root, scratch);
     check_form_root(scratch);
     check_spans(scratch);
+    check_geometry(scratch);
     order_provided_properties(scratch);
     return !defective_;
 }
@@ -579,6 +588,9 @@ void ModelBuilder::read_objects(const stxlib::xml::NodeRef root, FormModel& scra
             walk.skip_content();
         } else if (name == form_span_type_name) {
             read_span(index, owner, scratch);
+            walk.skip_content();
+        } else if (form_geometry_element(name)) {
+            read_geometry(index, *geometry_kind_named(name), owner, scratch);
             walk.skip_content();
         } else if (name == "style") {
             report(DiagnosticCode::form_style_block, element_offset(index), scratch.objects[owner.value].stable_id, {},
@@ -860,6 +872,342 @@ void ModelBuilder::check_spans(const FormModel& scratch) {
     }
     // A span over a cell a child is placed at is the same conflict as
     // that cell inside the span, reported once above at the placement.
+}
+
+namespace {
+
+// The placement attributes, by the placement they write.
+struct PlacementAttribute final {
+    std::string_view name{};
+    GeometryPlacement placement{GeometryPlacement::fill};
+};
+
+constexpr stx::Array<PlacementAttribute, 11> placement_attributes{{
+    PlacementAttribute{"fill", GeometryPlacement::fill},
+    PlacementAttribute{"area", GeometryPlacement::area},
+    PlacementAttribute{"around", GeometryPlacement::around},
+    PlacementAttribute{"between", GeometryPlacement::between},
+    PlacementAttribute{"edge", GeometryPlacement::edge},
+    PlacementAttribute{"gaps", GeometryPlacement::gaps},
+    PlacementAttribute{"line", GeometryPlacement::line},
+    PlacementAttribute{"under", GeometryPlacement::under},
+    PlacementAttribute{"for", GeometryPlacement::control},
+    PlacementAttribute{"from", GeometryPlacement::points},
+    PlacementAttribute{"to", GeometryPlacement::points},
+}};
+
+[[nodiscard]] std::optional<GeometryPlacement> placement_attribute(std::string_view name) noexcept {
+    for (const PlacementAttribute& entry : placement_attributes.view()) {
+        if (entry.name == name) {
+            return entry.placement;
+        }
+    }
+    return std::nullopt;
+}
+
+[[nodiscard]] std::string placement_spelling(GeometryKind kind) {
+    switch (kind) {
+    case GeometryKind::well: return "fill=\"content\", area or around";
+    case GeometryKind::seam: return "between, edge or gaps";
+    case GeometryKind::fold: return "from and to";
+    case GeometryKind::shelf: return "line or under";
+    case GeometryKind::relief: return "for";
+    }
+    return std::string{};
+}
+
+} // namespace
+
+bool form_geometry_element(std::string_view name) noexcept {
+    return geometry_kind_named(name).has_value();
+}
+
+void ModelBuilder::read_geometry(std::uint32_t index, GeometryKind kind, ObjectIndex owner, FormModel& scratch) {
+    const stxlib::xml::NodeRef element{index};
+    const std::string owner_id = scratch.objects[owner.value].stable_id;
+    const std::size_t owner_type = scratch.objects[owner.value].schema_type;
+    const std::size_t start = element_offset(index);
+    const std::string_view kind_name = geometry_kind_name(kind);
+    // An unknown owner type has been reported once.
+    if (owner_type >= schema_.types.size()) {
+        return;
+    }
+    const FormSchemaType& type = schema_.types[owner_type];
+    if (!type.holds_geometry) {
+        report(DiagnosticCode::form_geometry_invalid, start, owner_id, kind_name,
+               type.name + " holds no geometry; a flex, grid or block panel does");
+        return;
+    }
+    bool valid = true;
+    if (detail::xml_has_element_children(document_, element) ||
+        !xml_space_only(detail::xml_element_text(document_, element))) {
+        report(DiagnosticCode::form_geometry_invalid, start, owner_id, kind_name, "a geometry object holds nothing");
+        valid = false;
+    }
+    GeometryDeclaration declaration{};
+    declaration.kind = kind;
+    std::optional<GeometryPlacement> placement{};
+    bool from_written = false;
+    bool to_written = false;
+    const std::uint32_t attribute_count = static_cast<std::uint32_t>(document_.attribute_count(element));
+    for (std::uint32_t attribute = 0U; attribute < attribute_count; ++attribute) {
+        const std::string_view member = detail::xml_attribute_name(document_, element, attribute);
+        const std::string_view written = detail::xml_attribute_value(document_, element, attribute);
+        const std::size_t name_offset = attribute_offset(index, attribute);
+        const std::size_t value_offset = value_start(index, attribute);
+        if (geometry_coordinate_attribute(member)) {
+            report(DiagnosticCode::form_geometry_invalid, name_offset, owner_id, member,
+                   "an authored coordinate: place it by " + placement_spelling(kind));
+            valid = false;
+            continue;
+        }
+        if (member == "name") {
+            // As a span's: lowercase letters, digits and single '-'.
+            if (!written.empty() && !registered_from_kebab(written)) {
+                report(DiagnosticCode::form_value_invalid, value_offset, owner_id, member,
+                       "a geometry name is lowercase letters, digits and single '-'");
+                valid = false;
+            }
+            declaration.name = std::string(written);
+            continue;
+        }
+        if (member == "classes") {
+            for (const std::string_view word : geometry_words(written)) {
+                declaration.classes.push_back(std::string(word));
+            }
+            continue;
+        }
+        if (member == "width" || member == "depth" || member == "outset") {
+            const std::optional<LengthPercentage> length = read_geometry_length(written, member != "depth");
+            if (!length) {
+                report(DiagnosticCode::form_value_invalid, value_offset, owner_id, member,
+                       member == "depth" ? "one length in px, em or rem" : "one length in px, em, rem or %");
+                valid = false;
+                continue;
+            }
+            if (member == "width") {
+                declaration.width = *length;
+            } else if (member == "depth") {
+                declaration.depth = *length;
+            } else {
+                declaration.outset = *length;
+            }
+            continue;
+        }
+        const std::optional<GeometryPlacement> placed = placement_attribute(member);
+        if (!placed) {
+            report(DiagnosticCode::form_geometry_invalid, name_offset, owner_id, member,
+                   "not an attribute of a " + std::string(kind_name));
+            valid = false;
+            continue;
+        }
+        if ((geometry_kind_placements(kind) & geometry_placement_bit(*placed)) == 0U) {
+            report(DiagnosticCode::form_geometry_invalid, name_offset, owner_id, member,
+                   "a " + std::string(kind_name) + " is placed by " + placement_spelling(kind));
+            valid = false;
+            continue;
+        }
+        if ((type.geometry_placements & geometry_placement_bit(*placed)) == 0U) {
+            report(DiagnosticCode::form_geometry_invalid, name_offset, owner_id, member,
+                   type.name + "'s layout has no " + std::string(member));
+            valid = false;
+            continue;
+        }
+        if (placement && !(*placement == *placed && *placed == GeometryPlacement::points)) {
+            report(DiagnosticCode::form_geometry_invalid, name_offset, owner_id, member, "a second placement");
+            valid = false;
+            continue;
+        }
+        placement = *placed;
+        switch (*placed) {
+        case GeometryPlacement::fill:
+            if (written != "content") {
+                report(DiagnosticCode::form_value_invalid, value_offset, owner_id, member, "fill=\"content\"");
+                valid = false;
+            }
+            break;
+        case GeometryPlacement::area:
+            declaration.area = std::string(written);
+            if (!registered_from_kebab(written)) {
+                report(DiagnosticCode::form_value_invalid, value_offset, owner_id, member, "a grid area's name");
+                valid = false;
+            }
+            break;
+        case GeometryPlacement::around:
+        case GeometryPlacement::between:
+        case GeometryPlacement::under:
+        case GeometryPlacement::control: {
+            for (const std::string_view word : geometry_words(written)) {
+                declaration.references.push_back(std::string(word));
+            }
+            const std::size_t count = declaration.references.size();
+            const bool counted = *placed == GeometryPlacement::between ? count == 2U
+                                 : *placed == GeometryPlacement::control ? count == 1U
+                                                                         : count >= 1U;
+            if (!counted) {
+                report(DiagnosticCode::form_value_invalid, value_offset, owner_id, member,
+                       *placed == GeometryPlacement::between ? "two children's stable IDs"
+                       : *placed == GeometryPlacement::control ? "one child's stable ID"
+                                                               : "children's stable IDs");
+                valid = false;
+            }
+            break;
+        }
+        case GeometryPlacement::edge: {
+            const std::optional<GeometrySide> side = read_geometry_side(written);
+            if (!side) {
+                report(DiagnosticCode::form_value_invalid, value_offset, owner_id, member,
+                       "top, bottom, start or end");
+                valid = false;
+                break;
+            }
+            declaration.side = *side;
+            break;
+        }
+        case GeometryPlacement::gaps: {
+            const std::optional<GeometryGaps> gaps = read_geometry_gaps(written);
+            if (!gaps) {
+                report(DiagnosticCode::form_value_invalid, value_offset, owner_id, member, "rows, columns or both");
+                valid = false;
+                break;
+            }
+            declaration.gaps = *gaps;
+            break;
+        }
+        case GeometryPlacement::line: {
+            // One whole number from 1.
+            const std::vector<std::string_view> words = geometry_words(written);
+            std::uint32_t line = 0U;
+            bool whole = words.size() == 1U;
+            if (whole) {
+                for (const char character : words[0]) {
+                    if (character < '0' || character > '9' || line > maximum_grid_span_extent) {
+                        whole = false;
+                        break;
+                    }
+                    line = line * 10U + static_cast<std::uint32_t>(character - '0');
+                }
+            }
+            if (!whole || line == 0U || line > maximum_grid_span_extent) {
+                report(DiagnosticCode::form_value_invalid, value_offset, owner_id, member, "a line number from 1");
+                valid = false;
+                break;
+            }
+            declaration.line = line;
+            break;
+        }
+        case GeometryPlacement::points: {
+            if (geometry_written_as_number(written)) {
+                report(DiagnosticCode::form_geometry_invalid, value_offset, owner_id, member,
+                       "an authored coordinate: name a child's point");
+                valid = false;
+                break;
+            }
+            const std::optional<GeometryPoint> point = read_geometry_point(written);
+            if (!point) {
+                report(DiagnosticCode::form_value_invalid, value_offset, owner_id, member,
+                       "[<id>:]<corner, side or center> [<n>%]");
+                valid = false;
+                break;
+            }
+            if (member == "from") {
+                declaration.from = *point;
+                from_written = true;
+            } else {
+                declaration.to = *point;
+                to_written = true;
+            }
+            break;
+        }
+        }
+    }
+    declaration.placement = placement.value_or(GeometryPlacement::fill);
+    const bool both_ends = declaration.placement != GeometryPlacement::points || (from_written && to_written);
+    if (valid && (!placement || !both_ends)) {
+        report(DiagnosticCode::form_geometry_invalid, start, owner_id, kind_name,
+               "a " + std::string(kind_name) + " is placed by " + placement_spelling(kind));
+        valid = false;
+    }
+    if (!valid) {
+        return;
+    }
+    // The container's own checks (names, classes, lengths), where the
+    // model can make them; references are checked after the walk.
+    const GeometryOutcome checked = check_geometry_declaration(declaration, type.geometry_placements);
+    if (checked == GeometryOutcome::name_invalid) {
+        report(DiagnosticCode::form_value_invalid, start, owner_id, "classes", "style class names");
+        return;
+    }
+    if (checked == GeometryOutcome::length_invalid) {
+        report(DiagnosticCode::form_value_invalid, start, owner_id, kind_name, "finite lengths, a nonnegative width");
+        return;
+    }
+    FormGeometry record{};
+    record.owner = owner;
+    record.declaration = std::move(declaration);
+    record.element = index;
+    record.position = cursor_.locate(ByteOffset{static_cast<std::uint32_t>(start)});
+    scratch.geometry.push_back(std::move(record));
+}
+
+void ModelBuilder::check_geometry(const FormModel& scratch) {
+    const std::vector<FormGeometry>& geometry = scratch.geometry;
+    for (std::size_t later = 0U; later < geometry.size(); ++later) {
+        const FormGeometry& object = geometry[later];
+        const GeometryDeclaration& declaration = object.declaration;
+        const FormObject& owner = scratch.objects[object.owner.value];
+        // An earlier well of the same container, by name.
+        std::vector<std::string_view> wells{};
+        for (std::size_t earlier = 0U; earlier < later; ++earlier) {
+            const FormGeometry& other = geometry[earlier];
+            if (!(other.owner == object.owner)) {
+                continue;
+            }
+            if (!declaration.name.empty() && other.declaration.name == declaration.name) {
+                report_at(DiagnosticCode::form_member_repeated, object.position, owner.stable_id, declaration.name,
+                          "a geometry name");
+            }
+            if (other.declaration.kind == GeometryKind::well && !other.declaration.name.empty()) {
+                wells.push_back(other.declaration.name);
+            }
+        }
+        const bool wells_named = declaration.placement == GeometryPlacement::around ||
+                                 declaration.placement == GeometryPlacement::points;
+        std::vector<std::string_view> named{};
+        for (const std::string& reference : declaration.references) {
+            named.push_back(reference);
+        }
+        if (declaration.placement == GeometryPlacement::points) {
+            if (!declaration.from.target.empty()) {
+                named.push_back(declaration.from.target);
+            }
+            if (!declaration.to.target.empty()) {
+                named.push_back(declaration.to.target);
+            }
+        }
+        for (const std::string_view reference : named) {
+            bool child = false;
+            for (const ObjectIndex index : owner.children) {
+                if (scratch.objects[index.value].stable_id == reference) {
+                    child = true;
+                }
+            }
+            bool well = false;
+            if (wells_named) {
+                for (const std::string_view name : wells) {
+                    if (name == reference) {
+                        well = true;
+                    }
+                }
+            }
+            if (!child && !well) {
+                report_at(DiagnosticCode::form_geometry_invalid, object.position, owner.stable_id,
+                          geometry_kind_name(declaration.kind),
+                          std::string(reference) +
+                              (wells_named ? " is no child nor earlier well" : " is no child"));
+            }
+        }
+    }
 }
 
 void ModelBuilder::read_attribute(std::uint32_t index, std::uint32_t attribute, ObjectIndex owner,

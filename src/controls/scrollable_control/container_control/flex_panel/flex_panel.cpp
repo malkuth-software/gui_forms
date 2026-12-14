@@ -12,11 +12,9 @@
 
 #include "../../scrollable_anatomy.hpp"
 #include "../layout_style_property.hpp"
-#include "gui_forms/control/product/resolved_product.hpp"
 #include "../out_of_flow.hpp"
-#include "flex_rules.hpp"
-#include "gui_forms/theme/theme/theme.hpp"
-#include "gui_forms/engine/part_painting/part_painting.hpp"
+#include "flex_gutters.hpp"
+#include "gui_forms/layout/geometry/geometry_access.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 
 #include "gui_forms/binding/property_table/property_table.hpp"
@@ -270,9 +268,73 @@ bool item_style_serialized(const Component& container, const Control& child) {
 
 } // namespace
 
-FlexPanel::FlexPanel(StableId stable_id) : ContainerControl(std::move(stable_id)) {
+FlexPanel::FlexPanel(StableId stable_id)
+    : ContainerControl(std::move(stable_id)), geometry_(HoldsGeometry<FlexPanel>::placements) {
     // A CSS panel reflows, then scrolls (stage VA, section 8).
     viewport_fit = reflowing_viewport_fit;
+    detail::ControlGeometryAccess::hold(*this, geometry_, &FlexPanel::geometry_client_offset);
+}
+
+Point FlexPanel::geometry_client_offset(const Control& panel) noexcept {
+    const FlexPanel& flex = static_cast<const FlexPanel&>(panel);
+    const Insets inset = flex.padding.read();
+    const Point scroll = flex.scroll_position();
+    const Point offset{inset.left + flex.overflow_shift_.x - scroll.x, inset.top + flex.overflow_shift_.y - scroll.y};
+    return offset;
+}
+
+GeometryOutcome FlexPanel::define_geometry(GeometryDeclaration declaration) {
+    require_mutable();
+    const GeometryOutcome outcome = geometry_.define(std::move(declaration));
+    if (outcome == GeometryOutcome::applied) {
+        invalidate(Dirty::arrange | Dirty::paint);
+    }
+    return outcome;
+}
+
+GeometryOutcome FlexPanel::remove_geometry(std::string_view name) {
+    require_mutable();
+    const GeometryOutcome outcome = geometry_.remove(name);
+    if (outcome == GeometryOutcome::applied) {
+        invalidate(Dirty::arrange | Dirty::paint);
+    }
+    return outcome;
+}
+
+void FlexPanel::resolve_geometry(const FlexContainerInput& container, const FlexLayoutWorkspace& workspace,
+                                 Size content) {
+    if (geometry_.empty()) {
+        if (geometry_.clear_shapes()) {
+            invalidate(Dirty::paint);
+        }
+        return;
+    }
+    const BorrowedSpan<FlexItemResult> results = workspace.items();
+    geometry_items_.clear();
+    for (std::size_t index = 0U; index < children_.size() && index < results.size(); ++index) {
+        const Rect border = results[index].bounds;
+        const BoxSides<FlexMargin>& margin = inputs_[index].margin;
+        const Rect outer{border.x - margin.left.length, border.y - margin.top.length,
+                         border.width + margin.left.length + margin.right.length,
+                         border.height + margin.top.length + margin.bottom.length};
+        Control& child = *children_[index];
+        geometry_items_.push_back(
+            detail::GeometryItemView{child.stable_id().value(), border, outer, results[index].line, &child});
+    }
+    flex_gutters::lines(container, workspace, geometry_lines_);
+    flex_gutters::gutters(container, workspace, inputs_, geometry_gutters_);
+    detail::GeometryLayoutView view{};
+    view.content = content;
+    view.right_to_left = container.layout_direction == LayoutDirection::right_to_left;
+    view.font = layout_style_property::font_relative_basis(*this, geometry_.font_units());
+    view.items = geometry_items_;
+    view.lines = geometry_lines_;
+    view.gutters = geometry_gutters_;
+    if (geometry_.resolve(view)) {
+        invalidate(Dirty::paint);
+    }
+    // The view borrowed the children: nothing of it is kept.
+    geometry_items_.clear();
 }
 
 std::span<const ChildPropertyEntry> FlexPanel::child_property_table() const noexcept {
@@ -293,8 +355,6 @@ BindingValue FlexPanel::style_property() const {
     style.alignment.align_items = align_items.read();
     style.row_gap = row_gap.read();
     style.column_gap = column_gap.read();
-    style.row_rule_width = row_rule_width_;
-    style.column_rule_width = column_rule_width_;
     std::string text = layout_style_property::describe(style, base);
     return BindingValue{std::move(text)};
 }
@@ -313,8 +373,6 @@ void FlexPanel::set_style_property(const BindingValue& value) {
     kept.alignment.align_items = read.alignment.align_items;
     kept.row_gap = read.row_gap;
     kept.column_gap = read.column_gap;
-    kept.row_rule_width = read.row_rule_width;
-    kept.column_rule_width = read.column_rule_width;
     layout_style_property::require_admitted(read, kept, name, "");
     const bool admitted = read.flex.direction <= FlexDirection::column_reverse &&
                           read.flex.wrap <= FlexWrap::balance_reverse &&
@@ -334,11 +392,6 @@ void FlexPanel::set_style_property(const BindingValue& value) {
     align_items = read.alignment.align_items;
     row_gap = read.row_gap;
     column_gap = read.column_gap;
-    if (row_rule_width_ != read.row_rule_width || column_rule_width_ != read.column_rule_width) {
-        row_rule_width_ = read.row_rule_width;
-        column_rule_width_ = read.column_rule_width;
-        invalidate(Dirty::arrange | Dirty::paint);
-    }
 }
 
 void FlexPanel::set_item_layout(const Control& child, const FlexItemLayout& layout) {
@@ -800,7 +853,9 @@ Size FlexPanel::solve(const SolveRequest& request, FlexLayoutWorkspace& workspac
         // it, so layout_snapshot() and laid_out_children() stay parallel.
         if (request.assign) {
             arranged_ids_.clear();
-            gap_rules_.clear();
+            if (geometry_.clear_shapes()) {
+                invalidate(Dirty::paint);
+            }
         }
         return {};
     }
@@ -815,15 +870,8 @@ Size FlexPanel::solve(const SolveRequest& request, FlexLayoutWorkspace& workspac
     }
     static_cast<void>(place_flex_items(container, inputs_, crosses_, workspace));
     if (request.assign) {
-        if (row_rule_width_.value() > 0.0 || column_rule_width_.value() > 0.0) {
-            flex_rules::arrange(container, workspace, inputs_, row_rule_width_.value(),
-                                column_rule_width_.value(), gap_rules_);
-            invalidate(Dirty::paint);
-        } else if (!gap_rules_.empty()) {
-            gap_rules_.clear();
-            invalidate(Dirty::paint);
-        }
         publish_slots(workspace, Size{request.width.extent, request.height.extent});
+        resolve_geometry(container, workspace, Size{request.width.extent, request.height.extent});
     }
     const bool horizontal = horizontal_main(flex_direction.read());
     const FlexAvailableExtent& main_space = horizontal ? request.width : request.height;
@@ -1054,8 +1102,7 @@ void FlexPanel::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     // Laid out as contents, its parent places its children.
     if (laid_out_as_contents()) {
-        if (!gap_rules_.empty()) {
-            gap_rules_.clear();
+        if (geometry_.clear_shapes()) {
             invalidate(Dirty::paint);
         }
         return;
@@ -1131,29 +1178,15 @@ void FlexPanel::on_paint(Painter& painter, Rect local_damage) {
         return;
     }
     ScrollableControl::on_paint(painter, local_damage);
-    if (gap_rules_.empty()) {
+    if (!geometry_.paints()) {
         return;
     }
-    const ControlVisualContext context = visual_context();
-    const ResolvedControlRecipe resolved = product::part_recipe(*this, ControlVisualRole::panel, context);
-    Color ink = resolved.recipe().text;
-    if (!context.high_contrast && !resolved.important_text()) {
-        ink = ambient_fore_color().value_or(ink);
-    }
-    const Insets inset = padding.read();
-    const Point scroll = scroll_position();
-    const Point offset{inset.left + overflow_shift_.x - scroll.x, inset.top + overflow_shift_.y - scroll.y};
+    // The geometry is the panel's own parts, behind its children, which
+    // paint after this (layout study 9.5, settle step 5).
     const Rect viewport = scroll_snapshot().viewport_rectangle;
     painter.save();
     painter.clip_rect(viewport);
-    PartPaint fill{};
-    fill.family = ControlVisualRole::panel;
-    fill.role = PartRole::fill;
-    fill.content_color.set(ink);
-    for (const Rect& rule : gap_rules_) {
-        fill.bounds = {offset.x + rule.x, offset.y + rule.y, rule.width, rule.height};
-        paint_part(painter, *this, fill);
-    }
+    geometry_.paint(painter, *this, geometry_client_offset(*this));
     painter.restore();
 }
 

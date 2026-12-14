@@ -92,6 +92,13 @@ class ControlContainerAccess;
 class ControlProviderAccess;
 // The root's authority over its controls (src/core/control/control/control_tree_access.hpp).
 class ControlTreeAccess;
+// A geometry container's entry to its own geometry record and its
+// children's relation facts (gui_forms/layout/geometry/geometry_access.hpp).
+class ControlGeometryAccess;
+class GeometryStore;
+// How a geometry container takes its solver content coordinates to its
+// client coordinates (its padding and overflow shift, less its scroll).
+using GeometryClientOffset = Point (*)(const Control& container) noexcept;
 class DisplayChunk;
 // Whether controls keep their layouts (S5); on by default. Off, every
 // layout is made afresh: for tests that compare kept layouts with fresh ones.
@@ -2135,6 +2142,8 @@ private:
     friend class detail::ControlTreeAccess;
     // A content region's gather request (control_container_access.hpp).
     friend class detail::ControlContainerAccess;
+    // A geometry container's record (geometry_access.hpp).
+    friend class detail::ControlGeometryAccess;
     // A content region's first pending item since its last gather: asks the
     // window to gather this control's regions after its next layout. False,
     // asking nothing, while detached or initializing.
@@ -2626,6 +2635,12 @@ private:
     bool font_from_code_{};
     // Laid out as `display: contents` by its parent (laid_out_as_contents).
     bool laid_out_as_contents_{};
+    // A geometry container's own geometry (FlexPanel, GridPanel and
+    // BlockPanel point it at their member store, once, at construction, so
+    // it lives exactly as long as the control) and how to place it in the
+    // client area; null for every other control (layout study 9.5).
+    const detail::GeometryStore* held_geometry_{};
+    detail::GeometryClientOffset geometry_offset_{};
     std::vector<OwnerDecorationRecipe> owned_decorations_;
     std::unique_ptr<ActiveBorderState> active_border_{};
     ControlVisualStatus visual_status_{ControlVisualStatus::normal};

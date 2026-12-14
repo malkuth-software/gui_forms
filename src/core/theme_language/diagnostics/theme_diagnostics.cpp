@@ -111,6 +111,7 @@ DiagnosticSeverity diagnostic_severity(DiagnosticCode code) noexcept {
     case DiagnosticCode::form_binding_source_refused:
     case DiagnosticCode::form_property_renamed:
     case DiagnosticCode::form_xml_invalid:
+    case DiagnosticCode::form_geometry_invalid:
     case DiagnosticCode::control_xml_invalid:
     case DiagnosticCode::control_root_invalid:
     case DiagnosticCode::control_element_unknown:
@@ -256,6 +257,7 @@ std::string_view diagnostic_code_name(DiagnosticCode code) noexcept {
     case DiagnosticCode::form_binding_source_refused: return "form_binding_source_refused";
     case DiagnosticCode::form_property_renamed: return "form_property_renamed";
     case DiagnosticCode::form_xml_invalid: return "form_xml_invalid";
+    case DiagnosticCode::form_geometry_invalid: return "form_geometry_invalid";
     case DiagnosticCode::control_xml_invalid: return "control_xml_invalid";
     case DiagnosticCode::control_root_invalid: return "control_root_invalid";
     case DiagnosticCode::control_element_unknown: return "control_element_unknown";

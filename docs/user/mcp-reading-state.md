@@ -115,6 +115,7 @@ default is `state`, `layout`, `schema`; without one, `metrics`, `dispatcher`,
 | `state` | The control's visual state: visible, enabled, hovered, pressed |
 | `layout` | The control's requested, arranged and clipped bounds |
 | `layout_reasons` | Why the control has its place and size, with overflow records |
+| `geometry` | A container's registered geometry: each well, seam, fold, shelf and relief, and where its last layout placed it |
 | `paint` | The control's recorded paint operations |
 | `schema` | The node's role and fallback role, its actions (destructive ones marked), description and tooltip |
 | `summary` | The window in one paragraph |

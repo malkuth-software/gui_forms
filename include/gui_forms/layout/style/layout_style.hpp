@@ -558,10 +558,6 @@ struct GUI_FORMS_API LayoutStyle final {
     GridItemStyle grid_item{};
     TextAlignment text_align{TextAlignment::start};
     InlineVerticalAlignment vertical_align{InlineVerticalAlignment::baseline};
-    // Paint only. A zero width omits the rule; visible rules are solid
-    // and use the control's current text colour.
-    LogicalLength row_rule_width{};
-    LogicalLength column_rule_width{};
 
     friend bool operator==(const LayoutStyle& left, const LayoutStyle& right) {
         return left.display == right.display && left.position == right.position &&
@@ -575,8 +571,7 @@ struct GUI_FORMS_API LayoutStyle final {
                left.alignment == right.alignment && left.flex == right.flex &&
                left.flex_item == right.flex_item && left.grid == right.grid &&
                left.grid_item == right.grid_item && left.text_align == right.text_align &&
-               left.vertical_align == right.vertical_align && left.row_rule_width == right.row_rule_width &&
-               left.column_rule_width == right.column_rule_width;
+               left.vertical_align == right.vertical_align;
     }
 };
 
