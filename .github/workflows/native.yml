@@ -49,9 +49,16 @@ concurrency:
   # cancelled by cancel-closed-pull-requests.yml, which joins this group.
   group: gui-forms-${{ github.event_name == 'schedule' && 'daily' || github.head_ref || github.ref_name }}
   cancel-in-progress: true
+# Runners: a Linux x64 job runs on the self-hosted NUC (the runner label in
+# the org variable LINUX_X64_RUNNER) for every same-repository event, and on
+# GitHub's ubuntu-24.04 for a fork's pull request or while the variable is
+# unset. The CI freeze (org variable CI_FREEZE=1) skips the jobs that never
+# run on the NUC: macOS, Windows, arm64 and the Linux jobs that stay on
+# GitHub. The skipped native (...) / build jobs report success, so the
+# required checks do not wait (native-platform.yml).
 jobs:
   house-style:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     # false on a scheduled run that has nothing new to check; empty otherwise.
     outputs:
       due: ${{ steps.nightly.outputs.run }}
@@ -335,7 +342,7 @@ jobs:
   # the schedule and dispatches always build in full, as does any failure to
   # classify. The whole history, so the pull request's merge base is known.
   changes:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 10
     outputs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
@@ -360,7 +367,7 @@ jobs:
   docs:
     needs: house-style
     if: needs.house-style.outputs.due != 'false'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -424,7 +431,7 @@ jobs:
     name: Thread sanitizer (Linux, TSan)
     needs: house-style
     if: github.event_name == 'workflow_dispatch' && inputs.run_thread_sanitizer
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     # 50, the owner's line, as the Sanitizers job: one instrumented tree,
     # built whole (the tests link its libraries and programs). Not measured
     # yet; if a cold build does not fit, split the build, do not raise this.
@@ -567,7 +574,7 @@ jobs:
     name: Sanitizers (Linux, ASan + UBSan + LSan)
     needs: house-style
     if: github.event_name == 'workflow_dispatch' && inputs.run_sanitizers
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     # 50, the owner's line. The job builds the sanitized tree only (the tests
     # run in gui_forms_tests); a cold native Linux build takes 37 minutes
     # (run 46370624374). No sanitizer run has been measured since the tests
@@ -850,7 +857,7 @@ jobs:
     name: compile-shard (linux-x64, ${{ matrix.shard }}/3)
     needs: [house-style, changes]
     if: needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
     continue-on-error: true
     strategy:
@@ -1032,7 +1039,7 @@ jobs:
     name: source-gate (linux-x64, ${{ matrix.gate }} ${{ matrix.shard }}/${{ matrix.count }})
     needs: native-linux-x64
     if: ${{ !cancelled() && needs.native-linux-x64.result == 'success' && needs.native-linux-x64.outputs.gates-tree == 'true' }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     permissions:
       contents: read
     timeout-minutes: 30
@@ -1137,7 +1144,7 @@ jobs:
     name: source-gates (linux-x64)
     needs: [native-linux-x64, source-gate-shards-linux-x64]
     if: ${{ !cancelled() && needs.native-linux-x64.result == 'success' && needs.native-linux-x64.outputs.gates-tree == 'true' }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     permissions:
       contents: read
     timeout-minutes: 10
@@ -1181,7 +1188,7 @@ jobs:
     if: >-
       !cancelled() && needs.native-linux-x64.result == 'success' && needs.source-gates-linux-x64.result == 'success'
       && needs.native-linux-x64.outputs.gates-tree == 'true' && github.event_name != 'pull_request'
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 15
     permissions:
       contents: write
@@ -1314,7 +1321,7 @@ jobs:
   native-windows-arm64-cross:
     name: native-cross (windows-2022, windows-arm64)
     needs: [house-style, changes, native-windows-x64]
-    if: ${{ !cancelled() && needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && needs.native-windows-x64.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'checkpoint/')) }}
+    if: ${{ !cancelled() && needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && needs.native-windows-x64.result == 'success' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'checkpoint/')) && vars.CI_FREEZE != '1' }}
     runs-on: windows-2022
     # As native-platform.yml: 30 minutes is the budget, over 50 a problem.
     timeout-minutes: 50
@@ -1466,7 +1473,7 @@ jobs:
   deployment-shards-macos-arm64:
     name: deployment-compile-shard (macos-arm64, ${{ matrix.shard }}/2)
     needs: [house-style, changes]
-    if: needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' && inputs.cold_build != true
+    if: needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' && inputs.cold_build != true && vars.CI_FREEZE != '1'
     runs-on: macos-15
     timeout-minutes: 30
     continue-on-error: true
@@ -1670,7 +1677,7 @@ jobs:
   deployment-shards-windows-x64:
     name: deployment-compile-shard (windows-x64, ${{ matrix.shard }}/2)
     needs: [house-style, changes]
-    if: needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' && inputs.cold_build != true
+    if: needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && github.event_name == 'pull_request' && inputs.cold_build != true && vars.CI_FREEZE != '1'
     runs-on: windows-2022
     timeout-minutes: 30
     continue-on-error: true
@@ -1832,7 +1839,7 @@ jobs:
     # After the shards whatever their result (they only save work); the
     # changes and native results as the implicit success() asked before.
     needs: [changes, native-macos-arm64, deployment-shards-macos-arm64]
-    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.native-macos-arm64.result == 'success' && inputs.cold_build != true && needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.native-macos-arm64.result == 'success' && inputs.cold_build != true && needs.changes.outputs.docs_only != 'true' && vars.CI_FREEZE != '1' }}
     uses: ./.github/workflows/release.yml
     with:
       from_native: true
@@ -1850,6 +1857,7 @@ jobs:
       !cancelled() && needs.native-linux-x64.result == 'success' && needs.source-gates-linux-x64.result != 'failure'
       && needs.publish-linux-x64.result != 'failure'
       && inputs.cold_build != true && needs.changes.outputs.docs_only != 'true'
+      && vars.CI_FREEZE != '1'
     uses: ./.github/workflows/release.yml
     with:
       from_native: true
@@ -1860,7 +1868,7 @@ jobs:
 
   deployment-linux-arm64:
     needs: [changes, native-linux-arm64]
-    if: inputs.cold_build != true && needs.changes.outputs.docs_only != 'true'
+    if: inputs.cold_build != true && needs.changes.outputs.docs_only != 'true' && vars.CI_FREEZE != '1'
     uses: ./.github/workflows/release.yml
     with:
       from_native: true
@@ -1874,7 +1882,7 @@ jobs:
   # After the deployment shards whatever their result (they only save work).
   deployment-windows-x64:
     needs: [changes, native-windows-x64, deployment-shards-windows-x64]
-    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.native-windows-x64.result == 'success' && inputs.cold_build != true && needs.changes.outputs.docs_only != 'true' }}
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.native-windows-x64.result == 'success' && inputs.cold_build != true && needs.changes.outputs.docs_only != 'true' && vars.CI_FREEZE != '1' }}
     uses: ./.github/workflows/release.yml
     with:
       from_native: true
@@ -1921,6 +1929,8 @@ jobs:
       && needs.source-gates-linux-x64.result != 'failure' && needs.publish-linux-x64.result != 'failure'
       && needs.native-linux-arm64.result == 'success' && needs.native-windows-x64.result == 'success'
       && needs.native-windows-arm64.result == 'success'
+      && vars.CI_FREEZE != '1'
+    # GitHub-hosted: the job holds the devkit dispatch App's secrets.
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -2001,7 +2011,7 @@ jobs:
   cache-prune:
     needs: [native-macos-arm64, native-linux-x64, source-gates-linux-x64, publish-linux-x64, native-linux-arm64, native-windows-x64, native-windows-arm64, deployment-macos-arm64, deployment-linux-x64, deployment-linux-arm64, deployment-windows-x64]
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 10
     permissions:
       contents: read
@@ -2024,7 +2034,7 @@ jobs:
   cache-prune-pull-request:
     needs: [native-macos-arm64, native-linux-x64, native-linux-arm64, native-windows-x64, native-windows-arm64]
     if: ${{ !cancelled() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 10
     permissions:
       contents: read
