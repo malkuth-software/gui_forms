@@ -3571,7 +3571,8 @@ StepOutcome CoreAccess::dialog_answer_tool(RunningCall& call, FrameTime now) {
     fill.kind = ActKind::dialog_fill;
     fill.writes = writes;
     fill.destructive = press.destructive;
-    fill.summary = "filled " + std::to_string(writes.size()) + " field(s) of [" + dialog.id + "]";
+    const std::size_t filled = writes.size();
+    fill.summary = "filled " + std::to_string(filled) + " field(s) of [" + dialog.id + "]";
     call.written = std::move(writes);
     press.destructive = false;
     call.press = std::move(press);
@@ -3658,7 +3659,8 @@ StepOutcome CoreAccess::answer_virtual(RunningCall& call, std::uint64_t dialog, 
     } else if (!answer.paths.empty()) {
         act.summary += ": " + answer.paths.front();
         if (answer.paths.size() > 1U) {
-            act.summary += " and " + std::to_string(answer.paths.size() - 1U) + " more";
+            const std::size_t more = answer.paths.size() - 1U;
+            act.summary += " and " + std::to_string(more) + " more";
         }
     }
     core.flatten_window(*window, call.before);

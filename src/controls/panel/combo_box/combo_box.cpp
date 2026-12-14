@@ -2,6 +2,7 @@
 #include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/combo_box.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "drop_down_layer.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -1254,16 +1255,14 @@ SemanticTextResult ComboBox::on_semantic_text_layout(SemanticTextLayout& layout)
     if (!editor_) {
         return SemanticTextResult::no_text;
     }
-    const SemanticTextResult result = (*editor_).on_semantic_text_layout(layout);
-    return result;
+    return detail::call_out_last_to(&Control::on_semantic_text_layout, *editor_, layout);
 }
 
 SemanticTextResult ComboBox::on_set_semantic_text_selection(SemanticTextSelection selection) {
     if (!editor_) {
         return SemanticTextResult::no_text;
     }
-    const SemanticTextResult result = (*editor_).on_set_semantic_text_selection(selection);
-    return result;
+    return detail::call_out_last_to(&Control::on_set_semantic_text_selection, *editor_, selection);
 }
 
 bool ComboBox::on_semantic_action(SemanticAction action, std::string_view value) {

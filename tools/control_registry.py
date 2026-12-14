@@ -109,6 +109,16 @@ HIERARCHY_ROOTS: frozenset[str] = frozenset({"Control", "Component"})
 ADMITTED_SERVICE_TYPES: Mapping[str, str] = {
     "LiveSurface": "renderer-neutral latest-frame surface consumed by Window; not a Component by design",
 }
+# Types whose chain reaches a root but which are not controls or components
+# a program places or creates: keyed by header (relative to include/) and
+# type name, each with its reason, so the exception stays auditable.
+NON_CONTROL_TYPES: Mapping[tuple[str, str], str] = {
+    ("gui_forms/a661/display/display.hpp", "Display"): (
+        "gui_forms::a661::Display attaches ARINC 661 crew-event routing to controls a program already built, "
+        "from a control tree and an address table; it is a Component only to own its subscriptions, and is "
+        "neither placed nor created by id"
+    ),
+}
 
 KEBAB_CASE: re.Pattern[str] = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 # Registry ids are registered names (owner decision 8): snake_case, the words
@@ -318,7 +328,8 @@ def scan_public_control_types(include_root: Path = INCLUDE_ROOT, header_root: Pa
     Rule: a non-template class or struct declared at namespace level (column 0)
     in a header under include/gui_forms/ whose base-class chain, resolved across
     all scanned headers, reaches ``Control`` or ``Component``. The two roots are
-    excluded. Types listed in ``ADMITTED_SERVICE_TYPES`` are added explicitly.
+    excluded, and so are the types ``NON_CONTROL_TYPES`` names by header. Types
+    listed in ``ADMITTED_SERVICE_TYPES`` are added explicitly.
     """
     declarations: list[ScannedType] = scan_declarations(include_root, header_root)
     bases_of: dict[str, tuple[str, ...]] = {}
@@ -348,7 +359,7 @@ def scan_public_control_types(include_root: Path = INCLUDE_ROOT, header_root: Pa
 
     eligible: dict[str, str] = {}
     for name, header in header_of.items():
-        if name in HIERARCHY_ROOTS or name in templates:
+        if name in HIERARCHY_ROOTS or name in templates or (header, name) in NON_CONTROL_TYPES:
             continue
         if reaches_root(name, frozenset()):
             eligible[name] = header

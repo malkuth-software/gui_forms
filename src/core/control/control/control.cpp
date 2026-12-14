@@ -2849,7 +2849,7 @@ ControlVisualContext Control::visual_context(VisualInteraction interaction) cons
     // The theme's records in the palette the host reports now, made on
     // first ask: a control attached or created under it takes it at once.
     if (result.high_contrast && (*facts).resources != nullptr) {
-        result.host_high_contrast = (*(*facts).resources).host_high_contrast(effective_theme());
+        result.host_high_contrast = (*(*facts).resources).host_high_contrast(product::theme_of(*this));
     }
     if (!effectively_enabled() || shown_disabled) {
         result.surface = ControlSurfaceState::disabled;
