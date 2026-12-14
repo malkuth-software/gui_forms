@@ -17,6 +17,10 @@
 #include "gui_forms/components/tool_tip/tool_tip.hpp"
 #include "gui_forms/controls/check_box.hpp"
 #include "gui_forms/controls/choice_group.hpp"
+#include "gui_forms/controls/flex_panel.hpp"
+#include "gui_forms/controls/label_values.hpp"
+#include "gui_forms/layout/style/layout_style.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/controls/list_view.hpp"
 #include "gui_forms/controls/list_view_values.hpp"
 #include "gui_forms/controls/menu_strip.hpp"
@@ -271,16 +275,54 @@ std::shared_ptr<PageContext> retained_page_context(const Window& window) {
     return *retained;
 }
 
+// Plain flex values for the shell's page flow.
+LengthPercentage pixels(double value) {
+    LengthPercentage length{};
+    length.length = LogicalLength{value};
+    return length;
+}
+
+SizeValue definite(LengthPercentage value) {
+    const SizeValue size{SizeKind::length_percentage, value};
+    return size;
+}
+
+// A flex item that keeps the size it is given on both axes: neither grows
+// nor shrinks.
+FlexItemLayout fixed_item(SizeValue width, SizeValue height) {
+    FlexItemLayout layout{};
+    layout.flex.grow = FlexFactor{0.0};
+    layout.flex.shrink = FlexFactor{0.0};
+    layout.width = width;
+    layout.height = height;
+    return layout;
+}
+
+// The width of a page body's design, which the page flow is laid out to.
+constexpr double page_design_width = 1000.0;
+
+// A text line of the page flow: at most as wide as the page's design,
+// wrapping there, as tall as its lines.
+FlexItemLayout text_line_item() {
+    FlexItemLayout layout{};
+    layout.flex.shrink = FlexFactor{0.0};
+    layout.max_width = definite(pixels(page_design_width));
+    return layout;
+}
+
 // The page header's Source button: it swaps the page body for a viewer of
 // the files that make the page (page_sources.hpp) and back. The viewer is
 // made on the first click, so a page nobody inspects carries only the
-// button.
+// button. It takes the body's place in the page's flow, at the body's
+// height: its file choice and path are as tall as they measure and the
+// text fills the rest, wrapping its lines at the page's width, so nothing
+// overlaps and nothing runs off the right.
 class PageSourceToggle final : public Component {
 public:
-    PageSourceToggle(std::string surface_id, std::string_view page_id, std::shared_ptr<Surface> page,
-                     std::shared_ptr<Surface> body, std::shared_ptr<Button> button, double strip_height)
+    PageSourceToggle(std::string surface_id, std::string_view page_id, std::shared_ptr<FlexPanel> page,
+                     std::shared_ptr<Surface> body, std::shared_ptr<Button> button, double body_height)
         : surface_id_(std::move(surface_id)), page_id_(page_id), page_(std::move(page)), body_(std::move(body)),
-          button_(std::move(button)), strip_height_(strip_height) {}
+          button_(std::move(button)), body_height_(body_height) {}
 
     // Subscribes the button; call once the toggle is shared.
     void connect() { on((*button_).clicked(), *this, &PageSourceToggle::on_clicked); }
@@ -298,10 +340,14 @@ private:
 
     void build_viewer() {
         files_ = page_sources::page_files(page_id_);
-        viewer_ = make_control<Surface>(StableId(surface_id_ + ".source-view"), Size{1000.0, 660.0});
+        viewer_ = make_control<FlexPanel>(StableId(surface_id_ + ".source-view"));
+        (*viewer_).flex_direction = FlexDirection::column;
+        (*viewer_).row_gap = pixels(4.0);
         static_cast<void>((*viewer_).add_class("shell-canvas"));
         files_choice_ = make_control<ChoiceGroup>(StableId(surface_id_ + ".source-view.files"));
         (*files_choice_).accessible_name = "Source file";
+        // Its height as authored; the column stretches it across.
+        (*files_choice_).set_requested_bounds({0.0, 0.0, 0.0, 28.0});
         std::vector<ChoiceItem> items{};
         for (std::size_t file = 0; file < files_.size(); ++file) {
             const std::string_view path = (*files_[file]).path;
@@ -313,16 +359,26 @@ private:
             items.push_back(std::move(item));
         }
         (*files_choice_).set_items(std::move(items));
-        (*viewer_).add_at(files_choice_, {0.0, 0.0, 1000.0, 28.0});
+        (*viewer_).add_child(files_choice_);
         path_ = label(surface_id_ + ".source-view.path", "", 10.0, 400, "muted");
-        (*viewer_).add_at(path_, {0.0, 32.0, 1000.0, 18.0});
+        (*path_).text_wrapping = TextWrapping::word;
+        (*viewer_).add_child(path_);
+        (*viewer_).set_item_layout(*path_, text_line_item());
         text_ = make_control<TextBox>(StableId(surface_id_ + ".source-view.text"));
         (*text_).accessible_name = "Page source";
         (*text_).multiline = true;
         (*text_).read_only = true;
-        (*viewer_).add_at(text_, {0.0, 54.0, 1000.0, 600.0});
+        (*text_).word_wrap = true;
+        (*viewer_).add_child(text_);
+        // The text takes what the choice and the path leave.
+        FlexItemLayout text_layout{};
+        text_layout.flex.grow = FlexFactor{1.0};
+        text_layout.flex.basis = definite(pixels(0.0));
+        text_layout.min_height = definite(pixels(0.0));
+        (*viewer_).set_item_layout(*text_, text_layout);
         (*viewer_).visible = false;
-        (*page_).add_at(viewer_, {0.0, strip_height_, 1000.0, 660.0});
+        (*page_).add_child(viewer_);
+        (*page_).set_item_layout(*viewer_, fixed_item(definite(pixels(page_design_width)), definite(pixels(body_height_))));
         on((*files_choice_).changed(), *this, &PageSourceToggle::show_file);
         if (files_.empty()) {
             (*path_).text = "No source is embedded for this page";
@@ -343,12 +399,12 @@ private:
 
     std::string surface_id_;
     std::string_view page_id_;
-    std::shared_ptr<Surface> page_;
+    std::shared_ptr<FlexPanel> page_;
     std::shared_ptr<Surface> body_;
     std::shared_ptr<Button> button_;
-    double strip_height_{};
+    double body_height_{};
     std::vector<const page_sources::EmbeddedSource*> files_{};
-    std::shared_ptr<Surface> viewer_;
+    std::shared_ptr<FlexPanel> viewer_;
     std::shared_ptr<ChoiceGroup> files_choice_;
     std::shared_ptr<Label> path_;
     std::shared_ptr<TextBox> text_;
@@ -460,54 +516,72 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
                 demonstrated.push_back(&entry);
             }
         }
-        // Header strip: title, then one line per registry record this page
-        // demonstrates (or the page's own summary when none names it), 16
-        // units apart so a line's descenders and underscores stay inside its
-        // own label (sweep defect D1).
-        constexpr double header_line_pitch = 16.0;
-        const std::size_t line_count = std::max<std::size_t>(1U, demonstrated.size());
-        const double strip_height = 28.0 + header_line_pitch * static_cast<double>(line_count) + 8.0;
-        // The page is drawn at its design size, unscaled, in a scrolling
-        // viewport: a page taller than the viewport scrolls instead of being
-        // squeezed vertically, which overprinted the header lines and the
-        // title (sweep defect D2). Its height is known once the body holds
-        // its content.
+        // The page is a flow, laid out when its content changes: the header
+        // row (the title, then the Source button after it), one line per
+        // registry record this page demonstrates (or the page's own summary
+        // when none names it), each wrapping at the page's width, then the
+        // body at its design size, unscaled. Nothing is placed by absolute
+        // bounds, so a line that wraps, a larger text scale or a narrow
+        // window moves what follows instead of overprinting it (sweep
+        // defects D1, D2). The viewport scrolls it: a page taller or wider
+        // than the viewport scrolls instead of being squeezed.
         std::shared_ptr<gui_forms::ScrollableControl> viewport = make_control<ScrollableControl>(
             StableId(surface_id + ".viewport"));
         (*viewport).auto_scroll = true;
         (*viewport).visible = index == 0U;
         (*viewport).set_requested_bounds({20.0, 0.0, 1022.0, 742.0});
         (*viewport).anchor = AnchorStyles::top | AnchorStyles::bottom | AnchorStyles::left | AnchorStyles::right;
-        std::shared_ptr<gui_forms::ScaledPanel> page = make_control<Surface>(
-            StableId(surface_id), Size{1000.0, strip_height + 660.0});
+        std::shared_ptr<FlexPanel> page = make_control<FlexPanel>(StableId(surface_id));
         // The shell canvas is a theme class: a familiar theme shows its window face.
         static_cast<void>((*page).add_class("shell-canvas"));
+        (*page).flex_direction = FlexDirection::column;
+        (*page).align_items = LayoutAlignment::flex_start;
+        (*page).row_gap = pixels(4.0);
+        // As wide as the body's design and as tall as its flow measures.
+        (*page).auto_size = true;
+        (*page).auto_size_mode = AutoSizeMode::grow_only;
+        (*page).set_requested_bounds({0.0, 0.0, page_design_width, 0.0});
         (*viewport).add_child(page);
+
+        std::shared_ptr<FlexPanel> header = make_control<FlexPanel>(StableId(surface_id + ".header"));
+        (*header).flex_direction = FlexDirection::row;
+        (*header).flex_wrap = FlexWrap::wrap;
+        (*header).align_items = LayoutAlignment::center;
+        (*header).column_gap = pixels(12.0);
         std::shared_ptr<Label> title = label(surface_id + ".title", std::string(spec.title),
                                              15.0, 700, "heading");
         (*title).font = stxlib::Optional<FontSpec>::of(FontSpec{FontRole::control, 15.0, 700, false});
-        (*page).add_at(title, {0.0, 4.0, 870.0, 22.0});
+        (*title).text_wrapping = TextWrapping::word;
+        (*header).add_child(title);
+        (*header).set_item_layout(*title, text_line_item());
         std::shared_ptr<Button> source = make_control<Button>(StableId(surface_id + ".source"), "Source");
         (*source).accessible_name = "Show the source of " + std::string(spec.title);
-        (*page).add_at(source, {880.0, 2.0, 120.0, 24.0});
+        // Its size as authored; the row places it after the title.
+        (*source).set_requested_bounds({0.0, 0.0, 120.0, 24.0});
+        (*header).add_child(source);
+        (*header).set_item_layout(*source, fixed_item(SizeValue{}, SizeValue{}));
+        (*page).add_child(header);
+        (*page).set_item_layout(*header, fixed_item(definite(pixels(page_design_width)), SizeValue{}));
         if (demonstrated.empty()) {
             std::shared_ptr<Label> summary = label(surface_id + ".summary",
                                                    std::string(spec.summary), 10.0, 400, "muted");
-            (*page).add_at(summary, {0.0, 28.0, 1000.0, header_line_pitch});
+            (*summary).text_wrapping = TextWrapping::word;
+            (*page).add_child(summary);
+            (*page).set_item_layout(*summary, text_line_item());
         }
         for (std::size_t line = 0; line < demonstrated.size(); ++line) {
             std::shared_ptr<Label> control_line = label(
                 surface_id + ".control." + std::to_string(line),
                 page_control_line(*demonstrated[line]), 10.0, 400, "muted");
-            (*page).add_at(control_line,
-                           {0.0, 28.0 + header_line_pitch * static_cast<double>(line), 1000.0,
-                            header_line_pitch});
+            (*control_line).text_wrapping = TextWrapping::word;
+            (*page).add_child(control_line);
+            (*page).set_item_layout(*control_line, text_line_item());
         }
         std::shared_ptr<gui_forms::ScaledPanel> body = make_control<Surface>(
             StableId(std::string(body_id_prefix) + std::string(spec.id)),
             Size{1000.0, 660.0});
         static_cast<void>((*body).add_class("shell-canvas"));
-        (*page).add_at(body, {0.0, strip_height, 1000.0, 660.0});
+        (*page).add_child(body);
         populate_page_body(spec.id, body, context, form_pages);
         // The body is as tall as its content (at least 660): content placed
         // below 660 was cut off with no way to reach it (sweep defect D3).
@@ -517,16 +591,13 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
             const Rect placed = slot.value_or((*child).requested_bounds());
             body_height = std::max(body_height, placed.y + placed.height + 16.0);
         }
-        const double page_height = strip_height + body_height;
         (*body).design_size = Size{1000.0, body_height};
-        (*page).set_design_bounds(*body, {0.0, strip_height, 1000.0, body_height});
+        (*body).set_requested_bounds({0.0, 0.0, 1000.0, body_height});
+        (*page).set_item_layout(*body, fixed_item(definite(pixels(1000.0)), definite(pixels(body_height))));
         const std::shared_ptr<PageSourceToggle> source_toggle =
-            gui_forms::detail::make_library_shared<PageSourceToggle>(surface_id, spec.id, page, body, source, strip_height);
+            gui_forms::detail::make_library_shared<PageSourceToggle>(surface_id, spec.id, page, body, source, body_height);
         (*context).components.add(source_toggle);
         (*source_toggle).connect();
-        (*page).design_size = Size{1000.0, page_height};
-        (*page).set_bounds({0.0, 0.0, 1000.0, page_height});
-        (*viewport).auto_scroll_min_size = {1000.0, page_height};
         // The page is built apart and attached complete, so each control
         // attaches once (the window exists before its pages).
         (*content).add_child(viewport);
@@ -606,15 +677,11 @@ bool reveal_gallery_control(Window& window, std::string_view stable_id) {
     if (!target || target == viewport) {
         return false;
     }
-    // The pages are drawn at their design size, unscaled, so the target's
-    // offset in the viewport's content is the sum of its requested origins
-    // up to the viewport.
-    double offset = 0.0;
-    Control::Ptr step = target;
-    while (step && step != viewport) {
-        offset += (*step).requested_bounds().y;
-        step = (*step).parent();
-    }
+    // The page is a flow placed by its layout: the target's offset in the
+    // viewport's content is where the layout put it in the window, from
+    // the viewport's top, plus how far the viewport stands scrolled.
+    const double offset = (*target).absolute_bounds().y - (*viewport).absolute_bounds().y +
+                          (*viewport).scroll_position().y;
     const double target_y = std::max(0.0, offset - 8.0);
     static_cast<void>((*viewport).scroll_to({0.0, target_y}));
     const double shown_y = (*viewport).scroll_position().y;

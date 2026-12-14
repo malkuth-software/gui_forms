@@ -3114,6 +3114,10 @@ private:
     // content (Control::reveal_focused_descendant). Stops at an ancestor
     // that died or left this root during the walk.
     void reveal_focused(const Control::Ptr& control);
+    // Whether the window shows `control` whole: its bounds inside the
+    // client area and every ancestor's child viewport. reveal_focused
+    // moves nothing for such a control.
+    [[nodiscard]] bool shown_whole(const Control& control) const;
     struct FocusScopePublication final {
         SurfaceRoot* root{};
         Control::Ptr owner;

@@ -1,5 +1,6 @@
 #include "pages.hpp"
 #include "gui_forms/components/context_menu/context_menu.hpp"
+#include "gui_forms/controls/choice_group.hpp"
 #include "gui_forms/controls/list_box.hpp"
 #include "gui_forms/events/gesture_events/gesture_events.hpp"
 #include "gui_forms/host/services/host_services.hpp"
@@ -237,13 +238,13 @@ public:
 private:
     // The document binds the Commands and the Values (FD-6).
     template <typename> friend class InputAndRulesDocument;
-    class TouchRegionProbe;
+    class TouchZoneProbe;
     class SnapProbe;
 
     void mount_document(const std::shared_ptr<Surface>& body);
     void build_context_menu();
     void subscribe_target();
-    void build_touch_regions();
+    void build_touch_zone();
     void build_snap_lists();
     void log(std::string line);
     void refresh_statistics();
@@ -325,25 +326,29 @@ private:
     std::uint64_t presses_{};
     // The target's pan, read from its precise wheels.
     PanTrack target_pan_{};
-    // The touch-action regions and the scroll snap lists, each observing
-    // its own control. Declared last, so they are released first.
-    std::array<std::shared_ptr<TouchRegionProbe>, 6U> touch_regions_{};
+    // The touch-action zone and the scroll snap lists, each observing its
+    // own control. Declared last, so they are released first.
+    std::shared_ptr<TouchZoneProbe> touch_zone_{};
     std::array<std::shared_ptr<SnapProbe>, 3U> snap_probes_{};
 };
 
-// One touch-action region: a Panel whose content is larger than it (so it
-// scrolls both ways), declaring one TouchAction set. It counts what its
-// contacts became (a pan on either axis, momentum, a pinch, a turn, a tap,
-// a hold, or a drag, which is what a refused pan becomes), logs each with
-// its values, and shows the counts and the set's refusals beneath it.
-// Only its result label's text changes per event; nothing is laid out.
-class InputAndRulesPage::TouchRegionProbe final : public gui_forms::Component {
+// The touch-action zone: one Panel, large enough for two fingers, whose
+// content is larger than it (so it scrolls both ways), declaring the
+// TouchAction set its selector names. It counts what its contacts became
+// (a pan on either axis, momentum, a pinch, a turn, a tap, a hold, or a
+// drag, which is what a refused pan becomes), logs each with its values,
+// and shows the counts and the set's refusals beneath it. A new set clears
+// the counts. Only the result label's text changes per event; nothing is
+// laid out.
+class InputAndRulesPage::TouchZoneProbe final : public gui_forms::Component {
 public:
-    TouchRegionProbe(InputAndRulesPage& page, std::string_view name, TouchAction declared,
-                     const std::shared_ptr<Panel>& region, const std::shared_ptr<Label>& result);
+    TouchZoneProbe(InputAndRulesPage& page, const std::shared_ptr<ChoiceGroup>& selector,
+                   const std::shared_ptr<Panel>& zone, const std::shared_ptr<Label>& content,
+                   const std::shared_ptr<Label>& result);
     void clear();
 
 private:
+    void on_set_chosen(std::int32_t index);
     // What the result label counts, in its order.
     enum class Took : std::uint8_t { pan_x, pan_y, momentum, pinch, turn, tap, hold, drag };
     static constexpr std::size_t took_kinds = 8U;
@@ -359,12 +364,13 @@ private:
     void log(const std::string& text, std::uint32_t pointer_id, std::uint64_t timestamp_nanoseconds);
 
     InputAndRulesPage* page_{};
-    std::string name_{};
+    std::shared_ptr<Panel> zone_{};
+    std::string name_{"auto"};
     TouchAction declared_{TouchAction::automatic};
     std::shared_ptr<Label> result_{};
     std::array<std::uint64_t, took_kinds> counts_{};
     PanTrack pan_{};
-    // The touch contact pressed on the region now (zero for none), and
+    // The touch contact pressed on the zone now (zero for none), and
     // whether it moved while pressed (a drag, not a tap).
     std::uint32_t pressed_pointer_{};
     bool dragged_{};
@@ -419,26 +425,76 @@ std::string refused_text(const TouchAction declared) {
 
 } // namespace
 
-InputAndRulesPage::TouchRegionProbe::TouchRegionProbe(InputAndRulesPage& page, const std::string_view name,
-                                                      const TouchAction declared,
-                                                      const std::shared_ptr<Panel>& region,
-                                                      const std::shared_ptr<Label>& result)
-    : page_(&page), name_(name), declared_(declared), result_(result) {
-    Panel& panel = *region;
-    // The content (the region's label, larger than the region) scrolls, so
-    // the region pans each axis its set allows.
+namespace {
+
+// The zone's six sets, in the selector's order (manipulation: both pans
+// and the pinch, as CSS's manipulation).
+struct TouchSetChoice final {
+    std::string_view name{};
+    TouchAction set{TouchAction::automatic};
+};
+constexpr std::array<TouchSetChoice, 6U> touch_set_choices{{
+    {"auto", TouchAction::automatic},
+    {"none", TouchAction::none},
+    {"pan-x", TouchAction::pan_x},
+    {"pan-y", TouchAction::pan_y},
+    {"pinch-zoom", TouchAction::pinch_zoom},
+    {"manipulation", touch_action_all},
+}};
+
+} // namespace
+
+InputAndRulesPage::TouchZoneProbe::TouchZoneProbe(InputAndRulesPage& page,
+                                                  const std::shared_ptr<ChoiceGroup>& selector,
+                                                  const std::shared_ptr<Panel>& zone,
+                                                  const std::shared_ptr<Label>& content,
+                                                  const std::shared_ptr<Label>& result)
+    : page_(&page), zone_(zone), result_(result) {
+    Panel& panel = *zone;
+    // The content (a label larger than the zone) scrolls, so the zone pans
+    // each axis its set allows. Pointer routing passes through the label,
+    // so every contact lands on the zone itself.
     panel.auto_scroll = true;
-    panel.set_touch_action(declared);
-    on(panel.mouse_down(), *this, &TouchRegionProbe::on_mouse_down);
-    on(panel.mouse_move(), *this, &TouchRegionProbe::on_mouse_move);
-    on(panel.mouse_up(), *this, &TouchRegionProbe::on_mouse_up);
-    on(panel.mouse_wheel(), *this, &TouchRegionProbe::on_mouse_wheel);
-    on(panel.gesture(), *this, &TouchRegionProbe::on_gesture);
-    on(panel.context_menu_requested(), *this, &TouchRegionProbe::on_context_requested);
+    (*content).hit_test_transparent = true;
+    panel.set_touch_action(declared_);
+    std::vector<ChoiceItem> items{};
+    for (std::size_t index = 0U; index < touch_set_choices.size(); ++index) {
+        ChoiceItem item{};
+        item.id = static_cast<std::int32_t>(index);
+        item.label = std::string(touch_set_choices[index].name);
+        item.accessible_name = "touch-action " + std::string(touch_set_choices[index].name);
+        items.push_back(std::move(item));
+    }
+    ChoiceGroup& choices = *selector;
+    choices.set_items(std::move(items));
+    choices.selected_index = 0;
+    on(choices.changed(), *this, &TouchZoneProbe::on_set_chosen);
+    // Subscribing to gesture() asks the window for gestures, so a pinch
+    // arrives as magnify (with its turn), not as Ctrl+wheel lines.
+    on(panel.mouse_down(), *this, &TouchZoneProbe::on_mouse_down);
+    on(panel.mouse_move(), *this, &TouchZoneProbe::on_mouse_move);
+    on(panel.mouse_up(), *this, &TouchZoneProbe::on_mouse_up);
+    on(panel.mouse_wheel(), *this, &TouchZoneProbe::on_mouse_wheel);
+    on(panel.gesture(), *this, &TouchZoneProbe::on_gesture);
+    on(panel.context_menu_requested(), *this, &TouchZoneProbe::on_context_requested);
     refresh();
 }
 
-void InputAndRulesPage::TouchRegionProbe::clear() {
+// A declared property, read by the window when the next first finger
+// lands: nothing is laid out for it.
+void InputAndRulesPage::TouchZoneProbe::on_set_chosen(const std::int32_t index) {
+    if (index < 0 || static_cast<std::size_t>(index) >= touch_set_choices.size()) {
+        return;
+    }
+    const TouchSetChoice& choice = touch_set_choices[static_cast<std::size_t>(index)];
+    name_ = std::string(choice.name);
+    declared_ = choice.set;
+    (*zone_).set_touch_action(declared_);
+    clear();
+    (*page_).log("touch-action zone now declares " + name_);
+}
+
+void InputAndRulesPage::TouchZoneProbe::clear() {
     counts_.fill(0U);
     pan_ = PanTrack{};
     pressed_pointer_ = 0U;
@@ -446,13 +502,13 @@ void InputAndRulesPage::TouchRegionProbe::clear() {
     refresh();
 }
 
-void InputAndRulesPage::TouchRegionProbe::log(const std::string& text, const std::uint32_t pointer_id,
+void InputAndRulesPage::TouchZoneProbe::log(const std::string& text, const std::uint32_t pointer_id,
                                               const std::uint64_t timestamp_nanoseconds) {
-    std::string line = name_ + " region · " + text + " · " + pointer_text(pointer_id);
+    std::string line = "zone (" + name_ + ") · " + text + " · " + pointer_text(pointer_id);
     (*page_).log_timed(std::move(line), timestamp_nanoseconds);
 }
 
-void InputAndRulesPage::TouchRegionProbe::on_mouse_down(const MouseEventArgs& args) {
+void InputAndRulesPage::TouchZoneProbe::on_mouse_down(const MouseEventArgs& args) {
     if (pointer_source(args.pointer_id) == PointerSource::mouse || pressed_pointer_ != 0U) {
         return;
     }
@@ -463,13 +519,13 @@ void InputAndRulesPage::TouchRegionProbe::on_mouse_down(const MouseEventArgs& ar
     log("pressed at " + position_text(args.location), args.pointer_id, args.timestamp_nanoseconds);
 }
 
-void InputAndRulesPage::TouchRegionProbe::on_mouse_move(const MouseEventArgs& args) {
+void InputAndRulesPage::TouchZoneProbe::on_mouse_move(const MouseEventArgs& args) {
     if (args.pointer_id == pressed_pointer_ && pressed_pointer_ != 0U) {
         dragged_ = true;
     }
 }
 
-void InputAndRulesPage::TouchRegionProbe::on_mouse_up(const MouseEventArgs& args) {
+void InputAndRulesPage::TouchZoneProbe::on_mouse_up(const MouseEventArgs& args) {
     if (args.pointer_id != pressed_pointer_ || pressed_pointer_ == 0U) {
         return;
     }
@@ -480,7 +536,7 @@ void InputAndRulesPage::TouchRegionProbe::on_mouse_up(const MouseEventArgs& args
         args.pointer_id, args.timestamp_nanoseconds);
 }
 
-void InputAndRulesPage::TouchRegionProbe::on_mouse_wheel(const MouseEventArgs& args) {
+void InputAndRulesPage::TouchZoneProbe::on_mouse_wheel(const MouseEventArgs& args) {
     if (args.wheel_phase == WheelPhase::none) {
         return;
     }
@@ -498,15 +554,22 @@ void InputAndRulesPage::TouchRegionProbe::on_mouse_wheel(const MouseEventArgs& a
     }
 }
 
-void InputAndRulesPage::TouchRegionProbe::on_gesture(const GestureEventArgs& args) {
+void InputAndRulesPage::TouchZoneProbe::on_gesture(const GestureEventArgs& args) {
     if (args.kind != GestureKind::magnify && args.kind != GestureKind::rotate) {
         return;
     }
     const bool changing = args.gesture_phase == GesturePhase::changed || args.gesture_phase == GesturePhase::momentum;
-    if (args.gesture_phase == GesturePhase::began || changing) {
+    // The began carries the whole change since the fingers landed; each
+    // change after it, the change since the one before. The totals are
+    // what the log shows.
+    if (args.gesture_phase == GesturePhase::began) {
         pinch_scale_ = args.scale;
         pinch_turn_degrees_ = args.rotation_degrees;
         pinch_travel_ = args.translation;
+    } else if (changing) {
+        pinch_scale_ *= args.scale;
+        pinch_turn_degrees_ += args.rotation_degrees;
+        pinch_travel_ = Point{pinch_travel_.x + args.translation.x, pinch_travel_.y + args.translation.y};
     }
     std::string text = std::string(args.kind == GestureKind::rotate ? "turn " : "pinch ") +
                        std::string(gesture_phase_name(args.gesture_phase));
@@ -524,31 +587,31 @@ void InputAndRulesPage::TouchRegionProbe::on_gesture(const GestureEventArgs& arg
     } else if (changing && !(*page_).log_moves_.get()) {
         return;
     }
-    (*page_).log_timed(name_ + " region · " + text, args.timestamp_nanoseconds);
+    (*page_).log_timed("zone (" + name_ + ") · " + text, args.timestamp_nanoseconds);
 }
 
 // A hold is the touch right click: counted and logged, and handled here so
 // no ancestor shows a menu for it.
-void InputAndRulesPage::TouchRegionProbe::on_context_requested(ContextMenuRequest& request) {
+void InputAndRulesPage::TouchZoneProbe::on_context_requested(ContextMenuRequest& request) {
     if (request.origin == ContextRequestOrigin::keyboard) {
         return;
     }
     took(Took::hold);
-    (*page_).log(name_ + " region · hold (context request) at " + position_text(request.location));
+    (*page_).log("zone (" + name_ + ") · hold (context request) at " + position_text(request.location));
     request.handled = true;
 }
 
-void InputAndRulesPage::TouchRegionProbe::took(const Took kind) {
+void InputAndRulesPage::TouchZoneProbe::took(const Took kind) {
     ++counts_[static_cast<std::size_t>(kind)];
     refresh();
 }
 
 // "Took pan-x 2 · pan-y 0 · momentum 1 · pinch 1 · turn 0 · tap 3 · hold 0
 // · drag 0" then the set's refusals.
-void InputAndRulesPage::TouchRegionProbe::refresh() {
+void InputAndRulesPage::TouchZoneProbe::refresh() {
     constexpr std::array<std::string_view, took_kinds> names{"pan-x", "pan-y", "momentum", "pinch",
                                                              "turn",  "tap",   "hold",     "drag"};
-    std::string text = "Took";
+    std::string text = "Declares " + name_ + " · took";
     for (std::size_t index = 0U; index < took_kinds; ++index) {
         text += index == 0U ? " " : " · ";
         text += names[index];
@@ -599,7 +662,7 @@ InputAndRulesPage::InputAndRulesPage(const std::shared_ptr<Surface>& body) {
     counters_ = document_.gallery_input_counters;
     build_context_menu();
     subscribe_target();
-    build_touch_regions();
+    build_touch_zone();
     build_snap_lists();
     on(press_.invoked(), *this, &InputAndRulesPage::on_press);
     on(clear_.invoked(), *this, &InputAndRulesPage::on_clear);
@@ -658,25 +721,11 @@ void InputAndRulesPage::subscribe_target() {
     on(target.context_menu_requested(), *this, &InputAndRulesPage::on_context_requested);
 }
 
-// The six regions, in the form's order: auto, none, pan-x, pan-y,
-// pinch-zoom and manipulation (both pans and the pinch, CSS's
-// manipulation).
-void InputAndRulesPage::build_touch_regions() {
+void InputAndRulesPage::build_touch_zone() {
     InputAndRulesDocument<InputAndRulesPage>& document = document_;
-    touch_regions_[0] = gui_forms::detail::make_library_shared<TouchRegionProbe>(
-        *this, "auto", TouchAction::automatic, document.gallery_input_touch_auto, document.gallery_input_touch_auto_result);
-    touch_regions_[1] = gui_forms::detail::make_library_shared<TouchRegionProbe>(
-        *this, "none", TouchAction::none, document.gallery_input_touch_none, document.gallery_input_touch_none_result);
-    touch_regions_[2] = gui_forms::detail::make_library_shared<TouchRegionProbe>(
-        *this, "pan-x", TouchAction::pan_x, document.gallery_input_touch_pan_x, document.gallery_input_touch_pan_x_result);
-    touch_regions_[3] = gui_forms::detail::make_library_shared<TouchRegionProbe>(
-        *this, "pan-y", TouchAction::pan_y, document.gallery_input_touch_pan_y, document.gallery_input_touch_pan_y_result);
-    touch_regions_[4] = gui_forms::detail::make_library_shared<TouchRegionProbe>(
-        *this, "pinch-zoom", TouchAction::pinch_zoom, document.gallery_input_touch_pinch_zoom,
-        document.gallery_input_touch_pinch_zoom_result);
-    touch_regions_[5] = gui_forms::detail::make_library_shared<TouchRegionProbe>(
-        *this, "manipulation", touch_action_all, document.gallery_input_touch_manipulation,
-        document.gallery_input_touch_manipulation_result);
+    touch_zone_ = gui_forms::detail::make_library_shared<TouchZoneProbe>(
+        *this, document.gallery_input_touch_set, document.gallery_input_touch_zone,
+        document.gallery_input_touch_zone_content, document.gallery_input_touch_result);
 }
 
 void InputAndRulesPage::build_snap_lists() {
@@ -951,9 +1000,7 @@ void InputAndRulesPage::on_clear() {
     previous_timestamp_ = 0U;
     pressed_contacts_.clear();
     target_pan_ = PanTrack{};
-    for (const std::shared_ptr<TouchRegionProbe>& region : touch_regions_) {
-        (*region).clear();
-    }
+    (*touch_zone_).clear();
     (*log_count_).text = "No events yet";
     (*counters_).text = "No events yet";
     refresh_statistics();
