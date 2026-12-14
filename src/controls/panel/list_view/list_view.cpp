@@ -3020,8 +3020,8 @@ void ListView::handle_pointer(PointerEvent& event) {
                     // moved.
                     conceal_cut_off_text();
                     invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
-                    const Layout scrolled = layout();
-                    place_label_editor(scrolled);
+                    const Layout moved = layout();
+                    place_label_editor(moved);
                 }
             }
             event.handled = true;
