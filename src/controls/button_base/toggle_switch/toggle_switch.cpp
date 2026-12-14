@@ -327,6 +327,7 @@ constexpr PropertySpec toggle_switch_checked_spec{
     .effects = Dirty::paint | Dirty::semantics,
     .operations = {true, true, false, true},
     .assignable_member = true,
+    .binding_direction = PropertyBindingDirection::two_way,
 };
 
 constexpr PropertySpec toggle_switch_on_text_spec{

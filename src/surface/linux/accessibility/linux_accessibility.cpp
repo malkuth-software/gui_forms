@@ -1164,7 +1164,8 @@ gint answer_selection_count(AtkSelection* object) {
     return count;
 }
 gint selection_count(AtkSelection* object) {
-    return gui_forms::detail::call_failing_fast("linux.atk.selection_count", &answer_selection_count, object);
+    return gui_forms::detail::call_failing_fast("linux.atk.selection_count",
+                                                static_cast<gint (*)(AtkSelection*)>(&answer_selection_count), object);
 }
 AtkObject* answer_ref_selection(AtkSelection* object, gint index) {
     std::vector<AtkObject*> selected;
@@ -1899,8 +1900,9 @@ gboolean answer_add_selection(AtkText* object, gint start, gint end) {
     return result;
 }
 gboolean add_selection(AtkText* object, gint start, gint end) {
-    return gui_forms::detail::call_failing_fast("linux.atk.add_selection", &answer_add_selection, object, start,
-                                                end);
+    return gui_forms::detail::call_failing_fast("linux.atk.add_selection",
+                                                static_cast<gboolean (*)(AtkText*, gint, gint)>(&answer_add_selection),
+                                                object, start, end);
 }
 // Removing the selection leaves the caret where it was.
 gboolean answer_remove_selection(AtkText* object, gint number) {

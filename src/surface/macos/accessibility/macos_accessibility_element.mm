@@ -900,7 +900,10 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
 // The attributes NSAccessibility's protocol has no method for, asked
 // through the informal protocol: AXInvalid (SemanticState::invalid, the
 // string "true" or "false" as WebKit publishes it) and AXElementBusy
-// (SemanticState::busy).
+// (SemanticState::busy). Deprecated since macOS 10.10, as the informal
+// protocol below.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
 - (NSArray*)accessibilityAttributeNames {
     return gui_forms::detail::call_failing_fast(
         "macos.accessibility_element.accessibilityAttributeNames",
@@ -932,6 +935,7 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
     }
     return [super accessibilityAttributeValue:attribute];
 }
+#pragma clang diagnostic pop
 
 // The close action has no AppKit action name; it is a custom action named
 // "Close".
