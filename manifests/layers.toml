@@ -75,9 +75,6 @@ forbidden = [
 "include/gui_forms/threading.hpp" = "threading"
 # The worker pool and higher layers share this standard-only lifetime holder.
 "include/gui_forms/detail/process_static.hpp" = "threading"
-# The lifetimebound marks: macros with no includes, which every layer's
-# borrowing signatures name (memory gaps), so they sit in the bottom layer.
-"include/gui_forms/borrow/lifetimebound/" = "threading"
 "include/gui_forms/audio/" = "audio"
 "include/gui_forms/drawing/" = "drawing"
 "include/gui_forms/plots/" = "plots"

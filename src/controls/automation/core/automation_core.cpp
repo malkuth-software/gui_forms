@@ -4212,10 +4212,9 @@ CallStart AutomationCore::begin(std::string_view tool, std::string arguments_jso
     control_.tick(now);
     prune_held_scopes();
     note_virtual_dialogs();
-    const std::size_t running_calls = calls_.size();
-    if (running_calls >= settings_.maximum_running_calls) {
+    if (calls_.size() >= settings_.maximum_running_calls) {
         start.outcome = StepOutcome::finished(ToolReply::failure(
-            ToolError::busy, "the program is running " + std::to_string(running_calls) + " calls", "try again"));
+            ToolError::busy, "the program is running " + std::to_string(calls_.size()) + " calls", "try again"));
         return start;
     }
     if (next_call_ == std::numeric_limits<std::uint64_t>::max()) {
