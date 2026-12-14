@@ -16,6 +16,7 @@
 #include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "gui_forms/types/painter/painter.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 #include "stxlib/math.hpp"
 #include "stxlib/casts.hpp"
 
@@ -184,7 +185,8 @@ std::string read_failure_text(const stx_svg::ReadFailure& failure) {
 
 Color with_opacity(const Color colour, const double opacity) noexcept {
     Color result = colour;
-    result.alpha = static_cast<std::uint8_t>(std::lround(std::clamp(opacity, 0.0, 1.0) * colour.alpha));
+    result.alpha =
+        static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(std::clamp(opacity, 0.0, 1.0) * colour.alpha));
     return result;
 }
 
@@ -371,7 +373,8 @@ std::uint32_t faded_word(const std::uint32_t word, const double opacity) noexcep
     std::uint32_t result = 0U;
     for (std::uint32_t shift = 0U; shift < 32U; shift += 8U) {
         const double channel = static_cast<double>((word >> shift) & 0xFFU) * opacity;
-        const std::uint32_t faded = static_cast<std::uint32_t>(std::clamp(std::lround(channel), 0L, 255L));
+        const std::int64_t rounded = gui_forms::detail::round_to_int64(channel);
+        const std::uint32_t faded = static_cast<std::uint32_t>(std::clamp(rounded, std::int64_t{0}, std::int64_t{255}));
         result |= faded << shift;
     }
     return result;

@@ -16,6 +16,7 @@
 #include "gallery_catalog.hpp"
 #include "gallery_page_specs.hpp"
 
+#include <cinttypes>
 #include <array>
 #include <cstddef>
 #include <cstdio>
@@ -64,32 +65,36 @@ constexpr Color backplane_wash_dark = Color::rgba(34, 42, 50);
     } else if (id == "gallery.diagnostics.renderer") {
         static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "%s", m.renderer_name.c_str()));
     } else if (id == "gallery.diagnostics.controls") {
-        static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "controls %llu / IDs %llu / cache %llu",
-                                        static_cast<unsigned long long>(m.control_count),
-                                        static_cast<unsigned long long>(m.stable_id_count),
-                                        static_cast<unsigned long long>(m.display_cache_entries)));
+        static_cast<void>(std::snprintf(buffer.data(), buffer.size(),
+                                        "controls %" PRIu64 " / IDs %" PRIu64 " / cache %" PRIu64,
+                                        static_cast<std::uint64_t>(m.control_count),
+                                        static_cast<std::uint64_t>(m.stable_id_count),
+                                        static_cast<std::uint64_t>(m.display_cache_entries)));
     } else if (id == "gallery.diagnostics.layout") {
-        static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "measure %llu / arrange %llu",
-                                        static_cast<unsigned long long>(m.measure_passes),
-                                        static_cast<unsigned long long>(m.arrange_passes)));
+        static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "measure %" PRIu64 " / arrange %" PRIu64,
+                                        static_cast<std::uint64_t>(m.measure_passes),
+                                        static_cast<std::uint64_t>(m.arrange_passes)));
     } else if (id == "gallery.diagnostics.paint") {
-        static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "paint %llu / chunks %llu new, %llu reused",
-                                        static_cast<unsigned long long>(m.paint_passes),
-                                        static_cast<unsigned long long>(m.display_chunks_rebuilt),
-                                        static_cast<unsigned long long>(m.display_chunks_reused)));
+        static_cast<void>(std::snprintf(buffer.data(), buffer.size(),
+                                        "paint %" PRIu64 " / chunks %" PRIu64 " new, %" PRIu64 " reused",
+                                        static_cast<std::uint64_t>(m.paint_passes),
+                                        static_cast<std::uint64_t>(m.display_chunks_rebuilt),
+                                        static_cast<std::uint64_t>(m.display_chunks_reused)));
     } else if (id == "gallery.diagnostics.input") {
-        static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "input %llu / focus %llu / activate %llu",
-                                        static_cast<unsigned long long>(m.input_events),
-                                        static_cast<unsigned long long>(m.focus_transitions),
-                                        static_cast<unsigned long long>(m.activations)));
+        static_cast<void>(std::snprintf(buffer.data(), buffer.size(),
+                                        "input %" PRIu64 " / focus %" PRIu64 " / activate %" PRIu64,
+                                        static_cast<std::uint64_t>(m.input_events),
+                                        static_cast<std::uint64_t>(m.focus_transitions),
+                                        static_cast<std::uint64_t>(m.activations)));
     } else if (id == "gallery.diagnostics.flush") {
-        static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "wake %llu / deadlines %llu / motion %llu",
-                                        static_cast<unsigned long long>(m.scheduler_wakes),
-                                        static_cast<unsigned long long>(m.frame_deadlines_fired),
-                                        static_cast<unsigned long long>(m.motion_clock_ticks)));
+        static_cast<void>(std::snprintf(buffer.data(), buffer.size(),
+                                        "wake %" PRIu64 " / deadlines %" PRIu64 " / motion %" PRIu64,
+                                        static_cast<std::uint64_t>(m.scheduler_wakes),
+                                        static_cast<std::uint64_t>(m.frame_deadlines_fired),
+                                        static_cast<std::uint64_t>(m.motion_clock_ticks)));
     } else if (id == "gallery.diagnostics.present") {
-        static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "present %llu / worst %.3f ms",
-                                        static_cast<unsigned long long>(m.frames_presented),
+        static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "present %" PRIu64 " / worst %.3f ms",
+                                        static_cast<std::uint64_t>(m.frames_presented),
                                         static_cast<double>(m.worst_present_duration_nanoseconds) / 1'000'000.0));
     } else {
         return {};

@@ -29,6 +29,7 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include <cinttypes>
 #include <cstdio>
 #include <cstdlib>
 #include <span>
@@ -269,19 +270,22 @@ void write_allocation_report() noexcept {
     }
     // Nowhere to report a failed write to standard error.
     static_cast<void>(std::fprintf(stderr,
-                                   "gui_forms allocation sites: %llu library allocations during start-up, %llu after "
-                                   "(%llu bytes) at %zu sites; peak live library bytes %llu; untracked %llu\n",
-                                   static_cast<unsigned long long>(totals.allocations_before),
-                                   static_cast<unsigned long long>(totals.allocations_after),
-                                   static_cast<unsigned long long>(totals.bytes_after), count,
-                                   static_cast<unsigned long long>(totals.peak_live_bytes),
-                                   static_cast<unsigned long long>(totals.untracked)));
+                                   "gui_forms allocation sites: %" PRIu64 " library allocations during start-up, "
+                                   "%" PRIu64 " after (%" PRIu64 " bytes) at %zu sites; peak live library bytes "
+                                   "%" PRIu64 "; untracked %" PRIu64 "\n",
+                                   static_cast<std::uint64_t>(totals.allocations_before),
+                                   static_cast<std::uint64_t>(totals.allocations_after),
+                                   static_cast<std::uint64_t>(totals.bytes_after), count,
+                                   static_cast<std::uint64_t>(totals.peak_live_bytes),
+                                   static_cast<std::uint64_t>(totals.untracked)));
     for (std::size_t index = 0; index < count; ++index) {
         const Site& site = ordered[index];
         // Nowhere to report a failed write to standard error.
-        static_cast<void>(std::fprintf(stderr, "site %zu: %llu allocations, %llu bytes, %llu live\n", index + 1U,
-                                       static_cast<unsigned long long>(site.count), static_cast<unsigned long long>(site.bytes),
-                                       static_cast<unsigned long long>(site.live)));
+        static_cast<void>(std::fprintf(stderr,
+                                       "site %zu: %" PRIu64 " allocations, %" PRIu64 " bytes, %" PRIu64 " live\n",
+                                       index + 1U,
+                                       static_cast<std::uint64_t>(site.count), static_cast<std::uint64_t>(site.bytes),
+                                       static_cast<std::uint64_t>(site.live)));
         stxlib::write_stack_trace(stxlib::View<stxlib::uptr>(site.frames, site.frame_count));
     }
     reporting.store(false, std::memory_order_release);

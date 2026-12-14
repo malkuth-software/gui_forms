@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cinttypes>
 #include <cstddef>
 #include <cstdio>
 #include <string>
@@ -144,9 +145,9 @@ void LifecycleCard::on_attached_to_window() {
         }
         std::array<char, 96> value{};
         // snprintf terminates the text even when it cuts it; a cut label is harmless here.
-        static_cast<void>(std::snprintf(value.data(), value.size(), "Load 1 · attach %llu · init %llu",
-                                        static_cast<unsigned long long>(attachment_count() + 1),
-                                        static_cast<unsigned long long>(initialization_batches_)));
+        static_cast<void>(std::snprintf(value.data(), value.size(), "Load 1 · attach %" PRIu64 " · init %" PRIu64,
+                                        static_cast<std::uint64_t>(attachment_count() + 1),
+                                        static_cast<std::uint64_t>(initialization_batches_)));
         (*status).text = value.data();
     }
 }

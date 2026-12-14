@@ -1,5 +1,6 @@
 #include "prepared_skia_frame.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 
 #include "include/core/SkCanvas.h"
 #include "include/core/SkColorSpace.h"
@@ -322,8 +323,8 @@ PreparedTextPaintResult PreparedSkiaFrame::draw(const PreparedTextLayout& layout
                 GrayTextMask mask{};
                 result.status = rasterize_prepared_text(layout, expected, mask);
                 if (result.status == PreparedTextStatus::success) {
-                    const std::int64_t left = std::llround(x) + mask.left();
-                    const std::int64_t top = std::llround(y) + mask.top();
+                    const std::int64_t left = gui_forms::detail::round_to_int64(x) + mask.left();
+                    const std::int64_t top = gui_forms::detail::round_to_int64(y) + mask.top();
                     const bool has_ink = mask.width() != 0 && mask.height() != 0;
                     if (result.status == PreparedTextStatus::success) {
                         detail::PreparedAuthorityState& authority = *(*storage).authority_state;

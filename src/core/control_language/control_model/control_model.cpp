@@ -210,6 +210,18 @@ bool hex_digit(const char character) noexcept {
 
 // One number written whole: an optional '-', digits and an optional
 // fraction of digits (no exponent, no spaces, no infinities).
+// Digits the caller checked (at most six decimal or eight hexadecimal), so
+// the value fits 32 bits; from_chars reads them whatever LC_NUMERIC says.
+// 0 for text from_chars does not read.
+[[nodiscard]] std::uint32_t checked_digits_value(const std::string_view digits, const std::int32_t base) noexcept {
+    std::uint32_t value = 0U;
+    const std::from_chars_result result = std::from_chars(digits.data(), digits.data() + digits.size(), value, base);
+    if (result.ec != std::errc{}) {
+        return 0U;
+    }
+    return value;
+}
+
 std::optional<double> number_of(const std::string_view text) {
     std::size_t at = 0U;
     if (at < text.size() && text[at] == '-') {
@@ -714,8 +726,8 @@ void ModelBuilder::read_root(ControlModel& scratch) {
             valid = std::all_of(major.begin(), major.end(), digit) && std::all_of(minor.begin(), minor.end(), digit) &&
                     major.size() <= 6U && minor.size() <= 6U;
             if (valid) {
-                scratch.version_major = static_cast<std::uint32_t>(std::strtoul(std::string(major).c_str(), nullptr, 10));
-                scratch.version_minor = static_cast<std::uint32_t>(std::strtoul(std::string(minor).c_str(), nullptr, 10));
+                scratch.version_major = checked_digits_value(major, 10);
+                scratch.version_minor = checked_digits_value(minor, 10);
             }
         }
         if (!valid) {
@@ -1124,9 +1136,8 @@ void ModelBuilder::read_style_property(const std::uint32_t index, ControlModel& 
                    "a colour's initial is #rrggbb or #rrggbbaa");
             break;
         }
-        const std::string digits(initial.substr(1U));
         // At most eight hex digits (checked above), so the value fits 32 bits.
-        const std::uint32_t packed = static_cast<std::uint32_t>(std::strtoul(digits.c_str(), nullptr, 16));
+        const std::uint32_t packed = checked_digits_value(initial.substr(1U), 16);
         const std::uint32_t rgba = initial.size() == 7U ? (packed << 8U) | 0xFFU : packed;
         property.initial_colour = Color::rgba(static_cast<std::uint8_t>((rgba >> 24U) & 0xFFU),
                                               static_cast<std::uint8_t>((rgba >> 16U) & 0xFFU),

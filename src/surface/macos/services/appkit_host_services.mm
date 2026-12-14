@@ -17,6 +17,7 @@
 #include "../../../core/failure/fail_fast.hpp"
 #include "../../../core/host/session/session_directory.hpp"
 #include "../../../render/skia/raster/skia_raster.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -412,7 +413,7 @@ std::string utf8_string(id value) {
 
 std::uint32_t color_component_byte(CGFloat component) {
     return static_cast<std::uint32_t>(
-        std::lround(std::clamp(component, 0.0, 1.0) * 255.0));
+        gui_forms::detail::round_to_int64(std::clamp(component, 0.0, 1.0) * 255.0));
 }
 
 NSURL* native_directory_url(const std::string& path) {

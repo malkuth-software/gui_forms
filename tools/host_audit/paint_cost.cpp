@@ -7,6 +7,8 @@
 #include "gui_forms/types/part_raster/part_raster.hpp"
 #include <array>
 #include <chrono>
+#include <cinttypes>
+#include <cstdint>
 #include <cstdio>
 #include <fstream>
 #include <stxlib/casts.hpp>
@@ -190,8 +192,8 @@ int main(int argc,char** argv) {
     icons.count=8192;
     measure("evict",icons,250);
     const StockIconBakeCounts counts=stock_icon_bake_counts();
-    std::printf("bakes %llu %llu\n",static_cast<unsigned long long>(counts.coverage_bakes),
-                static_cast<unsigned long long>(counts.raster_bakes));
+    std::printf("bakes %" PRIu64 " %" PRIu64 "\n",static_cast<std::uint64_t>(counts.coverage_bakes),
+                static_cast<std::uint64_t>(counts.raster_bakes));
     for (unsigned i=0;i<1024;++i) {
         icons();
         const std::uint64_t digest=(*icons.current).content_digest();
@@ -211,8 +213,8 @@ int main(int argc,char** argv) {
     save(output, (*retained).pixels());
     const StockIconBakeCounts final = stock_icon_bake_counts();
     if (final.cached_coverage != 512 || final.cached_rasters != 512) { std::abort(); }
-    std::printf("final bakes %llu %llu\n",static_cast<unsigned long long>(final.coverage_bakes),
-                static_cast<unsigned long long>(final.raster_bakes));
+    std::printf("final bakes %" PRIu64 " %" PRIu64 "\n",static_cast<std::uint64_t>(final.coverage_bakes),
+                static_cast<std::uint64_t>(final.raster_bakes));
     output.close();
     return output.good()?0:4;
 }

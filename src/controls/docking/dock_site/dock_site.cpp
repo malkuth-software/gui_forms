@@ -14,6 +14,7 @@
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -3517,7 +3518,7 @@ std::vector<SemanticNode> DockSite::semantic_virtual_children() const {
         node.numeric_value.set(slot.first);
         node.minimum_value.set(slot.first_minimum);
         node.maximum_value.set(std::max(slot.first_minimum, slot.span - slot.second_minimum));
-        node.value = std::to_string(static_cast<long long>(std::lround(slot.first)));
+        node.value = std::to_string(gui_forms::detail::round_to_int64(slot.first));
         node.bounds = to_window(absolute, slot.bar);
         node.states = SemanticState::visible | SemanticState::focusable | enabled_state;
         if (focused_ && keyboard_seam_ == seam) {

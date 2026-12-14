@@ -54,6 +54,7 @@
 #include "gui_forms/drawing/string_format/string_format.hpp"
 #include "gui_forms/drawing/types/drawing_types.hpp"
 #include "gui_forms/engine/light_planes/light_planes.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 
 #include <exception>
 #include <algorithm>
@@ -1398,7 +1399,7 @@ bool write_buffers(const std::string& path, const Image& image) {
 std::uint8_t encode(double v) {
     const double c = std::clamp(v, 0.0, 1.0);
     const double s = c <= 0.0031308 ? c * 12.92 : 1.055 * std::pow(c, 1.0 / 2.4) - 0.055;
-    return static_cast<std::uint8_t>(std::lround(s * 255.0));
+    return static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(s * 255.0));
 }
 
 double tone(double v) { return 1.0 - std::exp(-v * 1.3); }
@@ -2022,7 +2023,8 @@ std::int32_t run_program(std::int32_t argc, char** argv) {
             std::int32_t width = size;
             std::int32_t height = size;
             if (scene.control_only || scene.framed) {
-                height = std::max(1, static_cast<std::int32_t>(std::lround(size * scene.frame_half_y / scene.frame_half_x)));
+                const double framed_height = size * scene.frame_half_y / scene.frame_half_x;
+                height = std::max(1, static_cast<std::int32_t>(gui_forms::detail::round_to_int64(framed_height)));
             }
             const lamps::Image image = lamps::render(scene, width, height, 2);
             const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();

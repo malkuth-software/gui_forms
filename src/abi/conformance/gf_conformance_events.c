@@ -86,8 +86,8 @@ static void every_interaction(gf_kit* kit) {
     gf_kit_check(kit, types > 90u && connected > 1500u, "the interactions of most schema types were reached");
     if ((*kit).out != NULL) {
         /* A failed write to this stream goes unreported: the stream is where the report would go. */
-        (void)fprintf((*kit).out, "  events: %llu interactions subscribed on %llu types\n", (unsigned long long)connected,
-                      (unsigned long long)types);
+        (void)fprintf((*kit).out, "  events: %" PRIu64 " interactions subscribed on %" PRIu64 " types\n",
+                      connected, types);
     }
 }
 

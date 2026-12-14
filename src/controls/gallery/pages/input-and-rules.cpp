@@ -7,6 +7,7 @@
 #include "gui_forms/host/services/host_services.hpp"
 #include "gui_forms/rules/rule_set/rule_set.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 
 #include "input-and-rules_form.hpp"
 #include "stxlib/math.hpp"
@@ -40,8 +41,8 @@ std::string_view button_name(const PointerButton button) noexcept {
 
 // "(12, 30)": a position in the target's own coordinates, to whole pixels.
 std::string position_text(const Point point) {
-    const long x = std::lround(point.x);
-    const long y = std::lround(point.y);
+    const std::int64_t x = gui_forms::detail::round_to_int64(point.x);
+    const std::int64_t y = gui_forms::detail::round_to_int64(point.y);
     std::string text = "(" + std::to_string(x) + ", " + std::to_string(y) + ")";
     return text;
 }
@@ -699,8 +700,8 @@ void InputAndRulesPage::TouchZoneProbe::on_gesture(const GestureEventArgs& args)
     }
     std::string text = std::string(args.kind == GestureKind::rotate ? "turn " : "pinch ") +
                        std::string(gesture_phase_name(args.gesture_phase));
-    text += " · scale " + std::to_string(std::lround(pinch_scale_ * 100.0)) + "%";
-    text += " · turn " + std::to_string(std::lround(pinch_turn_degrees_)) + "°";
+    text += " · scale " + std::to_string(gui_forms::detail::round_to_int64(pinch_scale_ * 100.0)) + "%";
+    text += " · turn " + std::to_string(gui_forms::detail::round_to_int64(pinch_turn_degrees_)) + "°";
     text += " · travel " + position_text(pinch_travel_);
     if (args.gesture_phase == GesturePhase::ended || args.gesture_phase == GesturePhase::cancelled) {
         took(Took::pinch);
@@ -830,8 +831,8 @@ void InputAndRulesPage::PictureProbe::on_context_requested(ContextMenuRequest& r
 // "At 135% · turned 12° · moved 40, -8", and the picture drawn so.
 void InputAndRulesPage::PictureProbe::show() {
     (*picture_).set_view(view_);
-    const long percent = static_cast<long>(std::lround(view_.scale * 100.0));
-    const long degrees = static_cast<long>(std::lround(view_.turn_degrees));
+    const std::int64_t percent = gui_forms::detail::round_to_int64(view_.scale * 100.0);
+    const std::int64_t degrees = gui_forms::detail::round_to_int64(view_.turn_degrees);
     std::string text = "At " + std::to_string(percent) + "% · turned " + std::to_string(degrees) + "° · moved " +
                        position_text(view_.offset);
     (*result_).text = std::move(text);
@@ -862,7 +863,7 @@ void InputAndRulesPage::SnapProbe::on_mouse_wheel(const MouseEventArgs& args) {
     // top row's start plus the part of a row it is scrolled past it.
     const double position = cards.touch_declaration(Point{}).pan_position.y;
     std::string text = "At rest on card " + std::to_string(top + 1U) + " · scrolled " +
-                       std::to_string(static_cast<long>(std::lround(position))) + " px";
+                       std::to_string(gui_forms::detail::round_to_int64(position)) + " px";
     text += args.wheel_phase == WheelPhase::ended ? " (pan ended)" : " (momentum ended)";
     (*result_).text = text;
     (*page_).log_timed("scroll-snap " + name_ + " · " + text, args.timestamp_nanoseconds);
@@ -985,7 +986,7 @@ void InputAndRulesPage::log(std::string line) {
 void InputAndRulesPage::log_timed(std::string line, const std::uint64_t timestamp_nanoseconds) {
     if (previous_timestamp_ != 0U && timestamp_nanoseconds >= previous_timestamp_) {
         const double milliseconds = static_cast<double>(timestamp_nanoseconds - previous_timestamp_) / 1.0e6;
-        const long tenths = std::lround(milliseconds * 10.0);
+        const std::int64_t tenths = gui_forms::detail::round_to_int64(milliseconds * 10.0);
         line += " · +" + std::to_string(tenths / 10) + "." + std::to_string(tenths % 10) + " ms";
     }
     if (timestamp_nanoseconds != 0U) {
@@ -1161,10 +1162,10 @@ void InputAndRulesPage::on_gesture(const GestureEventArgs& args) {
     line += " · ";
     line += gesture_phase_name(args.gesture_phase);
     line += " at " + position_text(args.location);
-    const long percent = std::lround(args.scale * 100.0);
+    const std::int64_t percent = gui_forms::detail::round_to_int64(args.scale * 100.0);
     line += " · scale " + std::to_string(percent) + "%";
     if (args.rotation_degrees != 0.0) {
-        line += " · turn " + std::to_string(static_cast<long>(std::lround(args.rotation_degrees))) + "°";
+        line += " · turn " + std::to_string(gui_forms::detail::round_to_int64(args.rotation_degrees)) + "°";
     }
     line += " · travel " + position_text(args.translation);
     log_timed(std::move(line), args.timestamp_nanoseconds);

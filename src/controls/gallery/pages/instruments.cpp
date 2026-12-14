@@ -7,6 +7,7 @@
 #include "gui_forms/controls/range_control_values.hpp"
 #include "gui_forms/controls/seven_segment_display.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 
 #include "instruments_form.hpp"
 
@@ -119,7 +120,7 @@ void InstrumentsPage::on_ghosts_changed(bool ghosts) {
 void InstrumentsPage::on_dial_changed(double value) {
     std::ostringstream text;
     text.imbue(std::locale::classic());
-    text << static_cast<long>(std::lround(value));
+    text << gui_forms::detail::round_to_int64(value);
     (*document_.gallery_instruments_dial_readout).text = text.str();
     (*document_.gallery_instruments_dial_gauge).value = value;
 }

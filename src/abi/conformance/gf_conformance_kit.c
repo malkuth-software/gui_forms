@@ -169,8 +169,8 @@ static void run_sections(gf_kit* kit, const gf_kit_section* sections, size_t cou
         const uint64_t taken = ended > started ? ended - started : 0u;
         if (taken > GF_KIT_SLOW_SECTION_MS && (*kit).out != NULL) {
             /* A failed write to this stream goes unreported: the stream is where the report would go. */
-            (void)fprintf((*kit).out, "gf_conformance: SLOW %s took %llu ms\n", sections[index].name,
-                          (unsigned long long)taken);
+            (void)fprintf((*kit).out, "gf_conformance: SLOW %s took %" PRIu64 " ms\n", sections[index].name,
+                          taken);
         }
     }
 }

@@ -1,5 +1,7 @@
 #pragma once
 
+#include "gui_forms/types/rounding/rounding.hpp"
+
 #include <stxlib/glyph_face.hpp>
 
 #include <cmath>
@@ -22,8 +24,7 @@ namespace gui_forms::detail {
         return 0;
     }
     const double reduced = std::fmod(degrees, 360.0);
-    const long long fixed = std::llround(reduced * 65536.0);
-    const std::int64_t result = static_cast<std::int64_t>(fixed);
+    const std::int64_t result = gui_forms::detail::round_to_int64(reduced * 65536.0);
     return result;
 }
 

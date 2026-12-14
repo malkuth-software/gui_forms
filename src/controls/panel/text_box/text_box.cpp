@@ -19,6 +19,7 @@
 #include "../../basic/basic_control_rendering.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 
 #include <array>
 #include <algorithm>
@@ -1112,8 +1113,7 @@ Utf8Offset TextBox::position_at(double local_x) const noexcept {
         layout_text_scale_ != effective_text_scale()) {
         const FontSpec content_font = text_font(font.read());
         const std::size_t grapheme = std::min(
-            static_cast<std::size_t>(std::lround(content_x /
-                                                  (content_font.size * 0.55))),
+            static_cast<std::size_t>(gui_forms::detail::round_to_int64(content_x / (content_font.size * 0.55))),
             (*editing_).store().grapheme_count().value());
         const Utf8OffsetRead read{&(*editing_).store(), GraphemeIndex(grapheme)};
         const Utf8Offset position = detail::call_library_failing_fast("text_box.position_at", read);

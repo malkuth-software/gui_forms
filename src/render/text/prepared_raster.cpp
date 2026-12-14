@@ -1,6 +1,7 @@
 #include "../../core/text/prepared/prepared_storage.hpp"
 #include "../../core/resources/fonts/program_typefaces.hpp"
 #include "../../core/text/prepared/prepared_face_pool.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 
 #include <stxlib/glyph_face.hpp>
 #include <stxlib/result.hpp>
@@ -142,8 +143,8 @@ void place_run(const render::text::BoundedShapedText& geometry, const render::te
         const render::text::ShapedGlyph& glyph = geometry.glyphs[run.glyph_begin + offset];
         stxlib::glyphs::RunGlyph entry{};
         entry.glyph = glyph.glyph.value;
-        entry.x = static_cast<std::int32_t>(std::llround(static_cast<double>(glyph.x) * 64.0));
-        entry.y = static_cast<std::int32_t>(std::llround(static_cast<double>(glyph.y) * 64.0));
+        entry.x = static_cast<std::int32_t>(gui_forms::detail::round_to_int64(static_cast<double>(glyph.x) * 64.0));
+        entry.y = static_cast<std::int32_t>(gui_forms::detail::round_to_int64(static_cast<double>(glyph.y) * 64.0));
         placed.push_back(entry);
     }
 }

@@ -130,5 +130,42 @@ qualified = ["cout", "cerr", "clog", "cin", "wcout", "wcerr", "(?:basic_)?(?:i|o
              "iostream", "endl", "setw", "setprecision", "setfill", "put_time", "get_time", "quoted"]
 headers = ["iostream", "sstream", "iomanip", "istream", "ostream"]
 
+# No code depends on long (owner, 2026-12-14). Its size is the platform's:
+# 32 bits on Windows (LLP64), 64 elsewhere; long long and long double go
+# with it. long appears only where an OS API declares it (X11's client
+# message data and properties, POSIX, the Win32 calls that take a long),
+# and those boundaries are in src/surface/<platform>/; portable code uses
+# std::int32_t, std::int64_t, std::uint64_t, std::size_t and
+# std::ptrdiff_t, and the public headers in include/ never name long. The
+# second pattern is a literal with an l suffix (0L, 1UL, 1.0L); ll and ull
+# literals are 64 bits everywhere and are not matched.
+[[rules]]
+id = "platform-long"
+what = "the type long (long, unsigned long, long long, long double) or an l-suffixed literal: its size is the platform's"
+instead = "std::int32_t, std::int64_t, std::uint64_t, std::size_t or std::ptrdiff_t; long only at an OS API, in src/surface/<platform>/"
+patterns = ['\blong\b', '\b(?:0[xX][0-9a-fA-F]+|\d+(?:\.\d*)?)(?:[uU][lL]|[lL][uU]?)(?![lL\w])']
+
+[[allow]]
+paths = ["src/surface/*"]
+rules = ["platform-long"]
+reason = "the platform hosts: X11, POSIX and Win32 declare long in the calls and records they take"
+
+[[allow]]
+paths = ["src/host/linux/frame_sync/x11_frame_sync.hpp", "src/host/linux/frame_sync/x11_frame_sync.cpp",
+         "src/abi/conformance/gf_conformance_content.c"]
+rules = ["platform-long"]
+reason = "OS boundaries outside src/surface/: XSync's counter halves arrive as X11 client-message longs, and _POSIX_C_SOURCE is 200809L by POSIX's definition"
+
+# The conversions that return long or long long, everywhere (the hosts
+# included): lround and lrint return long, llround and llrint long long,
+# and the text readers strtol, atol and stol theirs. GUI.Forms rounds with
+# round_to_int64 and reads numbers with std::from_chars; numeric-text
+# already covers std::sto*.
+[[rules]]
+id = "long-conversions"
+what = "a library conversion that returns long or long long (lround, llround, lrint, llrint, labs, llabs, ldiv, lldiv, strtol, strtoul, strtoll, strtoull, atol, atoll)"
+instead = "gui_forms::detail::round_to_int64 (gui_forms/types/rounding/rounding.hpp) to round; std::from_chars, or the number_text readers in controls, to read a number"
+calls = ['l?l(?:round|rint)[fl]?', 'l?labs', 'l?ldiv', 'strto(?:u?ll|u?l)', 'atol', 'atoll']
+
 [rule_paths]
 "iostreams" = ["src/*"]

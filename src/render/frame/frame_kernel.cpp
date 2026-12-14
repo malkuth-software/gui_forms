@@ -13,6 +13,7 @@
 #include "../skia/raster/skia_paint_path.hpp"
 #include "../text/glyph_run/glyph_run_raster.hpp"
 #include "gui_forms/types/part_raster/part_raster.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 
 #include "stx_skia/blit_kernels.hpp"
 #include "stx_skia/draw_kernels.hpp"
@@ -63,7 +64,7 @@ namespace {
     if (!std::isfinite(device)) {
         return 0;
     }
-    return std::llround(static_cast<double>(device));
+    return gui_forms::detail::round_to_int64(static_cast<double>(device));
 }
 
 [[nodiscard]] stx_skia::blit::StraightColour straight(const Color color) noexcept {
@@ -424,8 +425,10 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
         return true;
     }
     stx_skia::blit::ScaledStoreRow row{};
-    row.rect = stx_skia::blit::FixedRect{std::llround(left * 256.0), std::llround(top * 256.0),
-                                         std::llround(right * 256.0), std::llround(bottom * 256.0)};
+    row.rect = stx_skia::blit::FixedRect{gui_forms::detail::round_to_int64(left * 256.0),
+                                         gui_forms::detail::round_to_int64(top * 256.0),
+                                         gui_forms::detail::round_to_int64(right * 256.0),
+                                         gui_forms::detail::round_to_int64(bottom * 256.0)};
     row.pixel = stx_skia::blit::premultiplied_word(straight(input.colour));
     const stx_skia::blit::BlitStatus status =
         stx_skia::blit::store_scaled(target, clip, std::span<const stx_skia::blit::ScaledStoreRow>(&row, 1U));
@@ -444,10 +447,10 @@ enum class Generated : std::uint8_t { blend, nothing, refused };
     if (colour.alpha == 255U) {
         stx_skia::blit::ScaledStoreRow row{};
         row.rect = stx_skia::blit::FixedRect{
-            std::llround(static_cast<double>(device.left()) * 256.0),
-            std::llround(static_cast<double>(device.top()) * 256.0),
-            std::llround(static_cast<double>(device.right()) * 256.0),
-            std::llround(static_cast<double>(device.bottom()) * 256.0)};
+            gui_forms::detail::round_to_int64(static_cast<double>(device.left()) * 256.0),
+            gui_forms::detail::round_to_int64(static_cast<double>(device.top()) * 256.0),
+            gui_forms::detail::round_to_int64(static_cast<double>(device.right()) * 256.0),
+            gui_forms::detail::round_to_int64(static_cast<double>(device.bottom()) * 256.0)};
         row.pixel = stx_skia::blit::premultiplied_word(straight(colour));
         const stx_skia::blit::BlitStatus status =
             stx_skia::blit::store_scaled(target, clip, std::span<const stx_skia::blit::ScaledStoreRow>(&row, 1U));
@@ -1987,7 +1990,7 @@ void antialiased_scanline(const AntialiasedPlane& row_plane, const std::int32_t 
 // The 64ths of a pixel past the whole pixel at which the oriented
 // rasterizer places a run (skia_raster.cpp sixty_fourths).
 [[nodiscard]] std::int64_t sixty_fourths(const double device) noexcept {
-    return std::llround((device - std::floor(device)) * 64.0);
+    return gui_forms::detail::round_to_int64((device - std::floor(device)) * 64.0);
 }
 
 // A turned or rotated run's kept coverage (OrientedTextMemo, made by
@@ -2210,8 +2213,8 @@ void shaped_clip_coverage(const detail::PaintList& list, const detail::PaintItem
         return;
     }
     input.clip_coverage = std::span<const std::uint16_t>(coverage.coverage.data(), entries);
-    input.clip_left = coverage.left + static_cast<std::int64_t>(std::llround(origin.x));
-    input.clip_top = coverage.top + static_cast<std::int64_t>(std::llround(origin.y));
+    input.clip_left = coverage.left + static_cast<std::int64_t>(gui_forms::detail::round_to_int64(origin.x));
+    input.clip_top = coverage.top + static_cast<std::int64_t>(gui_forms::detail::round_to_int64(origin.y));
     input.clip_width = coverage.width;
     input.clip_height = coverage.height;
 }
@@ -2446,8 +2449,8 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
     case detail::PaintItemKind::coverage: {
         const detail::CoveragePayload& coverage = list.coverage(paint);
         input.colour = coverage.color;
-        input.left = std::llround(coverage.origin.x + paint.map.e + origin.x);
-        input.top = std::llround(coverage.origin.y + paint.map.f + origin.y);
+        input.left = gui_forms::detail::round_to_int64(coverage.origin.x + paint.map.e + origin.x);
+        input.top = gui_forms::detail::round_to_int64(coverage.origin.y + paint.map.f + origin.y);
         if (!coverage.mask) {
             break;
         }

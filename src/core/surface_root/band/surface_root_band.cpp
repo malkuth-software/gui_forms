@@ -27,6 +27,7 @@
 #include "gui_forms/paint_framebuffer.hpp"
 #include "gui_forms/types/damage_region/damage_region.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 #include "../../display/chunk/display_chunk.hpp"
 #include "../../display/paint_list/direct_emission.hpp"
 #include "../../display/recording_painter/recording_painter.hpp"
@@ -279,10 +280,11 @@ bool any_radius(PaintCornerRadii radii) noexcept {
 // `from` moved `share` of the way to `to`, channel by channel.
 Color mixed_colour(Color from, Color to, double share) noexcept {
     const double keep = 1.0 - share;
-    const Color colour{static_cast<std::uint8_t>(std::lround(from.red * keep + to.red * share)),
-                       static_cast<std::uint8_t>(std::lround(from.green * keep + to.green * share)),
-                       static_cast<std::uint8_t>(std::lround(from.blue * keep + to.blue * share)),
-                       static_cast<std::uint8_t>(std::lround(from.alpha * keep + to.alpha * share))};
+    const Color colour{
+        static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(from.red * keep + to.red * share)),
+        static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(from.green * keep + to.green * share)),
+        static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(from.blue * keep + to.blue * share)),
+        static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(from.alpha * keep + to.alpha * share))};
     return colour;
 }
 
@@ -307,7 +309,7 @@ void emit_band_stroke(detail::PaintListWriter& writer, const detail::PaintPlacem
 Color with_alpha_share(Color colour, double share) noexcept {
     const double alpha = std::clamp(static_cast<double>(colour.alpha) * share, 0.0, 255.0);
     Color shaded = colour;
-    shaded.alpha = static_cast<std::uint8_t>(std::lround(alpha));
+    shaded.alpha = static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(alpha));
     return shaded;
 }
 

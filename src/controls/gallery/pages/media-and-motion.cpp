@@ -7,6 +7,7 @@
 #include "gui_forms/timer/timer/timer.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 
 #include <algorithm>
 #include <array>
@@ -80,10 +81,10 @@ std::string album_group(std::string_view album) {
 [[nodiscard]] Color mix(Color from, Color to, double amount) {
     const double kept = 1.0 - amount;
     const Color result = Color::rgba(
-        static_cast<std::uint8_t>(std::lround(from.red * kept + to.red * amount)),
-        static_cast<std::uint8_t>(std::lround(from.green * kept + to.green * amount)),
-        static_cast<std::uint8_t>(std::lround(from.blue * kept + to.blue * amount)),
-        static_cast<std::uint8_t>(std::lround(from.alpha * kept + to.alpha * amount)));
+        static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(from.red * kept + to.red * amount)),
+        static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(from.green * kept + to.green * amount)),
+        static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(from.blue * kept + to.blue * amount)),
+        static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(from.alpha * kept + to.alpha * amount)));
     return result;
 }
 

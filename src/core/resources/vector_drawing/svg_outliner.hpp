@@ -8,6 +8,7 @@
 #include "gui_forms/resources/vector_drawing/vector_drawing.hpp"
 #include "gui_forms/text/types/text_types.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 #include "stx_svg/reader.hpp"
 #include "stxlib/casts.hpp"
 #include "stxlib/glyph_shape.hpp"
@@ -57,7 +58,7 @@ public:
         const double target_length = static_cast<double>(style.target_length);
         const double start_offset = static_cast<double>(style.start_offset);
         const double text_anchor = static_cast<double>(style.anchor);
-        const std::int64_t size = std::max<std::int64_t>(1, std::llround(font_size * 64.0));
+        const std::int64_t size = std::max<std::int64_t>(1, gui_forms::detail::round_to_int64(font_size * 64.0));
         stxlib::glyphs::TextRun run{};
         run.characters = characters_.view();
         run.size = size;

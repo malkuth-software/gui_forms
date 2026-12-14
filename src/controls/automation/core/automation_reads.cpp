@@ -8,6 +8,7 @@
 #include "gui_forms/host/session/host_session.hpp"
 #include "gui_forms/visual_inspection/types/visual_inspection_types.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -418,8 +419,8 @@ std::size_t composite_popups(AutomationCore& core, Window& window, WindowCapture
     std::int64_t right = static_cast<std::int64_t>(capture.pixel_width);
     std::int64_t bottom = static_cast<std::int64_t>(capture.pixel_height);
     for (const PopupLayer& layer : layers) {
-        const std::int64_t x = static_cast<std::int64_t>(std::llround(layer.origin.x * scale));
-        const std::int64_t y = static_cast<std::int64_t>(std::llround(layer.origin.y * scale));
+        const std::int64_t x = static_cast<std::int64_t>(gui_forms::detail::round_to_int64(layer.origin.x * scale));
+        const std::int64_t y = static_cast<std::int64_t>(gui_forms::detail::round_to_int64(layer.origin.y * scale));
         left = std::min(left, x);
         top = std::min(top, y);
         right = std::max(right, x + static_cast<std::int64_t>(layer.capture.pixel_width));
@@ -441,8 +442,8 @@ std::size_t composite_popups(AutomationCore& core, Window& window, WindowCapture
     canvas.bgra.assign(static_cast<std::size_t>(canvas.pixel_width) * canvas.pixel_height * 4U, std::byte{0});
     compose_over(canvas, capture, -left, -top);
     for (const PopupLayer& layer : layers) {
-        const std::int64_t x = static_cast<std::int64_t>(std::llround(layer.origin.x * scale));
-        const std::int64_t y = static_cast<std::int64_t>(std::llround(layer.origin.y * scale));
+        const std::int64_t x = static_cast<std::int64_t>(gui_forms::detail::round_to_int64(layer.origin.x * scale));
+        const std::int64_t y = static_cast<std::int64_t>(gui_forms::detail::round_to_int64(layer.origin.y * scale));
         compose_over(canvas, layer.capture, x - left, y - top);
         names += names.empty() ? "" : ", ";
         names += layer.slot == Window::maximum_popup_windows ? std::string("tooltip") : "popup " + std::to_string(layer.slot);

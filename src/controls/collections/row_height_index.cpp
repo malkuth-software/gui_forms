@@ -1,5 +1,6 @@
 #include "row_height_index.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 
 #include "../../platform/stxlib_bridge.hpp"
 
@@ -28,7 +29,7 @@ namespace {
         return one;
     }
     const double held = std::min(estimated_height, RowHeightIndex::maximum_height);
-    const stxlib::i64 units = std::llround(held * RowHeightIndex::units_per_logical);
+    const stxlib::i64 units = gui_forms::detail::round_to_int64(held * RowHeightIndex::units_per_logical);
     const stxlib::i64 at_least_one = std::max<stxlib::i64>(units, 1);
     return at_least_one;
 }
@@ -138,7 +139,7 @@ RowHeightIndex& RowHeightIndex::operator=(RowHeightIndex&& other) noexcept {
 
 stxlib::i64 RowHeightIndex::height_units(double height) noexcept {
     const double held = std::clamp(height, 0.0, maximum_height);
-    const stxlib::i64 units = std::llround(held * units_per_logical);
+    const stxlib::i64 units = gui_forms::detail::round_to_int64(held * units_per_logical);
     return units;
 }
 

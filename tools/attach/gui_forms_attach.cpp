@@ -51,6 +51,7 @@
 #include <stxlib/view.hpp>
 
 #include <algorithm>
+#include <cinttypes>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
@@ -331,7 +332,7 @@ void any_ended(void* context, io::StreamId stream, const io::StreamEnd&) noexcep
 std::int32_t list_programs() {
     const std::vector<AttachListing> listings = gui_forms::automation::list_attach_endpoints();
     for (const AttachListing& listing : listings) {
-        std::printf("%lld\t%s\t%zu tools\t%s\t%s\n", static_cast<long long>(listing.process),
+        std::printf("%" PRId64 "\t%s\t%zu tools\t%s\t%s\n", static_cast<std::int64_t>(listing.process),
                     listing.identity.c_str(), listing.tools, listing.address.c_str(), listing.name.c_str());
     }
     // Nowhere to report a failed write to standard error.

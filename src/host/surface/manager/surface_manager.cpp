@@ -13,6 +13,7 @@
 #include "gui_forms/metrics/font_sources/bundled_font_sources.hpp"
 #include "gui_forms/text/types/text_types.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 
 #include <algorithm>
 #include <array>
@@ -1242,8 +1243,10 @@ bool NativeWindow::gather_live_frames() {
             damage.add(region);
         }
         const Rect aligned = gui_forms::detail::align_damage_outward(region, scale);
-        const std::uint64_t columns = static_cast<std::uint64_t>(std::lround(aligned.width * scale));
-        const std::uint64_t rows = static_cast<std::uint64_t>(std::lround(aligned.height * scale));
+        const std::uint64_t columns =
+            static_cast<std::uint64_t>(gui_forms::detail::round_to_int64(aligned.width * scale));
+        const std::uint64_t rows =
+            static_cast<std::uint64_t>(gui_forms::detail::round_to_int64(aligned.height * scale));
         live_frame_pixels[source] += columns * rows;
         ++live_frame_rectangles[source];
     }

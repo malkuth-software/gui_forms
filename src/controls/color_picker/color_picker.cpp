@@ -9,6 +9,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 
 #include <algorithm>
 #include <array>
@@ -95,7 +96,7 @@ void write_opaque_pixel(std::span<std::uint8_t> pixels, std::size_t at, Color co
 
 std::uint8_t channel(double unit) noexcept {
     const double scaled = clamp_unit(unit) * 255.0;
-    const std::uint8_t result = static_cast<std::uint8_t>(std::lround(scaled));
+    const std::uint8_t result = static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(scaled));
     return result;
 }
 

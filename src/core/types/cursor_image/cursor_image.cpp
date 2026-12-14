@@ -1,4 +1,5 @@
 #include "gui_forms/types/cursor_image/cursor_image.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -54,25 +55,31 @@ CursorImage CursorImages::rasterize(double scale) const {
     const double logical_height = images_.front().height / images_.front().scale;
     scale = std::clamp(scale, 0.5, std::min(8.0, 256.0 / std::max(logical_width, logical_height)));
     const CursorImage& source = select(scale);
-    const std::int32_t width = std::clamp(static_cast<std::int32_t>(std::lround(logical_width * scale)), 1, 256);
-    const std::int32_t height = std::clamp(static_cast<std::int32_t>(std::lround(logical_height * scale)), 1, 256);
+    const std::int32_t width =
+        std::clamp(static_cast<std::int32_t>(gui_forms::detail::round_to_int64(logical_width * scale)), 1, 256);
+    const std::int32_t height =
+        std::clamp(static_cast<std::int32_t>(gui_forms::detail::round_to_int64(logical_height * scale)), 1, 256);
     CursorImage result{width, height, scale, {}};
     result.rgba.reserve(static_cast<std::size_t>(width) * height);
     for (std::int32_t y = 0; y < height; ++y) {
-        const std::int32_t sy = std::clamp(hotspot_y(source) + static_cast<std::int32_t>(std::lround(
-            (y - hotspot_y(result)) * static_cast<double>(source.height) / height)), 0, source.height - 1);
+        const double down = (y - hotspot_y(result)) * static_cast<double>(source.height) / height;
+        const std::int32_t step_down = static_cast<std::int32_t>(gui_forms::detail::round_to_int64(down));
+        const std::int32_t sy = std::clamp(hotspot_y(source) + step_down, 0, source.height - 1);
         for (std::int32_t x = 0; x < width; ++x) {
-            const std::int32_t sx = std::clamp(hotspot_x(source) + static_cast<std::int32_t>(std::lround(
-                (x - hotspot_x(result)) * static_cast<double>(source.width) / width)), 0, source.width - 1);
+            const double across = (x - hotspot_x(result)) * static_cast<double>(source.width) / width;
+            const std::int32_t step_across = static_cast<std::int32_t>(gui_forms::detail::round_to_int64(across));
+            const std::int32_t sx = std::clamp(hotspot_x(source) + step_across, 0, source.width - 1);
             result.rgba.push_back(source.rgba[static_cast<std::size_t>(sy) * source.width + sx]);
         }
     }
     return result;
 }
 std::int32_t CursorImages::hotspot_x(const CursorImage& image) const noexcept {
-    return std::clamp(static_cast<std::int32_t>(std::lround(hotspot_x_ * image.width)), 0, image.width - 1);
+    return std::clamp(static_cast<std::int32_t>(gui_forms::detail::round_to_int64(hotspot_x_ * image.width)), 0,
+                      image.width - 1);
 }
 std::int32_t CursorImages::hotspot_y(const CursorImage& image) const noexcept {
-    return std::clamp(static_cast<std::int32_t>(std::lround(hotspot_y_ * image.height)), 0, image.height - 1);
+    return std::clamp(static_cast<std::int32_t>(gui_forms::detail::round_to_int64(hotspot_y_ * image.height)), 0,
+                      image.height - 1);
 }
 } // namespace gui_forms

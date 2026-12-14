@@ -6,6 +6,7 @@
 #include "../../core/display/chunk/display_chunk.hpp"
 #include "../../core/display/paint_list/paint_list.hpp"
 #include "gui_forms/live_surface/surface/live_surface.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 
 #include <stxlib/casts.hpp>
 #include <stxlib/clocks.hpp>
@@ -263,10 +264,10 @@ void FrameGenerator::resolve_image(FrameKernelInput& input) {
         const double bottom = (input.rect.y + input.rect.height) * input.map_d + input.map_f;
         const bool whole_edges = whole_device_edge(left) && whole_device_edge(top) && whole_device_edge(right) &&
                                  whole_device_edge(bottom);
-        if (whole_edges && std::llround(right - left) == static_cast<std::int64_t>(whole.width) &&
-            std::llround(bottom - top) == static_cast<std::int64_t>(whole.height)) {
-            input.left = std::llround(left);
-            input.top = std::llround(top);
+        if (whole_edges && gui_forms::detail::round_to_int64(right - left) == static_cast<std::int64_t>(whole.width) &&
+            gui_forms::detail::round_to_int64(bottom - top) == static_cast<std::int64_t>(whole.height)) {
+            input.left = gui_forms::detail::round_to_int64(left);
+            input.top = gui_forms::detail::round_to_int64(top);
             input.one_to_one = true;
         } else {
             // Below its own size on either axis (and no larger on the
@@ -277,8 +278,8 @@ void FrameGenerator::resolve_image(FrameKernelInput& input) {
             const bool shrinks = device_width >= 0.5 && device_height >= 0.5 &&
                                  device_width <= static_cast<double>(whole.width) &&
                                  device_height <= static_cast<double>(whole.height);
-            const std::int64_t reduced_width = std::llround(device_width);
-            const std::int64_t reduced_height = std::llround(device_height);
+            const std::int64_t reduced_width = gui_forms::detail::round_to_int64(device_width);
+            const std::int64_t reduced_height = gui_forms::detail::round_to_int64(device_height);
             const bool reduced = shrinks && (reduced_width != static_cast<std::int64_t>(whole.width) ||
                                              reduced_height != static_cast<std::int64_t>(whole.height));
             if (reduced) {

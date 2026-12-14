@@ -1,4 +1,5 @@
 #include "text_mask_native.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 
 #include <stxlib/result.hpp>
 #include <stxlib/types.hpp>
@@ -64,11 +65,11 @@ stxlib::glyphs::RunGlyph place_glyph(const NativeFonts& fonts, const RasterConfi
     if (!std::isfinite(device_x) || !std::isfinite(device_y) || std::abs(device_x) > 16'000'000.0 || std::abs(device_y) > 16'000'000.0) {
         throw MaskLimitFailure(TextMaskLimit::mask_dimension);
     }
-    std::int64_t fixed_x = std::llround(device_x) * 64;
+    std::int64_t fixed_x = gui_forms::detail::round_to_int64(device_x) * 64;
     if (configuration.subpixel_x) {
-        fixed_x = std::llround(device_x * 64.0);
+        fixed_x = gui_forms::detail::round_to_int64(device_x * 64.0);
     }
-    const std::int64_t fixed_y = std::llround(device_y) * 64;
+    const std::int64_t fixed_y = gui_forms::detail::round_to_int64(device_y) * 64;
     stxlib::glyphs::RunGlyph placed{};
     placed.glyph = glyph.glyph;
     placed.x = static_cast<std::int32_t>(fixed_x);

@@ -8,6 +8,7 @@
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/types/painter/painter.hpp"
 #include "gui_forms/window/window.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 
 #include <algorithm>
 #include <array>
@@ -213,7 +214,8 @@ Rect centred_square(Rect destination) noexcept {
 void paint_vectors(Painter& painter, const StockIconVectors& vectors, Rect square, Color colour, double opacity) {
     const double factor = square.width / vectors.grid();
     Color drawn = colour;
-    drawn.alpha = static_cast<std::uint8_t>(std::lround(static_cast<double>(colour.alpha) * opacity));
+    drawn.alpha =
+        static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(static_cast<double>(colour.alpha) * opacity));
     struct Place final {
         Rect box;
         double scale;

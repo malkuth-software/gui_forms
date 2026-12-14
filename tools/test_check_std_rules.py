@@ -342,5 +342,77 @@ class WeakSpotRuleTests(unittest.TestCase):
         self.assertEqual(config_hits("iostreams", text), [2, 3, 4])
 
 
+class NoLongRuleTests(unittest.TestCase):
+    """No code depends on long (owner, 2026-12-14): the platform-long and
+    long-conversions rules in std_rules.toml, and where long stays allowed."""
+
+    def test_long_types_and_l_literals_are_found(self) -> None:
+        text: str = ("long count = 0;\n"
+                     "unsigned long mask{};\n"
+                     "const long long total = 0;\n"
+                     "long double precise = 0.0;\n"
+                     "const auto cast = static_cast<long>(value);\n"
+                     "const auto one = 1UL;\n"
+                     "const auto low = std::max(0L, value);\n"
+                     "const auto wide = 1.5L;\n"
+                     "const auto hex = 0xFFlu;\n")
+        self.assertEqual(config_hits("platform-long", text), [1, 2, 3, 4, 5, 6, 7, 8, 9])
+
+    def test_fixed_width_code_and_prose_pass(self) -> None:
+        text: str = ("// a long comment naming long and 0L\n"
+                     "const char* note = \"a long string, 1UL\";\n"
+                     "const std::int64_t total = 1;\n"
+                     "const std::uint64_t bits = 1ULL << 40U;\n"
+                     "const std::int64_t big = 0xFFll;\n"
+                     "int along = 0, longest = 0, belong2L = 0;\n"
+                     "const float half = 0.5F;\n")
+        self.assertEqual(config_hits("platform-long", text), [])
+
+    def test_long_returning_conversions_are_found(self) -> None:
+        text: str = ("const auto a = std::lround(x);\n"
+                     "const auto b = llround(x);\n"
+                     "const auto c = std::lrint(x);\n"
+                     "const auto d = std::llroundf(x);\n"
+                     "const auto e = strtol(text, nullptr, 10);\n"
+                     "const auto f = std::strtoull(text, nullptr, 16);\n"
+                     "const auto g = atol(text);\n"
+                     "const auto h = std::labs(v);\n")
+        self.assertEqual(config_hits("long-conversions", text), [1, 2, 3, 4, 5, 6, 7, 8])
+
+    def test_int64_rounding_and_lookalikes_pass(self) -> None:
+        text: str = ("const std::int64_t a = gui_forms::detail::round_to_int64(x);\n"
+                     "const double b = std::round(x);\n"
+                     "const auto c = rounding.lround(x);\n"
+                     "const auto d = my_lround(x);\n"
+                     "const auto e = (*maths).strtol(text);\n"
+                     "// std::lround(x) in prose\n")
+        self.assertEqual(config_hits("long-conversions", text), [])
+
+    def test_long_is_allowed_only_at_the_os_boundaries(self) -> None:
+        import subprocess
+        import tempfile
+        with tempfile.TemporaryDirectory() as scratch:
+            root: Path = Path(scratch)
+            files: dict[str, str] = {
+                "src/core/portable.cpp": "long count = 0;\n",
+                "include/gui_forms/public.hpp": "unsigned long size() noexcept;\n",
+                "src/surface/linux/x11.cpp": "const long data = message.data.l[0];\n",
+                "src/surface/windows/w.cpp": "const int x = static_cast<int>(std::lround(v));\n",
+                "src/host/linux/frame_sync/x11_frame_sync.cpp": "unsigned value(long low, long high) noexcept;\n",
+            }
+            for relative, text in files.items():
+                (root / relative).parent.mkdir(parents=True, exist_ok=True)
+                (root / relative).write_text(text, encoding="utf-8")
+            done = subprocess.run([sys.executable, "-I", str(TOOL), "--config", str(CONFIG), "--root", str(root),
+                                   str(root / "src"), str(root / "include")], capture_output=True, text=True)
+            self.assertEqual(done.returncode, 1, done.stdout + done.stderr)
+            self.assertIn("src/core/portable.cpp:1: [platform-long]", done.stdout)
+            self.assertIn("include/gui_forms/public.hpp:1: [platform-long]", done.stdout)
+            self.assertIn("src/surface/windows/w.cpp:1: [long-conversions]", done.stdout)
+            self.assertNotIn("src/surface/linux/x11.cpp", done.stdout)
+            self.assertNotIn("x11_frame_sync.cpp", done.stdout)
+            self.assertNotIn("src/surface/windows/w.cpp:1: [platform-long]", done.stdout)
+
+
 if __name__ == "__main__":
     unittest.main()

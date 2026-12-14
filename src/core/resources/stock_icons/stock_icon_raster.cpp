@@ -4,6 +4,7 @@
 #include "gui_forms/types/part_raster/part_raster.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
+#include "gui_forms/types/rounding/rounding.hpp"
 #include "stock_icon_cache.hpp"
 #include "../vector_drawing/vector_stroker.hpp"
 #include "../../collections/buffer.hpp"
@@ -227,7 +228,8 @@ bool rasterize_stock_icon(const StockIconVectors& vectors, std::uint32_t side, s
     }
     std::span<std::uint8_t>::iterator coverage_position = coverage.begin();
     for (const double value : total_values) {
-        *coverage_position = static_cast<std::uint8_t>(std::lround(std::clamp(value, 0.0, 1.0) * 255.0));
+        *coverage_position =
+            static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(std::clamp(value, 0.0, 1.0) * 255.0));
         ++coverage_position;
     }
     return true;

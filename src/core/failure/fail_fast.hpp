@@ -8,6 +8,7 @@
 #include <stxlib/error.hpp>
 #include <stxlib/gate.hpp>
 
+#include <cstdint>
 #include <string_view>
 #include <type_traits>
 
@@ -77,7 +78,7 @@ GUI_FORMS_API void write_code_address(const void* address) noexcept;
 // each (the borrow sanitizer's report lines). Text that is not UTF-8 is cut
 // at its last whole sequence.
 void write_fail_fast_text(std::string_view text) noexcept;
-void write_fail_fast_number(unsigned long long value) noexcept;
+void write_fail_fast_number(std::uint64_t value) noexcept;
 
 // The fail-fast gate's target for a free function: calls it with the gate's
 // arguments.
