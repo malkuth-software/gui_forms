@@ -202,8 +202,9 @@ private:
     // Places the bubble that shows; false when the Splash window refused it.
     bool position(Showing& showing);
     // Where the pointer may go without closing a pointer tooltip besides
-    // its thing: the box spanning the thing and the bubble, so the pointer
-    // can cross the gap onto the bubble. Empty before the bubble is placed.
+    // its thing and the bubble: the gap between them, as wide as they
+    // overlap, so the pointer can cross onto the bubble while the thing's
+    // neighbours stay outside. Empty before the bubble is placed.
     [[nodiscard]] static Rect hover_corridor(const Showing& showing) noexcept;
     // The width the work area leaves for a bubble of `subject`, in logical
     // units (the tooltip width rule's room; tool_tip_width.hpp).

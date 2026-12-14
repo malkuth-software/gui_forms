@@ -665,10 +665,15 @@ void FlexPanel::measure_item_crosses(const SolveRequest& request, const FlexLayo
         const SizeValue& cross_size = horizontal ? layout.height : layout.width;
         FlexItemCross& cross = crosses_[index];
         cross = FlexItemCross{};
-        if (horizontal) {
-            // A row aligns its items by their first baselines at their main
-            // sizes (9.4 step 8); a column's baseline alignment falls back
-            // to start, so it needs none.
+        const LayoutAlignment self =
+            layout.align_self == LayoutAlignment::automatic ? align_items.read() : layout.align_self;
+        if (horizontal && self == LayoutAlignment::baseline) {
+            // A row aligns its baseline-aligned items by their first
+            // baselines at their main sizes (9.4 step 8); a column's baseline
+            // alignment falls back to start, so it needs none. A baseline
+            // costs a text layout and a measure, so only those items are
+            // asked; the panel's own baseline asks for the rest when it is
+            // queried (solve_baselines).
             const stxlib::Optional<double> baseline = child.first_baseline(results[index].main_size);
             if (!is_alive()) {
                 return;
@@ -994,10 +999,8 @@ void FlexPanel::solve_baselines(double width) {
         const std::uint32_t index = order[first_line.first];
         const Rect bounds = results[index].bounds;
         stxlib::Optional<double> own{};
-        if (horizontal) {
-            if (!std::isnan(crosses_[index].baseline)) {
-                own.set(crosses_[index].baseline);
-            }
+        if (horizontal && !std::isnan(crosses_[index].baseline)) {
+            own.set(crosses_[index].baseline);
         } else {
             own = (*children_[index]).first_baseline(bounds.width);
             if (!is_alive()) {

@@ -494,11 +494,43 @@ void ToolTipPresenter::replace(ToolTipOrigin origin, ToolTipSubject subject,
 // work area (detail::desktop_placement), the window holding the face and
 // its shadow's outsets.
 Rect ToolTipPresenter::hover_corridor(const Showing& showing) noexcept {
-    if (showing.bubble.empty()) {
+    const Rect& anchor = showing.subject.anchor;
+    const Rect& bubble = showing.bubble;
+    if (bubble.empty()) {
         return Rect{};
     }
-    const Rect corridor = Rect::united(showing.subject.anchor, showing.bubble);
-    return corridor;
+    // Only the gap between the thing and the bubble, as wide as the two
+    // overlap (or as the bubble where they do not): a box spanning both
+    // would take in the thing's neighbours beside it, and moving onto one
+    // of them must close the tooltip.
+    const double overlap_left = std::max(anchor.x, bubble.x);
+    const double overlap_right = std::min(anchor.x + anchor.width, bubble.x + bubble.width);
+    const bool columns_overlap = overlap_right > overlap_left;
+    const double left = columns_overlap ? overlap_left : bubble.x;
+    const double right = columns_overlap ? overlap_right : bubble.x + bubble.width;
+    const double overlap_top = std::max(anchor.y, bubble.y);
+    const double overlap_bottom = std::min(anchor.y + anchor.height, bubble.y + bubble.height);
+    const bool rows_overlap = overlap_bottom > overlap_top;
+    const double top = rows_overlap ? overlap_top : bubble.y;
+    const double bottom = rows_overlap ? overlap_bottom : bubble.y + bubble.height;
+    if (bubble.y >= anchor.y + anchor.height) {
+        const double gap_top = anchor.y + anchor.height;
+        return Rect{left, gap_top, right - left, bubble.y - gap_top};
+    }
+    if (bubble.y + bubble.height <= anchor.y) {
+        const double gap_top = bubble.y + bubble.height;
+        return Rect{left, gap_top, right - left, anchor.y - gap_top};
+    }
+    if (bubble.x >= anchor.x + anchor.width) {
+        const double gap_left = anchor.x + anchor.width;
+        return Rect{gap_left, top, bubble.x - gap_left, bottom - top};
+    }
+    if (bubble.x + bubble.width <= anchor.x) {
+        const double gap_left = bubble.x + bubble.width;
+        return Rect{gap_left, top, anchor.x - gap_left, bottom - top};
+    }
+    // The bubble overlaps the thing: no gap to cross.
+    return Rect{};
 }
 
 bool ToolTipPresenter::position(Showing& showing) {
@@ -624,6 +656,7 @@ void ToolTipPresenter::pointer_moved(Point position, const Control::Ptr& hovered
         // The pointer may rest on its thing or move onto the bubble and
         // across the gap between them (WCAG 1.4.13, hoverable).
         if (hover_allowed() && (contains_point((*showing).subject.anchor, position) ||
+                                contains_point((*showing).bubble, position) ||
                                 contains_point(hover_corridor(*showing), position))) {
             return;
         }
