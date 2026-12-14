@@ -231,6 +231,7 @@ HEADER_TO_CATEGORY: dict[str, str] = {
     # ScrollSnap, the scroll_snap of ScrollableControl and the list
     # families, sits with the scrolling controls.
     "include/gui_forms/controls/scroll_snap_values.hpp": "Scrolling",
+    "include/gui_forms/control/shared_capabilities/scroll_snap_values.hpp": "Scrolling",
     # The input box is a TaskDialog page and sits with the dialogs.
     "include/gui_forms/controls/input_box.hpp": "Dialogs and overlays",
     # The stock specimens (one per anatomy, for captures and the theme

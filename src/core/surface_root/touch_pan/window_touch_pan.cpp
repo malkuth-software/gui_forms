@@ -44,6 +44,7 @@
 
 #include "gui_forms/animation/animation_timer/animation_timer.hpp"
 #include "gui_forms/window.hpp"
+#include "stxlib/math.hpp"
 
 #include <algorithm>
 #include <chrono>
@@ -81,7 +82,7 @@ constexpr double scroll_snap_time_constant = 0.05;
 constexpr double scroll_snap_landing = 0.5;
 
 double speed_of(Point velocity) noexcept {
-    const double speed = std::hypot(velocity.x, velocity.y);
+    const double speed = stxlib::math::hypot(velocity.x, velocity.y);
     return speed;
 }
 

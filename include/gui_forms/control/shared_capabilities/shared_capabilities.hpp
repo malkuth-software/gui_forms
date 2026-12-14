@@ -1,7 +1,7 @@
 #pragma once
 
 #include "gui_forms/binding/property_cell/property_cell.hpp"
-#include "gui_forms/controls/scroll_snap_values.hpp"
+#include "gui_forms/control/shared_capabilities/scroll_snap_values.hpp"
 #include "gui_forms/text/localizable/localizable_property.hpp"
 #include "gui_forms/types.hpp"
 

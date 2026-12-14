@@ -9,6 +9,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "input-and-rules_form.hpp"
+#include "stxlib/math.hpp"
 
 #include <algorithm>
 #include <array>
@@ -389,8 +390,11 @@ public:
         // (cos, -sin).
         constexpr double radians_per_degree = 0.017453292519943295;
         const double radians = view_.turn_degrees * radians_per_degree;
-        const double cosine = view_.scale * std::cos(radians);
-        const double sine = view_.scale * std::sin(radians);
+        double turn_sine = 0.0;
+        double turn_cosine = 1.0;
+        stxlib::math::sincos(radians, turn_sine, turn_cosine);
+        const double cosine = view_.scale * turn_cosine;
+        const double sine = view_.scale * turn_sine;
         PaintTransformGroup group{};
         group.bounds = card;
         group.transform.xx = cosine;
@@ -826,8 +830,10 @@ void InputAndRulesPage::PictureProbe::on_context_requested(ContextMenuRequest& r
 // "At 135% · turned 12° · moved 40, -8", and the picture drawn so.
 void InputAndRulesPage::PictureProbe::show() {
     (*picture_).set_view(view_);
-    std::string text = "At " + std::to_string(std::lround(view_.scale * 100.0)) + "% · turned " +
-                       std::to_string(std::lround(view_.turn_degrees)) + "° · moved " + position_text(view_.offset);
+    const long percent = static_cast<long>(std::lround(view_.scale * 100.0));
+    const long degrees = static_cast<long>(std::lround(view_.turn_degrees));
+    std::string text = "At " + std::to_string(percent) + "% · turned " + std::to_string(degrees) + "° · moved " +
+                       position_text(view_.offset);
     (*result_).text = std::move(text);
 }
 
@@ -856,7 +862,7 @@ void InputAndRulesPage::SnapProbe::on_mouse_wheel(const MouseEventArgs& args) {
     // top row's start plus the part of a row it is scrolled past it.
     const double position = cards.touch_declaration(Point{}).pan_position.y;
     std::string text = "At rest on card " + std::to_string(top + 1U) + " · scrolled " +
-                       std::to_string(std::lround(position)) + " px";
+                       std::to_string(static_cast<long>(std::lround(position))) + " px";
     text += args.wheel_phase == WheelPhase::ended ? " (pan ended)" : " (momentum ended)";
     (*result_).text = text;
     (*page_).log_timed("scroll-snap " + name_ + " · " + text, args.timestamp_nanoseconds);
@@ -970,7 +976,7 @@ void InputAndRulesPage::log(std::string line) {
     }
     (*log_).top_index = 0U;
     (*log_count_).text = std::to_string(lines_logged_) + " events logged · " +
-                           std::to_string((*log_).items.read().size()) + " shown";
+                           std::to_string(static_cast<std::size_t>((*log_).items.read().size())) + " shown";
     refresh_statistics();
 }
 
@@ -1024,7 +1030,7 @@ void InputAndRulesPage::refresh_counters() {
             text += " ·";
         }
     }
-    text += " | contacts pressed now " + std::to_string(pressed_contacts_.size());
+    text += " | contacts pressed now " + std::to_string(static_cast<std::size_t>(pressed_contacts_.size()));
     (*counters_).text = std::move(text);
 }
 
@@ -1158,7 +1164,7 @@ void InputAndRulesPage::on_gesture(const GestureEventArgs& args) {
     const long percent = std::lround(args.scale * 100.0);
     line += " · scale " + std::to_string(percent) + "%";
     if (args.rotation_degrees != 0.0) {
-        line += " · turn " + std::to_string(std::lround(args.rotation_degrees)) + "°";
+        line += " · turn " + std::to_string(static_cast<long>(std::lround(args.rotation_degrees))) + "°";
     }
     line += " · travel " + position_text(args.translation);
     log_timed(std::move(line), args.timestamp_nanoseconds);
