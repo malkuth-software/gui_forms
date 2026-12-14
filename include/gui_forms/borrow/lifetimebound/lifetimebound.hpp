@@ -23,19 +23,5 @@
 // when what it was made from does. Both are nothing on a compiler without
 // the attribute.
 
-#if defined(__has_cpp_attribute)
-#if __has_cpp_attribute(clang::lifetimebound)
-#define GUI_FORMS_LIFETIMEBOUND [[clang::lifetimebound]]
-#endif
-#endif
-#ifndef GUI_FORMS_LIFETIMEBOUND
-#define GUI_FORMS_LIFETIMEBOUND
-#endif
-#if defined(__has_cpp_attribute)
-#if __has_cpp_attribute(gsl::Pointer)
-#define GUI_FORMS_VIEW [[gsl::Pointer]]
-#endif
-#endif
-#ifndef GUI_FORMS_VIEW
-#define GUI_FORMS_VIEW
-#endif
+// Both are defined in gui_forms/detail/lifetime_attributes.hpp.
+#include "gui_forms/detail/lifetime_attributes.hpp"

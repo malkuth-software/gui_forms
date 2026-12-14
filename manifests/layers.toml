@@ -75,6 +75,8 @@ forbidden = [
 "include/gui_forms/threading.hpp" = "threading"
 # The worker pool and higher layers share this standard-only lifetime holder.
 "include/gui_forms/detail/process_static.hpp" = "threading"
+# The borrow attributes, defined with no include, annotate the worker pool too.
+"include/gui_forms/detail/lifetime_attributes.hpp" = "threading"
 "include/gui_forms/audio/" = "audio"
 "include/gui_forms/drawing/" = "drawing"
 "include/gui_forms/plots/" = "plots"

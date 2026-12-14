@@ -12,8 +12,8 @@
 // "Thread records"), outside the loader lock a Windows thread's exit runs
 // under, as gui_forms_atomic_pool_thread_ending did here before.
 
-#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/threading.hpp"
+#include "gui_forms/detail/lifetime_attributes.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
 
