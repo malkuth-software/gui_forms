@@ -4082,10 +4082,22 @@ typedef struct gf_custom_controls_table {
      * nothing for; close_publication ends the publication and calls its
      * release. Another control gives WRONG_HANDLE_KIND; a call without an
      * open publication gives INVALID_STATE. */
+    // ic: Fails invalid_argument (code: open_publication needs a gf_publication_spec of at least the 1.9 size, a known
+    // ic: mode and a grant callback), unchanged; wrong_handle_kind (code: the control is not a custom control),
+    // ic: unchanged.
     gf_status (GF_CALL* open_publication)(gf_object control, const gf_publication_spec* spec);
+    // ic: Fails invalid_state (code: the control has no open publication, or is in no window), unchanged;
+    // ic: wrong_handle_kind (code: the control is not a custom control), unchanged.
     gf_status (GF_CALL* need_publication)(gf_object control);
+    // ic: Fails invalid_state (code: the control has no open publication), unchanged; wrong_handle_kind (code: the
+    // ic: control is not a custom control), unchanged.
     gf_status (GF_CALL* withdraw_publication)(gf_object control);
+    // ic: Fails invalid_argument (code: the ticket is not the outstanding grant), unchanged; invalid_state (code: the
+    // ic: control has no open publication), unchanged; wrong_handle_kind (code: the control is not a custom control),
+    // ic: unchanged.
     gf_status (GF_CALL* decline_publication)(gf_object control, uint64_t ticket);
+    // ic: Fails invalid_state (code: the control has no open publication), unchanged; wrong_handle_kind (code: the
+    // ic: control is not a custom control), unchanged.
     gf_status (GF_CALL* close_publication)(gf_object control);
 } gf_custom_controls_table;
 

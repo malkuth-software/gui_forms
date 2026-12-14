@@ -4,7 +4,7 @@
   "generated_by": "tools/ic_declarations.py",
   "declaration": {
     "path": "include/gui_forms/c/gf_abi_custom_controls.ic.toml",
-    "sha256": "5fde52d8dfce089c87e7b73f53e8b18bda01607ee7e0c06154748df1773dadb0"
+    "sha256": "642f7e6a061eeff4da750539ecc18d478adceeb0266fd271dadb2e4ef7d0351c"
   },
   "record": "level, tool, premises and status as in STXlib's verification programme, section 6; a discharged obligation records the source hash it was proved against",
   "obligations": [

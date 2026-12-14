@@ -1,0 +1,12 @@
+# The local-invalidation gate's baseline (tools/check_local_invalidation.py; the 2026-12-10 audit's finding 2): locals taken from a container and used after the container changed, as they stood when the gate came. Shrink-only: drop a line when its site holds a copy, takes the local after the change, or says why the container cannot move (`// invalidation: <reason>`); never add one for new code.
+src/a661/display/display.cpp	top	stack
+src/abi/stable/registry/abi_registry.cpp	slot	objects_
+src/abi/stable/tables/abi_objects.cpp	control	pending
+src/controls/automation/marks/automation_marks.cpp	mark	table.windows
+src/controls/data_grid_view/data_grid_view_row_order.cpp	ids	chunks_
+src/controls/pages/page_view/page_view.cpp	slot	slots_
+src/core/display/paint_list/paint_list_recording.cpp	level	levels_
+src/core/layout/grid_solver/grid_solver.cpp	group	workspace.span_order_
+src/core/resolver/theme_resolution.cpp	darkened	scaled
+src/core/theme_language/custom_properties/theme_custom_properties.cpp	frame	frames_
+src/runtime/automation/mcp_transport.cpp	old	state.bound
