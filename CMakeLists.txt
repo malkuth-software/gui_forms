@@ -2176,6 +2176,8 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
         src/surface/macos/view/macos_touch_source.mm
         src/host/touch/touch_contact_rules.cpp
         src/host/touch/touch_digitizer.cpp
+        src/host/touch/touch_glass_mapping.cpp
+        src/host/touch/touch_hid_descriptor.cpp
         src/host/touch/touch_surface_routes.cpp
         src/surface/macos/view/macos_view_accessibility.mm
         src/surface/macos/view/macos_view_diagnostics.mm

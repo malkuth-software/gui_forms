@@ -1,50 +1,10 @@
 #include "touch_digitizer.hpp"
 
 #include <algorithm>
-#include <cmath>
 
 namespace gui_forms::host::touch_detail {
 
 namespace {
-
-// The WaveShare 7-inch HDMI LCD (C), USB WS170120 (D-WAV, 0x0EEF:0x0005):
-// one finger a report, ID 1, ten bytes: tip (bit 0), contact ID,
-// pressure, X, Y, scan time, contact count; 1280 x 800 logical units over
-// a 1280 x 800 display. Its display's EDID codes, read from the panel's
-// EDID on a Linux host (/sys/class/drm/<connector>/edid): manufacturer ID
-// bytes 04 81, 0x0481 (PNP "ADA"), and product code bytes 04 00
-// (little-endian), 0x0004; as CGDisplayVendorNumber and
-// CGDisplayModelNumber report them.
-constexpr std::array<TouchDigitizerLayout, 1> touch_digitizer_layouts{{
-    {.vendor_id = 0x0EEFU,
-     .product_id = 0x0005U,
-     .report_id = 1U,
-     .length = 10U,
-     .tip_offset = 0U,
-     .tip_mask = 0x01U,
-     .contact_offset = 1U,
-     .x_offset = 3U,
-     .y_offset = 5U,
-     .count_offset = 9U,
-     .x_maximum = 1280U,
-     .y_maximum = 800U,
-     .display_vendor = 0x0481U,
-     .display_model = 0x0004U,
-     .panel_width = 1280U,
-     .panel_height = 800U},
-}};
-
-std::uint32_t little_endian_16(std::span<const std::uint8_t> bytes, std::size_t offset) noexcept {
-  const std::uint32_t low = bytes[offset];
-  const std::uint32_t high = bytes[offset + 1U];
-  const std::uint32_t value = low | (high << 8U);
-  return value;
-}
-
-double fraction_of(std::uint32_t value, std::uint32_t maximum) noexcept {
-  const double fraction = static_cast<double>(value) / static_cast<double>(maximum);
-  return std::clamp(fraction, 0.0, 1.0);
-}
 
 TouchDigitizerContact *followed(TouchDigitizerContacts &contacts, std::uint32_t device_contact) noexcept {
   for (TouchDigitizerContact &contact : contacts.contacts) {
@@ -64,16 +24,47 @@ TouchDigitizerContact *free_slot(TouchDigitizerContacts &contacts) noexcept {
   return nullptr;
 }
 
-void push(TouchDigitizerSamples &samples, TouchSampleAction action, const TouchDigitizerContact &contact) noexcept {
+void push(TouchDigitizerSamples &samples, const TouchDigitizerSample &sample) noexcept {
   if (samples.count >= samples.samples.size()) {
     return;
   }
-  TouchDigitizerSample &sample = samples.samples[samples.count];
+  samples.samples[samples.count] = sample;
+  ++samples.count;
+}
+
+void push_contact(TouchDigitizerSamples &samples, TouchSampleAction action,
+                  const TouchDigitizerContact &contact) noexcept {
+  TouchDigitizerSample sample{};
   sample.action = action;
   sample.identity = contact.identity;
+  sample.kind = TouchContactKind::touch;
+  sample.in_contact = action == TouchSampleAction::down || action == TouchSampleAction::update;
   sample.x_fraction = contact.x_fraction;
   sample.y_fraction = contact.y_fraction;
-  ++samples.count;
+  push(samples, sample);
+}
+
+void push_pen(TouchDigitizerSamples &samples, TouchSampleAction action, const TouchDigitizerPen &pen,
+              bool in_contact, bool barrel) noexcept {
+  TouchDigitizerSample sample{};
+  sample.action = action;
+  sample.identity = pen.identity;
+  sample.kind = TouchContactKind::pen;
+  sample.in_contact = in_contact;
+  sample.barrel = barrel;
+  sample.x_fraction = pen.x_fraction;
+  sample.y_fraction = pen.y_fraction;
+  push(samples, sample);
+}
+
+// The next identity, or 0 when they are spent.
+std::uint32_t issue(TouchIdentities &identities) noexcept {
+  if (identities.next == 0U || identities.next > contact_identity_mask) {
+    return 0U;
+  }
+  const std::uint32_t identity = identities.next;
+  ++identities.next;
+  return identity;
 }
 
 // A new scan begins: the contacts the last scan did not name end as lost,
@@ -84,7 +75,7 @@ void begin_scan(TouchDigitizerContacts &contacts, TouchDigitizerSamples &samples
       continue;
     }
     if (contacts.scanning && !contact.reported) {
-      push(samples, TouchSampleAction::capture_lost, contact);
+      push_contact(samples, TouchSampleAction::capture_lost, contact);
       contact = TouchDigitizerContact{};
       continue;
     }
@@ -93,166 +84,205 @@ void begin_scan(TouchDigitizerContacts &contacts, TouchDigitizerSamples &samples
   contacts.scanning = true;
 }
 
-bool same_extent(double value, std::uint32_t pixels) noexcept {
-  const bool same = std::fabs(value - static_cast<double>(pixels)) < 0.5;
-  return same;
+void finger_slot(TouchDigitizerContacts &contacts, TouchIdentities &identities, TouchDigitizerSamples &samples,
+                 const TouchFingerReading &slot) noexcept {
+  TouchDigitizerContact *const known = followed(contacts, slot.device_contact);
+  if (known != nullptr) {
+    TouchDigitizerContact &contact = *known;
+    contact.reported = true;
+    contact.x_fraction = slot.x_fraction;
+    contact.y_fraction = slot.y_fraction;
+    if (!slot.confident) {
+      // A palm: the contact is taken as not having happened.
+      push_contact(samples, TouchSampleAction::capture_lost, contact);
+      contact = TouchDigitizerContact{};
+      return;
+    }
+    if (slot.tip) {
+      push_contact(samples, TouchSampleAction::update, contact);
+      return;
+    }
+    push_contact(samples, TouchSampleAction::up, contact);
+    contact = TouchDigitizerContact{};
+    return;
+  }
+  // No tip on a contact not followed: a lift already ended, padding, or a
+  // finger that landed while the device was not read. A palm is not taken.
+  if (!slot.tip || !slot.confident) {
+    return;
+  }
+  TouchDigitizerContact *const free = free_slot(contacts);
+  if (free == nullptr) {
+    return;
+  }
+  const std::uint32_t identity = issue(identities);
+  if (identity == 0U) {
+    return;
+  }
+  TouchDigitizerContact &contact = *free;
+  contact = TouchDigitizerContact{};
+  contact.active = true;
+  contact.device_contact = slot.device_contact;
+  contact.identity = identity;
+  contact.x_fraction = slot.x_fraction;
+  contact.y_fraction = slot.y_fraction;
+  contact.reported = true;
+  push_contact(samples, TouchSampleAction::down, contact);
 }
 
-bool meets(const TouchDisplayCandidate &display, TouchDisplayRule rule, const TouchDigitizerLayout &layout,
-           std::uint32_t device_vendor, std::uint32_t device_product) noexcept {
-  switch (rule) {
-  case TouchDisplayRule::layout_edid:
-    return layout.display_vendor != 0U && display.edid_vendor == layout.display_vendor &&
-           display.edid_model == layout.display_model;
-  case TouchDisplayRule::device_edid:
-    return device_vendor != 0U && display.edid_vendor == device_vendor && display.edid_model == device_product;
-  case TouchDisplayRule::resolution: {
-    const bool in_points = same_extent(display.width_points, layout.panel_width) &&
-                           same_extent(display.height_points, layout.panel_height);
-    const bool in_pixels = same_extent(display.width_pixels, layout.panel_width) &&
-                           same_extent(display.height_pixels, layout.panel_height);
-    return in_points || in_pixels;
+void pen_report(TouchDigitizerContacts &contacts, TouchIdentities &identities, TouchDigitizerSamples &samples,
+                const TouchPenReading &reading) noexcept {
+  TouchDigitizerPen &pen = contacts.pen;
+  if (!reading.in_range && !reading.tip) {
+    if (pen.in_range && pen.tip) {
+      pen.x_fraction = reading.x_fraction;
+      pen.y_fraction = reading.y_fraction;
+      push_pen(samples, TouchSampleAction::up, pen, false, false);
+    }
+    pen = TouchDigitizerPen{};
+    return;
   }
-  case TouchDisplayRule::none:
-  default:
-    break;
+  if (!pen.in_range) {
+    const std::uint32_t identity = issue(identities);
+    if (identity == 0U) {
+      return;
+    }
+    pen = TouchDigitizerPen{};
+    pen.in_range = true;
+    pen.identity = identity;
   }
-  return false;
+  pen.x_fraction = reading.x_fraction;
+  pen.y_fraction = reading.y_fraction;
+  if (reading.tip && !pen.tip) {
+    push_pen(samples, TouchSampleAction::down, pen, true, reading.barrel);
+  } else if (!reading.tip && pen.tip) {
+    push_pen(samples, TouchSampleAction::up, pen, false, false);
+  } else {
+    // Touching it moves; hovering it moves the pointer with no button.
+    push_pen(samples, TouchSampleAction::update, pen, reading.tip, false);
+  }
+  pen.tip = reading.tip;
+}
+
+// The report's data without its ID byte, as long as `length_bits` needs;
+// empty when too short.
+std::span<const std::uint8_t> report_data(const TouchDigitizerDescriptor &descriptor, std::uint32_t report_id,
+                                          std::uint32_t length_bits, std::span<const std::uint8_t> bytes) noexcept {
+  std::span<const std::uint8_t> data = bytes;
+  const std::size_t needed = (static_cast<std::size_t>(length_bits) + 7U) / 8U;
+  if (descriptor.report_ids && !data.empty() && data[0] == report_id && data.size() >= needed + 1U) {
+    data = data.subspan(1U);
+  }
+  if (data.size() < needed) {
+    return {};
+  }
+  return data;
+}
+
+std::optional<TouchDigitizerReading> read_touch_slots(const TouchDigitizerDescriptor &descriptor,
+                                                      const TouchReportLayout &layout,
+                                                      std::span<const std::uint8_t> bytes) noexcept {
+  const std::span<const std::uint8_t> data = report_data(descriptor, layout.report_id, layout.length_bits, bytes);
+  if (data.empty()) {
+    return std::nullopt;
+  }
+  TouchDigitizerReading reading{};
+  reading.kind = TouchReadingKind::touch;
+  const std::size_t slots = std::min(layout.fingers.size(), reading.slots.size());
+  for (std::size_t index = 0U; index < slots; ++index) {
+    const TouchFingerFields &fields = layout.fingers[index];
+    const std::optional<double> x = read_hid_fraction(fields.x, data);
+    const std::optional<double> y = read_hid_fraction(fields.y, data);
+    if (!x.has_value() || !y.has_value()) {
+      return std::nullopt;
+    }
+    TouchFingerReading &slot = reading.slots[index];
+    slot.tip = read_hid_flag(fields.tip, data);
+    slot.confident = fields.confidence.declared() ? read_hid_flag(fields.confidence, data) : true;
+    slot.device_contact = static_cast<std::uint32_t>(index);
+    if (fields.contact.declared()) {
+      const std::optional<std::int64_t> contact = read_hid_field(fields.contact, data);
+      if (contact.has_value() && *contact >= 0) {
+        slot.device_contact = static_cast<std::uint32_t>(*contact);
+      }
+    }
+    slot.x_fraction = *x;
+    slot.y_fraction = *y;
+  }
+  reading.slot_count = slots;
+  if (layout.contact_count.declared()) {
+    const std::optional<std::int64_t> count = read_hid_field(layout.contact_count, data);
+    reading.counted = count.has_value();
+    reading.contact_count = count.has_value() && *count > 0 ? static_cast<std::uint32_t>(*count) : 0U;
+  }
+  return reading;
+}
+
+std::optional<TouchDigitizerReading> read_pen(const TouchDigitizerDescriptor &descriptor,
+                                              const TouchPenLayout &layout,
+                                              std::span<const std::uint8_t> bytes) noexcept {
+  const std::span<const std::uint8_t> data = report_data(descriptor, layout.report_id, layout.length_bits, bytes);
+  if (data.empty()) {
+    return std::nullopt;
+  }
+  const TouchPenFields &fields = layout.fields;
+  const std::optional<double> x = read_hid_fraction(fields.x, data);
+  const std::optional<double> y = read_hid_fraction(fields.y, data);
+  if (!x.has_value() || !y.has_value()) {
+    return std::nullopt;
+  }
+  TouchDigitizerReading reading{};
+  reading.kind = TouchReadingKind::pen;
+  TouchPenReading &pen = reading.pen;
+  pen.tip = read_hid_flag(fields.tip, data);
+  pen.in_range = fields.in_range.declared() ? read_hid_flag(fields.in_range, data) : pen.tip;
+  pen.barrel = read_hid_flag(fields.barrel, data);
+  pen.x_fraction = *x;
+  pen.y_fraction = *y;
+  return reading;
 }
 
 } // namespace
 
-TouchDisplayMatch match_touch_panel_display(const TouchDigitizerLayout &layout, std::uint32_t device_vendor,
-                                            std::uint32_t device_product,
-                                            std::span<const TouchDisplayCandidate> displays) noexcept {
-  constexpr std::array<TouchDisplayRule, 3> rules{TouchDisplayRule::layout_edid, TouchDisplayRule::device_edid,
-                                                  TouchDisplayRule::resolution};
-  for (const TouchDisplayRule rule : rules) {
-    std::size_t found = 0U;
-    std::size_t index = 0U;
-    for (std::size_t candidate = 0U; candidate < displays.size(); ++candidate) {
-      if (meets(displays[candidate], rule, layout, device_vendor, device_product)) {
-        ++found;
-        index = candidate;
-      }
-    }
-    if (found == 1U) {
-      TouchDisplayMatch match{};
-      match.rule = rule;
-      match.index = index;
-      return match;
+std::optional<TouchDigitizerReading> read_touch_report(const TouchDigitizerDescriptor &descriptor,
+                                                       std::uint32_t report_id,
+                                                       std::span<const std::uint8_t> bytes) noexcept {
+  // A device without report IDs has one input report, ID 0 here.
+  const std::uint32_t id = descriptor.report_ids ? report_id : 0U;
+  for (const TouchReportLayout &layout : descriptor.touch_reports) {
+    if (layout.report_id == id) {
+      return read_touch_slots(descriptor, layout, bytes);
     }
   }
-  return TouchDisplayMatch{};
-}
-
-const char *touch_display_rule_name(TouchDisplayRule rule) noexcept {
-  switch (rule) {
-  case TouchDisplayRule::layout_edid:
-    return "the panel's EDID codes";
-  case TouchDisplayRule::device_edid:
-    return "the digitizer's USB identities as EDID codes";
-  case TouchDisplayRule::resolution:
-    return "the panel's resolution (the only display of that size)";
-  case TouchDisplayRule::none:
-  default:
-    break;
-  }
-  return "no rule";
-}
-
-std::span<const TouchDigitizerLayout> known_touch_digitizer_layouts() noexcept {
-  const std::span<const TouchDigitizerLayout> layouts{touch_digitizer_layouts};
-  return layouts;
-}
-
-const TouchDigitizerLayout *touch_digitizer_layout_for(std::uint32_t vendor_id, std::uint32_t product_id) noexcept {
-  for (const TouchDigitizerLayout &layout : touch_digitizer_layouts) {
-    if (layout.vendor_id == vendor_id && layout.product_id == product_id) {
-      return &layout;
+  for (const TouchPenLayout &layout : descriptor.pens) {
+    if (layout.report_id == id) {
+      return read_pen(descriptor, layout, bytes);
     }
   }
-  return nullptr;
+  return std::nullopt;
 }
 
-std::optional<TouchDigitizerReport> read_touch_digitizer_report(const TouchDigitizerLayout &layout,
-                                                                std::uint32_t report_id,
-                                                                std::span<const std::uint8_t> bytes) noexcept {
-  if (report_id != layout.report_id || layout.x_maximum == 0U || layout.y_maximum == 0U) {
-    return std::nullopt;
-  }
-  // Some paths hand the report with its ID byte first.
-  std::span<const std::uint8_t> payload = bytes;
-  if (payload.size() == layout.length + 1U && payload[0] == layout.report_id) {
-    payload = payload.subspan(1U);
-  }
-  if (payload.size() != layout.length) {
-    return std::nullopt;
-  }
-  const std::size_t last_offset =
-      std::max({layout.tip_offset, layout.contact_offset, layout.x_offset + 1U, layout.y_offset + 1U,
-                layout.count_offset});
-  if (last_offset >= payload.size()) {
-    return std::nullopt;
-  }
-  TouchDigitizerReport report{};
-  report.tip = (payload[layout.tip_offset] & layout.tip_mask) != 0U;
-  report.device_contact = payload[layout.contact_offset];
-  report.x = little_endian_16(payload, layout.x_offset);
-  report.y = little_endian_16(payload, layout.y_offset);
-  report.contact_count = payload[layout.count_offset];
-  return report;
-}
-
-TouchDigitizerSamples touch_digitizer_report(TouchDigitizerContacts &contacts, const TouchDigitizerLayout &layout,
-                                             const TouchDigitizerReport &report) noexcept {
+TouchDigitizerSamples touch_digitizer_report(TouchDigitizerContacts &contacts, TouchIdentities &identities,
+                                             const TouchDigitizerReading &reading) noexcept {
   TouchDigitizerSamples samples{};
-  if (layout.x_maximum == 0U || layout.y_maximum == 0U) {
+  if (reading.kind == TouchReadingKind::pen) {
+    pen_report(contacts, identities, samples, reading.pen);
     return samples;
   }
-  if (report.contact_count > 0U && contacts.scan_remaining == 0U) {
-    begin_scan(contacts, samples);
-    contacts.scan_remaining = report.contact_count;
-  }
-  if (contacts.scan_remaining > 0U) {
-    --contacts.scan_remaining;
-  }
-  const double x = fraction_of(report.x, layout.x_maximum);
-  const double y = fraction_of(report.y, layout.y_maximum);
-  TouchDigitizerContact *const known = followed(contacts, report.device_contact);
-  if (known != nullptr) {
-    TouchDigitizerContact &contact = *known;
-    contact.reported = true;
-    contact.x_fraction = x;
-    contact.y_fraction = y;
-    if (report.tip) {
-      push(samples, TouchSampleAction::update, contact);
-      return samples;
+  std::size_t valid = std::min(reading.slot_count, reading.slots.size());
+  if (reading.counted) {
+    if (reading.contact_count > 0U && contacts.scan_remaining == 0U) {
+      begin_scan(contacts, samples);
+      contacts.scan_remaining = reading.contact_count;
     }
-    push(samples, TouchSampleAction::up, contact);
-    contact = TouchDigitizerContact{};
-    return samples;
+    // The slots the scan still owes are valid; the rest are padding. A
+    // report with a zero count outside a scan holds none.
+    valid = std::min<std::size_t>(valid, contacts.scan_remaining);
+    contacts.scan_remaining -= static_cast<std::uint32_t>(valid);
   }
-  // No tip on a contact not followed: a lift already ended, or a finger
-  // that landed while the panel was not read.
-  if (!report.tip) {
-    return samples;
+  for (std::size_t index = 0U; index < valid; ++index) {
+    finger_slot(contacts, identities, samples, reading.slots[index]);
   }
-  TouchDigitizerContact *const slot = free_slot(contacts);
-  if (slot == nullptr || contacts.next_identity > contact_identity_mask) {
-    // An eleventh finger, or the identities are spent: not taken.
-    return samples;
-  }
-  TouchDigitizerContact &contact = *slot;
-  contact = TouchDigitizerContact{};
-  contact.active = true;
-  contact.device_contact = report.device_contact;
-  contact.identity = contacts.next_identity;
-  contact.x_fraction = x;
-  contact.y_fraction = y;
-  contact.reported = true;
-  ++contacts.next_identity;
-  push(samples, TouchSampleAction::down, contact);
   return samples;
 }
 
@@ -260,10 +290,14 @@ TouchDigitizerSamples touch_digitizer_lost(TouchDigitizerContacts &contacts) noe
   TouchDigitizerSamples samples{};
   for (TouchDigitizerContact &contact : contacts.contacts) {
     if (contact.active) {
-      push(samples, TouchSampleAction::capture_lost, contact);
+      push_contact(samples, TouchSampleAction::capture_lost, contact);
       contact = TouchDigitizerContact{};
     }
   }
+  if (contacts.pen.in_range && contacts.pen.tip) {
+    push_pen(samples, TouchSampleAction::capture_lost, contacts.pen, false, false);
+  }
+  contacts.pen = TouchDigitizerPen{};
   contacts.scanning = false;
   contacts.scan_remaining = 0U;
   return samples;

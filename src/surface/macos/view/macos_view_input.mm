@@ -296,8 +296,19 @@ constexpr TouchHoldRelease touch_hold_release = &release_touch_hold_work;
 // One contact the view follows, copied out before the rules forget it.
 struct FollowedContact final {
     std::uint32_t identity{};
+    touch::TouchContactKind kind{touch::TouchContactKind::touch};
     gui_forms::Point position{};
 };
+
+// A contact's loss, for the rules.
+touch::TouchDigitizerSample lost_contact(std::uint32_t identity, touch::TouchContactKind kind) {
+    touch::TouchDigitizerSample lost{};
+    lost.action = touch::TouchSampleAction::capture_lost;
+    lost.identity = identity;
+    lost.kind = kind;
+    lost.in_contact = false;
+    return lost;
+}
 
 } // namespace
 
@@ -909,17 +920,19 @@ struct FollowedContact final {
     [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
 }
 
-- (void)takeTouchSample:(touch::TouchSampleAction)action
-               identity:(std::uint32_t)identity
+- (void)takeTouchSample:(const touch::TouchDigitizerSample&)contact
                position:(gui_forms::Point)position
               timestamp:(std::uint64_t)nanoseconds {
     if (!_model) {
         return;
     }
+    const touch::TouchSampleAction action = contact.action;
     touch::TouchContactSample sample{};
-    sample.pointer_id = identity;
-    sample.kind = touch::TouchContactKind::touch;
-    sample.in_contact = action == touch::TouchSampleAction::down || action == touch::TouchSampleAction::update;
+    sample.pointer_id = contact.identity;
+    sample.kind = contact.kind;
+    sample.in_contact = contact.in_contact &&
+                        (action == touch::TouchSampleAction::down || action == touch::TouchSampleAction::update);
+    sample.barrel = contact.barrel;
     sample.position = position;
     sample.timestamp_nanoseconds = nanoseconds;
     const touch::TouchSettings settings = [self touchSettings];
@@ -967,13 +980,13 @@ struct FollowedContact final {
     for (const touch::TouchContact& contact : _touchTracker.contacts) {
         if (contact.active && count < followed.size()) {
             followed[count].identity = contact.pointer_id;
+            followed[count].kind = contact.kind;
             followed[count].position = contact.position;
             ++count;
         }
     }
     for (std::size_t index = 0U; index < count; ++index) {
-        [self takeTouchSample:touch::TouchSampleAction::capture_lost
-                     identity:followed[index].identity
+        [self takeTouchSample:lost_contact(followed[index].identity, followed[index].kind)
                      position:followed[index].position
                     timestamp:host_now_nanoseconds()];
     }
@@ -981,29 +994,28 @@ struct FollowedContact final {
     [self stopTouchHold];
 }
 
-- (void)receiveTouchContact:(touch::TouchSampleAction)action
-                   identity:(std::uint32_t)identity
+- (void)receiveTouchContact:(const touch::TouchDigitizerSample&)contact
                 screenPoint:(NSPoint)point
                   timestamp:(std::uint64_t)nanoseconds {
     NSWindow* const window = self.window;
-    if (window == nil || action == touch::TouchSampleAction::capture_lost) {
+    if (window == nil || contact.action == touch::TouchSampleAction::capture_lost) {
         // Lost (or the view left its window): the rules end the contact
         // where it last was.
         gui_forms::Point last{};
-        for (const touch::TouchContact& contact : _touchTracker.contacts) {
-            if (contact.active && contact.pointer_id == identity) {
-                last = contact.position;
+        touch::TouchContactKind kind = contact.kind;
+        for (const touch::TouchContact& followed : _touchTracker.contacts) {
+            if (followed.active && followed.pointer_id == contact.identity) {
+                last = followed.position;
+                kind = followed.kind;
             }
         }
-        [self takeTouchSample:touch::TouchSampleAction::capture_lost identity:identity position:last
-                    timestamp:nanoseconds];
+        [self takeTouchSample:lost_contact(contact.identity, kind) position:last timestamp:nanoseconds];
         return;
     }
     // The view's own coordinates, wherever the contact has moved: a
     // contact stays with the view it landed on (its capture).
     const NSPoint local = [self convertPoint:[window convertPointFromScreen:point] fromView:nil];
-    [self takeTouchSample:action identity:identity position:gui_forms::Point{local.x, local.y}
-                timestamp:nanoseconds];
+    [self takeTouchSample:contact position:gui_forms::Point{local.x, local.y} timestamp:nanoseconds];
 }
 
 - (void)answerTouchHoldElapsed {

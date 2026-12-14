@@ -43,9 +43,9 @@ stock button sheet is embedded at configure time. The named presets in
 faces.hpp supply the colours of the custom instruments. The face drawing
 adapts the earlier GUI.Forms navigation study.
 
-On macOS the GUI.Forms host reads a known USB touch screen itself (the
-WaveShare WS170120 on a 1280 by 800 display), one pointer per finger, as
-the Windows and Linux hosts read theirs. No build option is needed.
+On macOS the GUI.Forms host reads any HID touch screen itself, by the
+layout its own descriptor declares, one pointer per finger, as the Windows
+and Linux hosts read theirs. No build option is needed.
 
 The cross-compiled demonstration uses the installed SDKs. The stock gauge
 caption changes in the accompanying toolkit patch are verified separately

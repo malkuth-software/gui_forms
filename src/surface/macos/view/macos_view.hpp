@@ -27,7 +27,7 @@
 #include "../accessibility/macos_accessibility_element.hpp"
 #include "macos_view_diagnostics.hpp"
 #include "macos_presentation.hpp"
-#include "../../../host/touch/touch_contact_rules.hpp"
+#include "../../../host/touch/touch_digitizer.hpp"
 
 #include <cstdint>
 #include <optional>
@@ -456,16 +456,16 @@ NS_ASSUME_NONNULL_BEGIN
 - (NSArray<NSAttributedStringKey>*)answerValidAttributesForMarkedText;
 - (NSRect)answerFirstRectForCharacterRange:(NSRange)range actualRange:(nullable NSRangePointer)actualRange;
 - (void)answerDoCommandBySelector:(SEL)selector;
-// Touch screen contacts (macos_touch_source.hpp), touch kept apart from
-// the mouse. The touch source sends each contact routed to this view, at
-// `point` in screen points (unread for a lost contact); the view runs the
+// Touch screen and pen contacts (macos_touch_source.hpp), touch kept
+// apart from the mouse. The touch source sends each contact routed to
+// this view (a pen's hover goes to the view under it), at `point` in
+// screen points (unread for a lost contact); the view runs the
 // shared touch rules (touch_contact_rules.hpp) on it and dispatches what
 // they return, as the Linux and Windows hosts do: pointer events on the
 // contact's own pointer, the gesture, the hold ring, the context request.
 // A window a modal session disables drops them (a ring shown still
 // closes); the rules follow the contacts regardless.
-- (void)receiveTouchContact:(gui_forms::host::touch_detail::TouchSampleAction)action
-                   identity:(std::uint32_t)identity
+- (void)receiveTouchContact:(const gui_forms::host::touch_detail::TouchDigitizerSample&)contact
                 screenPoint:(NSPoint)point
                   timestamp:(std::uint64_t)nanoseconds;
 // The hold wake came (the timer receiveTouchContact: armed).
