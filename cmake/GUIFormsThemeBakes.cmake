@@ -15,9 +15,10 @@
 # built-in theme it can reach (the ThemeBase it compiles on, and any
 # FamiliarTheme it builds or offers the user): gui-forms, classic,
 # modern-flat, xp-style, windows7-style, macos-style, windows-professional,
-# glossy-messenger, lodestone, candy, gui-material. The program's own theme
-# packages (gui_forms_add_theme on the target or on a library it links,
-# with their LIBRARY packages) are read without being named. BAKES names
+# glossy-messenger, lodestone, candy, gui-material, nacre, euclid. The
+# program's own theme packages (gui_forms_add_theme on the target or on a
+# library it links, with their LIBRARY packages) are read without being
+# named. BAKES names
 # bakes the program reaches from code, as a bundle stem (window-light,
 # colour-splash) or a light-map bake's stem (key, bezel, candy, slot,
 # dialog_ok, dialog_cancel, indicator_backed, indicator_clear): an LCD
@@ -68,7 +69,7 @@ endfunction()
 # The built-in themes: those that are packages (assets/themes/<id>, as
 # CMakeLists.txt's GUI_FORMS_THEME_PACKAGES embeds them) and those written
 # in C++ (src/core/theme), which name no bake (checked below).
-set(_GUI_FORMS_PACKAGE_THEMES candy gui-material)
+set(_GUI_FORMS_PACKAGE_THEMES candy gui-material nacre euclid)
 set(_GUI_FORMS_CPP_THEMES gui-forms classic modern-flat xp-style windows7-style macos-style windows-professional
     glossy-messenger lodestone)
 set_property(GLOBAL PROPERTY GUI_FORMS_PACKAGE_THEMES ${_GUI_FORMS_PACKAGE_THEMES})

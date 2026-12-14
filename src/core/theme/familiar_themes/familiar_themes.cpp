@@ -2005,6 +2005,10 @@ constexpr std::array<FamiliarDescription, familiar_theme_count> descriptions{{
     // (build_gui_material_theme), as candy is; its sheets and their notes
     // are its package, assets/themes/gui-material.
     {.id = "gui-material"},
+    // nacre and euclid: their packages as written (assets/themes/nacre,
+    // assets/themes/euclid); neither takes an accent from the host.
+    {.id = "nacre"},
+    {.id = "euclid"},
 }};
 
 // A theme's evaluated floor: its definition with the floor sheet's
@@ -2265,6 +2269,28 @@ const PerceptualThemeBuild& gui_material_build() {
     return build.get();
 }
 
+// The accents nacre and euclid are written in: the colours their palettes
+// and reports are derived from. The packages name their colours
+// themselves and follow no host accent.
+constexpr Color nacre_accent = Color::rgba(0x0c, 0x73, 0x6e);
+constexpr Color euclid_accent = Color::rgba(0x88, 0xd6, 0xfa);
+
+// nacre, built on first use and never changed.
+const PerceptualThemeBuild& nacre_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const HeldPerceptualBuild build{build_from_package, std::string_view("nacre"), nacre_accent,
+                                           ThemeAccentSeeding{}};
+    return build.get();
+}
+
+// euclid, built on first use and never changed.
+const PerceptualThemeBuild& euclid_build() {
+    // Never destroyed (rule 1: process termination releases none of our state).
+    static const HeldPerceptualBuild build{build_from_package, std::string_view("euclid"), euclid_accent,
+                                           ThemeAccentSeeding{}};
+    return build.get();
+}
+
 } // namespace
 
 PerceptualSeed host_accent_seed(const SystemColourHints& hints) noexcept {
@@ -2370,6 +2396,12 @@ std::string_view familiar_theme_floor_sheet(FamiliarTheme theme) noexcept {
         if (theme == FamiliarTheme::gui_material) {
             return gui_material_build().floor_sheet;
         }
+        if (theme == FamiliarTheme::nacre) {
+            return nacre_build().floor_sheet;
+        }
+        if (theme == FamiliarTheme::euclid) {
+            return euclid_build().floor_sheet;
+        }
         return descriptions[index].sheet;
     } catch (const std::exception& error) {
         detail::fail_fast("familiar_themes.floor_sheet", error.what());
@@ -2392,6 +2424,12 @@ std::string_view familiar_theme_dark_floor_sheet(FamiliarTheme theme) noexcept {
         if (theme == FamiliarTheme::gui_material) {
             return gui_material_build().dark_floor_sheet;
         }
+        if (theme == FamiliarTheme::nacre) {
+            return nacre_build().dark_floor_sheet;
+        }
+        if (theme == FamiliarTheme::euclid) {
+            return euclid_build().dark_floor_sheet;
+        }
         return descriptions[index].dark_sheet;
     } catch (const std::exception& error) {
         detail::fail_fast("familiar_themes.floor_sheet", error.what());
@@ -2409,6 +2447,8 @@ const FamiliarThemeBuild& familiar_theme_build(FamiliarTheme theme) {
     case FamiliarTheme::lodestone: return lodestone_build().build;
     case FamiliarTheme::candy: return candy_build().build;
     case FamiliarTheme::gui_material: return gui_material_build().build;
+    case FamiliarTheme::nacre: return nacre_build().build;
+    case FamiliarTheme::euclid: return euclid_build().build;
     case FamiliarTheme::classic:
     case FamiliarTheme::count:
     // A value outside the themes (a caller's error, the header) is the

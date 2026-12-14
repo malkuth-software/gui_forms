@@ -54,6 +54,8 @@ vendor's bitmaps:
 | `lodestone` | self-adjusting: layers, states, text and accent derived from one color by the perceptual depth rules; `build_perceptual_theme` builds it from any color | none | light and dark |
 | `candy` | one dye washed over white paper, every surface the accent at a strength; `build_candy_theme` builds any dye, and as a program theme it follows the host's accent | a 2009 desktop messenger's lavender chrome | light |
 | `gui-material` | one near-neutral plane with a faint blue-green bias, shelves sunk into it, and illuminated keys lit by a soft green lamp; `build_gui_material_theme` builds it from a seed | none | light and dark |
+| `nacre` | a creased pearl-and-paper sheet over its keys: one matte paper ground, satin keys seated above it, blue-slate ink and a sea-teal accent | the Nacre material study (Pocket Reference, Mockups) | light |
+| `euclid` | a chalk construction on a school slate: one dusted green board, keys and wells drawn in chalk, sky blue, yellow and rose accents | the Euclid material study (Pocket Reference, Mockups) | light and dark (one board) |
 
 The reference systems' faces are not bundled: each of these themes
 draws its controls in the bundled body face at the reference size (11 px for

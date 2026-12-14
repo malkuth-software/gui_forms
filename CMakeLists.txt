@@ -573,7 +573,7 @@ target_compile_features(gui_forms_theme_bakes_all PRIVATE cxx_std_20)
 # compiled into Core as bytes and built through compile_theme_package, the
 # path a program loading a theme from disk takes too
 # (src/core/theme/familiar_themes/theme_packages.hpp).
-set(GUI_FORMS_THEME_PACKAGES candy gui-material)
+set(GUI_FORMS_THEME_PACKAGES candy gui-material nacre euclid)
 set(GUI_FORMS_THEME_PACKAGE_FILES)
 foreach(_gf_theme IN LISTS GUI_FORMS_THEME_PACKAGES)
     file(GLOB _gf_theme_files ${CMAKE_CURRENT_SOURCE_DIR}/assets/themes/${_gf_theme}/*)
