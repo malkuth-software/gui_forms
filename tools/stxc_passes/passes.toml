@@ -216,6 +216,9 @@ item = "I2"
 kind = "tool"
 rules = ["cond-init"]
 verdicts = "required"
+# Out of the every-pass check until its first recorded baseline has a
+# verdict on every entry (stxc_passes.py, gating).
+gate = "after-review"
 what = "every path reaching a read establishes its write (the conditional-initialisation trace)"
 # The trace reads the host surface too: the C ABI tables' struct_size
 # checks (stage 5) live in src/abi.
