@@ -99,7 +99,7 @@ GUI.Forms SVG text covers SVG 1.1 and SVG Tiny 1.2 text:
 | `kerning` | `auto` keeps the face's kerning; a length turns it off and adds to the spacing |
 | `xml:lang`, `lang` | the shaper's language system; fallback tries the faces drawn for the language first (Korean Han from the Korean face) |
 | `font`, `glyph`, `missing-glyph`, `hkern`, `vkern` | SVG fonts, used when the family list names one before a generic family: first glyph match in document order, `orientation`, `lang`, kerning by `u1`/`u2` and `g1`/`g2`; glyph orientations, vertical text and `textPath` as for the bundled faces |
-| `arabic-form` | from the Unicode joining types over U+0600 to U+06FF, U+0750 to U+077F and U+08A0 to U+08FF (marks transparent, ZWJ and tatweel join-causing); presentation forms U+FB50 to U+FDFF and U+FE70 to U+FEFF are already shaped and do not join |
+| `arabic-form` | from the Unicode joining types over U+0600 to U+06FF, U+0750 to U+077F and U+08A0 to U+08FF (marks transparent, ZWJ and tatweel join-causing), across element boundaries within a text chunk; presentation forms U+FB50 to U+FDFF and U+FE70 to U+FEFF are already shaped and do not join |
 | text after `textPath` | a new chunk at the end of the path |
 
 The reader resolves positions, chunks, lines and visual order. The
