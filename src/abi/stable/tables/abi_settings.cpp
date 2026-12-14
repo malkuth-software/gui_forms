@@ -22,6 +22,7 @@
 #include "../../../platform/stxlib_bridge.hpp"
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/data_grid_view.hpp"
 #include "gui_forms/controls/dock_workspace.hpp"
 #include "gui_forms/controls/settings.hpp"
@@ -196,7 +197,7 @@ gf_status enter_settings(const gf_object object, const SlotIdentity slot, Handle
 }
 
 // Text the registry validated, as STXlib text over the same bytes.
-stxlib::TextView stxlib_text(const std::string_view text) noexcept {
+stxlib::TextView stxlib_text(const std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept {
     const stxlib::OperationResult<stxlib::TextView> checked = platform::validated_text(text);
     const stxlib::TextView result = checked.succeeded() ? *checked.value() : stxlib::TextView();
     return result;

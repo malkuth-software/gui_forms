@@ -8,6 +8,7 @@
 #include "../../form_language/form_xml/form_xml.hpp"
 #include "../../../platform/stxlib_bridge.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/theme/types/theme_types.hpp"
 
 #include <algorithm>
@@ -354,7 +355,7 @@ bool key_gesture(const std::string_view gesture) {
 }
 
 // The key a gesture ends in (after its last '+').
-std::string_view gesture_key(const std::string_view gesture) noexcept {
+std::string_view gesture_key(const std::string_view gesture GUI_FORMS_LIFETIMEBOUND) noexcept {
     const std::size_t plus = gesture.rfind('+');
     const std::string_view key = plus == std::string_view::npos ? gesture : text_slice(gesture, plus + 1U);
     return key;
@@ -416,7 +417,7 @@ private:
     [[nodiscard]] std::string_view text_of(std::uint32_t index) const noexcept;
     void check_text(ControlModel& scratch);
     void check_attributes(std::uint32_t index, const ElementShape& shape, std::string_view rule);
-    [[nodiscard]] std::string_view attribute(std::uint32_t index, std::string_view name) const noexcept;
+    [[nodiscard]] std::string_view attribute(std::uint32_t index, std::string_view name) const noexcept GUI_FORMS_LIFETIMEBOUND;
     [[nodiscard]] bool has_attribute(std::uint32_t index, std::string_view name) const noexcept;
     [[nodiscard]] bool flag(std::uint32_t index, std::string_view name, std::string_view rule, bool fallback);
 

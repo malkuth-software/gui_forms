@@ -1,5 +1,6 @@
 #include "../../core/collections/vector.hpp"
 #include "../../core/anatomy/field_tables.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/ribbon.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../../core/failure/fail_fast.hpp"
@@ -52,7 +53,7 @@ std::string node_identity(std::string_view ribbon_id, std::string_view kind, std
 }
 
 // The part of `identity` after "<ribbon>.<kind>.", or empty.
-std::string_view node_suffix(std::string_view identity, std::string_view ribbon_id, std::string_view kind) {
+std::string_view node_suffix(std::string_view identity GUI_FORMS_LIFETIMEBOUND, std::string_view ribbon_id, std::string_view kind) {
     const std::size_t prefix = ribbon_id.size() + kind.size() + 2U;
     if (identity.size() <= prefix || !identity.starts_with(ribbon_id) || identity[ribbon_id.size()] != '.') {
         return {};

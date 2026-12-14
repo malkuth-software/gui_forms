@@ -2,6 +2,7 @@
 #include "../../collections/array.hpp"
 #include "gui_forms/binding.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/window.hpp"
@@ -55,7 +56,7 @@ struct PropertyValueFactoryAccess final {
 };
 
 std::span<const BindingValue> property_collection_items(
-    const PropertyCollectionValue& value) noexcept {
+    const PropertyCollectionValue& value GUI_FORMS_LIFETIMEBOUND) noexcept {
     return (value.data() != nullptr) ? std::span<const BindingValue>((*value.data()).items)
                         : std::span<const BindingValue>{};
 }
@@ -163,7 +164,7 @@ void validate_options(const BindingOptions& options) {
     }
 }
 
-std::string_view trimmed(std::string_view value) noexcept {
+std::string_view trimmed(std::string_view value GUI_FORMS_LIFETIMEBOUND) noexcept {
     const std::string_view::size_type first =
         value.find_first_not_of(" \t\r\n");
     if (first == std::string_view::npos) {

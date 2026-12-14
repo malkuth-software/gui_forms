@@ -265,6 +265,22 @@ jobs:
           # through the call-out primitive; there is no baseline, every raw site fails.
           python3 -B -m unittest discover -s tools -p test_check_call_outs.py
           python3 -B tools/check_call_outs.py
+          # The lifetimebound gate (roadmap item 12; the 2026-12-10 sanitizer audit's
+          # dangling-temporary class): every function returning a view of an argument
+          # carries GUI_FORMS_LIFETIMEBOUND, a deleted rvalue overload or a stated
+          # exemption; -Werror=dangling (CMakeLists.txt) makes the annotation bite.
+          python3 -B -m unittest discover -s tools -p test_check_lifetimebound.py
+          python3 -B tools/check_lifetimebound.py include src demo examples
+          # The local-invalidation gate (the same audit's finding 2): a local view, reference
+          # or pointer into a container is not used after the container changes
+          # (manifests/local_invalidation_baseline.txt only shrinks).
+          python3 -B -m unittest discover -s tools -p test_check_local_invalidation.py
+          python3 -B tools/check_local_invalidation.py --baseline manifests/local_invalidation_baseline.txt src include
+          # The index-arithmetic gate (roadmap item 12(f), the audit's class D): positions are the
+          # containers' to mint; no computed subscript or storage offset outside them
+          # (manifests/index_arithmetic_baseline.txt only shrinks).
+          python3 -B -m unittest discover -s tools -p test_check_index_arithmetic.py
+          python3 -B tools/check_index_arithmetic.py --baseline manifests/index_arithmetic_baseline.txt src include demo examples
           # D15 (decision 6a): the standard-library rules, STXlib's check_std_rules
           # copied at 60dea8f; tools/std_rules_allowance.txt only shrinks.
           python3 -B -m unittest discover -s tools -p test_check_std_rules.py

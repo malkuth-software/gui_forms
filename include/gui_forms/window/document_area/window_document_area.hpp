@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
 #include "gui_forms/docking/types/dock_types.hpp"
@@ -57,7 +58,7 @@ public:
     [[nodiscard]] virtual DockPanelId document_at(std::size_t index) const = 0;
     // The title the area shows for a document (its window-list row); empty
     // for one it does not hold. Valid until the area's titles change.
-    [[nodiscard]] virtual BorrowedText document_title(const DockPanelId& document) const = 0;
+    [[nodiscard]] virtual BorrowedText document_title(const DockPanelId& document) const GUI_FORMS_LIFETIMEBOUND = 0;
     // The active document of the area, or none.
     [[nodiscard]] virtual stxlib::Optional<DockPanelId> active_document() const = 0;
     // Activates a document of the area (focus moves into it); false for one

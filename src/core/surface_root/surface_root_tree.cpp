@@ -1,6 +1,7 @@
 #include "../collections/vector.hpp"
 #include "../collections/array.hpp"
 #include "../control/control/control_tree_access.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../failure/fail_fast.hpp"
 #include "model_sign/model_sign_state.hpp"
@@ -5580,7 +5581,7 @@ namespace {
 // The card's font shows letters, digits and `. - : / ( ) # , ?` only.
 using CounterLine = std::array<char, maximum_overlay_counter_characters + 1U>;
 
-std::string_view counter_text(const CounterLine& line, std::int32_t written) noexcept {
+std::string_view counter_text(const CounterLine& line GUI_FORMS_LIFETIMEBOUND, std::int32_t written) noexcept {
     if (written <= 0) {
         return std::string_view{};
     }

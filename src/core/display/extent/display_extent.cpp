@@ -640,6 +640,7 @@ bool same_outside(const DisplayCommandList& first, const DisplayCommandList& sec
     return true;
 }
 
+// lifetimebound: none, the names are static
 std::string_view display_command_difference(const DisplayCommand& first, const DisplayCommand& second) noexcept {
     if (first.operation != second.operation) {
         return "operation";

@@ -10,6 +10,7 @@
 // failure), and writer_misuse, which the adapters' call order cannot
 // produce, is a defect reported as std::logic_error.
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/xml/types/xml_types.hpp"
 
 #include <stxlib/text_view.hpp>
@@ -39,7 +40,7 @@ static_assert(xml_depth_ceiling == stxlib::xml::depth_ceiling,
 }
 
 // Borrows `text` for the length of a call into stxlib::xml.
-[[nodiscard]] inline stxlib::View<char> library_bytes(const std::string_view text) noexcept {
+[[nodiscard]] inline stxlib::View<char> library_bytes(const std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept {
     const stxlib::View<char> result(text.data(), text.size());
     return result;
 }

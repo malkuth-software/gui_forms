@@ -317,6 +317,7 @@ bool catalog_type_made_from_definition(std::size_t index) {
     return definition;
 }
 
+// lifetimebound: none, the ids are the static schema catalog
 std::string_view catalog_type_id_of(const Component& object) {
     // A schema type is found by its exact type: one with no anatomy of its
     // own publishes its base's (a plot item the base "control", a wizard page
@@ -334,6 +335,7 @@ std::string_view catalog_type_id_of(const Component& object) {
     return std::string_view{};
 }
 
+// lifetimebound: none, the fields are the generated static table
 std::string_view interaction_payload_fields(std::string_view payload) noexcept {
     const std::array<InteractionFieldsEntry, interaction_fields.size()>::const_iterator found =
         std::lower_bound(interaction_fields.begin(), interaction_fields.end(), payload, InteractionFieldsBefore{});

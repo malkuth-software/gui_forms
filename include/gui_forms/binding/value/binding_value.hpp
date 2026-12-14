@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/component.hpp"
 #include "gui_forms/binding/property_range/property_range.hpp"
@@ -110,7 +111,7 @@ inline constexpr std::size_t maximum_property_value_nodes = 8192U;
     std::string item_type_name, BindingValueKind item_kind,
     std::vector<BindingValue> items);
 [[nodiscard]] GUI_FORMS_API std::span<const BindingValue> property_collection_items(
-    const PropertyCollectionValue& value) noexcept;
+    const PropertyCollectionValue& value GUI_FORMS_LIFETIMEBOUND) noexcept;
 [[nodiscard]] GUI_FORMS_API bool valid_property_value_tree(const BindingValue& value) noexcept;
 
 [[nodiscard]] GUI_FORMS_API BindingValueKind binding_value_kind(

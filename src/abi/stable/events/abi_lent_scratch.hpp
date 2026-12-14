@@ -21,6 +21,7 @@
 // std::string's inline buffer) cannot be poisoned; a whole block can.
 
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 
 #include <cstddef>
 #include <cstring>
@@ -63,7 +64,7 @@ public:
     // least one granule) when it is too small; returns the copy. Throws
     // std::length_error when the rounded size overflows and std::bad_alloc
     // when growing fails; either leaves the block reclaimed and unchanged.
-    [[nodiscard]] std::string_view assign(std::string_view text) {
+    [[nodiscard]] std::string_view assign(std::string_view text) GUI_FORMS_LIFETIMEBOUND {
         reclaim();
         if (bytes_ == nullptr || text.size() > capacity_) {
             const std::size_t wanted = text.size() > granule ? text.size() : granule;
@@ -128,7 +129,7 @@ public:
 
     // Copies `text` into the next slot and returns the copy; pair with
     // retire() when the callback returns (LentCallText does).
-    [[nodiscard]] std::string_view lend(std::string_view text) {
+    [[nodiscard]] std::string_view lend(std::string_view text) GUI_FORMS_LIFETIMEBOUND {
         if (depth_ == slots_.size()) {
             slots_.emplace_back();
         }
@@ -153,7 +154,7 @@ private:
 #else
 class LentCallTexts final {
 public:
-    [[nodiscard]] std::string_view lend(std::string_view text) noexcept { return text; }
+    [[nodiscard]] std::string_view lend(std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept { return text; }
     void retire() noexcept {}
 };
 #endif

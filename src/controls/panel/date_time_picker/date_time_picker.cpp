@@ -1,4 +1,5 @@
 #include "../../../core/anatomy/field_tables.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/date_time_picker.hpp"
 #include "gui_forms/detail/weak_member_callback.hpp"
 
@@ -172,8 +173,8 @@ namespace {
 
 // The pattern a picker of `format` shows its value in: one of `provider`'s,
 // or `custom`.
-std::string_view format_pattern(DateTimePickerFormat format, const DateTimeFormatProvider& provider,
-                                std::string_view custom) noexcept {
+std::string_view format_pattern(DateTimePickerFormat format, const DateTimeFormatProvider& provider GUI_FORMS_LIFETIMEBOUND,
+                                std::string_view custom GUI_FORMS_LIFETIMEBOUND) noexcept {
     switch (format) {
     case DateTimePickerFormat::long_date: return provider.long_date_pattern;
     case DateTimePickerFormat::short_date: return provider.short_date_pattern;

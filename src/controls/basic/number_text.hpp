@@ -3,6 +3,8 @@
 #include "../../core/collections/array.hpp"
 #include "../../core/failure/proven_calls.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+
 #include <charconv>
 #include <cmath>
 #include <cstddef>
@@ -29,7 +31,7 @@
 // and NaN are refused.
 namespace gui_forms::number_text {
 
-[[nodiscard]] inline std::string_view without_leading_blanks(std::string_view text) noexcept {
+[[nodiscard]] inline std::string_view without_leading_blanks(std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept {
     std::size_t first = 0U;
     while (first < text.size() && (text[first] == ' ' || text[first] == '\t')) {
         ++first;

@@ -1,5 +1,6 @@
 #include "../../core/collections/vector.hpp"
 #include "../../core/anatomy/field_tables.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/task_dialog.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../frame_chrome/frame_chrome.hpp"
@@ -157,7 +158,7 @@ constexpr stx::Array<StandardButtonName, 11> standard_buttons{{
 
 // The stable-ID segment of the control for a button named `button_id`: a
 // standard name's segment, otherwise the name itself.
-std::string_view button_segment(std::string_view button_id) noexcept {
+std::string_view button_segment(std::string_view button_id GUI_FORMS_LIFETIMEBOUND) noexcept {
     for (const StandardButtonName& name : standard_buttons.view()) {
         if (name.stable_id == button_id) {
             return name.segment;

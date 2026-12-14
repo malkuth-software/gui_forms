@@ -153,5 +153,69 @@ class NoBaseline(unittest.TestCase):
         self.assertEqual(len(problems), 1)
 
 
+
+    
+
+
+def own(source: str) -> list[tuple[str, str, int]]:
+    masked: str = check_call_outs.mask(source)
+    return check_call_outs.own_token_findings(masked, source.split("\n"))
+
+
+class OwnToken(unittest.TestCase):
+    """Rule own: a member that calls out passes its own object's token (the
+    2026-12-10 audit's finding 1: a handler destroyed the object whose frame
+    was running, under another object's token)."""
+
+    def test_own_object_passes(self) -> None:
+        self.assertEqual(own("void A::f() {\n    static_cast<void>(detail::call_out_to("
+                             "detail::CallOutCaller::of(*this), sink_));\n}\n"), [])
+
+    def test_with_own_object_passes(self) -> None:
+        self.assertEqual(own("bool A::f(const CallOutCaller& caller) {\n"
+                             "    return detail::call_out(caller.with(*this), changed_);\n}\n"), [])
+
+    def test_window_cell_and_held_pass(self) -> None:
+        self.assertEqual(own("void Window::f() {\n    static_cast<void>(detail::call_out_to("
+                             "detail::CallOutCaller::of_window(lifetime, presenting), sink_));\n"
+                             "    static_cast<void>(detail::call_out_to(CallOutCaller::held_by_caller(), sink_));\n}\n"),
+                         [])
+
+    def test_foreign_token_in_member_fails(self) -> None:
+        found = own("void Resources::set_theme() {\n    for (Window* window : windows_) {\n"
+                    "        static_cast<void>(detail::call_out(detail::CallOutCaller::of(*window), changed_));\n"
+                    "    }\n}\n")
+        self.assertEqual([(member, line) for member, _, line in found], [("Resources::set_theme", 3)])
+
+    def test_forwarded_caller_in_inline_member_fails(self) -> None:
+        found = own("class Panel final {\n    bool raise(const CallOutCaller& caller) {\n"
+                    "        return detail::call_out(caller, changed_);\n    }\n};\n")
+        self.assertEqual([(member, caller) for member, caller, _ in found], [("Panel::raise", "caller")])
+
+    def test_reason_exempts(self) -> None:
+        self.assertEqual(own("bool A::f(const CallOutCaller& caller) {\n"
+                             "    // own token: A is owned by no handler's reach\n"
+                             "    return detail::call_out(caller, changed_);\n}\n"), [])
+
+    def test_free_function_is_not_held(self) -> None:
+        self.assertEqual(own("bool raise(const CallOutCaller& caller, Event<>& event) {\n"
+                             "    return detail::call_out(caller, event);\n}\n"), [])
+
+    def test_baseline_shrinks_only(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root: Path = Path(directory)
+            (root / "src").mkdir()
+            (root / "manifests").mkdir()
+            (root / "src" / "a.cpp").write_text(
+                "void A::f() {\n    static_cast<void>(detail::call_out_to(other_caller(), sink_));\n}\n",
+                encoding="utf-8")
+            baseline: Path = root / check_call_outs.BASELINE
+            self.assertEqual(len(check_call_outs.own_token_problems(root, baseline)), 1)
+            check_call_outs.write_baseline(baseline, check_call_outs.own_token_scan(root))
+            self.assertEqual(check_call_outs.own_token_problems(root, baseline), [])
+            (root / "src" / "a.cpp").write_text("void A::f() {}\n", encoding="utf-8")
+            self.assertEqual(len(check_call_outs.own_token_problems(root, baseline)), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

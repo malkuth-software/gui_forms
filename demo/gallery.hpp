@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/application.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/window.hpp"
 
 #include <memory>
@@ -58,7 +59,7 @@ bool attach_gallery_window(Window& window, const ApplicationWindowHandle& handle
 bool select_gallery_page(Window& window, std::string_view page_id);
 
 // The id of the page currently shown, or empty when `window` is not a Gallery.
-[[nodiscard]] std::string_view selected_gallery_page(const Window& window);
+[[nodiscard]] std::string_view selected_gallery_page(const Window& window GUI_FORMS_LIFETIMEBOUND);
 
 // Capture staging (the Gallery's --reveal, --open-menu and --check options), applied
 // after select_gallery_page and before the window is shown, so the first

@@ -3,8 +3,13 @@
 # state: recorded
 include/gui_forms/audio/audio.hpp	macro.object	#define GUI_FORMS_AUDIO_GENERATOR 1	stays: a feature-test macro the games and books read with #ifdef
 include/gui_forms/borrow/borrowed_view/borrowed_view.hpp	macro.object	#define GUI_FORMS_CHECKED_BORROWS 0	stays: a build switch read by #if
+include/gui_forms/borrow/borrowed_view/borrowed_view.hpp	macro.object	#define GUI_FORMS_EXPLICIT_BORROW_CONVERSIONS 0	stays: a build switch read by explicit(bool)
 include/gui_forms/borrow/borrowed_view/borrowed_view.hpp	macro.object	#define GUI_FORMS_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]	stays: an attribute or keyword spelled per compiler; constexpr cannot carry one
 include/gui_forms/borrow/borrowed_view/borrowed_view.hpp	macro.object	#define GUI_FORMS_NO_UNIQUE_ADDRESS [[no_unique_address]]	stays: an attribute or keyword spelled per compiler; constexpr cannot carry one
+include/gui_forms/borrow/lifetimebound/lifetimebound.hpp	macro.flag	#define GUI_FORMS_LIFETIMEBOUND	stays: an attribute spelled per compiler (the borrow annotations); constexpr cannot carry one
+include/gui_forms/borrow/lifetimebound/lifetimebound.hpp	macro.flag	#define GUI_FORMS_VIEW	stays: an attribute spelled per compiler (the borrow annotations); constexpr cannot carry one
+include/gui_forms/borrow/lifetimebound/lifetimebound.hpp	macro.object	#define GUI_FORMS_LIFETIMEBOUND [[clang::lifetimebound]]	stays: an attribute spelled per compiler (the borrow annotations); constexpr cannot carry one
+include/gui_forms/borrow/lifetimebound/lifetimebound.hpp	macro.object	#define GUI_FORMS_VIEW [[gsl::Pointer]]	stays: an attribute spelled per compiler (the borrow annotations); constexpr cannot carry one
 include/gui_forms/engine/effect/effect.hpp	macro.function	#define GUI_FORMS_EFFECT_VOCABULARY(fixed, per_pixel)	stays: the empty form of an attribute macro for compilers without the attribute
 include/gui_forms/engine/effect/effect.hpp	macro.function	#define GUI_FORMS_EFFECT_VOCABULARY(fixed, per_pixel) \	stays: an attribute (clang::annotate) with arguments; constexpr cannot carry one
 include/gui_forms/export/application_export.hpp	macro.flag	#define GUI_FORMS_API	stays: the shared-library export attribute, which differs by platform and build; constexpr cannot carry an attribute
@@ -30,6 +35,9 @@ src/core/allocation/allocation_sites/allocation_sites_seam.hpp	macro.object	#def
 src/core/allocation/allocation_sites/allocation_sites_seam.hpp	macro.object	#define GUI_FORMS_ALLOCATION_SITES_ON 1	stays: a build switch read by #if
 src/core/borrow/borrowed_view/borrowed_view.cpp	macro.function	#define GUI_FORMS_BORROW_CALLER() __builtin_return_address(0)	stays: __builtin_return_address(0) names the frame it is written in; a function would read its own
 src/core/borrow/borrowed_view/borrowed_view.cpp	macro.function	#define GUI_FORMS_BORROW_CALLER() nullptr	stays: __builtin_return_address(0) names the frame it is written in; a function would read its own
+src/core/collections/slot_poison.hpp	macro.object	#define GUI_FORMS_SLOT_POISONING 0	stays: a build switch read by #if (whether AddressSanitizer is on, for the slot poisoning)
+src/core/collections/slot_poison.hpp	macro.object	#define GUI_FORMS_SLOT_POISONING 1	stays: a build switch read by #if (whether AddressSanitizer is on, for the slot poisoning)
+src/core/collections/slot_poison.hpp	macro.object	#define GUI_FORMS_SLOT_POISONING 1	stays: a build switch read by #if (whether AddressSanitizer is on, for the slot poisoning)
 src/core/types/restrict/restrict.hpp	macro.flag	#define GUI_FORMS_RESTRICT	stays: the empty form of an attribute or export macro
 src/core/types/restrict/restrict.hpp	macro.object	#define GUI_FORMS_KERNEL_OVERLAP_SANITIZED 1	stays: a build switch read by #if
 src/core/types/restrict/restrict.hpp	macro.object	#define GUI_FORMS_KERNEL_OVERLAP_SANITIZED 1	stays: a build switch read by #if

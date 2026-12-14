@@ -4,6 +4,8 @@
 #include "../../../core/failure/proven_calls.hpp"
 #include "../../../core/json/json_reader/json_reader.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+
 #include <stxlib/casts.hpp>
 
 #include <algorithm>
@@ -65,7 +67,7 @@ constexpr SectionTopic section_topics[] = {
     {"help", "Help"},
 };
 
-std::string_view trimmed(std::string_view text) noexcept {
+std::string_view trimmed(std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept {
     std::size_t first = 0U;
     while (first < text.size() && (text[first] == ' ' || text[first] == '\t' || text[first] == '\r')) {
         ++first;
@@ -169,7 +171,7 @@ std::string plain_text(std::string_view markdown) {
 
 // The section of `markdown` under the level-two heading `heading`, the
 // heading included; empty when there is none.
-std::string_view section_of(std::string_view markdown, std::string_view heading) {
+std::string_view section_of(std::string_view markdown GUI_FORMS_LIFETIMEBOUND, std::string_view heading) {
     const std::string wanted = "\n## " + std::string(heading) + "\n";
     const std::size_t found = markdown.find(wanted);
     if (found == std::string_view::npos) {

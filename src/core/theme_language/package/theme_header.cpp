@@ -3,6 +3,8 @@
 #include "theme_manifest.hpp"
 #include "../../failure/proven_calls.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
@@ -29,7 +31,7 @@ HeaderDescriptor descriptor_named(std::string_view name) noexcept {
     return HeaderDescriptor::unknown;
 }
 
-std::string_view text_of(const ThemeSource& source, const Token& token) noexcept {
+std::string_view text_of(const ThemeSource& source GUI_FORMS_LIFETIMEBOUND, const Token& token) noexcept {
     const std::string_view text = text_slice(source.text, token.offset.value, token.length.value);
     return text;
 }

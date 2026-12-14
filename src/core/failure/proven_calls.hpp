@@ -20,6 +20,8 @@
 
 #include "fail_fast.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+
 #include <stxlib/error.hpp>
 
 #include <cstddef>
@@ -37,7 +39,7 @@ namespace gui_forms {
 // `offset`, at most `count` of them. Precondition: offset <= text.size()
 // (the caller found `offset` by scanning the same text). A broken proof
 // fails fast at "text_slice".
-[[nodiscard]] inline std::string_view text_slice(const std::string_view text, const std::size_t offset,
+[[nodiscard]] inline std::string_view text_slice(const std::string_view text GUI_FORMS_LIFETIMEBOUND, const std::size_t offset,
                                                  const std::size_t count = std::string_view::npos) noexcept {
     if (offset > text.size()) {
         detail::fail_fast("text_slice", "slice offset past the end of the text");

@@ -161,6 +161,18 @@ public:
         const Position result(generation_, 0);
         return result;
     }
+    // The last element's position, minted here as first() mints the first:
+    // a walk from the end needs no index the caller computes.
+    [[nodiscard]] std::optional<Position> last() & {
+        if (empty()) {
+            return std::nullopt;
+        }
+        if (!generation_) {
+            generation_ = gui_forms::detail::make_library_shared<Generation>();
+        }
+        const Position result(generation_, size() - 1U);
+        return result;
+    }
     [[nodiscard]] const T* get(const Position& position) const& noexcept {
         if (!generation_ || position.generation_ != generation_ || position.index_ >= size()) {
             return nullptr;

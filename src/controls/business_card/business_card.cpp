@@ -1,5 +1,6 @@
 #include "../../core/anatomy/field_tables.hpp"
 #include "../../core/collections/vector.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/components/business_card/business_card.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -252,7 +253,7 @@ std::string product_line(const ProgramIdentity& identity) {
 }
 
 // The website as printed: the address without its scheme.
-std::string_view printed_website(const ProgramIdentity& identity) noexcept {
+std::string_view printed_website(const ProgramIdentity& identity GUI_FORMS_LIFETIMEBOUND) noexcept {
     std::string_view address = identity.website;
     if (text_slice(address, 0U, https_prefix.size()) == https_prefix) {
         address.remove_prefix(https_prefix.size());

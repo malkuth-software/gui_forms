@@ -33,6 +33,7 @@ struct BundledFaceLoader final {
 
 // The coverage table of a bundled fallback face that may be loaded lazily, or nullopt for a
 // face to load at registration: a primary, a required face, or one without a current table.
+// lifetimebound: none, the coverage is generated static data
 [[nodiscard]] inline std::optional<std::span<const gui_forms::detail::CodepointRange>> lazy_bundled_coverage(
     const gui_forms::detail::BundledFaceUse& use) noexcept {
     if (use.role || use.required) {

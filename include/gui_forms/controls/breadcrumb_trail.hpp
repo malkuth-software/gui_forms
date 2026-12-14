@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/controls/breadcrumb_trail_values.hpp"
 #include "gui_forms/controls/text_box.hpp"
@@ -180,7 +181,7 @@ private:
     [[nodiscard]] stxlib::Optional<std::size_t> visible_index_at(Point absolute) const noexcept;
     // Whether `held` (the hovered or pressed visible item) holds `index`.
     [[nodiscard]] static bool holds(const stxlib::Optional<std::size_t>& held, std::size_t index) noexcept;
-    [[nodiscard]] std::string_view visible_stable_id(const VisibleItem& item) const noexcept;
+    [[nodiscard]] std::string_view visible_stable_id(const VisibleItem& item) const noexcept GUI_FORMS_LIFETIMEBOUND;
     void activate_visible(std::size_t index);
     void normalize_active();
     void paint_raised(Painter& painter);

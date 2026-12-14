@@ -1,5 +1,6 @@
 #include "../../../core/binding/property_table/local_entries.hpp"
 #include "../../../core/anatomy/field_tables.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/list_view.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -155,7 +156,7 @@ bool valid_item_text(const ListViewItem& item) {
 
 // The text an item shows in one column: its text in the first, then its
 // sub-items; empty past the last sub-item.
-std::string_view column_text(const ListViewItem& item, std::size_t column) noexcept {
+std::string_view column_text(const ListViewItem& item GUI_FORMS_LIFETIMEBOUND, std::size_t column) noexcept {
     if (column == 0U) {
         return item.text;
     }

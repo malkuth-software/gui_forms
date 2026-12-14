@@ -1,5 +1,6 @@
 #include "../../collections/array.hpp"
 #include "gui_forms/binding/number_format/number_format.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/types/string/string.hpp"
 #include "../../failure/proven_calls.hpp"
 
@@ -296,7 +297,7 @@ void append_integer(std::string& output, bool negative, std::uint64_t magnitude,
 }
 
 // Removes ASCII spaces at both ends.
-std::string_view trimmed_spaces(std::string_view text) noexcept {
+std::string_view trimmed_spaces(std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept {
     while (!text.empty() && text.front() == ' ') {
         text.remove_prefix(1U);
     }

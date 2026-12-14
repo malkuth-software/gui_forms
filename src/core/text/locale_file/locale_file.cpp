@@ -1,5 +1,6 @@
 #include "../../collections/vector.hpp"
 #include "../../collections/array.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/text/locale_file/locale_file.hpp"
 
 #include "gui_forms/control/stable_id/stable_id.hpp"
@@ -42,7 +43,7 @@ constexpr stx::Array<LocaleField, 9U> attribute_fields{
     return index;
 }
 
-[[nodiscard]] std::string_view trim_spaces(std::string_view text) noexcept {
+[[nodiscard]] std::string_view trim_spaces(std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept {
     std::size_t begin = 0U;
     std::size_t end = text.size();
     while (begin < end && (text[begin] == ' ' || text[begin] == '\t')) {

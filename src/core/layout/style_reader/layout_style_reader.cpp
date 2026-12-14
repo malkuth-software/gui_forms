@@ -14,6 +14,8 @@
 #include "../../failure/proven_calls.hpp"
 #include "../../theme_language/syntax_tree/theme_syntax_tree.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+
 #include <algorithm>
 #include <array>
 #include <charconv>
@@ -420,7 +422,7 @@ struct ValueReader final {
     ThemeDiagnosticList& diagnostics;
 };
 
-std::string_view token_text(std::string_view text, const Token& token) noexcept {
+std::string_view token_text(std::string_view text GUI_FORMS_LIFETIMEBOUND, const Token& token) noexcept {
     const std::string_view written = text_slice(text, token.offset.value, token.length.value);
     return written;
 }
@@ -430,19 +432,19 @@ const Token& value_token(const ValueReader& reader, std::size_t index) noexcept 
     return reader.tokens[position];
 }
 
-std::string_view value_text(const ValueReader& reader, std::size_t index) noexcept {
+std::string_view value_text(const ValueReader& reader GUI_FORMS_LIFETIMEBOUND, std::size_t index) noexcept {
     const std::string_view written = token_text(reader.text, value_token(reader, index));
     return written;
 }
 
 // A function token's name, without its `(`.
-std::string_view function_name(const ValueReader& reader, std::size_t index) noexcept {
+std::string_view function_name(const ValueReader& reader GUI_FORMS_LIFETIMEBOUND, std::size_t index) noexcept {
     const std::string_view written = value_text(reader, index);
     return text_slice(written, 0U, written.size() - 1U);
 }
 
 // A dimension's unit: its text after the number.
-std::string_view dimension_unit(const ValueReader& reader, std::size_t index) noexcept {
+std::string_view dimension_unit(const ValueReader& reader GUI_FORMS_LIFETIMEBOUND, std::size_t index) noexcept {
     const Token& token = value_token(reader, index);
     const ThemeNumber& number = reader.numbers[token.number];
     const std::string_view written = token_text(reader.text, token);
@@ -2129,7 +2131,7 @@ void append_auto_length_percentage(std::string& text, const AutoLengthPercentage
     append_length_percentage(text, value.value);
 }
 
-template <typename Value> std::string_view keyword_name(std::span<const KeywordEntry<Value>> names, Value value) noexcept {
+template <typename Value> std::string_view keyword_name(std::span<const KeywordEntry<Value>> names GUI_FORMS_LIFETIMEBOUND, Value value) noexcept {
     for (const KeywordEntry<Value>& entry : names) {
         if (entry.value == value) {
             return entry.name;

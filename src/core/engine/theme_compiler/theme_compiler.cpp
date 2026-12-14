@@ -1,5 +1,6 @@
 #include "../../collections/vector.hpp"
 #include "../../collections/array.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/theme/theme_compiler/theme_compiler.hpp"
 
 #include "gui_forms/integrity/sha256/sha256.hpp"
@@ -525,7 +526,7 @@ bool names_control(std::span<const ControlAnatomy> controls, std::string_view co
 // (node_canvas_anatomy), so the default sheet's `node-canvas::part(...)`
 // rules compile whether or not a canvas control is registered. Fills
 // `storage` only in that case.
-std::span<const ControlAnatomy> with_canvas_anatomy(std::span<const ControlAnatomy> controls,
+std::span<const ControlAnatomy> with_canvas_anatomy(std::span<const ControlAnatomy> controls GUI_FORMS_LIFETIMEBOUND,
                                                     std::vector<ControlAnatomy>& storage) {
     if (names_control(controls, node_canvas_control_id)) {
         return controls;
@@ -543,8 +544,8 @@ std::span<const ControlAnatomy> with_canvas_anatomy(std::span<const ControlAnato
 // since that base's parts sheet speaks the stock controls' vocabulary
 // whatever the caller compiles for; on either base the node canvas where
 // none is named (with_canvas_anatomy). Fills `storage` when it adds any.
-std::span<const ControlAnatomy> closure_vocabulary(const ThemeCompileOptions& options,
-                                                   std::vector<ControlAnatomy>& storage) {
+std::span<const ControlAnatomy> closure_vocabulary(const ThemeCompileOptions& options GUI_FORMS_LIFETIMEBOUND,
+                                                   std::vector<ControlAnatomy>& storage GUI_FORMS_LIFETIMEBOUND) {
     if (options.base == ThemeBase::gui_forms) {
         return with_canvas_anatomy(options.controls, storage);
     }

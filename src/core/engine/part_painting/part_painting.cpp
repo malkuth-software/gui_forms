@@ -1,4 +1,5 @@
 #include "../../collections/array.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/engine/recording/recording_services.hpp"
@@ -2237,7 +2238,7 @@ BorrowedText detail::PaintScope::lend_text(std::string_view text) const {
     return lent;
 }
 
-BorrowedText lend_paint_text(std::string_view text) {
+BorrowedText lend_paint_text(std::string_view text GUI_FORMS_LIFETIMEBOUND) {
     const detail::PaintScope* const scope = innermost_paint_scope;
     if (scope == nullptr) {
         // No paint call to tie the text to: an empty stamp, which every

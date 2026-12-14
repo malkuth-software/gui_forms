@@ -554,6 +554,7 @@ LightPlanesDefect read_light_plane_store(std::span<const std::byte> bytes, Light
     return LightPlanesDefect::none;
 }
 
+// lifetimebound: none, the stores are the program's static bakes
 std::span<const std::byte> shipped_light_plane_store(std::string_view name) noexcept {
     // The stores this program carries (gui_forms::detail::program_theme_bakes),
     // generated from assets/light_planes at build time

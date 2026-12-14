@@ -395,6 +395,7 @@ std::span<const BundledFaceCoverage> bundled_face_coverages() noexcept {
     return coverages;
 }
 
+// lifetimebound: none, the coverage is generated static data
 std::optional<std::span<const CodepointRange>> bundled_face_coverage(
     std::string_view file_name) noexcept {
     for (const BundledFaceCoverage& coverage : generated_coverages) {

@@ -70,6 +70,18 @@
 #ifndef GUI_FORMS_CHECKED_BORROWS
 #define GUI_FORMS_CHECKED_BORROWS 0
 #endif
+// The span hole closed (roadmap item 12): with checked borrows and this
+// switch on (GUI_FORMS_EXPLICIT_BORROW_CONVERSIONS, CMakeLists.txt) a
+// checked view converts to the plain std::span or std::string_view only
+// when the code says so, at a boundary: detail::unchecked_view(view), or a
+// direct initialization. An implicit conversion (a std::span local, a
+// return, an argument) drops the stamp where no reader sees it, and every
+// later use of the plain view goes unchecked; with the switch on it does not
+// compile. The ordinary build's views are the plain ones, so nothing there
+// changes.
+#ifndef GUI_FORMS_EXPLICIT_BORROW_CONVERSIONS
+#define GUI_FORMS_EXPLICIT_BORROW_CONVERSIONS 0
+#endif
 
 // The attribute a public owner declares its lender with. The Microsoft ABI
 // (x86_64-pc-windows-msvc) ignores the standard [[no_unique_address]], which
@@ -80,6 +92,7 @@
 #define GUI_FORMS_NO_UNIQUE_ADDRESS [[no_unique_address]]
 #endif
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types/platform_types/platform_types.hpp"
 #include <cstddef>
@@ -335,7 +348,7 @@ private:
 // pointer and live length of the lender's storage and the stamp. Made only
 // by detail::lend_view and the subviews.
 template <typename Element>
-class BasicBorrowedSpan final {
+class GUI_FORMS_VIEW BasicBorrowedSpan final {
 public:
     using element_type = Element;
     using value_type = std::remove_cv_t<Element>;
@@ -434,7 +447,7 @@ public:
     // to std::span<const T>).
     template <typename Other>
         requires std::is_convertible_v<Element (*)[], Other (*)[]>
-    operator std::span<Other>() const noexcept {
+    explicit(GUI_FORMS_EXPLICIT_BORROW_CONVERSIONS != 0) operator std::span<Other>() const noexcept {
         detail::require_current(stamp_);
         const std::span<Other> plain(data_, size_);
         return plain;
@@ -456,7 +469,7 @@ using BorrowedMutableSpan = BasicBorrowedSpan<Element>;
 
 // A checked view of UTF-8 text: the pointer and length of the lender's
 // characters and the stamp.
-class GUI_FORMS_API BorrowedText final {
+class GUI_FORMS_VIEW GUI_FORMS_API BorrowedText final {
 public:
     using iterator = detail::BorrowedIterator<const char>;
 
@@ -507,19 +520,19 @@ public:
         return count;
     }
     // The plain view, untracked from here on: the stamp is checked once.
-    operator std::string_view() const noexcept {
+    explicit(GUI_FORMS_EXPLICIT_BORROW_CONVERSIONS != 0) operator std::string_view() const noexcept {
         detail::require_current(stamp_);
         const std::string_view plain(data_, size_);
         return plain;
     }
     // Comparisons with text, as std::string_view's (each checks the stamp).
     friend bool operator==(const BorrowedText& left, const BorrowedText& right) noexcept {
-        const std::string_view left_text = left;
-        const std::string_view right_text = right;
+        const std::string_view left_text(left);
+        const std::string_view right_text(right);
         return left_text == right_text;
     }
     friend bool operator==(const BorrowedText& left, std::string_view right) noexcept {
-        const std::string_view left_text = left;
+        const std::string_view left_text(left);
         return left_text == right;
     }
 
@@ -534,7 +547,7 @@ private:
 // comparisons and calls; `*pointer` checks the stamp and that it is not
 // null. Made only by detail::lend_pointer, or null.
 template <typename Target>
-class BorrowedPointer final {
+class GUI_FORMS_VIEW BorrowedPointer final {
 public:
     BorrowedPointer() noexcept : pointer_(nullptr), stamp_() {}
     BorrowedPointer(std::nullptr_t) noexcept : pointer_(nullptr), stamp_() {}
@@ -813,7 +826,7 @@ BorrowedSpan<Element> lend_view(const LendingVector<Element>&& storage) = delete
 
 // A checked mutable view of every element of `storage`.
 template <typename Element>
-[[nodiscard]] BorrowedMutableSpan<Element> lend_mutable_view(LendingVector<Element>& storage) {
+[[nodiscard]] BorrowedMutableSpan<Element> lend_mutable_view(LendingVector<Element>& storage GUI_FORMS_LIFETIMEBOUND) {
     BorrowedMutableSpan<Element> view(storage.data(), storage.size(), storage.lender().stamp());
     return view;
 }
@@ -863,12 +876,13 @@ template <typename Element>
     return view;
 }
 template <typename Element>
+// lifetimebound: none, the result borrows data; the lender only stamps it
 [[nodiscard]] BorrowedMutableSpan<Element> lend_mutable_view(Element* data, std::size_t size,
                                                              const BorrowLender& lender) {
     BorrowedMutableSpan<Element> view(data, size, lender.stamp());
     return view;
 }
-[[nodiscard]] inline BorrowedText lend_text(std::string_view text, const BorrowLender& lender) {
+[[nodiscard]] inline BorrowedText lend_text(std::string_view text GUI_FORMS_LIFETIMEBOUND, const BorrowLender& lender) {
     BorrowedText view(text.data(), text.size(), lender.stamp());
     return view;
 }
@@ -890,11 +904,11 @@ public:
         return view;
     }
     template <typename Element>
-    [[nodiscard]] BorrowedMutableSpan<Element> lend_mutable_view(std::span<Element> elements) const {
+    [[nodiscard]] BorrowedMutableSpan<Element> lend_mutable_view(std::span<Element> elements GUI_FORMS_LIFETIMEBOUND) const {
         BorrowedMutableSpan<Element> view(elements.data(), elements.size(), lender_.stamp());
         return view;
     }
-    [[nodiscard]] BorrowedText lend_text(std::string_view text) const {
+    [[nodiscard]] BorrowedText lend_text(std::string_view text GUI_FORMS_LIFETIMEBOUND) const {
         BorrowedText view(text.data(), text.size(), lender_.stamp());
         return view;
     }
@@ -909,12 +923,14 @@ private:
 // the stamp once here and the result is not tracked. For a callee that takes
 // the plain view and returns before the owner can change.
 template <typename Element>
+// lifetimebound: none, the result borrows what the view borrows, not the view
 [[nodiscard]] std::span<Element> unchecked_view(const BasicBorrowedSpan<Element>& view) noexcept {
-    const std::span<Element> plain = view;
+    const std::span<Element> plain(view);
     return plain;
 }
+// lifetimebound: none, the result borrows what the view borrows, not the view
 [[nodiscard]] inline std::string_view unchecked_view(const BorrowedText& view) noexcept {
-    const std::string_view plain = view;
+    const std::string_view plain(view);
     return plain;
 }
 template <typename Target>
@@ -962,10 +978,10 @@ public:
         return elements;
     }
     template <typename Element>
-    [[nodiscard]] BorrowedMutableSpan<Element> lend_mutable_view(std::span<Element> elements) const noexcept {
+    [[nodiscard]] BorrowedMutableSpan<Element> lend_mutable_view(std::span<Element> elements GUI_FORMS_LIFETIMEBOUND) const noexcept {
         return elements;
     }
-    [[nodiscard]] BorrowedText lend_text(std::string_view text) const noexcept { return text; }
+    [[nodiscard]] BorrowedText lend_text(std::string_view text GUI_FORMS_LIFETIMEBOUND) const noexcept { return text; }
 };
 
 template <typename Element>
@@ -975,12 +991,13 @@ template <typename Element>
     return view;
 }
 template <typename Element>
+// lifetimebound: none, the result borrows data; the lender only stamps it
 [[nodiscard]] inline BorrowedMutableSpan<Element> lend_mutable_view(Element* data, std::size_t size,
                                                                     const BorrowLender&) noexcept {
     const BorrowedMutableSpan<Element> view(data, size);
     return view;
 }
-[[nodiscard]] inline BorrowedText lend_text(std::string_view text, const BorrowLender&) noexcept { return text; }
+[[nodiscard]] inline BorrowedText lend_text(std::string_view text GUI_FORMS_LIFETIMEBOUND, const BorrowLender&) noexcept { return text; }
 
 
 // A view of every element of `storage`, from its pointer and length (not
@@ -994,7 +1011,7 @@ template <typename Element>
 BorrowedSpan<Element> lend_view(const LendingVector<Element>&& storage) = delete;
 
 template <typename Element>
-[[nodiscard]] inline BorrowedMutableSpan<Element> lend_mutable_view(LendingVector<Element>& storage) noexcept {
+[[nodiscard]] inline BorrowedMutableSpan<Element> lend_mutable_view(LendingVector<Element>& storage GUI_FORMS_LIFETIMEBOUND) noexcept {
     const BorrowedMutableSpan<Element> view(storage.data(), storage.size());
     return view;
 }
@@ -1025,10 +1042,10 @@ const std::vector<Element>& lent_storage(const LendingVector<Element>&& storage)
 
 // The plain view (the identity here; see the checked build).
 template <typename Element>
-[[nodiscard]] inline std::span<Element> unchecked_view(std::span<Element> view) noexcept {
+[[nodiscard]] inline std::span<Element> unchecked_view(std::span<Element> view GUI_FORMS_LIFETIMEBOUND) noexcept {
     return view;
 }
-[[nodiscard]] inline std::string_view unchecked_view(std::string_view view) noexcept { return view; }
+[[nodiscard]] inline std::string_view unchecked_view(std::string_view view GUI_FORMS_LIFETIMEBOUND) noexcept { return view; }
 template <typename Target>
 [[nodiscard]] inline Target* unchecked_view(Target* pointer) noexcept {
     return pointer;

@@ -1,3 +1,4 @@
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/help/help_page/help_page.hpp"
 #include "../../failure/proven_calls.hpp"
 
@@ -22,7 +23,7 @@ struct HelpAttributeLine final {
     bool open{};
 };
 
-[[nodiscard]] std::string_view trim_line(std::string_view line) noexcept {
+[[nodiscard]] std::string_view trim_line(std::string_view line GUI_FORMS_LIFETIMEBOUND) noexcept {
     std::size_t begin = 0U;
     std::size_t end = line.size();
     while (begin < end && (line[begin] == ' ' || line[begin] == '\t')) {

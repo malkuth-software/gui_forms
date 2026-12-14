@@ -1,5 +1,6 @@
 #include "../../../core/collections/vector.hpp"
 #include "pages.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/breadcrumb_trail.hpp"
 #include "gui_forms/controls/breadcrumb_trail_values.hpp"
 #include "gui_forms/controls/choice_group.hpp"
@@ -96,7 +97,7 @@ constexpr std::string_view column_modified = "modified";
     return false;
 }
 
-[[nodiscard]] std::string_view cell_text(const ProjectNode& node, const std::string_view column) {
+[[nodiscard]] std::string_view cell_text(const ProjectNode& node GUI_FORMS_LIFETIMEBOUND, const std::string_view column) {
     if (column == column_name) {
         return node.name;
     }
@@ -753,7 +754,7 @@ private:
 
     void on_edit_cancelled() { (*status_).text = "Path edit cancelled · segments restored"; }
 
-    [[nodiscard]] static std::string_view trim(std::string_view text) {
+    [[nodiscard]] static std::string_view trim(std::string_view text GUI_FORMS_LIFETIMEBOUND) {
         while (!text.empty() && text.front() == ' ') {
             text.remove_prefix(1);
         }
