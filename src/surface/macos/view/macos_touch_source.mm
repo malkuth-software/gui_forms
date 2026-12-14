@@ -192,10 +192,11 @@ public:
             }
             return true;
         }
-        if (event.type != NSEventTypeLeftMouseDown) {
+        if (event.type != NSEventTypeLeftMouseDown || !press_may_echo(desktop, now)) {
             return false;
         }
-        // A press no report explains yet: held for one.
+        // A press a device could have made, no report explaining it yet:
+        // held for one.
         touch::hold_touch_press(press_, desktop, now);
         held_mouse_.clear();
         MacHeldMouseEvent held{};
@@ -336,16 +337,30 @@ private:
         return released;
     }
 
-    // The held mouse events back to their views, in order. Taken out
-    // first: a view's dispatch may come back here.
+    // Whether any device could have made a press at `desktop` now.
+    [[nodiscard]] bool press_may_echo(gui_forms::Point desktop, std::uint64_t now) const {
+        for (const MacTouchDevice& device : devices_) {
+            if (touch::touch_press_may_echo(device.mapping, desktop, now)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // The held mouse events back to their views, in order, each the
+    // original NSEvent and, while its view handles it, the event the
+    // AppKit paths start from (delivering_mouse_event). Taken out first: a
+    // view's dispatch may come back here.
     void replay_held_mouse() {
         std::vector<MacHeldMouseEvent> held;
         held.swap(held_mouse_);
         for (const MacHeldMouseEvent& entry : held) {
             GUIFormsView* const view = entry.view;
-            if (view != nil) {
-                [view replayHeldMouseEvent:entry.event];
+            if (view == nil) {
+                continue;
             }
+            const ReplayingMouseEvent replaying(entry.event);
+            [view replayHeldMouseEvent:entry.event];
         }
     }
 
@@ -496,6 +511,11 @@ private:
     std::vector<MacTouchSurface> surfaces_;
     touch::TouchSurfaceToken next_token_{1U};
     std::vector<touch::TouchDisplayFrame> display_frames_;
+public:
+    // The held event a view is handling now; nil outside a replay.
+    NSEvent* replaying_event{nil};
+
+private:
     // A press waiting for a report, and the events held behind it.
     touch::TouchPressWait press_{};
     std::vector<MacHeldMouseEvent> held_mouse_;
@@ -652,6 +672,23 @@ void touch_surface_shown(touch_detail::TouchSurfaceToken token) {
         return;
     }
     touch_source().surface_shown(token);
+}
+
+NSEvent* delivering_mouse_event() {
+    NSEvent* const replaying = touch_source().replaying_event;
+    if (replaying != nil) {
+        return replaying;
+    }
+    NSEvent* const current = [NSApp currentEvent];
+    return current;
+}
+
+ReplayingMouseEvent::ReplayingMouseEvent(NSEvent* event) : previous_(touch_source().replaying_event) {
+    touch_source().replaying_event = event;
+}
+
+ReplayingMouseEvent::~ReplayingMouseEvent() {
+    touch_source().replaying_event = previous_;
 }
 
 bool touch_echoes_mouse_event(NSEvent* event, GUIFormsView* view) {

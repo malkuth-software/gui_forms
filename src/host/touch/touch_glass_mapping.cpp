@@ -234,6 +234,7 @@ void learn_touch_glass(TouchGlassLearning &learning, const TouchGlassPair &pair,
 TouchMappedSamples map_touch_samples(TouchDeviceMapping &mapping, const TouchDigitizerSamples &samples,
                                      std::uint64_t now_nanoseconds) noexcept {
   TouchMappedSamples out{};
+  note_touch_report(mapping, now_nanoseconds);
   const std::size_t count = samples.count < samples.samples.size() ? samples.count : samples.samples.size();
   for (std::size_t index = 0U; index < count; ++index) {
     const TouchDigitizerSample &sample = samples.samples[index];
@@ -338,6 +339,32 @@ bool touch_mapping_echoes_mouse(const TouchDeviceMapping &mapping, Point desktop
   const bool recent = now_nanoseconds >= mapping.primary_nanoseconds &&
                       now_nanoseconds - mapping.primary_nanoseconds <= touch_mouse_echo_nanoseconds;
   return recent && near(desktop, mapping.primary_desktop, touch_mouse_echo_distance);
+}
+
+void note_touch_report(TouchDeviceMapping &mapping, std::uint64_t now_nanoseconds) noexcept {
+  mapping.reported = true;
+  mapping.last_report_nanoseconds = now_nanoseconds;
+}
+
+bool touch_press_may_echo(const TouchDeviceMapping &mapping, Point desktop, std::uint64_t now_nanoseconds) noexcept {
+  const TouchGlassTransform &transform = mapping.learning.transform;
+  if (!transform.known) {
+    const bool recent = mapping.reported && now_nanoseconds >= mapping.last_report_nanoseconds &&
+                        now_nanoseconds - mapping.last_report_nanoseconds <= touch_device_active_nanoseconds;
+    return recent;
+  }
+  // The press on the glass: the transform inverted.
+  const double determinant = transform.x_from_x * transform.y_from_y - transform.x_from_y * transform.y_from_x;
+  if (!(std::fabs(determinant) > 1e-9)) {
+    return false;
+  }
+  const double dx = desktop.x - transform.x_offset;
+  const double dy = desktop.y - transform.y_offset;
+  const double x = (transform.y_from_y * dx - transform.x_from_y * dy) / determinant;
+  const double y = (transform.x_from_x * dy - transform.y_from_x * dx) / determinant;
+  const double low = -touch_press_area_margin;
+  const double high = 1.0 + touch_press_area_margin;
+  return x >= low && x <= high && y >= low && y <= high;
 }
 
 void hold_touch_press(TouchPressWait &wait, Point desktop, std::uint64_t now_nanoseconds) noexcept {

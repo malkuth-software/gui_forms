@@ -23,7 +23,12 @@
 //   - the order of arrival does not matter: a pointer press that comes
 //     before any report it could echo is held for the same bound
 //     (TouchPressWait); a primary landing within it makes the press its
-//     echo, consumed; otherwise the press is delivered as the mouse's;
+//     echo, consumed; otherwise the press is delivered as the mouse's.
+//     Only a press a device could have made is held
+//     (touch_press_may_echo): one inside the device's mapped glass, or,
+//     before the device has a mapping, any press while the device has
+//     reported in the last touch_device_active_nanoseconds. A press
+//     elsewhere, or with every device idle, goes through at once;
 //   - the echoes are consumed: a pointer event while a device's primary
 //     touches, or soon after its lift near where it lifted, and a pointer
 //     move where a hovering pen is, are mapping data and never mouse input
@@ -61,6 +66,12 @@ inline constexpr std::uint64_t touch_mouse_echo_nanoseconds = 300'000'000U;
 // Two pairs measure the scale only when this far apart (glass fractions)
 // on both axes.
 inline constexpr double touch_glass_pair_spread = 0.25;
+// A device with no mapping yet makes a press worth holding only this
+// soon after its last report.
+inline constexpr std::uint64_t touch_device_active_nanoseconds = 1'000'000'000U;
+// A press within this margin (glass fractions) outside a device's mapped
+// glass may still be its echo.
+inline constexpr double touch_press_area_margin = 0.02;
 // The pairs a device keeps for the fit, the newest replacing the oldest.
 inline constexpr std::size_t touch_glass_pair_history = 6;
 // The fit needs its pairs this spread over the glass: the square root of
@@ -159,6 +170,9 @@ struct TouchDeviceMapping final {
   Point primary_desktop{};
   // Its echo came and was learned from.
   bool primary_paired{};
+  // The device reported (any report, read or not), and when it last did.
+  bool reported{};
+  std::uint64_t last_report_nanoseconds{};
   // A pen hovering: its last hover sample, placed or not, and when.
   bool hover_known{};
   bool hover_placed{};
@@ -202,6 +216,17 @@ struct TouchDeviceMapping final {
 // Whether the device's primary is waiting or touching, so a press now is
 // its echo.
 [[nodiscard]] bool touch_mapping_expects_echo(const TouchDeviceMapping &mapping) noexcept;
+
+// Whether a pointer press at `desktop` could be this device's echo, and so
+// is worth holding for a report: inside its mapped glass (with the
+// margin) once it has a transform, otherwise while it has reported within
+// touch_device_active_nanoseconds.
+[[nodiscard]] bool touch_press_may_echo(const TouchDeviceMapping &mapping, Point desktop,
+                                        std::uint64_t now_nanoseconds) noexcept;
+
+// The device reported at `now_nanoseconds` (map_touch_samples notes it
+// too; a host calls this for a report that gave no samples).
+void note_touch_report(TouchDeviceMapping &mapping, std::uint64_t now_nanoseconds) noexcept;
 
 // A pointer press no report has yet explained, held for the bound: a
 // primary landing within it makes it that primary's echo.

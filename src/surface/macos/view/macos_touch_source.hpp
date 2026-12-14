@@ -24,7 +24,9 @@
 //   - the echoes are consumed as that mapping data and never reach a view
 //     as mouse input (touch_echoes_mouse_event), so touch stays distinct
 //     from the mouse, whichever of a press and its report comes first: a
-//     press before any report waits as long for one;
+//     press a device could have made (on its mapped glass, or while an
+//     unmapped device is active) waits as long for a report; any other
+//     press goes through at once;
 //   - a contact belongs to the view it landed on, to its lift, wherever it
 //     moves (touch_surface_routes.hpp): its capture, with no mouse grab
 //     and no event tap, cursor warp or exclusive claim of the device; a
@@ -76,5 +78,25 @@ void withdraw_touch_surface(touch_detail::TouchSurfaceToken token);
 // as mapping data (touch_mapping_echo), which may release the contact's
 // held samples to their views before this returns.
 [[nodiscard]] bool touch_echoes_mouse_event(NSEvent* event, GUIFormsView* view);
+
+// The mouse event a view is handling now, for the AppKit paths that start
+// from it (beginDraggingSessionWithItems:event:source:): a held event
+// being replayed (the original NSEvent), otherwise [NSApp currentEvent].
+// The paths that are handed the event (performWindowDragWithEvent:,
+// menuForEvent:) take the replayed original from their argument.
+[[nodiscard]] NSEvent* delivering_mouse_event();
+
+// For a replay's length, `event` is the delivering mouse event; nested
+// replays restore the outer one. Main thread only.
+class ReplayingMouseEvent final {
+public:
+    explicit ReplayingMouseEvent(NSEvent* event);
+    ReplayingMouseEvent(const ReplayingMouseEvent&) = delete;
+    ReplayingMouseEvent& operator=(const ReplayingMouseEvent&) = delete;
+    ~ReplayingMouseEvent();
+
+private:
+    NSEvent* previous_;
+};
 
 } // namespace gui_forms::host::macos
