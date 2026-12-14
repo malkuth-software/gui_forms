@@ -15,6 +15,8 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  # The coverage lookup reads earlier runs and their receipts.
+  actions: read
 concurrency:
   group: gui-forms-web-${{ github.head_ref || github.ref_name }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -28,6 +30,10 @@ jobs:
     name: Native build-time tools
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 30
+    # Whether a push to main takes the merged pull request's web build; the
+    # web job follows it.
+    outputs:
+      covered: ${{ steps.covered.outputs.covered }}
     env:
       CC: clang
       CXX: clang++
@@ -41,91 +47,110 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: gui_forms
+      - uses: ./gui_forms/.github/actions/harness-checkout
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - uses: actions/setup-python@v5
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          python-version: '3.12'
+      # A push to main whose tree the merged pull request's run already
+      # passed here (tools/ci_main_coverage.py) skips the steps below; the job
+      # still reports success under its own name.
+      - name: Find the merged pull request's web build of this tree
+        id: covered
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: gui_forms
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/ci_main_coverage.py lookup --workflow .github/workflows/web.yml --kind web --job "Browser host (Emscripten)"
       # The tools built from these sources are reused while they are
       # unchanged: the form compiler follows the control set and schema,
       # the stock icon generator the icons, the stx tools stx.lock.
       - uses: actions/cache/restore@v4
+        if: steps.covered.outputs.covered != 'true'
         id: tools
         with:
           path: host-tools.tar
           key: web-host-tools-v1-${{ hashFiles('gui_forms/CMakeLists.txt', 'gui_forms/cmake/**', 'gui_forms/stx.lock', 'gui_forms/harness.lock', 'gui_forms/src/**', 'gui_forms/include/**', 'gui_forms/schema/**', 'gui_forms/assets/icons/**', 'gui_forms/tools/form_compiler/**', 'gui_forms/tools/theme_check/**', 'gui_forms/tools/stock_icon_generator/**', 'gui_forms/tools/web_ci.sh') }}
+      # On a push to main the lookup above has checked these out already.
       - uses: ./gui_forms/.github/actions/harness-checkout
-        if: steps.tools.outputs.cache-hit != 'true'
+        if: steps.covered.outputs.covered != 'true' && steps.tools.outputs.cache-hit != 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main')
       - uses: actions/setup-python@v5
-        if: steps.tools.outputs.cache-hit != 'true'
+        if: steps.covered.outputs.covered != 'true' && steps.tools.outputs.cache-hit != 'true' && !(github.event_name == 'push' && github.ref == 'refs/heads/main')
         with:
           python-version: '3.12'
       - name: Name the Linux package cache
         id: linux-image
-        if: steps.tools.outputs.cache-hit != 'true'
+        if: steps.covered.outputs.covered != 'true' && (steps.tools.outputs.cache-hit != 'true')
         run: echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
         id: linux-packages
-        if: steps.tools.outputs.cache-hit != 'true'
+        if: steps.covered.outputs.covered != 'true' && (steps.tools.outputs.cache-hit != 'true')
         with:
           path: ${{ runner.temp }}/apt-archives
           key: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-${{ steps.linux-image.outputs.image }}
           restore-keys: |
             linux-debs-v1-toolkit-${{ runner.arch }}-
       - name: Install Linux dependencies
-        if: steps.tools.outputs.cache-hit != 'true'
+        if: steps.covered.outputs.covered != 'true' && (steps.tools.outputs.cache-hit != 'true')
         timeout-minutes: 15
         run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
       - name: Identify and verify LLVM release compiler
         id: compiler
-        if: steps.tools.outputs.cache-hit != 'true'
+        if: steps.covered.outputs.covered != 'true' && (steps.tools.outputs.cache-hit != 'true')
         run: python template_harness/harness/compiler_identity.py
       - name: Select the Linux runtime prefix
         id: linux-runtime
-        if: steps.tools.outputs.cache-hit != 'true'
+        if: steps.covered.outputs.covered != 'true' && (steps.tools.outputs.cache-hit != 'true')
         run: |
           directory="$(python template_harness/harness/linux_runtime_manifest.py --directory-name)"
           echo "GUI_FORMS_LLVM_RUNTIME=$PWD/.build/toolchain/$directory" >> "$GITHUB_ENV"
           echo "directory=$directory" >> "$GITHUB_OUTPUT"
       # The key native-platform.yml uses, so either workflow fills it.
       - uses: actions/cache@v4
-        if: steps.tools.outputs.cache-hit != 'true'
+        if: steps.covered.outputs.covered != 'true' && (steps.tools.outputs.cache-hit != 'true')
         with:
           path: .build/toolchain/${{ steps.linux-runtime.outputs.directory }}
           key: gui-linux-runtimes-v1-${{ steps.linux-runtime.outputs.directory }}-${{ steps.compiler.outputs.identity }}-${{ hashFiles('template_harness/harness/build_linux_runtimes.py', 'template_harness/harness/linux_runtime_manifest.py', 'template_harness/harness/macos_runtime_manifest.py') }}
       - name: Build the static Linux runtimes
-        if: steps.tools.outputs.cache-hit != 'true'
+        if: steps.covered.outputs.covered != 'true' && (steps.tools.outputs.cache-hit != 'true')
         run: |
           if [ ! -f "$GUI_FORMS_LLVM_RUNTIME/runtime-manifest.json" ]; then
             python template_harness/harness/build_linux_runtimes.py --work "$RUNNER_TEMP/llvm-runtimes" --prefix "$GUI_FORMS_LLVM_RUNTIME" --jobs 4
           fi
           python template_harness/harness/linux_runtime_manifest.py "$GUI_FORMS_LLVM_RUNTIME"
       - uses: actions/cache/restore@v4
-        if: steps.tools.outputs.cache-hit != 'true'
+        if: steps.covered.outputs.covered != 'true' && (steps.tools.outputs.cache-hit != 'true')
         with:
           path: .ccache
           key: web-host-tools-ccache-v1-${{ steps.compiler.outputs.identity }}-${{ github.sha }}
           restore-keys: |
             web-host-tools-ccache-v1-${{ steps.compiler.outputs.identity }}-
       - name: Build the native tools
-        if: steps.tools.outputs.cache-hit != 'true'
+        if: steps.covered.outputs.covered != 'true' && (steps.tools.outputs.cache-hit != 'true')
         run: sh gui_forms/tools/web_ci.sh host-tools "$GITHUB_WORKSPACE/.build/web-host-tools"
       # The tools, their record (gui_forms_host_tools.cmake, absolute paths
       # under the workspace, which the web job keeps) and the stx package's
       # tools; the web job unpacks them at the same paths.
       - name: Pack the tools
-        if: steps.tools.outputs.cache-hit != 'true'
+        if: steps.covered.outputs.covered != 'true' && (steps.tools.outputs.cache-hit != 'true')
         run: |
           cd "$GITHUB_WORKSPACE"
           tar -cf host-tools.tar .build/web-host-tools/gui_forms_host_tools.cmake \
             .build/web-host-tools/gui_forms_form_compiler .build/web-host-tools/gui_forms_theme_check \
             .build/web-host-tools/gui_forms_stock_icon_generator .build/web-host-tools/stx-package/stx/bin
       - uses: actions/cache/save@v4
-        if: steps.tools.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        if: steps.covered.outputs.covered != 'true' && (steps.tools.outputs.cache-hit != 'true' && github.event_name != 'pull_request')
         with:
           path: .ccache
           key: web-host-tools-ccache-v1-${{ steps.compiler.outputs.identity }}-${{ github.sha }}
       - uses: actions/cache/save@v4
-        if: steps.tools.outputs.cache-hit != 'true'
+        if: steps.covered.outputs.covered != 'true' && (steps.tools.outputs.cache-hit != 'true')
         with:
           path: host-tools.tar
           key: ${{ steps.tools.outputs.cache-primary-key }}
       - uses: actions/upload-artifact@v4
+        if: steps.covered.outputs.covered != 'true'
         with:
           name: web-host-tools
           path: host-tools.tar
@@ -140,26 +165,54 @@ jobs:
       EMSDK_PYTHON: /usr/bin/python3
     steps:
       - uses: actions/checkout@v4
+        if: needs.host-tools.outputs.covered != 'true'
         with:
           path: gui_forms
       - uses: actions/download-artifact@v4
+        if: needs.host-tools.outputs.covered != 'true'
         with:
           name: web-host-tools
       - name: Unpack the native tools
+        if: needs.host-tools.outputs.covered != 'true'
         run: tar -xf host-tools.tar
       - name: Read the pinned emsdk release
+        if: needs.host-tools.outputs.covered != 'true'
         id: emsdk
         run: echo "version=$(sed -n 's/^set(GUI_FORMS_EMSDK_VERSION "\([0-9.]*\)".*$/\1/p' gui_forms/cmake/emscripten.cmake)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
+        if: needs.host-tools.outputs.covered != 'true'
         with:
           path: emsdk
           key: emsdk-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.emsdk.outputs.version }}
       - name: Install Ninja
+        if: needs.host-tools.outputs.covered != 'true'
         run: sudo apt-get install -y --no-install-recommends ninja-build
       - name: Install emsdk
+        if: needs.host-tools.outputs.covered != 'true'
         run: sh gui_forms/tools/web_ci.sh emsdk "$GITHUB_WORKSPACE/emsdk"
       - name: Build the browser host
+        if: needs.host-tools.outputs.covered != 'true'
         run: sh gui_forms/tools/web_ci.sh web "$GITHUB_WORKSPACE/emsdk" "$GITHUB_WORKSPACE/.build/web-host-tools" "$GITHUB_WORKSPACE/.build/web"
+      - uses: ./gui_forms/.github/actions/harness-checkout
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+      - uses: actions/setup-python@v5
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+        with:
+          python-version: '3.12'
+      # What a push to main that merges this tree takes instead of doing it
+      # again: a receipt of this job's web build, written only when it ran here.
+      - name: Record this tree's web build
+        id: record
+        if: (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+        working-directory: gui_forms
+        run: python3 -B tools/ci_tree_receipt.py write --kind web --out ../.ci/tree-receipt
+      - uses: actions/upload-artifact@v4
+        if: steps.record.outcome == 'success'
+        with:
+          name: ${{ steps.record.outputs.artifact }}
+          path: .ci/tree-receipt/receipt.json
+          include-hidden-files: true
+          retention-days: 30
   stxlib-web:
     name: STXlib web tests (Node)
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
@@ -170,16 +223,57 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: gui_forms
+      - uses: ./gui_forms/.github/actions/harness-checkout
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+      - uses: actions/setup-python@v5
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        with:
+          python-version: '3.12'
+      # A push to main whose tree the merged pull request's run already
+      # passed here (tools/ci_main_coverage.py) skips the steps below; the job
+      # still reports success under its own name.
+      - name: Find the merged pull request's STXlib web tests of this tree
+        id: covered
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: gui_forms
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/ci_main_coverage.py lookup --workflow .github/workflows/web.yml --kind stxlib-web --job "STXlib web tests (Node)"
       - name: Read the pinned emsdk release
+        if: steps.covered.outputs.covered != 'true'
         id: emsdk
         run: echo "version=$(sed -n 's/^set(GUI_FORMS_EMSDK_VERSION "\([0-9.]*\)".*$/\1/p' gui_forms/cmake/emscripten.cmake)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache@v4
+        if: steps.covered.outputs.covered != 'true'
         with:
           path: emsdk
           key: emsdk-v1-${{ runner.os }}-${{ runner.arch }}-${{ steps.emsdk.outputs.version }}
       - name: Install Ninja
+        if: steps.covered.outputs.covered != 'true'
         run: sudo apt-get install -y --no-install-recommends ninja-build
       - name: Install emsdk
+        if: steps.covered.outputs.covered != 'true'
         run: sh gui_forms/tools/web_ci.sh emsdk "$GITHUB_WORKSPACE/emsdk"
       - name: Build and test STXlib for the web
+        if: steps.covered.outputs.covered != 'true'
         run: sh gui_forms/tools/web_ci.sh stxlib "$GITHUB_WORKSPACE/emsdk" "$GITHUB_WORKSPACE/.build/stxlib-web"
+      - uses: ./gui_forms/.github/actions/harness-checkout
+        if: steps.covered.outputs.covered != 'true' && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+      - uses: actions/setup-python@v5
+        if: steps.covered.outputs.covered != 'true' && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+        with:
+          python-version: '3.12'
+      # What a push to main that merges this tree takes instead of doing it
+      # again: a receipt of this job's STXlib web tests, written only when it ran here.
+      - name: Record this tree's STXlib web tests
+        id: record
+        if: steps.covered.outputs.covered != 'true' && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+        working-directory: gui_forms
+        run: python3 -B tools/ci_tree_receipt.py write --kind stxlib-web --out ../.ci/tree-receipt
+      - uses: actions/upload-artifact@v4
+        if: steps.record.outcome == 'success'
+        with:
+          name: ${{ steps.record.outputs.artifact }}
+          path: .ci/tree-receipt/receipt.json
+          include-hidden-files: true
+          retention-days: 30

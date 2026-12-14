@@ -96,9 +96,12 @@ def artifacts_present(github: GitHub, run_id: int, names: list[str]) -> bool:
 
 
 def covering_receipt(github: GitHub, kind: str, job: str, tree: str, current_run: int,
-                     needed: list[str]) -> dict[str, Any] | None:
-    """The receipt of a successful pull-request or merge-group run that covers this tree's job, or None."""
-    workflow: str = ci_tree_receipt.native_workflow()
+                     needed: list[str], producer_workflow: str | None = None) -> dict[str, Any] | None:
+    """The receipt of a successful pull-request or merge-group run that covers this tree's job, or None.
+
+    producer_workflow is the workflow whose runs may cover it (its path, as a
+    run reports it); by default the project's native workflow."""
+    workflow: str = ci_tree_receipt.native_workflow() if producer_workflow is None else producer_workflow
     wanted: str = ci_tree_receipt.artifact_name(kind, tree)
     artifact: dict[str, Any]
     for artifact in github.artifacts(wanted):
@@ -148,6 +151,9 @@ def main(argv: list[str] | None = None) -> int:
     lookup_parser.add_argument('--job', required=True, help="the producer job's name, as its run reports it")
     lookup_parser.add_argument('--needs-artifact', action='append', default=[],
                                help='an artifact the producer run must still hold (repeatable)')
+    lookup_parser.add_argument('--workflow', default=None,
+                               help="the producer's workflow path (default: the native workflow), for a job of"
+                                    " another workflow, such as .github/workflows/web.yml")
     lookup_parser.add_argument('--repo', default=os.environ.get('GITHUB_REPOSITORY'))
     args: argparse.Namespace = parser.parse_args(argv)
     found: dict[str, Any] | None = None
@@ -159,7 +165,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             tree: str = ci_tree_receipt.git_field('%T')
             found = covering_receipt(GitHub(args.repo), args.kind, args.job, tree,
-                                     int(os.environ['GITHUB_RUN_ID']), args.needs_artifact)
+                                     int(os.environ['GITHUB_RUN_ID']), args.needs_artifact, args.workflow)
         except (subprocess.CalledProcessError, KeyError, ValueError, TypeError, OSError) as error:
             print('Coverage lookup failed (' + str(error) + '); running the job in full', flush=True)
             found = None

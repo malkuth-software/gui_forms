@@ -1042,6 +1042,7 @@ jobs:
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     permissions:
       contents: read
+      actions: read
     timeout-minutes: 30
     strategy:
       fail-fast: false
@@ -1073,12 +1074,24 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      # A push to main whose tree the merged pull request's run already
+      # passed here (tools/ci_main_coverage.py) skips the steps below; the job
+      # still reports success under its own name.
+      - name: Find the merged pull request's source gates of this tree
+        id: covered
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: gui_forms
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/ci_main_coverage.py lookup --kind source-gates --job "source-gates (linux-x64)"
       # LLVM 23's clang-tidy and development packages (the STXC passes'
       # stxc_rewrite), from the build job's package cache.
       - name: Name the Linux package cache
+        if: steps.covered.outputs.covered != 'true'
         id: linux-image
         run: echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
+        if: steps.covered.outputs.covered != 'true'
         with:
           path: ${{ runner.temp }}/apt-archives
           key: linux-debs-v1-toolkit-${{ runner.arch }}-${{ hashFiles('template_harness/harness/install_linux_ci_packages.sh', 'template_harness/projects/gui_forms.toml') }}-${{ steps.linux-image.outputs.image }}
@@ -1092,30 +1105,36 @@ jobs:
       # downloads the 1.2 GB archive only on a miss, and install reuses a hit
       # only when its tree digest checks.
       - name: Key the pinned LLVM cache
+        if: steps.covered.outputs.covered != 'true'
         id: linux-llvm-key
         run: |
           echo "HARNESS_TOOLCHAIN_CACHE=$RUNNER_TEMP/linux-llvm" >> "$GITHUB_ENV"
           python3 template_harness/harness/linux_llvm.py cache-key --cache "$RUNNER_TEMP/linux-llvm" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@v4
+        if: steps.covered.outputs.covered != 'true'
         id: linux-llvm
         with:
           path: ${{ steps.linux-llvm-key.outputs.path }}
           key: ${{ steps.linux-llvm-key.outputs.key }}
       - name: Install Linux dependencies
+        if: steps.covered.outputs.covered != 'true'
         timeout-minutes: 20
         run: sh gui_forms/tools/install_linux_ci_packages.sh toolkit "$RUNNER_TEMP/apt-archives"
       - uses: actions/cache/save@v4
-        if: steps.linux-llvm-key.outputs.key != '' && steps.linux-llvm.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
+        if: steps.covered.outputs.covered != 'true' && (steps.linux-llvm-key.outputs.key != '' && steps.linux-llvm.outputs.cache-hit != 'true' && github.event_name != 'pull_request')
         with:
           path: ${{ steps.linux-llvm-key.outputs.path }}
           key: ${{ steps.linux-llvm-key.outputs.key }}
       - uses: actions/download-artifact@v4
+        if: steps.covered.outputs.covered != 'true'
         with:
           name: gui-forms-gates-tree-linux-x64
           path: ${{ runner.temp }}/gates-tree
       - name: Unpack the build job's tree
+        if: steps.covered.outputs.covered != 'true'
         run: tar --zstd -xf "$RUNNER_TEMP/gates-tree/gates-tree.tar.zst"
       - name: Run this shard of the gate
+        if: steps.covered.outputs.covered != 'true'
         timeout-minutes: 25
         run: >-
           python gui_forms/tools/ci_build.py --gates-only --jobs 4 --gate "${{ matrix.gate }}"
@@ -1123,7 +1142,7 @@ jobs:
           --gate-report ".ci/source-gates/${{ matrix.gate }}-${{ matrix.shard }}.json"
       # A shard whose units did not parse still reports them.
       - uses: actions/upload-artifact@v4
-        if: ${{ !cancelled() && hashFiles(format('.ci/source-gates/{0}-{1}.json', matrix.gate, matrix.shard)) != '' }}
+        if: steps.covered.outputs.covered != 'true' && (!cancelled() && hashFiles(format('.ci/source-gates/{0}-{1}.json', matrix.gate, matrix.shard)) != '')
         with:
           name: gui-forms-source-gate-${{ matrix.gate }}-${{ matrix.shard }}
           path: .ci/source-gates/${{ matrix.gate }}-${{ matrix.shard }}.json
@@ -1147,6 +1166,7 @@ jobs:
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     permissions:
       contents: read
+      actions: read
     timeout-minutes: 10
     defaults:
       run:
@@ -1161,16 +1181,43 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: ./gui_forms/.github/actions/harness-checkout
+      # A push to main whose tree the merged pull request's run already
+      # passed here (tools/ci_main_coverage.py) skips the steps below; the job
+      # still reports success under its own name.
+      - name: Find the merged pull request's source gates of this tree
+        id: covered
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        working-directory: gui_forms
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -B tools/ci_main_coverage.py lookup --kind source-gates --job "source-gates (linux-x64)"
       - uses: actions/download-artifact@v4
+        if: steps.covered.outputs.covered != 'true'
         continue-on-error: true
         with:
           pattern: gui-forms-source-gate-*
           path: .ci/source-gates
           merge-multiple: true
       - name: Judge the source gates' shard reports
+        if: steps.covered.outputs.covered != 'true'
         run: >-
           python gui_forms/tools/collect_source_gates.py --reports .ci/source-gates --root gui_forms
           --expect tidy=2 --expect analyzer=4 --expect stxc=3
+      # What a push to main that merges this tree takes instead of doing it
+      # again: a receipt of this job's source gates, written only when it ran here.
+      - name: Record this tree's source gates
+        id: record
+        if: steps.covered.outputs.covered != 'true' && (github.event_name == 'pull_request' || github.event_name == 'merge_group')
+        working-directory: gui_forms
+        run: python3 -B tools/ci_tree_receipt.py write --kind source-gates --out ../.ci/tree-receipt
+      - uses: actions/upload-artifact@v4
+        if: steps.record.outcome == 'success'
+        with:
+          name: ${{ steps.record.outputs.artifact }}
+          path: .ci/tree-receipt/receipt.json
+          include-hidden-files: true
+          retention-days: 30
 
   # What native-linux-x64's build job leaves when its gates run later
   # (every event but a pull request): the receipt a merge group or main may

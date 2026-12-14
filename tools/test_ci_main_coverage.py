@@ -152,6 +152,16 @@ class CoveringReceiptTests(unittest.TestCase):
         other.run_record['path'] = '.github/workflows/release.yml'
         self.assertIsNone(covered(other))
 
+    def test_takes_only_the_named_producer_workflow(self) -> None:
+        # A job of another workflow (web.yml) names it; a run of the native
+        # workflow then covers nothing, and that workflow's run covers it.
+        web: str = '.github/workflows/web.yml'
+        github: FakeGitHub = FakeGitHub()
+        self.assertIsNone(ci_main_coverage.covering_receipt(github, KIND, JOB, TREE, 20, [NEEDED], web))
+        github.run_record['path'] = web
+        receipt: dict[str, Any] | None = ci_main_coverage.covering_receipt(github, KIND, JOB, TREE, 20, [NEEDED], web)
+        self.assertIsNotNone(receipt)
+
     def test_never_takes_this_run_or_a_newer_one(self) -> None:
         github: FakeGitHub = FakeGitHub()
         github.producer = 20
@@ -304,6 +314,50 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn('ci_tree_receipt.py write --kind "native-${{ inputs.platform }}"', platform)
         native: str = (WORKFLOWS / 'native.yml').read_text(encoding='utf-8')
         self.assertIn('ci_tree_receipt.py write --kind house-style', native)
+        self.assertIn('ci_tree_receipt.py write --kind source-gates', native)
+        web: str = (WORKFLOWS / 'web.yml').read_text(encoding='utf-8')
+        self.assertIn('ci_tree_receipt.py write --kind web ', web)
+        self.assertIn('ci_tree_receipt.py write --kind stxlib-web ', web)
+
+    def test_every_web_and_source_gate_step_waits_for_the_lookup(self) -> None:
+        # Each job that looks up its receipt on main skips every later step
+        # when covered; its receipt steps run only where it did the work. The
+        # web job follows host-tools' decision (it names the web job's receipt).
+        web: str = (WORKFLOWS / 'web.yml').read_text(encoding='utf-8')
+        native: str = (WORKFLOWS / 'native.yml').read_text(encoding='utf-8')
+        jobs: list[tuple[str, str, str]] = [
+            (web, 'host-tools', "steps.covered.outputs.covered != 'true'"),
+            (web, 'stxlib-web', "steps.covered.outputs.covered != 'true'"),
+            (native, 'source-gate-shards-linux-x64', "steps.covered.outputs.covered != 'true'"),
+            (native, 'source-gates-linux-x64', "steps.covered.outputs.covered != 'true'")]
+        workflow: str
+        name: str
+        condition: str
+        for workflow, name, condition in jobs:
+            job: str = job_text(workflow, name)
+            following: list[str] = steps_after(job, 'id: covered')
+            self.assertGreater(len(following), 2, name)
+            step: str
+            for step in following:
+                if 'steps.record.outcome' in step:
+                    continue
+                self.assertIn(condition, step, name + ': ' + first_line(step))
+        web_job: str = job_text(web, 'web')
+        build: str = web_job[web_job.index('steps:'):web_job.index('name: Build the browser host')]
+        self.assertIn("needs.host-tools.outputs.covered != 'true'", build)
+
+    def test_web_and_source_gate_lookups_run_only_on_a_push_to_main(self) -> None:
+        web: str = (WORKFLOWS / 'web.yml').read_text(encoding='utf-8')
+        native: str = (WORKFLOWS / 'native.yml').read_text(encoding='utf-8')
+        self.assertIn('lookup --workflow .github/workflows/web.yml --kind web --job "Browser host (Emscripten)"', web)
+        self.assertIn('lookup --workflow .github/workflows/web.yml --kind stxlib-web --job "STXlib web tests (Node)"', web)
+        self.assertIn('lookup --kind source-gates --job "source-gates (linux-x64)"', native)
+        texts: list[str] = [web, job_text(native, 'source-gate-shards-linux-x64'),
+                            job_text(native, 'source-gates-linux-x64')]
+        text: str
+        for text in texts:
+            for match in re.finditer(r'id: covered\n        if: (.*)\n', text):
+                self.assertEqual(match.group(1), "github.event_name == 'push' && github.ref == 'refs/heads/main'")
 
     def test_every_house_style_check_waits_for_the_lookup(self) -> None:
         job: str = job_text((WORKFLOWS / 'native.yml').read_text(encoding='utf-8'), 'house-style')
