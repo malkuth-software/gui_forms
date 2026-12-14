@@ -2364,7 +2364,7 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
             break;
         }
         const PartRaster& raster = *drawn;
-        input.source = raster.pixels();
+        input.source = unchecked_view(raster.pixels());
         input.source_width = raster.extent().width;
         input.source_height = raster.extent().height;
         input.source_row_bytes = raster.row_bytes();

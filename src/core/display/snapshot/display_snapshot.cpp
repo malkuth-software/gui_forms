@@ -54,7 +54,7 @@ std::shared_ptr<const PartRaster> copy_part_raster(const PartRaster& source) {
         return nullptr;
     }
     const PartRasterView target = (*copy).view();
-    const std::span<const std::uint8_t> pixels = source.pixels();
+    const BorrowedSpan<std::uint8_t> pixels = source.pixels();
     // Both are tight rows of the same extent (PartRaster: row_bytes is
     // width * 4), so the buffers have the same size.
     if (target.pixels.size() != pixels.size()) {

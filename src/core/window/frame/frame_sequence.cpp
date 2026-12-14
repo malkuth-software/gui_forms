@@ -72,7 +72,7 @@ bool copy_framebuffer_bgra(PaintFramebuffer& framebuffer, std::vector<std::byte>
     const std::size_t width = framebuffer.width();
     const std::size_t height = framebuffer.height();
     const std::size_t source_row = framebuffer.row_bytes();
-    const std::span<std::byte> pixels = framebuffer.pixels();
+    const BorrowedMutableSpan<std::byte> pixels = framebuffer.pixels();
     const std::size_t row = width * 4U;
     if (width == 0U || height == 0U || source_row < row || pixels.size() < source_row * height) {
         return false;

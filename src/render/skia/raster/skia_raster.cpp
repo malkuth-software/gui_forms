@@ -4227,7 +4227,8 @@ bool SkiaRaster::Impl::composite_part(SkCanvas& target, const PartRaster& raster
     const DeviceExtent extent = raster.extent();
     // A proved opaque interior is copied at full opacity (blend study).
     const PartRasterInterior interior = raster.opaque_interior();
-    const detail::PartRasterSource source{.pixels = raster.pixels(), .width = extent.width, .height = extent.height,
+    const detail::PartRasterSource source{.pixels = unchecked_view(raster.pixels()),
+                                          .width = extent.width, .height = extent.height,
                                           .row_bytes = raster.row_bytes(),
                                           .left = std::llround(static_cast<double>(device.x())),
                                           .top = std::llround(static_cast<double>(device.y())),
@@ -4261,7 +4262,8 @@ bool SkiaRaster::Impl::composite_part_scaled(SkCanvas& target, const PartRaster&
         return true;
     }
     const DeviceExtent extent = raster.extent();
-    const detail::PartRasterSource source{.pixels = raster.pixels(), .width = extent.width, .height = extent.height,
+    const detail::PartRasterSource source{.pixels = unchecked_view(raster.pixels()),
+                                          .width = extent.width, .height = extent.height,
                                           .row_bytes = raster.row_bytes(), .left = left, .top = top,
                                           .shown_width = static_cast<std::uint32_t>(right - left),
                                           .shown_height = static_cast<std::uint32_t>(bottom - top)};

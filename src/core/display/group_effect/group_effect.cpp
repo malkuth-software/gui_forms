@@ -104,7 +104,7 @@ std::shared_ptr<const PartRaster> group_mask(const std::shared_ptr<const PaintGr
 // Each pixel's channels weighted by the mask's alpha at its place: the mask
 // raster's (0, 0) at the bounds' top-left, 0 beyond it.
 void apply_mask(const PartRaster& mask, const GroupEffectImage& image, const GroupEffectPlacement& placement) noexcept {
-    const std::span<const std::uint8_t> mask_pixels = mask.pixels();
+    const BorrowedSpan<std::uint8_t> mask_pixels = mask.pixels();
     const DeviceExtent extent = mask.extent();
     const std::size_t mask_row_bytes = mask.row_bytes();
     // The image and the placement as values: the byte stores may alias

@@ -98,7 +98,7 @@ double unit_lane(std::uint32_t value) noexcept {
 // pixels into the rectangle lent to `target`.
 Unit backplane_pixel(const PrimitiveTarget& target, std::size_t margin, std::size_t column, std::size_t row) noexcept {
     const PartRaster& backplane = *target.backplane;
-    const std::span<const std::uint8_t> bytes = backplane.pixels();
+    const BorrowedSpan<std::uint8_t> bytes = backplane.pixels();
     const std::size_t at =
         backplane_offset(backplane, target.backplane_column, target.backplane_row, column + margin, row + margin);
     const Unit pixel{unit_lane(bytes[at + 2U]), unit_lane(bytes[at + 1U]), unit_lane(bytes[at]),

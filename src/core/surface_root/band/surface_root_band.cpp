@@ -952,7 +952,7 @@ bool SurfaceRoot::render_band_strips(const std::array<DevicePixelRect, 4>& devic
             framebuffer.reset();
             return false;
         }
-        const std::span<std::byte> pixels = (*framebuffer).pixels();
+        const BorrowedMutableSpan<std::byte> pixels = (*framebuffer).pixels();
         if (pixels.size() < (*framebuffer).row_bytes() * height) {
             framebuffer.reset();
             return false;
@@ -1035,7 +1035,7 @@ void SurfaceRoot::compose_band_onto(const InvalidationOverlayTarget& target, con
         if (device_empty(area) || !framebuffer) {
             continue;
         }
-        const std::span<std::byte> source = (*framebuffer).pixels();
+        const BorrowedMutableSpan<std::byte> source = (*framebuffer).pixels();
         const std::size_t source_row = (*framebuffer).row_bytes();
         for (std::int32_t y = area.top; y < area.bottom; ++y) {
             const std::byte* from = source.data() + static_cast<std::size_t>(y - device.top) * source_row +
