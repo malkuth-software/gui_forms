@@ -8,6 +8,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <type_traits>
 #include <vector>
 
 namespace gui_forms {
@@ -53,14 +54,28 @@ struct GUI_FORMS_API FontUnitUse final {
     [[nodiscard]] constexpr bool any() const noexcept { return em || rem || ch; }
 };
 
-struct LengthExpression;
+// A bounded length's expression (LengthExpression, below), by handle: an
+// entry of the table the layout style reader interns expressions into when
+// it reads a value, never in a layout pass. An entry never changes or
+// moves, so the handle is a plain index that stays valid wherever the length
+// is copied. Index zero is none: a linear value.
+struct GUI_FORMS_API LengthExpressionHandle final {
+    std::uint32_t index{};
+
+    [[nodiscard]] constexpr bool present() const noexcept { return index != 0U; }
+    friend constexpr bool operator==(const LengthExpressionHandle& left,
+                                     const LengthExpressionHandle& right) noexcept {
+        return left.index == right.index;
+    }
+};
 
 // A length, a percentage of the box CSS names for the property and the
 // font-relative units, summed: `24px` is {24, 0}, `50%` is {0, 50},
 // `calc(100% - 24px)` is {-24, 100}, `calc(2em + 4px)` is {4, 0, 2}. A
-// value bounded by min(), max() or clamp() adds `expression`, kept
-// immutable and shared by every copy, read by resolve_length; null for a
-// linear value.
+// value bounded by min(), max() or clamp() adds `expression`, the handle of
+// its interned expression, read by resolve_length; none for a linear value.
+// Trivially copyable: copying a length copies six numbers and allocates
+// nothing.
 struct GUI_FORMS_API LengthPercentage final {
     LogicalLength length{};
     // Percent, not a fraction: 50 means half.
@@ -69,11 +84,14 @@ struct GUI_FORMS_API LengthPercentage final {
     double em{};
     double rem{};
     double ch{};
-    std::shared_ptr<const LengthExpression> expression{};
+    LengthExpressionHandle expression{};
 };
 
+static_assert(std::is_trivially_copyable_v<LengthPercentage>,
+              "a LengthPercentage is a plain value: its expression is a handle, not an owner");
+
 // One step of a bounded length's expression, in postfix order: a term
-// pushes a linear length (its own expression null); a sum adds the two
+// pushes a linear length (its own expression none); a sum adds the two
 // values on top; a scale multiplies the top by `factor`; minimum and
 // maximum replace the top `operands` values by the least or the greatest;
 // clamp replaces the top three (lower bound, preferred, upper bound) by
@@ -96,15 +114,15 @@ struct GUI_FORMS_API LengthExpressionNode final {
 inline constexpr std::size_t maximum_length_expression_nodes = 16U;
 
 // A bounded length's expression: `count` live nodes of the fixed array, in
-// postfix order, leaving exactly one value. Made by the layout style reader
-// and never changed after.
+// postfix order, leaving exactly one value. Made by the layout style reader,
+// interned, and never changed after.
 struct GUI_FORMS_API LengthExpression final {
     std::array<LengthExpressionNode, maximum_length_expression_nodes> nodes{};
     std::uint8_t count{};
 };
 
 // Value equality: the linear parts, and the expressions node by node (two
-// null expressions are equal).
+// absent expressions are equal).
 [[nodiscard]] GUI_FORMS_API bool operator==(const LengthPercentage& left, const LengthPercentage& right) noexcept;
 // Bit-equal fields (same_representation.hpp): a compare-and-skip test.
 [[nodiscard]] GUI_FORMS_API bool same_representation(const LengthPercentage& left,

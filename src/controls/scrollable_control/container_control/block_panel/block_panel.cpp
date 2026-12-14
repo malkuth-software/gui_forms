@@ -66,7 +66,7 @@ bool admitted_length(const LengthPercentage& value) noexcept {
         return false;
     }
     // A bounded length is clamped at zero where it is used.
-    if (value.expression != nullptr) {
+    if (value.expression.present()) {
         return true;
     }
     return value.length.value() >= 0.0 || value.percent > 0.0 || value.em > 0.0 || value.rem > 0.0 ||
