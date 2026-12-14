@@ -653,12 +653,10 @@ void StockPresenter::model_dialog_closed(std::uint64_t dialog) noexcept {
     }
     model_dialog_ = 0U;
     Window* const window = model_notice_window_.get();
+    // A notice the root already dropped changes nothing (an ID that is not
+    // current is ignored).
     if (window != nullptr && model_notice_ != 0U) {
-        try {
-            (*window).withdraw_tool_tip_request(model_notice_);
-        } catch (...) {
-            // A notice the root already dropped: nothing remains to withdraw.
-        }
+        (*window).withdraw_tool_tip_request(model_notice_);
     }
     model_notice_ = 0U;
     model_notice_window_ = WindowRef{};

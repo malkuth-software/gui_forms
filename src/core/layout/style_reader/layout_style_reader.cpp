@@ -2567,8 +2567,9 @@ bool read_declaration_value(ValueReader& reader, PropertyId property, LayoutStyl
     const bool gap = property == PropertyId::gap || property == PropertyId::row_gap ||
                      property == PropertyId::column_gap;
     if (gap && reader.value_tokens.size() >= 3U && is_function(reader, 0U, reader.value_tokens.size(), "var")) {
+        // Within maximum_detail_bytes, which a diagnostic's detail is cut to.
         return refuse(reader, DiagnosticCode::value_form_not_admitted, 0U,
-                      "a theme sets no gap: write the gap in the form in px, em or rem, for example 0.5rem");
+                      "a theme sets no gap: write it in the form in px, em or rem");
     }
     if (!refuse_left_out_forms(reader)) {
         return false;

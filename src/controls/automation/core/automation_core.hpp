@@ -332,6 +332,8 @@ private:
     // told (M4).
     void prune_held_scopes() noexcept;
     void note_virtual_dialogs() noexcept;
+    // The presenter told of the virtual dialogs closed and opened since.
+    void tell_virtual_dialogs(AutomationPresenter& presenter);
     // Tells the presenter when no call runs any more.
     void note_calls_finished() noexcept;
     // A finished top-level call's reply gains what the model must know

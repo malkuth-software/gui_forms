@@ -28,6 +28,7 @@
 // surface. need() may be called from any thread (LiveSurfacePacer::arm);
 // every other call stays on the thread that owns the host side.
 
+#include "gui_forms/export/application_export.hpp"
 #include "gui_forms/scheduler/types/scheduler_types.hpp"
 
 #include <atomic>
@@ -44,14 +45,14 @@ enum class PublicationMode : std::uint8_t {
 
 // One grant's identity: issued by PublicationGate::grant, never zero, never
 // reused, so a late release of an earlier grant cannot end a newer one.
-struct PublicationTicket final {
+struct GUI_FORMS_API PublicationTicket final {
     std::uint64_t value{};
 
     [[nodiscard]] explicit operator bool() const noexcept { return value != 0U; }
     [[nodiscard]] bool operator==(const PublicationTicket& other) const noexcept { return value == other.value; }
 };
 
-class PublicationGate final {
+class GUI_FORMS_API PublicationGate final {
 public:
     explicit PublicationGate(PublicationMode mode = PublicationMode::retained) noexcept : mode_(mode) {}
     PublicationGate(const PublicationGate&) = delete;

@@ -1,5 +1,6 @@
 #include "session_directory.hpp"
 #include "../../dispatcher/state/dispatcher_state.hpp"
+#include "../../failure/fail_fast.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
 #include <cstddef>
@@ -31,6 +32,13 @@ struct FocusScopeCause final {
     std::weak_ptr<const Control> root{};
     std::uint64_t cause{};
 };
+
+// Records `cause` for `root`. Allocation failure is a defect, reported and
+// ending the process at the caller's fail-fast gate (MEM52 deviation).
+void record_focus_scope_cause(std::vector<FocusScopeCause>& scopes, const std::shared_ptr<const Control>& root,
+                              const std::uint64_t cause) {
+    scopes.push_back(FocusScopeCause{root, cause});
+}
 
 struct InputGateEntry final {
     UserInputGate gate{};
@@ -217,11 +225,8 @@ void note_focus_scope_cause(const std::shared_ptr<const Control>& root) noexcept
     if (scopes.size() >= maximum_focus_scope_causes) {
         scopes.erase(scopes.begin());
     }
-    try {
-        scopes.push_back(FocusScopeCause{root, cause});
-    } catch (...) {
-        // Out of memory: the dialog is the program's, the safe answer.
-    }
+    detail::call_failing_fast("session_directory.note_focus_scope_cause", &record_focus_scope_cause, scopes, root,
+                              cause);
 }
 
 std::uint64_t focus_scope_cause(const Control& root) noexcept {

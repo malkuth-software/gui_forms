@@ -1,6 +1,7 @@
 #include "../../../core/collections/vector.hpp"
 #include "automation_calls.hpp"
 
+#include "../../../core/failure/fail_fast.hpp"
 #include "../../../core/failure/proven_calls.hpp"
 #include "../../../core/host/session/session_directory.hpp"
 #include "../../../core/dispatcher/state/dispatcher_state.hpp"
@@ -1315,43 +1316,44 @@ void AutomationCore::note_virtual_dialogs() noexcept {
         return;
     }
     presented_generation_ = generation;
-    try {
-        std::vector<gui_forms::detail::VirtualDialogView> views{};
-        gui_forms::detail::fill_virtual_dialogs(views);
-        // Closed since the presenter was told.
-        std::size_t index = 0U;
-        while (index < presented_dialogs_.size()) {
-            bool open = false;
-            for (const gui_forms::detail::VirtualDialogView& view : views) {
-                open = open || (view.dialog == presented_dialogs_[index] &&
-                                view.state == gui_forms::detail::VirtualDialogState::open);
-            }
-            if (open) {
-                ++index;
-                continue;
-            }
-            const std::uint64_t closed = presented_dialogs_[index];
-            presented_dialogs_.erase(presented_dialogs_.begin() + static_cast<std::ptrdiff_t>(index));
-            (*presenter).model_dialog_closed(closed);
-        }
-        // Opened since (M4 (a): a shared launch's presenter draws it as the
-        // model's).
+    // Allocation failure telling the presenter is a defect, reported and
+    // ending the process (MEM52 deviation), as at every fail-fast gate.
+    gui_forms::detail::call_failing_fast("automation.note_virtual_dialogs", &AutomationCore::tell_virtual_dialogs,
+                                         *this, *presenter);
+}
+
+void AutomationCore::tell_virtual_dialogs(AutomationPresenter& presenter) {
+    std::vector<gui_forms::detail::VirtualDialogView> views{};
+    gui_forms::detail::fill_virtual_dialogs(views);
+    // Closed since the presenter was told.
+    std::size_t index = 0U;
+    while (index < presented_dialogs_.size()) {
+        bool open = false;
         for (const gui_forms::detail::VirtualDialogView& view : views) {
-            if (view.state != gui_forms::detail::VirtualDialogState::open) {
-                continue;
-            }
-            if (std::find(presented_dialogs_.begin(), presented_dialogs_.end(), view.dialog) !=
-                presented_dialogs_.end()) {
-                continue;
-            }
-            presented_dialogs_.push_back(view.dialog);
-            (*presenter).model_dialog_shown(view.dialog, detail::host_dialog_title(view.request),
-                                            detail::host_dialog_summary(view.request));
+            open = open || (view.dialog == presented_dialogs_[index] &&
+                            view.state == gui_forms::detail::VirtualDialogState::open);
         }
-    } catch (...) {
-        // Out of memory telling the presenter: the dialog is still answered
-        // through dialogs and dialog_answer; the next change tells it again.
-        presented_generation_ = 0U;
+        if (open) {
+            ++index;
+            continue;
+        }
+        const std::uint64_t closed = presented_dialogs_[index];
+        presented_dialogs_.erase(presented_dialogs_.begin() + static_cast<std::ptrdiff_t>(index));
+        presenter.model_dialog_closed(closed);
+    }
+    // Opened since (M4 (a): a shared launch's presenter draws it as the
+    // model's).
+    for (const gui_forms::detail::VirtualDialogView& view : views) {
+        if (view.state != gui_forms::detail::VirtualDialogState::open) {
+            continue;
+        }
+        if (std::find(presented_dialogs_.begin(), presented_dialogs_.end(), view.dialog) !=
+            presented_dialogs_.end()) {
+            continue;
+        }
+        presented_dialogs_.push_back(view.dialog);
+        presenter.model_dialog_shown(view.dialog, detail::host_dialog_title(view.request),
+                                     detail::host_dialog_summary(view.request));
     }
 }
 
@@ -1706,6 +1708,10 @@ StepOutcome CoreAccess::windows_tool() {
         }
         text += "note: the program's tool \"" + std::string(refusal.name) + "\" was refused (" +
                 model_tool_registration_name(refusal.reason) + ") and is not served\n";
+    }
+    if (refused > maximum_model_tool_refusals) {
+        text += "note: " + std::to_string(refused - maximum_model_tool_refusals) +
+                " more of the program's tool registrations were refused and are not served\n";
     }
     return StepOutcome::finished(ToolReply::success(std::move(text)));
 }

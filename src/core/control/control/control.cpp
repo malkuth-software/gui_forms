@@ -4030,7 +4030,13 @@ void Control::mark_laid_out_as_contents(const Ptr& item, bool contents) {
     if (!item || !(*item).is_alive() || !reached_through_contents(*this, *item)) {
         throw std::invalid_argument("GUI.Forms contents layout requires a live item of this container");
     }
+    if ((*item).laid_out_as_contents_ == contents) {
+        return;
+    }
     (*item).laid_out_as_contents_ = contents;
+    // Its measure answers change (nothing as contents, its box otherwise):
+    // what it cached under the other answer is stale.
+    (*item).advance_measure_generation();
 }
 
 void Control::set_contents_item_layout(const Ptr& item, Rect bounds) {

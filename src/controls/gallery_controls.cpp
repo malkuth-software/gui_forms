@@ -367,6 +367,11 @@ void arm(RuleSet& rules, const RuleTrigger& trigger, GalleryContext& context,
 
 void GalleryContext::follow_colour_scheme(const PresentationSettings& settings)
 {
+    // The subscription is the context's, not the page's: a disposed page
+    // takes no wash.
+    if (!(*pages.gallery_backplane).is_alive()) {
+        return;
+    }
     const bool dark = settings.colour_scheme == ColourScheme::dark;
     SurfaceMaterial backplane;
     backplane.fills = {MaterialFillLayer::solid(dark ? backplane_wash_dark : backplane_wash)};

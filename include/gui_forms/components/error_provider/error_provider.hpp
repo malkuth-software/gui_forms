@@ -131,6 +131,7 @@ private:
     void close_visual(Entry& entry) noexcept;
     void refresh_all_visuals(bool restart_blink);
     void position_visual(Entry& entry);
+    [[nodiscard]] static bool visual_live(const Entry& entry) noexcept;
     [[nodiscard]] Rect icon_bounds(const Entry& entry) const noexcept;
     void erase_if_empty(std::uint64_t runtime_id);
     void control_availability_changed(const ControlAvailabilityChange&);

@@ -88,6 +88,10 @@ EXCLUDED_DIRECTORIES = ('c', 'audio', 'a661', 'export')
 EXCLUDED_FILES = ('drawing_c_api.h', 'threading.hpp')
 
 CLASS_KEYS = ('class', 'struct', 'union')
+# Object-like macros that expand to an attribute (gui_forms/borrow/
+# lifetimebound/lifetimebound.hpp): skipped where attributes are, so
+# `class GUI_FORMS_VIEW GUI_FORMS_API BorrowedText` names BorrowedText.
+ATTRIBUTE_MACROS = ('GUI_FORMS_VIEW',)
 ACCESS_KEYS = ('public', 'protected', 'private')
 # Leading specifiers that make a namespace-scope function declaration need no
 # export: it is defined in every unit that uses it, or has internal linkage.
@@ -229,6 +233,9 @@ def skip_attributes(statement, index):
             index += 1
             index = skip_group(statement, index, '(', ')')
             continue
+        if text in ATTRIBUTE_MACROS:
+            index += 1
+            continue
         break
     return index
 
@@ -274,6 +281,15 @@ class Finding:
         self.c_linkage = c_linkage  # extern "C": exported under its plain name
 
 
+def class_macro(statement, key_index):
+    """The export macro a class head carries after its key, past any
+    attributes before it, or ''."""
+    index = skip_attributes(statement, key_index + 1)
+    if index < len(statement) and statement[index].text in MACROS:
+        return statement[index].text
+    return ''
+
+
 def class_head(statement):
     """For a statement ending at a `{`: (is_template, key index, name) when it
     is a class head, else None."""
@@ -283,6 +299,7 @@ def class_head(statement):
         return None
     key_index = index
     index += 1
+    index = skip_attributes(statement, index)
     if index < len(statement) and statement[index].text in MACROS:
         index += 1
     index = skip_attributes(statement, index)
@@ -522,9 +539,7 @@ def scan(source):
                     at_namespace_scope()
                     or (scope.kind == 'class' and scope.marked and scope.access != 'private'))
                 if wants_mark:
-                    annotated = statement[key_index + 1].text \
-                        if key_index + 1 < len(statement) \
-                        and statement[key_index + 1].text in MACROS else ''
+                    annotated = class_macro(statement, key_index)
                     key_token = statement[key_index]
                     findings.append(Finding(key_token.offset + len(key_token.text), 'class',
                                             name, annotated, qualified(scopes, True) + [name],

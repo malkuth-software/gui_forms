@@ -225,6 +225,9 @@ namespace {
 struct RefusalTable final {
     stxlib::Mutex mutex{};
     std::array<ModelToolRefusal, maximum_model_tool_refusals> entries{};
+    // The entries kept (the first maximum_model_tool_refusals), and every
+    // refusal counted, kept or not, so none passes unseen.
+    std::size_t kept{};
     std::size_t count{};
 };
 
@@ -237,10 +240,11 @@ RefusalTable& refusals() noexcept {
 void record_refusal(std::string_view name, ModelToolRegistration reason) noexcept {
     RefusalTable& table = refusals();
     const stxlib::ScopedLock lock(table.mutex);
-    if (table.count >= table.entries.size()) {
+    ++table.count;
+    if (table.kept >= table.entries.size()) {
         return;
     }
-    ModelToolRefusal& entry = table.entries[table.count];
+    ModelToolRefusal& entry = table.entries[table.kept];
     std::size_t length = 0U;
     while (length < name.size() && length < sizeof(entry.name) - 1U && name[length] != '\0') {
         entry.name[length] = name[length];
@@ -248,7 +252,7 @@ void record_refusal(std::string_view name, ModelToolRegistration reason) noexcep
     }
     entry.name[length] = '\0';
     entry.reason = reason;
-    ++table.count;
+    ++table.kept;
 }
 
 } // namespace
@@ -755,7 +759,7 @@ std::size_t model_tool_refusal_count() noexcept {
 bool model_tool_refusal(std::size_t index, ModelToolRefusal& refusal) noexcept {
     RefusalTable& table = refusals();
     const stxlib::ScopedLock lock(table.mutex);
-    if (index >= table.count) {
+    if (index >= table.kept) {
         return false;
     }
     refusal = table.entries[index];

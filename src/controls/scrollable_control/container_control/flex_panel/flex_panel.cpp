@@ -464,13 +464,20 @@ void FlexPanel::gather_children() {
     item_fonts_.clear();
     FontUnitUse rem_use = font_units(row_gap.read());
     add_font_units(rem_use, column_gap.read());
+    // The children in order; a child laid out as contents puts its own
+    // children first, on `pending`, which allocates only then (a pass over
+    // plain children allocates nothing).
     std::vector<Control::Ptr> pending{};
-    for (std::size_t index = all.size(); index > 0U; --index) {
-        pending.push_back(all[index - 1U]);
-    }
-    while (!pending.empty()) {
-        const Control::Ptr item = std::move(pending.back());
-        pending.pop_back();
+    std::size_t next_child = 0U;
+    while (next_child < all.size() || !pending.empty()) {
+        Control::Ptr item{};
+        if (!pending.empty()) {
+            item = std::move(pending.back());
+            pending.pop_back();
+        } else {
+            item = all[next_child];
+            ++next_child;
+        }
         if (!current_item(item)) {
             continue;
         }

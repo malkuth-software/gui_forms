@@ -219,7 +219,8 @@ enum class [[nodiscard]] ModelToolRegistration : std::uint8_t {
                                                                       ModelToolHandler handler, void* context);
 // The registrations refused so far (register_model_tool and
 // register_model_inspect_section), oldest first, at most 64 kept: the
-// name as given (cut to 64 bytes, empty for null) and why. A refused tool
+// name as given (cut to 64 bytes, empty for null) and why. The count is
+// every refusal, kept or not; model_tool_refusal reads the kept ones. A refused tool
 // is never served; the windows tool tells a connected model of each one, so
 // a refusal cannot pass unseen. Any thread.
 struct GUI_FORMS_API ModelToolRefusal final {
@@ -228,7 +229,7 @@ struct GUI_FORMS_API ModelToolRefusal final {
 };
 inline constexpr std::size_t maximum_model_tool_refusals = 64U;
 [[nodiscard]] GUI_FORMS_API std::size_t model_tool_refusal_count() noexcept;
-// The refusal at `index`, false past the count.
+// The refusal at `index`, false past the kept ones.
 [[nodiscard]] GUI_FORMS_API bool model_tool_refusal(std::size_t index, ModelToolRefusal& refusal) noexcept;
 
 // Withdraws the tool `name`; false when none has it. No call of it starts
