@@ -81,6 +81,14 @@ enum class FamiliarTheme : std::uint8_t {
     // rims are drawn by the dithered bulge law, and illuminated keys lit by a
     // soft green lamp; light and dark.
     gui_material,
+    // `nacre`: a creased pearl-and-paper sheet over its keys: one matte
+    // paper ground, satin keys seated above it in the paper's own pearl,
+    // ink in a deep blue-slate and a sea-teal accent; light only.
+    nacre,
+    // `euclid`: a chalk construction on a school slate: one dusted green
+    // board, keys and wells drawn in chalk, the construction's sky blue,
+    // yellow and rose as its accents; the same board in both schemes.
+    euclid,
     count,
 };
 
@@ -88,7 +96,7 @@ inline constexpr std::size_t familiar_theme_count = static_cast<std::size_t>(Fam
 
 // The theme's id (`classic`, `modern-flat`, `xp-style`, `windows7-style`,
 // `macos-style`, `windows-professional`, `glossy-messenger`, `lodestone`,
-// `candy`, `gui-material`); empty for `count`.
+// `candy`, `gui-material`, `nacre`, `euclid`); empty for `count`.
 [[nodiscard]] GUI_FORMS_API std::string_view familiar_theme_id(FamiliarTheme theme) noexcept;
 
 // The theme `id` names, or none.

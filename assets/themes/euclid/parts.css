@@ -1,0 +1,66 @@
+/* euclid: parts. The board is the same in both schemes; the faces are
+   the bundled Carlito. */
+:root {
+  color-scheme: light dark;
+}
+* {
+  font-family: Carlito, content;
+}
+
+/* The board: school slate under settled chalk dust, drawn by the
+   outermost panel; panels inside it are clear, so the window shows one
+   continuous board. */
+:family(panel)::role(face) {
+  primitive: material;
+  background-color: #16382f;
+  background-image: finish(dusty-matte, #16382f, #4d6b60, 51, 1.4);
+}
+panel :family(panel)::role(face) {
+  primitive: material;
+  background: #ffffff00;
+}
+
+/* Keys and wells: chalk outlines on the slate; a well is cut a little
+   into the board. */
+:family(editor)::role(well), :family(choice)::role(well) {
+  primitive: material;
+  seat: -6%;
+}
+
+menu-strip::part(face), tool-strip::part(face), tool-strip-panel::part(face), status-strip::part(face) {
+  background: #ffffff00;
+  border: none;
+}
+menu-strip::part(gutter) {
+  background: #ffffff00;
+}
+tab-control::part(tab), page-strip::part(tab) {
+  background: #1d4a3e;
+  border: 1px solid #c3d6ce;
+}
+tab-control::part(tab):hover, page-strip::part(tab):hover {
+  background: #235547;
+  border-color: #ffd466;
+}
+tab-control::part(tab):state(selected), page-strip::part(tab):state(selected) {
+  background: #255971;
+  border-color: #88d6fa;
+}
+h-scroll-bar::part(track), v-scroll-bar::part(track) {
+  background: #0f2a23;
+  border: none;
+}
+h-scroll-bar::part(thumb), v-scroll-bar::part(thumb) {
+  background: #2d5f51;
+  border: 1px solid #c3d6ce;
+}
+list-view::part(group-band), property-list::part(group-header) {
+  background: #ffffff00;
+  border: none;
+}
+splitter::part(face), split-container::part(seam) {
+  background: #0f2a23;
+}
+window {
+  band-lit-color: #88d6fa;
+}

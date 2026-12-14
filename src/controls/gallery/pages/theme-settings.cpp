@@ -36,6 +36,8 @@ enum class ThemeChoice : std::uint8_t {
     lodestone,
     candy,
     gui_material,
+    nacre,
+    euclid,
     count,
 };
 
@@ -67,6 +69,8 @@ std::string_view theme_choice_id(const ThemeChoice choice) noexcept {
     case ThemeChoice::lodestone: return "lodestone";
     case ThemeChoice::candy: return "candy";
     case ThemeChoice::gui_material: return "gui-material";
+    case ThemeChoice::nacre: return "nacre";
+    case ThemeChoice::euclid: return "euclid";
     case ThemeChoice::count: return {};
     default: return {};
     }
@@ -84,6 +88,8 @@ std::optional<FamiliarTheme> familiar_for(const ThemeChoice choice) noexcept {
     case ThemeChoice::lodestone: return FamiliarTheme::lodestone;
     case ThemeChoice::candy: return FamiliarTheme::candy;
     case ThemeChoice::gui_material: return FamiliarTheme::gui_material;
+    case ThemeChoice::nacre: return FamiliarTheme::nacre;
+    case ThemeChoice::euclid: return FamiliarTheme::euclid;
     case ThemeChoice::gui_forms:
     case ThemeChoice::windows_professional:
     case ThemeChoice::count:
