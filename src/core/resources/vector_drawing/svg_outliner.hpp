@@ -10,16 +10,21 @@
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "stx_svg/reader.hpp"
 #include "stxlib/casts.hpp"
+#include "stxlib/font_file.hpp"
 #include "stxlib/glyph_shape.hpp"
 #include "stxlib/math.hpp"
 #include "stxlib/pages.hpp"
+#include "stxlib/textlayout.hpp"
+#include "../fonts/codepoint_coverage.hpp"
+#include <array>
 #include <cstring>
 #include <cmath>
+#include <optional>
 
 namespace gui_forms::detail {
 
 // A reader's workspace. The temporary vectors are STX-owned, reused across
-// spans and both walks. The drawing retains only ordinary path geometry.
+// runs and every walk. The drawing retains only ordinary path geometry.
 // Font bytes outlive the face, which outlives every borrowed fitted glyph.
 //
 // The font input is the read's (VectorText), and its outcome does not
@@ -29,6 +34,18 @@ namespace gui_forms::detail {
 // manifest's faces (the sealed set checks each face's SHA-256 against the
 // manifest, the pack its size and CRC-32C), so a read gives the same
 // outlines before and after a host opens its fonts.
+//
+// A run is shaped as the GUI.Forms text engine shapes a line, with the
+// same STXlib pieces: the run's bidi levels and visual runs from
+// stxlib::textlayout (UAX #9, the base direction from the style), then,
+// inside each visual run, runs of one face, each shaped by STXlib's
+// shaper in its direction. A character takes the primary face (the
+// family, weight and slant the style names) when that face maps it, else
+// the first bundled fallback face in the engine's fallback order that
+// covers it (bundled_face_coverage, the engine's own test); a joiner,
+// variation selector or combining mark stays with the face before it, and
+// a character no face covers draws the primary face's missing glyph. A
+// supplied face is the only face: it has no fallback.
 class SvgOutliner final : public stx_svg::TextSource {
 public:
     // `supplied` is borrowed for the outliner's life; read for
@@ -44,9 +61,11 @@ public:
     bool outline(std::string_view utf8, const stx_svg::TextStyle& style,
                  stx_svg::TextOutline& result) noexcept override {
         seen_ = true;
-        if (utf8.size() > 1048576U || !decode(utf8, style)) { return false; }
+        if (utf8.size() > 1048576U || !decode(utf8)) { return false; }
+        std::size_t primary = no_slot;
         try {
-            if (!select(style)) { return false; }
+            primary = text_ == VectorText::supplied ? face_slot("supplied") : face_slot(file_for(style));
+            if (primary == no_slot || !assign_faces(primary)) { return false; }
         } catch (const std::exception&) {
             return false;
         }
@@ -54,80 +73,52 @@ public:
         const double font_size = static_cast<double>(style.size);
         const double spacing = static_cast<double>(style.spacing);
         const double word_spacing = static_cast<double>(style.word_spacing);
-        const double target_length = static_cast<double>(style.target_length);
-        const double start_offset = static_cast<double>(style.start_offset);
-        const double text_anchor = static_cast<double>(style.anchor);
+        const double scale = style.scale > 0.0F ? static_cast<double>(style.scale) : 1.0;
         const std::int64_t size = std::max<std::int64_t>(1, std::llround(font_size * 64.0));
-        stxlib::glyphs::TextRun run{};
-        run.characters = characters_.view();
-        run.size = size;
-        run.direction = style.rtl ? stxlib::glyphs::TextDirection::right_to_left :
-                                    stxlib::glyphs::TextDirection::left_to_right;
-        // Explicit per-character positions suppress optional ligatures.
-        const stxlib::glyphs::TextFeature separate{stxlib::glyphs::text_tag('l','i','g','a'), 0};
-        if (!style.positions.empty()) { run.features = stxlib::View<stxlib::glyphs::TextFeature>(&separate, 1); }
-        if (shaper_.shape(run, glyphs_).failed()) { return false; }
+        const Metrics metrics = metrics_of(primary, font_size);
+        // Down is positive: the chosen baseline meets the run's origin,
+        // raised by baseline-shift.
+        const double shift = metrics.baseline_height(style.alignment) - static_cast<double>(style.baseline_shift);
+        result = stx_svg::TextOutline{};
+        result.ascent = static_cast<float>(metrics.ascent);
+        result.descent = static_cast<float>(metrics.descent);
+        if (characters_.count() == 0U) { return true; }
+        if (!shape_visual_runs(style, size)) { return false; }
         verbs_.clear();
         points_.clear();
-        double scale = 1;
-        double extra = 0;
-        const bool curved = !style.baseline.empty();
+        lines_.clear();
+        const bool curved = !style.path.empty();
         double path_start = 0;
-        if (curved && !baseline_.prepare(style)) { return false; }
-        if ((target_length > 0 || curved) && !glyphs_.empty()) {
-            double natural = 0;
-            std::uint32_t clusters = 0;
-            // A cluster starts at the first glyph and wherever the cluster
-            // differs from the glyph before.
-            bool first = true;
-            std::uint32_t before = 0;
-            for (const stxlib::glyphs::ShapedGlyph& glyph : glyphs_) {
-                natural += glyph.x_advance / 64.0;
-                if (first || glyph.cluster != before) {
-                    if (glyph.cluster >= characters_.count()) { return false; }
-                    if (characters_[glyph.cluster] == 32) { natural += word_spacing; }
-                    ++clusters;
-                }
-                first = false;
-                before = glyph.cluster;
-            }
-            natural += (clusters - 1U) * spacing;
-            if (target_length > 0 && style.stretch && natural > 0) {
-                scale = target_length / natural;
-            } else if (target_length > 0 && clusters > 1) {
-                extra = (target_length - natural) / (clusters - 1U);
-            }
-            const double anchor = style.rtl ? 1.0 - text_anchor : text_anchor;
-            path_start = start_offset * (style.offset_fraction ? baseline_.length() : 1.0) -
-                         anchor * (natural + extra * (clusters - 1U)) * scale;
+        if (curved) {
+            if (!baseline_.prepare(style)) { return false; }
+            const double start_offset = static_cast<double>(style.start_offset);
+            path_start = start_offset * (style.offset_fraction ? baseline_.length() : 1.0) +
+                         static_cast<double>(style.path_advance);
         }
         double cosine = 1;
         double sine = 0;
-        if (style.rotation != 0.0F) {
-            stxlib::math::sincosd(static_cast<double>(style.rotation), sine, cosine);
-        }
         double advance = 0;
         double baseline = 0;
         std::uint32_t prior = 0;
         bool leading = true;
-        for (const stxlib::glyphs::ShapedGlyph& glyph : glyphs_) {
-            if (glyph.glyph == 0 || glyph.cluster >= characters_.count()) { return false; }
+        for (const PlacedGlyph& placed : placed_) {
+            const stxlib::glyphs::ShapedGlyph& glyph = placed.glyph;
+            if (glyph.cluster >= characters_.count()) { return false; }
             const bool starts_cluster = leading || glyph.cluster != prior;
-            if (!leading && starts_cluster) { advance += spacing + extra; }
+            if (!leading && starts_cluster) { advance += spacing; }
             if (glyph.cluster < style.positions.size() && starts_cluster) {
                 const stx_svg::TextPosition& place = style.positions[glyph.cluster];
-                const double place_x = static_cast<double>(place.x);
-                const double place_y = static_cast<double>(place.y);
-                advance = place.absolute_x ? place_x : advance + place_x;
-                baseline = place.absolute_y ? place_y : baseline + place_y;
+                advance += static_cast<double>(place.x);
+                baseline += static_cast<double>(place.y);
                 if (place.rotated) {
                     stxlib::math::sincosd(static_cast<double>(place.rotation), sine, cosine);
                 }
             }
+            FaceSlot& slot = slots_[placed.face];
             stxlib::glyphs::FittedGlyph fitted{};
-            if (face_.fitted(glyph.glyph, size, stxlib::glyphs::Fit::none, fitted).failed()) { return false; }
+            if (slot.face.fitted(glyph.glyph, size, stxlib::glyphs::Fit::none, fitted).failed()) { return false; }
             const double dx = scale * glyph.x_offset / 64.0;
-            const double dy = baseline - glyph.y_offset / 64.0;
+            const double dy = baseline + shift - glyph.y_offset / 64.0;
             if (curved) {
                 Point middle{};
                 Point tangent{};
@@ -148,34 +139,226 @@ public:
             prior = glyph.cluster;
             leading = false;
         }
+        // letter-spacing follows every character, the last as well.
+        if (!leading) { advance += spacing; }
+        if (!curved && style.decoration != 0U && !decorate(style.decoration, metrics, shift, advance * scale)) {
+            return false;
+        }
         result.verbs = {verbs_.view().data(), verbs_.count()};
         result.points = {points_.view().data(), points_.count()};
+        result.lines = {lines_.view().data(), lines_.count()};
         result.advance = static_cast<float>(advance * scale);
+        result.rise = static_cast<float>(baseline);
         return true;
     }
 
 private:
-    bool decode(std::string_view utf8, const stx_svg::TextStyle& style) noexcept {
+    static constexpr std::size_t no_slot = static_cast<std::size_t>(-1);
+
+    // One shaped glyph and the slot of the face that drew it.
+    struct PlacedGlyph final {
+        stxlib::glyphs::ShapedGlyph glyph{};
+        std::size_t face{0};
+    };
+
+    // An opened face: the bytes it reads (embedded faces only; a sealed
+    // face's bytes are the host set's), the face and its shaper.
+    // Destruction reverses declaration: the shaper, the face, the bytes.
+    struct FaceSlot final {
+        std::string_view file{};
+        bool opened{};
+        stxlib::PageBlock pages{};
+        stxlib::glyphs::Face face{};
+        stxlib::glyphs::Shaper shaper{};
+    };
+
+    // The primary face's numbers at the run's size, in user units (down
+    // positive below the baseline, both positive).
+    struct Metrics final {
+        double size{16.0};
+        double ascent{12.8};
+        double descent{3.2};
+        double x_height{8.0};
+        // How far above the alphabetic baseline `baseline` lies.
+        [[nodiscard]] double baseline_height(const stx_svg::TextBaseline baseline) const noexcept {
+            double height = 0.0;
+            switch (baseline) {
+            case stx_svg::TextBaseline::alphabetic: height = 0.0; break;
+            case stx_svg::TextBaseline::middle: height = x_height * 0.5; break;
+            case stx_svg::TextBaseline::central: height = (ascent - descent) * 0.5; break;
+            case stx_svg::TextBaseline::hanging: height = ascent * 0.8; break;
+            case stx_svg::TextBaseline::mathematical: height = ascent * 0.5; break;
+            case stx_svg::TextBaseline::ideographic: height = -descent; break;
+            case stx_svg::TextBaseline::text_top: height = ascent; break;
+            case stx_svg::TextBaseline::text_bottom: height = -descent; break;
+            default: height = 0.0; break;
+            }
+            return height;
+        }
+    };
+
+    bool decode(std::string_view utf8) noexcept {
         characters_.clear();
         if (characters_.reserve(utf8.size() + 1U).failed()) { return false; }
-        bool space = style.leading_space;
         for (std::size_t at = 0; at < utf8.size();) {
             const Utf8ScalarDecode decoded = decode_utf8_scalar(utf8, Utf8Offset(at));
             if (!decoded.valid || decoded.length == 0) { return false; }
             at += decoded.length;
-            std::uint32_t scalar = static_cast<std::uint32_t>(decoded.scalar);
-            if (scalar == 9 || scalar == 10 || scalar == 13 || scalar == 32) {
-                if (!style.preserve) {
-                    space = true;
-                    continue;
-                }
-                scalar = 32;
-            }
-            if (space && characters_.push(32U).failed()) { return false; }
-            space = false;
-            if (characters_.push_copy(scalar).failed()) { return false; }
+            if (characters_.push_copy(static_cast<std::uint32_t>(decoded.scalar)).failed()) { return false; }
         }
         return true;
+    }
+
+    Metrics metrics_of(const std::size_t primary, const double font_size) const noexcept {
+        Metrics metrics{};
+        metrics.size = font_size;
+        metrics.ascent = font_size * 0.8;
+        metrics.descent = font_size * 0.2;
+        metrics.x_height = font_size * 0.5;
+        const stxlib::glyphs::Font* const font = slots_[primary].face.font();
+        if (font == nullptr || (*font).units_per_em == 0U) { return metrics; }
+        const double em = font_size / static_cast<double>((*font).units_per_em);
+        metrics.ascent = static_cast<double>((*font).ascender) * em;
+        metrics.descent = -static_cast<double>((*font).descender) * em;
+        if ((*font).x_height > 0) { metrics.x_height = static_cast<double>((*font).x_height) * em; }
+        return metrics;
+    }
+
+    // A character that joins the one before it (a joiner, a variation
+    // selector, a combining mark) is drawn by that one's face.
+    static bool joins_previous(const std::uint32_t scalar) noexcept {
+        const bool joins = scalar == 0x200CU || scalar == 0x200DU || (scalar >= 0xFE00U && scalar <= 0xFE0FU) ||
+                           (scalar >= 0xE0100U && scalar <= 0xE01EFU) || (scalar >= 0x0300U && scalar <= 0x036FU) ||
+                           (scalar >= 0x1AB0U && scalar <= 0x1AFFU) || (scalar >= 0x20D0U && scalar <= 0x20FFU) ||
+                           (scalar >= 0xFE20U && scalar <= 0xFE2FU);
+        return joins;
+    }
+
+    // The fallback face for `scalar`: the first bundled fallback face, in
+    // the engine's order, whose coverage holds it; no_slot for none.
+    std::size_t fallback_for(const std::uint32_t scalar) {
+        for (const BundledFaceUse& use : bundled_face_uses()) {
+            if (use.role.has_value() || use.required) { continue; }
+            const std::optional<std::span<const CodepointRange>> coverage = bundled_face_coverage(use.file_name);
+            if (coverage.has_value() && !coverage_contains(*coverage, static_cast<char32_t>(scalar))) { continue; }
+            const std::size_t slot = face_slot(use.file_name);
+            if (slot == no_slot) { continue; }
+            const stxlib::glyphs::Font* const font = slots_[slot].face.font();
+            if (font != nullptr && stxlib::glyphs::glyph_of(*font, scalar) != 0U) { return slot; }
+        }
+        return no_slot;
+    }
+
+    // Each character's face (faces_).
+    bool assign_faces(const std::size_t primary) {
+        faces_.clear();
+        if (faces_.reserve(characters_.count()).failed()) { return false; }
+        const stxlib::glyphs::Font* const font = slots_[primary].face.font();
+        std::size_t previous = primary;
+        for (std::size_t index = 0; index < characters_.count(); ++index) {
+            const std::uint32_t scalar = characters_[index];
+            std::size_t face = primary;
+            if (index != 0U && joins_previous(scalar)) {
+                face = previous;
+            } else if (text_ != VectorText::supplied && font != nullptr &&
+                       stxlib::glyphs::glyph_of(*font, scalar) == 0U && scalar != 32U) {
+                const std::size_t fallback = fallback_for(scalar);
+                face = fallback == no_slot ? primary : fallback;
+            }
+            if (faces_.push_copy(face).failed()) { return false; }
+            previous = face;
+        }
+        return true;
+    }
+
+    // The run's glyphs in visual order (placed_): the bidi analysis's
+    // runs left to right, each cut into runs of one face, in visual order
+    // too (an odd level's face runs from its logical end).
+    bool shape_visual_runs(const stx_svg::TextStyle& style, const std::int64_t size) noexcept {
+        placed_.clear();
+        clusters_.clear();
+        if (clusters_.reserve(characters_.count()).failed()) { return false; }
+        for (std::size_t index = 0; index < characters_.count(); ++index) {
+            if (clusters_.push_copy(static_cast<std::uint32_t>(index)).failed()) { return false; }
+        }
+        const stxlib::View<std::uint32_t> characters(characters_.view().data(), characters_.count());
+        const stxlib::textlayout::BaseDirection direction =
+            style.rtl ? stxlib::textlayout::BaseDirection::right_to_left
+                      : stxlib::textlayout::BaseDirection::left_to_right;
+        if (stxlib::textlayout::analyse_paragraph(characters, 0U, direction, paragraph_).failed()) { return false; }
+        // A paragraph separator inside a run ends the analysis early.
+        if (static_cast<std::size_t>(paragraph_.length()) != characters_.count()) { return false; }
+        if (stxlib::textlayout::analyse_line(paragraph_, 0U, characters_.count(), line_).failed()) { return false; }
+        // Explicit per-character positions suppress optional ligatures.
+        const stxlib::glyphs::TextFeature separate{stxlib::glyphs::text_tag('l','i','g','a'), 0};
+        const stxlib::View<stxlib::textlayout::BidiRun> runs = line_.runs();
+        for (std::size_t run_index = 0; run_index < runs.count(); ++run_index) {
+            const stxlib::textlayout::BidiRun& run = runs[run_index];
+            const bool rtl = (run.level & 1U) != 0U;
+            const std::size_t begin = run.offset;
+            const std::size_t end = static_cast<std::size_t>(run.offset) + run.length;
+            if (end > characters_.count()) { return false; }
+            // The face runs of [begin, end), visited in visual order.
+            std::size_t cut = rtl ? end : begin;
+            while (rtl ? cut > begin : cut < end) {
+                std::size_t from = cut;
+                std::size_t to = cut;
+                if (rtl) {
+                    from = cut - 1U;
+                    while (from > begin && faces_[from - 1U] == faces_[cut - 1U]) { --from; }
+                    cut = from;
+                } else {
+                    while (to < end && faces_[to] == faces_[cut]) { ++to; }
+                    cut = to;
+                }
+                const std::size_t face = faces_[from];
+                stxlib::glyphs::TextRun shaped{};
+                shaped.characters = stxlib::View<std::uint32_t>(characters_.view().data() + from, to - from);
+                shaped.clusters = stxlib::View<std::uint32_t>(clusters_.view().data() + from, to - from);
+                shaped.size = size;
+                shaped.direction = rtl ? stxlib::glyphs::TextDirection::right_to_left :
+                                         stxlib::glyphs::TextDirection::left_to_right;
+                if (!style.positions.empty()) { shaped.features = stxlib::View<stxlib::glyphs::TextFeature>(&separate, 1); }
+                if (slots_[face].shaper.shape(shaped, glyphs_).failed()) { return false; }
+                for (const stxlib::glyphs::ShapedGlyph& glyph : glyphs_) {
+                    PlacedGlyph placed{};
+                    placed.glyph = glyph;
+                    placed.face = face;
+                    if (placed_.push_copy(placed).failed()) { return false; }
+                }
+            }
+        }
+        return true;
+    }
+
+    // The run's decoration lines, from 0 to its advance: underline below
+    // the baseline, overline at the ascent, line-through at half the
+    // x-height, each a fourteenth of the size thick.
+    bool decorate(const std::uint8_t decoration, const Metrics& metrics, const double shift, const double right) noexcept {
+        const double thickness = metrics.size / 14.0;
+        const double half = thickness * 0.5;
+        if ((decoration & stx_svg::text_underline) != 0U) {
+            const double middle = shift + metrics.size * 0.1;
+            if (!push_line(right, middle - half, middle + half)) { return false; }
+        }
+        if ((decoration & stx_svg::text_overline) != 0U) {
+            const double middle = shift - metrics.ascent;
+            if (!push_line(right, middle - half, middle + half)) { return false; }
+        }
+        if ((decoration & stx_svg::text_line_through) != 0U) {
+            const double middle = shift - metrics.x_height * 0.5;
+            if (!push_line(right, middle - half, middle + half)) { return false; }
+        }
+        return true;
+    }
+
+    bool push_line(const double right, const double top, const double bottom) noexcept {
+        stx_svg::Box line{};
+        line.left = 0.0F;
+        line.top = static_cast<float>(top);
+        line.right = static_cast<float>(right);
+        line.bottom = static_cast<float>(bottom);
+        return !lines_.push_copy(line).failed();
     }
 
     // lifetimebound: none, the file names are the static font records
@@ -267,28 +450,51 @@ private:
         return program != nullptr && !next.open((*program).typeface()).failed();
     }
 
-    bool select(const stx_svg::TextStyle& style) {
-        const bool supplied = text_ == VectorText::supplied;
-        if (!supplied && text_ != VectorText::bundled) { return false; }
-        const std::string_view file = supplied ? "supplied" : file_for(style);
-        if (file == selected_ && !file.empty()) { return true; }
+    // Whether the embedded pack holds `file`. A bundled read uses only
+    // faces the pack holds, so a face a host's directory set holds and the
+    // pack lacks cannot make a read differ by process state.
+    bool packed(std::string_view file) {
+        if (!pack_checked_) {
+            pack_checked_ = true;
+            std::unique_ptr<stx_fontpack::PackIndex> index = std::make_unique<stx_fontpack::PackIndex>();
+            if (stx_fontpack::pack_open(bundled_font_pack(), *index)) { pack_index_ = std::move(index); }
+        }
+        if (!pack_index_) { return false; }
+        for (std::uint32_t font = 0U; font < (*pack_index_).font_count; ++font) {
+            const stx_fontpack::PackFont& entry = (*pack_index_).fonts[font];
+            if (std::string_view(entry.name, entry.name_length) == file) { return true; }
+        }
+        return false;
+    }
+
+    // The slot holding `file`'s face, opened on first use ("supplied" for
+    // the supplied face); no_slot when it does not open.
+    std::size_t face_slot(std::string_view file) {
+        for (std::size_t index = 0; index < slot_count_; ++index) {
+            if (slots_[index].file == file) { return slots_[index].opened ? index : no_slot; }
+        }
+        if (file.empty() || slot_count_ == slots_.size()) { return no_slot; }
+        FaceSlot& slot = slots_[slot_count_];
+        slot.file = file;
+        ++slot_count_;
         stxlib::PageBlock pages{};
         stxlib::glyphs::Face next{};
-        if (supplied) {
-            if (supplied_.empty()) { return false; }
+        if (text_ == VectorText::supplied) {
+            if (supplied_.empty()) { return no_slot; }
             const stxlib::View<std::uint8_t> bytes(stxlib::byte_view<const std::uint8_t>(supplied_.data()),
                                                    supplied_.size());
-            if (next.open(bytes, 0).failed()) { return false; }
-        } else if (!sealed_face(file, next) && !embedded_face(file, next, pages)) {
-            return false;
+            if (next.open(bytes, 0).failed()) { return no_slot; }
+        } else if (text_ != VectorText::bundled || !packed(file) ||
+                   (!sealed_face(file, next) && !embedded_face(file, next, pages))) {
+            return no_slot;
         }
         stxlib::glyphs::Shaper shaping{};
-        if (shaping.open(next.typeface()).failed()) { return false; }
-        shaper_ = std::move(shaping);
-        face_ = std::move(next);
-        pages_ = std::move(pages);
-        selected_ = file;
-        return true;
+        if (shaping.open(next.typeface()).failed()) { return no_slot; }
+        slot.pages = std::move(pages);
+        slot.face = std::move(next);
+        slot.shaper = std::move(shaping);
+        slot.opened = true;
+        return slot_count_ - 1U;
     }
 
     // Outline points use 26.6 with positive y up. SVG uses positive y
@@ -326,16 +532,24 @@ private:
     VectorText text_{VectorText::bundled};
     std::span<const std::byte> supplied_;
     std::unique_ptr<ImportFonts> import_{};
+    std::unique_ptr<stx_fontpack::PackIndex> pack_index_{};
+    bool pack_checked_{};
     std::shared_ptr<BundledFontSet> fonts_{};
     bool fonts_checked_{};
-    stxlib::PageBlock pages_{};
-    stxlib::glyphs::Face face_{};
-    stxlib::glyphs::Shaper shaper_{};
+    // Every face this read opened: the bundled set's faces (nineteen) or
+    // the supplied one.
+    std::array<FaceSlot, 24> slots_{};
+    std::size_t slot_count_{};
     stxlib::Vector<std::uint32_t> characters_{};
+    stxlib::Vector<std::uint32_t> clusters_{};
+    stxlib::Vector<std::size_t> faces_{};
+    stxlib::textlayout::Paragraph paragraph_{};
+    stxlib::textlayout::Line line_{};
     stxlib::Vector<stxlib::glyphs::ShapedGlyph> glyphs_{};
+    stxlib::Vector<PlacedGlyph> placed_{};
     stxlib::Vector<stx_svg::Verb> verbs_{};
     stxlib::Vector<stx_svg::Point> points_{};
-    std::string_view selected_{};
+    stxlib::Vector<stx_svg::Box> lines_{};
     SvgBaseline baseline_{};
     bool seen_{};
 };

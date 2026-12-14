@@ -80,20 +80,38 @@ manifest-checked faces. `read(bytes)` uses `bundled`. An icon read,
 `read(bytes, true)`, skips text, as the theme compiler and stock icons
 read. `read_item(bytes, element, font)` uses `supplied` when given a font.
 
-The reader handles mixed text and `tspan`, inherited font properties,
-letter and word spacing, anchors, position offsets, fill, stroke and
-transforms. A single run supports numeric rotation and position lists,
-`textLength` with either adjustment, and a `textPath` over a single
-contour. For paths, distances use chords within 1/64 of a user unit.
-The reader supports a start offset in units or as a percentage.
+GUI.Forms SVG text covers SVG 1.1 and SVG Tiny 1.2 text:
 
-For exact imports, check the selected fonts and the supported SVG
-features. A run uses one face and direction. A run with a character its
-face lacks is skipped whole. Automatic bidirectional
-paragraph layout, vertical layout, mixed spans on a path, downloadable
-fonts and arbitrary filter effects are outside this profile. Diagnostics
-report unsupported elements and failed shaping. They cannot certify that
-all CSS declarations in the original file had an effect.
+| Feature | Handling |
+|---|---|
+| `text`, `tspan`, `a` in text | runs in document order, one pen per `text` |
+| `x`, `y`, `dx`, `dy`, `rotate` | lists per character across nested elements, the nearest list first; the last `rotate` value repeats |
+| text chunks, `text-anchor` | a chunk at each absolute position, anchored as a whole |
+| `textLength`, `lengthAdjust` | over all runs of the element, `spacing` or `spacingAndGlyphs` |
+| `textPath` | runs and `tspan`s along one contour, `startOffset` in units or percent, anchors |
+| `textArea`, `tbreak` | lines broken at UAX #14 opportunities, greedy fill, `text-align`, `display-align`, `line-increment`, overflow hidden |
+| `baseline-shift`, `dominant-baseline`, `alignment-baseline` | from the primary face's ascent, descent and x-height |
+| `letter-spacing`, `word-spacing`, `text-decoration` | spacing after every character; decoration lines drawn with the run's paint |
+| `font` and its parts | the shorthand, keywords, `bolder` and `lighter` |
+| `xml:space` | `default` and `preserve` (SVG 1.1 10.15) |
+| `direction` | the base direction of each run's bidi analysis (UAX #9) |
+
+The reader resolves positions, chunks and lines. The outliner shapes
+each run as the GUI.Forms text engine shapes a line: the run's bidi
+runs in visual order, then runs of one face shaped by STXlib's shaper. A
+character takes the primary face when it maps it and otherwise the
+first bundled fallback face that covers it, in the text engine's
+fallback order. A character no face covers draws the primary face's
+missing glyph. A `supplied` face has no fallback. For paths, distances
+use chords within 1/64 of a user unit.
+
+Outside this profile: vertical text (`writing-mode`, `glyph-orientation`),
+bidi reordering across the runs of one line, `unicode-bidi` overrides,
+SVG fonts, downloadable fonts and the text that follows a `textPath` in
+the same `text` element (it continues from the pen's place on the path,
+not from the path's end). Diagnostics report unsupported elements and
+failed shaping. They cannot certify that all CSS declarations in the
+original file had an effect.
 
 ## SVG path data in themes
 

@@ -17,7 +17,7 @@ namespace gui_forms::detail {
 class SvgBaseline final {
 public:
     bool prepare(const stx_svg::TextStyle& style) noexcept {
-        const stxlib::View<char> source(style.baseline.data(), style.baseline.size());
+        const stxlib::View<char> source(style.path.data(), style.path.size());
         const stxlib::path_data::Result size = stxlib::path_data::measure(source);
         if (!size.succeeded() || size.verb_count > maximum_paint_path_verbs ||
             size.point_count > maximum_paint_path_points || size.point_count == 0) { return false; }
@@ -30,7 +30,7 @@ public:
             verbs_[i] = static_cast<PaintPathVerb>(commands_[i]);
         }
         // The map's single-precision terms, widened once.
-        const stx_svg::Map& m = style.baseline_map;
+        const stx_svg::Map& m = style.path_map;
         const double a = static_cast<double>(m.a);
         const double b = static_cast<double>(m.b);
         const double c = static_cast<double>(m.c);
