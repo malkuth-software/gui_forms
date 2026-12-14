@@ -5312,11 +5312,11 @@ Functions, constants and aliases
 
 .. cpp:function:: template <typename Target> Target* unchecked_view(const BorrowedPointer<Target>& pointer) noexcept
 
-.. cpp:function:: template <typename Element> inline std::span<Element> unchecked_view(std::span<Element> view GUI_FORMS_LIFETIMEBOUND) noexcept
+.. cpp:function:: template <typename Element> inline std::span<Element> unchecked_view(std::span<Element> view) noexcept
 
    The plain view (the identity here; see the checked build).
 
-.. cpp:function:: inline std::string_view unchecked_view(std::string_view view GUI_FORMS_LIFETIMEBOUND) noexcept
+.. cpp:function:: inline std::string_view unchecked_view(std::string_view view) noexcept
 
 .. cpp:function:: template <typename Target> inline Target* unchecked_view(Target* pointer) noexcept
 

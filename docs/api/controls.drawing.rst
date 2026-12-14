@@ -597,11 +597,11 @@ Related types
 
       Routes every live link of ``graph``, replacing the previous routes. Options outside their ranges (non-finite, negative, a zero tolerance) are taken at their defaults.
 
-   .. cpp:function:: std::span<const WorldPoint> points(const RoutedLink& route) const noexcept GUI_FORMS_LIFETIMEBOUND
+   .. cpp:function:: std::span<const WorldPoint> points(const RoutedLink& route) const noexcept
 
       The orthogonal polyline of :cpp:func:`route <gui_forms::LinkRouter::route>`, after nudging, from the output's anchor to the input's, in world units. Valid until the next :cpp:func:`route <gui_forms::LinkRouter::route>`.
 
-   .. cpp:function:: std::span<const WorldPoint> drawn(const RoutedLink& route) const noexcept GUI_FORMS_LIFETIMEBOUND
+   .. cpp:function:: std::span<const WorldPoint> drawn(const RoutedLink& route) const noexcept
 
       The path :cpp:func:`route <gui_forms::LinkRouter::route>` is painted and hit-tested along: the orthogonal polyline, or in the soft style the polyline with rounded corners flattened to points. Valid until the next :cpp:func:`route <gui_forms::LinkRouter::route>`.
 

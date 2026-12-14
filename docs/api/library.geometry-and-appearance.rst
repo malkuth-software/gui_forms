@@ -12766,7 +12766,7 @@ Functions, constants and aliases
 
    Registered (snake_case) name of a mark, as the schema's vocabulary lists it.
 
-.. cpp:function:: BorrowedText lend_paint_text(std::string_view text GUI_FORMS_LIFETIMEBOUND)
+.. cpp:function:: BorrowedText lend_paint_text(std::string_view text)
 
    PartPaint::text is lent for one paint call (borrow sanitizer study, section 2.5, row 7). lend_paint_text stamps ``text`` from the innermost paint scope on the calling thread; the window opens one around each control's on_paint, so in the checked build a record (or a view taken from it) kept past that call fails at its next read, and so does one whose owner's text was replaced during the call by a nested scope's end. Outside any paint scope (a test or a bake painting a part directly) the text is not tracked. The ordinary build returns ``text`` unchanged.
 

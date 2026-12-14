@@ -3150,7 +3150,7 @@ Related types
 
       Out of range: an empty identity.
 
-   .. cpp:function:: virtual BorrowedText document_title(const DockPanelId& document) const GUI_FORMS_LIFETIMEBOUND = 0
+   .. cpp:function:: virtual BorrowedText document_title(const DockPanelId& document) const = 0
 
       The title the area shows for a document (its window-list row); empty for one it does not hold. Valid until the area's titles change.
 

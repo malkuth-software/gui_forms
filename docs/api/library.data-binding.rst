@@ -2549,7 +2549,7 @@ Functions, constants and aliases
 
 .. cpp:function:: PropertyCollectionValue make_property_collection(std::string item_type_name, BindingValueKind item_kind, std::vector<BindingValue> items)
 
-.. cpp:function:: std::span<const BindingValue> property_collection_items(const PropertyCollectionValue& value GUI_FORMS_LIFETIMEBOUND) noexcept
+.. cpp:function:: std::span<const BindingValue> property_collection_items(const PropertyCollectionValue& value) noexcept
 
 .. cpp:function:: bool valid_property_value_tree(const BindingValue& value) noexcept
 
