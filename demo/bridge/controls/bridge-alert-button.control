@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- bridge-alert-button.control: the alert key of a top bar with the count of
+     active alerts, the OpenBridge alert button and alert counter, composed
+     of a Button and a Badge. -->
+<control xmlns="urn:gui-forms:control:1" name="bridge-alert-button" version="1.0"
+         base="user-control" family="button">
+
+  <property name="text" kind="text" default="" bindable="one-way" category="Appearance" localizable="yes"/>
+  <property name="count" kind="unsigned-integer" default="0" bindable="one-way" category="Behavior" affects="paint semantics"/>
+
+  <event name="invoked"/>
+
+  <part name="face" role="face" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+  <part name="edge" role="edge" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+
+  <children>
+    <flex-panel id="@content" dock="fill" padding="4 6" margin="0"
+                style="flex-direction: row; align-items: center; column-gap: 6px">
+      <button id="@key" margin="0">
+        <bind property="text" to="self.text" mode="one-way"/>
+      </button>
+      <badge id="@count" margin="0" bounds="0 0 28 18">
+        <bind property="count" to="self.count" mode="one-way"/>
+      </badge>
+    </flex-panel>
+  </children>
+
+  <on trigger="activated(@key)"><raise event="invoked"/></on>
+
+  <focus target="child(@key)"/>
+
+  <semantics from="child(@key)"/>
+</control>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- bridge-rudder.control: the rudder angle from 35 degrees to port to 35 to
+     starboard, the OpenBridge rudder indicator, composed of a LinearGauge
+     and labels. -->
+<control xmlns="urn:gui-forms:control:1" name="bridge-rudder" version="1.0"
+         base="user-control" family="card">
+
+  <property name="caption" kind="text" default="" bindable="one-way" category="Appearance" localizable="yes"/>
+  <property name="angle" kind="number" default="0" bindable="one-way" category="Behavior" affects="paint semantics"/>
+  <property name="angle-text" kind="text" default="" bindable="one-way" category="Appearance"/>
+  <property name="order-text" kind="text" default="" bindable="one-way" category="Appearance"/>
+
+  <part name="face" role="face" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+  <part name="edge" role="edge" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+
+  <children>
+    <flex-panel id="@content" dock="fill" padding="8 10" margin="0"
+                style="flex-direction: column; row-gap: 4px">
+      <label id="@caption" classes="bridge-caption" margin="0">
+        <bind property="text" to="self.caption" mode="one-way"/>
+      </label>
+      <linear-gauge id="@scale" margin="0" bounds="0 0 208 30" maximum="35" minimum="-35"
+          tick-frequency="5" show-value="false">
+        <bind property="value" to="self.angle" mode="one-way"/>
+      </linear-gauge>
+      <flex-panel id="@sides" margin="0" style="flex-direction: row; justify-content: space-between; column-gap: 8px">
+        <label id="@port" classes="bridge-unit" margin="0" text="PORT"/>
+        <label id="@starboard" classes="bridge-unit" margin="0" text="STBD"/>
+      </flex-panel>
+      <flex-panel id="@reading" margin="0" style="flex-direction: row; align-items: baseline; column-gap: 4px">
+        <label id="@reading-value" classes="bridge-value" margin="0">
+          <bind property="text" to="self.angle-text" mode="one-way"/>
+        </label>
+        <label id="@reading-unit" classes="bridge-unit" margin="0">
+          <bind property="text" to="self.order-text" mode="one-way"/>
+        </label>
+      </flex-panel>
+    </flex-panel>
+  </children>
+
+  <focus target="none"/>
+
+  <semantics role="group" name="property(accessible-name) or @caption.text" children="exposed"/>
+</control>

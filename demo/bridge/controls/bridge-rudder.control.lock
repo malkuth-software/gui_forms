@@ -1,0 +1,7 @@
+control bridge-rudder 1.0
+property caption text
+property angle number
+property angle-text text
+property order-text text
+part face face
+part edge edge

@@ -1,0 +1,10 @@
+control bridge-brilliance 1.0
+property caption text
+property level number
+property level-text text
+event level-changed number
+event day-chosen none
+event dusk-chosen none
+event night-chosen none
+part face face
+part edge edge

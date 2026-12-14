@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- bridge-frequency.control: a radio channel: the active and standby
+     frequencies on segment displays, the swap key and the tuning keys,
+     composed of SevenSegmentDisplays, Buttons and labels. -->
+<control xmlns="urn:gui-forms:control:1" name="bridge-frequency" version="1.0"
+         base="user-control" family="card">
+
+  <property name="caption" kind="text" default="" bindable="one-way" category="Appearance" localizable="yes"/>
+  <property name="active-text" kind="text" default="" bindable="one-way" category="Appearance"/>
+  <property name="standby-text" kind="text" default="" bindable="one-way" category="Appearance"/>
+
+  <event name="swapped"/>
+  <event name="tuned-up"/>
+  <event name="tuned-down"/>
+
+  <part name="face" role="face" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+  <part name="edge" role="edge" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+
+  <children>
+    <flex-panel id="@content" dock="fill" padding="8 10" margin="0"
+                style="flex-direction: column; row-gap: 4px">
+      <label id="@caption" classes="bridge-caption" margin="0">
+        <bind property="text" to="self.caption" mode="one-way"/>
+      </label>
+      <flex-panel id="@displays" margin="0" style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
+        <label id="@active-caption" classes="bridge-unit" margin="0" text="ACT"/>
+        <seven-segment-display id="@active" margin="0" bounds="0 0 112 30" digit-count="7" ghost-segments="true">
+          <bind property="text" to="self.active-text" mode="one-way"/>
+        </seven-segment-display>
+        <label id="@standby-caption" classes="bridge-unit" margin="0" text="STBY"/>
+        <seven-segment-display id="@standby" margin="0" bounds="0 0 112 30" digit-count="7" ghost-segments="true">
+          <bind property="text" to="self.standby-text" mode="one-way"/>
+        </seven-segment-display>
+      </flex-panel>
+      <flex-panel id="@keys" margin="0" style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
+        <button id="@swap" margin="0" text="SWAP" accessible-name="Swap active and standby"/>
+        <button id="@down" margin="0" text="TUNE -" accessible-name="Tune standby down"/>
+        <button id="@up" margin="0" text="TUNE +" accessible-name="Tune standby up"/>
+      </flex-panel>
+    </flex-panel>
+  </children>
+
+  <on trigger="activated(@swap)"><raise event="swapped"/></on>
+  <on trigger="activated(@up)"><raise event="tuned-up"/></on>
+  <on trigger="activated(@down)"><raise event="tuned-down"/></on>
+
+  <focus target="none"/>
+
+  <semantics role="group" name="property(accessible-name) or @caption.text" children="exposed"/>
+</control>

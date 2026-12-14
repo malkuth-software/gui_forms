@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- bridge-brilliance.control: the display brilliance control: day, dusk and
+     night keys and a dimming lever, the OpenBridge brilliance menu,
+     composed of Buttons, a TrackBar and labels. The program applies the
+     palette the keys ask for. -->
+<control xmlns="urn:gui-forms:control:1" name="bridge-brilliance" version="1.0"
+         base="user-control" family="card">
+
+  <property name="caption" kind="text" default="" bindable="one-way" category="Appearance" localizable="yes"/>
+  <property name="level" kind="number" default="100" bindable="two-way" category="Behavior" changed="level-changed" affects="paint semantics"/>
+  <property name="level-text" kind="text" default="" bindable="one-way" category="Appearance"/>
+
+  <event name="level-changed" payload="number"/>
+  <event name="day-chosen"/>
+  <event name="dusk-chosen"/>
+  <event name="night-chosen"/>
+
+  <part name="face" role="face" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+  <part name="edge" role="edge" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+
+  <children>
+    <flex-panel id="@content" dock="fill" padding="8 10" margin="0"
+                style="flex-direction: column; row-gap: 4px">
+      <label id="@caption" classes="bridge-caption" margin="0">
+        <bind property="text" to="self.caption" mode="one-way"/>
+      </label>
+      <flex-panel id="@palettes" margin="0" style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
+        <button id="@day" margin="0" text="DAY"/>
+        <button id="@dusk" margin="0" text="DUSK"/>
+        <button id="@night" margin="0" text="NIGHT"/>
+      </flex-panel>
+      <track-bar id="@dimmer" margin="0" bounds="0 0 208 30" maximum="100" minimum="0" tick-frequency="10"
+          accessible-name="Brilliance">
+        <bind property="value" to="self.level" mode="two-way"/>
+      </track-bar>
+      <label id="@level-reading" classes="bridge-value" margin="0">
+        <bind property="text" to="self.level-text" mode="one-way"/>
+      </label>
+    </flex-panel>
+  </children>
+
+  <on trigger="activated(@day)"><raise event="day-chosen"/></on>
+  <on trigger="activated(@dusk)"><raise event="dusk-chosen"/></on>
+  <on trigger="activated(@night)"><raise event="night-chosen"/></on>
+
+  <focus target="none"/>
+
+  <semantics role="group" name="property(accessible-name) or @caption.text" children="exposed"/>
+</control>

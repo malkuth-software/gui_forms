@@ -1,0 +1,6 @@
+control bridge-readout 1.0
+property caption text
+property value-text text
+property unit text
+part face face
+part edge edge

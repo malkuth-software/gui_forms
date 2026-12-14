@@ -36,7 +36,7 @@ inline constexpr std::string_view body_id_prefix = "gallery.body.";
 
 // Form-document pages first (their content is declared in gallery.form), then the
 // pages migrated from the retired Complete Showcase in their former order.
-inline constexpr std::array<GalleryPageSpec, 52> gallery_pages {{
+inline constexpr std::array<GalleryPageSpec, 56> gallery_pages {{
     {"basics", "Basic controls",
      "Form-document group of public TextBox, Button, CheckBox, RadioButton, LinkLabel and Label instances plus a composed UserControl lifecycle card.",
      false, "Information display"},
@@ -167,6 +167,21 @@ inline constexpr std::array<GalleryPageSpec, 52> gallery_pages {{
     {"composite-controls", "Composite controls",
      "TogglePill and CardWithAction written as .control documents, generated at build time and placed by a form that fills the card's slot.",
      false, "Components"},
+    // The four bridge panels: OpenBridge-style composites (demo/bridge/
+    // controls) and ARINC 661-style widgets on one page each, under the
+    // Lodestar theme (demo/themes/lodestar).
+    {"avionics-panel", "Avionics panel",
+     "A flight deck panel in the OpenBridge and ARINC 661 styles: heading, attitude, air data, an engine gauge, mode keys and an alert.",
+     false, "Information display"},
+    {"naval-panel", "Naval panel",
+     "A ship's conning panel in the OpenBridge and ARINC 661 styles: heading, rudder, rate of turn, propeller levers, brilliance and an alert.",
+     false, "Information display"},
+    {"radio-panel", "Radio panel",
+     "A radio management panel in the OpenBridge and ARINC 661 styles: channels with active and standby frequencies, receive keys and an alert.",
+     false, "Information display"},
+    {"engine-room-panel", "Engine room panel",
+     "An engine control room panel in the OpenBridge and ARINC 661 styles: the engine lever, gauges, pumps and valves, tanks and alerts.",
+     false, "Information display"},
     {"controls-inspection", "Controls inspection",
      "Every stock control at rest in a fixed labeled grid of states, drawn by the window's theme alone.",
      true, "Diagnostics"},

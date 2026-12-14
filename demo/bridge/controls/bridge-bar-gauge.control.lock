@@ -1,0 +1,7 @@
+control bridge-bar-gauge 1.0
+property caption text
+property value number
+property value-text text
+property unit text
+part face face
+part edge edge

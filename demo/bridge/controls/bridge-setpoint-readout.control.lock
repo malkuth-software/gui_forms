@@ -1,0 +1,7 @@
+control bridge-setpoint-readout 1.0
+property caption text
+property value-text text
+property setpoint-text text
+property unit text
+part face face
+part edge edge
