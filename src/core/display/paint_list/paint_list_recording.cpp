@@ -11,7 +11,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/types/published_checking/published_checking.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <stxlib/math.hpp>
 
@@ -1398,8 +1398,8 @@ private:
         if (!std::isfinite(left_float) || !std::isfinite(top_float)) {
             return false;
         }
-        const std::int64_t raster_left = gui_forms::detail::round_to_int64(static_cast<double>(left_float));
-        const std::int64_t raster_top = gui_forms::detail::round_to_int64(static_cast<double>(top_float));
+        const std::int64_t raster_left = stxlib::round_to_i64_saturated(static_cast<double>(left_float));
+        const std::int64_t raster_top = stxlib::round_to_i64_saturated(static_cast<double>(top_float));
         const DeviceExtent extent = raster.extent();
         // The raster's pixels within the coverage's box; outside it the
         // clip shows nothing.

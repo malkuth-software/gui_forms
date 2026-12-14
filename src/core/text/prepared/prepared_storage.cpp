@@ -5,7 +5,7 @@
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 #include "../../failure/proven_calls.hpp"
 
 #include <algorithm>
@@ -477,7 +477,7 @@ bool prepared_authority_current_locked(const PreparedTextStorage& storage, const
 
 PreparedTextMetrics prepared_device_metrics(const FontSpec font, const double scale) {
     const double device_fixed = font.size * scale * 64.0;
-    const std::int64_t size = static_cast<std::int64_t>(gui_forms::detail::round_to_int64(device_fixed));
+    const std::int64_t size = static_cast<std::int64_t>(stxlib::round_to_i64_saturated(device_fixed));
     const PreparedTextMetrics metrics{.device_scale = scale, .device_size_26_6 = size};
     return metrics;
 }

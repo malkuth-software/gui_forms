@@ -8,7 +8,7 @@
 
 #include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <stxlib/casts.hpp>
 
@@ -93,8 +93,8 @@ SurfaceRoot::EngineBackplane SurfaceRoot::engine_backplane(Point raster_origin, 
         return lent;
     }
     lent.image = held.image;
-    lent.column = static_cast<std::int64_t>(gui_forms::detail::round_to_int64(lent.origin.x - held.region.origin.x));
-    lent.row = static_cast<std::int64_t>(gui_forms::detail::round_to_int64(lent.origin.y - held.region.origin.y));
+    lent.column = static_cast<std::int64_t>(stxlib::round_to_i64_saturated(lent.origin.x - held.region.origin.x));
+    lent.row = static_cast<std::int64_t>(stxlib::round_to_i64_saturated(lent.origin.y - held.region.origin.y));
     engine_parts_.note_backplane_hit();
     return lent;
 }

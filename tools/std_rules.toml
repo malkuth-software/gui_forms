@@ -159,12 +159,12 @@ reason = "OS boundaries outside src/surface/: XSync's counter halves arrive as X
 # The conversions that return long or long long, everywhere (the hosts
 # included): lround and lrint return long, llround and llrint long long,
 # and the text readers strtol, atol and stol theirs. GUI.Forms rounds with
-# round_to_int64 and reads numbers with std::from_chars; numeric-text
+# stxlib::round_to_i64_saturated and reads numbers with std::from_chars; numeric-text
 # already covers std::sto*.
 [[rules]]
 id = "long-conversions"
 what = "a library conversion that returns long or long long (lround, llround, lrint, llrint, labs, llabs, ldiv, lldiv, strtol, strtoul, strtoll, strtoull, atol, atoll)"
-instead = "gui_forms::detail::round_to_int64 (gui_forms/types/rounding/rounding.hpp) to round; std::from_chars, or the number_text readers in controls, to read a number"
+instead = "stxlib::round_to_i64_saturated (stxlib/rounding.hpp) to round; std::from_chars, or the number_text readers in controls, to read a number"
 calls = ['l?l(?:round|rint)[fl]?', 'l?labs', 'l?ldiv', 'strto(?:u?ll|u?l)', 'atol', 'atoll']
 
 [rule_paths]

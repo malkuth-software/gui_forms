@@ -1,6 +1,6 @@
 #include "gui_forms/types/paint_marks/paint_marks.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 #include "grid_lines.hpp"
 
 #include <algorithm>
@@ -18,7 +18,7 @@ constexpr double cosine_45_degrees = 0.70710678118654752440;
 
 std::uint8_t mixed_channel(std::uint8_t from, std::uint8_t to, double amount) noexcept {
     const double value = static_cast<double>(from) + (static_cast<double>(to) - static_cast<double>(from)) * amount;
-    const std::int64_t rounded = gui_forms::detail::round_to_int64(value);
+    const std::int64_t rounded = stxlib::round_to_i64_saturated(value);
     const std::int64_t bounded = std::clamp(rounded, std::int64_t{0}, std::int64_t{255});
     return static_cast<std::uint8_t>(bounded);
 }

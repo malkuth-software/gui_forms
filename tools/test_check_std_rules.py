@@ -380,7 +380,7 @@ class NoLongRuleTests(unittest.TestCase):
         self.assertEqual(config_hits("long-conversions", text), [1, 2, 3, 4, 5, 6, 7, 8])
 
     def test_int64_rounding_and_lookalikes_pass(self) -> None:
-        text: str = ("const std::int64_t a = gui_forms::detail::round_to_int64(x);\n"
+        text: str = ("const std::int64_t a = stxlib::round_to_i64_saturated(x);\n"
                      "const double b = std::round(x);\n"
                      "const auto c = rounding.lround(x);\n"
                      "const auto d = my_lround(x);\n"

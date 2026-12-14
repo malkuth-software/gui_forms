@@ -1,7 +1,7 @@
 #include "../../core/collections/array.hpp"
 #include "card_turn.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 #include "stxlib/math.hpp"
 
 #include <algorithm>
@@ -144,7 +144,7 @@ std::array<double, 4> sample_face(const CardFaceView& face, double u, double v) 
 
 std::uint8_t channel_byte(double value) noexcept {
     const double clamped = std::clamp(value, 0.0, 255.0);
-    const std::uint8_t byte = static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(clamped));
+    const std::uint8_t byte = static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(clamped));
     return byte;
 }
 

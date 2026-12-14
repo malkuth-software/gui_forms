@@ -1,7 +1,7 @@
 #include "../../collections/vector.hpp"
 #include "../../collections/buffer.hpp"
 #include "gui_forms/engine/lcd_film/lcd_film.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 
 #include "../primitives/kernel/box_blur.hpp"
 #include "../primitives/kernel/engine_noise.hpp"
@@ -915,8 +915,10 @@ LcdPixelBox lcd_needle_box(const LcdNeedleSettings& needle, const LcdGaugeGeomet
         {needle.tight_x * u, needle.tight_y * u, needle.tight_blur * u},
     }};
     for (const Shadow& shadow : shadows.view()) {
-        const double dx = static_cast<double>(std::max(std::int64_t{0}, gui_forms::detail::round_to_int64(shadow.x)));
-        const double dy = static_cast<double>(std::max(std::int64_t{0}, gui_forms::detail::round_to_int64(shadow.y)));
+        const std::int64_t shift_x = stxlib::round_to_i64_saturated(shadow.x);
+        const double dx = static_cast<double>(std::max(std::int64_t{0}, shift_x));
+        const std::int64_t shift_y = stxlib::round_to_i64_saturated(shadow.y);
+        const double dy = static_cast<double>(std::max(std::int64_t{0}, shift_y));
         const std::uint32_t half = engine_primitives::box_blur_half(2.0 * std::max(0.0, shadow.blur), 1.0);
         const double reach = static_cast<double>(half) * 3.0 + 1.0;
         box_left = std::min(box_left, body_left + dx - reach);
@@ -1037,8 +1039,8 @@ void bake_lcd_dots(const LcdInkSettings& ink, const DotBuffer& dots, double left
     const std::span<float> mask = mask_storage_loan.unchecked_span();
     fill_cells(horizontal, vertical, shown_view, padded_columns, mask);
     BoxBlurWork work{};
-    const std::int32_t shift_x = static_cast<std::int32_t>(gui_forms::detail::round_to_int64(ink.shadow_x * scale));
-    const std::int32_t shift_y = static_cast<std::int32_t>(gui_forms::detail::round_to_int64(ink.shadow_y * scale));
+    const std::int32_t shift_x = static_cast<std::int32_t>(stxlib::round_to_i64_saturated(ink.shadow_x * scale));
+    const std::int32_t shift_y = static_cast<std::int32_t>(stxlib::round_to_i64_saturated(ink.shadow_y * scale));
     shift_and_blur(mask, width, height, shift_x, shift_y, ink.shadow_blur * scale, work, planes.shadow);
     const double safe_ceiling = std::clamp(ceiling, 0.0, maximum_lcd_lamp_ceiling);
     soften_plane(mask, width, height, ink.edge * scale, planes.sharp);
@@ -1055,8 +1057,8 @@ void bake_lcd_ink(const LcdInkSettings& ink, std::span<const float> mask, Device
     planes.sharp.assign(mask.begin(), mask.begin() + static_cast<std::ptrdiff_t>(pixels));
     planes.soft = planes.sharp;
     BoxBlurWork work{};
-    const std::int32_t shift_x = static_cast<std::int32_t>(gui_forms::detail::round_to_int64(ink.shadow_x * scale));
-    const std::int32_t shift_y = static_cast<std::int32_t>(gui_forms::detail::round_to_int64(ink.shadow_y * scale));
+    const std::int32_t shift_x = static_cast<std::int32_t>(stxlib::round_to_i64_saturated(ink.shadow_x * scale));
+    const std::int32_t shift_y = static_cast<std::int32_t>(stxlib::round_to_i64_saturated(ink.shadow_y * scale));
     shift_and_blur(planes.sharp, extent.width, extent.height, shift_x, shift_y, ink.shadow_blur * scale, work,
                    planes.shadow);
 }
@@ -1250,12 +1252,12 @@ void bake_lcd_needle(const LcdNeedleSettings& needle, const LcdGaugeGeometry& ge
     // one, the distance between them the depth.
     BoxBlurWork work{};
     shift_and_blur(body, width, height,
-                   static_cast<std::int32_t>(gui_forms::detail::round_to_int64(needle.long_x * u)),
-                   static_cast<std::int32_t>(gui_forms::detail::round_to_int64(needle.long_y * u)),
+                   static_cast<std::int32_t>(stxlib::round_to_i64_saturated(needle.long_x * u)),
+                   static_cast<std::int32_t>(stxlib::round_to_i64_saturated(needle.long_y * u)),
                    needle.long_blur * u, work, planes.long_shadow);
     shift_and_blur(body, width, height,
-                   static_cast<std::int32_t>(gui_forms::detail::round_to_int64(needle.tight_x * u)),
-                   static_cast<std::int32_t>(gui_forms::detail::round_to_int64(needle.tight_y * u)),
+                   static_cast<std::int32_t>(stxlib::round_to_i64_saturated(needle.tight_x * u)),
+                   static_cast<std::int32_t>(stxlib::round_to_i64_saturated(needle.tight_y * u)),
                    needle.tight_blur * u, work, planes.tight_shadow);
 }
 

@@ -28,7 +28,7 @@
 
 #include "gui_forms/types/part_raster/part_raster.hpp"
 #include "gui_forms/types/paint_marks/paint_marks.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 #include "stxlib/math.hpp"
 
 #include <algorithm>
@@ -491,7 +491,7 @@ void Rasterizer::prepare_paint(const stx_svg::Draw& draw) {
             if (stop.slot != stx_svg::no_index) {
                 const Color filled = detail::vector_slot_colour(drawing_, stop.slot, colours_);
                 const std::int64_t alpha =
-                    gui_forms::detail::round_to_int64(static_cast<float>(filled.alpha) * stop.opacity);
+                    stxlib::round_to_i64_saturated(static_cast<float>(filled.alpha) * stop.opacity);
                 const std::int64_t bounded = std::clamp(alpha, std::int64_t{0}, std::int64_t{255});
                 colour = stx_svg::Colour{filled.red, filled.green, filled.blue, static_cast<std::uint8_t>(bounded)};
             }
@@ -772,10 +772,10 @@ void Rasterizer::write_out(std::span<const double> base, const std::span<std::by
         const double* const source = base.data() + cell * 4U;
         const double alpha = std::clamp(source[3], 0.0, 1.0);
         std::byte* const pixel = pixels.data() + cell * 4U;
-        pixel[0] = static_cast<std::byte>(gui_forms::detail::round_to_int64(std::clamp(source[2], 0.0, alpha) * 255.0));
-        pixel[1] = static_cast<std::byte>(gui_forms::detail::round_to_int64(std::clamp(source[1], 0.0, alpha) * 255.0));
-        pixel[2] = static_cast<std::byte>(gui_forms::detail::round_to_int64(std::clamp(source[0], 0.0, alpha) * 255.0));
-        pixel[3] = static_cast<std::byte>(gui_forms::detail::round_to_int64(alpha * 255.0));
+        pixel[0] = static_cast<std::byte>(stxlib::round_to_i64_saturated(std::clamp(source[2], 0.0, alpha) * 255.0));
+        pixel[1] = static_cast<std::byte>(stxlib::round_to_i64_saturated(std::clamp(source[1], 0.0, alpha) * 255.0));
+        pixel[2] = static_cast<std::byte>(stxlib::round_to_i64_saturated(std::clamp(source[0], 0.0, alpha) * 255.0));
+        pixel[3] = static_cast<std::byte>(stxlib::round_to_i64_saturated(alpha * 255.0));
     }
 }
 

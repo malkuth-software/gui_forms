@@ -4,7 +4,7 @@
 
 #include "stxlib/math.hpp"
 #include "gui_forms/types/part_raster/part_raster.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <algorithm>
 #include <array>
@@ -336,9 +336,9 @@ void sample_bilinear(const TextureSource& source, double u, double v, std::span<
     const double left_edge = std::floor(across);
     const double top_edge = std::floor(down);
     const std::int64_t right_weight = static_cast<std::int64_t>(
-        gui_forms::detail::round_to_int64((across - left_edge) * static_cast<double>(texture_weight_unit)));
+        stxlib::round_to_i64_saturated((across - left_edge) * static_cast<double>(texture_weight_unit)));
     const std::int64_t bottom_weight = static_cast<std::int64_t>(
-        gui_forms::detail::round_to_int64((down - top_edge) * static_cast<double>(texture_weight_unit)));
+        stxlib::round_to_i64_saturated((down - top_edge) * static_cast<double>(texture_weight_unit)));
     const std::int64_t left_index = static_cast<std::int64_t>(left_edge);
     const std::int64_t top_index = static_cast<std::int64_t>(top_edge);
     const std::int64_t left = wrap_texel(left_index, source.width, source.wrap_x);

@@ -12,7 +12,7 @@
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <stxlib/font_file.hpp>
 #include <stxlib/glyph_face.hpp>
@@ -135,7 +135,7 @@ void require_stxlib(const stxlib::OperationStatus& status, const char* const wha
 // A shaping size: the font's size clamped to 1 to 4096 pixels, in 26.6.
 [[nodiscard]] std::int64_t shaping_size_of(const FontSpec& font) noexcept {
     const double bounded_size = std::clamp(font.size, 1.0, 4096.0);
-    const std::int64_t size = gui_forms::detail::round_to_int64(bounded_size * 64.0);
+    const std::int64_t size = stxlib::round_to_i64_saturated(bounded_size * 64.0);
     return size;
 }
 

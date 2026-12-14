@@ -1,7 +1,7 @@
 #pragma once
 
 #include "gui_forms/types/paint_types/paint_types.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -15,7 +15,7 @@ namespace gui_forms::detail {
 // channels interpolated in sRGB and rounded to the nearest value.
 
 inline std::uint8_t interpolate_channel(std::uint8_t left, std::uint8_t right, double amount) noexcept {
-    return static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(
+    return static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(
         static_cast<double>(left) + (static_cast<double>(right) - static_cast<double>(left)) * amount));
 }
 

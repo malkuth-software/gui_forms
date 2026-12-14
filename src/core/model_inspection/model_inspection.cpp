@@ -4,7 +4,7 @@
 #include "gui_forms/binding/value/binding_value.hpp"
 #include "gui_forms/layout/viewport_fit/viewport_fit.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <algorithm>
 #include <array>
@@ -315,12 +315,12 @@ std::string layout_reasons(const Control& control) {
         const double right = arranged.x + arranged.width - space.width;
         const double bottom = arranged.y + arranged.height - space.height;
         if (right > 0.5) {
-            text.append("overflows its parent on the right by " +
-                        std::to_string(gui_forms::detail::round_to_int64(right)) + "\n");
+            const std::int64_t overflow = stxlib::round_to_i64_saturated(right);
+            text.append("overflows its parent on the right by " + std::to_string(overflow) + "\n");
         }
         if (bottom > 0.5) {
-            text.append("overflows its parent at the bottom by " +
-                        std::to_string(gui_forms::detail::round_to_int64(bottom)) + "\n");
+            const std::int64_t overflow = stxlib::round_to_i64_saturated(bottom);
+            text.append("overflows its parent at the bottom by " + std::to_string(overflow) + "\n");
         }
         if (arranged.x < -0.5 || arranged.y < -0.5) {
             text.append("starts outside its parent (negative position)\n");

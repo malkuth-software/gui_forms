@@ -4,7 +4,7 @@
 #include "group_mask.hpp"
 
 #include "stxlib/math.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <algorithm>
 #include <array>
@@ -479,7 +479,7 @@ void MaskRaster::draw(const PaintGroupMask& mask) {
     work_.weights.resize(area);
     for (std::size_t cell = 0U; cell < area; ++cell) {
         const float weight = std::clamp(weight_[cell], 0.0F, 1.0F);
-        work_.weights[cell] = static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(weight * 255.0F));
+        work_.weights[cell] = static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(weight * 255.0F));
     }
 }
 

@@ -196,10 +196,10 @@ void fit_direct_frame_to_work_area(HWND window) noexcept {
     const Rect fitted = fit_to_work_area(frame, work);
     // WM_GETMINMAXINFO still holds the window to its minimum size; a work
     // area smaller than that leaves the window as large as its minimum.
-    static_cast<void>(SetWindowPos(window, nullptr, static_cast<int>(gui_forms::detail::round_to_int64(fitted.x)),
-                                   static_cast<int>(gui_forms::detail::round_to_int64(fitted.y)),
-                                   static_cast<int>(gui_forms::detail::round_to_int64(fitted.width)),
-                                   static_cast<int>(gui_forms::detail::round_to_int64(fitted.height)),
+    static_cast<void>(SetWindowPos(window, nullptr, static_cast<int>(stxlib::round_to_i64_saturated(fitted.x)),
+                                   static_cast<int>(stxlib::round_to_i64_saturated(fitted.y)),
+                                   static_cast<int>(stxlib::round_to_i64_saturated(fitted.width)),
+                                   static_cast<int>(stxlib::round_to_i64_saturated(fitted.height)),
                                    SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_NOACTIVATE));
 }
 
@@ -617,15 +617,15 @@ HostServiceStatus WindowsApplicationRun::request_frame_impl(HostWindowId window,
     double target_scale = 1.0;
     const DesktopDevicePoint device_origin =
         desktop_device_point(monitors, DesktopLogicalPoint{content.x, content.y}, target_scale);
-    RECT frame{0, 0, static_cast<LONG>(gui_forms::detail::round_to_int64(content.width * target_scale)),
-               static_cast<LONG>(gui_forms::detail::round_to_int64(content.height * target_scale))};
+    RECT frame{0, 0, static_cast<LONG>(stxlib::round_to_i64_saturated(content.width * target_scale)),
+               static_cast<LONG>(stxlib::round_to_i64_saturated(content.height * target_scale))};
     adjust_client_frame(frame, static_cast<DWORD>(GetWindowLongPtrW(native_window, GWL_STYLE)),
                         static_cast<DWORD>(GetWindowLongPtrW(native_window, GWL_EXSTYLE)),
                         target_scale);
     // `frame` now holds the decorations as negative left and top offsets
     // around the client rectangle placed at the origin.
-    const int x = static_cast<int>(gui_forms::detail::round_to_int64(device_origin.x)) + frame.left;
-    const int y = static_cast<int>(gui_forms::detail::round_to_int64(device_origin.y)) + frame.top;
+    const int x = static_cast<int>(stxlib::round_to_i64_saturated(device_origin.x)) + frame.left;
+    const int y = static_cast<int>(stxlib::round_to_i64_saturated(device_origin.y)) + frame.top;
     // WM_MOVE and WM_SIZE report the new frame before SetWindowPos returns.
     const BOOL moved = SetWindowPos(native_window, nullptr, x, y, frame.right - frame.left,
                                     frame.bottom - frame.top,
@@ -652,8 +652,8 @@ HostWindowAtResult WindowsApplicationRun::window_at_impl(DesktopLogicalPoint poi
     const std::vector<HostMonitor> monitors = device_monitors();
     double scale = 1.0;
     const DesktopDevicePoint device = desktop_device_point(monitors, point, scale);
-    const POINT native_point{static_cast<LONG>(gui_forms::detail::round_to_int64(device.x)),
-                             static_cast<LONG>(gui_forms::detail::round_to_int64(device.y))};
+    const POINT native_point{static_cast<LONG>(stxlib::round_to_i64_saturated(device.x)),
+                             static_cast<LONG>(stxlib::round_to_i64_saturated(device.y))};
     // WindowFromPoint skips hidden and disabled windows; its result may be a
     // child, so the top-level window is taken. Owned windows are top level.
     const HWND hit = WindowFromPoint(native_point);

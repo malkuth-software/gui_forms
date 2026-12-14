@@ -6,7 +6,7 @@
 #include "gui_forms/controls/window_capsule.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <algorithm>
 #include <array>
@@ -77,10 +77,10 @@ Color mixed_color(Color from, Color to, double amount, double alpha) noexcept {
     const double green = static_cast<double>(from.green) * (1.0 - t) + static_cast<double>(to.green) * t;
     const double blue = static_cast<double>(from.blue) * (1.0 - t) + static_cast<double>(to.blue) * t;
     const double opacity = static_cast<double>(to.alpha) * a;
-    const Color color{static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(red)),
-                      static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(green)),
-                      static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(blue)),
-                      static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(opacity))};
+    const Color color{static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(red)),
+                      static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(green)),
+                      static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(blue)),
+                      static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(opacity))};
     return color;
 }
 

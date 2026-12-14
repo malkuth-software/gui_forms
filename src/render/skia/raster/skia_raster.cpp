@@ -59,7 +59,7 @@
 #include "include/effects/SkGradient.h"
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <stxlib/conv.hpp>
 #include <stxlib/files.hpp>
@@ -973,9 +973,9 @@ struct OrientedRunPlan final {
 };
 
 // The 64ths of a pixel past the whole pixel at which both oriented calls
-// place a run (glyph_run_raster.cpp: round_to_int64((device - floor(device)) * 64)).
+// place a run (glyph_run_raster.cpp: stxlib::round_to_i64_saturated((device - floor(device)) * 64)).
 [[nodiscard]] std::int64_t sixty_fourths(const double device) noexcept {
-    const std::int64_t part = gui_forms::detail::round_to_int64((device - std::floor(device)) * 64.0);
+    const std::int64_t part = stxlib::round_to_i64_saturated((device - std::floor(device)) * 64.0);
     return part;
 }
 
@@ -1184,8 +1184,8 @@ public:
             !(device_height <= static_cast<double>(source_height))) {
             return nullptr;
         }
-        const std::int32_t width = static_cast<std::int32_t>(gui_forms::detail::round_to_int64(device_width));
-        const std::int32_t height = static_cast<std::int32_t>(gui_forms::detail::round_to_int64(device_height));
+        const std::int32_t width = static_cast<std::int32_t>(stxlib::round_to_i64_saturated(device_width));
+        const std::int32_t height = static_cast<std::int32_t>(stxlib::round_to_i64_saturated(device_height));
         if (width == source_width && height == source_height) {
             return nullptr;
         }
@@ -2540,12 +2540,16 @@ bool SkiaRaster::scroll_copy(const Rect clip, const Point offset) {
     // the clip's pixels that receive a pixel from inside it.
     const std::int64_t width = pixels.width();
     const std::int64_t height = pixels.height();
-    const std::int64_t left = std::clamp(gui_forms::detail::round_to_int64(values[0]), std::int64_t{0}, width);
-    const std::int64_t top = std::clamp(gui_forms::detail::round_to_int64(values[1]), std::int64_t{0}, height);
-    const std::int64_t right = std::clamp(gui_forms::detail::round_to_int64(values[0] + values[2]), left, width);
-    const std::int64_t bottom = std::clamp(gui_forms::detail::round_to_int64(values[1] + values[3]), top, height);
-    const std::int64_t dx = gui_forms::detail::round_to_int64(values[4]);
-    const std::int64_t dy = gui_forms::detail::round_to_int64(values[5]);
+    const std::int64_t rounded_left = stxlib::round_to_i64_saturated(values[0]);
+    const std::int64_t rounded_top = stxlib::round_to_i64_saturated(values[1]);
+    const std::int64_t rounded_right = stxlib::round_to_i64_saturated(values[0] + values[2]);
+    const std::int64_t rounded_bottom = stxlib::round_to_i64_saturated(values[1] + values[3]);
+    const std::int64_t left = std::clamp(rounded_left, std::int64_t{0}, width);
+    const std::int64_t top = std::clamp(rounded_top, std::int64_t{0}, height);
+    const std::int64_t right = std::clamp(rounded_right, left, width);
+    const std::int64_t bottom = std::clamp(rounded_bottom, top, height);
+    const std::int64_t dx = stxlib::round_to_i64_saturated(values[4]);
+    const std::int64_t dy = stxlib::round_to_i64_saturated(values[5]);
     const std::int64_t destination_left = std::max(left, left + dx);
     const std::int64_t destination_right = std::min(right, right + dx);
     const std::int64_t destination_top = std::max(top, top + dy);
@@ -4231,8 +4235,8 @@ bool SkiaRaster::Impl::composite_part(SkCanvas& target, const PartRaster& raster
     const detail::PartRasterSource source{.pixels = unchecked_view(raster.pixels()),
                                           .width = extent.width, .height = extent.height,
                                           .row_bytes = raster.row_bytes(),
-                                          .left = gui_forms::detail::round_to_int64(static_cast<double>(device.x())),
-                                          .top = gui_forms::detail::round_to_int64(static_cast<double>(device.y())),
+                                          .left = stxlib::round_to_i64_saturated(static_cast<double>(device.x())),
+                                          .top = stxlib::round_to_i64_saturated(static_cast<double>(device.y())),
                                           .opaque = raster.opaque(),
                                           .opaque_left = interior.left,
                                           .opaque_top = interior.top,
@@ -4255,10 +4259,10 @@ bool SkiaRaster::Impl::composite_part_scaled(SkCanvas& target, const PartRaster&
                                                         static_cast<SkScalar>(destination.y)));
     const SkPoint last = matrix.mapPoint(SkPoint::Make(static_cast<SkScalar>(destination.x + destination.width),
                                                        static_cast<SkScalar>(destination.y + destination.height)));
-    const std::int64_t left = gui_forms::detail::round_to_int64(static_cast<double>(first.x()));
-    const std::int64_t top = gui_forms::detail::round_to_int64(static_cast<double>(first.y()));
-    const std::int64_t right = gui_forms::detail::round_to_int64(static_cast<double>(last.x()));
-    const std::int64_t bottom = gui_forms::detail::round_to_int64(static_cast<double>(last.y()));
+    const std::int64_t left = stxlib::round_to_i64_saturated(static_cast<double>(first.x()));
+    const std::int64_t top = stxlib::round_to_i64_saturated(static_cast<double>(first.y()));
+    const std::int64_t right = stxlib::round_to_i64_saturated(static_cast<double>(last.x()));
+    const std::int64_t bottom = stxlib::round_to_i64_saturated(static_cast<double>(last.y()));
     if (right <= left || bottom <= top) {
         return true;
     }
@@ -5239,8 +5243,8 @@ void SkiaRaster::draw_retained_baked_surface_material(const Rect bounds,
         (*canvas).save();
         (*canvas).resetMatrix();
         (*canvas).drawImage(image,
-                            static_cast<SkScalar>(gui_forms::detail::round_to_int64(static_cast<double>(device.x()))),
-                            static_cast<SkScalar>(gui_forms::detail::round_to_int64(static_cast<double>(device.y()))));
+                            static_cast<SkScalar>(stxlib::round_to_i64_saturated(static_cast<double>(device.x()))),
+                            static_cast<SkScalar>(stxlib::round_to_i64_saturated(static_cast<double>(device.y()))));
         (*canvas).restore();
         return;
     }
@@ -5998,8 +6002,8 @@ bool SkiaRaster::Impl::clip_by_coverage(SkCanvas& target,
     if (!(std::fabs(shift_x) < reach) || !(std::fabs(shift_y) < reach)) {
         return false;
     }
-    const double whole_x = static_cast<double>(gui_forms::detail::round_to_int64(shift_x));
-    const double whole_y = static_cast<double>(gui_forms::detail::round_to_int64(shift_y));
+    const double whole_x = static_cast<double>(stxlib::round_to_i64_saturated(shift_x));
+    const double whole_y = static_cast<double>(stxlib::round_to_i64_saturated(shift_y));
     const double left = static_cast<double>(made.left) + whole_x;
     const double top = static_cast<double>(made.top) + whole_y;
     if (!(std::fabs(left) < reach) || !(std::fabs(top) < reach)) {

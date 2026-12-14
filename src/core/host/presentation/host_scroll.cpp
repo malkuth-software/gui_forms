@@ -1,6 +1,6 @@
 #include "../../collections/array.hpp"
 #include "host_scroll.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <algorithm>
 #include <array>
@@ -39,14 +39,16 @@ bool device_present_scroll(const ScrollCopy& copy, const double scale, PresentSc
     // Every value is a whole number of at most maximum_present_side in
     // magnitude, so each rounding is exact and fits an int32_t.
     PresentScroll made{};
-    made.area.left = std::max(static_cast<std::int32_t>(gui_forms::detail::round_to_int64(values.at<0>())), 0);
-    made.area.top = std::max(static_cast<std::int32_t>(gui_forms::detail::round_to_int64(values.at<1>())), 0);
+    made.area.left =
+        std::max(static_cast<std::int32_t>(stxlib::round_to_i64_saturated(values.at<0>())), std::int32_t{0});
+    made.area.top =
+        std::max(static_cast<std::int32_t>(stxlib::round_to_i64_saturated(values.at<1>())), std::int32_t{0});
     made.area.right =
-        std::max(static_cast<std::int32_t>(gui_forms::detail::round_to_int64(values.at<2>())), made.area.left);
+        std::max(static_cast<std::int32_t>(stxlib::round_to_i64_saturated(values.at<2>())), made.area.left);
     made.area.bottom =
-        std::max(static_cast<std::int32_t>(gui_forms::detail::round_to_int64(values.at<3>())), made.area.top);
-    made.dx = static_cast<std::int32_t>(gui_forms::detail::round_to_int64(values.at<4>()));
-    made.dy = static_cast<std::int32_t>(gui_forms::detail::round_to_int64(values.at<5>()));
+        std::max(static_cast<std::int32_t>(stxlib::round_to_i64_saturated(values.at<3>())), made.area.top);
+    made.dx = static_cast<std::int32_t>(stxlib::round_to_i64_saturated(values.at<4>()));
+    made.dy = static_cast<std::int32_t>(stxlib::round_to_i64_saturated(values.at<5>()));
     scroll = made;
     return true;
 }

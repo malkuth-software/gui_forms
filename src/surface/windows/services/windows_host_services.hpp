@@ -776,7 +776,7 @@ private:
             return true;
         }
         SetWindowLongPtrW(owner_, GWL_EXSTYLE, static_cast<LONG_PTR>(extended | WS_EX_LAYERED));
-        const BYTE alpha = static_cast<BYTE>(gui_forms::detail::round_to_int64(opacity * 255.0));
+        const BYTE alpha = static_cast<BYTE>(stxlib::round_to_i64_saturated(opacity * 255.0));
         const BOOL set = SetLayeredWindowAttributes(owner_, 0, alpha, LWA_ALPHA);
         return set != FALSE;
     }

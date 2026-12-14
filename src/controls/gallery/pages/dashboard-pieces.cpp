@@ -10,7 +10,7 @@
 #include "gui_forms/xml/xml_reader/xml_reader.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <algorithm>
 #include <array>
@@ -591,7 +591,7 @@ private:
             return;
         }
         const UsageEntry& entry = *selected;
-        const std::int64_t tenths = gui_forms::detail::round_to_int64(entry.gigabytes * 10.0);
+        const std::int64_t tenths = stxlib::round_to_i64_saturated(entry.gigabytes * 10.0);
         (*treemap_label_).text = std::string(entry.folder) + " / " + std::string(entry.name) + "   " +
                                  std::to_string(tenths / 10) + "." + std::to_string(tenths % 10) + " GB";
     }
@@ -641,7 +641,8 @@ private:
         std::string name = "Bar gauge:";
         stx::View<RingControls>::Iterator control = ring_controls_.begin();
         for (const GaugeRing& sample : (*gauge_state_).rings.view()) {
-            const std::string percent = std::to_string(gui_forms::detail::round_to_int64(sample.value));
+            const std::int64_t whole_percent = stxlib::round_to_i64_saturated(sample.value);
+            const std::string percent = std::to_string(whole_percent);
             (*(*control).caption).text = std::string(sample.name) + "  " + percent + "%";
             name += " " + std::string(sample.name) + " " + percent + "%";
             ++control;

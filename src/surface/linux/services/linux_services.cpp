@@ -14,7 +14,7 @@
 #endif
 #ifdef GUI_FORMS_HAS_XCURSOR
 #include "x11_cursor.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 #endif
 #include <algorithm>
 #include <array>
@@ -487,7 +487,7 @@ HostWindowChromeResult Services::apply_window_chrome_impl(const WindowChrome &ch
       } else {
         // EWMH: a CARDINAL from 0 (transparent) to 0xffffffff (opaque).
         const unsigned long value =
-            static_cast<unsigned long>(gui_forms::detail::round_to_int64(chrome.opacity * 4294967295.0));
+            static_cast<unsigned long>(stxlib::round_to_i64_saturated(chrome.opacity * 4294967295.0));
         XChangeProperty(display, window.xid, property, XA_CARDINAL, 32, PropModeReplace,
                         reinterpret_cast<const unsigned char *>(&value), 1);
       }

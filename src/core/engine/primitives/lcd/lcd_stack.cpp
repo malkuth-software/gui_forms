@@ -1,7 +1,7 @@
 #include "lcd_stack.hpp"
 
 #include "../kernel/pixel_kernel.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -33,7 +33,7 @@ std::size_t checked_pixels(DeviceExtent extent) {
 
 std::uint16_t to_lamp_step(float field) noexcept {
     const double steps = std::clamp(static_cast<double>(field) / lamp_field_unit, 0.0, 65535.0);
-    const std::uint16_t step = static_cast<std::uint16_t>(gui_forms::detail::round_to_int64(steps));
+    const std::uint16_t step = static_cast<std::uint16_t>(stxlib::round_to_i64_saturated(steps));
     return step;
 }
 

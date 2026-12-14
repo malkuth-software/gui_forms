@@ -12,7 +12,7 @@
 
 #include "macos_view.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 #include "../../../host/draw/draw_reentry_guard.hpp"
 #include "../application/macos_main_work.hpp"
 #include "../application/macos_values.hpp"
@@ -992,7 +992,7 @@ using gui_forms::host::macos::MacPresentedFrame;
         }
         const double retainedArea = std::max(0.0, drawnArea - liveArea);
         retainedCopied.device_pixels =
-            static_cast<std::uint64_t>(gui_forms::detail::round_to_int64(retainedArea * devicePixelsPerPoint));
+            static_cast<std::uint64_t>(stxlib::round_to_i64_saturated(retainedArea * devicePixelsPerPoint));
         retainedCopied.rectangles =
             drawnCount > 0 ? static_cast<std::uint64_t>(drawnCount) : 1U;
         // The window records the copy time with the retained report; a
@@ -1033,7 +1033,7 @@ using gui_forms::host::macos::MacPresentedFrame;
                 }
                 const GFRect region = _liveRegions[fragment];
                 liveCopied.device_pixels += static_cast<std::uint64_t>(
-                    gui_forms::detail::round_to_int64(region.width * region.height * devicePixelsPerPoint));
+                    stxlib::round_to_i64_saturated(region.width * region.height * devicePixelsPerPoint));
                 ++liveCopied.rectangles;
             }
             if (liveCopied.rectangles == 0U) {

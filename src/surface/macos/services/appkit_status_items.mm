@@ -2,7 +2,7 @@
 
 #include "appkit_status_items.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 #include "appkit_clipboard_image.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 
@@ -110,7 +110,7 @@ NSString* native_text(const std::string& text) {
 NSImage* status_image(const HostTrayIconRequest& request) {
     const CGFloat scale = NSScreen.mainScreen != nil ? NSScreen.mainScreen.backingScaleFactor : 1.0;
     const std::uint32_t wanted =
-        static_cast<std::uint32_t>(gui_forms::detail::round_to_int64(status_icon_points * scale));
+        static_cast<std::uint32_t>(stxlib::round_to_i64_saturated(status_icon_points * scale));
     const HostImage& image = request.images[select_tray_icon_image(request.images, wanted)];
     // A copy of the premultiplied BGRA8 pixels, as they are.
     NSBitmapImageRep* representation = host_image_representation(image.view());

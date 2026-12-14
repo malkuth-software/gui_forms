@@ -14,7 +14,7 @@
 #include "gui_forms/types/paint_recipes/paint_recipes.hpp"
 #include "gui_forms/window/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
-#include "gui_forms/types/rounding/rounding.hpp"
+#include "stxlib/rounding.hpp"
 #include "stxlib/math.hpp"
 
 #include <algorithm>
@@ -75,7 +75,7 @@ constexpr double press_threshold = 4.0;
 
 // `value` with two decimals, as the status line shows numbers.
 [[nodiscard]] std::string fixed2(double value) {
-    const std::int64_t scaled = gui_forms::detail::round_to_int64(value * 100.0);
+    const std::int64_t scaled = stxlib::round_to_i64_saturated(value * 100.0);
     const std::int64_t magnitude = scaled < 0 ? -scaled : scaled;
     const std::int64_t whole = magnitude / 100;
     const std::int64_t hundredths = magnitude % 100;
@@ -92,7 +92,7 @@ constexpr double press_threshold = 4.0;
 }
 
 [[nodiscard]] std::string percent_text(double amount) {
-    const std::int64_t rounded = gui_forms::detail::round_to_int64(amount * 100.0);
+    const std::int64_t rounded = stxlib::round_to_i64_saturated(amount * 100.0);
     return std::to_string(rounded) + "%";
 }
 
@@ -109,7 +109,7 @@ constexpr double press_threshold = 4.0;
 
 [[nodiscard]] std::uint8_t mix_channel(std::uint8_t from, std::uint8_t to, double amount) {
     const double mixed = static_cast<double>(from) + (static_cast<double>(to) - static_cast<double>(from)) * amount;
-    const std::int64_t rounded = gui_forms::detail::round_to_int64(std::clamp(mixed, 0.0, 255.0));
+    const std::int64_t rounded = stxlib::round_to_i64_saturated(std::clamp(mixed, 0.0, 255.0));
     return static_cast<std::uint8_t>(rounded);
 }
 
@@ -682,9 +682,9 @@ struct EyedropperState final {
         rgb.at<1>() = low;
         rgb.at<2>() = falling;
     }
-    const Color colour = Color::rgba(static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(rgb.at<0>() * 255.0)),
-                                     static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(rgb.at<1>() * 255.0)),
-                                     static_cast<std::uint8_t>(gui_forms::detail::round_to_int64(rgb.at<2>() * 255.0)));
+    const Color colour = Color::rgba(static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(rgb.at<0>() * 255.0)),
+                                     static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(rgb.at<1>() * 255.0)),
+                                     static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(rgb.at<2>() * 255.0)));
     return colour;
 }
 
