@@ -35,6 +35,7 @@
 // caller copies the entry and calls it after the lock is released.
 
 #include "gui_forms/automation/tools/model_tools.hpp"
+#include "gui_forms/detail/lifetime_attributes.hpp"
 
 #include <atomic>
 #include <cstddef>
@@ -63,7 +64,7 @@ using ToolError = ModelToolError;
 
 // The code's name as the model sees it ("not_found", "protected", ...).
 // Static storage.
-[[nodiscard]] const char* tool_error_name(ToolError error) noexcept;
+[[nodiscard]] GUI_FORMS_RETURNS_NONNULL const char* tool_error_name(ToolError error) noexcept;
 
 // An image in a tool's reply: PNG bytes, owned by the reply.
 struct ToolImage final {

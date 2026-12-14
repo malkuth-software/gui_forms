@@ -868,16 +868,17 @@ void GridPanel::prepare_write(const ChildPropertyView<std::string, GridAreaCapab
     throw std::invalid_argument("GridPanel area names no span or template lines: " + incoming);
 }
 
-bool GridPanel::list_names_area_lines(const GridTrackList& list, std::string_view name) noexcept {
+bool GridPanel::list_names_area_lines(const GridTrackList& list, std::string_view area) noexcept {
     for (const GridLineName& line : list.line_names) {
         const std::string_view written = line.name;
-        if (written == name) {
+        if (written == area) {
             return true;
         }
-        const bool start = written.size() == name.size() + 6U && written.substr(0U, name.size()) == name &&
-                           written.substr(name.size()) == "-start";
-        const bool end = written.size() == name.size() + 4U && written.substr(0U, name.size()) == name &&
-                         written.substr(name.size()) == "-end";
+        // starts_with and ends_with, which never throw (substr's range check
+        // could, from this noexcept query).
+        const bool start = written.size() == area.size() + 6U && written.starts_with(area) &&
+                           written.ends_with("-start");
+        const bool end = written.size() == area.size() + 4U && written.starts_with(area) && written.ends_with("-end");
         if (start || end) {
             return true;
         }

@@ -55,8 +55,11 @@ struct GUI_FORMS_API PublicationTicket final {
 class GUI_FORMS_API PublicationGate final {
 public:
     explicit PublicationGate(PublicationMode mode = PublicationMode::retained) noexcept : mode_(mode) {}
+    ~PublicationGate() = default;
     PublicationGate(const PublicationGate&) = delete;
     PublicationGate& operator=(const PublicationGate&) = delete;
+    PublicationGate(PublicationGate&&) = delete;
+    PublicationGate& operator=(PublicationGate&&) = delete;
 
     [[nodiscard]] PublicationMode mode() const noexcept { return mode_; }
 

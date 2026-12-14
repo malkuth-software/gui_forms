@@ -66,6 +66,7 @@
 #include <memory>
 #include <optional>
 #include <span>
+#include <string_view>
 #include <vector>
 
 namespace gui_forms {
@@ -329,7 +330,7 @@ private:
 
     // Throws std::logic_error unless the resources live and this is their
     // thread; returns them.
-    [[nodiscard]] std::shared_ptr<ApplicationResources> require_access(const char* operation) const;
+    [[nodiscard]] std::shared_ptr<ApplicationResources> require_access(std::string_view operation) const;
     [[nodiscard]] bool current(ImageAtlasSlot slot) const noexcept;
     [[nodiscard]] std::uint32_t key_position(std::uint64_t key) const noexcept;
     [[nodiscard]] std::uint32_t find_slot_index(std::uint64_t key) const noexcept;

@@ -273,7 +273,8 @@ std::int32_t run_program(std::int32_t argument_count, char** arguments) {
     std::optional<std::filesystem::path> source{};
     std::optional<std::filesystem::path> output{};
     for (std::int32_t index = 1; index < argument_count; ++index) {
-        const std::string_view argument = arguments[index];
+        const char* const given = arguments[index];
+        const std::string_view argument = given != nullptr ? std::string_view(given) : std::string_view{};
         const bool has_value = index + 1 < argument_count;
         if (argument == "--source" && has_value) {
             ++index;

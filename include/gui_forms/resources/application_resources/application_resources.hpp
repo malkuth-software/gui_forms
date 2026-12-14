@@ -339,7 +339,7 @@ private:
     // Writes its backing image in place (registry) and refuses fills during
     // a paint (painting).
     friend class ImageAtlas;
-    void require_access(const char* operation) const;
+    void require_access(std::string_view operation) const;
     // Whether any window sharing these resources is painting now.
     [[nodiscard]] bool painting() const noexcept;
     // Observes an atlas for apply_deferred_image_fills (ImageAtlas's

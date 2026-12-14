@@ -40,6 +40,7 @@
 
 #include "gui_forms/export/application_export.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 
@@ -225,7 +226,7 @@ enum class [[nodiscard]] ModelToolRegistration : std::uint8_t {
 // is never served; the windows tool tells a connected model of each one, so
 // a refusal cannot pass unseen. Any thread.
 struct GUI_FORMS_API ModelToolRefusal final {
-    char name[65]{};
+    std::array<char, 65> name{};
     ModelToolRegistration reason{ModelToolRegistration::invalid_name};
 };
 inline constexpr std::size_t maximum_model_tool_refusals = 64U;

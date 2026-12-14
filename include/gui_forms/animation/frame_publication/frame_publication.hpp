@@ -129,6 +129,8 @@ public:
             throw std::invalid_argument("GUI.Forms FramePublication needs an apply member");
         }
     }
+    // The handle's own destructor revokes an outstanding grant.
+    ~FramePublication() = default;
     FramePublication(const FramePublication&) = delete;
     FramePublication& operator=(const FramePublication&) = delete;
     FramePublication(FramePublication&&) = delete;

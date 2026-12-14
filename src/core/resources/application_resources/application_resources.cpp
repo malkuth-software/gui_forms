@@ -29,6 +29,7 @@
 
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -109,7 +110,7 @@ void ApplicationResources::relayout_for_arrived_content() {
     }
 }
 
-void ApplicationResources::require_access(const char* operation) const {
+void ApplicationResources::require_access(const std::string_view operation) const {
     if (check_access()) {
         return;
     }

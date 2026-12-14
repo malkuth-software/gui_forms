@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/detail/lifetime_attributes.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/presentation/colour_scheme.hpp"
 
@@ -26,7 +27,8 @@ enum class WindowBackdrop : std::uint8_t {
 
 inline constexpr std::size_t window_backdrop_count = 4U;
 
-[[nodiscard]] GUI_FORMS_API const char* window_backdrop_name(WindowBackdrop backdrop) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* window_backdrop_name(
+    WindowBackdrop backdrop) noexcept;
 
 // What the host can give for one backdrop now, before the user's settings
 // are applied. A host reports one of these per backdrop.
@@ -180,7 +182,8 @@ enum class WindowBackdropReason : std::uint8_t {
     backend_failure,
 };
 
-[[nodiscard]] GUI_FORMS_API const char* window_backdrop_reason_name(WindowBackdropReason reason) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* window_backdrop_reason_name(
+    WindowBackdropReason reason) noexcept;
 
 // What a window was given: the first entry of its request the host can
 // honor now, or `opaque`. `reason` explains the preferred entry; it is

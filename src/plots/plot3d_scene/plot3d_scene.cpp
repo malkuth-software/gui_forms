@@ -22,6 +22,7 @@
 #include <cstring>
 #include <limits>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -359,7 +360,8 @@ void kept_nodes(std::size_t count, std::size_t stride, std::vector<std::size_t>&
 
 // -- validation ----------------------------------------------------------------
 
-void check_points(std::span<const double> x, std::span<const double> y, std::span<const double> z, const char* what) {
+void check_points(std::span<const double> x, std::span<const double> y, std::span<const double> z,
+                  const std::string_view what) {
     if (x.empty() || x.size() != y.size() || x.size() != z.size()) {
         throw std::invalid_argument(std::string(what) + ": x, y and z must have one equal, nonzero length");
     }

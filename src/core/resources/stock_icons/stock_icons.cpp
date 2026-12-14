@@ -252,7 +252,7 @@ StockIconLoad load_stock_icons() {
         return StockIconLoad{};
     }
     // The pack is unsigned char; its std::byte view is the standard's.
-    const std::span<const std::byte> block = std::as_bytes(std::span<const unsigned char>(data::pack, data::pack_size));
+    const std::span<const std::byte> block = std::as_bytes(std::span<const unsigned char>(data::pack));
     stx_svg::OpenError error{};
     const stx_svg::Pack pack = stx_svg::Pack::open(block, error);
     if (!pack.valid()) {

@@ -15,6 +15,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace gui_forms {
@@ -63,7 +64,7 @@ std::string MetricsView::metrics_text() const {
 namespace {
 
 // Appends a count in decimal, then its label.
-void append_count(std::string& text, const std::uint64_t value, const char* const label) {
+void append_count(std::string& text, const std::uint64_t value, const std::string_view label) {
     const stxlib::text::NumberText number = stxlib::text::to_text(value);
     const stxlib::TextView digits = number.view();
     text.append(digits.data(), digits.count());

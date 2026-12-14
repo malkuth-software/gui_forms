@@ -2820,7 +2820,7 @@ std::vector<SemanticNode> PageStrip::semantic_virtual_children() const {
         struct ScrollAction final {
             Rect bounds;
             const char* id;
-            const char* name;
+            std::string_view name;
             bool possible;
         };
         const stx::Array<ScrollAction, 2> actions{{

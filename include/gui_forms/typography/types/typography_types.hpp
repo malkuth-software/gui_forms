@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/detail/lifetime_attributes.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types/geometry/geometry.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
@@ -104,7 +105,7 @@ struct GUI_FORMS_API ResolvedTextLayout final {
     }
 };
 
-[[nodiscard]] GUI_FORMS_API const char* text_resolution_status_name(
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* text_resolution_status_name(
     TextResolutionStatus status) noexcept;
 
 // What a line may do after one byte of UTF-8 text (UAX #14's decisions:

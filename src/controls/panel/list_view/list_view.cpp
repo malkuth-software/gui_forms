@@ -3002,10 +3002,10 @@ void ListView::handle_pointer(PointerEvent& event) {
                 set_horizontal_offset(std::max(0.0, horizontal_offset_ - event.wheel_delta.x));
             }
             if (event.wheel_delta.y != 0.0 && is_alive()) {
-                const Layout placed = layout();
-                const gui_forms::detail::RowScroll from{placed.top_line, placed.line_scroll};
+                const Layout scrolled = layout();
+                const gui_forms::detail::RowScroll from{scrolled.top_line, scrolled.line_scroll};
                 const gui_forms::detail::RowScroll to = gui_forms::detail::precise_row_scroll(
-                    from, event.wheel_delta.y, LineExtent{this, &placed}, 0U, maximum_top_line(placed));
+                    from, event.wheel_delta.y, LineExtent{this, &scrolled}, 0U, maximum_top_line(scrolled));
                 if (to.top != from.top || to.offset != from.offset) {
                     // The top line first (which leaves it on a boundary),
                     // then the offset into it.

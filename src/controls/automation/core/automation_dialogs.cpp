@@ -49,7 +49,56 @@ FieldKind field_kind(const FlatNode& node) noexcept {
     case SemanticRole::combo_box:
     case SemanticRole::list:
     case SemanticRole::radio_group: return FieldKind::choice;
-    default: return FieldKind::none;
+    case SemanticRole::generic:
+    case SemanticRole::group:
+    case SemanticRole::static_text:
+    case SemanticRole::button:
+    case SemanticRole::radio_button:
+    case SemanticRole::link:
+    case SemanticRole::list_item:
+    case SemanticRole::check_list_item:
+    case SemanticRole::scroll_bar:
+    case SemanticRole::progress_bar:
+    case SemanticRole::image:
+    case SemanticRole::tab_group:
+    case SemanticRole::tab:
+    case SemanticRole::split_pane:
+    case SemanticRole::tool_tip:
+    case SemanticRole::calendar:
+    case SemanticRole::date_cell:
+    case SemanticRole::property_grid:
+    case SemanticRole::property_group:
+    case SemanticRole::property_row:
+    case SemanticRole::menu_bar:
+    case SemanticRole::menu_bar_item:
+    case SemanticRole::menu:
+    case SemanticRole::menu_item:
+    case SemanticRole::separator:
+    case SemanticRole::toolbar:
+    case SemanticRole::split_button:
+    case SemanticRole::menu_button:
+    case SemanticRole::pane:
+    case SemanticRole::tab_panel:
+    case SemanticRole::tree:
+    case SemanticRole::tree_item:
+    case SemanticRole::table:
+    case SemanticRole::row:
+    case SemanticRole::cell:
+    case SemanticRole::column_header:
+    case SemanticRole::row_header:
+    case SemanticRole::tree_grid:
+    case SemanticRole::dialog:
+    case SemanticRole::status_bar:
+    case SemanticRole::live_region:
+    case SemanticRole::meter:
+    case SemanticRole::figure:
+    case SemanticRole::document:
+    case SemanticRole::heading:
+    case SemanticRole::count:
+        return FieldKind::none;
+    default:
+        // A role outside the enumeration is no field either.
+        return FieldKind::none;
     }
 }
 
@@ -245,6 +294,8 @@ void append_field(std::span<const FlatNode> nodes, std::size_t index, std::strin
         break;
     case FieldKind::text:
     case FieldKind::none:
+    default:
+        // A kind outside the enumeration is shown as text.
         property += "\"string\"";
         json += ",\"value\":";
         append_json_string(node.value, json);
@@ -273,7 +324,8 @@ void append_field(std::span<const FlatNode> nodes, std::size_t index, std::strin
     schema += property;
 }
 
-void append_host_button(const char* id, const char* label, const char* role, std::string& json) {
+void append_host_button(const std::string_view id, const std::string_view label, const std::string_view role,
+                        std::string& json) {
     if (json.back() != '[') {
         json += ',';
     }
@@ -344,8 +396,8 @@ void append_filters(const std::vector<HostFileDialogFilter>& filters, std::strin
 }
 
 // A path field of a host dialog, and its schema property.
-void append_path_field(const char* id, const char* label, const std::string& folder, bool many, bool must_exist,
-                       std::string& fields, std::string& schema) {
+void append_path_field(const std::string_view id, const std::string_view label, const std::string& folder, bool many,
+                       bool must_exist, std::string& fields, std::string& schema) {
     if (fields.back() != '[') {
         fields += ',';
     }
@@ -413,10 +465,33 @@ bool fail_plan(FieldPlanFailure& failure, ToolError error, std::string message, 
     return false;
 }
 
+// Whether `name` is `node`'s field ID (field_id's text), read without making
+// that text: its stable ID, or "#r" and its runtime ID in decimal without
+// leading zeros. Nothing here allocates or throws.
+bool field_named(const FlatNode& node, const std::string_view name) noexcept {
+    if (!node.stable_id.empty()) {
+        return node.stable_id == name;
+    }
+    constexpr std::string_view runtime_prefix = "#r";
+    if (name.size() <= runtime_prefix.size() || !name.starts_with(runtime_prefix)) {
+        return false;
+    }
+    std::string_view digits = name;
+    digits.remove_prefix(runtime_prefix.size());
+    if (digits.size() > 1U && digits.front() == '0') {
+        return false;
+    }
+    std::uint64_t runtime_id = 0U;
+    const char* const end = digits.data() + digits.size();
+    const std::from_chars_result parsed = std::from_chars(digits.data(), end, runtime_id, 10);
+    const bool named = parsed.ec == std::errc{} && parsed.ptr == end && runtime_id == node.runtime_id;
+    return named;
+}
+
 // The field named `name` (its ID, "#r<n>" or stable) among `parts`; npos.
 std::size_t named_field(std::span<const FlatNode> nodes, const FormParts& parts, std::string_view name) noexcept {
     for (const std::size_t index : parts.fields) {
-        if (field_id(nodes[index]) == name) {
+        if (field_named(nodes[index], name)) {
             return index;
         }
     }
@@ -770,6 +845,8 @@ bool plan_field_writes(std::span<const FlatNode> nodes, std::size_t first, std::
         }
         case FieldKind::password:
         case FieldKind::none:
+        default:
+            // A kind outside the enumeration is no field either.
             return fail_plan(failure, ToolError::invalid_arguments, name + " is no field", std::string{});
         }
         writes.push_back(std::move(write));

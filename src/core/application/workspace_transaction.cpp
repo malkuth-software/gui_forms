@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 
 namespace gui_forms {
@@ -53,7 +54,7 @@ WorkspaceTransaction::~WorkspaceTransaction() {
     }
 }
 
-void WorkspaceTransaction::require_open(const char* operation) const {
+void WorkspaceTransaction::require_open(const std::string_view operation) const {
     if (open_) {
         return;
     }

@@ -242,7 +242,7 @@ void record_refusal(std::string_view name, ModelToolRegistration reason) noexcep
     ModelToolRefusal& entry = table.entries[table.count % table.entries.size()];
     entry = ModelToolRefusal{};
     std::size_t length = 0U;
-    while (length < name.size() && length < sizeof(entry.name) - 1U && name[length] != '\0') {
+    while (length < name.size() && length < entry.name.size() - 1U && name[length] != '\0') {
         entry.name[length] = name[length];
         ++length;
     }

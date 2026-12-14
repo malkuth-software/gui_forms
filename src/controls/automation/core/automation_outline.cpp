@@ -12,6 +12,7 @@
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
+#include <string_view>
 #include <system_error>
 #include <unordered_map>
 
@@ -163,7 +164,7 @@ void append_quoted(std::string_view value, std::string& text) {
 // usual case): their absence is named instead.
 struct StateName final {
     SemanticState state{SemanticState::none};
-    const char* name{};
+    std::string_view name{};
 };
 constexpr stx::Array<StateName, 11> listed_states{{
     {SemanticState::selected, "selected"},
@@ -306,7 +307,7 @@ std::size_t focused_node(std::span<const FlatNode> nodes) noexcept {
 
 // Appends the subtrees of `nodes` whose keys `other` lacks (and whose
 // parents it has), as added or removed lines.
-void append_subtree_changes(std::span<const FlatNode> nodes, const NodeIndex& other, const char* label,
+void append_subtree_changes(std::span<const FlatNode> nodes, const NodeIndex& other, const std::string_view label,
                             std::size_t maximum_entries, bool terse, std::string& text) {
     std::size_t shown = 0U;
     std::size_t more = 0U;
@@ -665,8 +666,8 @@ void append_diff(std::span<const FlatNode> before, std::span<const FlatNode> aft
     // obscured, not removed; when it closes, the hidden nodes come back
     // (MCP round 1).
     const bool scoped = options.scope_before != options.scope_after;
-    const char* removed_label = "removed: ";
-    const char* added_label = "added: ";
+    std::string_view removed_label = "removed: ";
+    std::string_view added_label = "added: ";
     if (scoped && !options.scope_after.empty()) {
         text += "a modal now scopes the tree: [" + options.scope_after +
                 "]; the nodes behind it are obscured, not removed\n";

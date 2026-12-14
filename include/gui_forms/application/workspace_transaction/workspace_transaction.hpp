@@ -6,6 +6,7 @@
 
 #include <cstddef>
 #include <functional>
+#include <string_view>
 #include <vector>
 
 namespace gui_forms {
@@ -72,7 +73,7 @@ public:
     WorkspaceTransactionResult commit();
 
 private:
-    void require_open(const char* operation) const;
+    void require_open(std::string_view operation) const;
 
     ApplicationWindows windows_;
     bool open_{true};

@@ -39,9 +39,9 @@ using detail::JsonValue;
 constexpr std::string_view command_tool_prefix = "command_";
 
 // The arguments every tool that reads or acts on a window takes.
-constexpr const char* window_property = "\"window\":{\"type\":\"string\",\"description\":\"a window's stable ID or "
+constexpr std::string_view window_property = "\"window\":{\"type\":\"string\",\"description\":\"a window's stable ID or "
                                         "title; default the active window\"}";
-constexpr const char* target_properties =
+constexpr std::string_view target_properties =
     "\"target\":{\"type\":\"string\",\"description\":\"a node's stable ID, or #r<n> for a runtime ID\"},"
     "\"within\":{\"type\":\"string\",\"description\":\"an ancestor's stable ID, when the target's ID repeats\"}";
 
@@ -72,7 +72,8 @@ std::string object_schema(std::string_view properties) {
     return schema;
 }
 
-ToolSpec built_in(const char* name, const char* title, const char* description, std::string schema,
+ToolSpec built_in(const std::string_view name, const std::string_view title, const std::string_view description,
+                  std::string schema,
                   ToolAccess access) {
     ToolSpec spec{};
     spec.name = name;
@@ -131,7 +132,7 @@ void section_lists(std::span<const InspectSectionEntry> sections, std::string& i
 }
 
 void append_built_in_specs(std::vector<ToolSpec>& specs, std::span<const InspectSectionEntry> sections) {
-    const std::string targets = target_properties;
+    const std::string targets(target_properties);
     specs.push_back(built_in("windows", "Windows",
                              "Lists every window with its stable ID, title and size, and whether it is active or "
                              "modal, then says who holds control. A read: it needs no control.",
@@ -1711,7 +1712,7 @@ StepOutcome CoreAccess::windows_tool() {
         if (!model_tool_refusal(index, refusal)) {
             break;
         }
-        text += "note: the program's tool \"" + std::string(refusal.name) + "\" was refused (" +
+        text += "note: the program's tool \"" + std::string(refusal.name.data()) + "\" was refused (" +
                 model_tool_registration_name(refusal.reason) + ") and is not served\n";
     }
     return StepOutcome::finished(ToolReply::success(std::move(text)));
@@ -3639,6 +3640,8 @@ StepOutcome CoreAccess::answer_virtual(RunningCall& call, std::uint64_t dialog, 
             "another path; [" + id + "] stays open"));
     case gui_forms::detail::ModelAnswerCheck::invalid:
     case gui_forms::detail::ModelAnswerCheck::refused:
+    default:
+        // A check outside the enumeration is refused too.
         return StepOutcome::finished(ToolReply::failure(ToolError::invalid_arguments, verdict.reason,
                                                         "read its form with dialogs; [" + id + "] stays open"));
     }
