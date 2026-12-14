@@ -1,6 +1,8 @@
 // The router in the frame (automation_router.hpp).
 #include "automation_router.hpp"
 
+#include "../../../core/json/json_reader/json_reader.hpp"
+#include "../control/automation_control.hpp"
 #include "gui_forms/automation/paths/frame_paths.hpp"
 #include "gui_forms/controls/hosted_document.hpp"
 #include "gui_forms/window.hpp"
@@ -198,49 +200,267 @@ RouteOutcome route_call(AutomationCore& core, AutomationCore::RunningCall& call,
     record.tool = call.tool;
     record.path = routed.front().rest;
     record.arguments_json = document_arguments(call.arguments, routed);
-    HostedProgramLink link = document.link();
-    const std::uint64_t number = link.send_automation_call(std::move(record));
-    if (number == 0U) {
-        outcome = StepOutcome::finished(ToolReply::failure(ToolError::window_gone,
-                                                           document.name() + " could not take the call",
-                                                           "it is starting or ending; documents shows its state"));
-        return RouteOutcome::refused;
-    }
     call.phase = CallPhase::forwarded;
     call.forwarded.document = documents[chosen];
-    call.forwarded.link = std::move(link);
-    call.forwarded.call = number;
+    call.forwarded.link = document.link();
     call.forwarded.name = document.name();
-    outcome = StepOutcome::resume_at(now + core.settings().poll_interval);
+    call.forwarded.pending = std::move(record);
+    call.forwarded.ticket = core.take_route_ticket();
+    // Sent now, or once the calls routed before it are answered.
+    outcome = forwarded_step(core, call, now);
     return RouteOutcome::forwarded;
+}
+
+namespace {
+
+// Ends a forwarded call: it no longer holds its place in the order.
+StepOutcome finish_forwarded(ForwardedCall& forwarded, ToolReply reply) {
+    forwarded.ticket = 0U;
+    forwarded.call = 0U;
+    return StepOutcome::finished(std::move(reply));
+}
+
+void note_sent(AutomationCore& core, const std::string& name, std::uint64_t generation, const std::string& tool) {
+    AutomationCore::RoutedEntry entry{};
+    entry.client = client_label(core.control().client());
+    entry.document = name;
+    entry.generation = generation;
+    entry.tool = tool;
+    core.note_routed(std::move(entry));
+}
+
+// Sends a single routed call, at its turn.
+bool send_single(AutomationCore& core, ForwardedCall& forwarded, StepOutcome& outcome) {
+    const std::shared_ptr<HostedDocument> document = forwarded.document.lock();
+    if (!document || !forwarded.link.connected()) {
+        outcome = finish_forwarded(
+            forwarded, ToolReply::failure(ToolError::window_gone,
+                                          forwarded.name + " stopped before the call was sent; it did not act",
+                                          "documents shows its state; it can be reopened"));
+        return false;
+    }
+    const std::string tool = forwarded.pending.tool;
+    const std::uint64_t number = forwarded.link.send_automation_call(std::move(forwarded.pending));
+    if (number == 0U) {
+        outcome = finish_forwarded(
+            forwarded, ToolReply::failure(ToolError::window_gone, forwarded.name + " could not take the call",
+                                          "it is starting or ending; documents shows its state"));
+        return false;
+    }
+    forwarded.call = number;
+    forwarded.sent = true;
+    note_sent(core, forwarded.name, (*document).generation(), tool);
+    return true;
+}
+
+// Sends the dialogs call to every part, at its turn; a part that cannot
+// take it is done, unread.
+void send_parts(AutomationCore& core, ForwardedCall& forwarded) {
+    for (ForwardedPart& part : forwarded.parts) {
+        const std::shared_ptr<HostedDocument> document = part.document.lock();
+        if (!document || !part.link.connected()) {
+            part.done = true;
+            continue;
+        }
+        HostedAutomationCallRecord record{};
+        record.model_cause = true;
+        record.tool = "dialogs";
+        record.arguments_json = "{}";
+        part.call = part.link.send_automation_call(std::move(record));
+        if (part.call == 0U) {
+            part.done = true;
+            continue;
+        }
+        note_sent(core, part.name, (*document).generation(), "dialogs");
+    }
+    forwarded.sent = true;
+}
+
+// A document's dialog, with its ID and window as paths through the
+// document and the document named.
+void append_document_dialog(const JsonValue& dialog, const std::string& name, std::string& json) {
+    json += '{';
+    for (std::size_t index = 0U; index < dialog.names.size(); ++index) {
+        const std::string& member = dialog.names[index];
+        const JsonValue& value = dialog.items[index];
+        append_json_string(member, json);
+        json += ':';
+        if ((member == "id" || member == "window") && value.kind == JsonKind::string) {
+            append_json_string(name + "." + value.text, json);
+        } else {
+            append_json(value, json);
+        }
+        json += ',';
+    }
+    json += "\"document\":";
+    append_json_string(name, json);
+    json += '}';
+}
+
+// The frame's list, then each document's, in the documents' order; the
+// documents that did not answer are named under `unread`.
+ToolReply merged_dialogs(const ForwardedCall& forwarded) {
+    std::string json = "{\"dialogs\":[";
+    bool first = true;
+    const gui_forms::detail::JsonReadResult own = gui_forms::detail::read_json(forwarded.own_json);
+    const JsonValue* const own_list = own ? own.root.find("dialogs") : nullptr;
+    if (own_list != nullptr && (*own_list).kind == JsonKind::array) {
+        for (const JsonValue& dialog : (*own_list).items) {
+            if (!first) {
+                json += ',';
+            }
+            first = false;
+            append_json(dialog, json);
+        }
+    }
+    std::vector<std::string> unread{};
+    for (const ForwardedPart& part : forwarded.parts) {
+        const gui_forms::detail::JsonReadResult read =
+            part.succeeded ? gui_forms::detail::read_json(part.text) : gui_forms::detail::JsonReadResult{};
+        const JsonValue* const list = part.succeeded && read ? read.root.find("dialogs") : nullptr;
+        if (list == nullptr || (*list).kind != JsonKind::array) {
+            unread.push_back(part.name);
+            continue;
+        }
+        for (const JsonValue& dialog : (*list).items) {
+            if (dialog.kind != JsonKind::object) {
+                continue;
+            }
+            if (!first) {
+                json += ',';
+            }
+            first = false;
+            append_document_dialog(dialog, part.name, json);
+        }
+    }
+    json += ']';
+    if (!unread.empty()) {
+        json += ",\"unread\":[";
+        for (std::size_t index = 0U; index < unread.size(); ++index) {
+            if (index != 0U) {
+                json += ',';
+            }
+            append_json_string(unread[index], json);
+        }
+        json += ']';
+    }
+    json += '}';
+    ToolReply reply = ToolReply::success(std::move(json));
+    return reply;
+}
+
+StepOutcome gather_step(AutomationCore& core, ForwardedCall& forwarded, FrameTime now) {
+    bool all = true;
+    for (ForwardedPart& part : forwarded.parts) {
+        if (part.done) {
+            continue;
+        }
+        HostedAutomationReplyRecord record{};
+        if (part.link.take_automation_reply(part.call, record)) {
+            part.done = true;
+            part.call = 0U;
+            part.succeeded = record.succeeded;
+            part.text = std::move(record.text);
+            continue;
+        }
+        const std::shared_ptr<HostedDocument> document = part.document.lock();
+        if (!document || !part.link.connected()) {
+            part.done = true;
+            part.call = 0U;
+            continue;
+        }
+        all = false;
+    }
+    if (!all) {
+        return StepOutcome::resume_at(now + core.settings().poll_interval);
+    }
+    return finish_forwarded(forwarded, merged_dialogs(forwarded));
+}
+
+} // namespace
+
+StepOutcome gather_dialogs(AutomationCore& core, AutomationCore::RunningCall& call, FrameTime now, StepOutcome own) {
+    const ToolReply* const reply = own.reply();
+    const ToolSuccess* const success = reply != nullptr ? (*reply).success_value() : nullptr;
+    if (success == nullptr) {
+        return own;
+    }
+    ForwardedCall& forwarded = call.forwarded;
+    for (const std::shared_ptr<HostedDocument>& document : HostedDocument::running()) {
+        const ContentSurfaceStatus status = (*document).status();
+        if (status != ContentSurfaceStatus::live && status != ContentSurfaceStatus::stale) {
+            continue;
+        }
+        ForwardedPart part{};
+        part.document = document;
+        part.link = (*document).link();
+        part.name = (*document).name();
+        forwarded.parts.push_back(std::move(part));
+    }
+    if (forwarded.parts.empty()) {
+        return own;
+    }
+    forwarded.gathering = true;
+    forwarded.own_json = (*success).text;
+    forwarded.ticket = core.take_route_ticket();
+    call.phase = CallPhase::forwarded;
+    return forwarded_step(core, call, now);
 }
 
 StepOutcome forwarded_step(AutomationCore& core, AutomationCore::RunningCall& call, FrameTime now) {
     ForwardedCall& forwarded = call.forwarded;
+    if (!forwarded.sent) {
+        // One order across the documents: its turn comes when the calls
+        // routed before it are answered.
+        if (core.routed_ahead(forwarded.ticket)) {
+            return StepOutcome::resume_at(now + core.settings().poll_interval);
+        }
+        if (forwarded.gathering) {
+            send_parts(core, forwarded);
+        } else {
+            StepOutcome refused = StepOutcome::resume_at(now);
+            if (!send_single(core, forwarded, refused)) {
+                return refused;
+            }
+        }
+    }
+    if (forwarded.gathering) {
+        return gather_step(core, forwarded, now);
+    }
     HostedAutomationReplyRecord record{};
     if (forwarded.link.take_automation_reply(forwarded.call, record)) {
-        forwarded.call = 0U;
-        return StepOutcome::finished(frame_reply(forwarded, record));
+        return finish_forwarded(forwarded, frame_reply(forwarded, record));
     }
     const std::shared_ptr<HostedDocument> document = forwarded.document.lock();
     if (!document || !forwarded.link.connected()) {
-        forwarded.call = 0U;
         // The program ended with the call in it: whether it acted is not
         // known (the study's document_failed).
-        return StepOutcome::finished(ToolReply::failure(
-            ToolError::window_gone, forwarded.name + " stopped during the call; whether it acted is not known",
-            "documents shows its state; take a new snapshot after it is reopened"));
+        return finish_forwarded(
+            forwarded,
+            ToolReply::failure(ToolError::window_gone,
+                               forwarded.name + " stopped during the call; whether it acted is not known",
+                               "documents shows its state; take a new snapshot after it is reopened"));
     }
     // A hung program keeps the call until the model cancels it.
     return StepOutcome::resume_at(now + core.settings().poll_interval);
 }
 
 void forget_forwarded(AutomationCore::RunningCall& call) noexcept {
-    if (call.phase != CallPhase::forwarded || call.forwarded.call == 0U) {
+    if (call.phase != CallPhase::forwarded) {
         return;
     }
-    call.forwarded.link.forget_automation_call(call.forwarded.call);
-    call.forwarded.call = 0U;
+    ForwardedCall& forwarded = call.forwarded;
+    forwarded.ticket = 0U;
+    if (forwarded.call != 0U) {
+        forwarded.link.forget_automation_call(forwarded.call);
+        forwarded.call = 0U;
+    }
+    for (ForwardedPart& part : forwarded.parts) {
+        if (part.call != 0U) {
+            part.link.forget_automation_call(part.call);
+            part.call = 0U;
+        }
+    }
 }
 
 void append_document_lines(std::string& text) {

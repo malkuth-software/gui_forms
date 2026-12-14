@@ -60,6 +60,7 @@ FlatNode flat_node_of(const SemanticNode& node, std::size_t depth, std::size_t p
     flat.bounds = node.bounds;
     flat.actions = node.actions;
     flat.has_popup = node.has_popup;
+    flat.omitted_descendants = node.omitted_descendants;
     if (const std::size_t* const position = node.position_in_set.value()) {
         flat.position_in_set = *position;
     }
@@ -445,6 +446,11 @@ void append_node_line(const FlatNode& node, bool with_bounds, std::string& text)
         append_number(node.minimum_value, text);
         text += "..";
         append_number(node.maximum_value, text);
+    }
+    if (node.omitted_descendants != 0U) {
+        // Never left out in silence: the count, and the way to the rest.
+        text += " truncated=" + std::to_string(node.omitted_descendants) +
+                " (deeper nodes: snapshot the document by its path)";
     }
     if (with_bounds) {
         text += " bounds=";

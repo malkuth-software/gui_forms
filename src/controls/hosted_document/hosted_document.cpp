@@ -141,25 +141,19 @@ SemanticRole layer_role(HostedLayerKind kind) noexcept {
     return SemanticRole::pane;
 }
 
-// The descendants of `node`, depth first in publication order, each
-// without children; `node` keeps none.
-std::vector<SemanticNode> lift_descendants(SemanticNode& node) {
-    std::vector<SemanticNode> lifted{};
-    std::vector<SemanticNode> work{};
-    for (std::size_t index = node.children.size(); index > 0U; --index) {
-        work.push_back(std::move(node.children[index - 1U]));
-    }
-    node.children.clear();
+// How many nodes lie below `node`.
+std::size_t descendant_count(const SemanticNode& node) {
+    std::size_t count = 0U;
+    std::vector<const SemanticNode*> work{&node};
     while (!work.empty()) {
-        SemanticNode next = std::move(work.back());
+        const SemanticNode& next = *work.back();
         work.pop_back();
-        for (std::size_t index = next.children.size(); index > 0U; --index) {
-            work.push_back(std::move(next.children[index - 1U]));
+        count += next.children.size();
+        for (const SemanticNode& child : next.children) {
+            work.push_back(&child);
         }
-        next.children.clear();
-        lifted.push_back(std::move(next));
     }
-    return lifted;
+    return count;
 }
 
 // Where the depth cap stands in one node list.
@@ -170,9 +164,12 @@ struct CapLevel final {
 
 // A program's tree may nest deeper (its controls' depth and its virtual
 // children's) than a window publishes virtual children
-// (maximum_virtual_semantic_depth): a node at the last level publishes its
-// descendants as its following siblings, in publication order, so every
-// node stays published and reachable by its stable ID.
+// (maximum_virtual_semantic_depth, the bound that keeps every snapshot
+// walk's stack small): a node at the last level keeps no children here and
+// says how many it left out (SemanticNode::omitted_descendants). The
+// document's own snapshot, which a path through the document reaches
+// (`doc2.main`), has them all, and a call naming a deeper node by path
+// goes to the program, which finds it in its own tree.
 void cap_virtual_depth(std::vector<SemanticNode>& roots) {
     std::vector<CapLevel> stack{};
     stack.push_back(CapLevel{&roots, 0U});
@@ -182,21 +179,16 @@ void cap_virtual_depth(std::vector<SemanticNode>& roots) {
             stack.pop_back();
             continue;
         }
-        const std::size_t index = level.next;
-        SemanticNode& node = (*level.nodes)[index];
+        SemanticNode& node = (*level.nodes)[level.next];
+        ++level.next;
         if (node.children.empty()) {
-            ++level.next;
             continue;
         }
         if (stack.size() == maximum_virtual_semantic_depth) {
-            std::vector<SemanticNode> lifted = lift_descendants(node);
-            const std::size_t count = lifted.size();
-            (*level.nodes).insert((*level.nodes).begin() + static_cast<std::ptrdiff_t>(index + 1U),
-                                  std::make_move_iterator(lifted.begin()), std::make_move_iterator(lifted.end()));
-            level.next = index + 1U + count;
+            node.omitted_descendants += descendant_count(node);
+            node.children.clear();
             continue;
         }
-        ++level.next;
         // `level` and `node` are not used after the push.
         stack.push_back(CapLevel{&node.children, 0U});
     }
@@ -540,6 +532,18 @@ void HostedDocument::start(HostedDocumentOptions options) {
     content.start_timeout = options.start_timeout;
     content.stop_grace = options.stop_grace;
     content.role = HostedRole::program;
+    // The program's output and error go to the document's log.
+    if (!options.log_path.empty()) {
+        content.output_path = utf8_path(options.log_path);
+    }
+    // The environment is the program's greeting: it has the document's
+    // name, theme and recovery path before its first window.
+    {
+        const HostedEnvironmentRecord record = environment_record(name, options);
+        std::vector<std::byte> payload{};
+        encode_hosted_environment(payload, record);
+        append_hosted_message(content.greeting, HostedMessageKind::environment, payload);
+    }
     HostedContent made = make_hosted_content(std::move(content));
     // The old program's layers and requests go with it.
     revoke_requests();
@@ -567,7 +571,6 @@ void HostedDocument::start(HostedDocumentOptions options) {
     }
     register_documents_tool();
     (*surface_).start_program(std::move(made.program), true);
-    send_environment();
     invalidate(Dirty::semantics);
 }
 
@@ -714,18 +717,26 @@ void HostedDocument::connect_wake() {
     link_.set_wake(std::function<void()>(post));
 }
 
-void HostedDocument::send_environment() {
-    SurfaceRoot* const root = attached_surface_root();
-    if (root == nullptr || !link_) {
-        return;
-    }
+HostedEnvironmentRecord HostedDocument::environment_record(const std::string& name,
+                                                           const HostedDocumentOptions& options) {
     HostedEnvironmentRecord record{};
     ++environment_generation_;
     record.generation = environment_generation_;
-    record.theme = std::string((*root).theme().id());
-    record.document = name_;
-    record.file_roots = options_.file_roots;
-    record.recovery_path = options_.recovery_path;
+    SurfaceRoot* const root = attached_surface_root();
+    if (root != nullptr) {
+        record.theme = std::string((*root).theme().id());
+    }
+    record.document = name;
+    record.file_roots = options.file_roots;
+    record.recovery_path = options.recovery_path;
+    return record;
+}
+
+void HostedDocument::send_environment() {
+    if (attached_surface_root() == nullptr || !link_) {
+        return;
+    }
+    const HostedEnvironmentRecord record = environment_record(name_, options_);
     static_cast<void>(link_.send_environment(record));
 }
 

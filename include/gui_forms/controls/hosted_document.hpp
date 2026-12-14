@@ -104,7 +104,8 @@ struct GUI_FORMS_API HostedDocumentOptions final {
     // gives each document its own, in the user's application data for the
     // frame, kept across the frame's runs.
     std::string recovery_path{};
-    // A file the document's lifecycle log is appended to; empty for none.
+    // The document's log: its lifecycle lines and the program's standard
+    // output and error are appended to this file; empty for none.
     std::string log_path{};
     std::uint64_t slot_bytes{default_hosted_slot_bytes};
     std::chrono::milliseconds start_timeout{default_hosted_start_timeout};
@@ -159,7 +160,10 @@ public:
     // Starts the program, ending one that runs (its layers close first).
     // Throws what make_hosted_content throws (std::invalid_argument,
     // std::runtime_error) and std::invalid_argument for a name holding '.'
-    // or one another running document has.
+    // or one another running document has, std::length_error for file
+    // roots or a recovery path over the environment record's limits. The
+    // document's name, theme and recovery path reach the program as its
+    // greeting, ahead of its size: its first window has them.
     void start(HostedDocumentOptions options);
     // Ends the program (a stop, then a kill after its grace): status
     // `terminating`, then `disconnected`.
@@ -257,6 +261,8 @@ private:
     void surface_mouse(const MouseEventArgs& arguments);
     void surface_mouse_down(const MouseEventArgs& arguments);
     void theme_changed(const Theme& theme);
+    [[nodiscard]] HostedEnvironmentRecord environment_record(const std::string& name,
+                                                             const HostedDocumentOptions& options);
     void send_environment();
     void connect_wake();
     void place_layer(const HostedLayerPlaced& placed);

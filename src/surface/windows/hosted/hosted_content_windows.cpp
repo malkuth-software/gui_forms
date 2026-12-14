@@ -372,6 +372,8 @@ struct LaunchPlan final {
     std::wstring application{};
     // The program name (the path, quoted), then the quoted arguments.
     std::wstring command_line{};
+    // Where its output and error go; empty for the application's own.
+    std::wstring output{};
 };
 
 // Throws std::invalid_argument for an argument that is not UTF-8 or holds a
@@ -381,6 +383,14 @@ LaunchPlan plan_launch(const HostedContentOptions& options) {
     std::filesystem::path executable = options.executable;
     executable.make_preferred();
     plan.application = executable.native();
+    if (!options.output_path.empty()) {
+        std::filesystem::path output = options.output_path;
+        output.make_preferred();
+        plan.output = output.native();
+        if (plan.output.find(L'\0') != std::wstring::npos) {
+            throw std::invalid_argument("hosted content's output path holds a NUL character");
+        }
+    }
     if (plan.application.find(L'\0') != std::wstring::npos) {
         throw std::invalid_argument("hosted content's program path holds a NUL character");
     }
@@ -514,13 +524,21 @@ public:
     StandardHandles(const StandardHandles&) = delete;
     StandardHandles& operator=(const StandardHandles&) = delete;
 
-    void prepare() {
+    // `output`: the program's log, for its output and error (appended);
+    // empty for the application's own handles.
+    void prepare(const std::wstring& output) {
         const stx::Array<DWORD, 3> which{STD_INPUT_HANDLE, STD_OUTPUT_HANDLE, STD_ERROR_HANDLE};
         const HANDLE process = GetCurrentProcess();
+        if (!output.empty()) {
+            open_log(output);
+        }
         std::size_t next_which_position = 0;
         for (const DWORD& which_item : which.view()) {
             const std::size_t index = next_which_position;
             ++next_which_position;
+            if (handles_[index].get() != nullptr) {
+                continue;
+            }
             const HANDLE own = GetStdHandle(which_item);
             const bool usable = own != nullptr && own != INVALID_HANDLE_VALUE && GetFileType(own) != FILE_TYPE_UNKNOWN;
             HANDLE copy = nullptr;
@@ -539,6 +557,27 @@ public:
             handles_[index].reset(null_device);
         }
     }
+    // Output and error to the log: two inheritable handles (a handle list
+    // names each handle once), appending.
+    void open_log(const std::wstring& output) {
+        SECURITY_ATTRIBUTES inheritable{};
+        inheritable.nLength = sizeof(inheritable);
+        inheritable.bInheritHandle = TRUE;
+        const HANDLE log = CreateFileW(output.c_str(), FILE_APPEND_DATA | SYNCHRONIZE,
+                                       FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, &inheritable,
+                                       OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (log == INVALID_HANDLE_VALUE) {
+            fail_system("opening the program's log");
+        }
+        handles_[1].reset(log);
+        HANDLE copy = nullptr;
+        const HANDLE process = GetCurrentProcess();
+        if (DuplicateHandle(process, log, process, &copy, 0U, TRUE, DUPLICATE_SAME_ACCESS) == FALSE) {
+            fail_system("duplicating the program's log");
+        }
+        handles_[2].reset(copy);
+    }
+
     [[nodiscard]] HANDLE input() const noexcept { return handles_[0].get(); }
     [[nodiscard]] HANDLE output() const noexcept { return handles_[1].get(); }
     [[nodiscard]] HANDLE error() const noexcept { return handles_[2].get(); }
@@ -662,7 +701,7 @@ void spawn_child(const LaunchPlan& plan, std::uint64_t slot_bytes, HostedRole ro
         fail_system("SetInformationJobObject");
     }
     StandardHandles standard;
-    standard.prepare();
+    standard.prepare(plan.output);
     InheritedHandles inherited(channel, frames, standard);
     inherited.prepare();
     std::vector<wchar_t> environment = child_environment(slot_bytes, role, channel, frames);
@@ -796,6 +835,12 @@ void WindowsHostedProgram::handle(const HostedMessage& message, ContentFrameSink
         }
         started_ = true;
         (*input_).connected.store(true, std::memory_order_release);
+        // The greeting (a frame's environment) goes before the size, so the
+        // program has it before its first window.
+        if (!options_.greeting.empty() &&
+            detail::hosted_queue_message(*input_, options_.greeting, false) == detail::HostedQueued::stalled) {
+            fail_protocol("its input channel stopped reading");
+        }
         send_configure(sink.request());
         return;
     }

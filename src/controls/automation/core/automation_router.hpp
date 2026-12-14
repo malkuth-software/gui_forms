@@ -17,6 +17,16 @@
 // naming a document's `generation` other than its current one is refused
 // as restarted.
 //
+// Routed calls are sent in one order across the documents (F11 (a)): each
+// waits its turn behind the calls routed before it, so the documents see
+// the frame's order and the frame's record (AutomationCore::routed_record)
+// is that order, each entry naming the client that called.
+//
+// The dialogs tool lists the frame's dialogs and every running document's,
+// a document's by dotted path (`doc2.<id>`, its window `doc2.<window>`), so
+// a model sees one program and every dialog open in it; dialog_answer
+// with such a path goes to the document.
+//
 // Thread: the frame's UI thread (the core's).
 
 #include "automation_calls.hpp"
@@ -43,6 +53,11 @@ void take_generation(AutomationCore::RunningCall& call);
 // A forwarded call's next step: its reply, the document's failure, or a
 // later look.
 [[nodiscard]] StepOutcome forwarded_step(AutomationCore& core, AutomationCore::RunningCall& call, FrameTime now);
+
+// The dialogs tool: the frame's own list (`own`, finished), merged with
+// every running document's once they replied.
+[[nodiscard]] StepOutcome gather_dialogs(AutomationCore& core, AutomationCore::RunningCall& call, FrameTime now,
+                                         StepOutcome own);
 
 // A cancelled call's forwarded part: its reply, if it comes, is dropped.
 void forget_forwarded(AutomationCore::RunningCall& call) noexcept;

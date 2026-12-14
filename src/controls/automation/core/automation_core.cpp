@@ -1412,6 +1412,25 @@ void AutomationCore::set_client(const ClientIdentity& client) {
     control_.set_client(client);
 }
 
+void AutomationCore::note_routed(RoutedEntry entry) {
+    entry.serial = next_routed_serial_;
+    ++next_routed_serial_;
+    if (routed_record_.size() >= routed_record_capacity) {
+        routed_record_.erase(routed_record_.begin());
+    }
+    routed_record_.push_back(std::move(entry));
+}
+
+bool AutomationCore::routed_ahead(std::uint64_t ticket) const noexcept {
+    for (const std::unique_ptr<RunningCall>& running : calls_) {
+        const RunningCall& call = *running;
+        if (call.phase == CallPhase::forwarded && call.forwarded.ticket != 0U && call.forwarded.ticket < ticket) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void AutomationCore::flatten_window(Window& window, std::vector<FlatNode>& nodes) {
     const SemanticSnapshot snapshot = window.semantic_snapshot();
     const InteractionSnapshot interaction = window.interaction_snapshot();
@@ -3234,7 +3253,8 @@ StepOutcome CoreAccess::first_step(RunningCall& call, FrameTime now) {
         return windows_tool();
     }
     if (tool == "dialogs") {
-        return dialogs_tool();
+        // The frame's dialogs and every document's, in one list.
+        return detail::gather_dialogs(core, call, now, dialogs_tool());
     }
     if (tool == "release_control") {
         return release_control_tool();

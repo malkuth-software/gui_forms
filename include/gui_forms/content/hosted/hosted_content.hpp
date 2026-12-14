@@ -83,6 +83,15 @@ struct GUI_FORMS_API HostedContentOptions final {
     // frame program (hosted_program.hpp). A program's role is named to it
     // in its environment; its link is made beside it.
     HostedRole role{HostedRole::content};
+    // Where the program's standard output and error go, appended to the
+    // file (created when absent); empty keeps the application's own, or the
+    // null device where it has none.
+    FilePath output_path{};
+    // One whole message (append_hosted_message) queued for the program at
+    // its hello, before its configure: a frame's environment, so a
+    // document's first window has its name, theme and recovery path without
+    // waiting. Empty for none.
+    std::vector<std::byte> greeting{};
 };
 
 // The application's end of the input channel: forwards input to the

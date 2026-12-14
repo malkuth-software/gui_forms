@@ -49,7 +49,10 @@ options.recovery_path = recovery_folder + "/doc2";
 
 The name in paths is `options.name`, or the last segment of the stable ID
 (`doc2`). Names are single segments, unique among running documents. The
-document paints first and shows once its first frame arrives.
+document's name, theme and recovery path are the program's greeting: the
+first message on its channel, ahead of its size, so its first window has
+them without a wait. The document paints first and shows once its first
+frame arrives.
 
 ## Lifecycle
 
@@ -69,8 +72,10 @@ when the document loses the focus, stops or crashes, and the program
 hears `revoked`.
 
 `HostedDocument::lifecycle_log` keeps the newest 200 lifecycle lines
-(starts, states and their causes, close answers, recovery offers);
-`options.log_path` appends them to a file as well.
+(starts, states and their causes, close answers, recovery offers).
+`options.log_path` names the document's log file: the lifecycle lines and
+the program's standard output and error are appended to it, on Windows,
+macOS and Linux alike.
 
 ## Recovery
 
@@ -118,6 +123,31 @@ members are routed; every other argument goes to the program unchanged.
 The frame's `documents` tool lists each document's name, kind, state,
 generation, title and unsaved mark. A program's own tools are registered
 in the frame once per kind, each with a required `document`.
+
+`dialogs` lists the frame's dialogs and every running document's in one
+list, as one program's: a document's dialog has its ID and window as paths
+through the document (`doc2.find-box`, `doc2.main`) and names its
+`document`. `dialog_answer` with such an ID answers it in the document;
+without an ID it answers the newest dialog of the frame's own. A document
+that did not answer is named under `unread`.
+
+Routed calls run in one order across the documents, whichever client
+sends them: each is sent when the calls routed before it are answered, so
+the documents see the frame's order. The frame records each routed call
+with the client that sent it (`AutomationCore::routed_record`), which is
+how a write in a document is attributed to the client that made it.
+
+## Deep trees
+
+A window publishes virtual children at most
+`maximum_virtual_semantic_depth` (16) levels deep, which keeps every
+snapshot walk's stack bounded. A program's tree stitched into the frame is
+cut there: a node at the last level keeps no children and shows
+`truncated=N`, the number of nodes it left out. Nothing is dropped in
+silence, and nothing is lost: the document's own snapshot (`snapshot` with
+`window` naming the document, `doc2.main`) holds the whole tree, and a
+call naming a deeper node by path (`doc2.main.row17.cell3`) goes to the
+program, which finds it in its own tree.
 
 ## Comparison
 

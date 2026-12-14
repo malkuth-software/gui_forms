@@ -24,6 +24,18 @@ class HostedDocument;
 
 namespace gui_forms::automation {
 
+// One document's part of a call the frame asks of every document (the
+// dialogs tool): its reply's text once it came.
+struct ForwardedPart final {
+    std::weak_ptr<HostedDocument> document{};
+    HostedProgramLink link{};
+    std::uint64_t call{};
+    std::string name{};
+    bool done{};
+    bool succeeded{};
+    std::string text{};
+};
+
 // A call routed to a frame's document: the document (observed: it may
 // close), its link, the call's number on it, and its name for the reply.
 struct ForwardedCall final {
@@ -34,6 +46,17 @@ struct ForwardedCall final {
     // The `generation` the call named (taken off its arguments before the
     // schema check: it is the router's, not the tool's); none when absent.
     std::optional<double> generation{};
+    // Its place in the one order routed calls are sent in (F11 (a)): it is
+    // sent when no call with an earlier ticket is still forwarded.
+    std::uint64_t ticket{};
+    bool sent{};
+    // The record sent once its turn comes.
+    HostedAutomationCallRecord pending{};
+    // The dialogs tool across the documents: one part per document, and the
+    // frame's own list to merge them into.
+    bool gathering{};
+    std::vector<ForwardedPart> parts{};
+    std::string own_json{};
 };
 
 enum class CallPhase : std::uint8_t {

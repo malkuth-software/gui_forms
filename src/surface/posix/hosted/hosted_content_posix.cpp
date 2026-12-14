@@ -469,6 +469,8 @@ public:
 
 pid_t spawn_child(const HostedContentOptions& options, int channel, int frames) {
     SpawnSetup setup;
+    // Kept until posix_spawn has run the file actions.
+    const std::string output = options.output_path.string();
     const int channel_high = high_duplicate(channel);
     const Descriptor channel_guard(channel_high);
     const int frames_high = high_duplicate(frames);
@@ -503,12 +505,31 @@ pid_t spawn_child(const HostedContentOptions& options, int channel, int frames) 
     // with 0, 1 and 2 closed, lost its diagnostics, and its first files
     // took those numbers (A-gf-host-02-F4).
     flags |= POSIX_SPAWN_CLOEXEC_DEFAULT;
+    // The program's output, when it has a log, goes there instead: opened
+    // on 1 in the child, 2 a copy of it.
     for (int standard = 0; standard <= 2; ++standard) {
         const bool open_here = fcntl(standard, F_GETFD) != -1;
-        const int added = open_here
-            ? posix_spawn_file_actions_addinherit_np(&setup.actions_, standard)
-            : posix_spawn_file_actions_addopen(&setup.actions_, standard, "/dev/null", O_RDWR, 0);
+        int added = 0;
+        if (!output.empty() && standard == 1) {
+            added = posix_spawn_file_actions_addopen(&setup.actions_, 1, output.c_str(), O_WRONLY | O_CREAT | O_APPEND,
+                                                     0644);
+        } else if (!output.empty() && standard == 2) {
+            added = posix_spawn_file_actions_adddup2(&setup.actions_, 1, 2);
+        } else if (open_here) {
+            added = posix_spawn_file_actions_addinherit_np(&setup.actions_, standard);
+        } else {
+            added = posix_spawn_file_actions_addopen(&setup.actions_, standard, "/dev/null", O_RDWR, 0);
+        }
         if (added != 0) {
+            throw std::runtime_error("hosted content: spawn file actions failed");
+        }
+    }
+#else
+    // The program's output to its log: opened on 1 in the child, 2 a copy.
+    if (!output.empty()) {
+        const int opened =
+            posix_spawn_file_actions_addopen(&setup.actions_, 1, output.c_str(), O_WRONLY | O_CREAT | O_APPEND, 0644);
+        if (opened != 0 || posix_spawn_file_actions_adddup2(&setup.actions_, 1, 2) != 0) {
             throw std::runtime_error("hosted content: spawn file actions failed");
         }
     }
@@ -610,6 +631,12 @@ void PosixHostedProgram::handle(const HostedMessage& message, ContentFrameSink& 
         }
         started_ = true;
         (*input_).connected.store(true, std::memory_order_release);
+        // The greeting (a frame's environment) goes before the size, so the
+        // program has it before its first window.
+        if (!options_.greeting.empty() &&
+            detail::hosted_queue_message(*input_, options_.greeting, false) == detail::HostedQueued::stalled) {
+            fail_protocol("its input channel stopped reading");
+        }
         send_configure(sink.request());
         return;
     }
