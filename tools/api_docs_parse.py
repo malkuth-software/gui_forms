@@ -98,17 +98,20 @@ class Report:
 
 
 def without_localizable_marks(text: str) -> str:
-    """The header without its GUI_FORMS_LOCALIZABLE(property) and
-    GUI_FORMS_API marks.
+    """The header without its GUI_FORMS_LOCALIZABLE(property),
+    GUI_FORMS_API and GUI_FORMS_VIEW marks.
 
     The first is an attribute for the localizable-literal plugin
     (gui_forms/text/localizable/localizable_property.hpp), the second the
-    export macro (gui_forms/export/application_export.hpp); neither is part of
-    a signature the reference shows. Only the mark and the blanks after it go,
+    export macro (gui_forms/export/application_export.hpp), the third the
+    view attribute (gui_forms/borrow/lifetimebound/lifetimebound.hpp, which
+    would otherwise read as the class's name); none is part of a signature
+    the reference shows. Only the mark and the blanks after it go,
     so every declaration keeps its line.
     """
     unmarked = re.sub(r"\bGUI_FORMS_LOCALIZABLE\(\w+\)[ \t]*", "", text)
-    return re.sub(r"\bGUI_FORMS_(?:THREADING_)?API\b[ \t]*", "", unmarked)
+    unexported = re.sub(r"\bGUI_FORMS_(?:THREADING_)?API\b[ \t]*", "", unmarked)
+    return re.sub(r"\b(class|struct)([ \t]+)GUI_FORMS_VIEW\b[ \t]*", r"\1\2", unexported)
 
 
 def sanitized(text: str) -> str:

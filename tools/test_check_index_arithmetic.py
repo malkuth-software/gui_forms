@@ -23,6 +23,8 @@ class Caught(unittest.TestCase):
         self.assertEqual(count("float f(const float* taps, std::size_t offset) { return taps[offset - 1U]; }\n"), 1)
         # Finding 5's shape: one sequence's position into another's storage.
         self.assertEqual(count("void f() { use(above_index[cover + first]); }\n"), 1)
+        # A statement word before the subscript is no declaration's type.
+        self.assertEqual(count("int f() { throw table[count - 1]; }\nint g() { co_return values[at + 1]; }\n"), 2)
 
     def test_row_major_and_call_result(self) -> None:
         self.assertEqual(count("void f() { cells[row * columns + column] = 0; }\n"), 1)

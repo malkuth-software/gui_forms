@@ -54,7 +54,13 @@ ARITHMETIC: re.Pattern[str] = re.compile(r"(?:[\w)\]]\s*[-+*]\s*[\w(])")
 POINTER_OFFSET: re.Pattern[str] = re.compile(r"\.\s*(?:data|begin|end|cbegin|cend)\s*\(\s*\)\s*[-+](?![-+=])")
 # A declaration's extent (`T name[rows * columns];`) and an allocation's
 # (`new T[count * 2]`) are sizes, not positions.
-DECLARED: re.Pattern[str] = re.compile(r"(?:\bnew\s+[\w:<>]+|\b[\w:<>]+[&*]?\s+[A-Za-z_]\w*)\s*$")
+DECLARED: re.Pattern[str] = re.compile(r"(?:\bnew\s+[\w:<>]+|\b(?P<type>[\w:<>]+)[&*]?\s+[A-Za-z_]\w*)\s*$")
+# Words that read as `type name` before a subscript but begin a statement or
+# an expression: `return taps[offset - 1U]` indexes, it declares nothing.
+STATEMENT_WORDS: frozenset[str] = frozenset({
+    "return", "co_return", "co_yield", "co_await", "throw", "case", "else", "do", "delete", "goto", "sizeof",
+    "alignof", "typeid", "not", "and", "or", "xor", "compl", "bitand", "bitor",
+})
 EXEMPTION: re.Pattern[str] = re.compile(r"//\s*index:")
 
 
@@ -121,7 +127,8 @@ def findings_of(source: str) -> list[tuple[int, str]]:
         index: str = text[opening + 1:close]
         if not ARITHMETIC.search(top_level(index)):
             continue
-        if DECLARED.search(text[max(0, match.start() - 80):opening]):
+        declared: re.Match[str] | None = DECLARED.search(text[max(0, match.start() - 80):opening])
+        if declared is not None and declared.group("type") not in STATEMENT_WORDS:
             continue
         number: int = line_of(text, match.start())
         if not exempt(number):

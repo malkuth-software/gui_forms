@@ -6,10 +6,6 @@ include/gui_forms/borrow/borrowed_view/borrowed_view.hpp	macro.object	#define GU
 include/gui_forms/borrow/borrowed_view/borrowed_view.hpp	macro.object	#define GUI_FORMS_EXPLICIT_BORROW_CONVERSIONS 0	stays: a build switch read by explicit(bool)
 include/gui_forms/borrow/borrowed_view/borrowed_view.hpp	macro.object	#define GUI_FORMS_NO_UNIQUE_ADDRESS [[msvc::no_unique_address]]	stays: an attribute or keyword spelled per compiler; constexpr cannot carry one
 include/gui_forms/borrow/borrowed_view/borrowed_view.hpp	macro.object	#define GUI_FORMS_NO_UNIQUE_ADDRESS [[no_unique_address]]	stays: an attribute or keyword spelled per compiler; constexpr cannot carry one
-include/gui_forms/borrow/lifetimebound/lifetimebound.hpp	macro.flag	#define GUI_FORMS_LIFETIMEBOUND	stays: an attribute spelled per compiler (the borrow annotations); constexpr cannot carry one
-include/gui_forms/borrow/lifetimebound/lifetimebound.hpp	macro.flag	#define GUI_FORMS_VIEW	stays: an attribute spelled per compiler (the borrow annotations); constexpr cannot carry one
-include/gui_forms/borrow/lifetimebound/lifetimebound.hpp	macro.object	#define GUI_FORMS_LIFETIMEBOUND [[clang::lifetimebound]]	stays: an attribute spelled per compiler (the borrow annotations); constexpr cannot carry one
-include/gui_forms/borrow/lifetimebound/lifetimebound.hpp	macro.object	#define GUI_FORMS_VIEW [[gsl::Pointer]]	stays: an attribute spelled per compiler (the borrow annotations); constexpr cannot carry one
 include/gui_forms/engine/effect/effect.hpp	macro.function	#define GUI_FORMS_EFFECT_VOCABULARY(fixed, per_pixel)	stays: the empty form of an attribute macro for compilers without the attribute
 include/gui_forms/engine/effect/effect.hpp	macro.function	#define GUI_FORMS_EFFECT_VOCABULARY(fixed, per_pixel) \	stays: an attribute (clang::annotate) with arguments; constexpr cannot carry one
 include/gui_forms/export/application_export.hpp	macro.flag	#define GUI_FORMS_API	stays: the shared-library export attribute, which differs by platform and build; constexpr cannot carry an attribute
