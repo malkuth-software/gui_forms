@@ -11,6 +11,7 @@
 
 #include "../../collections/array.hpp"
 #include "layout_style_reader.hpp"
+#include "../style/length_expression_table.hpp"
 
 #include "../../failure/proven_calls.hpp"
 #include "../../theme_language/syntax_tree/theme_syntax_tree.hpp"
@@ -710,7 +711,7 @@ bool length_function(const ValueReader& reader, std::size_t index, std::size_t l
 
 LengthPercentage linear_part(const LengthPercentage& value) {
     LengthPercentage linear = value;
-    linear.expression = nullptr;
+    linear.expression = LengthExpressionHandle{};
     return linear;
 }
 
@@ -774,7 +775,7 @@ LengthExpressionNode operation_node(LengthExpressionOperation operation, std::ui
 // then its linear part as a term added to it. A value without an
 // expression is one term.
 bool append_operand(LengthExpression& into, const LengthPercentage& operand) {
-    const LengthExpression* const expression = operand.expression.get();
+    const LengthExpression* const expression = detail::length_expression(operand.expression);
     if (expression != nullptr && !append_nodes(into, *expression)) {
         return false;
     }
@@ -796,21 +797,66 @@ bool refuse_long_expression(ValueReader& reader, std::size_t index) {
     return refuse(reader, DiagnosticCode::value_out_of_range, index, "more than 16 terms in a bounded length");
 }
 
+// Gives `value` the interned `expression` (length_expression_table.hpp):
+// an equal one already read is shared. Refuses when the table is full.
+bool intern_expression(ValueReader& reader, std::size_t index, LengthPercentage& value,
+                       const LengthExpression& expression) {
+    const LengthExpressionHandle handle = detail::intern_length_expression(expression);
+    if (!handle.present()) {
+        return refuse(reader, DiagnosticCode::value_out_of_range, index,
+                      "more distinct bounded lengths than the table holds");
+    }
+    value.expression = handle;
+    return true;
+}
+
+// `value`'s expression followed by a scale node, interned. A leaf, kept out
+// of the recursive readers so the expression it builds is not in their
+// frames.
+__attribute__((noinline)) bool intern_scaled(ValueReader& reader, std::size_t index, LengthPercentage& value,
+                                             double factor) {
+    const LengthExpression* const expression = detail::length_expression(value.expression);
+    if (expression == nullptr) {
+        return true;
+    }
+    LengthExpression scaled = *expression;
+    if (!append_node(scaled, operation_node(LengthExpressionOperation::scale, 0U, factor))) {
+        return refuse_long_expression(reader, index);
+    }
+    return intern_expression(reader, index, value, scaled);
+}
+
+// `kept`'s expression (if any), then `added`'s, negated when subtracted and
+// joined by a sum node when both are present, interned as `value`'s. A
+// leaf, as intern_scaled is.
+__attribute__((noinline)) bool intern_combined(ValueReader& reader, std::size_t index, LengthPercentage& value,
+                                               LengthExpressionHandle added, bool subtract) {
+    const LengthExpression* const kept = detail::length_expression(value.expression);
+    const LengthExpression* const joined = detail::length_expression(added);
+    if (joined == nullptr) {
+        return true;
+    }
+    LengthExpression combined{};
+    bool fits = kept == nullptr || append_nodes(combined, *kept);
+    fits = fits && append_nodes(combined, *joined);
+    if (fits && subtract) {
+        fits = append_node(combined, operation_node(LengthExpressionOperation::scale, 0U, -1.0));
+    }
+    if (fits && kept != nullptr) {
+        fits = append_node(combined, operation_node(LengthExpressionOperation::sum, 0U, 0.0));
+    }
+    if (!fits) {
+        return refuse_long_expression(reader, index);
+    }
+    return intern_expression(reader, index, value, combined);
+}
+
 // Multiplies a length by `factor`: its linear part, and its expression by
 // a scale node.
 bool scale_calc_value(ValueReader& reader, std::size_t index, CalcValue& value, double factor) {
     value.scalar = value.scalar * factor;
     scale_linear(value.value, factor);
-    const LengthExpression* const expression = value.value.expression.get();
-    if (expression == nullptr) {
-        return true;
-    }
-    std::shared_ptr<LengthExpression> scaled = std::make_shared<LengthExpression>(*expression);
-    if (!append_node(*scaled, operation_node(LengthExpressionOperation::scale, 0U, factor))) {
-        return refuse_long_expression(reader, index);
-    }
-    value.value.expression = std::move(scaled);
-    return true;
+    return intern_scaled(reader, index, value.value, factor);
 }
 
 // recursion-bound: maximum_nesting_depth; stack 208 bytes per level
@@ -852,7 +898,9 @@ std::size_t argument_end(const ValueReader& reader, std::size_t index, std::size
 // Values 4 10.2); `index` is at the function. Each argument is a calc()
 // sum. The result is a length whose linear part is zero and whose
 // expression holds the arguments and the comparison.
-// recursion-bound: maximum_nesting_depth; stack 240 bytes per level
+// The expression is built in this frame across the arguments' reads: about
+// a kilobyte (maximum_length_expression_nodes nodes) on each level.
+// recursion-bound: maximum_nesting_depth; stack 1280 bytes per level
 bool read_calc_function(ValueReader& reader, std::size_t& index, CalcValue& value) {
     const std::size_t opener = index;
     const std::size_t closer = reader.closers[index];
@@ -861,7 +909,7 @@ bool read_calc_function(ValueReader& reader, std::size_t& index, CalcValue& valu
                                                 : is_function(reader, index, closer, "min")
                                                     ? LengthExpressionOperation::minimum
                                                     : LengthExpressionOperation::maximum;
-    std::shared_ptr<LengthExpression> expression = std::make_shared<LengthExpression>();
+    LengthExpression expression{};
     std::size_t inner = index + 1U;
     std::size_t operands = 0U;
     while (true) {
@@ -881,7 +929,7 @@ bool read_calc_function(ValueReader& reader, std::size_t& index, CalcValue& valu
             return refuse(reader, DiagnosticCode::value_form_not_admitted, argument_index,
                           "min(), max() and clamp() of a number");
         }
-        if (!append_operand(*expression, argument.value)) {
+        if (!append_operand(expression, argument.value)) {
             return refuse_long_expression(reader, argument_index);
         }
         ++operands;
@@ -896,12 +944,14 @@ bool read_calc_function(ValueReader& reader, std::size_t& index, CalcValue& valu
     if (clamp && operands != 3U) {
         return refuse(reader, DiagnosticCode::value_syntax, opener, "clamp() takes three lengths");
     }
-    if (!append_node(*expression,
+    if (!append_node(expression,
                      operation_node(operation, static_cast<std::uint8_t>(clamp ? 3U : operands), 0.0))) {
         return refuse_long_expression(reader, opener);
     }
     value = CalcValue{};
-    value.value.expression = std::move(expression);
+    if (!intern_expression(reader, opener, value.value, expression)) {
+        return false;
+    }
     index = closer + 1U;
     return true;
 }
@@ -964,14 +1014,8 @@ bool read_calc_product(ValueReader& reader, std::size_t& index, std::size_t last
             }
             value.scalar = value.scalar / operand.scalar;
             divide_linear(value.value, operand.scalar);
-            if (value.value.expression != nullptr) {
-                std::shared_ptr<LengthExpression> divided = std::make_shared<LengthExpression>(*value.value.expression);
-                const LengthExpressionNode node =
-                    operation_node(LengthExpressionOperation::scale, 0U, 1.0 / operand.scalar);
-                if (!append_node(*divided, node)) {
-                    return refuse_long_expression(reader, operator_index);
-                }
-                value.value.expression = std::move(divided);
+            if (!intern_scaled(reader, operator_index, value.value, 1.0 / operand.scalar)) {
+                return false;
             }
         } else if (value.number) {
             const double factor = value.scalar;
@@ -1026,22 +1070,8 @@ bool read_calc_sum(ValueReader& reader, std::size_t& index, std::size_t last, Ca
         const double sign = add ? 1.0 : -1.0;
         value.scalar = value.scalar + sign * operand.scalar;
         add_linear(value.value, operand.value, sign);
-        const LengthExpression* const added = operand.value.expression.get();
-        if (added != nullptr) {
-            const LengthExpression* const kept = value.value.expression.get();
-            std::shared_ptr<LengthExpression> combined = std::make_shared<LengthExpression>();
-            bool fits = kept == nullptr || append_nodes(*combined, *kept);
-            fits = fits && append_nodes(*combined, *added);
-            if (fits && subtract) {
-                fits = append_node(*combined, operation_node(LengthExpressionOperation::scale, 0U, -1.0));
-            }
-            if (fits && kept != nullptr) {
-                fits = append_node(*combined, operation_node(LengthExpressionOperation::sum, 0U, 0.0));
-            }
-            if (!fits) {
-                return refuse_long_expression(reader, operator_index);
-            }
-            value.value.expression = std::move(combined);
+        if (!intern_combined(reader, operator_index, value.value, operand.value.expression, subtract)) {
+            return false;
         }
         if (!finite_calc_value(value)) {
             return refuse(reader, DiagnosticCode::value_out_of_range, operator_index, "calc() overflows");
@@ -2797,7 +2827,7 @@ bool bare_function(const LengthExpression& expression) noexcept {
 // bare (`24px`, `50%`, `1.5em`), more inside calc(), and a bounded
 // expression bare when nothing is added to it.
 void append_length_percentage(std::string& text, const LengthPercentage& value) {
-    const LengthExpression* const expression = value.expression.get();
+    const LengthExpression* const expression = detail::length_expression(value.expression);
     if (expression == nullptr) {
         if (single_component(value)) {
             append_linear_sum(text, value);
