@@ -1383,9 +1383,15 @@ jobs:
         run: gf-pack get "$PACK" "$RUNNER_TEMP/run-pack.tar.gz"
       - name: Run the pack (X11, Xvfb)
         run: xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python3 gui_forms/tools/ci_build.py --run-pack "$RUNNER_TEMP/run-pack.tar.gz"
-      - name: Run the pack again under Weston (a display is connected)
-        if: env.GF_DISPLAY_PRESENT == '1'
-        run: gf-weston-run python3 gui_forms/tools/ci_build.py --run-pack "$RUNNER_TEMP/run-pack.tar.gz"
+      # GF_DISPLAY_PRESENT is the job slot's (the runner's process
+      # environment), which the env context does not hold: the shell reads it.
+      - name: Run the pack again under Weston (when a display is connected)
+        run: |
+          if [ "${GF_DISPLAY_PRESENT:-0}" != 1 ]; then
+            echo "No display connected: the Xvfb pass stands"
+            exit 0
+          fi
+          gf-weston-run python3 gui_forms/tools/ci_build.py --run-pack "$RUNNER_TEMP/run-pack.tar.gz"
       # The tree receipt of these tests, as native-platform.yml writes one for
       # a native build (tools/ci_tree_receipt.py). Its own kind: the
       # native-linux-arm64 receipt names a compiler cache archive for main,
