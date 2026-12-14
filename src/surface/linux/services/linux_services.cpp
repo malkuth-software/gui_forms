@@ -529,16 +529,31 @@ HostServiceStatus Services::set_cursor_impl(CursorKind cursor) {
   XFreeCursor(window_.runtime.display, native);
   return {};
 }
+// A mouse capture is a core pointer grab, so the drag's events keep coming
+// outside the window. A touch or pen contact's capture takes none: the XI2
+// touch sequence already has an implicit grab on the window that selected
+// it, which keeps the contact's events coming outside the window. Under XI
+// 2.2 an active core grab would take every later touch as emulated pointer
+// events, so XI_Touch* would stop reaching the window, and the XI_TouchEnd
+// that releases the capture would never come.
 HostServiceStatus Services::set_pointer_capture_impl(bool captured,
-                                                     std::uint64_t) {
-  if (!captured) {
-    XUngrabPointer(window_.runtime.display, CurrentTime);
+                                                     std::uint64_t pointer_id) {
+  const bool mouse = pointer_id <= std::numeric_limits<std::uint32_t>::max() &&
+                     pointer_source(static_cast<std::uint32_t>(pointer_id)) == PointerSource::mouse;
+  // A relative pointer mode holds its own grab (set_relative_pointer_impl).
+  const bool relative_grab = relative_.active && relative_.mode != RelativePointerMode::free;
+  if (!captured || !mouse) {
+    if (capture_grabbed_ && !relative_grab) {
+      XUngrabPointer(window_.runtime.display, CurrentTime);
+    }
+    capture_grabbed_ = false;
     return {};
   }
   const int status =
       XGrabPointer(window_.runtime.display, window_.xid, False,
                    ButtonPressMask | ButtonReleaseMask | PointerMotionMask,
                    GrabModeAsync, GrabModeAsync, None, None, CurrentTime);
+  capture_grabbed_ = status == GrabSuccess;
   return {status == GrabSuccess ? HostServiceError::none
                                 : HostServiceError::backend_failure};
 }
@@ -604,6 +619,8 @@ void Services::release_relative_pointer() noexcept {
   Display *const display = window_.runtime.display;
   if (relative_.mode != RelativePointerMode::free) {
         XUngrabPointer(display, CurrentTime);
+        // The capture's grab, if any, went with it.
+        capture_grabbed_ = false;
     }
     if (confine_window_ != 0) {
     XDestroyWindow(display, confine_window_);

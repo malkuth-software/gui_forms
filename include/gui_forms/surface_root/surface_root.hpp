@@ -1815,7 +1815,13 @@ public:
     [[nodiscard]] Event<const FocusScopeChange&>& focus_scope_changed() noexcept {
         return focus_scope_changed_;
     }
-    void capture_pointer(const Control::Ptr& control, std::uint64_t pointer_id = 1);
+    // Captures the pointer `pointer_id` to `control`. Zero (the default)
+    // names the pointer the capture is for: the one `control` already
+    // holds, or else the one whose primary press came last (the mouse's 1
+    // before any press). A control that captures while handling a touch
+    // press so keeps that contact's pointer (Control::set_pointer_capture,
+    // the drag engine), and the host never takes a mouse grab for it.
+    void capture_pointer(const Control::Ptr& control, std::uint64_t pointer_id = 0);
     void release_pointer();
     [[nodiscard]] Control::Ptr captured_control() const noexcept { return captured_.lock(); }
     [[nodiscard]] std::uint64_t captured_pointer_id() const noexcept {
@@ -4337,6 +4343,8 @@ private:
     std::uint64_t next_focus_scope_id_{1U};
     Control::WeakPtr captured_;
     std::uint64_t captured_pointer_id_{};
+    // The pointer whose primary press came last (capture_pointer's default).
+    std::uint64_t pressed_pointer_id_{1U};
     // Relative pointer mode (begin_relative_pointer). owner: observed, the
     // mode ends with it. virtual_position: a locked pointer's position in
     // window units, moved by deltas and clamped to the window (the release

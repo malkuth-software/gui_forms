@@ -2093,6 +2093,17 @@ void NativeWindow::touch_event(touch_detail::TouchSampleAction action, std::uint
         static_cast<void>(dispatch(HostContextRequestEvent{ContextRequestOrigin::pointer, report.context_position}));
     }
 }
+void NativeWindow::lose_touch_contacts() {
+  const Time time = static_cast<Time>(runtime.last_server_time);
+  for (const touch_detail::TouchContact &contact : touch_tracker.contacts) {
+    if (contact.active) {
+      // touch_event reads the identity before the rules forget the contact.
+      const std::uint32_t touch_id = contact.pointer_id;
+      touch_event(touch_detail::TouchSampleAction::capture_lost, touch_id,
+                  Point{contact.position.x * scale(), contact.position.y * scale()}, 0U, time);
+    }
+  }
+}
 int NativeWindow::touch_hold_service(std::uint64_t now_nanoseconds) {
   if (!touch_tracker.hold_pending) {
         return -1;
@@ -2201,6 +2212,10 @@ void NativeWindow::event(XEvent &event) {
       return;
     }
     visible = event.type == MapNotify;
+    if (!visible) {
+      // An unmapped window hears no more of its contacts.
+      lose_touch_contacts();
+    }
     // The first map sets the position later moves compare against. Without
     // a window manager (Xvfb) a mapped window gets no ConfigureNotify until
     // it is first moved or resized, so the first ConfigureNotify cannot be
