@@ -29,8 +29,11 @@ namespace gui_forms::host::detail {
 [[nodiscard]] CompositorState read_windows_compositor_state(HWND window, CompositorGeneration generation) noexcept;
 
 // Whether `message` may change what read_windows_compositor_state reads:
-// WM_SETTINGCHANGE for "ImmersiveColorSet" (transparency effects) or
-// SPI_SETHIGHCONTRAST, WM_THEMECHANGED, and WM_DWMCOMPOSITIONCHANGED.
+// WM_SETTINGCHANGE for "ImmersiveColorSet" (transparency effects),
+// "WindowMetrics" (text size), SPI_SETHIGHCONTRAST or
+// SPI_SETCLIENTAREAANIMATION; WM_THEMECHANGED, WM_DWMCOMPOSITIONCHANGED,
+// and WM_SYSCOLORCHANGE (the system colours, which carry the contrast
+// theme's palette).
 [[nodiscard]] bool windows_compositor_message(UINT message, WPARAM wparam, LPARAM lparam) noexcept;
 
 // Applies a granted backdrop to `window`. A failure returns backend_failure

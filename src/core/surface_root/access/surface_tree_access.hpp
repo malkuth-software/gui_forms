@@ -254,6 +254,10 @@ public:
         const bool result = root.move_focus_after(origin);
         return result;
     }
+    [[nodiscard]] static Control::Ptr focus_target_after(const SurfaceRoot& root, const Control& origin) {
+        Control::Ptr target = root.focus_target_after(origin);
+        return target;
+    }
 };
 
 } // namespace gui_forms::detail

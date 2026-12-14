@@ -54,7 +54,7 @@
         "written refreshes every icon"
       ],
       "effects": null,
-      "comment": "The blink interval, 50 ms to 1 minute (std::invalid_argument otherwise).",
+      "comment": "The blink interval, 167 ms (three flashes a second, minimum_flash_phase) to 1 minute (std::invalid_argument otherwise).",
       "getter": "blink_rate",
       "setter": "set_blink_rate",
       "field": "blink_rate_"

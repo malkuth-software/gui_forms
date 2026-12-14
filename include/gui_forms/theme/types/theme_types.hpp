@@ -337,9 +337,11 @@ struct GUI_FORMS_API ControlRoleRecipes final {
 // `recipes` with its high_contrast and high_contrast_selected records
 // derived from its ordinary ones. GUI.Forms' own high-contrast mode keeps
 // each state's geometry and cues (corner radius, edge width, focus and
-// default rings, offsets) and rebuilds the material as one solid plate
-// inside one solid edge from a near-colourless palette by state, dropping
-// gradients, images, keylines, per-edge borders and shadows. Selected parts
+// default ring widths, offsets) and rebuilds the material as one solid
+// plate inside one solid edge from a near-colourless palette by state,
+// dropping gradients, images, keylines, per-edge borders and shadows; every
+// colour it draws is the palette's (the default ring takes the state's
+// edge; an authored text shadow and text-over-fill colour are dropped). Selected parts
 // take a white plate and black text inside their state's edge; a family
 // whose text does not lie on a plate of its own (window, panel and card,
 // whose children paint over the plate in their own states; choice, whose
@@ -349,6 +351,11 @@ struct GUI_FORMS_API ControlRoleRecipes final {
 // the selection line. Theme::create applies it to every family (`family`), so authored
 // high-contrast records are replaced.
 [[nodiscard]] GUI_FORMS_API ControlRoleRecipes derive_high_contrast_recipes(ControlRoleRecipes recipes, ControlVisualRole family);
+// As above in `palette` in place of GUI.Forms' own (a host's palette,
+// Theme::with_high_contrast_palette).
+[[nodiscard]] GUI_FORMS_API ControlRoleRecipes derive_high_contrast_recipes(ControlRoleRecipes recipes,
+                                                                           ControlVisualRole family,
+                                                                           const HighContrastPalette& palette);
 
 // The dark pass: `recipes`
 // with its dark and dark_selected records derived from its ordinary and
@@ -375,6 +382,12 @@ struct GUI_FORMS_API ControlRoleRecipes final {
 // The forced high-contrast pass that draws with it is T3 P9's (EC6).
 [[nodiscard]] GUI_FORMS_API Color high_contrast_colour(ColourOrigin origin, ColourPosition position, ControlSurfaceState state,
                                          bool selected) noexcept;
+// As above in `palette` in place of GUI.Forms' own: a part takes its
+// theme's (Theme::high_contrast_palette), which is the host's while the
+// host's high-contrast mode is on.
+[[nodiscard]] GUI_FORMS_API Color high_contrast_colour(ColourOrigin origin, ColourPosition position,
+                                                       ControlSurfaceState state, bool selected,
+                                                       const HighContrastPalette& palette) noexcept;
 
 // The recipes of every control visual role, indexed by ControlVisualRole,
 // held out of line. They are most of a theme's description (one family of
@@ -455,6 +468,33 @@ private:
     // Null only in an empty (moved-from) table.
     std::unique_ptr<Families> families_;
 };
+
+class Theme;
+
+// A theme's high-contrast records derived again in a host's palette
+// (derive_high_contrast_recipes with `palette`): the records Theme::resolve
+// draws for `theme` while a context carries them (ControlVisualContext::
+// host_high_contrast). ApplicationResources makes one per theme the first
+// time a context asks for it while the host reports its palette, and keeps
+// it until the palette or the program theme changes. `theme` is observed
+// and named with its rules' serial (unique per theme), so a record never
+// answers for a later theme at the same address.
+struct GUI_FORMS_API HostHighContrast final {
+    const Theme* theme{};
+    std::uint64_t rules_serial{};
+    HighContrastPalette palette{};
+    ControlRoleTable roles{};
+};
+
+// The palette forced high contrast draws `context` in: the host's where
+// the context carries it, else GUI.Forms' own.
+[[nodiscard]] inline HighContrastPalette high_contrast_palette_of(const ControlVisualContext& context) noexcept {
+    if (context.host_high_contrast == nullptr) {
+        return gui_forms_high_contrast_palette();
+    }
+    const HighContrastPalette palette = (*context.host_high_contrast).palette;
+    return palette;
+}
 
 struct GUI_FORMS_API ThemeSpacingTokens final {
     double micro{2.0};

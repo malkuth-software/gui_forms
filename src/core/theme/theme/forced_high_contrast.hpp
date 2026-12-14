@@ -30,8 +30,10 @@ struct ForcedMaterialFields final {
     ~ForcedMaterialFields() = default;
 };
 
-// Fills `result` from `resolved` for a part in `state`, `selected` or not.
+// Fills `result` from `resolved` for a part in `state`, `selected` or not,
+// in `palette` (the theme's, Theme::high_contrast_palette).
 void forced_material_fields(const std::array<const MaterialDeclaration*, material_field_count>& resolved,
-                            ControlSurfaceState state, bool selected, ForcedMaterialFields& result);
+                            ControlSurfaceState state, bool selected, const HighContrastPalette& palette,
+                            ForcedMaterialFields& result);
 
 } // namespace gui_forms::detail

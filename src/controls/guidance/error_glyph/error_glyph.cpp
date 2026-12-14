@@ -6,6 +6,7 @@
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/presentation/presentation_types.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
 
 #include <algorithm>
@@ -41,7 +42,8 @@ void ErrorGlyph::configure_blink(ErrorBlinkStyle style,
                                  std::chrono::milliseconds rate,
                                  bool restart) {
     style_ = style;
-    rate_ = rate;
+    // Never past three flashes a second, whoever configures it.
+    rate_ = std::max(rate, minimum_flash_phase);
     if (restart) {
         phase_visible_ = true;
         transitions_remaining_ =

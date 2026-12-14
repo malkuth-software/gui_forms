@@ -525,6 +525,22 @@ bool Label::hit_test_local(Point) const {
     return false;
 }
 
+void Label::set_labelled_control(const Control::Ptr& control) {
+    if (control.get() == this) {
+        throw std::invalid_argument("GUI.Forms Label cannot label itself");
+    }
+    if (labelled_control_.lock() == control) {
+        return;
+    }
+    labelled_control_ = control;
+    invalidate(Dirty::semantics);
+}
+
+Control::Ptr Label::labelled_control() const noexcept {
+    Control::Ptr control = labelled_control_.lock();
+    return control;
+}
+
 SemanticDescriptor Label::semantic_descriptor() const {
     SemanticDescriptor descriptor;
     descriptor.role = SemanticRole::static_text;
@@ -538,6 +554,14 @@ SemanticDescriptor Label::semantic_descriptor() const {
         descriptor.access_key = mnemonic_access_key(text.read());
     }
     descriptor.exposed = !descriptor.name.empty();
+    // The control it labels: the one set, else the one its mnemonic focuses.
+    Control::Ptr labelled = labelled_control_.lock();
+    if (!labelled && use_mnemonic.read() && descriptor.exposed) {
+        labelled = focus_target_after_self();
+    }
+    if (labelled && (*labelled).is_alive()) {
+        descriptor.label_for.assign((*labelled).stable_id().value());
+    }
     return descriptor;
 }
 

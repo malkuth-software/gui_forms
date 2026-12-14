@@ -255,7 +255,7 @@ ThemeEngine::PartPlan ThemeEngine::plan_from_rules(const Control& control, const
                 }
                 result.resolution.parameters.values[index].colour =
                     high_contrast_colour(result.resolution.parameter_origins[index], ColourPosition::fill,
-                                         context.surface, context.selected);
+                                         context.surface, context.selected, high_contrast_palette_of(context));
             }
         } else if (context.dark && detail::derives_dark(control.effective_theme())) {
             // The dark variant (T4 phase 5): a theme that derives it writes its

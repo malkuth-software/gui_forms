@@ -2,6 +2,7 @@
 #include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/info_banner.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/presentation/presentation_types.hpp"
 
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/text/types/text_types.hpp"
@@ -344,7 +345,9 @@ bool InfoBanner::over_close(Point window_position) const {
     }
     const Rect client = client_rectangle();
     const Placement placed = placement(Size{client.width, client.height});
-    const bool over = placed.actuator.contains(*local.value());
+    // The mark draws at close_side and takes the pointer at the minimum
+    // target size.
+    const bool over = pointer_target_around(placed.actuator).contains(*local.value());
     return over;
 }
 

@@ -1703,7 +1703,8 @@ void NativeWindow::report_compositor_state() {
   const bool present = (*runtime.compositor).compositor_present();
   // Read by the copy path's host scroll (X11CopyPath::scrolls).
   compositor_running = present;
-  const CompositorState state = x11_compositor_state(present, argb, next);
+  const bool reduced_motion = runtime.input_settings && (*runtime.input_settings).reduced_motion();
+  const CompositorState state = x11_compositor_state(present, argb, reduced_motion, next);
   CompositorState unchanged = state;
   unchanged.generation = (*entry.model).compositor_state().generation;
   if (compositor_generation.value != 0U && unchanged == (*entry.model).compositor_state()) {
@@ -2983,6 +2984,12 @@ void Runtime::dispatch(XEvent &event) {
     }
     if (input_settings && (*input_settings).settings_event(event)) {
     report_input_settings();
+    // Gtk/EnableAnimations rides in the compositor state; an unchanged
+    // state is not sent again.
+    const std::vector<std::shared_ptr<NativeWindow>> reporting = windows;
+    for (std::size_t i = 0; i < reporting.size(); ++i) {
+      (*reporting[i]).report_compositor_state();
+    }
     // A new Xft.dpi gives every monitor a new scale (audit N66).
     const bool rescaled = device_monitors.empty() || device_monitors.front().scale != desktop_scale();
     if (rescaled) {
@@ -3708,6 +3715,9 @@ HostCapabilities linux_capabilities() {
               HostCapability::window_ordering |
               HostCapability::transparent_windows |
               HostCapability::compositor_notifications |
+              // Reduced motion only (Gtk/EnableAnimations); text size is
+              // the Xft.dpi scale.
+              HostCapability::accessibility_preferences |
               HostCapability::transient_surfaces |
               HostCapability::opaque_transient_surfaces |
               HostCapability::window_state_reports |

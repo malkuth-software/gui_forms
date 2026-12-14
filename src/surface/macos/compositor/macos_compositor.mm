@@ -83,6 +83,12 @@ CompositorState read_macos_compositor_state(CompositorGeneration generation) {
     NSWorkspace* const workspace = NSWorkspace.sharedWorkspace;
     state.reduced_transparency = workspace.accessibilityDisplayShouldReduceTransparency == YES;
     state.high_contrast = false;
+    // Reduce Motion and Increase Contrast (capability
+    // accessibility_preferences), observed with reduced transparency through
+    // the display-options notification (macos_view.mm). macOS has no
+    // system text size for applications: text_scale stays 1.
+    state.reduced_motion = workspace.accessibilityDisplayShouldReduceMotion == YES;
+    state.increased_contrast = workspace.accessibilityDisplayShouldIncreaseContrast == YES;
     // T4 theme variants: the application's effective appearance (the
     // system's Light or Dark unless the application set its own), matched
     // against Aqua and Dark Aqua; the accent and text-selection colours as

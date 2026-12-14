@@ -46,7 +46,8 @@ A window whose scheme its theme has no variant for shows GUI.Forms' own theme
 application set on its controls (`back_color`, `fore_color`, authored surfaces and parts'
 colors) are suspended, since they were chosen against the other theme. Switching back
 shows the application's theme and its colors again, and `theme_changed` is raised each
-time. High contrast uses GUI.Forms' own high-contrast palette in either case.
+time. High contrast uses the host's high-contrast palette where the host reports one
+(Windows), else GUI.Forms' own, in either case.
 
 The window's scheme is the application's choice (`PresentationSettings::colour_scheme`)
 unless the application calls `ApplicationResources::set_automatic_colour_scheme(true)`;

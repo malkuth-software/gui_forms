@@ -41,6 +41,8 @@ struct GUI_FORMS_API VisualInteraction final {
     bool defaulted{};
 };
 
+struct HostHighContrast;
+
 struct GUI_FORMS_API ControlVisualContext final {
     ControlSurfaceState surface{ControlSurfaceState::normal};
     bool selected{};
@@ -51,12 +53,18 @@ struct GUI_FORMS_API ControlVisualContext final {
     // colour_scheme, stage T4 phase 5). A theme with a derived dark variant
     // resolves its dark records; high contrast wins over it.
     bool dark{};
+    // While high contrast is on and the host reports its palette: the
+    // theme's high-contrast records in that palette (ApplicationResources::
+    // host_high_contrast), which Theme::resolve and high_contrast_palette_of
+    // read; null for GUI.Forms' own palette.
+    const HostHighContrast* host_high_contrast{};
     friend constexpr bool operator==(const ControlVisualContext& left,
                                      const ControlVisualContext& right) noexcept {
         return left.surface == right.surface &&
                left.selected == right.selected && left.focused == right.focused &&
                left.defaulted == right.defaulted &&
-               left.high_contrast == right.high_contrast && left.dark == right.dark;
+               left.high_contrast == right.high_contrast && left.dark == right.dark &&
+               left.host_high_contrast == right.host_high_contrast;
     }
 };
 

@@ -89,6 +89,19 @@ struct GUI_FORMS_API CompositorState final {
     // presentation_preferences).
     bool reduced_transparency{};
     bool high_contrast{};
+    // The host's motion, text-size and contrast preferences (capability
+    // accessibility_preferences; docs/user/hosts-and-capabilities.md lists
+    // each host's source). reduced_motion: the user asked for less motion
+    // (Windows client-area animations off, macOS Reduce Motion, GNOME
+    // animations off). text_scale: the user's text size, 1 where the host
+    // reports none, from 1 to 4 (Windows Make text bigger). increased_contrast:
+    // the user asked for stronger contrast short of a high-contrast theme
+    // (macOS Increase Contrast); it is reported, and does not turn
+    // high_contrast on. A window copies a change of reduced_motion and
+    // text_scale into its PresentationSettings, as it does high_contrast.
+    bool reduced_motion{};
+    double text_scale{1.0};
+    bool increased_contrast{};
     // The host's color-scheme preference (T4 theme variants): dark where
     // the user chose dark applications; false where the host has no such
     // setting. A window follows it only while its application's automatic
@@ -108,8 +121,9 @@ struct GUI_FORMS_API CompositorState final {
         return left.generation == right.generation && left.compositing == right.compositing &&
                left.support == right.support && left.transparency_enabled == right.transparency_enabled &&
                left.reduced_transparency == right.reduced_transparency &&
-               left.high_contrast == right.high_contrast && left.dark_scheme == right.dark_scheme &&
-               left.system_colours == right.system_colours;
+               left.high_contrast == right.high_contrast && left.reduced_motion == right.reduced_motion &&
+               left.text_scale == right.text_scale && left.increased_contrast == right.increased_contrast &&
+               left.dark_scheme == right.dark_scheme && left.system_colours == right.system_colours;
     }
 };
 

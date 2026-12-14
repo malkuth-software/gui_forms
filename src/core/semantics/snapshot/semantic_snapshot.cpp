@@ -121,6 +121,12 @@ void append_node(std::ostringstream& stream, const SemanticNode& node) {
     append_json_string(stream, node.validation_message);
     stream << ",\"dialog_button\":";
     append_json_string(stream, semantic_dialog_button_name(node.dialog_button));
+    stream << ",\"label_for\":";
+    append_json_string(stream, node.label_for);
+    stream << ",\"placeholder\":";
+    append_json_string(stream, node.placeholder);
+    stream << ",\"assertive\":" << (node.assertive ? "true" : "false");
+    stream << ",\"clipped\":" << (node.clipped ? "true" : "false");
     stream << ",\"bounds\":[" << detail::JsonNumber{node.bounds.x} << ',' << detail::JsonNumber{node.bounds.y}
            << ',' << detail::JsonNumber{node.bounds.width} << ',' << detail::JsonNumber{node.bounds.height} << ']';
     // Written only under a contain or cover (stage VA), so a snapshot of a
@@ -355,13 +361,15 @@ namespace {
 // The admitted node fields beyond the basic ones every node has: RB-22,
 // DK-40, the stage A vocabulary (12.13), the plain tooltip (owner,
 // 2026-10-28), the announcement on appearance (owner, 2026-11-08) and the
-// form fields (the MCP dialogs design, M9, accepted 2026-12-11), in that
+// form fields (the MCP dialogs design, M9, accepted 2026-12-11) and the
+// relation and announcement fields of the 1.0.9 accessibility fit, in that
 // order.
 constexpr const char* semantic_field_table[] = {
     "position_in_set", "set_size", "has_popup", "controlled_panel", "orientation",
     "level", "modal", "row_index", "column_index", "row_count", "column_count", "access_key",
     "small_step", "large_step", "text_selection", "multiline", "tool_tip",
     "announces_on_appearance", "unit", "labelled_by", "validation_message", "dialog_button",
+    "label_for", "placeholder", "assertive", "clipped",
 };
 } // namespace
 

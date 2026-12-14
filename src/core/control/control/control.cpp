@@ -2225,7 +2225,8 @@ stxlib::Optional<ThemeRoleColours> Control::theme_role_colours(std::string_view 
     if (&chosen == &effective) {
         return stxlib::Optional<ThemeRoleColours>::none();
     }
-    const stxlib::Optional<ThemeRoleColours> from_chosen = chosen.application_role(name, facts);
+    const HighContrastPalette palette = high_contrast_palette_of(visual_context());
+    const stxlib::Optional<ThemeRoleColours> from_chosen = chosen.application_role(name, facts, palette);
     return from_chosen;
 }
 
@@ -2746,6 +2747,11 @@ ControlVisualContext Control::visual_context(VisualInteraction interaction) cons
     const detail::tracker::SurfaceFacts* const facts = surface_facts();
     result.high_contrast = facts != nullptr && (*facts).presentation.high_contrast;
     result.dark = facts != nullptr && (*facts).presentation.colour_scheme == ColourScheme::dark;
+    // The theme's records in the palette the host reports now, made on
+    // first ask: a control attached or created under it takes it at once.
+    if (result.high_contrast && (*facts).resources != nullptr) {
+        result.host_high_contrast = (*(*facts).resources).host_high_contrast(effective_theme());
+    }
     if (!effectively_enabled() || shown_disabled) {
         result.surface = ControlSurfaceState::disabled;
     } else if (visual_status_ == ControlVisualStatus::invalid) {
@@ -6433,6 +6439,15 @@ bool Control::focus_next_after_self() {
     SurfaceRoot* const owning_root = attached_root();
     return owning_root != nullptr &&
            detail::SurfaceTreeAccess::move_focus_after(*owning_root, shared_from_this());
+}
+
+Control::Ptr Control::focus_target_after_self() const {
+    const SurfaceRoot* const owning_root = attached_root();
+    if (owning_root == nullptr) {
+        return Ptr{};
+    }
+    Ptr target = detail::SurfaceTreeAccess::focus_target_after(*owning_root, *this);
+    return target;
 }
 
 bool Control::perform_dialog_command() { return false; }

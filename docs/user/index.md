@@ -53,6 +53,7 @@ mouse-events
 relative-pointer
 focus-key-and-press-order
 host-input-settings
+accessibility
 ```
 
 ```{toctree}

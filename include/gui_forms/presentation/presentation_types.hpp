@@ -6,6 +6,7 @@
 #include "gui_forms/presentation/colour_scheme.hpp"
 #include "gui_forms/presentation/input_settings.hpp"
 
+#include <chrono>
 #include <compare>
 #include <cstdint>
 #include <memory>
@@ -36,6 +37,26 @@ struct GUI_FORMS_API ThemeFallback final {
                left.fallback_id == right.fallback_id;
     }
 };
+
+// The shortest phase anything that blinks or flashes may hold, lit or dark:
+// with two phases a cycle, at most three flashes in any second (WCAG 2.3.1,
+// EN 301 549 9.2.3.1). Every blink interval GUI.Forms takes (ErrorProvider's
+// blink_rate among them) is refused or raised to it; caret blink, a thin
+// line, is outside the rule and follows the host.
+inline constexpr std::chrono::milliseconds minimum_flash_phase{167};
+
+// The smallest pointer target, in device-independent units (WCAG 2.5.8,
+// minimum). A mark drawn smaller (a toast's, banner's or callout's close
+// mark) takes the pointer in pointer_target_around its drawn box.
+inline constexpr double minimum_pointer_target = 24.0;
+// `drawn` grown about its centre to at least minimum_pointer_target each
+// way; a box already that large is returned as it is.
+[[nodiscard]] inline Rect pointer_target_around(Rect drawn) noexcept {
+    const double width = drawn.width < minimum_pointer_target ? minimum_pointer_target : drawn.width;
+    const double height = drawn.height < minimum_pointer_target ? minimum_pointer_target : drawn.height;
+    const Rect target{drawn.x - (width - drawn.width) / 2.0, drawn.y - (height - drawn.height) / 2.0, width, height};
+    return target;
+}
 
 struct GUI_FORMS_API PresentationSettings final {
     double text_scale{1.0};

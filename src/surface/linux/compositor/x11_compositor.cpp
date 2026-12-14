@@ -73,7 +73,7 @@ bool X11CompositorWatch::compositor_present() const {
   return present;
 }
 
-CompositorState x11_compositor_state(bool compositor_present, bool argb_window,
+CompositorState x11_compositor_state(bool compositor_present, bool argb_window, bool reduced_motion,
                                      CompositorGeneration generation) noexcept {
   CompositorState state{};
   state.generation = generation;
@@ -89,6 +89,7 @@ CompositorState x11_compositor_state(bool compositor_present, bool argb_window,
   state.transparency_enabled = true;
   state.reduced_transparency = false;
   state.high_contrast = false;
+  state.reduced_motion = reduced_motion;
   return state;
 }
 

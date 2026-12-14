@@ -23,8 +23,11 @@ namespace gui_forms {
 //   focus stays on it, before its tooltip shows.
 // - reshow_delay: the rest that shows the next tooltip while the pointer
 //   moves on from one that showed, within initial_delay of its closing.
-// - auto_pop_delay: how long a tooltip stays; zero keeps it until the
-//   pointer leaves its thing, a press, or focus moves.
+// - auto_pop_delay: how long a pointer tooltip stays; zero, the default,
+//   keeps it until the pointer leaves its thing and its bubble, a press, or
+//   Escape (WCAG 1.4.13: dismissible, hoverable, persistent; Windows Forms'
+//   default is 5 s). A keyboard tooltip never pops by itself: it stays
+//   until focus moves or Escape.
 // - maximum_width: the widest a tooltip's text may wrap to, in logical
 //   units, from 80 to 2048. Below it every tooltip's width follows its text
 //   (owner, 2026-11-22): text whose widest paragraph fits 24 ems of the
@@ -39,7 +42,7 @@ namespace gui_forms {
 struct GUI_FORMS_API ToolTipSettings final {
     std::chrono::milliseconds initial_delay{500};
     std::chrono::milliseconds reshow_delay{100};
-    std::chrono::milliseconds auto_pop_delay{5000};
+    std::chrono::milliseconds auto_pop_delay{0};
     double maximum_width{2048.0};
     bool show_on_hover{true};
     bool show_on_focus{true};

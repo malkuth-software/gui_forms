@@ -9,6 +9,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "tool_tips/tool_tip_presenter.hpp"
+#include "../semantics/relations/semantic_relations.hpp"
 #include "gui_forms/host/services/host_services.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/live_surface.hpp"
@@ -378,21 +379,38 @@ void note_hidden_subtree(const Control::Ptr& control, const Control::Ptr& focuse
     }
 }
 
+// Marks every node of `nodes` (a control's virtual children) and below whose
+// bounds lie wholly outside `shown`, the window region the publishing
+// control shows its content in. Bounded by maximum_virtual_semantic_depth,
+// which validate_virtual_children checked.
+// recursion-bound: maximum_virtual_semantic_depth; stack 96 bytes per level
+void mark_clipped_virtual_nodes(std::vector<SemanticNode>& nodes, Rect shown) noexcept {
+    for (SemanticNode& node : nodes) {
+        if (!node.bounds.empty() && Rect::intersection(node.bounds, shown).empty()) {
+            node.clipped = true;
+        }
+        mark_clipped_virtual_nodes(node.children, shown);
+    }
+}
+
 // Appends `control`'s semantic node, or, for a control that is not exposed,
 // the nodes below it, to `destination`. `hidden` receives the focus held by
 // `control` and the controls below it when they publish no node of their
 // own, for the nearest exposed ancestor's node; an exposed control's node
 // takes the focus of its own hidden controls and reports nothing upward.
+// `shown` is the window region the ancestors leave visible (their child
+// viewports, intersected); a node wholly outside it is clipped.
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
-// recursion-bound: maximum_control_tree_depth; stack 1136 bytes per level
+// recursion-bound: maximum_control_tree_depth; stack 1200 bytes per level
 void append_semantic_nodes(const Control::Ptr& control,
                            const Control* expected_parent,
                            const SurfaceRoot* owner,
                            const Control::Ptr& focused,
                            std::vector<SemanticNode>& destination,
                            std::size_t& count,
-                           HiddenFocus& hidden) {
+                           HiddenFocus& hidden,
+                           Rect shown) {
     if (!current_semantic_identity(control, expected_parent, owner) ||
         !(*control).effectively_visible()) {
         return;
@@ -402,6 +420,9 @@ void append_semantic_nodes(const Control::Ptr& control,
         return;
     }
     (*control).apply_provider_semantics(descriptor);
+    const ScaleFrame seen = (*control).window_frame();
+    const Rect own_bounds = frame_to_outer(seen, (*control).client_rectangle());
+    const Rect inner_shown = Rect::intersection(shown, frame_to_outer(seen, (*control).child_viewport_rectangle()));
     std::vector<SemanticNode> descendants;
     HiddenFocus inner;
     if (!descriptor.exposed || descriptor.include_descendants) {
@@ -410,7 +431,7 @@ void append_semantic_nodes(const Control::Ptr& control,
             const Control::Ptr child = (*control).children()[position];
             if (current_semantic_identity(child, control.get(), owner)) {
                 append_semantic_nodes(child, control.get(), owner, focused,
-                                      descendants, count, inner);
+                                      descendants, count, inner, inner_shown);
             }
             position = next_child_position(*control, child.get(), position, revision);
         }
@@ -423,6 +444,7 @@ void append_semantic_nodes(const Control::Ptr& control,
             return;
         }
         validate_virtual_children(*control, virtual_children);
+        mark_clipped_virtual_nodes(virtual_children, inner_shown);
         count += virtual_children.size();
         descendants.insert(descendants.end(),
                             std::make_move_iterator(virtual_children.begin()),
@@ -475,6 +497,9 @@ void append_semantic_nodes(const Control::Ptr& control,
     node.labelled_by = descriptor.labelled_by;
     node.validation_message = descriptor.validation_message;
     node.dialog_button = descriptor.dialog_button;
+    node.label_for = descriptor.label_for;
+    node.placeholder = descriptor.placeholder;
+    node.assertive = descriptor.assertive;
     // The window's accept and cancel buttons are its dialog's, whatever
     // their control publishes (M9: the core no longer walks the controls).
     if (owner != nullptr && node.dialog_button == SemanticDialogButton::none) {
@@ -485,9 +510,9 @@ void append_semantic_nodes(const Control::Ptr& control,
         }
     }
     node.tool_tip = (*control).tool_tip_text.read();
-    const ScaleFrame seen = (*control).window_frame();
-    node.bounds = frame_to_outer(seen, (*control).client_rectangle());
+    node.bounds = own_bounds;
     node.effective_scale = seen.scale;
+    node.clipped = !own_bounds.empty() && Rect::intersection(own_bounds, shown).empty();
     if (!current_semantic_identity(control, expected_parent, owner)) {
         return;
     }
@@ -1383,6 +1408,8 @@ bool SurfaceRoot::request_focus(const Control::Ptr& control) {
         moved.current_id = (*current).runtime_id();
         moved.stable_id = std::string((*current).stable_id().value());
     }
+    // A toast holds while focus is inside it and moves clear of focus.
+    note_window_toast_inputs(true);
     // The presenter's tooltip event may destroy the window.
     if (tool_tips_) {
         (*tool_tips_).focus_changed(current);
@@ -1585,6 +1612,26 @@ bool SurfaceRoot::move_focus_after(const Control::Ptr& origin) {
         }
     }
     return false;
+}
+
+Control::Ptr SurfaceRoot::focus_target_after(const Control& origin) const {
+    if (detail::ControlTreeAccess::surface_root(origin) != this) {
+        return Control::Ptr{};
+    }
+    const Control::Ptr scope = active_focus_scope_root();
+    const Control::Ptr traversal_root = scope ? scope : root_;
+    ControlList ordered;
+    collect_focus_candidates(traversal_root, ordered, false);
+    bool after_origin = false;
+    for (const Control::Ptr& candidate : ordered) {
+        if (after_origin && (*candidate).focusable.read() && (*candidate).tab_stop.read()) {
+            return candidate;
+        }
+        if (candidate.get() == &origin) {
+            after_origin = true;
+        }
+    }
+    return Control::Ptr{};
 }
 
 bool SurfaceRoot::validate_command_activation(const Control::Ptr& destination) {
@@ -2264,21 +2311,63 @@ bool SurfaceRoot::focus_into_region(const FocusRegion& entry) {
     return false;
 }
 
+void SurfaceRoot::note_window_toast_inputs(bool focus_moved) {
+    Window* const window = (*lifetime_).window;
+    if (window == nullptr || static_cast<SurfaceRoot*>(window) != this) {
+        return;
+    }
+    (*window).note_toast_inputs(focus_moved);
+}
+
+Control::Ptr SurfaceRoot::window_toast_region() const noexcept {
+    const Window* const window = (*lifetime_).window;
+    if (window == nullptr || static_cast<const SurfaceRoot*>(window) != this) {
+        return Control::Ptr{};
+    }
+    Control::Ptr region = (*window).toast_focus_region();
+    return region;
+}
+
 bool SurfaceRoot::move_focus_region(bool forward) {
     require_root_thread("focus region traversal");
-    if (!focus_scopes_.empty() || focus_regions_.empty()) {
+    if (!focus_scopes_.empty()) {
         return false;
     }
     // The regions as declared when the traversal starts: each attempt's
     // request_focus runs application handlers, which may declare other
     // regions (set_focus_regions swaps the list), so the walk keeps its own
     // copy and never indexes the live list past a handler (A-gf-core-17-F2).
-    const std::vector<FocusRegion> regions = focus_regions_;
-    const std::size_t count = regions.size();
-    // The region holding the focused control, if any.
+    std::vector<FocusRegion> regions = focus_regions_;
+    // The toast that shows is a region after the declared ones, so its
+    // action is reachable from the keyboard (WCAG 2.1.1). With none
+    // declared, the rest of the window is the other region, entered at the
+    // control focus left for the toast.
     const Control::Ptr focused = focused_.lock();
+    const Control::Ptr toast = window_toast_region();
+    const bool focus_in_toast = toast && focused && region_holds(*toast, *focused);
+    if (toast) {
+        if (regions.empty() && root_) {
+            FocusRegion rest{};
+            rest.region = root_;
+            rest.remembered = toast_return_focus_;
+            regions.push_back(std::move(rest));
+        }
+        FocusRegion entry{};
+        entry.region = toast;
+        regions.push_back(std::move(entry));
+        if (!focus_in_toast) {
+            toast_return_focus_ = focused;
+        }
+    }
+    if (regions.empty()) {
+        return false;
+    }
+    const std::size_t count = regions.size();
+    // The region holding the focused control, if any: searched from the
+    // last, so the toast's layer is found before a region that may hold it.
     std::optional<std::size_t> current{};
-    for (std::size_t index = 0; index < count && focused; ++index) {
+    for (std::size_t remaining = count; remaining > 0U && focused; --remaining) {
+        const std::size_t index = remaining - 1U;
         const Control::Ptr region = regions[index].region.lock();
         if (region && region_holds(*region, *focused)) {
             current = index;
@@ -2495,6 +2584,7 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
         } else {
             interaction.hover_moved(event.position, input_time, pointer_settings);
         }
+        note_window_toast_inputs(false);
         if (tool_tips_) {
             (*tool_tips_).pointer_moved(event.position, hovered_.lock(), FrameClock::now());
             if (window_destroyed(*lifetime, presenting)) {
@@ -2523,6 +2613,7 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
         }
         hovered_.reset();
         interaction.hover_entered({}, event.position, input_time, pointer_settings);
+        note_window_toast_inputs(false);
         if (tool_tips_) {
             (*tool_tips_).pointer_left();
         }
@@ -4852,10 +4943,16 @@ SemanticSnapshot SurfaceRoot::semantic_snapshot() {
             // Focus held by unexposed controls at the top of the tree has no
             // node above it to belong to.
             HiddenFocus unowned;
+            // Overlays may lie anywhere in the client area; nothing above a
+            // root clips it.
+            const Rect unclipped{-1.0e9, -1.0e9, 2.0e9, 2.0e9};
             append_semantic_nodes(root, root == scoped ? (*root).parent().get() : nullptr, this, focused, snapshot.roots,
-                                  snapshot.node_count, unowned);
+                                  snapshot.node_count, unowned, unclipped);
         }
         append_drag_announcements(snapshot);
+        // Labels name their fields and tooltips name what has no name
+        // (accessibility fit for 1.0.9, F1 and F2).
+        detail::complete_semantic_relations(snapshot.roots);
         if (generation == semantic_generation_) {
             // The stable pass covered every control of the walked trees: their
             // semantics and accessibility dirt is settled (stage C, 2.11 fix 1).
@@ -4940,6 +5037,19 @@ bool SurfaceRoot::perform_semantic_action(std::string_view stable_id,
         return inside;
     }
     return detail::call_out_last_to(&Control::on_semantic_action, *control, action, value);
+}
+
+bool SurfaceRoot::reveal_semantic_control(RuntimeId control_id) {
+    require_root_thread("semantic reveal");
+    if (routines_running()) {
+        return false;
+    }
+    const Control::Ptr control = find_runtime_control(control_id);
+    if (!control || !eligible(control)) {
+        return false;
+    }
+    reveal_focused(control);
+    return true;
 }
 
 bool SurfaceRoot::perform_semantic_action(RuntimeId control_id,

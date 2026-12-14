@@ -163,6 +163,7 @@ void SurfaceRoot::apply_client_resize(Rect old_bounds, Rect new_bounds, bool wid
     ControlVisualContext base_context;
     base_context.surface = active_ ? ControlSurfaceState::normal : ControlSurfaceState::deactivated;
     base_context.high_contrast = presentation_settings_.high_contrast;
+    base_context.host_high_contrast = shown_host_high_contrast();
     const stxlib::Optional<double> base_band = surface_material_resize_band(backplane_base(base_context));
     if (base_band.present()) {
         // The outer band moves with the edges too, its rounded corners
@@ -697,6 +698,34 @@ bool SurfaceRoot::show_theme(const std::shared_ptr<const Theme>& shown) {
     return survived;
 }
 
+const HostHighContrast* SurfaceRoot::shown_host_high_contrast() const noexcept {
+    if (!presentation_settings_.high_contrast || !resources_ || !theme_) {
+        return nullptr;
+    }
+    const HostHighContrast* const host = (*resources_).host_high_contrast(*theme_);
+    return host;
+}
+
+void SurfaceRoot::show_host_high_contrast() {
+    // The host's high-contrast palette changed (a contrast theme chosen,
+    // edited or left) and the resources dropped every record in the old
+    // one. Each part resolves again (the style mark clears the kept
+    // resolutions, whose contexts named the old records) and is drawn
+    // again; the new records are made as the parts ask for them. Nothing is
+    // laid out again: the palette changes colours only.
+    engine_parts_.invalidate_rasters();
+    damage_backplane_readers(nullptr);
+    refresh_band();
+    if (root_) {
+        mark_subtree_dirty(*root_, Dirty::style | Dirty::paint);
+    }
+    for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
+        if (const Control::Ptr overlay_root = (*overlay).overlay()) {
+            mark_subtree_dirty(*overlay_root, Dirty::style | Dirty::paint);
+        }
+    }
+}
+
 void SurfaceRoot::report_frame_moved() {
     require_root_thread("frame report");
     detail::call_out_last(frame_moved_);
@@ -761,6 +790,8 @@ void SurfaceRoot::set_active(bool active) {
                                detail::tracker::StateOnlyMark::activity);
         }
     }
+    // An inactive window holds its toast's duration (WCAG 2.2.1).
+    note_window_toast_inputs(false);
     if (!detail::call_out(call_out_caller(), active_changed_, active_)) {
         return;
     }

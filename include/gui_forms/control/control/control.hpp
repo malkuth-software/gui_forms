@@ -1946,6 +1946,9 @@ protected:
     }
     [[nodiscard]] bool prepare_command_activation();
     [[nodiscard]] bool focus_next_after_self();
+    // The control focus_next_after_self would focus, without moving focus:
+    // null when this control is not attached or nothing follows it.
+    [[nodiscard]] Control::Ptr focus_target_after_self() const;
     [[nodiscard]] virtual bool perform_dialog_command();
     [[nodiscard]] virtual bool supports_dialog_command() const noexcept;
     [[nodiscard]] virtual DialogResult command_dialog_result() const noexcept;

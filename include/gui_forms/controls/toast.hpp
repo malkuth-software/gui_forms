@@ -41,8 +41,10 @@ struct GUI_FORMS_API ToastContent final {
 // fixed: show another Toast to say something else.
 //
 // To assistive technology a toast is a live region named by its message,
-// with the close action while closable; the action button is reachable
-// inside it.
+// with the close action while closable; an error toast is assertive. The
+// action button is reachable inside it: F6 moves focus into the toast that
+// shows (Window::show_toast) and back, and Escape there closes a closable
+// toast.
 class GUI_FORMS_API Toast final : public Control {
 public:
     // The action button is made after construction (make_control calls
@@ -91,6 +93,8 @@ public:
 protected:
     void on_mouse_down(MouseEventArgs& arguments) override;
     void on_mouse_up(MouseEventArgs& arguments) override;
+    // Escape with focus inside the toast closes it, while closable.
+    void on_key_bubble(KeyEvent& event) override;
     void on_mouse_move(MouseEventArgs& arguments) override;
     void on_mouse_leave() override;
     // A press on the close mark whose capture is taken away is forgotten.

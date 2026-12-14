@@ -3,8 +3,10 @@
 #include "../../failure/fail_fast.hpp"
 #include "../../surface_root/access/surface_schedule_access.hpp"
 #include "../../surface_root/access/surface_engine_access.hpp"
+#include "gui_forms/types/scale_frame/scale_frame.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <string>
@@ -101,13 +103,90 @@ std::uint64_t ToastPresenter::show(const Control::Ptr& owner, const Control::Ptr
     Showing showing{};
     showing.id = id;
     showing.overlay = std::move(overlay);
+    showing.timed = duration.count() > 0;
+    showing.remaining = duration;
     showing_ = std::move(showing);
     position();
-    if (duration.count() > 0) {
-        wake_ = SurfaceScheduleAccess::request_tool_tip_wake(window_, FrameClock::now() + duration, Wake{this});
+    const FrameTime now = FrameClock::now();
+    (*showing_).held = hold_stands();
+    if (!(*showing_).held) {
+        arm(now);
     }
     raise(replaced);
     return id;
+}
+
+void ToastPresenter::arm(FrameTime now) {
+    wake_.disconnect();
+    if (!showing_ || !(*showing_).timed) {
+        return;
+    }
+    (*showing_).resumed = now;
+    wake_ = SurfaceScheduleAccess::request_tool_tip_wake(window_, now + (*showing_).remaining, Wake{this});
+}
+
+bool ToastPresenter::hold_stands() const {
+    if (!showing_) {
+        return false;
+    }
+    if (!window_.active()) {
+        return true;
+    }
+    const Control::Ptr content = (*(*showing_).overlay).content;
+    if (!content) {
+        return false;
+    }
+    const Control::Ptr hovered = window_.hovered_control();
+    const Control::Ptr focused = window_.focused_control();
+    const bool hovered_inside = hovered && (hovered == content || (*content).contains(*hovered));
+    const bool focused_inside = focused && (focused == content || (*content).contains(*focused));
+    const bool holds = hovered_inside || focused_inside;
+    return holds;
+}
+
+void ToastPresenter::update_hold(FrameTime now) {
+    if (!showing_) {
+        return;
+    }
+    const bool holds = hold_stands();
+    if (holds == (*showing_).held) {
+        return;
+    }
+    (*showing_).held = holds;
+    if (!(*showing_).timed) {
+        return;
+    }
+    if (holds) {
+        // The time spent since the duration last resumed is taken off.
+        wake_.disconnect();
+        const std::chrono::milliseconds spent =
+            std::chrono::duration_cast<std::chrono::milliseconds>(now - (*showing_).resumed);
+        (*showing_).remaining = std::max(std::chrono::milliseconds{0}, (*showing_).remaining - spent);
+        return;
+    }
+    // A toast held to its last moment still shows for a moment after.
+    constexpr std::chrono::milliseconds least_after_hold{1000};
+    (*showing_).remaining = std::max(least_after_hold, (*showing_).remaining);
+    arm(now);
+}
+
+void ToastPresenter::note_inputs(bool focus_moved) {
+    if (!showing_) {
+        return;
+    }
+    update_hold(FrameClock::now());
+    // Placed again only when focus moved: pointer motion never lays out.
+    if (focus_moved) {
+        position();
+    }
+}
+
+Control::Ptr ToastPresenter::focus_region() const noexcept {
+    if (!showing_) {
+        return Control::Ptr{};
+    }
+    Control::Ptr layer = (*(*showing_).overlay).layer;
+    return layer;
 }
 
 bool ToastPresenter::dismiss(const Control& content, ToastDismissReason reason) {
@@ -146,7 +225,9 @@ std::optional<ToastDismissal> ToastPresenter::close(ToastDismissReason reason) {
 }
 
 // Centred across the client area, its bottom toast_margin above the
-// client area's; as wide as the content measures within the margins.
+// client area's; as wide as the content measures within the margins. When
+// that would cover the focused control (outside the toast), its top is
+// toast_margin below the client area's instead.
 void ToastPresenter::position() {
     if (!showing_) {
         return;
@@ -163,7 +244,16 @@ void ToastPresenter::position() {
     const double width = std::min(measured.width, room.width);
     const double height = std::min(measured.height, room.height);
     const double x = std::floor((client.width - width) * 0.5);
-    const double y = std::max(toast_margin, client.height - toast_margin - height);
+    double y = std::max(toast_margin, client.height - toast_margin - height);
+    const Control::Ptr focused = window_.focused_control();
+    if (focused && focused != content && !(*content).contains(*focused)) {
+        const ScaleFrame seen = (*focused).window_frame();
+        const Rect focus_bounds = frame_to_outer(seen, (*focused).client_rectangle());
+        const Rect below{x, y, width, height};
+        if (!Rect::intersection(focus_bounds, below).empty()) {
+            y = toast_margin;
+        }
+    }
     (*content).set_requested_bounds({x, y, width, height});
 }
 

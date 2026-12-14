@@ -2862,6 +2862,7 @@ public:
             break;
         case WM_THEMECHANGED:
         case WM_DWMCOMPOSITIONCHANGED:
+        case WM_SYSCOLORCHANGE:
             if (detail::windows_compositor_message(message, wparam, lparam)) {
                 report_compositor_state();
             }
@@ -6296,6 +6297,7 @@ HostCapabilities build_windows_capabilities() {
                 HostCapability::window_backdrops |
                 HostCapability::compositor_notifications |
                 HostCapability::presentation_preferences |
+                HostCapability::accessibility_preferences |
                 HostCapability::transient_surfaces |
                 HostCapability::window_corners |
                 HostCapability::window_state_reports |

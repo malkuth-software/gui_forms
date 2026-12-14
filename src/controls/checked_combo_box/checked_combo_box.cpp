@@ -510,6 +510,7 @@ SemanticDescriptor CheckedComboBox::semantic_descriptor() const {
     descriptor.name = accessible_name.read();
     descriptor.description =
         accessible_description.read().empty() ? placeholder_text.read() : accessible_description.read();
+    descriptor.placeholder = placeholder_text.read();
     descriptor.value = text();
     descriptor.has_popup = true;
     if ((*state_).list_) {

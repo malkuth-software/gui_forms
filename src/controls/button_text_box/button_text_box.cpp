@@ -690,6 +690,7 @@ SemanticDescriptor ButtonTextBox::semantic_descriptor() const {
     descriptor.name = accessible_name.read();
     descriptor.description =
         accessible_description.read().empty() ? placeholder_text.read() : accessible_description.read();
+    descriptor.placeholder = placeholder_text.read();
     descriptor.value = text.read();
     if ((*state_).editor_) {
         descriptor.text_selection = (*(*state_).editor_).semantic_descriptor().text_selection;

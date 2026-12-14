@@ -115,6 +115,28 @@ Color highlight_colour() noexcept {
     return colour;
 }
 
+Color system_colour(int index) noexcept {
+    const COLORREF value = GetSysColor(index);
+    const Color colour = Color::rgba(GetRValue(value), GetGValue(value), GetBValue(value));
+    return colour;
+}
+
+// The active contrast theme's palette, as GetSysColor answers it while
+// high contrast is on (a theme the user edited included). The three state
+// colours Windows has no names for are GUI.Forms' own.
+HighContrastPalette system_high_contrast_palette() noexcept {
+    HighContrastPalette palette = gui_forms_high_contrast_palette();
+    palette.window = system_colour(COLOR_WINDOW);
+    palette.window_text = system_colour(COLOR_WINDOWTEXT);
+    palette.button_face = system_colour(COLOR_BTNFACE);
+    palette.button_text = system_colour(COLOR_BTNTEXT);
+    palette.highlight = system_colour(COLOR_HIGHLIGHT);
+    palette.highlight_text = system_colour(COLOR_HIGHLIGHTTEXT);
+    palette.gray_text = system_colour(COLOR_GRAYTEXT);
+    palette.hot_light = system_colour(COLOR_HOTLIGHT);
+    return palette;
+}
+
 bool high_contrast_on() noexcept {
     HIGHCONTRASTW contrast{};
     contrast.cbSize = sizeof(contrast);
@@ -123,6 +145,33 @@ bool high_contrast_on() noexcept {
     }
     const bool on = (contrast.dwFlags & HCF_HIGHCONTRASTON) != 0U;
     return on;
+}
+
+// Whether the user turned client-area animations off (Settings,
+// Accessibility, Visual effects, "Animation effects"): reduced motion. On
+// when the read fails, as Windows treats it.
+bool client_area_animations_on() noexcept {
+    BOOL animations = TRUE;
+    if (SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION, 0U, &animations, 0U) == FALSE) {
+        return true;
+    }
+    const bool on = animations != FALSE;
+    return on;
+}
+
+// The user's text size (Settings, Accessibility, Text size): HKCU\Software\
+// Microsoft\Accessibility TextScaleFactor, a percentage from 100 to 225;
+// 1 where it is absent or out of range.
+double text_scale_factor() noexcept {
+    DWORD value = 100U;
+    DWORD size = sizeof(value);
+    const LSTATUS status = RegGetValueW(HKEY_CURRENT_USER, L"Software\\Microsoft\\Accessibility", L"TextScaleFactor",
+                                        RRF_RT_REG_DWORD, nullptr, &value, &size);
+    if (status != ERROR_SUCCESS || value < 100U || value > 225U) {
+        return 1.0;
+    }
+    const double scale = static_cast<double>(value) / 100.0;
+    return scale;
 }
 
 // Whether DWMWA_SYSTEMBACKDROP_TYPE exists: it reads back on build 22621
@@ -206,9 +255,15 @@ CompositorState read_windows_compositor_state(HWND window, CompositorGeneration 
     state.transparency_enabled = effects;
     state.reduced_transparency = !effects;
     state.high_contrast = high_contrast_on();
-    // T4 theme variants. Windows' own high-contrast palette is not taken:
-    // GUI.Forms' high contrast uses its own (a recorded divergence).
+    // Capability accessibility_preferences: animation effects and text size.
+    state.reduced_motion = !client_area_animations_on();
+    state.text_scale = text_scale_factor();
+    // T4 theme variants, and the contrast theme's palette while high
+    // contrast is on: GUI.Forms' high contrast draws in it.
     state.dark_scheme = dark_applications();
+    if (state.high_contrast) {
+        state.system_colours.high_contrast.set(system_high_contrast_palette());
+    }
     const std::optional<Color> accent = accent_colour();
     if (accent.has_value()) {
         state.system_colours.accent.set(*accent);
@@ -218,21 +273,26 @@ CompositorState read_windows_compositor_state(HWND window, CompositorGeneration 
 }
 
 bool windows_compositor_message(UINT message, WPARAM wparam, LPARAM lparam) noexcept {
-    if (message == WM_THEMECHANGED || message == WM_DWMCOMPOSITIONCHANGED) {
+    // A system colour changed (a contrast theme chosen or edited).
+    if (message == WM_THEMECHANGED || message == WM_DWMCOMPOSITIONCHANGED || message == WM_SYSCOLORCHANGE) {
         return true;
     }
     if (message != WM_SETTINGCHANGE) {
         return false;
     }
-    if (wparam == SPI_SETHIGHCONTRAST) {
+    // High contrast, and animation effects (reduced motion).
+    if (wparam == SPI_SETHIGHCONTRAST || wparam == SPI_SETCLIENTAREAANIMATION) {
         return true;
     }
     if (lparam == 0) {
         return false;
     }
     const wchar_t* const area = reinterpret_cast<const wchar_t*>(lparam);
+    // The colour set, and the text size, which Settings announces as the
+    // window metrics changing.
     const bool colour_set = std::wcscmp(area, L"ImmersiveColorSet") == 0;
-    return colour_set;
+    const bool metrics = std::wcscmp(area, L"WindowMetrics") == 0;
+    return colour_set || metrics;
 }
 
 HostServiceStatus apply_windows_backdrop(HWND window, WindowBackdrop backdrop) noexcept {

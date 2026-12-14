@@ -48,6 +48,7 @@
     changes.values = [[NSMutableArray alloc] init];
     changes.selection_parents = [[NSMutableArray alloc] init];
     changes.expansions = [[NSMutableArray alloc] init];
+    changes.opened_menus = [[NSMutableArray alloc] init];
     for (SemanticNode& node : snapshot.roots) {
         // Read before reconciling, which empties the node's children.
         if (contains_live_region(node)) {
@@ -62,12 +63,24 @@
     }
     _publishesLiveRegion = live_region ? YES : NO;
     _publishesTextRanges = text_ranges ? YES : NO;
+    // A menu that left the tree posts AXMenuClosed on its last element (no
+    // public constant: the HIServices name), before the tree is replaced.
+    NSMutableArray<GUIFormsAccessibilityElement*>* closed_menus = [[NSMutableArray alloc] init];
+    for (NSString* key in _semanticAccessibilityElements) {
+        GUIFormsAccessibilityElement* const gone = _semanticAccessibilityElements[key];
+        if (next[key] == nil && [gone semanticRole] == gui_forms::SemanticRole::menu) {
+            [closed_menus addObject:gone];
+        }
+    }
     _semanticAccessibilityElements = next;
     _semanticAccessibilityElementsByStableId = byStableId;
     NSArray* const children = [result copy];
     _semanticAccessibilityChildren = children != nil ? children : @[];
     _accessibilityCacheKey = after;
     [self postAccessibilityChanges:changes];
+    for (GUIFormsAccessibilityElement* menu in closed_menus) {
+        [self postAccessibilityNotification:@"AXMenuClosed" element:menu];
+    }
     return _semanticAccessibilityChildren;
 }
 
@@ -88,6 +101,10 @@
     }
     for (GUIFormsAccessibilityElement* element in changes.expansions) {
         [self postAccessibilityNotification:[element expansionChangedNotification] element:element];
+    }
+    // AXMenuOpened (the HIServices name; AppKit has no constant).
+    for (GUIFormsAccessibilityElement* menu in changes.opened_menus) {
+        [self postAccessibilityNotification:@"AXMenuOpened" element:menu];
     }
     GUIFormsAccessibilityElement* const focused = changes.focused;
     const BOOL moved = focused != _accessibilityFocusedElement;
