@@ -14,6 +14,7 @@
 #include "stxlib/glyph_shape.hpp"
 #include "stxlib/math.hpp"
 #include "stxlib/pages.hpp"
+#include "stxlib/text.hpp"
 #include "stxlib/textlayout.hpp"
 #include "../fonts/codepoint_coverage.hpp"
 #include <array>
@@ -45,7 +46,13 @@ namespace gui_forms::detail {
 // covers it (bundled_face_coverage, the engine's own test); a joiner,
 // variation selector or combining mark stays with the face before it, and
 // a character no face covers draws the primary face's missing glyph. A
-// supplied face is the only face: it has no fallback.
+// supplied face is the only face: it has no fallback. The text's language
+// (xml:lang) is the shaper's language system and puts the faces drawn
+// for it first in fallback. A run the reader has ordered (its bidi
+// resolved over the whole chunk or line, TextStyle::ordered) is shaped
+// as one run in its direction; levels() gives the reader those levels.
+// Vertical text and glyph orientations turn each glyph about its em box's
+// centre on the line.
 class SvgOutliner final : public stx_svg::TextSource {
 public:
     // `supplied` is borrowed for the outliner's life; read for
@@ -62,10 +69,11 @@ public:
                  stx_svg::TextOutline& result) noexcept override {
         seen_ = true;
         if (utf8.size() > 1048576U || !decode(utf8)) { return false; }
+        const std::uint32_t language = language_tag(style.language);
         std::size_t primary = no_slot;
         try {
             primary = text_ == VectorText::supplied ? face_slot("supplied") : face_slot(file_for(style));
-            if (primary == no_slot || !assign_faces(primary)) { return false; }
+            if (primary == no_slot || !assign_faces(primary, language)) { return false; }
         } catch (const std::exception&) {
             return false;
         }
@@ -74,16 +82,18 @@ public:
         const double spacing = static_cast<double>(style.spacing);
         const double word_spacing = static_cast<double>(style.word_spacing);
         const double scale = style.scale > 0.0F ? static_cast<double>(style.scale) : 1.0;
+        const double raised = static_cast<double>(style.baseline_shift);
         const std::int64_t size = std::max<std::int64_t>(1, std::llround(font_size * 64.0));
         const Metrics metrics = metrics_of(primary, font_size);
-        // Down is positive: the chosen baseline meets the run's origin,
-        // raised by baseline-shift.
-        const double shift = metrics.baseline_height(style.alignment) - static_cast<double>(style.baseline_shift);
+        // Down is positive. Across a horizontal line, the chosen baseline
+        // meets the run's origin, raised by baseline-shift; a vertical
+        // line's glyphs centre on the origin's x, moved right by it.
+        const double shift = style.vertical ? 0.0 : metrics.baseline_height(style.alignment) - raised;
         result = stx_svg::TextOutline{};
         result.ascent = static_cast<float>(metrics.ascent);
         result.descent = static_cast<float>(metrics.descent);
         if (characters_.count() == 0U) { return true; }
-        if (!shape_visual_runs(style, size)) { return false; }
+        if (!shape_visual_runs(style, size, language)) { return false; }
         verbs_.clear();
         points_.clear();
         lines_.clear();
@@ -95,8 +105,12 @@ public:
             path_start = start_offset * (style.offset_fraction ? baseline_.length() : 1.0) +
                          static_cast<double>(style.path_advance);
         }
+        // The em box's centre below the baseline: a turned glyph turns
+        // about it.
+        const double box_middle = (metrics.descent - metrics.ascent) * 0.5;
         double cosine = 1;
         double sine = 0;
+        // Along the line and across it.
         double advance = 0;
         double baseline = 0;
         std::uint32_t prior = 0;
@@ -108,8 +122,8 @@ public:
             if (!leading && starts_cluster) { advance += spacing; }
             if (glyph.cluster < style.positions.size() && starts_cluster) {
                 const stx_svg::TextPosition& place = style.positions[glyph.cluster];
-                advance += static_cast<double>(place.x);
-                baseline += static_cast<double>(place.y);
+                advance += static_cast<double>(style.vertical ? place.y : place.x);
+                baseline += static_cast<double>(style.vertical ? place.x : place.y);
                 if (place.rotated) {
                     stxlib::math::sincosd(static_cast<double>(place.rotation), sine, cosine);
                 }
@@ -117,9 +131,12 @@ public:
             FaceSlot& slot = slots_[placed.face];
             stxlib::glyphs::FittedGlyph fitted{};
             if (slot.face.fitted(glyph.glyph, size, stxlib::glyphs::Fit::none, fitted).failed()) { return false; }
-            const double dx = scale * glyph.x_offset / 64.0;
-            const double dy = baseline + shift - glyph.y_offset / 64.0;
+            const double width = glyph.x_advance / 64.0;
+            const int turn = curved ? 0 : turn_of(style, characters_[glyph.cluster]);
+            double extent = width;
             if (curved) {
+                const double dx = scale * glyph.x_offset / 64.0;
+                const double dy = baseline + shift - glyph.y_offset / 64.0;
                 Point middle{};
                 Point tangent{};
                 const double half = scale * glyph.x_advance / 128.0;
@@ -129,10 +146,32 @@ public:
                     if (!append(fitted.outline, x, y, scale, tangent.x * cosine - tangent.y * sine,
                                 tangent.y * cosine + tangent.x * sine)) { return false; }
                 }
-            } else if (!append(fitted.outline, scale * advance + dx, dy, scale, cosine, sine)) {
-                return false;
+            } else if (!style.vertical && turn == 0) {
+                const double dx = scale * glyph.x_offset / 64.0;
+                const double dy = baseline + shift - glyph.y_offset / 64.0;
+                if (!append(fitted.outline, scale * advance + dx, dy, scale, cosine, sine)) { return false; }
+            } else {
+                // A turned glyph (glyph orientation, or upright or turned in
+                // vertical text): its em box's centre on the line's centre,
+                // the box as long along the line as the glyph's advance or,
+                // across its own line, the em.
+                const bool sideways = turn == 90 || turn == 270;
+                extent = (style.vertical != sideways) ? font_size : width;
+                double turn_sine = 0;
+                double turn_cosine = 1;
+                stxlib::math::sincosd(static_cast<double>(turn), turn_sine, turn_cosine);
+                const double along = scale * (advance + extent * 0.5);
+                const double centre_x = style.vertical ? baseline + raised : along;
+                const double centre_y = style.vertical ? along : baseline + shift + box_middle;
+                const double glyph_x = width * 0.5;
+                const double glyph_y = box_middle;
+                const double origin_x = centre_x - (glyph_x * turn_cosine - glyph_y * turn_sine);
+                const double origin_y = centre_y - (glyph_x * turn_sine + glyph_y * turn_cosine);
+                const double total_cosine = turn_cosine * cosine - turn_sine * sine;
+                const double total_sine = turn_sine * cosine + turn_cosine * sine;
+                if (!append(fitted.outline, origin_x, origin_y, 1.0, total_cosine, total_sine)) { return false; }
             }
-            advance += glyph.x_advance / 64.0;
+            advance += extent;
             if (characters_[glyph.cluster] == 32 && starts_cluster) {
                 advance += word_spacing;
             }
@@ -141,14 +180,39 @@ public:
         }
         // letter-spacing follows every character, the last as well.
         if (!leading) { advance += spacing; }
-        if (!curved && style.decoration != 0U && !decorate(style.decoration, metrics, shift, advance * scale)) {
-            return false;
+        if (!curved && style.decoration != 0U) {
+            const bool decorated = style.vertical ? decorate_vertical(style.decoration, metrics, raised, advance * scale)
+                                                  : decorate(style.decoration, metrics, shift, advance * scale);
+            if (!decorated) { return false; }
         }
         result.verbs = {verbs_.view().data(), verbs_.count()};
         result.points = {points_.view().data(), points_.count()};
         result.lines = {lines_.view().data(), lines_.count()};
         result.advance = static_cast<float>(advance * scale);
         result.rise = static_cast<float>(baseline);
+        return true;
+    }
+
+    // The bidi levels of a chunk's or a textArea's text (UAX #9 through
+    // stxlib::textlayout, as the engine's lines), paragraph by paragraph.
+    bool levels(std::string_view utf8, bool rtl, std::span<std::uint8_t> levels) noexcept override {
+        seen_ = true;
+        if (levels.size() != utf8.size()) { return false; }
+        if (utf8.empty()) { return true; }
+        const stxlib::OperationResult<stxlib::TextView> validated = stxlib::validate_utf8(utf8.data(), utf8.size());
+        const stxlib::TextView* const view = validated.value();
+        if (view == nullptr) { return false; }
+        const stxlib::textlayout::BaseDirection direction =
+            rtl ? stxlib::textlayout::BaseDirection::right_to_left : stxlib::textlayout::BaseDirection::left_to_right;
+        std::size_t offset = 0;
+        while (offset < utf8.size()) {
+            if (stxlib::textlayout::analyse_paragraph(*view, offset, direction, paragraph_).failed()) { return false; }
+            const std::size_t length = paragraph_.length();
+            if (length == 0U || length > utf8.size() - offset) { return false; }
+            const stxlib::View<std::uint8_t> found = paragraph_.levels();
+            for (std::size_t index = 0; index < length; ++index) { levels[offset + index] = found[index]; }
+            offset += length;
+        }
         return true;
     }
 
@@ -234,23 +298,101 @@ private:
         return joins;
     }
 
-    // The fallback face for `scalar`: the first bundled fallback face, in
-    // the engine's order, whose coverage holds it; no_slot for none.
-    std::size_t fallback_for(const std::uint32_t scalar) {
+    // The OpenType language system of a BCP 47 tag (xml:lang), by its
+    // language subtag (and for Chinese its script or region); 0 for none
+    // or one not listed.
+    static std::uint32_t language_tag(const std::string_view tag) noexcept {
+        struct LanguageEntry final {
+            std::string_view subtag;
+            std::array<char, 4> system;
+        };
+        static constexpr std::array<LanguageEntry, 30> entries{{
+            {"ja", {'J', 'A', 'N', ' '}}, {"ko", {'K', 'O', 'R', ' '}}, {"ar", {'A', 'R', 'A', ' '}},
+            {"he", {'I', 'W', 'R', ' '}}, {"iw", {'I', 'W', 'R', ' '}}, {"fa", {'F', 'A', 'R', ' '}},
+            {"ur", {'U', 'R', 'D', ' '}}, {"hi", {'H', 'I', 'N', ' '}}, {"bn", {'B', 'E', 'N', ' '}},
+            {"pa", {'P', 'A', 'N', ' '}}, {"tr", {'T', 'R', 'K', ' '}}, {"az", {'A', 'Z', 'E', ' '}},
+            {"ru", {'R', 'U', 'S', ' '}}, {"uk", {'U', 'K', 'R', ' '}}, {"el", {'E', 'L', 'L', ' '}},
+            {"de", {'D', 'E', 'U', ' '}}, {"fr", {'F', 'R', 'A', ' '}}, {"es", {'E', 'S', 'P', ' '}},
+            {"it", {'I', 'T', 'A', ' '}}, {"pt", {'P', 'T', 'G', ' '}}, {"nl", {'N', 'L', 'D', ' '}},
+            {"pl", {'P', 'L', 'K', ' '}}, {"ro", {'R', 'O', 'M', ' '}}, {"sr", {'S', 'R', 'B', ' '}},
+            {"mk", {'M', 'K', 'D', ' '}}, {"bg", {'B', 'G', 'R', ' '}}, {"vi", {'V', 'I', 'T', ' '}},
+            {"th", {'T', 'H', 'A', ' '}}, {"ca", {'C', 'A', 'T', ' '}}, {"sv", {'S', 'V', 'E', ' '}},
+        }};
+        std::array<char, 16> lower{};
+        std::size_t used = 0;
+        for (const char character : tag) {
+            if (used == lower.size()) { break; }
+            const bool upper = character >= 'A' && character <= 'Z';
+            lower[used] = upper ? static_cast<char>(character - 'A' + 'a') : (character == '_' ? '-' : character);
+            ++used;
+        }
+        const std::string_view folded(lower.data(), used);
+        const std::string_view subtag = text_slice(folded, 0U, folded.find('-'));
+        if (subtag == "zh") {
+            const bool hong_kong = folded.find("-hk") != std::string_view::npos ||
+                                   folded.find("-mo") != std::string_view::npos;
+            const bool traditional = folded.find("-hant") != std::string_view::npos ||
+                                     folded.find("-tw") != std::string_view::npos;
+            const TextLanguage chinese = hong_kong ? text_language('Z', 'H', 'H', ' ') :
+                                         traditional ? text_language('Z', 'H', 'T', ' ') :
+                                                       text_language('Z', 'H', 'S', ' ');
+            return chinese.tag;
+        }
+        for (const LanguageEntry& entry : entries) {
+            if (entry.subtag != subtag) { continue; }
+            const TextLanguage language = text_language(entry.system[0], entry.system[1], entry.system[2],
+                                                        entry.system[3]);
+            return language.tag;
+        }
+        return 0U;
+    }
+
+    // A glyph's turn in degrees, clockwise: glyph-orientation-horizontal
+    // on a horizontal line; on a vertical one glyph-orientation-vertical,
+    // or for auto upright (0) for full-width and ideographic characters and
+    // turned (90) for the rest (SVG 1.1 10.7.3).
+    static int turn_of(const stx_svg::TextStyle& style, const std::uint32_t scalar) noexcept {
+        if (!style.vertical) { return style.horizontal_orientation; }
+        if (style.vertical_orientation >= 0) { return style.vertical_orientation; }
+        const bool wide = (scalar >= 0x1100U && scalar <= 0x115FU) || (scalar >= 0x2E80U && scalar <= 0xA4CFU) ||
+                          (scalar >= 0xAC00U && scalar <= 0xD7A3U) || (scalar >= 0xF900U && scalar <= 0xFAFFU) ||
+                          (scalar >= 0xFE30U && scalar <= 0xFE4FU) || (scalar >= 0xFF00U && scalar <= 0xFF60U) ||
+                          (scalar >= 0xFFE0U && scalar <= 0xFFE6U) || (scalar >= 0x20000U && scalar <= 0x3FFFDU);
+        return wide ? 0 : 90;
+    }
+
+    // The fallback face for `scalar`: the first bundled fallback face
+    // drawn for the text's language whose coverage holds it, else the
+    // first in the engine's order; no_slot for none.
+    std::size_t fallback_for(const std::uint32_t scalar, const std::uint32_t language) {
+        if (language != 0U) {
+            for (const BundledFaceUse& use : bundled_face_uses()) {
+                if (use.role.has_value() || use.required || use.language.tag != language) { continue; }
+                const std::size_t slot = covering_slot(use, scalar);
+                if (slot != no_slot) { return slot; }
+            }
+        }
         for (const BundledFaceUse& use : bundled_face_uses()) {
             if (use.role.has_value() || use.required) { continue; }
-            const std::optional<std::span<const CodepointRange>> coverage = bundled_face_coverage(use.file_name);
-            if (coverage.has_value() && !coverage_contains(*coverage, static_cast<char32_t>(scalar))) { continue; }
-            const std::size_t slot = face_slot(use.file_name);
-            if (slot == no_slot) { continue; }
-            const stxlib::glyphs::Font* const font = slots_[slot].face.font();
-            if (font != nullptr && stxlib::glyphs::glyph_of(*font, scalar) != 0U) { return slot; }
+            const std::size_t slot = covering_slot(use, scalar);
+            if (slot != no_slot) { return slot; }
         }
         return no_slot;
     }
 
+    // `use`'s slot when its face maps `scalar`; no_slot otherwise.
+    std::size_t covering_slot(const BundledFaceUse& use, const std::uint32_t scalar) {
+        const std::optional<std::span<const CodepointRange>> coverage = bundled_face_coverage(use.file_name);
+        if (coverage.has_value() && !coverage_contains(*coverage, static_cast<char32_t>(scalar))) { return no_slot; }
+        const std::size_t slot = face_slot(use.file_name);
+        if (slot == no_slot) { return no_slot; }
+        const stxlib::glyphs::Font* const font = slots_[slot].face.font();
+        if (font != nullptr && stxlib::glyphs::glyph_of(*font, scalar) != 0U) { return slot; }
+        return no_slot;
+    }
+
     // Each character's face (faces_).
-    bool assign_faces(const std::size_t primary) {
+    bool assign_faces(const std::size_t primary, const std::uint32_t language) {
         faces_.clear();
         if (faces_.reserve(characters_.count()).failed()) { return false; }
         const stxlib::glyphs::Font* const font = slots_[primary].face.font();
@@ -262,7 +404,7 @@ private:
                 face = previous;
             } else if (text_ != VectorText::supplied && font != nullptr &&
                        stxlib::glyphs::glyph_of(*font, scalar) == 0U && scalar != 32U) {
-                const std::size_t fallback = fallback_for(scalar);
+                const std::size_t fallback = fallback_for(scalar, language);
                 face = fallback == no_slot ? primary : fallback;
             }
             if (faces_.push_copy(face).failed()) { return false; }
@@ -272,9 +414,11 @@ private:
     }
 
     // The run's glyphs in visual order (placed_): the bidi analysis's
-    // runs left to right, each cut into runs of one face, in visual order
+    // runs left to right (or, for a run the reader ordered, the run as one
+    // in its direction), each cut into runs of one face, in visual order
     // too (an odd level's face runs from its logical end).
-    bool shape_visual_runs(const stx_svg::TextStyle& style, const std::int64_t size) noexcept {
+    bool shape_visual_runs(const stx_svg::TextStyle& style, const std::int64_t size,
+                           const std::uint32_t language) noexcept {
         placed_.clear();
         clusters_.clear();
         if (clusters_.reserve(characters_.count()).failed()) { return false; }
@@ -285,13 +429,30 @@ private:
         const stxlib::textlayout::BaseDirection direction =
             style.rtl ? stxlib::textlayout::BaseDirection::right_to_left
                       : stxlib::textlayout::BaseDirection::left_to_right;
-        if (stxlib::textlayout::analyse_paragraph(characters, 0U, direction, paragraph_).failed()) { return false; }
-        // A paragraph separator inside a run ends the analysis early.
-        if (static_cast<std::size_t>(paragraph_.length()) != characters_.count()) { return false; }
-        if (stxlib::textlayout::analyse_line(paragraph_, 0U, characters_.count(), line_).failed()) { return false; }
-        // Explicit per-character positions suppress optional ligatures.
-        const stxlib::glyphs::TextFeature separate{stxlib::glyphs::text_tag('l','i','g','a'), 0};
-        const stxlib::View<stxlib::textlayout::BidiRun> runs = line_.runs();
+        stxlib::textlayout::BidiRun single{};
+        single.offset = 0U;
+        single.length = static_cast<std::uint32_t>(characters_.count());
+        single.level = static_cast<std::uint8_t>(style.rtl ? 1U : 0U);
+        if (!style.ordered) {
+            if (stxlib::textlayout::analyse_paragraph(characters, 0U, direction, paragraph_).failed()) { return false; }
+            // A paragraph separator inside a run ends the analysis early.
+            if (static_cast<std::size_t>(paragraph_.length()) != characters_.count()) { return false; }
+            if (stxlib::textlayout::analyse_line(paragraph_, 0U, characters_.count(), line_).failed()) { return false; }
+        }
+        // Explicit per-character positions suppress optional ligatures;
+        // kerning: a length turns the face's kerning off.
+        std::array<stxlib::glyphs::TextFeature, 2> features{};
+        std::size_t feature_count = 0;
+        if (!style.positions.empty()) {
+            features[feature_count] = stxlib::glyphs::TextFeature{stxlib::glyphs::text_tag('l','i','g','a'), 0};
+            ++feature_count;
+        }
+        if (!style.kerning) {
+            features[feature_count] = stxlib::glyphs::TextFeature{stxlib::glyphs::text_tag('k','e','r','n'), 0};
+            ++feature_count;
+        }
+        const stxlib::View<stxlib::textlayout::BidiRun> runs =
+            style.ordered ? stxlib::View<stxlib::textlayout::BidiRun>(&single, 1) : line_.runs();
         for (std::size_t run_index = 0; run_index < runs.count(); ++run_index) {
             const stxlib::textlayout::BidiRun& run = runs[run_index];
             const bool rtl = (run.level & 1U) != 0U;
@@ -318,7 +479,10 @@ private:
                 shaped.size = size;
                 shaped.direction = rtl ? stxlib::glyphs::TextDirection::right_to_left :
                                          stxlib::glyphs::TextDirection::left_to_right;
-                if (!style.positions.empty()) { shaped.features = stxlib::View<stxlib::glyphs::TextFeature>(&separate, 1); }
+                shaped.language = language;
+                if (feature_count != 0U) {
+                    shaped.features = stxlib::View<stxlib::glyphs::TextFeature>(features.data(), feature_count);
+                }
                 if (slots_[face].shaper.shape(shaped, glyphs_).failed()) { return false; }
                 for (const stxlib::glyphs::ShapedGlyph& glyph : glyphs_) {
                     PlacedGlyph placed{};
@@ -348,6 +512,29 @@ private:
         if ((decoration & stx_svg::text_line_through) != 0U) {
             const double middle = shift - metrics.x_height * 0.5;
             if (!push_line(right, middle - half, middle + half)) { return false; }
+        }
+        return true;
+    }
+
+    // The decoration lines of a vertical run, from 0 down to its advance:
+    // underline left of the central baseline, overline right of it,
+    // line-through on it (moved right by baseline-shift).
+    bool decorate_vertical(const std::uint8_t decoration, const Metrics& metrics, const double raised,
+                           const double bottom) noexcept {
+        const double thickness = metrics.size / 14.0;
+        const double half = thickness * 0.5;
+        const double edge = metrics.size * 0.5;
+        const std::array<std::uint8_t, 3> bits{stx_svg::text_underline, stx_svg::text_overline,
+                                               stx_svg::text_line_through};
+        const std::array<double, 3> middles{raised - edge, raised + edge, raised};
+        for (std::size_t index = 0; index < bits.size(); ++index) {
+            if ((decoration & bits[index]) == 0U) { continue; }
+            stx_svg::Box line{};
+            line.left = static_cast<float>(middles[index] - half);
+            line.top = 0.0F;
+            line.right = static_cast<float>(middles[index] + half);
+            line.bottom = static_cast<float>(bottom);
+            if (lines_.push_copy(line).failed()) { return false; }
         }
         return true;
     }

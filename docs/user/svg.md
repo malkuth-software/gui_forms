@@ -94,24 +94,31 @@ GUI.Forms SVG text covers SVG 1.1 and SVG Tiny 1.2 text:
 | `letter-spacing`, `word-spacing`, `text-decoration` | spacing after every character; decoration lines drawn with the run's paint |
 | `font` and its parts | the shorthand, keywords, `bolder` and `lighter` |
 | `xml:space` | `default` and `preserve` (SVG 1.1 10.15) |
-| `direction` | the base direction of each run's bidi analysis (UAX #9) |
+| `direction`, `unicode-bidi` | UAX #9 over each chunk and each `textArea`; runs of one level in visual order across elements; `embed`, `bidi-override`, `isolate`, `isolate-override`, `plaintext` |
+| `writing-mode`, `glyph-orientation-vertical`, `glyph-orientation-horizontal` | `tb` and `tb-rl` run down, anchored along y; `auto` keeps full-width and ideographic characters upright and turns the rest 90 degrees; `rl-tb` is right to left |
+| `kerning` | `auto` keeps the face's kerning; a length turns it off and adds to the spacing |
+| `xml:lang`, `lang` | the shaper's language system; fallback tries the faces drawn for the language first (Korean Han from the Korean face) |
+| `font`, `glyph`, `missing-glyph`, `hkern`, `vkern` | SVG fonts, used when the family list names one before a generic family: first glyph match in document order, `arabic-form`, `orientation`, `lang`, kerning by `u1`/`u2` and `g1`/`g2` |
+| text after `textPath` | a new chunk at the end of the path |
 
-The reader resolves positions, chunks and lines. The outliner shapes
-each run as the GUI.Forms text engine shapes a line: the run's bidi
-runs in visual order, then runs of one face shaped by STXlib's shaper. A
-character takes the primary face when it maps it and otherwise the
-first bundled fallback face that covers it, in the text engine's
-fallback order. A character no face covers draws the primary face's
-missing glyph. A `supplied` face has no fallback. For paths, distances
-use chords within 1/64 of a user unit.
+The reader resolves positions, chunks, lines and visual order. The
+outliner gives each chunk's bidi levels and shapes each run as the
+GUI.Forms text engine shapes a line: a run of one level in its direction,
+then runs of one face shaped by STXlib's shaper. A character takes the
+primary face when it maps it and otherwise the first bundled fallback
+face that covers it, the faces drawn for the text's language first, then
+the text engine's fallback order. A character no face covers draws the
+primary face's missing glyph. A `supplied` face has no fallback. For
+paths, distances use chords within 1/64 of a user unit.
 
-Outside this profile: vertical text (`writing-mode`, `glyph-orientation`),
-bidi reordering across the runs of one line, `unicode-bidi` overrides,
-SVG fonts, downloadable fonts and the text that follows a `textPath` in
-the same `text` element (it continues from the pen's place on the path,
-not from the path's end). Diagnostics report unsupported elements and
-failed shaping. They cannot certify that all CSS declarations in the
-original file had an effect.
+Outside this profile: downloadable fonts (`font-face-src`,
+`font-face-uri`), SVG fonts on a `textPath` (those runs take the
+bundled faces), glyph orientations for SVG font glyphs (they stand
+upright in vertical text), vertical text on a `textPath` and in a
+`textArea`, and Arabic joining beyond U+0620 to U+064A for SVG font
+`arabic-form`.
+Diagnostics report unsupported elements and failed shaping. They cannot
+certify that all CSS declarations in the original file had an effect.
 
 ## SVG path data in themes
 
