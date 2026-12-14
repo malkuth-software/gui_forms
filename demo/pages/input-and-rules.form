@@ -3,7 +3,9 @@
    requests on one target, logged live as the window raises them, a context
    menu with a submenu shown from ContextMenuRequested, the page's window
    rules (Part C) beside them, a zone whose touch-action set is chosen from
-   six, and three lists that each come to rest under a scroll snap. gui_forms_add_form() compiles this document
+   six beside a picture that declares manipulation itself (the page adds
+   the picture to its frame), and three lists that each come to rest under
+   a scroll snap. gui_forms_add_form() compiles this document
    into input-and-rules_form.hpp at build time.
 
    gallery.input-and-rules.document is a declared boundary only: the page
@@ -134,7 +136,7 @@
       design-size="930 470"
       bounds="24 660 930 470">
     <label id="gallery.input.touch.caption"
-        text="The zone declares the set chosen here; the window settles it when the first finger lands. Its content is larger than it, so an allowed pan scrolls it; a refused pan presses and drags instead. Land the second finger before the first moves, to pinch or turn."
+        text="The zone declares the set chosen here; the window settles it when the first finger lands. Its content is larger than it, so an allowed pan scrolls it; a refused pan presses and drags instead. Two fingers pan; they pinch and turn only under pinch-zoom or manipulation. The picture declares manipulation itself: one finger grabs it, two fingers move, scale and turn it."
         classes="muted body"
         text-wrapping="word"
         vertical-alignment="start"
@@ -146,7 +148,7 @@
     <panel id="gallery.input.touch.zone"
         accessible-name="touch-action zone"
         border-style="sunken"
-        bounds="16 114 898 290">
+        bounds="16 114 560 290">
       <label id="gallery.input.touch.zone.content"
           text="Pan, flick, pinch, turn, tap or hold anywhere here. The zone scrolls on each axis its set allows."
           classes="muted body"
@@ -159,7 +161,17 @@
         classes="body"
         text-wrapping="word"
         vertical-alignment="start"
-        bounds="16 410 898 48"/>
+        bounds="16 410 560 48"/>
+    <panel id="gallery.input.touch.picture-frame"
+        accessible-name="Manipulation picture"
+        border-style="sunken"
+        bounds="592 114 322 290"/>
+    <label id="gallery.input.touch.picture.result"
+        text="At 100% · turned 0° · moved 0, 0"
+        classes="body"
+        text-wrapping="word"
+        vertical-alignment="start"
+        bounds="592 410 322 48"/>
   </scaled-group-box>
 
   <scaled-group-box id="gallery.input.snap-group"

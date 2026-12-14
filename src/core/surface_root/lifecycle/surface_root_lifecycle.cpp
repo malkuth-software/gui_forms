@@ -94,6 +94,12 @@ SurfaceRoot::~SurfaceRoot() {
     if (root_ && detail::ControlTreeAccess::indexed_by(*root_, segment())) {
         forget_destroyed_subtree(*root_);
     }
+    // A hold ring still shown was forgotten with the other overlays: its
+    // token, a member destroyed after this body, must not close it through
+    // a window that is going (revoked, its disconnect does nothing).
+    if (touch_hold_ring_overlay_.attachment_) {
+        (*touch_hold_ring_overlay_.attachment_).revoke(false);
+    }
 }
 
 void SurfaceRoot::shutdown_dispatcher() noexcept {

@@ -2,6 +2,7 @@
 #include "gui_forms/components/context_menu/context_menu.hpp"
 #include "gui_forms/controls/choice_group.hpp"
 #include "gui_forms/controls/list_box.hpp"
+#include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/events/gesture_events/gesture_events.hpp"
 #include "gui_forms/host/services/host_services.hpp"
 #include "gui_forms/rules/rule_set/rule_set.hpp"
@@ -15,6 +16,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 namespace gui_forms::gallery::pages {
@@ -239,6 +242,7 @@ private:
     // The document binds the Commands and the Values (FD-6).
     template <typename> friend class InputAndRulesDocument;
     class TouchZoneProbe;
+    class PictureProbe;
     class SnapProbe;
 
     void mount_document(const std::shared_ptr<Surface>& body);
@@ -329,7 +333,125 @@ private:
     // The touch-action zone and the scroll snap lists, each observing its
     // own control. Declared last, so they are released first.
     std::shared_ptr<TouchZoneProbe> touch_zone_{};
+    std::shared_ptr<PictureProbe> picture_{};
     std::array<std::shared_ptr<SnapProbe>, 3U> snap_probes_{};
+};
+
+namespace {
+
+// How the manipulation picture stands: its scale and turn (degrees,
+// anticlockwise on screen) about its centre, then its move (logical
+// units).
+struct PictureView final {
+    double scale{1.0};
+    double turn_degrees{};
+    Point offset{};
+};
+
+// The scales the picture keeps to, so a pinch never flattens or floods it.
+constexpr double picture_minimum_scale = 0.25;
+constexpr double picture_maximum_scale = 4.0;
+
+// The manipulation picture: a themed card (a well, a raised face inset in
+// it and a caption on the face) that declares pinch_zoom itself, so the
+// window settles a manipulation on it (SurfaceRoot::settle_touch_action):
+// one finger presses and drags it (the grab), and two fingers move, scale
+// and turn it as one magnify gesture, while the page around it is never
+// panned. It draws the card under one transform group (the view: scale
+// and turn about its centre, then the move). A new view invalidates its
+// paint only; nothing is laid out.
+class ManipulationPicture final : public Control {
+public:
+    explicit ManipulationPicture(StableId stable_id) : Control(std::move(stable_id)) {
+        set_touch_action(TouchAction::pinch_zoom);
+        focusable = false;
+        accessible_name = "Picture to pinch, turn and drag";
+    }
+
+    void set_view(const PictureView& view) {
+        view_ = view;
+        invalidate(Dirty::paint);
+    }
+
+    void on_paint(Painter& painter, Rect) override {
+        const Rect client = client_rectangle();
+        PartPaint ground{};
+        ground.role = PartRole::well;
+        ground.family = ControlVisualRole::panel;
+        ground.bounds = client;
+        paint_part(painter, *this, ground);
+        const Point centre{client.width / 2.0, client.height / 2.0};
+        const double card_width = client.width * 0.6;
+        const double card_height = client.height * 0.5;
+        const Rect card{centre.x - card_width / 2.0, centre.y - card_height / 2.0, card_width, card_height};
+        // p -> R(S(p - centre)) + centre + offset, R turning anticlockwise
+        // on screen as paint_rotation_about does: (1, 0) goes to
+        // (cos, -sin).
+        constexpr double radians_per_degree = 0.017453292519943295;
+        const double radians = view_.turn_degrees * radians_per_degree;
+        const double cosine = view_.scale * std::cos(radians);
+        const double sine = view_.scale * std::sin(radians);
+        PaintTransformGroup group{};
+        group.bounds = card;
+        group.transform.xx = cosine;
+        group.transform.xy = sine;
+        group.transform.yx = -sine;
+        group.transform.yy = cosine;
+        group.transform.dx = centre.x + view_.offset.x - (cosine * centre.x + sine * centre.y);
+        group.transform.dy = centre.y + view_.offset.y - (-sine * centre.x + cosine * centre.y);
+        painter.begin_transform(group);
+        PartPaint face{};
+        face.role = PartRole::face;
+        face.family = ControlVisualRole::button;
+        face.bounds = card;
+        paint_part(painter, *this, face);
+        PartPaint caption{};
+        caption.role = PartRole::label;
+        caption.family = ControlVisualRole::button;
+        caption.bounds = card;
+        caption.alignment = PartTextAlignment::center;
+        caption.text = lend_paint_text(caption_text);
+        caption.font = FontSpec{FontRole::control, 16.0, 600, false};
+        paint_part(painter, *this, caption);
+        painter.end_transform();
+    }
+
+private:
+    static constexpr std::string_view caption_text = "Pinch · turn · drag";
+    PictureView view_{};
+};
+
+} // namespace
+
+// The manipulation picture's view, from what its contacts do: a press and
+// drag (one finger, or the mouse) moves it; a pinch moves, scales and
+// turns it (the began carries the change since the fingers landed, each
+// change the change since the last); a double tap puts it back. It shows
+// the view under the picture and logs each grab and pinch as it ends, and
+// a hold. Only the picture's paint and the result label's text change per
+// event.
+class InputAndRulesPage::PictureProbe final : public gui_forms::Component {
+public:
+    PictureProbe(InputAndRulesPage& page, const std::shared_ptr<ManipulationPicture>& picture,
+                 const std::shared_ptr<Label>& result);
+
+private:
+    void on_mouse_down(const MouseEventArgs& args);
+    void on_mouse_move(const MouseEventArgs& args);
+    void on_mouse_up(const MouseEventArgs& args);
+    void on_gesture(const GestureEventArgs& args);
+    void on_context_requested(ContextMenuRequest& request);
+    void show();
+
+    InputAndRulesPage* page_{};
+    std::shared_ptr<ManipulationPicture> picture_{};
+    std::shared_ptr<Label> result_{};
+    PictureView view_{};
+    // The pointer grabbing the picture (zero for none), where it pressed
+    // and the move the picture had then.
+    std::uint32_t grab_pointer_{};
+    Point grab_from_{};
+    Point grab_offset_{};
 };
 
 // The touch-action zone: one Panel, large enough for two fingers, whose
@@ -621,6 +743,94 @@ void InputAndRulesPage::TouchZoneProbe::refresh() {
     (*result_).text = std::move(text);
 }
 
+InputAndRulesPage::PictureProbe::PictureProbe(InputAndRulesPage& page,
+                                              const std::shared_ptr<ManipulationPicture>& picture,
+                                              const std::shared_ptr<Label>& result)
+    : page_(&page), picture_(picture), result_(result) {
+    ManipulationPicture& target = *picture;
+    on(target.mouse_down(), *this, &PictureProbe::on_mouse_down);
+    on(target.mouse_move(), *this, &PictureProbe::on_mouse_move);
+    on(target.mouse_up(), *this, &PictureProbe::on_mouse_up);
+    // Subscribing to gesture() asks the window for gestures, so two
+    // fingers on the picture arrive as one magnify.
+    on(target.gesture(), *this, &PictureProbe::on_gesture);
+    on(target.context_menu_requested(), *this, &PictureProbe::on_context_requested);
+    show();
+}
+
+void InputAndRulesPage::PictureProbe::on_mouse_down(const MouseEventArgs& args) {
+    if (args.button != PointerButton::primary || grab_pointer_ != 0U) {
+        return;
+    }
+    if (args.clicks >= 2U) {
+        view_ = PictureView{};
+        show();
+        (*page_).log("picture · double tap put it back · " + pointer_text(args.pointer_id));
+        return;
+    }
+    grab_pointer_ = args.pointer_id;
+    grab_from_ = args.location;
+    grab_offset_ = view_.offset;
+}
+
+void InputAndRulesPage::PictureProbe::on_mouse_move(const MouseEventArgs& args) {
+    if (grab_pointer_ == 0U || args.pointer_id != grab_pointer_) {
+        return;
+    }
+    view_.offset = Point{grab_offset_.x + args.location.x - grab_from_.x,
+                         grab_offset_.y + args.location.y - grab_from_.y};
+    show();
+}
+
+void InputAndRulesPage::PictureProbe::on_mouse_up(const MouseEventArgs& args) {
+    if (grab_pointer_ == 0U || args.pointer_id != grab_pointer_) {
+        return;
+    }
+    grab_pointer_ = 0U;
+    const Point moved{view_.offset.x - grab_offset_.x, view_.offset.y - grab_offset_.y};
+    if (moved.x != 0.0 || moved.y != 0.0) {
+        (*page_).log("picture · grabbed and moved " + position_text(moved) + " · " + pointer_text(args.pointer_id));
+    }
+}
+
+void InputAndRulesPage::PictureProbe::on_gesture(const GestureEventArgs& args) {
+    if (args.kind != GestureKind::magnify) {
+        return;
+    }
+    const bool moving = args.gesture_phase == GesturePhase::began || args.gesture_phase == GesturePhase::changed ||
+                        args.gesture_phase == GesturePhase::momentum;
+    if (moving) {
+        view_.scale = std::clamp(view_.scale * args.scale, picture_minimum_scale, picture_maximum_scale);
+        view_.turn_degrees += args.rotation_degrees;
+        view_.offset = Point{view_.offset.x + args.translation.x, view_.offset.y + args.translation.y};
+        show();
+        return;
+    }
+    if (args.gesture_phase == GesturePhase::ended || args.gesture_phase == GesturePhase::cancelled) {
+        (*page_).log_timed("picture · pinch " + std::string(gesture_phase_name(args.gesture_phase)) + " · " +
+                               (*result_).text.read(),
+                           args.timestamp_nanoseconds);
+    }
+}
+
+// A hold on the picture is logged and handled here, so no ancestor shows a
+// menu for it.
+void InputAndRulesPage::PictureProbe::on_context_requested(ContextMenuRequest& request) {
+    if (request.origin == ContextRequestOrigin::keyboard) {
+        return;
+    }
+    (*page_).log("picture · hold (context request) at " + position_text(request.location));
+    request.handled = true;
+}
+
+// "At 135% · turned 12° · moved 40, -8", and the picture drawn so.
+void InputAndRulesPage::PictureProbe::show() {
+    (*picture_).set_view(view_);
+    std::string text = "At " + std::to_string(std::lround(view_.scale * 100.0)) + "% · turned " +
+                       std::to_string(std::lround(view_.turn_degrees)) + "° · moved " + position_text(view_.offset);
+    (*result_).text = std::move(text);
+}
+
 InputAndRulesPage::SnapProbe::SnapProbe(InputAndRulesPage& page, const std::string_view name, const ScrollSnap snap,
                                         const std::shared_ptr<ListBox>& list, const std::shared_ptr<Label>& result)
     : page_(&page), name_(name), list_(list), result_(result) {
@@ -726,6 +936,13 @@ void InputAndRulesPage::build_touch_zone() {
     touch_zone_ = gui_forms::detail::make_library_shared<TouchZoneProbe>(
         *this, document.gallery_input_touch_set, document.gallery_input_touch_zone,
         document.gallery_input_touch_zone_content, document.gallery_input_touch_result);
+    // The picture fills its frame, made once with the page.
+    std::shared_ptr<ManipulationPicture> picture =
+        make_control<ManipulationPicture>(StableId("gallery.input.touch.picture"));
+    (*picture).dock = DockStyle::fill;
+    (*document.gallery_input_touch_picture_frame).add_child(picture);
+    picture_ = gui_forms::detail::make_library_shared<PictureProbe>(*this, picture,
+                                                                    document.gallery_input_touch_picture_result);
 }
 
 void InputAndRulesPage::build_snap_lists() {
