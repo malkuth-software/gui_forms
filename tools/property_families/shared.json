@@ -3,7 +3,7 @@
   "step": "M3",
   "includes": [
     "gui_forms/types.hpp",
-    "gui_forms/controls/scroll_snap_values.hpp"
+    "gui_forms/control/shared_capabilities/scroll_snap_values.hpp"
   ],
   "enumerations": [
     {
