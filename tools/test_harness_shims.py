@@ -39,8 +39,14 @@ class ShimTests(unittest.TestCase):
     def test_every_shim_runs_the_harness_tool(self) -> None:
         name: str
         for name in harness_link.SHIMS:
+            environment: dict[str, str] = without_harness_variables()
+            if name == 'compiler_identity':
+                # It reads no arguments and runs clang: with no clang on PATH
+                # it fails in the harness's code on every host, where a host
+                # with the pinned clang (the NUC runner) would succeed quietly.
+                environment['PATH'] = os.devnull
             completed: subprocess.CompletedProcess[str] = run_python(
-                [str(TOOLS / (name + '.py')), '--help'], without_harness_variables())
+                [str(TOOLS / (name + '.py')), '--help'], environment)
             if name in POSITIONAL_TOOLS:
                 self.assertIn(str(harness_link.TOOLS / (name + '.py')), completed.stderr, name)
             else:
