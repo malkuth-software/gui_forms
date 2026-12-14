@@ -61,6 +61,13 @@ public:
         : text_(text), supplied_(supplied) {}
     [[nodiscard]] bool seen() const noexcept { return seen_; }
 
+    // A run stx_svg draws in one of the drawing's SVG fonts: the drawing
+    // has text though no run reached outline().
+    void font_run(std::string_view utf8) noexcept override {
+        static_cast<void>(utf8);
+        seen_ = true;
+    }
+
     // stx_svg calls this noexcept: the declared exception edge
     // (tools/exception_edges.toml, svg_text_source) where a font's
     // allocation refusal ends as this run's failure, the run then counted
@@ -132,9 +139,39 @@ public:
             stxlib::glyphs::FittedGlyph fitted{};
             if (slot.face.fitted(glyph.glyph, size, stxlib::glyphs::Fit::none, fitted).failed()) { return false; }
             const double width = glyph.x_advance / 64.0;
-            const int turn = curved ? 0 : turn_of(style, characters_[glyph.cluster]);
+            const int turn = turn_of(style, characters_[glyph.cluster]);
             double extent = width;
-            if (curved) {
+            if (curved && (style.vertical || turn != 0)) {
+                // Turned or vertical on a path: the em box's centre on the
+                // path at its distance along it, moved across it (down, or
+                // in vertical text right), the glyph turned with the path's
+                // direction (in vertical text a quarter turn back from it).
+                const bool sideways = turn == 90 || turn == 270;
+                extent = (style.vertical != sideways) ? font_size : width;
+                Point middle{};
+                Point tangent{};
+                if (baseline_.sample(path_start + scale * (advance + extent * 0.5), middle, tangent)) {
+                    const double across = style.vertical ? baseline + raised : baseline + shift + box_middle;
+                    const double normal_x = style.vertical ? tangent.y : -tangent.y;
+                    const double normal_y = style.vertical ? -tangent.x : tangent.x;
+                    const double centre_x = middle.x + normal_x * across;
+                    const double centre_y = middle.y + normal_y * across;
+                    const double path_cosine = style.vertical ? tangent.y : tangent.x;
+                    const double path_sine = style.vertical ? -tangent.x : tangent.y;
+                    double turn_sine = 0;
+                    double turn_cosine = 1;
+                    stxlib::math::sincosd(static_cast<double>(turn), turn_sine, turn_cosine);
+                    const double own_cosine = turn_cosine * cosine - turn_sine * sine;
+                    const double own_sine = turn_sine * cosine + turn_cosine * sine;
+                    const double total_cosine = path_cosine * own_cosine - path_sine * own_sine;
+                    const double total_sine = path_sine * own_cosine + path_cosine * own_sine;
+                    const double glyph_x = width * 0.5;
+                    const double glyph_y = box_middle;
+                    const double origin_x = centre_x - (glyph_x * total_cosine - glyph_y * total_sine);
+                    const double origin_y = centre_y - (glyph_x * total_sine + glyph_y * total_cosine);
+                    if (!append(fitted.outline, origin_x, origin_y, 1.0, total_cosine, total_sine)) { return false; }
+                }
+            } else if (curved) {
                 const double dx = scale * glyph.x_offset / 64.0;
                 const double dy = baseline + shift - glyph.y_offset / 64.0;
                 Point middle{};
