@@ -121,6 +121,79 @@ std::string mouse_line(const std::string_view event, const MouseEventArgs& args)
     return line;
 }
 
+// "(12.5, -3.0)" would be noise in a log: whole units, as position_text.
+std::string velocity_text(const Point velocity) {
+    std::string text = position_text(velocity) + " px/s";
+    return text;
+}
+
+// A pan's travel, read from its precise wheels (a one- or two-finger pan's
+// began / changed / ended, then the momentum of a fling or a snap's glide):
+// the offset summed since the began, and the time of the last wheel, from
+// which the momentum's first step gives its velocity.
+struct PanTrack final {
+    Point offset{};
+    std::uint64_t last_nanoseconds{};
+    bool momentum{};
+};
+
+// Adds one wheel to `track` and says what the log shows of it: the offset
+// at a pan's edges, the velocity at the momentum's first step, and the
+// offset with every step while `verbose`. Empty when there is nothing to
+// show (a notched wheel has no phase).
+std::string pan_track_text(PanTrack& track, const MouseEventArgs& args, const bool verbose) {
+    std::string text{};
+    const Point delta = args.wheel_delta;
+    const std::uint64_t now = args.timestamp_nanoseconds;
+    switch (args.wheel_phase) {
+    case WheelPhase::began:
+        track.offset = delta;
+        track.momentum = false;
+        text = "pan began · offset " + position_text(track.offset);
+        break;
+    case WheelPhase::changed:
+        track.offset = Point{track.offset.x + delta.x, track.offset.y + delta.y};
+        if (verbose) {
+            text = "pan · offset " + position_text(track.offset);
+        }
+        break;
+    case WheelPhase::ended:
+        track.offset = Point{track.offset.x + delta.x, track.offset.y + delta.y};
+        text = "pan ended · offset " + position_text(track.offset);
+        break;
+    case WheelPhase::cancelled:
+        text = "pan cancelled · offset " + position_text(track.offset);
+        break;
+    case WheelPhase::momentum:
+        if (!track.momentum) {
+            // The first step covers the time since the pan's last wheel.
+            track.momentum = true;
+            const double seconds = now > track.last_nanoseconds && track.last_nanoseconds != 0U
+                                       ? static_cast<double>(now - track.last_nanoseconds) / 1.0e9
+                                       : 0.0;
+            text = "momentum (fling or snap glide)";
+            if (seconds > 0.0) {
+                text += " · velocity " + velocity_text(Point{delta.x / seconds, delta.y / seconds});
+            }
+        } else if (verbose) {
+            text = "momentum · offset " + position_text(track.offset);
+        }
+        track.offset = Point{track.offset.x + delta.x, track.offset.y + delta.y};
+        break;
+    case WheelPhase::momentum_ended:
+        track.momentum = false;
+        text = "momentum ended · offset " + position_text(track.offset);
+        break;
+    case WheelPhase::none:
+    default:
+        break;
+    }
+    if (now != 0U) {
+        track.last_nanoseconds = now;
+    }
+    return text;
+}
+
 // The kinds the counters line counts, in its order.
 enum class CountedKind : std::uint8_t {
     down,
@@ -164,10 +237,14 @@ public:
 private:
     // The document binds the Commands and the Values (FD-6).
     template <typename> friend class InputAndRulesDocument;
+    class TouchRegionProbe;
+    class SnapProbe;
 
     void mount_document(const std::shared_ptr<Surface>& body);
     void build_context_menu();
     void subscribe_target();
+    void build_touch_regions();
+    void build_snap_lists();
     void log(std::string line);
     void refresh_statistics();
     void arm_rules();
@@ -246,7 +323,271 @@ private:
     Window* ruled_window_{};
     std::uint64_t lines_logged_{};
     std::uint64_t presses_{};
+    // The target's pan, read from its precise wheels.
+    PanTrack target_pan_{};
+    // The touch-action regions and the scroll snap lists, each observing
+    // its own control. Declared last, so they are released first.
+    std::array<std::shared_ptr<TouchRegionProbe>, 6U> touch_regions_{};
+    std::array<std::shared_ptr<SnapProbe>, 3U> snap_probes_{};
 };
+
+// One touch-action region: a Panel whose content is larger than it (so it
+// scrolls both ways), declaring one TouchAction set. It counts what its
+// contacts became (a pan on either axis, momentum, a pinch, a turn, a tap,
+// a hold, or a drag, which is what a refused pan becomes), logs each with
+// its values, and shows the counts and the set's refusals beneath it.
+// Only its result label's text changes per event; nothing is laid out.
+class InputAndRulesPage::TouchRegionProbe final : public gui_forms::Component {
+public:
+    TouchRegionProbe(InputAndRulesPage& page, std::string_view name, TouchAction declared,
+                     const std::shared_ptr<Panel>& region, const std::shared_ptr<Label>& result);
+    void clear();
+
+private:
+    // What the result label counts, in its order.
+    enum class Took : std::uint8_t { pan_x, pan_y, momentum, pinch, turn, tap, hold, drag };
+    static constexpr std::size_t took_kinds = 8U;
+
+    void on_mouse_down(const MouseEventArgs& args);
+    void on_mouse_move(const MouseEventArgs& args);
+    void on_mouse_up(const MouseEventArgs& args);
+    void on_mouse_wheel(const MouseEventArgs& args);
+    void on_gesture(const GestureEventArgs& args);
+    void on_context_requested(ContextMenuRequest& request);
+    void took(Took kind);
+    void refresh();
+    void log(const std::string& text, std::uint32_t pointer_id, std::uint64_t timestamp_nanoseconds);
+
+    InputAndRulesPage* page_{};
+    std::string name_{};
+    TouchAction declared_{TouchAction::automatic};
+    std::shared_ptr<Label> result_{};
+    std::array<std::uint64_t, took_kinds> counts_{};
+    PanTrack pan_{};
+    // The touch contact pressed on the region now (zero for none), and
+    // whether it moved while pressed (a drag, not a tap).
+    std::uint32_t pressed_pointer_{};
+    bool dragged_{};
+    // The pinch's last change, which its ended (an identity transform)
+    // does not repeat.
+    double pinch_scale_{1.0};
+    double pinch_turn_degrees_{};
+    Point pinch_travel_{};
+};
+
+// One scroll snap list: a ListBox of cards under one ScrollSnap. At each
+// rest of a precise scroll (a pan's ended, a momentum's end, the snap's
+// glide included) it shows and logs where the list stands: the top card
+// and the scroll offset in pixels, which under mandatory is always a whole
+// card.
+class InputAndRulesPage::SnapProbe final : public gui_forms::Component {
+public:
+    SnapProbe(InputAndRulesPage& page, std::string_view name, ScrollSnap snap, const std::shared_ptr<ListBox>& list,
+              const std::shared_ptr<Label>& result);
+
+private:
+    void on_mouse_wheel(const MouseEventArgs& args);
+
+    InputAndRulesPage* page_{};
+    std::string name_{};
+    std::shared_ptr<ListBox> list_{};
+    std::shared_ptr<Label> result_{};
+};
+
+namespace {
+
+// The names of the three flags a declaration can allow, for the refusals.
+std::string refused_text(const TouchAction declared) {
+    if (declared == TouchAction::automatic) {
+        return "Refuses nothing of its own";
+    }
+    std::string text{};
+    const std::array<TouchAction, 3U> flags{TouchAction::pan_x, TouchAction::pan_y, TouchAction::pinch_zoom};
+    const std::array<std::string_view, 3U> names{"pan-x", "pan-y", "pinch-zoom"};
+    for (std::size_t index = 0U; index < flags.size(); ++index) {
+        if (has_touch_action(declared, flags[index])) {
+            continue;
+        }
+        text += text.empty() ? "Refuses " : ", ";
+        text += names[index];
+    }
+    if (text.empty()) {
+        text = "Refuses nothing";
+    }
+    return text;
+}
+
+} // namespace
+
+InputAndRulesPage::TouchRegionProbe::TouchRegionProbe(InputAndRulesPage& page, const std::string_view name,
+                                                      const TouchAction declared,
+                                                      const std::shared_ptr<Panel>& region,
+                                                      const std::shared_ptr<Label>& result)
+    : page_(&page), name_(name), declared_(declared), result_(result) {
+    Panel& panel = *region;
+    // The content (the region's label, larger than the region) scrolls, so
+    // the region pans each axis its set allows.
+    panel.auto_scroll = true;
+    panel.set_touch_action(declared);
+    on(panel.mouse_down(), *this, &TouchRegionProbe::on_mouse_down);
+    on(panel.mouse_move(), *this, &TouchRegionProbe::on_mouse_move);
+    on(panel.mouse_up(), *this, &TouchRegionProbe::on_mouse_up);
+    on(panel.mouse_wheel(), *this, &TouchRegionProbe::on_mouse_wheel);
+    on(panel.gesture(), *this, &TouchRegionProbe::on_gesture);
+    on(panel.context_menu_requested(), *this, &TouchRegionProbe::on_context_requested);
+    refresh();
+}
+
+void InputAndRulesPage::TouchRegionProbe::clear() {
+    counts_.fill(0U);
+    pan_ = PanTrack{};
+    pressed_pointer_ = 0U;
+    dragged_ = false;
+    refresh();
+}
+
+void InputAndRulesPage::TouchRegionProbe::log(const std::string& text, const std::uint32_t pointer_id,
+                                              const std::uint64_t timestamp_nanoseconds) {
+    std::string line = name_ + " region · " + text + " · " + pointer_text(pointer_id);
+    (*page_).log_timed(std::move(line), timestamp_nanoseconds);
+}
+
+void InputAndRulesPage::TouchRegionProbe::on_mouse_down(const MouseEventArgs& args) {
+    if (pointer_source(args.pointer_id) == PointerSource::mouse || pressed_pointer_ != 0U) {
+        return;
+    }
+    // The touch rules press only once a contact moved, lifted or was held,
+    // so a press that is not followed by an up at once is a drag.
+    pressed_pointer_ = args.pointer_id;
+    dragged_ = false;
+    log("pressed at " + position_text(args.location), args.pointer_id, args.timestamp_nanoseconds);
+}
+
+void InputAndRulesPage::TouchRegionProbe::on_mouse_move(const MouseEventArgs& args) {
+    if (args.pointer_id == pressed_pointer_ && pressed_pointer_ != 0U) {
+        dragged_ = true;
+    }
+}
+
+void InputAndRulesPage::TouchRegionProbe::on_mouse_up(const MouseEventArgs& args) {
+    if (args.pointer_id != pressed_pointer_ || pressed_pointer_ == 0U) {
+        return;
+    }
+    pressed_pointer_ = 0U;
+    took(dragged_ ? Took::drag : Took::tap);
+    log(dragged_ ? "dragged (no pan allowed here) to " + position_text(args.location)
+                 : "tap ×" + std::to_string(args.clicks) + " at " + position_text(args.location),
+        args.pointer_id, args.timestamp_nanoseconds);
+}
+
+void InputAndRulesPage::TouchRegionProbe::on_mouse_wheel(const MouseEventArgs& args) {
+    if (args.wheel_phase == WheelPhase::none) {
+        return;
+    }
+    const bool first_momentum = args.wheel_phase == WheelPhase::momentum && !pan_.momentum;
+    const std::string text = pan_track_text(pan_, args, (*page_).log_moves_.get());
+    if (args.wheel_phase == WheelPhase::ended) {
+        const bool sideways = std::fabs(pan_.offset.x) > std::fabs(pan_.offset.y);
+        took(sideways ? Took::pan_x : Took::pan_y);
+    }
+    if (first_momentum) {
+        took(Took::momentum);
+    }
+    if (!text.empty()) {
+        log(text, args.pointer_id, args.timestamp_nanoseconds);
+    }
+}
+
+void InputAndRulesPage::TouchRegionProbe::on_gesture(const GestureEventArgs& args) {
+    if (args.kind != GestureKind::magnify && args.kind != GestureKind::rotate) {
+        return;
+    }
+    const bool changing = args.gesture_phase == GesturePhase::changed || args.gesture_phase == GesturePhase::momentum;
+    if (args.gesture_phase == GesturePhase::began || changing) {
+        pinch_scale_ = args.scale;
+        pinch_turn_degrees_ = args.rotation_degrees;
+        pinch_travel_ = args.translation;
+    }
+    std::string text = std::string(args.kind == GestureKind::rotate ? "turn " : "pinch ") +
+                       std::string(gesture_phase_name(args.gesture_phase));
+    text += " · scale " + std::to_string(std::lround(pinch_scale_ * 100.0)) + "%";
+    text += " · turn " + std::to_string(std::lround(pinch_turn_degrees_)) + "°";
+    text += " · travel " + position_text(pinch_travel_);
+    if (args.gesture_phase == GesturePhase::ended || args.gesture_phase == GesturePhase::cancelled) {
+        took(Took::pinch);
+        if (std::fabs(pinch_turn_degrees_) >= 1.0) {
+            took(Took::turn);
+        }
+        pinch_scale_ = 1.0;
+        pinch_turn_degrees_ = 0.0;
+        pinch_travel_ = Point{};
+    } else if (changing && !(*page_).log_moves_.get()) {
+        return;
+    }
+    (*page_).log_timed(name_ + " region · " + text, args.timestamp_nanoseconds);
+}
+
+// A hold is the touch right click: counted and logged, and handled here so
+// no ancestor shows a menu for it.
+void InputAndRulesPage::TouchRegionProbe::on_context_requested(ContextMenuRequest& request) {
+    if (request.origin == ContextRequestOrigin::keyboard) {
+        return;
+    }
+    took(Took::hold);
+    (*page_).log(name_ + " region · hold (context request) at " + position_text(request.location));
+    request.handled = true;
+}
+
+void InputAndRulesPage::TouchRegionProbe::took(const Took kind) {
+    ++counts_[static_cast<std::size_t>(kind)];
+    refresh();
+}
+
+// "Took pan-x 2 · pan-y 0 · momentum 1 · pinch 1 · turn 0 · tap 3 · hold 0
+// · drag 0" then the set's refusals.
+void InputAndRulesPage::TouchRegionProbe::refresh() {
+    constexpr std::array<std::string_view, took_kinds> names{"pan-x", "pan-y", "momentum", "pinch",
+                                                             "turn",  "tap",   "hold",     "drag"};
+    std::string text = "Took";
+    for (std::size_t index = 0U; index < took_kinds; ++index) {
+        text += index == 0U ? " " : " · ";
+        text += names[index];
+        text += " " + std::to_string(counts_[index]);
+    }
+    text += "\n" + refused_text(declared_);
+    (*result_).text = std::move(text);
+}
+
+InputAndRulesPage::SnapProbe::SnapProbe(InputAndRulesPage& page, const std::string_view name, const ScrollSnap snap,
+                                        const std::shared_ptr<ListBox>& list, const std::shared_ptr<Label>& result)
+    : page_(&page), name_(name), list_(list), result_(result) {
+    ListBox& cards = *list;
+    for (std::size_t index = 1U; index <= 40U; ++index) {
+        cards.items.insert(index - 1U, "Card " + std::to_string(index));
+    }
+    cards.scroll_snap = snap;
+    on(cards.mouse_wheel(), *this, &SnapProbe::on_mouse_wheel);
+}
+
+// A precise scroll rests at its ended (with nothing after it) or its
+// momentum's end (a fling's, or the snap's glide's). The label shows the
+// last of them, which is where the list settled.
+void InputAndRulesPage::SnapProbe::on_mouse_wheel(const MouseEventArgs& args) {
+    const bool rest = args.wheel_phase == WheelPhase::ended || args.wheel_phase == WheelPhase::momentum_ended;
+    if (!rest) {
+        return;
+    }
+    ListBox& cards = *list_;
+    const std::size_t top = cards.top_index.read();
+    // The list's own scroll position (TouchDeclaration::pan_position): its
+    // top row's start plus the part of a row it is scrolled past it.
+    const double position = cards.touch_declaration(Point{}).pan_position.y;
+    std::string text = "At rest on card " + std::to_string(top + 1U) + " · scrolled " +
+                       std::to_string(std::lround(position)) + " px";
+    text += args.wheel_phase == WheelPhase::ended ? " (pan ended)" : " (momentum ended)";
+    (*result_).text = text;
+    (*page_).log_timed("scroll-snap " + name_ + " · " + text, args.timestamp_nanoseconds);
+}
 
 InputAndRulesPage::InputAndRulesPage(const std::shared_ptr<Surface>& body) {
     document_.initialize_component(*this);
@@ -258,6 +599,8 @@ InputAndRulesPage::InputAndRulesPage(const std::shared_ptr<Surface>& body) {
     counters_ = document_.gallery_input_counters;
     build_context_menu();
     subscribe_target();
+    build_touch_regions();
+    build_snap_lists();
     on(press_.invoked(), *this, &InputAndRulesPage::on_press);
     on(clear_.invoked(), *this, &InputAndRulesPage::on_clear);
     on(copy_log_.invoked(), *this, &InputAndRulesPage::on_copy_log);
@@ -313,6 +656,39 @@ void InputAndRulesPage::subscribe_target() {
     on(target.mouse_leave(), *this, &InputAndRulesPage::on_mouse_leave);
     on(target.mouse_capture_changed(), *this, &InputAndRulesPage::on_capture_changed);
     on(target.context_menu_requested(), *this, &InputAndRulesPage::on_context_requested);
+}
+
+// The six regions, in the form's order: auto, none, pan-x, pan-y,
+// pinch-zoom and manipulation (both pans and the pinch, CSS's
+// manipulation).
+void InputAndRulesPage::build_touch_regions() {
+    InputAndRulesDocument<InputAndRulesPage>& document = document_;
+    touch_regions_[0] = gui_forms::detail::make_library_shared<TouchRegionProbe>(
+        *this, "auto", TouchAction::automatic, document.gallery_input_touch_auto, document.gallery_input_touch_auto_result);
+    touch_regions_[1] = gui_forms::detail::make_library_shared<TouchRegionProbe>(
+        *this, "none", TouchAction::none, document.gallery_input_touch_none, document.gallery_input_touch_none_result);
+    touch_regions_[2] = gui_forms::detail::make_library_shared<TouchRegionProbe>(
+        *this, "pan-x", TouchAction::pan_x, document.gallery_input_touch_pan_x, document.gallery_input_touch_pan_x_result);
+    touch_regions_[3] = gui_forms::detail::make_library_shared<TouchRegionProbe>(
+        *this, "pan-y", TouchAction::pan_y, document.gallery_input_touch_pan_y, document.gallery_input_touch_pan_y_result);
+    touch_regions_[4] = gui_forms::detail::make_library_shared<TouchRegionProbe>(
+        *this, "pinch-zoom", TouchAction::pinch_zoom, document.gallery_input_touch_pinch_zoom,
+        document.gallery_input_touch_pinch_zoom_result);
+    touch_regions_[5] = gui_forms::detail::make_library_shared<TouchRegionProbe>(
+        *this, "manipulation", touch_action_all, document.gallery_input_touch_manipulation,
+        document.gallery_input_touch_manipulation_result);
+}
+
+void InputAndRulesPage::build_snap_lists() {
+    InputAndRulesDocument<InputAndRulesPage>& document = document_;
+    snap_probes_[0] = gui_forms::detail::make_library_shared<SnapProbe>(
+        *this, "none", ScrollSnap::none, document.gallery_input_snap_none, document.gallery_input_snap_none_result);
+    snap_probes_[1] = gui_forms::detail::make_library_shared<SnapProbe>(
+        *this, "proximity", ScrollSnap::proximity, document.gallery_input_snap_proximity,
+        document.gallery_input_snap_proximity_result);
+    snap_probes_[2] = gui_forms::detail::make_library_shared<SnapProbe>(
+        *this, "mandatory", ScrollSnap::mandatory, document.gallery_input_snap_mandatory,
+        document.gallery_input_snap_mandatory_result);
 }
 
 // Puts one line at the top (newest first), drops the oldest past
@@ -468,18 +844,26 @@ void InputAndRulesPage::on_mouse_move(const MouseEventArgs& args) {
 // only while moves are logged.
 void InputAndRulesPage::on_mouse_wheel(const MouseEventArgs& args) {
     count(CountedKind::wheel, args.pointer_id);
+    const bool first_momentum = args.wheel_phase == WheelPhase::momentum && !target_pan_.momentum;
+    const std::string pan = pan_track_text(target_pan_, args, log_moves_.get());
     const bool edge = args.wheel_phase == WheelPhase::began || args.wheel_phase == WheelPhase::ended ||
-                      args.wheel_phase == WheelPhase::cancelled || args.wheel_phase == WheelPhase::momentum_ended;
+                      args.wheel_phase == WheelPhase::cancelled || args.wheel_phase == WheelPhase::momentum_ended ||
+                      first_momentum;
     if (!log_moves_.get() && !edge) {
         return;
     }
     std::string line = mouse_line("MouseWheel", args);
     line += " · delta " + position_text(args.wheel_delta);
     line += args.wheel_unit == WheelDeltaUnit::pixels ? " px" : " lines";
-    const std::string_view phase = wheel_phase_name(args.wheel_phase);
-    if (!phase.empty()) {
+    if (!pan.empty()) {
         line += " · ";
-        line += phase;
+        line += pan;
+    } else {
+        const std::string_view phase = wheel_phase_name(args.wheel_phase);
+        if (!phase.empty()) {
+            line += " · ";
+            line += phase;
+        }
     }
     log_timed(std::move(line), args.timestamp_nanoseconds);
 }
@@ -566,6 +950,10 @@ void InputAndRulesPage::on_clear() {
     source_counts_.fill(0U);
     previous_timestamp_ = 0U;
     pressed_contacts_.clear();
+    target_pan_ = PanTrack{};
+    for (const std::shared_ptr<TouchRegionProbe>& region : touch_regions_) {
+        (*region).clear();
+    }
     (*log_count_).text = "No events yet";
     (*counters_).text = "No events yet";
     refresh_statistics();

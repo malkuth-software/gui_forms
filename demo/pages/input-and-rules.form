@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- The Gallery's input-and-rules page: the WinForms mouse events and context
    requests on one target, logged live as the window raises them, a context
-   menu with a submenu shown from ContextMenuRequested, and the page's window
-   rules (Part C) beside them. gui_forms_add_form() compiles this document
+   menu with a submenu shown from ContextMenuRequested, the page's window
+   rules (Part C) beside them, six regions that each declare a touch-action
+   set, and three lists that each come to rest under a scroll snap. gui_forms_add_form() compiles this document
    into input-and-rules_form.hpp at build time.
 
    gallery.input-and-rules.document is a declared boundary only: the page
@@ -12,18 +13,18 @@
    input-and-rules.cpp): the event subscriptions, the log, the context menu,
    the rules and the Commands and Values the document binds (FD-6). -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.input-and-rules.document"
-    design-size="1000 660">
+    design-size="1000 1210">
 
   <label id="gallery.input-and-rules.heading"
       text="INPUT AND RULES"
       classes="heading page-title"
       bounds="24 18 620 34"/>
   <label id="gallery.input-and-rules.lead"
-      text="Every mouse, touch, pen and gesture event the window raises on the target, newest first, and the rules that run before the target's subscribers."
+      text="Every mouse, touch, pen and gesture event the window raises on the target, newest first, the rules that run before the target's subscribers, what each touch-action set accepts, and where each scroll snap comes to rest."
       classes="muted body"
       text-wrapping="word"
       vertical-alignment="start"
-      bounds="26 52 920 24"/>
+      bounds="26 52 920 36"/>
 
   <scaled-group-box id="gallery.input.target-group"
       text="Pointer events · mouse, touch, pen, gestures"
@@ -116,7 +117,7 @@
         vertical-alignment="start"
         bounds="16 344 428 64"/>
     <label id="gallery.input.checklist"
-        text="Try on a touch screen: tap · double tap · press and hold (the context menu) · one-finger drag · two-finger pan (a wheel with phases) · pinch (magnify) · with a pen: hover, tap, barrel button. Rotate and three-finger taps are not reported for touch on any host yet."
+        text="Try on a touch screen: tap · double tap · press and hold (the context menu) · one-finger drag · two-finger pan (a wheel with phases) · pinch (magnify) · with a pen: hover, tap, barrel button. Two fingers also turn the pinch. Each pan logs its offset, each momentum its velocity. Three-finger taps are not reported for touch."
         classes="muted body"
         text-wrapping="word"
         vertical-alignment="start"
@@ -125,5 +126,190 @@
         text="No events yet"
         classes="muted body"
         bounds="16 510 428 22"/>
+  </scaled-group-box>
+
+  <scaled-group-box id="gallery.input.touch-group"
+      text="touch-action · what each region accepts and refuses"
+      classes="paper group-caption"
+      design-size="930 270"
+      bounds="24 660 930 270">
+    <label id="gallery.input.touch.caption"
+        text="Each region declares one touch-action set; the window settles it when the first finger lands. Its content is larger than it, so an allowed pan scrolls it; a refused pan presses and drags instead."
+        classes="muted body"
+        text-wrapping="word"
+        vertical-alignment="start"
+        bounds="16 32 898 22"/>
+    <label id="gallery.input.touch.auto.name"
+        text="auto"
+        classes="heading body-strong"
+        bounds="16 60 140 20"/>
+    <panel id="gallery.input.touch.auto"
+        accessible-name="touch-action auto region"
+        border-style="sunken"
+        bounds="16 82 140 100">
+      <label id="gallery.input.touch.auto.content"
+          text="Declares nothing: inherits. Pan, flick, pinch, turn, tap or hold here."
+          classes="muted body"
+          text-wrapping="word"
+          vertical-alignment="start"
+          bounds="8 8 260 200"/>
+    </panel>
+    <label id="gallery.input.touch.auto.result"
+        text="Nothing yet"
+        classes="muted body"
+        text-wrapping="word"
+        vertical-alignment="start"
+        bounds="16 188 140 70"/>
+    <label id="gallery.input.touch.none.name"
+        text="none"
+        classes="heading body-strong"
+        bounds="166 60 140 20"/>
+    <panel id="gallery.input.touch.none"
+        accessible-name="touch-action none region"
+        border-style="sunken"
+        bounds="166 82 140 100">
+      <label id="gallery.input.touch.none.content"
+          text="Every contact its own pointer. Pan, flick, pinch, turn, tap or hold here."
+          classes="muted body"
+          text-wrapping="word"
+          vertical-alignment="start"
+          bounds="8 8 260 200"/>
+    </panel>
+    <label id="gallery.input.touch.none.result"
+        text="Nothing yet"
+        classes="muted body"
+        text-wrapping="word"
+        vertical-alignment="start"
+        bounds="166 188 140 70"/>
+    <label id="gallery.input.touch.pan-x.name"
+        text="pan-x"
+        classes="heading body-strong"
+        bounds="316 60 140 20"/>
+    <panel id="gallery.input.touch.pan-x"
+        accessible-name="touch-action pan-x region"
+        border-style="sunken"
+        bounds="316 82 140 100">
+      <label id="gallery.input.touch.pan-x.content"
+          text="Pans sideways only. Pan, flick, pinch, turn, tap or hold here."
+          classes="muted body"
+          text-wrapping="word"
+          vertical-alignment="start"
+          bounds="8 8 260 200"/>
+    </panel>
+    <label id="gallery.input.touch.pan-x.result"
+        text="Nothing yet"
+        classes="muted body"
+        text-wrapping="word"
+        vertical-alignment="start"
+        bounds="316 188 140 70"/>
+    <label id="gallery.input.touch.pan-y.name"
+        text="pan-y"
+        classes="heading body-strong"
+        bounds="466 60 140 20"/>
+    <panel id="gallery.input.touch.pan-y"
+        accessible-name="touch-action pan-y region"
+        border-style="sunken"
+        bounds="466 82 140 100">
+      <label id="gallery.input.touch.pan-y.content"
+          text="Pans up and down only. Pan, flick, pinch, turn, tap or hold here."
+          classes="muted body"
+          text-wrapping="word"
+          vertical-alignment="start"
+          bounds="8 8 260 200"/>
+    </panel>
+    <label id="gallery.input.touch.pan-y.result"
+        text="Nothing yet"
+        classes="muted body"
+        text-wrapping="word"
+        vertical-alignment="start"
+        bounds="466 188 140 70"/>
+    <label id="gallery.input.touch.pinch-zoom.name"
+        text="pinch-zoom"
+        classes="heading body-strong"
+        bounds="616 60 140 20"/>
+    <panel id="gallery.input.touch.pinch-zoom"
+        accessible-name="touch-action pinch-zoom region"
+        border-style="sunken"
+        bounds="616 82 140 100">
+      <label id="gallery.input.touch.pinch-zoom.content"
+          text="Pinches and turns, two fingers pan. Pan, flick, pinch, turn, tap or hold here."
+          classes="muted body"
+          text-wrapping="word"
+          vertical-alignment="start"
+          bounds="8 8 260 200"/>
+    </panel>
+    <label id="gallery.input.touch.pinch-zoom.result"
+        text="Nothing yet"
+        classes="muted body"
+        text-wrapping="word"
+        vertical-alignment="start"
+        bounds="616 188 140 70"/>
+    <label id="gallery.input.touch.manipulation.name"
+        text="manipulation"
+        classes="heading body-strong"
+        bounds="766 60 140 20"/>
+    <panel id="gallery.input.touch.manipulation"
+        accessible-name="touch-action manipulation region"
+        border-style="sunken"
+        bounds="766 82 140 100">
+      <label id="gallery.input.touch.manipulation.content"
+          text="Pan-x, pan-y and pinch-zoom. Pan, flick, pinch, turn, tap or hold here."
+          classes="muted body"
+          text-wrapping="word"
+          vertical-alignment="start"
+          bounds="8 8 260 200"/>
+    </panel>
+    <label id="gallery.input.touch.manipulation.result"
+        text="Nothing yet"
+        classes="muted body"
+        text-wrapping="word"
+        vertical-alignment="start"
+        bounds="766 188 140 70"/>
+  </scaled-group-box>
+
+  <scaled-group-box id="gallery.input.snap-group"
+      text="Scroll snap · where a pan or fling comes to rest"
+      classes="paper group-caption"
+      design-size="930 250"
+      bounds="24 946 930 250">
+    <label id="gallery.input.snap.none.name"
+        text="scroll-snap none"
+        classes="heading body-strong"
+        bounds="16 34 290 20"/>
+    <list-box id="gallery.input.snap.none"
+        accessible-name="Cards under scroll snap none"
+        bounds="16 58 290 140"/>
+    <label id="gallery.input.snap.none.result"
+        text="At rest on card 1"
+        classes="muted body"
+        text-wrapping="word"
+        vertical-alignment="start"
+        bounds="16 204 290 36"/>
+    <label id="gallery.input.snap.proximity.name"
+        text="scroll-snap proximity"
+        classes="heading body-strong"
+        bounds="320 34 290 20"/>
+    <list-box id="gallery.input.snap.proximity"
+        accessible-name="Cards under scroll snap proximity"
+        bounds="320 58 290 140"/>
+    <label id="gallery.input.snap.proximity.result"
+        text="At rest on card 1"
+        classes="muted body"
+        text-wrapping="word"
+        vertical-alignment="start"
+        bounds="320 204 290 36"/>
+    <label id="gallery.input.snap.mandatory.name"
+        text="scroll-snap mandatory"
+        classes="heading body-strong"
+        bounds="624 34 290 20"/>
+    <list-box id="gallery.input.snap.mandatory"
+        accessible-name="Cards under scroll snap mandatory"
+        bounds="624 58 290 140"/>
+    <label id="gallery.input.snap.mandatory.result"
+        text="At rest on card 1"
+        classes="muted body"
+        text-wrapping="word"
+        vertical-alignment="start"
+        bounds="624 204 290 36"/>
   </scaled-group-box>
 </scaled-panel>
