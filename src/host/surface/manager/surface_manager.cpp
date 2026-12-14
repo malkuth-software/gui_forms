@@ -1936,6 +1936,8 @@ void Runtime::compose_layered() {
         layer.repainted = repainted;
         layer.active = quad.active;
         layer.title = target.entry.options.title;
+        layer.model = target.entry.model.get();
+        layer.stable_id = target.entry.stable_id;
         host_layers_.push_back(layer);
         target.composed.clear();
         target.composed_painted.clear();

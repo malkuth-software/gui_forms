@@ -92,6 +92,11 @@ struct SurfaceHostLayer final {
     bool repainted{};
     bool active{};
     std::string_view title{};
+    // The window's model and stable ID, for the host's reads on the
+    // manager's thread (its semantic tree, its main menu); valid until the
+    // next turn.
+    Window* model{};
+    std::string_view stable_id{};
 };
 
 // The surface's logical size (the desktop's units) and device scale when

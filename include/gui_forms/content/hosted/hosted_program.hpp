@@ -20,6 +20,13 @@
 //     ended as failed instead.
 //   - The frame's environment (theme, document name, file roots, recovery
 //     path) and its close queries.
+//   - What only the frame can do for the program (hosted_program_wire.hpp):
+//     its requests (host dialogs, alerts, the clipboard), answered through
+//     send_answer, each answered or revoked once; its published state
+//     (cursor, caret, unsaved mark); each layer's semantic tree, which the
+//     frame stitches under its view, with actions sent back
+//     (send_semantic_action); and its main menu as data, merged into the
+//     frame's menus.
 //
 // Threads: the sends may be called from any thread; take_events and the
 // wake are the frame's UI thread's (the wake itself is called on the content
@@ -28,6 +35,7 @@
 // program as `failed`, which ends only that document.
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/content/hosted/hosted_program_wire.hpp"
 #include "gui_forms/content/hosted/hosted_protocol.hpp"
 #include "gui_forms/events/input_events/input_events.hpp"
 #include "gui_forms/live_surface/surface/live_surface.hpp"
@@ -60,6 +68,9 @@ struct GUI_FORMS_API HostedLayerView final {
     double scale{1.0};
     std::string title{};
     std::shared_ptr<LiveSurface> surface{};
+    // The layer's newest semantic tree, in the layer's own coordinates;
+    // null until the program sends one.
+    std::shared_ptr<const SemanticSnapshot> semantics{};
 };
 
 // A layer opened (`opened`), or its place, kind or title changed.
@@ -89,8 +100,37 @@ struct GUI_FORMS_API HostedCloseAnswered final {
     bool allowed{};
 };
 
+// The program asked the frame for something (a dialog's request stays
+// outstanding until send_answer or revoke_requests).
+struct GUI_FORMS_API HostedRequestRaised final {
+    HostedRequestRecord request{};
+};
+
+// Outstanding requests ended without an answer from the frame: the
+// program ended (its requests went with it). The frame takes down
+// whatever it showed for them.
+struct GUI_FORMS_API HostedRequestsRevoked final {
+    std::vector<std::uint64_t> requests{};
+};
+
+struct GUI_FORMS_API HostedStatePublished final {
+    HostedPublishedRecord state{};
+};
+
+// A layer's semantic tree arrived (HostedLayerView::semantics holds it).
+struct GUI_FORMS_API HostedSemanticsArrived final {
+    std::uint32_t layer{};
+    std::shared_ptr<const SemanticSnapshot> semantics{};
+};
+
+struct GUI_FORMS_API HostedMenuArrived final {
+    HostedMenuRecord menu{};
+};
+
 using HostedProgramEvent =
-    std::variant<HostedLayerPlaced, HostedLayerClosed, HostedLayerPainted, HostedKeyReturned, HostedCloseAnswered>;
+    std::variant<HostedLayerPlaced, HostedLayerClosed, HostedLayerPainted, HostedKeyReturned, HostedCloseAnswered,
+                 HostedRequestRaised, HostedRequestsRevoked, HostedStatePublished, HostedSemanticsArrived,
+                 HostedMenuArrived>;
 
 // What a send did.
 enum class HostedSendResult : std::uint8_t {
@@ -136,6 +176,17 @@ public:
     // Asks whether the document may close; the answer arrives as
     // HostedCloseAnswered with `query`. Returns the query, 0 when not sent.
     [[nodiscard]] std::uint64_t send_close_query();
+    // Answers an outstanding request (refused when it is not outstanding:
+    // answered, revoked, or never raised). The outcome `revoked` is
+    // revoke_requests'.
+    HostedSendResult send_answer(const HostedAnswerRecord& answer);
+    // Revokes every outstanding request (the document lost the focus, or
+    // the frame stops it): each is answered `revoked` to the program and
+    // returned, so the frame takes down what it showed for it.
+    std::vector<std::uint64_t> revoke_requests();
+    // The requests raised and not yet answered or revoked, oldest first.
+    [[nodiscard]] std::vector<std::uint64_t> outstanding_requests() const;
+    HostedSendResult send_semantic_action(const HostedSemanticActionRecord& action);
 
     // Whether the program's process is running and connected.
     [[nodiscard]] bool connected() const noexcept;

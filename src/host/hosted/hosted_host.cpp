@@ -7,7 +7,10 @@
 #include "../../render/skia/executor/sealed_pages.hpp"
 #include "gui_forms/application.hpp"
 #include "gui_forms/content/hosted/hosted_client.hpp"
+#include "gui_forms/content/hosted/hosted_document_state.hpp"
+#include "gui_forms/controls/menu_strip.hpp"
 #include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
+#include "gui_forms/window/window.hpp"
 
 #include <stxlib/threads.hpp>
 
@@ -22,6 +25,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace gui_forms::host {
@@ -45,6 +49,32 @@ struct LayerEntry final {
     bool document{};
     Rect content{};
     double scale{1.0};
+    std::string stable_id{};
+    // The semantic generation and layout pass last sent (none yet: the
+    // maximum), so a tree is sent only when it changed.
+    std::uint64_t semantic_generation{~std::uint64_t{0}};
+    std::uint64_t layout_sequence{~std::uint64_t{0}};
+};
+
+// A layer's window, for the manager's thread only (host_work's semantic
+// actions): refreshed at each present_layers, valid until the next.
+struct UiLayer final {
+    std::uint32_t layer{};
+    Window* model{};
+    bool document{};
+};
+
+struct PendingSemantics final {
+    std::uint32_t layer{};
+    std::shared_ptr<SemanticSnapshot> snapshot{};
+};
+
+// A host dialog the frame was asked to show: its request on the wire and
+// the manager's ticket the answer goes back with.
+struct DialogTicket final {
+    std::uint64_t request{};
+    std::uint64_t ticket{};
+    bool color{};
 };
 
 // A layer's newest frame, copied from the manager's raster; a newer one
@@ -68,16 +98,6 @@ struct CloseAnswer final {
     bool allowed{};
 };
 
-// What the manager handed the pump, in the order it is sent: layer records,
-// then frames, then closed layers, then keys and answers.
-struct Outbox final {
-    stx::Vector<HostedLayerRecord> layers{};
-    stx::Vector<PendingFrame> frames{};
-    stx::Vector<std::uint32_t> closed{};
-    stx::Vector<ReturnedKey> keys{};
-    stx::Vector<CloseAnswer> answers{};
-};
-
 // `text` cut to at most `limit` bytes at a UTF-8 boundary.
 std::string bounded_utf8(std::string_view text, std::size_t limit) {
     std::size_t length = std::min(text.size(), limit);
@@ -87,6 +107,159 @@ std::string bounded_utf8(std::string_view text, std::size_t limit) {
     }
     std::string result(text.substr(0U, length));
     return result;
+}
+
+// What the manager handed the pump, in the order it is sent: layer records,
+// then frames, then closed layers, then keys and answers.
+struct Outbox final {
+    stx::Vector<HostedLayerRecord> layers{};
+    stx::Vector<PendingFrame> frames{};
+    stx::Vector<PendingSemantics> semantics{};
+    stx::Vector<std::uint32_t> closed{};
+    stx::Vector<ReturnedKey> keys{};
+    stx::Vector<CloseAnswer> answers{};
+    stx::Vector<HostedRequestRecord> requests{};
+    stxlib::Optional<HostedPublishedRecord> state{};
+    stxlib::Optional<HostedMenuRecord> menu{};
+};
+
+bool same_menu(const HostedMenuRecord& left, const HostedMenuRecord& right) noexcept {
+    if (left.items.size() != right.items.size()) {
+        return false;
+    }
+    for (std::size_t index = 0U; index < left.items.size(); ++index) {
+        const HostedMenuItemRecord& a = left.items[index];
+        const HostedMenuItemRecord& b = right.items[index];
+        const bool same = a.id == b.id && a.parent == b.parent && a.kind == b.kind && a.text == b.text &&
+                          a.shortcut == b.shortcut && a.enabled == b.enabled && a.checked == b.checked;
+        if (!same) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Where a flattening stands in one item list.
+struct MenuLevel final {
+    const std::vector<MenuItemSpec>* items{};
+    std::size_t next{};
+    std::string parent{};
+};
+
+// The primary window's main menu as data, depth first (MenuStrip's items:
+// a top-level menu, then its items, each under its parent).
+HostedMenuRecord menu_record(const MenuStrip& strip) {
+    HostedMenuRecord record{};
+    for (const MenuStripItemSpec& top : strip.items()) {
+        if (!top.visible || record.items.size() >= maximum_hosted_menu_items) {
+            continue;
+        }
+        HostedMenuItemRecord menu{};
+        menu.id = top.stable_id;
+        menu.kind = static_cast<std::uint32_t>(MenuItemKind::submenu);
+        menu.text = top.text;
+        menu.enabled = top.enabled;
+        record.items.push_back(std::move(menu));
+        std::vector<MenuLevel> stack{};
+        stack.push_back(MenuLevel{&top.items, 0U, top.stable_id});
+        while (!stack.empty() && record.items.size() < maximum_hosted_menu_items) {
+            MenuLevel& level = stack.back();
+            if (level.next == (*level.items).size()) {
+                stack.pop_back();
+                continue;
+            }
+            const MenuItemSpec& item = (*level.items)[level.next];
+            ++level.next;
+            HostedMenuItemRecord entry{};
+            entry.id = item.stable_id;
+            entry.parent = level.parent;
+            entry.kind = static_cast<std::uint32_t>(item.kind);
+            entry.text = item.text;
+            entry.enabled = item.enabled;
+            entry.checked = item.checked;
+            if (item.command) {
+                const CommandState& state = (*item.command).state();
+                if (!state.visible) {
+                    continue;
+                }
+                if (entry.text.empty()) {
+                    entry.text = state.text;
+                }
+                entry.enabled = state.enabled;
+                entry.checked = state.checked;
+                entry.shortcut = state.shortcut;
+            }
+            // An item without an id cannot be named back; it is left out.
+            if (entry.id.empty()) {
+                continue;
+            }
+            entry.text = bounded_utf8(entry.text, maximum_hosted_menu_text_bytes);
+            record.items.push_back(std::move(entry));
+            if (!item.children.empty() && stack.size() < maximum_menu_depth) {
+                const std::string parent = item.stable_id;
+                // `level` is not used after the push.
+                stack.push_back(MenuLevel{&item.children, 0U, parent});
+            }
+        }
+    }
+    return record;
+}
+
+// The item `id` of the strip's menus, or null.
+const MenuItemSpec* find_menu_item(const MenuStrip& strip, std::string_view id, std::string& top_level) {
+    for (const MenuStripItemSpec& top : strip.items()) {
+        std::vector<MenuLevel> stack{};
+        stack.push_back(MenuLevel{&top.items, 0U, std::string{}});
+        while (!stack.empty()) {
+            MenuLevel& level = stack.back();
+            if (level.next == (*level.items).size()) {
+                stack.pop_back();
+                continue;
+            }
+            const MenuItemSpec& item = (*level.items)[level.next];
+            ++level.next;
+            if (item.stable_id == id) {
+                top_level = top.stable_id;
+                return &item;
+            }
+            if (!item.children.empty() && stack.size() < maximum_menu_depth) {
+                stack.push_back(MenuLevel{&item.children, 0U, std::string{}});
+            }
+        }
+    }
+    return nullptr;
+}
+
+// "#rrggbb", as the manager's colour dialog reads an answer (an answer's
+// value is RGBA, red in the high byte).
+std::string color_text(std::uint32_t rgba) {
+    static constexpr char digits[] = "0123456789abcdef";
+    std::string text(7U, '#');
+    for (std::size_t index = 0U; index < 6U; ++index) {
+        const std::uint32_t shift = 28U - 4U * static_cast<std::uint32_t>(index);
+        text[index + 1U] = digits[(rgba >> shift) & 0xFU];
+    }
+    return text;
+}
+
+// A file dialog's filters on the wire: "label<TAB>ext;ext".
+std::vector<std::string> filter_lines(const std::vector<HostFileDialogFilter>& filters) {
+    std::vector<std::string> lines{};
+    for (const HostFileDialogFilter& filter : filters) {
+        if (lines.size() >= maximum_hosted_request_filters) {
+            break;
+        }
+        std::string line = filter.label;
+        line.push_back('\t');
+        for (std::size_t index = 0U; index < filter.extensions.size(); ++index) {
+            if (index != 0U) {
+                line.push_back(';');
+            }
+            line += filter.extensions[index];
+        }
+        lines.push_back(bounded_utf8(line, maximum_hosted_request_line_bytes));
+    }
+    return lines;
 }
 
 HostedLayerKind layer_kind(const surface_detail::SurfaceHostLayer& layer) noexcept {
@@ -159,6 +332,14 @@ public:
     void pump_loop(const stxlib::StopSignal& stop);
 
 private:
+    // Manager's thread: what present_layers reads of each window beyond its
+    // pixels (its semantic tree, the main menu, the published state).
+    void read_layer_state(std::span<const surface_detail::SurfaceHostLayer> layers);
+    void queue_state();
+    void run_semantic_action(const HostedSemanticActionRecord& action);
+    void run_menu_command(std::string_view id);
+    // Pump thread: an answer to a dialog the frame showed.
+    void take_answer(const HostedAnswerRecord& answer);
     void start_pump();
     void stop_pump() noexcept;
     // Pump thread: one message of the frame, as the manager's input.
@@ -185,6 +366,19 @@ private:
     std::string applied_theme_{};
     // The document layer has the frame's keyboard focus.
     bool focused_{};
+    // The frame's semantic actions and menu commands for the manager's
+    // thread, run at its next host_work.
+    stx::Vector<HostedSemanticActionRecord> actions_{};
+    // The dialogs the frame shows for the program.
+    stx::Vector<DialogTicket> dialogs_{};
+    std::uint64_t next_request_{1U};
+
+    // The manager's thread only.
+    std::vector<UiLayer> ui_layers_{};
+    HostedPublishedRecord published_{};
+    bool published_sent_{};
+    std::uint64_t published_generation_{~std::uint64_t{0}};
+    stxlib::Optional<HostedMenuRecord> menu_sent_{};
 };
 
 namespace {
@@ -282,11 +476,15 @@ void HostedSurfaceHost::want_frames(bool wanted) {
     (*client_).wake();
 }
 
-// The title, cursor, caret and clipboard are the frame's to show; they are
-// published to it with the program's requests (hosted_program_requests).
+// The title travels with the document layer (its record's title); the
+// cursor and the caret are published state, sent with the next turn's
+// layers; the clipboard and the dialogs are requests.
 void HostedSurfaceHost::set_title(std::string_view title) { static_cast<void>(title); }
 
-void HostedSurfaceHost::set_cursor(CursorKind cursor) { static_cast<void>(cursor); }
+void HostedSurfaceHost::set_cursor(CursorKind cursor) {
+    published_.cursor = static_cast<std::uint32_t>(cursor);
+    queue_state();
+}
 
 void HostedSurfaceHost::pointer_capture(bool captured) {
     // The frame keeps a press on the layer it began on (the sub-surface
@@ -294,19 +492,154 @@ void HostedSurfaceHost::pointer_capture(bool captured) {
     static_cast<void>(captured);
 }
 
-void HostedSurfaceHost::write_clipboard(std::string_view text) { static_cast<void>(text); }
+void HostedSurfaceHost::write_clipboard(std::string_view text) {
+    HostedRequestRecord request{};
+    request.kind = HostedRequestKind::clipboard_write;
+    request.text = bounded_utf8(text, maximum_hosted_request_text_bytes);
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        for (const LayerEntry& entry : layers_.view()) {
+            if (entry.document) {
+                request.layer = entry.layer;
+            }
+        }
+        // Before the document layer is shown there is nothing to own it.
+        if (request.layer == 0U) {
+            return;
+        }
+        request.request = next_request_;
+        ++next_request_;
+        outbox_.requests.append_or_throw(std::move(request));
+    }
+    (*client_).wake();
+}
 
 void HostedSurfaceHost::place_text_input(Rect caret, bool editing) {
-    static_cast<void>(caret);
-    static_cast<void>(editing);
+    // In the document layer's units: the manager's are the desk's, whose
+    // origin is the document layer's.
+    Point origin{};
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        for (const LayerEntry& entry : layers_.view()) {
+            if (entry.document) {
+                origin = Point{entry.content.x, entry.content.y};
+            }
+        }
+    }
+    published_.caret_x = caret.x - origin.x;
+    published_.caret_y = caret.y - origin.y;
+    published_.caret_width = std::max(0.0, caret.width);
+    published_.caret_height = std::max(0.0, caret.height);
+    published_.editing = editing;
+    queue_state();
+}
+
+void HostedSurfaceHost::queue_state() {
+    published_.unsaved = hosted_document_unsaved();
+    published_generation_ = gui_forms::detail::hosted_document_state_generation();
+    published_sent_ = true;
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        outbox_.state = stxlib::Optional<HostedPublishedRecord>::of(HostedPublishedRecord(published_));
+    }
+    (*client_).wake();
 }
 
 void HostedSurfaceHost::toggle_full_screen() {}
 
 HostServiceStatus HostedSurfaceHost::start_dialog(const HostDialogRequest& request, std::uint64_t ticket) {
-    static_cast<void>(request);
-    static_cast<void>(ticket);
-    return {HostServiceError::unsupported};
+    HostedRequestRecord record{};
+    bool color = false;
+    if (const HostOpenFileDialogRequest* const open = std::get_if<HostOpenFileDialogRequest>(&request.payload)) {
+        record.kind = HostedRequestKind::open_file;
+        record.title = (*open).title;
+        record.text = (*open).initial_directory;
+        record.name = (*open).suggested_name;
+        record.value = (*open).allow_multiple ? 1U : 0U;
+        record.filters = filter_lines((*open).filters);
+    } else if (const HostSaveFileDialogRequest* const save = std::get_if<HostSaveFileDialogRequest>(&request.payload)) {
+        record.kind = HostedRequestKind::save_file;
+        record.title = (*save).title;
+        record.text = (*save).initial_directory;
+        record.name = (*save).suggested_name;
+        record.filters = filter_lines((*save).filters);
+    } else if (const HostFolderDialogRequest* const folder = std::get_if<HostFolderDialogRequest>(&request.payload)) {
+        record.kind = HostedRequestKind::folder;
+        record.title = (*folder).title;
+        record.text = (*folder).initial_directory;
+    } else if (const HostColorDialogRequest* const chooser = std::get_if<HostColorDialogRequest>(&request.payload)) {
+        record.kind = HostedRequestKind::color;
+        record.title = (*chooser).title;
+        record.value = (*chooser).initial_rgba;
+        color = true;
+    } else {
+        // Message boxes are drawn by the manager (a dialog layer).
+        return {HostServiceError::unsupported};
+    }
+    record.title = bounded_utf8(record.title, maximum_hosted_request_line_bytes);
+    record.text = bounded_utf8(record.text, maximum_hosted_request_line_bytes);
+    record.name = bounded_utf8(record.name, maximum_hosted_request_line_bytes);
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        // The owner's layer, else the document's.
+        for (const LayerEntry& entry : layers_.view()) {
+            if ((entry.document && record.layer == 0U) ||
+                (!request.owner_id.empty() && entry.stable_id == request.owner_id)) {
+                record.layer = entry.layer;
+            }
+        }
+        if (record.layer == 0U) {
+            return {HostServiceError::unsupported};
+        }
+        record.request = next_request_;
+        ++next_request_;
+        dialogs_.append_or_throw(DialogTicket{record.request, ticket, color});
+        outbox_.requests.append_or_throw(std::move(record));
+    }
+    (*client_).wake();
+    return {};
+}
+
+void HostedSurfaceHost::take_answer(const HostedAnswerRecord& answer) {
+    DialogTicket found{};
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        stx::Vector<DialogTicket> kept{};
+        for (const DialogTicket& dialog : dialogs_.view()) {
+            if (dialog.request == answer.request) {
+                found = dialog;
+            } else {
+                kept.append_or_throw(DialogTicket(dialog));
+            }
+        }
+        dialogs_ = std::move(kept);
+    }
+    // An answer to no dialog of ours (the frame's mistake) changes nothing.
+    if (found.request == 0U) {
+        return;
+    }
+    surface_detail::SurfaceInputRecord record{};
+    record.kind = surface_detail::SurfaceInputKind::dialog;
+    record.request = found.ticket;
+    switch (answer.outcome) {
+    case HostedAnswerOutcome::accepted:
+        record.outcome = surface_detail::SurfaceDialogOutcome::accepted;
+        break;
+    case HostedAnswerOutcome::failed:
+        record.outcome = surface_detail::SurfaceDialogOutcome::failed;
+        break;
+    case HostedAnswerOutcome::cancelled:
+    case HostedAnswerOutcome::revoked:
+        // A revoked request is cancelled for the program: its dialog call
+        // returns as if the user had closed the dialog.
+        record.outcome = surface_detail::SurfaceDialogOutcome::cancelled;
+        break;
+    }
+    if (found.color) {
+        record.text = color_text(answer.value);
+    }
+    record.paths = answer.paths;
+    static_cast<void>(queue_.post(std::move(record)));
 }
 
 void HostedSurfaceHost::present_layers(std::span<const surface_detail::SurfaceHostLayer> layers) {
@@ -339,6 +672,7 @@ void HostedSurfaceHost::present_layers(std::span<const surface_detail::SurfaceHo
             entry.document = layer.role == surface_detail::SurfaceHostLayerRole::primary;
             entry.content = layer.content;
             entry.scale = layer.scale;
+            entry.stable_id = std::string(layer.stable_id);
             HostedLayerRecord record{};
             record.layer = entry.layer;
             record.kind = layer_kind(layer);
@@ -397,7 +731,125 @@ void HostedSurfaceHost::present_layers(std::span<const surface_detail::SurfaceHo
         }
         layers_ = std::move(kept);
     }
+    read_layer_state(layers);
     (*client_).wake();
+}
+
+void HostedSurfaceHost::read_layer_state(std::span<const surface_detail::SurfaceHostLayer> layers) {
+    ui_layers_.clear();
+    stx::Vector<PendingSemantics> trees{};
+    stxlib::Optional<HostedMenuRecord> menu{};
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        for (const surface_detail::SurfaceHostLayer& layer : layers) {
+            for (const LayerEntry& entry : layers_.view()) {
+                if (entry.window == layer.window && layer.model != nullptr) {
+                    ui_layers_.push_back(UiLayer{entry.layer, layer.model, entry.document});
+                }
+            }
+        }
+    }
+    // Read outside the lock: a snapshot walks the window's tree.
+    for (const UiLayer& shown : ui_layers_) {
+        Window& window = *shown.model;
+        const std::uint64_t generation = window.semantic_generation();
+        const std::uint64_t sequence = window.layout_pass_sequence();
+        bool changed = false;
+        {
+            const stxlib::ScopedLock lock(mutex_);
+            for (LayerEntry& entry : layers_.mutable_view()) {
+                if (entry.layer == shown.layer &&
+                    (entry.semantic_generation != generation || entry.layout_sequence != sequence)) {
+                    entry.semantic_generation = generation;
+                    entry.layout_sequence = sequence;
+                    changed = true;
+                }
+            }
+        }
+        if (changed) {
+            std::shared_ptr<SemanticSnapshot> snapshot = std::make_shared<SemanticSnapshot>(window.semantic_snapshot());
+            trees.append_or_throw(PendingSemantics{shown.layer, std::move(snapshot)});
+        }
+        if (shown.document) {
+            const std::shared_ptr<MenuStrip> strip = std::dynamic_pointer_cast<MenuStrip>(window.main_menu_strip());
+            if (strip) {
+                HostedMenuRecord record = menu_record(*strip);
+                if (menu_sent_.absent() || !same_menu(*menu_sent_.value(), record)) {
+                    menu_sent_ = stxlib::Optional<HostedMenuRecord>::of(HostedMenuRecord(record));
+                    menu = stxlib::Optional<HostedMenuRecord>::of(std::move(record));
+                }
+            }
+        }
+    }
+    {
+        const stxlib::ScopedLock lock(mutex_);
+        for (PendingSemantics& tree : trees.mutable_view()) {
+            // The newest tree of a layer replaces one not yet sent.
+            stx::Vector<PendingSemantics> waiting{};
+            for (PendingSemantics& queued : outbox_.semantics.mutable_view()) {
+                if (queued.layer != tree.layer) {
+                    waiting.append_or_throw(std::move(queued));
+                }
+            }
+            waiting.append_or_throw(std::move(tree));
+            outbox_.semantics = std::move(waiting);
+        }
+        if (menu.present()) {
+            outbox_.menu = std::move(menu);
+        }
+    }
+    // The unsaved mark changed since it was last sent.
+    if (!published_sent_ || published_generation_ != gui_forms::detail::hosted_document_state_generation()) {
+        queue_state();
+    }
+}
+
+void HostedSurfaceHost::run_semantic_action(const HostedSemanticActionRecord& action) {
+    if (action.layer == 0U) {
+        run_menu_command(action.virtual_child);
+        return;
+    }
+    for (const UiLayer& shown : ui_layers_) {
+        if (shown.layer == action.layer) {
+            // A node gone since the frame saw it is refused by the window
+            // (runtime identities are never reused): nothing happens.
+            static_cast<void>((*shown.model).perform_semantic_action(RuntimeId{action.control}, action.virtual_child,
+                                                                     action.action, action.value));
+            return;
+        }
+    }
+}
+
+void HostedSurfaceHost::run_menu_command(std::string_view id) {
+    for (const UiLayer& shown : ui_layers_) {
+        if (!shown.document) {
+            continue;
+        }
+        Window& window = *shown.model;
+        const std::shared_ptr<MenuStrip> strip = std::dynamic_pointer_cast<MenuStrip>(window.main_menu_strip());
+        if (!strip) {
+            return;
+        }
+        std::string top_level{};
+        const MenuItemSpec* const item = find_menu_item(*strip, id, top_level);
+        if (item == nullptr) {
+            return;
+        }
+        if ((*item).command) {
+            static_cast<void>((*(*item).command).execute_routed(window, "frame"));
+            return;
+        }
+        // An item without a command is the application's, through the
+        // strip's item_invoked, as a click on it would raise.
+        MenuStripInvocation invocation{};
+        invocation.menu_strip_id = std::string((*strip).stable_id().value());
+        invocation.top_level_id = top_level;
+        invocation.item.menu_id = top_level;
+        invocation.item.item_id = std::string(id);
+        invocation.item.source_id = "frame";
+        (*strip).item_invoked().emit(invocation);
+        return;
+    }
 }
 
 void HostedSurfaceHost::key_unhandled(const surface_detail::SurfaceInputRecord& record) {
@@ -427,15 +879,22 @@ void HostedSurfaceHost::close_answered(std::uint64_t query, bool allowed) {
 
 void HostedSurfaceHost::host_work() {
     stxlib::Optional<HostedEnvironmentRecord> environment{};
+    stx::Vector<HostedSemanticActionRecord> actions{};
     {
         const stxlib::ScopedLock lock(mutex_);
         environment = std::move(environment_);
         environment_ = stxlib::Optional<HostedEnvironmentRecord>::none();
+        actions = std::move(actions_);
+        actions_ = stx::Vector<HostedSemanticActionRecord>{};
+    }
+    for (const HostedSemanticActionRecord& action : actions.view()) {
+        run_semantic_action(action);
     }
     if (environment.absent()) {
         return;
     }
     const HostedEnvironmentRecord& record = *environment.value();
+    gui_forms::detail::note_hosted_document(record.document, record.recovery_path);
     Application* const application = Application::current();
     if (application == nullptr || record.theme.empty() || record.theme == applied_theme_) {
         return;
@@ -603,11 +1062,30 @@ void HostedSurfaceHost::take_input(HostedClientInput& input) {
         record.sequence = input.query;
         static_cast<void>(queue_.post(std::move(record)));
         return;
+    case HostedMessageKind::answer: {
+        HostedAnswerRecord answer{};
+        if (decode_hosted_answer(input.payload, answer)) {
+            take_answer(answer);
+        }
+        return;
+    }
+    case HostedMessageKind::semantic_action: {
+        HostedSemanticActionRecord action{};
+        if (!decode_hosted_semantic_action(input.payload, action)) {
+            return;
+        }
+        {
+            const stxlib::ScopedLock lock(mutex_);
+            actions_.append_or_throw(std::move(action));
+        }
+        record.kind = surface_detail::SurfaceInputKind::host_work;
+        static_cast<void>(queue_.post(std::move(record)));
+        return;
+    }
     default:
-        // The frame's requests' answers, semantic actions and model calls
-        // are taken by the later parts of the link; physical content input
-        // (key, text, pointer, focus) is a hosted content session's, never
-        // a program's, and is ignored.
+        // The model calls are the router's (the automation run's hosted
+        // door); physical content input (key, text, pointer, focus) is a
+        // hosted content session's, never a program's, and is ignored.
         break;
     }
 }
@@ -713,6 +1191,45 @@ void HostedSurfaceHost::flush_outbox() {
         }
         if (!closing) {
             send_frame(frame);
+        }
+    }
+    for (const PendingSemantics& tree : taken.semantics.view()) {
+        bool closing = false;
+        for (const std::uint32_t closed : taken.closed.view()) {
+            closing = closing || closed == tree.layer;
+        }
+        if (closing) {
+            continue;
+        }
+        // A tree over the wire's limits is not sent: the frame keeps the
+        // last one (a program's edge, never the frame's failure).
+        try {
+            static_cast<void>(client.publish_semantic_tree(tree.layer, *tree.snapshot));
+        } catch (const std::length_error&) {
+            continue;
+        } catch (const std::invalid_argument&) {
+            continue;
+        }
+    }
+    if (taken.menu.present()) {
+        try {
+            static_cast<void>(client.publish_menu(*taken.menu.value()));
+        } catch (const std::length_error&) {
+            // Likewise: the frame keeps the last menu (also for a menu the
+            // wire refuses, such as two items with one id).
+        } catch (const std::invalid_argument&) {
+        }
+    }
+    if (taken.state.present()) {
+        static_cast<void>(client.publish_state(*taken.state.value()));
+    }
+    for (const HostedRequestRecord& request : taken.requests.view()) {
+        bool closing = false;
+        for (const std::uint32_t closed : taken.closed.view()) {
+            closing = closing || closed == request.layer;
+        }
+        if (!closing) {
+            static_cast<void>(client.publish_request(request));
         }
     }
     for (const std::uint32_t closed : taken.closed.view()) {

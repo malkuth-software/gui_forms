@@ -3,6 +3,8 @@
 #include "gui_forms/controls/hosted_document.hpp"
 
 #include "../../core/surface_root/access/surface_forwarding_access.hpp"
+#include "../../core/surface_root/sub_surface/sub_surface_nodes.hpp"
+#include "gui_forms/host/services/host_services.hpp"
 #include "gui_forms/dispatcher/window_dispatcher/window_dispatcher.hpp"
 #include "gui_forms/events/mouse_events/mouse_events.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
@@ -10,6 +12,8 @@
 #include "gui_forms/types/painter/painter.hpp"
 
 #include <algorithm>
+#include <cstddef>
+#include <iterator>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -36,6 +40,11 @@ public:
 
     [[nodiscard]] bool hit_test_local(Point local_point) const override;
     void on_paint(Painter& painter, Rect local_damage) override;
+    // The layer's tree, stitched under the overlay's own node.
+    [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
+    bool on_semantic_child_action(std::string_view stable_id, SemanticAction action,
+                                  std::string_view value) override;
 
 protected:
     void on_mouse_down(MouseEventArgs& arguments) override;
@@ -104,6 +113,162 @@ void HostedLayerOverlay::on_paint(Painter& painter, Rect local_damage) {
         return;
     }
     painter.draw_live_surface(view_.surface, layer_rect());
+}
+
+namespace {
+
+SemanticRole layer_role(HostedLayerKind kind) noexcept {
+    switch (kind) {
+    case HostedLayerKind::menu:
+        return SemanticRole::menu;
+    case HostedLayerKind::tooltip:
+        return SemanticRole::tool_tip;
+    case HostedLayerKind::dialog:
+        return SemanticRole::dialog;
+    case HostedLayerKind::document:
+        return SemanticRole::document;
+    case HostedLayerKind::popup:
+    case HostedLayerKind::window:
+        return SemanticRole::pane;
+    }
+    return SemanticRole::pane;
+}
+
+// The descendants of `node`, depth first in publication order, each
+// without children; `node` keeps none.
+std::vector<SemanticNode> lift_descendants(SemanticNode& node) {
+    std::vector<SemanticNode> lifted{};
+    std::vector<SemanticNode> work{};
+    for (std::size_t index = node.children.size(); index > 0U; --index) {
+        work.push_back(std::move(node.children[index - 1U]));
+    }
+    node.children.clear();
+    while (!work.empty()) {
+        SemanticNode next = std::move(work.back());
+        work.pop_back();
+        for (std::size_t index = next.children.size(); index > 0U; --index) {
+            work.push_back(std::move(next.children[index - 1U]));
+        }
+        next.children.clear();
+        lifted.push_back(std::move(next));
+    }
+    return lifted;
+}
+
+// Where the depth cap stands in one node list.
+struct CapLevel final {
+    std::vector<SemanticNode>* nodes{};
+    std::size_t next{};
+};
+
+// A program's tree may nest deeper (its controls' depth and its virtual
+// children's) than a window publishes virtual children
+// (maximum_virtual_semantic_depth): a node at the last level publishes its
+// descendants as its following siblings, in publication order, so every
+// node stays published and reachable by its stable ID.
+void cap_virtual_depth(std::vector<SemanticNode>& roots) {
+    std::vector<CapLevel> stack{};
+    stack.push_back(CapLevel{&roots, 0U});
+    while (!stack.empty()) {
+        CapLevel& level = stack.back();
+        if (level.next == (*level.nodes).size()) {
+            stack.pop_back();
+            continue;
+        }
+        const std::size_t index = level.next;
+        SemanticNode& node = (*level.nodes)[index];
+        if (node.children.empty()) {
+            ++level.next;
+            continue;
+        }
+        if (stack.size() == maximum_virtual_semantic_depth) {
+            std::vector<SemanticNode> lifted = lift_descendants(node);
+            const std::size_t count = lifted.size();
+            (*level.nodes).insert((*level.nodes).begin() + static_cast<std::ptrdiff_t>(index + 1U),
+                                  std::make_move_iterator(lifted.begin()), std::make_move_iterator(lifted.end()));
+            level.next = index + 1U + count;
+            continue;
+        }
+        ++level.next;
+        // `level` and `node` are not used after the push.
+        stack.push_back(CapLevel{&node.children, 0U});
+    }
+}
+
+// The program's `snapshot` as virtual children of the control `prefix`
+// names (its stable ID and a '.'), placed at `origin` in the window.
+std::vector<SemanticNode> stitched_nodes(const SemanticSnapshot& snapshot, const std::string& prefix, Point origin,
+                                         bool focused) {
+    std::vector<SemanticNode> nodes = snapshot.roots;
+    detail::translate_sub_surface_nodes(nodes, prefix, origin, 1.0, focused);
+    cap_virtual_depth(nodes);
+    return nodes;
+}
+
+// The action a stitched node `stable_id` names, for the program: the
+// node's control and virtual child in the program's tree. False when the
+// node is not one of `snapshot`'s or does not offer the action.
+bool stitched_action(const SemanticSnapshot& snapshot, std::string_view own, std::string_view stable_id,
+                     SemanticAction action, std::uint32_t layer, std::string_view value,
+                     HostedSemanticActionRecord& record) {
+    const bool prefixed = stable_id.size() > own.size() + 1U && stable_id.substr(0U, own.size()) == own &&
+                          stable_id[own.size()] == '.';
+    if (!prefixed) {
+        return false;
+    }
+    const std::string_view inner = stable_id.substr(own.size() + 1U);
+    detail::SubSurfaceNodeTarget target{};
+    if (!detail::find_sub_surface_node(snapshot.roots, inner, RuntimeId{}, target) || target.control.value == 0U) {
+        return false;
+    }
+    const SemanticNode& node = *target.node;
+    const bool offered = std::find(node.actions.begin(), node.actions.end(), action) != node.actions.end();
+    const bool focus_offered =
+        action == SemanticAction::focus && has_semantic_state(node.states, SemanticState::focusable);
+    if (!offered && !focus_offered) {
+        return false;
+    }
+    record.layer = layer;
+    record.control = target.control.value;
+    record.virtual_child = std::string(target.virtual_child);
+    record.action = action;
+    record.value = std::string(value);
+    return true;
+}
+
+} // namespace
+
+SemanticDescriptor HostedLayerOverlay::semantic_descriptor() const {
+    SemanticDescriptor descriptor{};
+    descriptor.role = layer_role(view_.kind);
+    descriptor.name = view_.title;
+    descriptor.modal = view_.kind == HostedLayerKind::dialog;
+    descriptor.exposed = view_.kind != HostedLayerKind::tooltip || !view_.title.empty();
+    return descriptor;
+}
+
+std::vector<SemanticNode> HostedLayerOverlay::semantic_virtual_children() const {
+    if (!view_.semantics) {
+        return {};
+    }
+    const Rect layer = layer_rect();
+    std::string prefix(stable_id().value());
+    prefix += '.';
+    std::vector<SemanticNode> nodes = stitched_nodes(*view_.semantics, prefix, Point{layer.x, layer.y}, true);
+    return nodes;
+}
+
+bool HostedLayerOverlay::on_semantic_child_action(std::string_view stable_id_text, SemanticAction action,
+                                                  std::string_view value) {
+    if (!view_.semantics) {
+        return false;
+    }
+    HostedSemanticActionRecord record{};
+    if (!stitched_action(*view_.semantics, stable_id().value(), stable_id_text, action, view_.layer, value, record)) {
+        return false;
+    }
+    const bool sent = link_.send_semantic_action(record) == HostedSendResult::sent;
+    return sent;
 }
 
 void HostedLayerOverlay::forward(MouseEventArgs& arguments) {
@@ -221,10 +386,18 @@ void HostedDocument::initialize_control_tree() {
     on((*surface_).mouse_up(), *this, &HostedDocument::surface_mouse);
     on((*surface_).mouse_move(), *this, &HostedDocument::surface_mouse);
     on((*surface_).mouse_wheel(), *this, &HostedDocument::surface_mouse);
+    // The program's menu, merged by the frame; never shown by the control.
+    menu_strip_ = make_control<MenuStrip>(StableId(prefix + ".menu"));
+    on((*menu_strip_).item_invoked(), *this, &HostedDocument::menu_invoked);
 }
 
 void HostedDocument::start(HostedDocumentOptions options) {
-    std::string name = options.name.empty() ? std::string(stable_id().value()) : options.name;
+    std::string name = options.name;
+    if (name.empty()) {
+        const std::string_view own = stable_id().value();
+        const std::size_t dot = own.rfind('.');
+        name = std::string(dot == std::string_view::npos ? own : own.substr(dot + 1U));
+    }
     check_name(name);
     HostedContentOptions content{};
     content.executable = options.executable;
@@ -234,9 +407,13 @@ void HostedDocument::start(HostedDocumentOptions options) {
     content.stop_grace = options.stop_grace;
     content.role = HostedRole::program;
     HostedContent made = make_hosted_content(std::move(content));
-    // The old program's layers go with it.
+    // The old program's layers and requests go with it.
+    revoke_requests();
     link_.set_wake({});
     close_all_layers();
+    semantics_.reset();
+    document_layer_shown_ = 0U;
+    published_ = HostedPublishedRecord{};
     options_ = std::move(options);
     name_ = std::move(name);
     link_ = made.link;
@@ -248,6 +425,7 @@ void HostedDocument::start(HostedDocumentOptions options) {
 }
 
 void HostedDocument::terminate() {
+    revoke_requests();
     (*surface_).terminate();
 }
 
@@ -376,6 +554,9 @@ void HostedDocument::on_text_input(TextInputEvent& event) {
 
 void HostedDocument::on_focus_changed(bool focused) {
     Control::on_focus_changed(focused);
+    if (!focused) {
+        revoke_requests();
+    }
     const std::uint32_t layer = document_layer();
     if (layer != 0U) {
         static_cast<void>(link_.send_focus(layer, focused));
@@ -410,6 +591,11 @@ void HostedDocument::take_program_events() {
         if (const HostedLayerPlaced* const placed = std::get_if<HostedLayerPlaced>(&event)) {
             place_layer(*placed);
         } else if (const HostedLayerClosed* const closed = std::get_if<HostedLayerClosed>(&event)) {
+            if ((*closed).layer == document_layer_shown_) {
+                document_layer_shown_ = 0U;
+                semantics_.reset();
+                invalidate(Dirty::semantics);
+            }
             close_layer((*closed).layer);
         } else if (const HostedLayerPainted* const painted = std::get_if<HostedLayerPainted>(&event)) {
             for (LayerSlot& slot : slots_) {
@@ -424,6 +610,29 @@ void HostedDocument::take_program_events() {
                 pending_close_query_ = 0U;
                 close_answered_.emit((*answered).allowed);
             }
+        } else if (const HostedRequestRaised* const raised = std::get_if<HostedRequestRaised>(&event)) {
+            request_raised((*raised).request);
+        } else if (const HostedRequestsRevoked* const revoked = std::get_if<HostedRequestsRevoked>(&event)) {
+            statistics_.requests_revoked += (*revoked).requests.size();
+            requests_revoked_.emit((*revoked).requests);
+        } else if (const HostedStatePublished* const published = std::get_if<HostedStatePublished>(&event)) {
+            state_published((*published).state);
+        } else if (const HostedSemanticsArrived* const arrived = std::get_if<HostedSemanticsArrived>(&event)) {
+            ++statistics_.semantic_trees;
+            if ((*arrived).layer == document_layer_shown_) {
+                semantics_ = (*arrived).semantics;
+                invalidate(Dirty::semantics);
+            }
+            for (LayerSlot& slot : slots_) {
+                if (slot.layer == (*arrived).layer && slot.overlay) {
+                    HostedLayerView view = (*slot.overlay).view();
+                    view.semantics = (*arrived).semantics;
+                    (*slot.overlay).set_view(std::move(view));
+                    (*slot.overlay).invalidate(Dirty::semantics);
+                }
+            }
+        } else if (const HostedMenuArrived* const menu = std::get_if<HostedMenuArrived>(&event)) {
+            menu_arrived((*menu).menu);
         }
     }
 }
@@ -431,6 +640,7 @@ void HostedDocument::take_program_events() {
 void HostedDocument::place_layer(const HostedLayerPlaced& placed) {
     const HostedLayerView& view = placed.view;
     if (view.kind == HostedLayerKind::document) {
+        document_layer_shown_ = view.layer;
         if (view.title != title_) {
             title_ = view.title;
             invalidate(Dirty::semantics);
@@ -494,6 +704,279 @@ void HostedDocument::key_returned(const HostedKeyReturned& returned) {
     }
     ++statistics_.returned_keys_resumed;
     static_cast<void>(detail::SurfaceForwardingAccess::resume_unhandled_key(*root, focused, returned.key));
+}
+
+Rect HostedDocument::caret() const noexcept {
+    const Rect caret{published_.caret_x, published_.caret_y, published_.caret_width, published_.caret_height};
+    return caret;
+}
+
+SemanticDescriptor HostedDocument::semantic_descriptor() const {
+    SemanticDescriptor descriptor{};
+    descriptor.role = SemanticRole::document;
+    descriptor.name = title_.empty() ? name_ : title_;
+    descriptor.actions = {SemanticAction::focus};
+    descriptor.exposed = true;
+    return descriptor;
+}
+
+std::vector<SemanticNode> HostedDocument::semantic_virtual_children() const {
+    if (!semantics_) {
+        return {};
+    }
+    const Rect bounds = absolute_bounds();
+    std::string prefix(stable_id().value());
+    prefix += '.';
+    SurfaceRoot* const root = attached_surface_root();
+    const bool focused = root != nullptr && (*root).focused_control().get() == this;
+    std::vector<SemanticNode> nodes = stitched_nodes(*semantics_, prefix, Point{bounds.x, bounds.y}, focused);
+    return nodes;
+}
+
+bool HostedDocument::on_semantic_child_action(std::string_view stable_id_text, SemanticAction action,
+                                              std::string_view value) {
+    if (!semantics_) {
+        return false;
+    }
+    HostedSemanticActionRecord record{};
+    if (!stitched_action(*semantics_, stable_id().value(), stable_id_text, action, document_layer(), value, record)) {
+        return false;
+    }
+    const bool sent = link_.send_semantic_action(record) == HostedSendResult::sent;
+    // Keyboard focus enters the program through the document.
+    if (sent && action == SemanticAction::focus) {
+        SurfaceRoot* const root = attached_surface_root();
+        if (root != nullptr) {
+            static_cast<void>((*root).request_focus(shared_from_this()));
+        }
+    }
+    return sent;
+}
+
+void HostedDocument::request_raised(const HostedRequestRecord& request) {
+    ++statistics_.requests_raised;
+    HostedDocumentRequest raised{};
+    raised.request = request;
+    request_raised_.emit(raised);
+    if (!raised.handled) {
+        serve_request(raised.request);
+    }
+}
+
+bool HostedDocument::answer_request(const HostedAnswerRecord& answer) {
+    const bool sent = link_.send_answer(answer) == HostedSendResult::sent;
+    if (sent) {
+        ++statistics_.requests_answered;
+    }
+    return sent;
+}
+
+namespace {
+
+std::vector<HostFileDialogFilter> dialog_filters(const std::vector<std::string>& lines) {
+    std::vector<HostFileDialogFilter> filters{};
+    for (const std::string& line : lines) {
+        HostFileDialogFilter filter{};
+        const std::size_t tab = line.find('\t');
+        filter.label = line.substr(0U, tab);
+        std::size_t at = tab == std::string::npos ? line.size() : tab + 1U;
+        while (at < line.size()) {
+            const std::size_t end = std::min(line.find(';', at), line.size());
+            if (end > at) {
+                filter.extensions.push_back(line.substr(at, end - at));
+            }
+            at = end + 1U;
+        }
+        filters.push_back(std::move(filter));
+    }
+    return filters;
+}
+
+// The host dialog a request asks for; false for a request that is not a
+// dialog.
+bool host_dialog_of(const HostedRequestRecord& request, HostDialogRequest& dialog) {
+    dialog.request_id = request.request;
+    switch (request.kind) {
+    case HostedRequestKind::open_file: {
+        HostOpenFileDialogRequest open{};
+        open.title = request.title;
+        open.initial_directory = request.text;
+        open.suggested_name = request.name;
+        open.allow_multiple = request.value == 1U;
+        open.filters = dialog_filters(request.filters);
+        dialog.payload = std::move(open);
+        return true;
+    }
+    case HostedRequestKind::save_file: {
+        HostSaveFileDialogRequest save{};
+        save.title = request.title;
+        save.initial_directory = request.text;
+        save.suggested_name = request.name;
+        save.filters = dialog_filters(request.filters);
+        dialog.payload = std::move(save);
+        return true;
+    }
+    case HostedRequestKind::folder: {
+        HostFolderDialogRequest folder{};
+        folder.title = request.title;
+        folder.initial_directory = request.text;
+        dialog.payload = std::move(folder);
+        return true;
+    }
+    case HostedRequestKind::color: {
+        HostColorDialogRequest color{};
+        color.title = request.title;
+        color.initial_rgba = request.value;
+        dialog.payload = color;
+        return true;
+    }
+    case HostedRequestKind::clipboard_write:
+    case HostedRequestKind::alert:
+        break;
+    }
+    return false;
+}
+
+HostedAnswerOutcome answer_outcome(HostDialogOutcome outcome) noexcept {
+    const HostedAnswerOutcome result =
+        outcome == HostDialogOutcome::accepted ? HostedAnswerOutcome::accepted : HostedAnswerOutcome::cancelled;
+    return result;
+}
+
+} // namespace
+
+void HostedDocument::serve_request(const HostedRequestRecord& request) {
+    SurfaceRoot* const root = attached_surface_root();
+    HostServices* const services = root != nullptr ? (*root).host_services() : nullptr;
+    if (request.kind == HostedRequestKind::clipboard_write) {
+        if (services != nullptr) {
+            static_cast<void>((*services).write_clipboard_text(request.text));
+        }
+        return;
+    }
+    if (request.kind == HostedRequestKind::alert) {
+        if (services != nullptr) {
+            HostSoundCueRequest cue{};
+            cue.cue = HostSoundCue::warning;
+            static_cast<void>((*services).play_sound_cue(cue));
+        }
+        return;
+    }
+    HostedAnswerRecord answer{};
+    answer.request = request.request;
+    answer.outcome = HostedAnswerOutcome::failed;
+    HostDialogRequest dialog{};
+    if (services != nullptr && host_dialog_of(request, dialog)) {
+        // The frame's own dialog, shown now: the request stays outstanding
+        // until it returns.
+        const HostDialogResult result = (*services).show_dialog(dialog);
+        if (!result.status.accepted()) {
+            answer.outcome = HostedAnswerOutcome::failed;
+        } else if (const HostPathDialogResult* const paths = std::get_if<HostPathDialogResult>(&result.payload)) {
+            answer.outcome = answer_outcome((*paths).outcome);
+            answer.paths = (*paths).paths;
+        } else if (const HostColorDialogResult* const color = std::get_if<HostColorDialogResult>(&result.payload)) {
+            answer.outcome = answer_outcome((*color).outcome);
+            answer.value = (*color).rgba;
+        }
+    }
+    // Revoked meanwhile (the program ended, the focus left): the answer is
+    // refused and nothing is sent.
+    static_cast<void>(answer_request(answer));
+}
+
+void HostedDocument::revoke_requests() {
+    const std::vector<std::uint64_t> revoked = link_.revoke_requests();
+    if (revoked.empty()) {
+        return;
+    }
+    statistics_.requests_revoked += revoked.size();
+    requests_revoked_.emit(revoked);
+}
+
+void HostedDocument::state_published(const HostedPublishedRecord& state) {
+    const bool unsaved_changed = state.unsaved != published_.unsaved;
+    const bool cursor_changed = state.cursor != published_.cursor;
+    published_ = state;
+    // A cursor kind this release does not know shows the arrow.
+    if (cursor_changed) {
+        const CursorKind kind = state.cursor <= static_cast<std::uint32_t>(CursorKind::help)
+                                    ? static_cast<CursorKind>(state.cursor)
+                                    : CursorKind::arrow;
+        (*surface_).cursor = stxlib::Optional<CursorKind>::of(kind);
+    }
+    if (unsaved_changed) {
+        invalidate(Dirty::semantics);
+        unsaved_changed_.emit(published_.unsaved);
+    }
+}
+
+namespace {
+
+// Where a menu's items are being built: the spec list and the id of its
+// owning item.
+struct MenuBuild final {
+    std::string id{};
+    std::vector<MenuItemSpec>* items{};
+};
+
+} // namespace
+
+void HostedDocument::menu_arrived(const HostedMenuRecord& menu) {
+    // The record lists every item after its parent (the decoder checked),
+    // so each finds its parent built already. Pointers into the specs are
+    // taken only after every level is complete: the tree is built level by
+    // level from the flat list, top-level menus first.
+    std::vector<MenuStripItemSpec> tops{};
+    for (const HostedMenuItemRecord& item : menu.items) {
+        if (item.parent.empty()) {
+            MenuStripItemSpec top{};
+            top.stable_id = item.id;
+            top.text = item.text;
+            top.enabled = item.enabled;
+            tops.push_back(std::move(top));
+        }
+    }
+    // Items are attached by walking the flat list once per depth level; the
+    // depth is bounded by maximum_menu_depth.
+    std::vector<MenuBuild> level{};
+    for (MenuStripItemSpec& top : tops) {
+        level.push_back(MenuBuild{top.stable_id, &top.items});
+    }
+    for (std::size_t depth = 0U; depth <= maximum_menu_depth && !level.empty(); ++depth) {
+        // First every item of this level is appended to its parent's list,
+        // then the next level's pointers are taken (no list grows after).
+        for (const HostedMenuItemRecord& item : menu.items) {
+            for (MenuBuild& parent : level) {
+                if (!item.parent.empty() && item.parent == parent.id) {
+                    MenuItemSpec spec{};
+                    spec.stable_id = item.id;
+                    spec.kind = static_cast<MenuItemKind>(item.kind);
+                    spec.text = item.text;
+                    spec.enabled = item.enabled;
+                    spec.checked = item.checked;
+                    (*parent.items).push_back(std::move(spec));
+                }
+            }
+        }
+        std::vector<MenuBuild> next{};
+        for (MenuBuild& parent : level) {
+            for (MenuItemSpec& child : *parent.items) {
+                next.push_back(MenuBuild{child.stable_id, &child.children});
+            }
+        }
+        level = std::move(next);
+    }
+    (*menu_strip_).set_items(std::move(tops));
+    menu_changed_.emit();
+}
+
+void HostedDocument::menu_invoked(const MenuStripInvocation& invocation) {
+    HostedSemanticActionRecord record{};
+    record.layer = 0U;
+    record.virtual_child = invocation.item.item_id;
+    record.action = SemanticAction::press;
+    static_cast<void>(link_.send_semantic_action(record));
 }
 
 } // namespace gui_forms

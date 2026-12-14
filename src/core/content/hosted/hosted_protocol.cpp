@@ -1,5 +1,7 @@
 #include "gui_forms/content/hosted/hosted_protocol.hpp"
 
+#include "hosted_wire_codec.hpp"
+
 #include "gui_forms/text/types/text_types.hpp"
 
 #include <stxlib/casts.hpp>
@@ -18,131 +20,8 @@ namespace gui_forms {
 
 namespace {
 
-void put_u32(std::vector<std::byte>& out, std::uint32_t value) {
-    for (std::uint32_t shift = 0U; shift < 32U; shift += 8U) {
-        out.push_back(static_cast<std::byte>((value >> shift) & 0xFFU));
-    }
-}
+using namespace detail::hosted_wire;
 
-void put_u64(std::vector<std::byte>& out, std::uint64_t value) {
-    for (std::uint32_t shift = 0U; shift < 64U; shift += 8U) {
-        out.push_back(static_cast<std::byte>((value >> shift) & 0xFFU));
-    }
-}
-
-void put_f64(std::vector<std::byte>& out, double value) {
-    const std::uint64_t bits = std::bit_cast<std::uint64_t>(value);
-    put_u64(out, bits);
-}
-
-void put_text(std::vector<std::byte>& out, std::string_view text) {
-    const std::uint32_t length = static_cast<std::uint32_t>(text.size());
-    put_u32(out, length);
-    const std::span<const std::byte> bytes = std::as_bytes(std::span<const char>(text.data(), text.size()));
-    out.insert(out.end(), bytes.begin(), bytes.end());
-}
-
-// Reads little-endian fields from a payload in order; any read past the end
-// sets `failed` and yields zero, so a decoder checks once at the end.
-class PayloadCursor final {
-public:
-    explicit PayloadCursor(std::span<const std::byte> payload) noexcept : payload_(payload) {}
-
-    [[nodiscard]] std::uint32_t u32() noexcept {
-        if (offset_ > payload_.size() || payload_.size() - offset_ < 4U) {
-            failed_ = true;
-            return 0U;
-        }
-        std::uint32_t value = 0U;
-        for (std::uint32_t index = 0U; index < 4U; ++index) {
-            const std::uint32_t part = std::to_integer<std::uint32_t>(payload_[offset_ + index]);
-            value |= part << (index * 8U);
-        }
-        offset_ += 4U;
-        return value;
-    }
-
-    [[nodiscard]] std::uint64_t u64() noexcept {
-        const std::uint64_t low = u32();
-        const std::uint64_t high = u32();
-        const std::uint64_t value = low | (high << 32U);
-        return value;
-    }
-
-    [[nodiscard]] double f64() noexcept {
-        const std::uint64_t bits = u64();
-        const double value = std::bit_cast<double>(bits);
-        return value;
-    }
-
-    // A u32 length and that many bytes; false past the end.
-    [[nodiscard]] bool text(std::string& out) {
-        const std::uint32_t length = u32();
-        if (failed_ || payload_.size() - offset_ < length) {
-            failed_ = true;
-            return false;
-        }
-        const char* const first = stxlib::byte_view<const char>(payload_.data() + offset_);
-        out.assign(first, length);
-        offset_ += length;
-        return true;
-    }
-
-    [[nodiscard]] std::span<const std::byte> rest() const& noexcept {
-        const std::span<const std::byte> remaining = payload_.subspan(offset_);
-        return remaining;
-    }
-    std::span<const std::byte> rest() const&& = delete;
-
-    // Whether every read stayed inside and the payload was used exactly.
-    [[nodiscard]] bool complete() const noexcept {
-        const bool result = !failed_ && offset_ == payload_.size();
-        return result;
-    }
-
-    [[nodiscard]] bool failed() const noexcept { return failed_; }
-
-private:
-    std::span<const std::byte> payload_;
-    std::size_t offset_{};
-    bool failed_{};
-};
-
-[[nodiscard]] bool flag_of(std::uint32_t value, bool& out) noexcept {
-    if (value > 1U) {
-        return false;
-    }
-    out = value == 1U;
-    return true;
-}
-
-[[nodiscard]] bool finite_scale(double scale) noexcept {
-    const bool result = std::isfinite(scale) && scale > 0.0;
-    return result;
-}
-
-// A text field of at most `limit` bytes that is UTF-8.
-[[nodiscard]] bool bounded_text(PayloadCursor& cursor, std::string& out, std::size_t limit) {
-    if (!cursor.text(out)) {
-        return false;
-    }
-    const bool result = out.size() <= limit && validate_utf8(out).valid();
-    return result;
-}
-
-// An extent the frame can show: finite, not negative, at most the content
-// frame limit.
-[[nodiscard]] bool layer_extent(double value) noexcept {
-    const bool result =
-        std::isfinite(value) && value >= 0.0 && value <= static_cast<double>(maximum_content_frame_extent);
-    return result;
-}
-
-void require_text(std::string_view text, std::size_t limit, const char* what) {
-    if (text.size() > limit) {
-        throw std::length_error(what);
-    }
-}
 
 // The program kinds, by direction.
 [[nodiscard]] bool document_kind(std::uint32_t value, bool from_child) noexcept {
@@ -212,6 +91,8 @@ bool hosted_message_kind_valid(std::uint32_t value, bool from_child, HostedRole 
 std::size_t hosted_payload_limit(HostedMessageKind kind) noexcept {
     switch (kind) {
     case HostedMessageKind::environment:
+    case HostedMessageKind::request:
+    case HostedMessageKind::answer:
     case HostedMessageKind::semantic_tree:
     case HostedMessageKind::commands:
     case HostedMessageKind::automation_call:

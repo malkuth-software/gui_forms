@@ -23,6 +23,7 @@
 //     // pump returned false: the parent asked to stop or went away; exit.
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/content/hosted/hosted_program_wire.hpp"
 #include "gui_forms/content/hosted/hosted_protocol.hpp"
 
 #include <stxlib/optional.hpp>
@@ -131,6 +132,14 @@ public:
     // A layer_key the program left unhandled, back to the frame.
     bool return_key(std::uint64_t sequence, const HostedKeyRecord& record);
     bool answer_close(std::uint64_t query, bool allowed);
+    // What only the frame can do (hosted_program_wire.hpp): a dialog's
+    // request is answered by an `answer` input; the published state, a
+    // layer's semantic tree and the main menu replace the last ones sent.
+    bool publish_request(const HostedRequestRecord& record);
+    bool publish_state(const HostedPublishedRecord& record);
+    bool publish_semantic_tree(std::uint32_t layer, const SemanticSnapshot& snapshot);
+    bool publish_menu(const HostedMenuRecord& record);
+    bool publish_automation_reply(const HostedAutomationReplyRecord& record);
     // The channel's descriptor, for tests that write bytes outside the
     // protocol; -1 once closed, and always on Windows, which has
     // channel_handle() instead. The client's io loop reads and writes it, so

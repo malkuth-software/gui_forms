@@ -856,6 +856,8 @@ add_library(gui_forms_core STATIC
     src/core/content/hosted/hosted_channel.cpp
     src/core/content/hosted/hosted_protocol.cpp
     src/core/content/hosted/hosted_program_link.cpp
+    src/core/content/hosted/hosted_program_wire.cpp
+    src/core/content/hosted/hosted_document_state.cpp
     src/core/content/operation/content_worker.cpp
     src/core/content/types/content_types.cpp
     src/core/content/watchdog/content_watchdog.cpp
@@ -970,6 +972,7 @@ add_library(gui_forms_core STATIC
     src/core/surface_root/surface_root.cpp
     src/core/surface_root/sub_surface/sub_surface.cpp
     src/core/surface_root/sub_surface/sub_surface_host.cpp
+    src/core/surface_root/sub_surface/sub_surface_nodes.cpp
     src/core/surface_root/sub_surface/sub_surface_tool_tips.cpp
     src/core/surface_root/sub_surface/sub_surface_alerts.cpp
     src/core/surface_root/requests/surface_alerts.cpp

@@ -63,9 +63,10 @@ inline constexpr std::size_t hosted_message_header_bytes = 16U;
 // The largest payload either end accepts: semantic text up to its limit,
 // three strings' length fields and slack.
 inline constexpr std::size_t hosted_maximum_payload_bytes = maximum_content_semantic_text_bytes + 64U;
-// The largest payload of a program bulk kind (environment, semantic_tree,
-// commands, automation_call, automation_reply): a semantic tree of a large
-// window, or a tool reply with an image. Every other kind keeps
+// The largest payload of a program bulk kind (environment, request,
+// semantic_tree, commands, automation_reply, answer, automation_call): a
+// semantic tree of a large window, a clipboard's text, or a tool reply with
+// an image. Every other kind keeps
 // hosted_maximum_payload_bytes.
 inline constexpr std::size_t hosted_bulk_maximum_payload_bytes = 8U * 1024U * 1024U;
 // The frame slots: two, so the child draws one while the parent copies the
@@ -118,23 +119,25 @@ enum class HostedMessageKind : std::uint32_t {
     // payload: sequence (u64), then a HostedKeyRecord: a key the parent sent
     // (layer_key) that the program left unhandled.
     key_unhandled = 9U,
-    // payload: a HostedRequestRecord: something only the frame can do (a
-    // host dialog, an alert, the clipboard), answered by `answer`.
+    // payload (bulk): a HostedRequestRecord (hosted_program_wire.hpp):
+    // something only the frame can do (a host dialog, an alert, the
+    // clipboard); a dialog is answered by `answer`.
     request = 10U,
-    // payload: a HostedPublishedRecord: the state the frame shows for the
-    // program, published at the end of the program's turn (cursor, input
-    // method caret, title).
+    // payload: a HostedPublishedRecord (hosted_program_wire.hpp): the state
+    // the frame shows for the program, published at the end of the
+    // program's turn (cursor, input method caret, unsaved mark).
     published = 11U,
     // payload (bulk): an encoded SemanticSnapshot of one layer
-    // (hosted_semantics_wire.hpp).
+    // (hosted_program_wire.hpp).
     semantic_tree = 12U,
-    // payload (bulk): the program's main menu as data (HostedMenuRecord).
+    // payload (bulk): the program's main menu as data (HostedMenuRecord,
+    // hosted_program_wire.hpp).
     commands = 13U,
     // payload: query (u64), allowed (u32, 0 or 1): the answer to a
     // close_query.
     close_answer = 14U,
     // payload (bulk): the reply to an automation_call
-    // (hosted_automation_wire.hpp).
+    // (HostedAutomationReplyRecord, hosted_program_wire.hpp).
     automation_reply = 15U,
     // Parent to child.
     // payload: width (u32) height (u32) scale (f64 bits, u64) generation
@@ -174,16 +177,18 @@ enum class HostedMessageKind : std::uint32_t {
     // payload: layer (u32): the frame closed the layer (a click outside a
     // popup, a sheet's close box).
     layer_dismiss = 28U,
-    // payload: a HostedAnswerRecord: the answer to a request.
+    // payload (bulk): a HostedAnswerRecord (hosted_program_wire.hpp): the
+    // answer to a request.
     answer = 29U,
-    // payload: a HostedSemanticActionRecord: a semantic action on a node of
-    // a layer (accessibility, or a merged menu's item).
+    // payload: a HostedSemanticActionRecord (hosted_program_wire.hpp): a
+    // semantic action on a node of a layer (accessibility, or a merged
+    // menu's item).
     semantic_action = 30U,
     // payload: query (u64): may the document close? Answered by
     // close_answer, after the program's own save question.
     close_query = 31U,
     // payload (bulk): a model's call routed to the program
-    // (hosted_automation_wire.hpp).
+    // (HostedAutomationCallRecord, hosted_program_wire.hpp).
     automation_call = 32U,
 };
 

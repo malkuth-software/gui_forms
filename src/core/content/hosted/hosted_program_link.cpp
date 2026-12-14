@@ -72,6 +72,8 @@ bool remove_layer(HostedProgramState& state, std::uint32_t layer) {
 // The program's layers are few by construction (a window and its popups,
 // menus and dialogs); a program that opens more is broken.
 inline constexpr std::size_t maximum_hosted_layers = 256U;
+// Dialogs open at once, likewise.
+inline constexpr std::size_t maximum_hosted_requests = 64U;
 
 HostedProgramOutcome breach(std::string reason) {
     HostedProgramBreach failure{};
@@ -276,6 +278,72 @@ HostedProgramOutcome handle_close_answer(HostedProgramState& state, std::span<co
     return handled();
 }
 
+HostedProgramOutcome handle_request(HostedProgramState& state, std::span<const std::byte> payload) {
+    HostedRequestRecord record{};
+    if (!decode_hosted_request(payload, record)) {
+        return breach("a malformed request");
+    }
+    {
+        const stxlib::ScopedLock lock(state.mutex);
+        if (record.request <= state.newest_request) {
+            return breach("a request that is not newer than the last");
+        }
+        if (find_layer(state, record.layer) == nullptr) {
+            return breach("a request for a layer that is not open");
+        }
+        if (hosted_request_answered(record.kind) && state.requests.size() >= maximum_hosted_requests) {
+            return breach("more outstanding requests than a program may have");
+        }
+        state.newest_request = record.request;
+        if (hosted_request_answered(record.kind)) {
+            state.requests.append_or_throw(std::uint64_t(record.request));
+        }
+    }
+    HostedRequestRaised raised{};
+    raised.request = std::move(record);
+    post_event(state, HostedProgramEvent{std::move(raised)});
+    return handled();
+}
+
+HostedProgramOutcome handle_published(HostedProgramState& state, std::span<const std::byte> payload) {
+    HostedStatePublished published{};
+    if (!decode_hosted_published(payload, published.state)) {
+        return breach("a malformed published state");
+    }
+    post_event(state, HostedProgramEvent{published});
+    return handled();
+}
+
+HostedProgramOutcome handle_semantic_tree(HostedProgramState& state, std::span<const std::byte> payload) {
+    std::uint32_t layer = 0U;
+    std::shared_ptr<SemanticSnapshot> snapshot = make_library_shared<SemanticSnapshot>();
+    if (!decode_hosted_semantic_tree(payload, layer, *snapshot)) {
+        return breach("a malformed semantic tree");
+    }
+    HostedSemanticsArrived arrived{};
+    arrived.layer = layer;
+    arrived.semantics = snapshot;
+    {
+        const stxlib::ScopedLock lock(state.mutex);
+        HostedLayerView* const found = find_layer(state, layer);
+        if (found == nullptr) {
+            return breach("a semantic tree for a layer that is not open");
+        }
+        (*found).semantics = snapshot;
+    }
+    post_event(state, HostedProgramEvent{std::move(arrived)});
+    return handled();
+}
+
+HostedProgramOutcome handle_commands(HostedProgramState& state, std::span<const std::byte> payload) {
+    HostedMenuArrived arrived{};
+    if (!decode_hosted_menu(payload, arrived.menu)) {
+        return breach("a malformed menu");
+    }
+    post_event(state, HostedProgramEvent{std::move(arrived)});
+    return handled();
+}
+
 } // namespace
 
 std::shared_ptr<HostedProgramState> make_hosted_program_state(std::shared_ptr<HostedInputState> input) {
@@ -304,14 +372,16 @@ HostedProgramOutcome hosted_program_handle(HostedProgramState& state, const Host
     case HostedMessageKind::close_answer:
         return handle_close_answer(state, message.payload);
     case HostedMessageKind::request:
+        return handle_request(state, message.payload);
     case HostedMessageKind::published:
+        return handle_published(state, message.payload);
     case HostedMessageKind::semantic_tree:
+        return handle_semantic_tree(state, message.payload);
     case HostedMessageKind::commands:
+        return handle_commands(state, message.payload);
     case HostedMessageKind::automation_reply:
-        // Kinds of the later parts of the link (requests, accessibility,
-        // commands, the router), taken by hosted_program_requests.cpp
-        // once it is linked; until then a program sends none of them.
-        return breach(std::string(hosted_message_kind_name(message.kind)) + " is not taken yet");
+        // The router's kind; until a call is routed a program sends none.
+        return breach("an automation reply to no call");
     default:
         break;
     }
@@ -325,10 +395,19 @@ bool hosted_program_stalled(const HostedProgramState& state) noexcept {
 
 void hosted_program_ended(HostedProgramState& state) {
     stx::Vector<HostedLayerView> closing{};
+    HostedRequestsRevoked revoked{};
     {
         const stxlib::ScopedLock lock(state.mutex);
         closing = std::move(state.layers);
         state.layers = stx::Vector<HostedLayerView>{};
+        for (const std::uint64_t request : state.requests.view()) {
+            revoked.requests.push_back(request);
+        }
+        state.requests = stx::Vector<std::uint64_t>{};
+    }
+    // Its requests first, so nothing shown for one outlives its layer.
+    if (!revoked.requests.empty()) {
+        post_event(state, HostedProgramEvent{std::move(revoked)});
     }
     for (const HostedLayerView& view : closing.view()) {
         HostedLayerClosed closed{};
@@ -546,6 +625,93 @@ std::uint64_t HostedProgramLink::send_close_query() {
     const HostedSendResult result = send_lossless(*state_, HostedMessageKind::close_query, payload);
     const std::uint64_t sent = result == HostedSendResult::sent ? query : 0U;
     return sent;
+}
+
+HostedSendResult HostedProgramLink::send_answer(const HostedAnswerRecord& answer) {
+    if (!state_) {
+        return HostedSendResult::not_connected;
+    }
+    if (answer.outcome == HostedAnswerOutcome::revoked) {
+        return HostedSendResult::refused;
+    }
+    std::vector<std::byte> payload{};
+    // The declared edge: a record over its limits is refused, not sent.
+    try {
+        encode_hosted_answer(payload, answer);
+    } catch (const std::length_error&) {
+        return HostedSendResult::refused;
+    } catch (const std::invalid_argument&) {
+        return HostedSendResult::refused;
+    }
+    {
+        const stxlib::ScopedLock lock((*state_).mutex);
+        stx::Vector<std::uint64_t> kept{};
+        bool outstanding = false;
+        for (const std::uint64_t request : (*state_).requests.view()) {
+            if (request == answer.request) {
+                outstanding = true;
+            } else {
+                kept.append_or_throw(std::uint64_t(request));
+            }
+        }
+        if (!outstanding) {
+            return HostedSendResult::refused;
+        }
+        (*state_).requests = std::move(kept);
+    }
+    const HostedSendResult result = send_lossless(*state_, HostedMessageKind::answer, payload);
+    return result;
+}
+
+std::vector<std::uint64_t> HostedProgramLink::revoke_requests() {
+    std::vector<std::uint64_t> revoked{};
+    if (!state_) {
+        return revoked;
+    }
+    {
+        const stxlib::ScopedLock lock((*state_).mutex);
+        for (const std::uint64_t request : (*state_).requests.view()) {
+            revoked.push_back(request);
+        }
+        (*state_).requests = stx::Vector<std::uint64_t>{};
+    }
+    for (const std::uint64_t request : revoked) {
+        HostedAnswerRecord answer{};
+        answer.request = request;
+        answer.outcome = HostedAnswerOutcome::revoked;
+        std::vector<std::byte> payload{};
+        encode_hosted_answer(payload, answer);
+        static_cast<void>(send_lossless(*state_, HostedMessageKind::answer, payload));
+    }
+    return revoked;
+}
+
+std::vector<std::uint64_t> HostedProgramLink::outstanding_requests() const {
+    std::vector<std::uint64_t> result{};
+    if (!state_) {
+        return result;
+    }
+    const stxlib::ScopedLock lock((*state_).mutex);
+    for (const std::uint64_t request : (*state_).requests.view()) {
+        result.push_back(request);
+    }
+    return result;
+}
+
+HostedSendResult HostedProgramLink::send_semantic_action(const HostedSemanticActionRecord& action) {
+    if (!state_) {
+        return HostedSendResult::not_connected;
+    }
+    std::vector<std::byte> payload{};
+    try {
+        encode_hosted_semantic_action(payload, action);
+    } catch (const std::length_error&) {
+        return HostedSendResult::refused;
+    } catch (const std::invalid_argument&) {
+        return HostedSendResult::refused;
+    }
+    const HostedSendResult result = send_lossless(*state_, HostedMessageKind::semantic_action, payload);
+    return result;
 }
 
 bool HostedProgramLink::connected() const noexcept {

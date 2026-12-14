@@ -357,6 +357,51 @@ bool HostedClient::answer_close(std::uint64_t query, bool allowed) {
     return sent;
 }
 
+bool HostedClient::publish_request(const HostedRequestRecord& record) {
+    if (role_ != HostedRole::program) {
+        return false;
+    }
+    encode_hosted_request(payload_, record);
+    const bool sent = send(HostedMessageKind::request, payload_);
+    return sent;
+}
+
+bool HostedClient::publish_state(const HostedPublishedRecord& record) {
+    if (role_ != HostedRole::program) {
+        return false;
+    }
+    encode_hosted_published(payload_, record);
+    const bool sent = send(HostedMessageKind::published, payload_);
+    return sent;
+}
+
+bool HostedClient::publish_semantic_tree(std::uint32_t layer, const SemanticSnapshot& snapshot) {
+    if (role_ != HostedRole::program) {
+        return false;
+    }
+    encode_hosted_semantic_tree(payload_, layer, snapshot);
+    const bool sent = send(HostedMessageKind::semantic_tree, payload_);
+    return sent;
+}
+
+bool HostedClient::publish_menu(const HostedMenuRecord& record) {
+    if (role_ != HostedRole::program) {
+        return false;
+    }
+    encode_hosted_menu(payload_, record);
+    const bool sent = send(HostedMessageKind::commands, payload_);
+    return sent;
+}
+
+bool HostedClient::publish_automation_reply(const HostedAutomationReplyRecord& record) {
+    if (role_ != HostedRole::program) {
+        return false;
+    }
+    encode_hosted_automation_reply(payload_, record);
+    const bool sent = send(HostedMessageKind::automation_reply, payload_);
+    return sent;
+}
+
 void HostedClient::take_input(std::vector<HostedClientInput>& out) {
     for (HostedClientInput& input : input_) {
         out.push_back(std::move(input));

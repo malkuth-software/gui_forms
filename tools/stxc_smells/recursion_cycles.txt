@@ -91,9 +91,9 @@ gui_forms::control_language::(anonymous namespace)::Parser::unary @ src/core/con
 
 gui_forms::(anonymous namespace)::node_element @ src/core/docking/dock_layout/dock_layout_persistence.cpp
 
-gui_forms::(anonymous namespace)::translate_sub_surface_nodes @ src/core/surface_root/sub_surface/sub_surface_host.cpp
+gui_forms::detail::translate_sub_surface_nodes @ src/core/surface_root/sub_surface/sub_surface_nodes.cpp
 
-gui_forms::(anonymous namespace)::find_sub_surface_node @ src/core/surface_root/sub_surface/sub_surface_host.cpp
+gui_forms::detail::find_sub_surface_node @ src/core/surface_root/sub_surface/sub_surface_nodes.cpp
 
 gui_forms::detail::(anonymous namespace)::node_with_id @ src/core/surface_root/sub_surface/sub_surface_tool_tips.cpp
 

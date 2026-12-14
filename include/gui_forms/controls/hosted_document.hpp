@@ -22,6 +22,23 @@
 // they land on; a press outside a popup that lies outside the document
 // dismisses it.
 //
+// What only the frame can do, it does for the program (requests): a file,
+// folder or colour dialog is shown by the frame and answered to the
+// program, the clipboard is written, an alert sounds. A frame that shows
+// its own (a model's virtual dialog, a sheet) handles request_raised and
+// answers with answer_request. Every outstanding request is revoked, and
+// answered `revoked` to the program, when it stops, crashes or the
+// document loses the focus. The program's cursor and input method caret
+// show on the document, and its unsaved mark is the document's.
+//
+// The program's semantic trees are stitched under the control (the
+// document layer's) and under each layer's overlay, with their stable IDs
+// prefixed by the control's (`<id>.<node>`), as a sub-surface's are; an
+// action on a stitched node goes back to the program. Its main menu, sent
+// as data, is the control's menu_strip(), which the frame merges as a
+// document panel's menu (DockWorkspace::set_panel_menu_strip); choosing an
+// item runs it in the program.
+//
 // The frame's theme reaches the program by name (HostedEnvironmentRecord):
 // the program builds the same theme with its own GUI.Forms, and follows the
 // frame's changes. Retained mode throughout: the control lays out when its
@@ -35,6 +52,7 @@
 #include "gui_forms/content/hosted/hosted_program.hpp"
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/controls/content_surface.hpp"
+#include "gui_forms/controls/menu_strip.hpp"
 #include "gui_forms/event.hpp"
 #include "gui_forms/event/subscription_token/subscription_token.hpp"
 
@@ -53,7 +71,8 @@ struct GUI_FORMS_API HostedDocumentOptions final {
     FilePath executable{};
     std::vector<std::string> arguments{};
     // The document's name in the frame's paths (`doc2`): a dotted-path
-    // segment, so no '.'; empty takes the control's stable ID.
+    // segment, so no '.'; empty takes the last segment of the control's
+    // stable ID.
     std::string name{};
     // What kind of document it is (the program's own word: `editor`,
     // `viewer`); the frame's tools for the kind are registered once per
@@ -78,8 +97,20 @@ struct GUI_FORMS_API HostedDocumentStatistics final {
     std::uint64_t returned_keys_discarded{};
     std::uint64_t layers_opened{};
     std::uint64_t layers_closed{};
+    std::uint64_t requests_raised{};
+    std::uint64_t requests_answered{};
+    std::uint64_t requests_revoked{};
+    std::uint64_t semantic_trees{};
     // How many times the program was started (start, Reopen).
     std::uint64_t generation{};
+};
+
+// A request of the program, before the frame's own handling: a handler
+// that shows the request itself sets `handled` and answers later with
+// HostedDocument::answer_request.
+struct GUI_FORMS_API HostedDocumentRequest final {
+    HostedRequestRecord request{};
+    bool handled{};
 };
 
 class HostedLayerOverlay;
@@ -126,6 +157,31 @@ public:
     const std::shared_ptr<ContentSurface>& surface() const&& = delete;
     [[nodiscard]] HostedDocumentStatistics statistics() const noexcept { return statistics_; }
 
+    // The program's requests (see the class comment).
+    [[nodiscard]] Event<HostedDocumentRequest&>& request_raised() noexcept { return request_raised_; }
+    // Answers an outstanding request; false when it is not outstanding.
+    bool answer_request(const HostedAnswerRecord& answer);
+    // Requests withdrawn without an answer (the program ended, or the
+    // document lost the focus): the frame takes down what it showed.
+    [[nodiscard]] Event<const std::vector<std::uint64_t>&>& requests_revoked() noexcept { return requests_revoked_; }
+    // The program's published state: its unsaved mark, and the input
+    // method's caret in the control's coordinates (editing: a text control
+    // has the keyboard there).
+    [[nodiscard]] bool unsaved() const noexcept { return published_.unsaved; }
+    [[nodiscard]] Event<bool>& unsaved_changed() noexcept { return unsaved_changed_; }
+    [[nodiscard]] Rect caret() const noexcept;
+    [[nodiscard]] bool editing() const noexcept { return published_.editing; }
+    // The program's main menu, rebuilt whenever the program sends it;
+    // empty until then.
+    [[nodiscard]] const std::shared_ptr<MenuStrip>& menu_strip() const& noexcept { return menu_strip_; }
+    const std::shared_ptr<MenuStrip>& menu_strip() const&& = delete;
+    [[nodiscard]] Event<>& menu_changed() noexcept { return menu_changed_; }
+
+    [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
+    bool on_semantic_child_action(std::string_view stable_id, SemanticAction action,
+                                  std::string_view value) override;
+
     // The program's events, on the UI thread (the link's doorbell posts it
     // through the window's dispatcher). Public for the doorbell's functor.
     void take_program_events();
@@ -153,6 +209,13 @@ private:
     void close_all_layers() noexcept;
     void key_returned(const HostedKeyReturned& returned);
     [[nodiscard]] std::uint32_t document_layer() const;
+    void request_raised(const HostedRequestRecord& request);
+    // The frame's own handling of a request no handler took.
+    void serve_request(const HostedRequestRecord& request);
+    void revoke_requests();
+    void state_published(const HostedPublishedRecord& state);
+    void menu_arrived(const HostedMenuRecord& menu);
+    void menu_invoked(const MenuStripInvocation& invocation);
 
     HostedDocumentOptions options_{};
     std::string name_{};
@@ -166,6 +229,16 @@ private:
     HostedDocumentStatistics statistics_{};
     Event<> title_changed_{};
     Event<bool> close_answered_{};
+    Event<HostedDocumentRequest&> request_raised_{};
+    Event<const std::vector<std::uint64_t>&> requests_revoked_{};
+    Event<bool> unsaved_changed_{};
+    Event<> menu_changed_{};
+    HostedPublishedRecord published_{};
+    // The document layer as last placed (0 before and after it).
+    std::uint32_t document_layer_shown_{};
+    // The document layer's newest tree, in the program's coordinates.
+    std::shared_ptr<const SemanticSnapshot> semantics_{};
+    std::shared_ptr<MenuStrip> menu_strip_{};
     // The window's theme, followed while attached.
     SubscriptionToken theme_subscription_{};
 };

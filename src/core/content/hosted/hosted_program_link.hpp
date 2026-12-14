@@ -38,6 +38,10 @@ struct HostedProgramState final {
     // Whether the next event rings the doorbell (take_events rearms it).
     bool armed{true};
     std::atomic<std::uint64_t> key_sequence{0U};
+    // The answered kinds' requests raised and not yet answered or revoked,
+    // and the newest request seen (each must be newer).
+    stx::Vector<std::uint64_t> requests{};
+    std::uint64_t newest_request{};
     std::atomic<std::uint64_t> close_query{0U};
     // A lossless send found the program no longer reading; the worker ends
     // it as failed at its next turn.
