@@ -1,6 +1,7 @@
 #include "touch_digitizer.hpp"
 
 #include <algorithm>
+#include <cmath>
 
 namespace gui_forms::host::touch_detail {
 
@@ -9,7 +10,9 @@ namespace {
 // The WaveShare 7-inch HDMI LCD (C), USB WS170120 (D-WAV, 0x0EEF:0x0005):
 // one finger a report, ID 1, ten bytes: tip (bit 0), contact ID,
 // pressure, X, Y, scan time, contact count; 1280 x 800 logical units over
-// a 1280 x 800 display.
+// a 1280 x 800 display. Its display's EDID codes are not yet recorded (0):
+// the macOS host logs every display's codes, and they go here once read
+// from the panel.
 constexpr std::array<TouchDigitizerLayout, 1> touch_digitizer_layouts{{
     {.vendor_id = 0x0EEFU,
      .product_id = 0x0005U,
@@ -23,6 +26,8 @@ constexpr std::array<TouchDigitizerLayout, 1> touch_digitizer_layouts{{
      .count_offset = 9U,
      .x_maximum = 1280U,
      .y_maximum = 800U,
+     .display_vendor = 0U,
+     .display_model = 0U,
      .panel_width = 1280U,
      .panel_height = 800U},
 }};
@@ -86,7 +91,73 @@ void begin_scan(TouchDigitizerContacts &contacts, TouchDigitizerSamples &samples
   contacts.scanning = true;
 }
 
+bool same_extent(double value, std::uint32_t pixels) noexcept {
+  const bool same = std::fabs(value - static_cast<double>(pixels)) < 0.5;
+  return same;
+}
+
+bool meets(const TouchDisplayCandidate &display, TouchDisplayRule rule, const TouchDigitizerLayout &layout,
+           std::uint32_t device_vendor, std::uint32_t device_product) noexcept {
+  switch (rule) {
+  case TouchDisplayRule::layout_edid:
+    return layout.display_vendor != 0U && display.edid_vendor == layout.display_vendor &&
+           display.edid_model == layout.display_model;
+  case TouchDisplayRule::device_edid:
+    return device_vendor != 0U && display.edid_vendor == device_vendor && display.edid_model == device_product;
+  case TouchDisplayRule::resolution: {
+    const bool in_points = same_extent(display.width_points, layout.panel_width) &&
+                           same_extent(display.height_points, layout.panel_height);
+    const bool in_pixels = same_extent(display.width_pixels, layout.panel_width) &&
+                           same_extent(display.height_pixels, layout.panel_height);
+    return in_points || in_pixels;
+  }
+  case TouchDisplayRule::none:
+  default:
+    break;
+  }
+  return false;
+}
+
 } // namespace
+
+TouchDisplayMatch match_touch_panel_display(const TouchDigitizerLayout &layout, std::uint32_t device_vendor,
+                                            std::uint32_t device_product,
+                                            std::span<const TouchDisplayCandidate> displays) noexcept {
+  constexpr std::array<TouchDisplayRule, 3> rules{TouchDisplayRule::layout_edid, TouchDisplayRule::device_edid,
+                                                  TouchDisplayRule::resolution};
+  for (const TouchDisplayRule rule : rules) {
+    std::size_t found = 0U;
+    std::size_t index = 0U;
+    for (std::size_t candidate = 0U; candidate < displays.size(); ++candidate) {
+      if (meets(displays[candidate], rule, layout, device_vendor, device_product)) {
+        ++found;
+        index = candidate;
+      }
+    }
+    if (found == 1U) {
+      TouchDisplayMatch match{};
+      match.rule = rule;
+      match.index = index;
+      return match;
+    }
+  }
+  return TouchDisplayMatch{};
+}
+
+const char *touch_display_rule_name(TouchDisplayRule rule) noexcept {
+  switch (rule) {
+  case TouchDisplayRule::layout_edid:
+    return "the panel's EDID codes";
+  case TouchDisplayRule::device_edid:
+    return "the digitizer's USB identities as EDID codes";
+  case TouchDisplayRule::resolution:
+    return "the panel's resolution (the only display of that size)";
+  case TouchDisplayRule::none:
+  default:
+    break;
+  }
+  return "no rule";
+}
 
 std::span<const TouchDigitizerLayout> known_touch_digitizer_layouts() noexcept {
   const std::span<const TouchDigitizerLayout> layouts{touch_digitizer_layouts};

@@ -48,8 +48,12 @@ struct TouchDigitizerLayout final {
   std::size_t count_offset{};
   std::uint32_t x_maximum{};
   std::uint32_t y_maximum{};
-  // The panel's own display, in device pixels: the screen the contacts
-  // land on is the one of this size.
+  // The panel's own display: its EDID manufacturer and product codes (as
+  // CGDisplayVendorNumber and CGDisplayModelNumber read them; 0 while not
+  // known), and its size in device pixels, which only a fallback reads
+  // (match_touch_panel_display).
+  std::uint32_t display_vendor{};
+  std::uint32_t display_model{};
   std::uint32_t panel_width{};
   std::uint32_t panel_height{};
 };
@@ -61,6 +65,42 @@ struct TouchDigitizerLayout final {
 // The layout of the panel with these USB identities; null when unknown.
 [[nodiscard]] const TouchDigitizerLayout *touch_digitizer_layout_for(std::uint32_t vendor_id,
                                                                      std::uint32_t product_id) noexcept;
+
+// One display a panel's contacts could land on, as the host reads it.
+struct TouchDisplayCandidate final {
+  // EDID manufacturer and product codes (0 when the display has none).
+  std::uint32_t edid_vendor{};
+  std::uint32_t edid_model{};
+  double width_points{};
+  double height_points{};
+  double width_pixels{};
+  double height_pixels{};
+};
+
+// Which rule found the panel's display, in the order they are tried:
+//   layout_edid: the display's EDID codes are the layout's (display_vendor,
+//     display_model), the panel's own screen;
+//   device_edid: the display's EDID codes are the touch device's USB vendor
+//     and product (a panel whose screen and digitizer share them);
+//   resolution: the display is the panel's size in points or device pixels.
+// A rule decides only when exactly one display meets it; otherwise the next
+// is tried. none: no rule found exactly one, and contacts are refused.
+enum class TouchDisplayRule : std::uint8_t { none, layout_edid, device_edid, resolution };
+
+struct TouchDisplayMatch final {
+  TouchDisplayRule rule{TouchDisplayRule::none};
+  // The candidate's index (read only when rule is not none).
+  std::size_t index{};
+};
+
+// The display among `displays` that the panel `layout` (its USB identities
+// `device_vendor`, `device_product`) covers, and the rule that found it.
+[[nodiscard]] TouchDisplayMatch match_touch_panel_display(const TouchDigitizerLayout &layout,
+                                                          std::uint32_t device_vendor, std::uint32_t device_product,
+                                                          std::span<const TouchDisplayCandidate> displays) noexcept;
+
+// The rule's name, for the host's log.
+[[nodiscard]] const char *touch_display_rule_name(TouchDisplayRule rule) noexcept;
 
 // One finger as one report gives it.
 struct TouchDigitizerReport final {

@@ -470,7 +470,8 @@ NS_ASSUME_NONNULL_BEGIN
                   timestamp:(std::uint64_t)nanoseconds;
 // The hold wake came (the timer receiveTouchContact: armed).
 - (void)answerTouchHoldElapsed;
-// Registers the view as a touch surface once it is in a window.
+// Registers the view as a touch surface once it is in a window; shown
+// (refreshOcclusion), it may open the process's touch source.
 - (void)registerTouchSurface;
 // Withdraws the view as a touch surface: the contacts it follows end as
 // lost (a pressed button released, a pan cancelled, the ring closed) and

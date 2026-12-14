@@ -946,6 +946,9 @@ struct FollowedContact final {
         return;
     }
     _touchSurfaceToken = gui_forms::host::macos::register_touch_surface(self);
+    if (_appKitVisible == YES) {
+        gui_forms::host::macos::touch_surface_shown(_touchSurfaceToken);
+    }
 }
 
 - (void)forgetTouchSurface {

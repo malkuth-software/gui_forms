@@ -186,9 +186,13 @@ for the window; elsewhere a touch is the server's pointer emulation. There
 is no Wayland host. macOS gives programs no touch screen input, so the
 macOS host reads a USB HID touch screen itself through IOKit's HID manager
 (a panel whose report layout GUI.Forms knows), without an exclusive claim
-of the device: each finger is its own contact, routed to the window it
-landed on until it lifts, and a mouse event the system makes from the same
-touch is dropped. A trackpad is not a touch screen: its pinch, rotate,
+of the device. One source serves the process: it opens once, when the
+first window that takes mouse input is shown. Each finger is its own
+contact, routed to the window it landed on until it lifts, and a mouse
+event the system makes from the same touch is dropped. The panel's display
+is found by its EDID codes (`CGDisplayVendorNumber`,
+`CGDisplayModelNumber`), by its resolution only when exactly one display
+has it; the host logs which rule decided. A trackpad is not a touch screen: its pinch, rotate,
 smart zoom and two-finger scroll (with phases and momentum) arrive as
 gestures and precise wheels.
 

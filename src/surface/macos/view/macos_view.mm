@@ -8,6 +8,7 @@
 #include "../application/macos_bundled_fonts.hpp"
 #include "../application/macos_main_work.hpp"
 #include "../application/macos_values.hpp"
+#include "macos_touch_source.hpp"
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 #include "../services/appkit_drag_release.hpp"
 #endif
@@ -724,6 +725,11 @@ void link_view_categories() noexcept {
 - (void)refreshOcclusion {
     if (_hostAttached == NO) {
         return;
+    }
+    // On screen: the first window that accepts touch opens the touch
+    // screen, once for the process (macos_touch_source.hpp).
+    if (_appKitVisible == YES) {
+        gui_forms::host::macos::touch_surface_shown(_touchSurfaceToken);
     }
     const bool showing = _firstShowPhase == MacFirstShowPhase::waiting || _firstShowPhase == MacFirstShowPhase::due ||
                          _firstShowPhase == MacFirstShowPhase::ordered;

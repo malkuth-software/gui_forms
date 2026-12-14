@@ -33,20 +33,6 @@ struct MacTouchSurface final {
     __weak GUIFormsView* view{nil};
 };
 
-// Counts the deliveries under way (a view's dispatch can withdraw it, the
-// last withdrawal closing the device): the device is closed only once none
-// is, never inside its own callback.
-class TouchDeliveryScope final {
-public:
-    explicit TouchDeliveryScope(std::size_t& depth) noexcept : depth_(depth) { ++depth_; }
-    ~TouchDeliveryScope() { --depth_; }
-    TouchDeliveryScope(const TouchDeliveryScope&) = delete;
-    TouchDeliveryScope& operator=(const TouchDeliveryScope&) = delete;
-
-private:
-    std::size_t& depth_;
-};
-
 // A device property read as a number; 0 when absent or not a number.
 std::uint32_t device_number(IOHIDDeviceRef device, CFStringRef key) {
     const CFTypeRef value = IOHIDDeviceGetProperty(device, key);
@@ -58,11 +44,6 @@ std::uint32_t device_number(IOHIDDeviceRef device, CFStringRef key) {
         return 0U;
     }
     return static_cast<std::uint32_t>(number);
-}
-
-bool same_extent(double value, std::uint32_t pixels) noexcept {
-    const bool same = std::fabs(value - static_cast<double>(pixels)) < 0.5;
-    return same;
 }
 
 class MacTouchSource final {
@@ -79,8 +60,21 @@ public:
         surface.token = token;
         surface.view = view;
         surfaces_.push_back(surface);
-        open();
         return token;
+    }
+
+    // A registered view's window is on screen: the first such window that
+    // accepts touch opens the device, once for the process.
+    void surface_shown(touch::TouchSurfaceToken token) {
+        if (opened_once_) {
+            return;
+        }
+        GUIFormsView* const view = view_of(token);
+        NSWindow* const window = view != nil ? view.window : nil;
+        if (window == nil || !window.visible || window.ignoresMouseEvents) {
+            return;
+        }
+        open_once();
     }
 
     void withdraw_surface(touch::TouchSurfaceToken token) {
@@ -94,7 +88,6 @@ public:
                 break;
             }
         }
-        close_if_idle();
     }
 
     [[nodiscard]] bool echoes(NSEvent* event) const {
@@ -130,6 +123,8 @@ public:
         }
         static_cast<void>(CFRetain(device));
         device_ = device;
+        device_vendor_ = vendor;
+        device_product_ = product;
         layout_ = layout;
         contacts_ = touch::TouchDigitizerContacts{};
         static_cast<void>(std::fprintf(stderr, "GUI.Forms touch: touch screen %04x:%04x read\n", vendor, product));
@@ -143,7 +138,6 @@ public:
         const touch::TouchDigitizerSamples lost = touch::touch_digitizer_lost(contacts_);
         forget_device();
         deliver(lost);
-        close_if_idle();
     }
 
     // One input report from a touch screen.
@@ -158,7 +152,6 @@ public:
         }
         const touch::TouchDigitizerSamples samples = touch::touch_digitizer_report(contacts_, *layout_, *read);
         deliver(samples);
-        close_if_idle();
     }
 
 private:
@@ -170,51 +163,81 @@ private:
         static_cast<void>(std::fputs(text, stderr));
     }
 
-    void open();
+    void open_once();
     void close();
-
-    void close_if_idle() {
-        if (surfaces_.empty() && delivering_ == 0U) {
-            close();
-        }
-    }
 
     void forget_device() {
         if (device_ != nullptr) {
             CFRelease(device_);
             device_ = nullptr;
         }
+        device_vendor_ = 0U;
+        device_product_ = 0U;
         layout_ = nullptr;
         contacts_ = touch::TouchDigitizerContacts{};
     }
 
-    // The display the panel covers: the only one, else the one of the
-    // panel's size (in points or device pixels); nil when none or several.
-    [[nodiscard]] NSScreen* panel_screen() const {
-        NSArray<NSScreen*>* const screens = NSScreen.screens;
-        if (screens.count == 1U) {
-            return screens[0];
-        }
+    // The display the panel covers (match_touch_panel_display): its EDID
+    // codes first, the panel's resolution only when exactly one display has
+    // it. The rule that decided, and the display, are logged whenever they
+    // change, with every display's EDID codes when none decided.
+    [[nodiscard]] NSScreen* panel_screen() {
         if (layout_ == nullptr) {
             return nil;
         }
-        NSScreen* found = nil;
+        NSArray<NSScreen*>* const screens = NSScreen.screens;
+        std::vector<touch::TouchDisplayCandidate>& candidates = display_candidates_;
+        std::vector<CGDirectDisplayID>& identities = display_identities_;
+        candidates.clear();
+        identities.clear();
         for (NSScreen* screen in screens) {
+            NSNumber* const number = screen.deviceDescription[@"NSScreenNumber"];
+            const CGDirectDisplayID display = number != nil ? number.unsignedIntValue : kCGNullDirectDisplay;
             const NSSize size = screen.frame.size;
             const double scale = screen.backingScaleFactor;
-            const bool in_points = same_extent(size.width, (*layout_).panel_width) &&
-                                   same_extent(size.height, (*layout_).panel_height);
-            const bool in_pixels = same_extent(size.width * scale, (*layout_).panel_width) &&
-                                   same_extent(size.height * scale, (*layout_).panel_height);
-            if (!in_points && !in_pixels) {
-                continue;
-            }
-            if (found != nil) {
-                return nil;
-            }
-            found = screen;
+            touch::TouchDisplayCandidate candidate{};
+            candidate.edid_vendor = display != kCGNullDirectDisplay ? CGDisplayVendorNumber(display) : 0U;
+            candidate.edid_model = display != kCGNullDirectDisplay ? CGDisplayModelNumber(display) : 0U;
+            candidate.width_points = size.width;
+            candidate.height_points = size.height;
+            candidate.width_pixels = size.width * scale;
+            candidate.height_pixels = size.height * scale;
+            candidates.push_back(candidate);
+            identities.push_back(display);
         }
-        return found;
+        const touch::TouchDisplayMatch match = touch::match_touch_panel_display(
+            *layout_, device_vendor_, device_product_,
+            std::span<const touch::TouchDisplayCandidate>{candidates.data(), candidates.size()});
+        const CGDirectDisplayID chosen =
+            match.rule == touch::TouchDisplayRule::none ? kCGNullDirectDisplay : identities[match.index];
+        if (!logged_match_ || match.rule != logged_rule_ || chosen != logged_display_) {
+            logged_match_ = true;
+            logged_rule_ = match.rule;
+            logged_display_ = chosen;
+            log_match(match, chosen);
+        }
+        if (match.rule == touch::TouchDisplayRule::none) {
+            return nil;
+        }
+        NSScreen* const screen = screens[match.index];
+        return screen;
+    }
+
+    void log_match(const touch::TouchDisplayMatch& match, CGDirectDisplayID chosen) const {
+        const char* const rule = touch::touch_display_rule_name(match.rule);
+        if (match.rule != touch::TouchDisplayRule::none) {
+            static_cast<void>(std::fprintf(stderr, "GUI.Forms touch: the touch screen is display %u, by %s\n",
+                                           static_cast<unsigned>(chosen), rule));
+            return;
+        }
+        static_cast<void>(std::fprintf(stderr,
+            "GUI.Forms touch: no display matches the touch screen; contacts are refused. Displays:\n"));
+        for (std::size_t index = 0U; index < display_candidates_.size(); ++index) {
+            const touch::TouchDisplayCandidate& candidate = display_candidates_[index];
+            static_cast<void>(std::fprintf(stderr, "  display %u: EDID vendor 0x%04x model 0x%04x, %.0f x %.0f pixels\n",
+                                           static_cast<unsigned>(display_identities_[index]), candidate.edid_vendor,
+                                           candidate.edid_model, candidate.width_pixels, candidate.height_pixels));
+        }
     }
 
     // The registered view under `point` (screen points): the frontmost
@@ -250,11 +273,10 @@ private:
 
     // Each sample to the view its contact belongs to, in order.
     void deliver(const touch::TouchDigitizerSamples& samples) {
-        const TouchDeliveryScope scope(delivering_);
-        NSScreen* const screen = panel_screen();
-        if (screen == nil && samples.count > 0U) {
-            report_once(reported_screen_, "GUI.Forms touch: no single display matches the touch screen\n");
+        if (samples.count == 0U) {
+            return;
         }
+        NSScreen* const screen = panel_screen();
         const std::uint64_t now = host_now_nanoseconds();
         for (std::size_t index = 0U; index < samples.count; ++index) {
             const touch::TouchDigitizerSample& sample = samples.samples[index];
@@ -288,17 +310,26 @@ private:
     }
 
     IOHIDManagerRef manager_{nullptr};
-    // The touch screen read (retained), its layout and its contacts.
+    // Opened (or tried) once for the process: a refusal is never retried.
+    bool opened_once_{false};
+    // The touch screen read (retained), its USB identities, its layout and
+    // its contacts.
     IOHIDDeviceRef device_{nullptr};
+    std::uint32_t device_vendor_{0U};
+    std::uint32_t device_product_{0U};
     const touch::TouchDigitizerLayout* layout_{nullptr};
     touch::TouchDigitizerContacts contacts_{};
     touch::TouchRoutes routes_{};
     touch::TouchEchoes echoes_{};
     std::vector<MacTouchSurface> surfaces_;
     touch::TouchSurfaceToken next_token_{1U};
-    std::size_t delivering_{0U};
+    // Scratch for panel_screen, kept between reports; and what it last logged.
+    std::vector<touch::TouchDisplayCandidate> display_candidates_;
+    std::vector<CGDirectDisplayID> display_identities_;
+    bool logged_match_{false};
+    touch::TouchDisplayRule logged_rule_{touch::TouchDisplayRule::none};
+    CGDirectDisplayID logged_display_{kCGNullDirectDisplay};
     bool reported_second_{false};
-    bool reported_screen_{false};
     bool reported_open_{false};
 };
 
@@ -355,10 +386,11 @@ constexpr IOHIDDeviceCallback touch_device_matched_callback = &touch_device_matc
 constexpr IOHIDDeviceCallback touch_device_removed_callback = &touch_device_removed;
 constexpr IOHIDReportCallback touch_report_callback = &touch_report;
 
-void MacTouchSource::open() {
-    if (manager_ != nullptr) {
+void MacTouchSource::open_once() {
+    if (opened_once_) {
         return;
     }
+    opened_once_ = true;
     IOHIDManagerRef const manager = IOHIDManagerCreate(kCFAllocatorDefault, kIOHIDOptionsTypeNone);
     if (manager == nullptr) {
         report_once(reported_open_, "GUI.Forms touch: no HID manager; touch screens are left to the system\n");
@@ -416,6 +448,13 @@ touch_detail::TouchSurfaceToken register_touch_surface(GUIFormsView* view) {
 
 void withdraw_touch_surface(touch_detail::TouchSurfaceToken token) {
     touch_source().withdraw_surface(token);
+}
+
+void touch_surface_shown(touch_detail::TouchSurfaceToken token) {
+    if (token == 0U) {
+        return;
+    }
+    touch_source().surface_shown(token);
 }
 
 bool touch_echoes_mouse_event(NSEvent* event) {

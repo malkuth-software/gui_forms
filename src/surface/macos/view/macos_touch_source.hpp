@@ -24,11 +24,16 @@
 //     those echoes are dropped (touch_echoes_mouse_event), so touch stays
 //     distinct from the mouse.
 //
-// The device is opened when the first view registers and closed when the
-// last one withdraws. Only panels whose report layout is known
+// One source for the process: the device is opened once, lazily, when the
+// first window that accepts touch (a registered view's window, visible and
+// taking mouse events) is shown, and stays open to the process's end. A
+// refusal (or a permission prompt) so happens at most once, and a program
+// that never shows such a window never opens it. Every window's contacts
+// come from that one source. Only panels whose report layout is known
 // (known_touch_digitizer_layouts) are read, one at a time; the contacts
-// land on the display of the panel's size (the only display when there is
-// one). Main thread only.
+// land on the panel's display, found by its EDID codes, by its resolution
+// only when exactly one display has it (match_touch_panel_display), the
+// rule that decided logged. Main thread only.
 
 #import <AppKit/AppKit.h>
 
@@ -44,6 +49,10 @@ namespace gui_forms::host::macos {
 // it are routed to it (GUIFormsView's receiveTouchContact:). Returns its
 // token, never reused.
 [[nodiscard]] touch_detail::TouchSurfaceToken register_touch_surface(GUIFormsView* view);
+
+// The surface `token` names is on screen: the first one in a window that
+// accepts touch opens the device (once for the process).
+void touch_surface_shown(touch_detail::TouchSurfaceToken token);
 
 // Withdraws the surface `token` names (0: nothing): its contacts' later
 // reports go nowhere until they lift. The view ends its own contacts.
