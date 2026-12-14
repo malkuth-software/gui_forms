@@ -2463,7 +2463,7 @@ const ControlVisualRecipe& Theme::resolve(
         // In the host's palette where the context carries this theme's
         // records in it (ApplicationResources::host_high_contrast).
         const HostHighContrast* const host = context.host_high_contrast;
-        const bool in_host_palette = host != nullptr && (*host).theme.get() == this;
+        const bool in_host_palette = host != nullptr && (*host).theme == this;
         const ControlRoleRecipes& contrast = in_host_palette ? (*host).roles[role_index] : recipes;
         return context.selected ? contrast.high_contrast_selected[state_index]
                                 : contrast.high_contrast[state_index];

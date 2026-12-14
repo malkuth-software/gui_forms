@@ -2804,11 +2804,9 @@ private:
     // (ControlVisualContext::host_high_contrast).
     [[nodiscard]] const HostHighContrast* shown_host_high_contrast() const noexcept;
     // Called by ApplicationResources when the host's high-contrast palette
-    // changed: the window's themes (shown, its override, every control
-    // override in its trees) are made in the new palette and every part is
-    // painted again.
+    // changed: every part resolves and paints again, taking the records of
+    // the new palette as it asks for them (no layout).
     void show_host_high_contrast();
-    void prepare_host_high_contrast_overrides(Control& tree);
     // The application's switch for following the host's color scheme
     // changed (ApplicationResources::set_automatic_colour_scheme): on, the
     // window takes the scheme the host last reported.

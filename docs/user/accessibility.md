@@ -78,9 +78,13 @@ Windows host reads them with `GetSysColor` into
 | focus cue, hot and pending edges | `COLOR_HOTLIGHT` |
 
 The pressed, disabled and invalid edges have no system color and stay
-GUI.Forms' own. A palette change makes each theme's high-contrast records
-once in the new palette (`ApplicationResources::host_high_contrast`) and
-repaints every window without laying it out. macOS, Linux and a Windows
+GUI.Forms' own. The palette is the resources' current state: each
+control's visual context reads it when the control resolves, and a
+theme's high-contrast records in it are made the first time a part asks
+(`ApplicationResources::host_high_contrast`). A window, dialog or control
+created or attached while high contrast is on draws in it at once. A
+palette change drops the records and repaints every window without
+laying it out. macOS, Linux and a Windows
 session without high contrast report no palette; a window with
 `high_contrast` set there draws in GUI.Forms' own palette
 (`gui_forms_high_contrast_palette()`).

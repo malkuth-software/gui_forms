@@ -474,10 +474,14 @@ class Theme;
 // A theme's high-contrast records derived again in a host's palette
 // (derive_high_contrast_recipes with `palette`): the records Theme::resolve
 // draws for `theme` while a context carries them (ControlVisualContext::
-// host_high_contrast). ApplicationResources makes one per theme in use
-// when the host reports its palette, never per frame.
+// host_high_contrast). ApplicationResources makes one per theme the first
+// time a context asks for it while the host reports its palette, and keeps
+// it until the palette or the program theme changes. `theme` is observed
+// and named with its rules' serial (unique per theme), so a record never
+// answers for a later theme at the same address.
 struct GUI_FORMS_API HostHighContrast final {
-    std::shared_ptr<const Theme> theme{};
+    const Theme* theme{};
+    std::uint64_t rules_serial{};
     HighContrastPalette palette{};
     ControlRoleTable roles{};
 };
