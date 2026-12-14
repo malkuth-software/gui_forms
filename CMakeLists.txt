@@ -608,6 +608,8 @@ else()
     # It reads the SVG folders with stx_svg and writes its output through
     # STXlib's files (the shield).
     target_link_libraries(gui_forms_stock_icon_generator PRIVATE stx_svg::stx_svg stxlib::boundary stxlib::state)
+    # The lifetimebound marks its shared headers carry (memory gaps).
+    target_include_directories(gui_forms_stock_icon_generator PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
     # A target name in COMMAND and DEPENDS runs its file and orders the build.
     set(_gf_stock_icon_generator gui_forms_stock_icon_generator)
 endif()
@@ -2587,6 +2589,8 @@ if(GUI_FORMS_MCP)
                 src/runtime/automation/attach_protocol.cpp ${_gf_attach_endpoint})
             target_compile_features(gui_forms_attach PRIVATE cxx_std_20)
             target_link_libraries(gui_forms_attach PRIVATE stxlib::mcp stxlib::state)
+            # The lifetimebound marks (borrow/lifetimebound), a header of macros.
+            target_include_directories(gui_forms_attach PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
             if(WIN32)
                 target_link_libraries(gui_forms_attach PRIVATE advapi32)
             endif()
