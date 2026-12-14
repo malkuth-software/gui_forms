@@ -6,6 +6,7 @@
 #include "gui_forms/surface_root/surface_root.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -96,10 +97,11 @@ private:
 }
 
 [[nodiscard]] std::string rect_text(const Rect& rect) {
-    char buffer[96]{};
+    std::array<char, 96> buffer{};
     // The buffer fits the longest text this format writes.
-    static_cast<void>(std::snprintf(buffer, sizeof(buffer), "%g,%g %gx%g", rect.x, rect.y, rect.width, rect.height));
-    std::string text(buffer);
+    static_cast<void>(
+        std::snprintf(buffer.data(), buffer.size(), "%g,%g %gx%g", rect.x, rect.y, rect.width, rect.height));
+    std::string text(buffer.data());
     return text;
 }
 
@@ -116,10 +118,10 @@ private:
 }
 
 [[nodiscard]] std::string size_text(const Size& size) {
-    char buffer[64]{};
+    std::array<char, 64> buffer{};
     // The buffer fits the longest text this format writes.
-    static_cast<void>(std::snprintf(buffer, sizeof(buffer), "%gx%g", size.width, size.height));
-    std::string text(buffer);
+    static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "%gx%g", size.width, size.height));
+    std::string text(buffer.data());
     return text;
 }
 

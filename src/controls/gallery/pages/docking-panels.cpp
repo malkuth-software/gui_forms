@@ -648,12 +648,12 @@ private:
                 ratio = (*split).ratio;
             }
         }
-        char share[16]{};
+        std::array<char, 16> share{};
         // snprintf terminates the text even when it cuts it; a cut label is harmless here.
-        static_cast<void>(std::snprintf(share, sizeof(share), "%.2f", ratio));
+        static_cast<void>(std::snprintf(share.data(), share.size(), "%.2f", ratio));
         std::string text = std::string(action) + ": " + std::string((*spec).title) + "'s splitter ";
         text += moved ? "moved, its split at " : "stays, its split at ";
-        text += share;
+        text += share.data();
         (*document_.gallery_panels_result).text = text;
     }
 

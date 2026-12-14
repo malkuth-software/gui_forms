@@ -777,10 +777,10 @@ void HostServicesPage::publish(const HostDialogResult& result) {
             publish_cancelled();
             return;
         }
-        char encoded[16]{};
+        std::array<char, 16> encoded{};
         // The buffer fits the longest text this format writes.
-        static_cast<void>(std::snprintf(encoded, sizeof(encoded), "#%08X", (*color).rgba));
-        publish_accepted(std::string("color ") + encoded);
+        static_cast<void>(std::snprintf(encoded.data(), encoded.size(), "#%08X", (*color).rgba));
+        publish_accepted(std::string("color ") + encoded.data());
     }
 }
 

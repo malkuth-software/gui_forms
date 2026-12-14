@@ -28,6 +28,7 @@
 #include <stxlib/view.hpp>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -192,12 +193,12 @@ enum SharedPhase : std::uint32_t {
 // code at exit and the workers are never joined there.
 struct SharedPool final {
     std::atomic<std::uint32_t> phase{shared_unmade};
-    alignas(stxlib::AtomicPool) std::byte bytes[sizeof(stxlib::AtomicPool)]{};
+    alignas(stxlib::AtomicPool) std::array<std::byte, sizeof(stxlib::AtomicPool)> bytes{};
     stxlib::AtomicPool* made{nullptr};
 
     [[nodiscard]] stxlib::AtomicPool& pool() noexcept { return *made; }
     void make(stxlib::AtomicPool&& created) noexcept {
-        made = ::new (static_cast<void*>(bytes)) stxlib::AtomicPool(static_cast<stxlib::AtomicPool&&>(created));
+        made = ::new (static_cast<void*>(bytes.data())) stxlib::AtomicPool(static_cast<stxlib::AtomicPool&&>(created));
     }
     void close() noexcept {
         if (made == nullptr) {

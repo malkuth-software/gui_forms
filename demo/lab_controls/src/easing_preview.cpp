@@ -5,8 +5,8 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "easing_preview_ic_checks.hpp"
 
-#include <array>
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -203,11 +203,11 @@ std::string EasingPreview::motion_readout(double presented_phase) const {
             : policy.reduced
                 ? "REDUCED"
                 : policy.paused ? "PAUSED" : "LIVE";
-    char readout[96]{};
+    std::array<char, 96> readout{};
     // snprintf terminates the text even when it cuts it; a cut label is harmless here.
-    static_cast<void>(std::snprintf(readout, sizeof(readout), "%s · %03d%%", name,
+    static_cast<void>(std::snprintf(readout.data(), readout.size(), "%s · %03d%%", name,
                                     static_cast<std::int32_t>(std::round(presented_phase * 100.0))));
-    return readout;
+    return readout.data();
 }
 
 double EasingPreview::track_row_top(std::size_t index) const noexcept {
