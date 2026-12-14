@@ -244,6 +244,9 @@ NS_ASSUME_NONNULL_BEGIN
     std::uint64_t _touchSurfaceToken;
     gui_forms::host::touch_detail::TouchTracker _touchTracker;
     CFRunLoopTimerRef _Nullable _touchHoldTimer;
+    // A held mouse event is being delivered (replayHeldMouseEvent:): the
+    // touch source has already judged it the mouse's.
+    BOOL _replayingHeldMouse;
 }
 - (instancetype)initWithModel:(std::unique_ptr<Window>)model
        transparentFullSizeContent:(BOOL)transparentFullSizeContent
@@ -479,9 +482,12 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)withdrawTouchSurface;
 // Withdraws it without dispatching anything (the view is going away).
 - (void)forgetTouchSurface;
-// Whether a mouse event is a touch contact's echo, not mouse input
-// (touch_echoes_mouse_event).
+// Whether a mouse event is not mouse input now: a touch or pen contact's
+// echo, or held by the touch source until it knows (touch_echoes_mouse_event).
 - (BOOL)mouseEventEchoesTouch:(NSEvent*)event;
+// A mouse event the touch source held and then found to be the mouse's:
+// delivered as AppKit would have, without being judged again.
+- (void)replayHeldMouseEvent:(NSEvent*)event;
 @end
 
 // The view's own accessibility element and the semantic queries its

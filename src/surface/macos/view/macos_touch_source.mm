@@ -62,6 +62,15 @@ struct MacTouchDevice final {
     touch::TouchDeviceMapping mapping{};
 };
 
+// A mouse event held while a press waits for a report to explain it.
+struct MacHeldMouseEvent final {
+    NSEvent* event{nil};
+    __weak GUIFormsView* view{nil};
+};
+
+// The mouse events held behind one press.
+constexpr std::size_t held_mouse_capacity = 64U;
+
 // A device's transform kept after it went away.
 struct MacKeptTransform final {
     MacTouchDeviceKey key{};
@@ -139,9 +148,9 @@ public:
         }
     }
 
-    // A mouse event: whether it is a device's echo. A press that is a
-    // primary contact's echo pairs with it and releases what it held.
-    [[nodiscard]] bool echoes(NSEvent* event) {
+    // A mouse event: whether it is a device's echo, or held until one is
+    // known to be.
+    [[nodiscard]] bool echoes(NSEvent* event, GUIFormsView* view) {
         if (manager_ == nullptr || event == nil || devices_.empty()) {
             return false;
         }
@@ -150,6 +159,20 @@ public:
                                              : event.locationInWindow;
         const gui_forms::Point desktop{screen.x, screen.y};
         const std::uint64_t now = host_now_nanoseconds();
+        if (press_.pending) {
+            // Behind a held press, in order.
+            if (held_mouse_.size() < held_mouse_capacity) {
+                MacHeldMouseEvent held{};
+                held.event = event;
+                held.view = view;
+                held_mouse_.push_back(held);
+                return true;
+            }
+            // Too many to hold: the press is the mouse's, and so is this.
+            press_.pending = false;
+            replay_held_mouse();
+            return false;
+        }
         MacTouchDevice* echoed = nullptr;
         for (MacTouchDevice& device : devices_) {
             if (echoed == nullptr && touch::touch_mapping_expects_echo(device.mapping)) {
@@ -161,18 +184,25 @@ public:
                 echoed = &device;
             }
         }
-        if (echoed == nullptr) {
+        if (echoed != nullptr) {
+            if (event.type == NSEventTypeLeftMouseDown) {
+                const touch::TouchMappedSamples released = echo_for(*echoed, desktop, now);
+                deliver(released);
+                arm_wait();
+            }
+            return true;
+        }
+        if (event.type != NSEventTypeLeftMouseDown) {
             return false;
         }
-        if (event.type == NSEventTypeLeftMouseDown) {
-            refresh_display_frames();
-            const touch::TouchMappedSamples released = touch::touch_mapping_echo(
-                (*echoed).mapping, desktop,
-                std::span<const touch::TouchDisplayFrame>{display_frames_.data(), display_frames_.size()},
-                touch::TouchDesktopAxis::y_up, now);
-            deliver(released);
-            arm_wait();
-        }
+        // A press no report explains yet: held for one.
+        touch::hold_touch_press(press_, desktop, now);
+        held_mouse_.clear();
+        MacHeldMouseEvent held{};
+        held.event = event;
+        held.view = view;
+        held_mouse_.push_back(held);
+        arm_wait();
         return true;
     }
 
@@ -255,14 +285,29 @@ public:
             samples = touch::touch_digitizer_report(device.contacts, identities_, *reading);
         }
         const touch::TouchMappedSamples mapped = touch::map_touch_samples(device.mapping, samples, now);
+        // A primary landing explains a press held just before it: its echo,
+        // consumed with what was held behind it.
+        touch::TouchMappedSamples explained{};
+        if (device.mapping.waiting) {
+            const std::optional<gui_forms::Point> press = touch::claim_touch_press(press_, now);
+            if (press.has_value()) {
+                held_mouse_.clear();
+                explained = echo_for(device, *press, now);
+            }
+        }
         deliver(released);
         deliver(mapped);
+        deliver(explained);
         arm_wait();
     }
 
-    // The wait timer fired: every wait that ran out releases.
+    // The wait timer fired: every wait that ran out releases, and a press
+    // no report explained is the mouse's.
     void wait_elapsed() {
         const std::uint64_t now = host_now_nanoseconds();
+        if (touch::touch_press_elapsed(press_, now)) {
+            replay_held_mouse();
+        }
         for (std::size_t index = 0U; index < devices_.size(); ++index) {
             const touch::TouchMappedSamples released = touch::touch_mapping_wait_elapsed(devices_[index].mapping, now);
             deliver(released);
@@ -279,6 +324,30 @@ private:
 
     void open_once();
     void close();
+
+    // The system's press at `desktop` is `device`'s primary's echo.
+    [[nodiscard]] touch::TouchMappedSamples echo_for(MacTouchDevice& device, gui_forms::Point desktop,
+                                                     std::uint64_t now) {
+        refresh_display_frames();
+        const touch::TouchMappedSamples released = touch::touch_mapping_echo(
+            device.mapping, desktop,
+            std::span<const touch::TouchDisplayFrame>{display_frames_.data(), display_frames_.size()},
+            touch::TouchDesktopAxis::y_up, now);
+        return released;
+    }
+
+    // The held mouse events back to their views, in order. Taken out
+    // first: a view's dispatch may come back here.
+    void replay_held_mouse() {
+        std::vector<MacHeldMouseEvent> held;
+        held.swap(held_mouse_);
+        for (const MacHeldMouseEvent& entry : held) {
+            GUIFormsView* const view = entry.view;
+            if (view != nil) {
+                [view replayHeldMouseEvent:entry.event];
+            }
+        }
+    }
 
     [[nodiscard]] MacTouchDevice* device_of(IOHIDDeviceRef device) {
         if (device == nullptr) {
@@ -328,7 +397,7 @@ private:
 
     // The timer wakes at the earliest wait's end; none waiting, it sleeps.
     void arm_wait() {
-        std::optional<std::uint64_t> earliest{};
+        std::optional<std::uint64_t> earliest = touch::touch_press_deadline(press_);
         for (const MacTouchDevice& device : devices_) {
             const std::optional<std::uint64_t> deadline = touch::touch_mapping_deadline(device.mapping);
             if (deadline.has_value() && (!earliest.has_value() || *deadline < *earliest)) {
@@ -427,6 +496,9 @@ private:
     std::vector<MacTouchSurface> surfaces_;
     touch::TouchSurfaceToken next_token_{1U};
     std::vector<touch::TouchDisplayFrame> display_frames_;
+    // A press waiting for a report, and the events held behind it.
+    touch::TouchPressWait press_{};
+    std::vector<MacHeldMouseEvent> held_mouse_;
     CFRunLoopTimerRef wait_timer_{nullptr};
     bool reported_open_{false};
 };
@@ -582,8 +654,8 @@ void touch_surface_shown(touch_detail::TouchSurfaceToken token) {
     touch_source().surface_shown(token);
 }
 
-bool touch_echoes_mouse_event(NSEvent* event) {
-    const bool echo = touch_source().echoes(event);
+bool touch_echoes_mouse_event(NSEvent* event, GUIFormsView* view) {
+    const bool echo = touch_source().echoes(event, view);
     return echo;
 }
 

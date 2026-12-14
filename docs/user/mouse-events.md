@@ -195,8 +195,13 @@ until it lifts. Where the glass lies on the desktop is learned from the
 system's own pointer: the mouse press macOS makes for the first finger is
 paired with the report that caused it, and every later pair refreshes the
 mapping, so rearranged displays are followed. The first finger waits a few
-milliseconds at most for that press. Those mouse events are consumed as
-mapping data and never reach the window as mouse input. A trackpad is not a touch screen: its pinch, rotate,
+milliseconds at most for that press, and a press that comes before any
+report waits as long for one, so the order of arrival does not matter; a
+press no report explains is delivered as the mouse's. With three pairs not
+on a line the mapping is a full affine fit, so a rotated, flipped or
+mirrored panel lands right. Those mouse events, and the moves a hovering
+pen causes, are consumed as mapping data and never reach the window as
+mouse input. A trackpad is not a touch screen: its pinch, rotate,
 smart zoom and two-finger scroll (with phases and momentum) arrive as
 gestures and precise wheels.
 

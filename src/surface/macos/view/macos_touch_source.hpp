@@ -23,7 +23,8 @@
 //     display is matched by EDID, resolution or a stored pairing;
 //   - the echoes are consumed as that mapping data and never reach a view
 //     as mouse input (touch_echoes_mouse_event), so touch stays distinct
-//     from the mouse;
+//     from the mouse, whichever of a press and its report comes first: a
+//     press before any report waits as long for one;
 //   - a contact belongs to the view it landed on, to its lift, wherever it
 //     moves (touch_surface_routes.hpp): its capture, with no mouse grab
 //     and no event tap, cursor warp or exclusive claim of the device; a
@@ -64,11 +65,16 @@ void touch_surface_shown(touch_detail::TouchSurfaceToken token);
 // reports go nowhere until they lift. The view ends its own contacts.
 void withdraw_touch_surface(touch_detail::TouchSurfaceToken token);
 
-// Whether the mouse event `event` is the system's echo of a touch or pen
-// contact (touch_mapping_echoes_mouse): such an event is not mouse input.
-// A press that is a primary contact's echo is taken as mapping data
-// (touch_mapping_echo), which may release the contact's held samples to
-// their views before this returns.
-[[nodiscard]] bool touch_echoes_mouse_event(NSEvent* event);
+// Whether the mouse event `event`, which `view` received, is not mouse
+// input now: the system's echo of a touch or pen contact
+// (touch_mapping_echoes_mouse), consumed; or a press no touch report has
+// yet explained, held with what follows it for at most
+// touch_echo_wait_nanoseconds (TouchPressWait). A held press that a
+// primary contact's report then explains is that contact's echo, consumed;
+// one that none explains is given back to its view, with the events held
+// after it, through replayHeldMouseEvent:. A press that is an echo is taken
+// as mapping data (touch_mapping_echo), which may release the contact's
+// held samples to their views before this returns.
+[[nodiscard]] bool touch_echoes_mouse_event(NSEvent* event, GUIFormsView* view);
 
 } // namespace gui_forms::host::macos

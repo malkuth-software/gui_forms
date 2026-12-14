@@ -300,6 +300,18 @@ struct FollowedContact final {
     gui_forms::Point position{};
 };
 
+// Marks the view as delivering a held mouse event for the replay's length.
+class HeldMouseReplay final {
+public:
+    explicit HeldMouseReplay(BOOL& replaying) : replaying_(&replaying) { *replaying_ = YES; }
+    HeldMouseReplay(const HeldMouseReplay&) = delete;
+    HeldMouseReplay& operator=(const HeldMouseReplay&) = delete;
+    ~HeldMouseReplay() { *replaying_ = NO; }
+
+private:
+    BOOL* replaying_;
+};
+
 // A contact's loss, for the rules.
 touch::TouchDigitizerSample lost_contact(std::uint32_t identity, touch::TouchContactKind kind) {
     touch::TouchDigitizerSample lost{};
@@ -950,8 +962,53 @@ touch::TouchDigitizerSample lost_contact(std::uint32_t identity, touch::TouchCon
 }
 
 - (BOOL)mouseEventEchoesTouch:(NSEvent*)event {
-    const BOOL echo = gui_forms::host::macos::touch_echoes_mouse_event(event) ? YES : NO;
+    if (_replayingHeldMouse == YES) {
+        return NO;
+    }
+    const BOOL echo = gui_forms::host::macos::touch_echoes_mouse_event(event, self) ? YES : NO;
     return echo;
+}
+
+- (void)replayHeldMouseEvent:(NSEvent*)event {
+    if (event == nil || self.window == nil) {
+        return;
+    }
+    const HeldMouseReplay replay(_replayingHeldMouse);
+    switch (event.type) {
+    case NSEventTypeLeftMouseDown:
+        [self answerMouseDown:event];
+        break;
+    case NSEventTypeLeftMouseUp:
+        [self answerMouseUp:event];
+        break;
+    case NSEventTypeLeftMouseDragged:
+        [self answerMouseDragged:event];
+        break;
+    case NSEventTypeMouseMoved:
+        [self answerMouseMoved:event];
+        break;
+    case NSEventTypeRightMouseDown:
+        [self answerRightMouseDown:event];
+        break;
+    case NSEventTypeRightMouseUp:
+        [self answerRightMouseUp:event];
+        break;
+    case NSEventTypeRightMouseDragged:
+        [self answerRightMouseDragged:event];
+        break;
+    case NSEventTypeOtherMouseDown:
+        [self answerOtherMouseDown:event];
+        break;
+    case NSEventTypeOtherMouseUp:
+        [self answerOtherMouseUp:event];
+        break;
+    case NSEventTypeOtherMouseDragged:
+        [self answerOtherMouseDragged:event];
+        break;
+    default:
+        // Nothing else is held.
+        break;
+    }
 }
 
 - (void)registerTouchSurface {

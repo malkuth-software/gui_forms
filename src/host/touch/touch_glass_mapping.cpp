@@ -63,6 +63,12 @@ void emit(TouchDeviceMapping &mapping, TouchMappedSamples &out, const TouchDigit
                                  : Point{};
   mapped.nanoseconds = nanoseconds;
   ++out.count;
+  if (sample.kind == TouchContactKind::pen && !sample.in_contact && sample.action == TouchSampleAction::update) {
+    mapping.hover_known = true;
+    mapping.hover_placed = mapped.placed;
+    mapping.hover_desktop = mapped.desktop;
+    mapping.hover_nanoseconds = nanoseconds;
+  }
   if (mapping.has_primary && sample.identity == mapping.primary_identity && mapped.placed) {
     mapping.primary_placed = true;
     mapping.primary_desktop = mapped.desktop;
@@ -77,11 +83,120 @@ void release(TouchDeviceMapping &mapping, TouchMappedSamples &out) noexcept {
   mapping.waiting = false;
 }
 
+void keep_pair(TouchGlassLearning &learning, const TouchGlassPair &pair) noexcept {
+  if (learning.pair_count == learning.pairs.size()) {
+    for (std::size_t index = 1U; index < learning.pairs.size(); ++index) {
+      learning.pairs[index - 1U] = learning.pairs[index];
+    }
+    --learning.pair_count;
+  }
+  learning.pairs[learning.pair_count] = pair;
+  ++learning.pair_count;
+}
+
+// The least-squares affine transform through the kept pairs; false (the
+// transform unchanged) with fewer than three or pairs too nearly collinear.
+bool fit_affine(const TouchGlassLearning &learning, TouchGlassTransform &transform) noexcept {
+  const std::size_t count = learning.pair_count;
+  if (count < 3U) {
+    return false;
+  }
+  const double n = static_cast<double>(count);
+  double mean_x = 0.0;
+  double mean_y = 0.0;
+  double mean_dx = 0.0;
+  double mean_dy = 0.0;
+  for (std::size_t index = 0U; index < count; ++index) {
+    const TouchGlassPair &pair = learning.pairs[index];
+    mean_x += pair.x_fraction / n;
+    mean_y += pair.y_fraction / n;
+    mean_dx += pair.desktop.x / n;
+    mean_dy += pair.desktop.y / n;
+  }
+  double sxx = 0.0;
+  double syy = 0.0;
+  double sxy = 0.0;
+  double sx_dx = 0.0;
+  double sy_dx = 0.0;
+  double sx_dy = 0.0;
+  double sy_dy = 0.0;
+  for (std::size_t index = 0U; index < count; ++index) {
+    const TouchGlassPair &pair = learning.pairs[index];
+    const double a = pair.x_fraction - mean_x;
+    const double b = pair.y_fraction - mean_y;
+    const double dx = pair.desktop.x - mean_dx;
+    const double dy = pair.desktop.y - mean_dy;
+    sxx += a * a;
+    syy += b * b;
+    sxy += a * b;
+    sx_dx += a * dx;
+    sy_dx += b * dx;
+    sx_dy += a * dy;
+    sy_dy += b * dy;
+  }
+  const double determinant = sxx * syy - sxy * sxy;
+  if (!(determinant > 0.0) || std::sqrt(determinant) / n < touch_glass_fit_spread) {
+    return false;
+  }
+  TouchGlassTransform fitted{};
+  fitted.known = true;
+  fitted.affine = true;
+  fitted.x_from_x = (syy * sx_dx - sxy * sy_dx) / determinant;
+  fitted.x_from_y = (sxx * sy_dx - sxy * sx_dx) / determinant;
+  fitted.y_from_x = (syy * sx_dy - sxy * sy_dy) / determinant;
+  fitted.y_from_y = (sxx * sy_dy - sxy * sx_dy) / determinant;
+  fitted.x_offset = mean_dx - fitted.x_from_x * mean_x - fitted.x_from_y * mean_y;
+  fitted.y_offset = mean_dy - fitted.y_from_x * mean_x - fitted.y_from_y * mean_y;
+  const bool finite = std::isfinite(fitted.x_from_x) && std::isfinite(fitted.x_from_y) &&
+                      std::isfinite(fitted.y_from_x) && std::isfinite(fitted.y_from_y) &&
+                      std::isfinite(fitted.x_offset) && std::isfinite(fitted.y_offset);
+  if (!finite) {
+    return false;
+  }
+  transform = fitted;
+  return true;
+}
+
+// Translation and scale: the display's size, or what the newest pair and
+// the latest earlier pair apart from it on both axes measure; the newest
+// pair placed exactly.
+void fit_scale(const TouchGlassLearning &learning, TouchDesktopAxis axis, TouchGlassTransform &transform) noexcept {
+  const TouchDisplayFrame &frame = learning.frame;
+  const double seed_x = frame.width;
+  const double seed_y = axis == TouchDesktopAxis::y_up ? -frame.height : frame.height;
+  double scale_x = seed_x;
+  double scale_y = seed_y;
+  const TouchGlassPair &newest = learning.pairs[learning.pair_count - 1U];
+  bool measured = false;
+  for (std::size_t index = learning.pair_count - 1U; index > 0U && !measured; --index) {
+    const TouchGlassPair &earlier = learning.pairs[index - 1U];
+    const double travel_x = newest.x_fraction - earlier.x_fraction;
+    const double travel_y = newest.y_fraction - earlier.y_fraction;
+    if (std::fabs(travel_x) < touch_glass_pair_spread || std::fabs(travel_y) < touch_glass_pair_spread) {
+      continue;
+    }
+    const double measured_x = (newest.desktop.x - earlier.desktop.x) / travel_x;
+    const double measured_y = (newest.desktop.y - earlier.desktop.y) / travel_y;
+    if (plausible(measured_x, seed_x) && plausible(measured_y, seed_y)) {
+      scale_x = measured_x;
+      scale_y = measured_y;
+      measured = true;
+    }
+  }
+  transform = TouchGlassTransform{};
+  transform.known = true;
+  transform.x_from_x = scale_x;
+  transform.y_from_y = scale_y;
+  transform.x_offset = newest.desktop.x - scale_x * newest.x_fraction;
+  transform.y_offset = newest.desktop.y - scale_y * newest.y_fraction;
+}
+
 } // namespace
 
 Point touch_glass_point(const TouchGlassTransform &transform, double x_fraction, double y_fraction) noexcept {
-  const Point point{transform.origin_x + transform.scale_x * x_fraction,
-                    transform.origin_y + transform.scale_y * y_fraction};
+  const double x = transform.x_from_x * x_fraction + transform.x_from_y * y_fraction + transform.x_offset;
+  const double y = transform.y_from_x * x_fraction + transform.y_from_y * y_fraction + transform.y_offset;
+  const Point point{x, y};
   return point;
 }
 
@@ -95,39 +210,25 @@ void learn_touch_glass(TouchGlassLearning &learning, const TouchGlassPair &pair,
   }
   TouchGlassTransform &transform = learning.transform;
   if (frame == nullptr) {
-    // Between displays: only the offset is known.
+    // Between displays: the known transform is moved to put the pair
+    // exactly, and the pair is not kept.
     if (transform.known) {
-      transform.origin_x = pair.desktop.x - transform.scale_x * pair.x_fraction;
-      transform.origin_y = pair.desktop.y - transform.scale_y * pair.y_fraction;
+      const Point predicted = touch_glass_point(transform, pair.x_fraction, pair.y_fraction);
+      transform.x_offset += pair.desktop.x - predicted.x;
+      transform.y_offset += pair.desktop.y - predicted.y;
     }
-    learning.has_pair = false;
     return;
   }
-  const double seed_x = (*frame).width;
-  const double seed_y = axis == TouchDesktopAxis::y_up ? -(*frame).height : (*frame).height;
-  const bool same = learning.has_pair && transform.known && same_frame(learning.frame, *frame);
-  double scale_x = same ? transform.scale_x : seed_x;
-  double scale_y = same ? transform.scale_y : seed_y;
-  if (same) {
-    const double travel_x = pair.x_fraction - learning.pair.x_fraction;
-    const double travel_y = pair.y_fraction - learning.pair.y_fraction;
-    if (std::fabs(travel_x) >= touch_glass_pair_spread && std::fabs(travel_y) >= touch_glass_pair_spread) {
-      const double measured_x = (pair.desktop.x - learning.pair.desktop.x) / travel_x;
-      const double measured_y = (pair.desktop.y - learning.pair.desktop.y) / travel_y;
-      if (plausible(measured_x, seed_x) && plausible(measured_y, seed_y)) {
-        scale_x = measured_x;
-        scale_y = measured_y;
-      }
-    }
+  if (learning.pair_count == 0U || !same_frame(learning.frame, *frame)) {
+    // Another display than the last pairs': the history starts again.
+    learning.pair_count = 0U;
+    learning.frame = *frame;
   }
-  transform.known = true;
-  transform.scale_x = scale_x;
-  transform.scale_y = scale_y;
-  transform.origin_x = pair.desktop.x - scale_x * pair.x_fraction;
-  transform.origin_y = pair.desktop.y - scale_y * pair.y_fraction;
-  learning.has_pair = true;
-  learning.pair = pair;
-  learning.frame = *frame;
+  keep_pair(learning, pair);
+  if (fit_affine(learning, transform)) {
+    return;
+  }
+  fit_scale(learning, axis, transform);
 }
 
 TouchMappedSamples map_touch_samples(TouchDeviceMapping &mapping, const TouchDigitizerSamples &samples,
@@ -226,12 +327,47 @@ bool touch_mapping_echoes_mouse(const TouchDeviceMapping &mapping, Point desktop
   if (touch_mapping_expects_echo(mapping)) {
     return true;
   }
+  const bool hovering = mapping.hover_known && now_nanoseconds >= mapping.hover_nanoseconds &&
+                        now_nanoseconds - mapping.hover_nanoseconds <= touch_mouse_echo_nanoseconds;
+  if (hovering && (!mapping.hover_placed || near(desktop, mapping.hover_desktop, touch_mouse_echo_distance))) {
+    return true;
+  }
   if (!mapping.has_primary || !mapping.primary_placed) {
     return false;
   }
   const bool recent = now_nanoseconds >= mapping.primary_nanoseconds &&
                       now_nanoseconds - mapping.primary_nanoseconds <= touch_mouse_echo_nanoseconds;
   return recent && near(desktop, mapping.primary_desktop, touch_mouse_echo_distance);
+}
+
+void hold_touch_press(TouchPressWait &wait, Point desktop, std::uint64_t now_nanoseconds) noexcept {
+  wait.pending = true;
+  wait.desktop = desktop;
+  wait.since = now_nanoseconds;
+}
+
+std::optional<Point> claim_touch_press(TouchPressWait &wait, std::uint64_t now_nanoseconds) noexcept {
+  if (!wait.pending || now_nanoseconds < wait.since || now_nanoseconds - wait.since > touch_echo_wait_nanoseconds) {
+    return std::nullopt;
+  }
+  wait.pending = false;
+  return wait.desktop;
+}
+
+bool touch_press_elapsed(TouchPressWait &wait, std::uint64_t now_nanoseconds) noexcept {
+  const std::optional<std::uint64_t> deadline = touch_press_deadline(wait);
+  if (!deadline.has_value() || now_nanoseconds < *deadline) {
+    return false;
+  }
+  wait.pending = false;
+  return true;
+}
+
+std::optional<std::uint64_t> touch_press_deadline(const TouchPressWait &wait) noexcept {
+  if (!wait.pending) {
+    return std::nullopt;
+  }
+  return wait.since + touch_echo_wait_nanoseconds;
 }
 
 } // namespace gui_forms::host::touch_detail

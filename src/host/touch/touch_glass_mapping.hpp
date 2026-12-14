@@ -20,14 +20,23 @@
 //     to another program) releases the held samples by the device's last
 //     transform; with none, they are not placed and the contacts are
 //     refused to their lifts;
+//   - the order of arrival does not matter: a pointer press that comes
+//     before any report it could echo is held for the same bound
+//     (TouchPressWait); a primary landing within it makes the press its
+//     echo, consumed; otherwise the press is delivered as the mouse's;
 //   - the echoes are consumed: a pointer event while a device's primary
-//     touches, or soon after its lift near where it lifted, is mapping
-//     data and never mouse input (touch_mapping_echoes_mouse).
+//     touches, or soon after its lift near where it lifted, and a pointer
+//     move where a hovering pen is, are mapping data and never mouse input
+//     (touch_mapping_echoes_mouse).
 //
-// A pair fixes the transform's offset exactly. Its scale is the display
-// under the echo, the glass taken to cover that display; two pairs on the
-// same display, apart on both axes, measure the scale instead (a glass
-// that covers part of its display, or is mirrored).
+// The transform: with three or more of the device's most recent pairs on
+// one display, not collinear, a full affine fit (least squares), which
+// covers a panel rotated, flipped, mirrored or skewed against its display.
+// With fewer, translation and scale: the scale is the display under the
+// echo, the glass taken to cover it, or what two pairs apart on both axes
+// measure; the offset puts the newest pair exactly. A pair on another
+// display than the last (the glass or its display moved) starts the
+// history again.
 //
 // Plain values in, no platform headers (gui_forms_touch_sources_tests).
 #include "touch_digitizer.hpp"
@@ -52,6 +61,12 @@ inline constexpr std::uint64_t touch_mouse_echo_nanoseconds = 300'000'000U;
 // Two pairs measure the scale only when this far apart (glass fractions)
 // on both axes.
 inline constexpr double touch_glass_pair_spread = 0.25;
+// The pairs a device keeps for the fit, the newest replacing the oldest.
+inline constexpr std::size_t touch_glass_pair_history = 6;
+// The fit needs its pairs this spread over the glass: the square root of
+// the determinant of their covariance (glass fractions; 0 for collinear
+// pairs).
+inline constexpr double touch_glass_fit_spread = 0.02;
 
 // One display's rectangle in desktop points.
 struct TouchDisplayFrame final {
@@ -65,13 +80,18 @@ struct TouchDisplayFrame final {
 // screen coordinates).
 enum class TouchDesktopAxis : std::uint8_t { y_down, y_up };
 
-// desktop = origin + scale * glass fraction, per axis.
+// desktop x = x_from_x * fx + x_from_y * fy + x_offset, and y likewise,
+// for glass fractions fx, fy. Translation and scale alone leave the
+// cross terms 0.
 struct TouchGlassTransform final {
   bool known{};
-  double origin_x{};
-  double origin_y{};
-  double scale_x{};
-  double scale_y{};
+  bool affine{};
+  double x_from_x{};
+  double x_from_y{};
+  double x_offset{};
+  double y_from_x{};
+  double y_from_y{};
+  double y_offset{};
 };
 
 [[nodiscard]] Point touch_glass_point(const TouchGlassTransform &transform, double x_fraction,
@@ -84,11 +104,12 @@ struct TouchGlassPair final {
   Point desktop{};
 };
 
-// A device's transform and the pair it last learned from.
+// A device's transform and the pairs it learned from, oldest first, all on
+// `frame`.
 struct TouchGlassLearning final {
   TouchGlassTransform transform{};
-  bool has_pair{};
-  TouchGlassPair pair{};
+  std::array<TouchGlassPair, touch_glass_pair_history> pairs{};
+  std::size_t pair_count{};
   TouchDisplayFrame frame{};
 };
 
@@ -138,6 +159,11 @@ struct TouchDeviceMapping final {
   Point primary_desktop{};
   // Its echo came and was learned from.
   bool primary_paired{};
+  // A pen hovering: its last hover sample, placed or not, and when.
+  bool hover_known{};
+  bool hover_placed{};
+  Point hover_desktop{};
+  std::uint64_t hover_nanoseconds{};
   std::uint64_t primary_nanoseconds{};
   // Waiting for the primary's echo since waiting_since.
   bool waiting{};
@@ -167,13 +193,36 @@ struct TouchDeviceMapping final {
 [[nodiscard]] std::optional<std::uint64_t> touch_mapping_deadline(const TouchDeviceMapping &mapping) noexcept;
 
 // Whether a pointer event at `desktop` is this device's echo: while its
-// primary waits or touches, and within the distance of where it lifted
-// for a while after.
+// primary waits or touches, within the distance of where it lifted for a
+// while after, and within the distance of a hovering pen's last report
+// for as long (anywhere, while the pen's place is not yet known).
 [[nodiscard]] bool touch_mapping_echoes_mouse(const TouchDeviceMapping &mapping, Point desktop,
                                               std::uint64_t now_nanoseconds) noexcept;
 
 // Whether the device's primary is waiting or touching, so a press now is
 // its echo.
 [[nodiscard]] bool touch_mapping_expects_echo(const TouchDeviceMapping &mapping) noexcept;
+
+// A pointer press no report has yet explained, held for the bound: a
+// primary landing within it makes it that primary's echo.
+struct TouchPressWait final {
+  bool pending{};
+  Point desktop{};
+  std::uint64_t since{};
+};
+
+// Holds a press at `desktop` (a newer press replaces a pending one).
+void hold_touch_press(TouchPressWait &wait, Point desktop, std::uint64_t now_nanoseconds) noexcept;
+
+// The pending press, as an echo, for a primary that landed now: its point,
+// and the wait ends. nullopt when none is pending or the bound has passed
+// (the press is then the mouse's, released by touch_press_elapsed).
+[[nodiscard]] std::optional<Point> claim_touch_press(TouchPressWait &wait, std::uint64_t now_nanoseconds) noexcept;
+
+// The bound passed with no report: the press is the mouse's, and the wait
+// ends. false before the bound or with nothing pending.
+[[nodiscard]] bool touch_press_elapsed(TouchPressWait &wait, std::uint64_t now_nanoseconds) noexcept;
+
+[[nodiscard]] std::optional<std::uint64_t> touch_press_deadline(const TouchPressWait &wait) noexcept;
 
 } // namespace gui_forms::host::touch_detail
