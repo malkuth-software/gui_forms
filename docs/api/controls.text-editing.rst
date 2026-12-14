@@ -170,6 +170,10 @@ Related types
      - Where completion candidates come from (AutoCompleteSource).
    * - :cpp:class:`TextBoxCapabilities <gui_forms::TextBoxCapabilities>`
      - Every TextBox capability, in the order the declaring class takes them.
+   * - :cpp:class:`TextBoxColumnsCapability <gui_forms::TextBoxColumnsCapability>`
+     - The natural width of the field in characters, counted in the font's ``ch`` (the advance of "0"), as HTML's ``size`` and ``cols`` count.
+   * - :cpp:class:`TextBoxFieldSizingCapability <gui_forms::TextBoxFieldSizingCapability>`
+     - Whether the natural size follows the columns and rows hints (fixed, the default) or what the box shows (content).
    * - :cpp:class:`TextBoxMaximumLengthCapability <gui_forms::TextBoxMaximumLengthCapability>`
      - The most Unicode scalars a user edit, a paste or a semantic set-value may leave (MaxLength); zero admits any text that fits the store.
    * - :cpp:class:`TextBoxMultilineCapability <gui_forms::TextBoxMultilineCapability>`
@@ -182,6 +186,8 @@ Related types
      - The hint shown in the empty field.
    * - :cpp:class:`TextBoxReadOnlyCapability <gui_forms::TextBoxReadOnlyCapability>`
      - Whether the user may select and copy the text but not change it (ReadOnly); a view onto the editing engine.
+   * - :cpp:class:`TextBoxRowsCapability <gui_forms::TextBoxRowsCapability>`
+     - The natural height of a multi-line box in lines, as HTML's ``rows`` counts, used only where its container has no definite height (a multi-line box otherwise fills what it is assigned).
    * - :cpp:class:`TextBoxTextAlignmentCapability <gui_forms::TextBoxTextAlignmentCapability>`
      - Where a single-line box's text sits when it is narrower than the box (TextAlign): start, center or end; a multiline box keeps its text at the near edge.
    * - :cpp:class:`TextBoxTextCapability <gui_forms::TextBoxTextCapability>`
@@ -1664,7 +1670,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: template <typename Declaring> TextBoxCapabilities : public TextBoxTextCapability<Declaring>, public TextBoxPlaceholderTextCapability<Declaring>, public TextBoxReadOnlyCapability<Declaring>, public TextBoxMultilineCapability<Declaring>, public TextBoxWordWrapCapability<Declaring>, public TextBoxNewlineSequenceCapability<Declaring>, public TextBoxAcceptsTabCapability<Declaring>, public TextBoxAcceptsEnterCapability<Declaring>, public TextBoxAcceptsEscapeCapability<Declaring>, public TextBoxMaximumLengthCapability<Declaring>, public TextBoxPasswordCharacterCapability<Declaring>, public TextBoxUseSystemPasswordCharacterCapability<Declaring>, public FontCapability<Declaring>, public TextBoxAutoCompleteModeCapability<Declaring>, public TextBoxAutoCompleteSourceCapability<Declaring>, public TextBoxAutoCompleteCustomSourceCapability<Declaring>, public TextBoxAutoCompleteCaseSensitiveCapability<Declaring>, public TextBoxTextAlignmentCapability<Declaring>
+.. cpp:struct:: template <typename Declaring> TextBoxCapabilities : public TextBoxTextCapability<Declaring>, public TextBoxPlaceholderTextCapability<Declaring>, public TextBoxReadOnlyCapability<Declaring>, public TextBoxMultilineCapability<Declaring>, public TextBoxWordWrapCapability<Declaring>, public TextBoxNewlineSequenceCapability<Declaring>, public TextBoxAcceptsTabCapability<Declaring>, public TextBoxAcceptsEnterCapability<Declaring>, public TextBoxAcceptsEscapeCapability<Declaring>, public TextBoxMaximumLengthCapability<Declaring>, public TextBoxPasswordCharacterCapability<Declaring>, public TextBoxUseSystemPasswordCharacterCapability<Declaring>, public FontCapability<Declaring>, public TextBoxAutoCompleteModeCapability<Declaring>, public TextBoxAutoCompleteSourceCapability<Declaring>, public TextBoxAutoCompleteCustomSourceCapability<Declaring>, public TextBoxAutoCompleteCaseSensitiveCapability<Declaring>, public TextBoxTextAlignmentCapability<Declaring>, public TextBoxColumnsCapability<Declaring>, public TextBoxRowsCapability<Declaring>, public TextBoxFieldSizingCapability<Declaring>
 
    ``#include <gui_forms/controls/text_box_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/text_box_capabilities.hpp>`)
 
@@ -1749,6 +1755,56 @@ Related types
    .. cpp:member:: HorizontalAlignment text_alignment
 
       Where a single-line box's text sits when it is narrower than the box (TextAlign): start, center or end; a multiline box keeps its text at the near edge.
+
+   .. cpp:member:: std::uint32_t columns
+
+      The natural width of the field in characters, counted in the font's ``ch`` (the advance of "0"), as HTML's ``size`` and ``cols`` count. A single-line box is that wide wherever its container does not stretch it; a multi-line box fills what its container assigns and uses it only where the container has no definite width. 1 to 1000; 20 by default.
+
+   .. cpp:member:: std::uint32_t rows
+
+      The natural height of a multi-line box in lines, as HTML's :cpp:func:`rows <gui_forms::TextBoxCapabilities::rows>` counts, used only where its container has no definite height (a multi-line box otherwise fills what it is assigned). A single-line box ignores it. 1 to 1000; 2 by default.
+
+   .. cpp:member:: FieldSizing field_sizing
+
+      Whether the natural size follows the columns and rows hints (fixed, the default) or what the box shows (content).
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> TextBoxColumnsCapability
+
+   ``#include <gui_forms/controls/text_box_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/text_box_capabilities.hpp>`)
+
+   The natural width of the field in characters, counted in the font's ``ch`` (the advance of "0"), as HTML's ``size`` and ``cols`` count. A single-line box is that wide wherever its container does not stretch it; a multi-line box fills what its container assigns and uses it only where the container has no definite width. 1 to 1000; 20 by default.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static void assign(TextBoxColumnsCapability& capability, std::uint32_t incoming)
+
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
+
+   .. cpp:member:: PropertyCell<std::uint32_t, TextBoxColumnsCapability<Declaring>> columns
+
+      The natural width of the field in characters, counted in the font's ``ch`` (the advance of "0"), as HTML's ``size`` and ``cols`` count. A single-line box is that wide wherever its container does not stretch it; a multi-line box fills what its container assigns and uses it only where the container has no definite width. 1 to 1000; 20 by default. Default: ``{20U}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> TextBoxFieldSizingCapability
+
+   ``#include <gui_forms/controls/text_box_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/text_box_capabilities.hpp>`)
+
+   Whether the natural size follows the columns and rows hints (fixed, the default) or what the box shows (content).
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static void assign(TextBoxFieldSizingCapability& capability, FieldSizing incoming)
+
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
+
+   .. cpp:member:: PropertyCell<FieldSizing, TextBoxFieldSizingCapability<Declaring>> field_sizing
+
+      Whether the natural size follows the columns and rows hints (fixed, the default) or what the box shows (content). Default: ``{FieldSizing::fixed}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1867,6 +1923,25 @@ Related types
       Runs the read ``(*control).read_only.read()`` and returns the current value from the editing engine.
 
    .. cpp:member:: PropertyView<bool, TextBoxReadOnlyCapability<Declaring>> read_only
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> TextBoxRowsCapability
+
+   ``#include <gui_forms/controls/text_box_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/text_box_capabilities.hpp>`)
+
+   The natural height of a multi-line box in lines, as HTML's ``rows`` counts, used only where its container has no definite height (a multi-line box otherwise fills what it is assigned). A single-line box ignores it. 1 to 1000; 2 by default.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static void assign(TextBoxRowsCapability& capability, std::uint32_t incoming)
+
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
+
+   .. cpp:member:: PropertyCell<std::uint32_t, TextBoxRowsCapability<Declaring>> rows
+
+      The natural height of a multi-line box in lines, as HTML's ``rows`` counts, used only where its container has no definite height (a multi-line box otherwise fills what it is assigned). A single-line box ignores it. 1 to 1000; 2 by default. Default: ``{2U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2474,6 +2549,16 @@ Enumerations
    .. cpp:enumerator:: trailing
 
    .. cpp:enumerator:: leading
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: FieldSizing
+
+   ``#include <gui_forms/controls/text_box_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/text_box_capabilities.hpp>`)
+
+   .. cpp:enumerator:: fixed
+
+   .. cpp:enumerator:: content
 
 .. cpp:namespace:: gui_forms
 

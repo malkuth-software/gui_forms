@@ -95,7 +95,7 @@ Related types
    * - :cpp:class:`ErrorIconSnapshot <gui_forms::ErrorIconSnapshot>`
      - ErrorIconSnapshot is a read-only diagnostic record for one target: stable identity, message, exact glyph bounds, target availability, overlay presentation, blink activity, and current phase visibility.
    * - :cpp:class:`ErrorProviderBlinkRateCapability <gui_forms::ErrorProviderBlinkRateCapability>`
-     - The blink interval, 50 ms to 1 minute (std::invalid_argument otherwise).
+     - The blink interval, 167 ms (three flashes a second, minimum_flash_phase) to 1 minute (std::invalid_argument otherwise).
    * - :cpp:class:`ErrorProviderBlinkStyleCapability <gui_forms::ErrorProviderBlinkStyleCapability>`
      - When an icon blinks (see ErrorBlinkStyle).
    * - :cpp:class:`ErrorProviderCapabilities <gui_forms::ErrorProviderCapabilities>`
@@ -416,18 +416,18 @@ Related types
 
    ``#include <gui_forms/components/error_provider/error_provider_capabilities/error_provider_capabilities.hpp>`` (:src:`source <include/gui_forms/components/error_provider/error_provider_capabilities/error_provider_capabilities.hpp>`)
 
-   The blink interval, 50 ms to 1 minute (std::invalid_argument otherwise).
+   The blink interval, 167 ms (three flashes a second, minimum_flash_phase) to 1 minute (std::invalid_argument otherwise).
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static void assign(ErrorProviderBlinkRateCapability& capability, std::chrono::milliseconds incoming)
 
-      Writes ``blink_rate``; ``(*control).blink_rate = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The blink interval, 50 ms to 1 minute (``std::invalid_argument`` otherwise).
+      Writes ``blink_rate``; ``(*control).blink_rate = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The blink interval, 167 ms (three flashes a second, minimum_flash_phase) to 1 minute (``std::invalid_argument`` otherwise).
 
    .. cpp:member:: PropertyCell<std::chrono::milliseconds, ErrorProviderBlinkRateCapability<Declaring>> blink_rate
 
-      The blink interval, 50 ms to 1 minute (std::invalid_argument otherwise). Default: ``{std::chrono::milliseconds(250)}``.
+      The blink interval, 167 ms (three flashes a second, minimum_flash_phase) to 1 minute (std::invalid_argument otherwise). Default: ``{std::chrono::milliseconds(250)}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -465,7 +465,7 @@ Related types
 
    .. cpp:member:: std::chrono::milliseconds blink_rate
 
-      The blink interval, 50 ms to 1 minute (std::invalid_argument otherwise).
+      The blink interval, 167 ms (three flashes a second, minimum_flash_phase) to 1 minute (std::invalid_argument otherwise).
 
    .. cpp:member:: ErrorBlinkStyle blink_style
 

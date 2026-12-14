@@ -111,6 +111,8 @@ Related types
      - FrameRequestToken is move-only revocable ownership of one Window frame request, with destruction providing deterministic cancellation.
    * - :cpp:class:`HeldKey <gui_forms::HeldKey>`
      - One held physical key (a USB HID usage, PhysicalKey) and when it went down, in the window's input time (InputTimeSource).
+   * - :cpp:class:`HighContrastPalette <gui_forms::HighContrastPalette>`
+     - The palette GUI.Forms' high-contrast mode draws with (forced high contrast, PresentationSettings::high_contrast), named after the Win32 system colours a host fills it from.
    * - :cpp:class:`InputTimeSource <gui_forms::InputTimeSource>`
      - Where the window's input state reads the time of an input event (a held key's press time, the start of a hover).
    * - :cpp:class:`InteractionSnapshot <gui_forms::InteractionSnapshot>`
@@ -181,6 +183,10 @@ Related types
      - The screen area one presentation copied: device pixels, the rectangles they were copied in, and the time spent only copying them (pixel conversion and the native copy, not painting).
    * - :cpp:class:`PressTrace <gui_forms::PressTrace>`
      - The last primary press: where it landed and how the route treated it.
+   * - :cpp:class:`PublicationGate <gui_forms::PublicationGate>`
+     -  
+   * - :cpp:class:`PublicationTicket <gui_forms::PublicationTicket>`
+     - One grant's identity: issued by PublicationGate::grant, never zero, never reused, so a late release of an earlier grant cannot end a newer one.
    * - :cpp:class:`RefreshCounterTiming <gui_forms::RefreshCounterTiming>`
      - Display timing from a presenter's completion stamps that count the display's refreshes (X11 Present's ust and msc; design note frame-source, section 3): each stamp is the time a frame was shown and the refresh it was shown on.
    * - :cpp:class:`ScrollCopy <gui_forms::ScrollCopy>`
@@ -1331,6 +1337,36 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: HighContrastPalette final
+
+   ``#include <gui_forms/presentation/colour_scheme.hpp>`` (:src:`source <include/gui_forms/presentation/colour_scheme.hpp>`)
+
+   The palette GUI.Forms' high-contrast mode draws with (forced high contrast, PresentationSettings::high_contrast), named after the Win32 system colours a host fills it from. ``window`` and ``window_text`` are the paper and its ink and lines; ``button_face`` and ``button_text`` the chrome plates and their ink; ``highlight`` and ``highlight_text`` a selection (and a pressed part); ``gray_text`` disabled ink; ``hot_light`` the focus cue and a hot or pending edge. Three state colours the system has no names for are kept apart: the pressed edge, the disabled edge and the invalid edge. gui_forms_high_contrast_palette() is GUI.Forms' own; a host whose platform has a high-contrast palette reports it in SystemColourHints:: high_contrast while that mode is on.
+
+   .. cpp:member:: Color window
+
+   .. cpp:member:: Color window_text
+
+   .. cpp:member:: Color button_face
+
+   .. cpp:member:: Color button_text
+
+   .. cpp:member:: Color highlight
+
+   .. cpp:member:: Color highlight_text
+
+   .. cpp:member:: Color gray_text
+
+   .. cpp:member:: Color hot_light
+
+   .. cpp:member:: Color pressed_edge
+
+   .. cpp:member:: Color disabled_edge
+
+   .. cpp:member:: Color invalid
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:class:: InputTimeSource
 
    ``#include <gui_forms/surface_root/interaction/interaction_snapshot.hpp>`` (:src:`source <include/gui_forms/surface_root/interaction/interaction_snapshot.hpp>`)
@@ -2253,6 +2289,73 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:class:: PublicationGate final
+
+   ``#include <gui_forms/scheduler/publication_gate/publication_gate.hpp>`` (:src:`source <include/gui_forms/scheduler/publication_gate/publication_gate.hpp>`)
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: explicit PublicationGate(PublicationMode mode = PublicationMode::retained) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: PublicationMode mode() const noexcept
+
+   .. cpp:function:: bool needed() const noexcept
+
+   .. cpp:function:: bool wants_opportunity() const noexcept
+
+      The host should offer an opportunity at its next frame: a need is open and no grant is outstanding. False at rest, so an idle producer costs no wake.
+
+   .. cpp:function:: PublicationTicket outstanding() const noexcept
+
+   .. cpp:function:: std::uint64_t grants() const noexcept
+
+      How many grants the gate issued, and the display frame of the last.
+
+   .. cpp:function:: FrameTime last_granted_frame() const noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: void need() noexcept
+
+      Opens the need (or keeps it open). Any thread; nothing is called.
+
+   .. cpp:function:: void withdraw() noexcept
+
+      Closes the need: the producer has nothing more to show. An outstanding grant stays until it is released.
+
+   .. cpp:function:: bool frame_taken(FrameTime frame) const noexcept
+
+      ``frame`` already had its grant: one grant per display frame, however fast the producer changes or the host asks.
+
+   .. cpp:function:: PublicationTicket grant(FrameTime frame) noexcept
+
+      The host's one opportunity for the display frame shown at ``frame``: a ticket when a need is open, nothing is outstanding and ``frame`` has not had one; an empty ticket otherwise, the gate unchanged. A retained need closes with the grant.
+
+   .. cpp:function:: bool release(PublicationTicket ticket) noexcept
+
+      The granted content was taken (painted, or reported shown), or the producer declined the grant. False, and nothing changed, for any ticket but the outstanding one.
+
+   .. cpp:function:: void revoke() noexcept
+
+      Ends the need and the outstanding grant: the producer's owner left its window, or a terminal event supersedes what was waiting. Tickets issued before stay unreleasable; the frame guard stays.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PublicationTicket final
+
+   ``#include <gui_forms/scheduler/publication_gate/publication_gate.hpp>`` (:src:`source <include/gui_forms/scheduler/publication_gate/publication_gate.hpp>`)
+
+   One grant's identity: issued by PublicationGate::grant, never zero, never reused, so a late release of an earlier grant cannot end a newer one.
+
+   .. cpp:member:: std::uint64_t value
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:class:: RefreshCounterTiming final
 
    ``#include <gui_forms/scheduler/display_timing/display_timing.hpp>`` (:src:`source <include/gui_forms/scheduler/display_timing/display_timing.hpp>`)
@@ -2454,6 +2557,10 @@ Related types
 
    .. cpp:member:: stxlib::Optional<Color> highlight
 
+   .. cpp:member:: stxlib::Optional<HighContrastPalette> high_contrast
+
+      The platform's high-contrast palette while its high-contrast mode is on (Windows: GetSysColor, the active contrast theme, edited or not); none otherwise and on hosts without one. Every window of the resources then draws high contrast in it (ApplicationResources).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: ThemeFallback final
@@ -2532,7 +2639,7 @@ Related types
 
    ``#include <gui_forms/surface_root/tool_tips/tool_tips.hpp>`` (:src:`source <include/gui_forms/surface_root/tool_tips/tool_tips.hpp>`)
 
-   How a window's one tooltip presenter behaves. Every window has one presenter; it shows the plain tooltip text of controls (Control::tool_tip_text) and of authored parts (the semantic tool_tip of a strip item or a tab header). The ToolTip component sets these through the window it was made for. - initial_delay: how long the pointer rests over a thing, or keyboard focus stays on it, before its tooltip shows. - reshow_delay: the rest that shows the next tooltip while the pointer moves on from one that showed, within initial_delay of its closing. - auto_pop_delay: how long a tooltip stays; zero keeps it until the pointer leaves its thing, a press, or focus moves. - maximum_width: the widest a tooltip's text may wrap to, in logical units, from 80 to 2048. Below it every tooltip's width follows its text (owner, 2026-11-22): text whose widest paragraph fits 24 ems of the tooltip's font stays on one line per paragraph, and longer text wraps to the measured width, no narrower than 16 ems, whose face comes nearest a golden-ratio box (width about 1.618 times height), within the work area. The default leaves the width to that rule. - show_on_hover and show_on_focus: whether a resting pointer, and keyboard focus, show tooltips. - show_when_disabled: whether a disabled control's or item's tooltip shows.
+   How a window's one tooltip presenter behaves. Every window has one presenter; it shows the plain tooltip text of controls (Control::tool_tip_text) and of authored parts (the semantic tool_tip of a strip item or a tab header). The ToolTip component sets these through the window it was made for. - initial_delay: how long the pointer rests over a thing, or keyboard focus stays on it, before its tooltip shows. - reshow_delay: the rest that shows the next tooltip while the pointer moves on from one that showed, within initial_delay of its closing. - auto_pop_delay: how long a pointer tooltip stays; zero, the default, keeps it until the pointer leaves its thing and its bubble, a press, or Escape (WCAG 1.4.13: dismissible, hoverable, persistent; Windows Forms' default is 5 s). A keyboard tooltip never pops by itself: it stays until focus moves or Escape. - maximum_width: the widest a tooltip's text may wrap to, in logical units, from 80 to 2048. Below it every tooltip's width follows its text (owner, 2026-11-22): text whose widest paragraph fits 24 ems of the tooltip's font stays on one line per paragraph, and longer text wraps to the measured width, no narrower than 16 ems, whose face comes nearest a golden-ratio box (width about 1.618 times height), within the work area. The default leaves the width to that rule. - show_on_hover and show_on_focus: whether a resting pointer, and keyboard focus, show tooltips. - show_when_disabled: whether a disabled control's or item's tooltip shows.
 
    .. cpp:member:: std::chrono::milliseconds initial_delay
 
@@ -2544,7 +2651,7 @@ Related types
 
    .. cpp:member:: std::chrono::milliseconds auto_pop_delay
 
-      Default: ``{5000}``.
+      Default: ``{0}``.
 
    .. cpp:member:: double maximum_width
 
@@ -3043,7 +3150,7 @@ Related types
 
       Out of range: an empty identity.
 
-   .. cpp:function:: virtual BorrowedText document_title(const DockPanelId& document) const = 0
+   .. cpp:function:: virtual BorrowedText document_title(const DockPanelId& document) const GUI_FORMS_LIFETIMEBOUND = 0
 
       The title the area shows for a document (its window-list row); empty for one it does not hold. Valid until the area's titles change.
 
@@ -3727,6 +3834,16 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: PublicationMode
+
+   ``#include <gui_forms/scheduler/publication_gate/publication_gate.hpp>`` (:src:`source <include/gui_forms/scheduler/publication_gate/publication_gate.hpp>`)
+
+   .. cpp:enumerator:: retained
+
+   .. cpp:enumerator:: continual
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: SettingOrigin
 
    ``#include <gui_forms/presentation/input_settings.hpp>`` (:src:`source <include/gui_forms/presentation/input_settings.hpp>`)
@@ -4314,6 +4431,10 @@ Functions, constants and aliases
 
 .. cpp:function:: constexpr std::string_view colour_scheme_name(ColourScheme scheme) noexcept
 
+.. cpp:function:: constexpr HighContrastPalette gui_forms_high_contrast_palette() noexcept
+
+   GUI.Forms' own high-contrast palette: white ink and lines on black, cyan cues, an inverse (white) selection, yellow pressed edges. Used on every host that reports no palette.
+
 .. cpp:namespace:: gui_forms
 
 ``#include <gui_forms/presentation/input_settings.hpp>`` (:src:`source <include/gui_forms/presentation/input_settings.hpp>`)
@@ -4374,6 +4495,10 @@ Functions, constants and aliases
 
 ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
 
+.. cpp:function:: inline Rect pointer_target_around(Rect drawn) noexcept
+
+   ``drawn`` grown about its centre to at least minimum_pointer_target each way; a box already that large is returned as it is.
+
 .. cpp:function:: void validate_presentation_settings(const PresentationSettings& settings)
 
    Throws std::invalid_argument for settings no window takes: a text scale outside 0.5 to 4.0 or not finite, a minimum content scale not above 0 or above 1, a double-click interval outside 1 to maximum_double_click_milliseconds, pointer settings that are not valid_pointer_settings, caret settings that are not valid_caret_settings, or an origin or scheme outside its enum.
@@ -4381,6 +4506,14 @@ Functions, constants and aliases
 .. cpp:function:: PresentationSettings overridden_presentation(PresentationSettings settings, const PresentationOverrides& overrides) noexcept
 
    ``settings`` with each field ``overrides`` sets replaced.
+
+.. cpp:var:: constexpr std::chrono::milliseconds minimum_flash_phase
+
+   The shortest phase anything that blinks or flashes may hold, lit or dark: with two phases a cycle, at most three flashes in any second (WCAG 2.3.1, EN 301 549 9.2.3.1). Every blink interval GUI.Forms takes (ErrorProvider's blink_rate among them) is refused or raised to it; caret blink, a thin line, is outside the rule and follows the host. Value: ``{167}``.
+
+.. cpp:var:: constexpr double minimum_pointer_target
+
+   The smallest pointer target, in device-independent units (WCAG 2.5.8, minimum). A mark drawn smaller (a toast's, banner's or callout's close mark) takes the pointer in pointer_target_around its drawn box. Value: ``24.0``.
 
 .. cpp:var:: constexpr std::uint32_t paint_contract_version
 

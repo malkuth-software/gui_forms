@@ -63,6 +63,9 @@ gui_forms::ScrollableControl
       **wheel_scrolls** : ``bool``
          Whether a wheel turn over the control, or bubbling unhandled from a descendant, scrolls the control natively; false leaves the wheel to the consumer (a compatibility layer's OnMouseWheel).
 
+      **scroll_snap** : ``ScrollSnap``
+         Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).
+
       **scroll_position** : ``Point``, read-only
          How far the content is scrolled, as positive offsets from the origin.
          Change it with :cpp:func:`scroll_to <gui_forms::ScrollableControl::scroll_to>`, :cpp:func:`scroll_by <gui_forms::ScrollableControl::scroll_by>` or a write of :cpp:member:`auto_scroll_position <gui_forms::ScrollableControl::auto_scroll_position>`.
@@ -301,6 +304,10 @@ gui_forms::ScrollableControl
 
       Whether a wheel turn over the control, or bubbling unhandled from a descendant, scrolls the control natively; false leaves the wheel to the consumer (a compatibility layer's OnMouseWheel).
 
+   .. cpp:member:: ScrollSnap scroll_snap
+
+      Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).
+
    .. cpp:function:: Point scroll_position() const noexcept
 
       How far the content is scrolled, as positive offsets from the origin.
@@ -470,6 +477,10 @@ gui_forms::ScrollableControl
       Overrides ``Control::on_pointer_bubble``: The bubble phase of the pointer route: called on each ancestor of the
       target, parent first, after the target's raiser, until a handler sets
       ``handled``. The base does nothing.
+
+   .. cpp:function:: TouchDeclaration touch_declaration(Point window_position) const override
+
+      A finger pans the axes this control can scroll now (a bar shown and enabled, and wheel_scrolls on), at its scroll position (TouchAction, TouchDeclaration). Over its own scroll bars it pans nothing, so a finger there drags the thumb or presses the arrows as the mouse does.
 
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
@@ -707,11 +718,11 @@ gui_forms::ScrollableControl
 
    .. cpp:member:: constexpr std::size_t scrollable_control_property_count
 
-      ScrollableControl's property table: Control's entries, then its own. Default: ``Control::control_property_count + 5U``.
+      ScrollableControl's property table: Control's entries, then its own. Default: ``Control::control_property_count + 6U``.
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ScrollableControl``. Members declared here and by the counterpart: 24 supported, 0 deferred, 1 excluded, 10 unclassified; 16 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ScrollableControl``. Members declared here and by the counterpart: 24 supported, 0 deferred, 1 excluded, 11 unclassified; 17 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -810,6 +821,10 @@ Counterpart: ``ScrollableControl``. Members declared here and by the counterpart
      - GUI.Forms-only
      - ``scroll_position``
      - supported
+   * - property
+     - GUI.Forms-only
+     - ``scroll_snap``
+     - unclassified (untested)
    * - property
      - GUI.Forms-only
      - ``scroll_snapshot``

@@ -27,4 +27,5 @@ The rest of the public C++ library, grouped by area: the application and its hos
    library.images-and-resources
    library.animation-and-threading
    library.audio
+   library.a661
    library.c-abi

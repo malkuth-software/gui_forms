@@ -328,6 +328,10 @@ gui_forms::TrackBar
       it was performed. The base performs :cpp:enumerator:`SemanticAction::focus <gui_forms::SemanticAction::focus>` on a
       focusable attached control and refuses everything else.
 
+   .. cpp:function:: TouchDeclaration touch_declaration(Point window_position) const override
+
+      A finger on the bar drags its thumb along the bar's own axis; a drag across it pans whatever scrolls it (TouchAction). While touch_action() is automatic the declaration follows the orientation: pan_y and pinch_zoom for a horizontal bar, pan_x and pinch_zoom for a vertical one.
+
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*

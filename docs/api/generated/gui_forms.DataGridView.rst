@@ -206,6 +206,9 @@ gui_forms::DataGridView
          unbound rows. Every assignment resets the rows, even of the same
          source.
 
+      **scroll_snap** : ``ScrollSnap``
+         Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).
+
       **rows** : ``std::vector<DataGridViewRow>``
          The unbound rows, edited in place. Read them with ``rows.read()`` or
          ``rows[i]``; write them with ``rows = {...}`` (every row, ending any edit
@@ -1307,6 +1310,10 @@ gui_forms::DataGridView
       unbound rows. Every assignment resets the rows, even of the same
       source.
 
+   .. cpp:member:: ScrollSnap scroll_snap
+
+      Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).
+
    .. cpp:member:: std::vector<DataGridViewRow> rows
 
       The unbound rows, edited in place. Read them with ``rows.read()`` or
@@ -2373,6 +2380,10 @@ gui_forms::DataGridView
       value and states. The base version reports only ``accessible_name`` and
       ``accessible_description``.
 
+   .. cpp:function:: TouchDeclaration touch_declaration(Point window_position) const override
+
+      A finger pans the rows and the scrolling columns when they overflow (TouchAction); its pan position is the horizontal offset and the first displayed row in logical units plus the offset a precise wheel left in the top row; its snap travel is the way to the row boundary its scroll_snap rests on (scrollable_control/row_scroll.hpp).
+
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
       Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
@@ -2414,6 +2425,12 @@ gui_forms::DataGridView
       realized (visible) item. Throws ``std::out_of_range`` past
       ``realized_item_count``; an override keeps that rule. The base reports no
       states.
+
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      *Protected.*
+
+      Its natural size (collection_view_natural_size, layout study stage A), where its container does not stretch it; min-content equals max-content.
 
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
@@ -2621,11 +2638,11 @@ gui_forms::DataGridView
 
    .. cpp:member:: constexpr std::size_t data_grid_view_property_count
 
-      DataGridView's property table: Control's entries, then its own. Default: ``Control::control_property_count + 4U``.
+      DataGridView's property table: Control's entries, then its own. Default: ``Control::control_property_count + 5U``.
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``DataGridView``. Members declared here and by the counterpart: 216 supported, 63 deferred, 139 excluded, 34 unclassified; 71 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``DataGridView``. Members declared here and by the counterpart: 216 supported, 63 deferred, 139 excluded, 35 unclassified; 72 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -4184,6 +4201,10 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 216
      - GUI.Forms-only
      - ``row_source``
      - supported
+   * - property
+     - GUI.Forms-only
+     - ``scroll_snap``
+     - unclassified (untested)
    * - property
      - GUI.Forms-only
      - ``scroll_statistics``

@@ -512,6 +512,8 @@ gui_forms::Control
          :cpp:func:`gesture <gui_forms::Control::gesture>` sets it with ``set_gesture_input(true)``, so that its window
          asks the host for gestures; on Windows that engages DirectManipulation.
 
+      **touch_action** : ``TouchAction``
+
       **data_bindings** : ``ControlBindingsCollection``, read-only
 
       **bindable_property_names** : ``std::vector<std::string>``, read-only
@@ -531,6 +533,9 @@ gui_forms::Control
       **measure_generation** : ``std::uint64_t``, read-only
          Advances whenever this control becomes measure-dirty; a cache entry stored under an earlier generation is never answered. Settles first (see dirty()): a descendant's touch advances it at the settle.
 
+      **laid_out_as_contents** : ``bool``, read-only
+         Whether this control's parent lays it out as ``display: contents`` (mark_laid_out_as_contents): it has no box of its own. It paints nothing, takes no hits (its children do), measures as nothing, and passes a child's measure mark on to its parent as if the child were the parent's own; it stays in the semantic tree with its children. Cleared when the control is given a parent.
+
       **content_layout_rectangle** : ``Rect``, read-only
          The rectangle Control::arrange lays the children out in: the child viewport, or, while this control has a design_size and its viewport_fit answers contain or cover (and it neither scrolls its content nor scales it itself, scales_design_space), that size at the viewport's origin. A layout container overriding arrange lays out in it too to take part in a designed contain.
 
@@ -539,6 +544,8 @@ gui_forms::Control
 
       **pointer_location** : ``PointerLocation``, read-only
          Where the pointer is, as this control's window last saw it, in this control's coordinates and the window's (PointerLocation): the position on_mouse_enter and on_mouse_leave, which carry no arguments, read for the crossing. All zero while detached.
+
+      **semantic_dialog_button** : ``SemanticDialogButton``
 
       **parts** : ``Parts``, read-only
          The geometry of the parts every control publishes, as fields: ``region``
@@ -710,7 +717,7 @@ gui_forms::Control
          superseded by another control.
 
       **gesture** : ``Event<const GestureEventArgs&>``
-         The touchpad gestures (gesture_events.hpp: pinch to magnify, rotate, smart magnify, swipe), raised by on_gesture's base. Kept with the mouse events, in their record.
+         The touchpad gestures (gesture_events.hpp: pinch to magnify, rotate, smart magnify, swipe), raised by on_gesture's base. Kept with the mouse events, in their record. Reaching the event to subscribe is the opt-in: it sets gesture input (below), so the window asks its host for gestures and a touch pinch arrives as magnify with its turn, not as Ctrl+wheel lines.
 
    :Inherited:
 
@@ -850,6 +857,8 @@ gui_forms::Control
         - Whether a form writer should save ``child``'s value of a child property this container provides: false for an unknown property, else whether it differs from its default.
       * - :cpp:func:`measure_for_layout <gui_forms::Control::measure_for_layout>`
         - The measure entry layout solvers call.
+      * - :cpp:func:`inline_baseline <gui_forms::Control::inline_baseline>`
+        - The baseline inline_display gives: last_baseline for inline_block, first_baseline otherwise.
       * - :cpp:func:`mouse_event_arguments <gui_forms::Control::mouse_event_arguments>`
         - The MouseEventArgs a routed pointer event carries on this control, as the window builds its mouse raisers' (SurfaceRoot:: mouse_event_arguments), for a handler of the routed form that reads the raisers' fields; key_event_arguments is the keys' counterpart.
       * - :cpp:func:`apply_provider_semantics <gui_forms::Control::apply_provider_semantics>`
@@ -1638,6 +1647,12 @@ gui_forms::Control
 
       Sets :cpp:func:`gesture_input <gui_forms::Control::gesture_input>`; see the property's description above.
 
+   .. cpp:function:: TouchAction touch_action() const noexcept
+
+   .. cpp:function:: void set_touch_action(TouchAction action) noexcept
+
+      What a touch-screen finger landing on this control may become (TouchAction, input_events.hpp): automatic (the default) inherits what the ancestors allow; any other value is this control's declaration, which the window intersects with the rest of the path when the first contact goes down. A change applies from the next contact; one already down keeps what was settled for it.
+
    .. cpp:function:: const ControlBindingsCollection& data_bindings() const
 
       The control's :cpp:class:`ControlBindingsCollection <gui_forms::ControlBindingsCollection>`, created on first use.
@@ -1663,6 +1678,10 @@ gui_forms::Control
 
       Advances whenever this control becomes measure-dirty; a cache entry stored under an earlier generation is never answered. Settles first (see dirty()): a descendant's touch advances it at the settle.
 
+   .. cpp:function:: bool laid_out_as_contents() const noexcept
+
+      Whether this control's parent lays it out as ``display: contents`` (mark_laid_out_as_contents): it has no box of its own. It paints nothing, takes no hits (its children do), measures as nothing, and passes a child's measure mark on to its parent as if the child were the parent's own; it stays in the semantic tree with its children. Cleared when the control is given a parent.
+
    .. cpp:function:: Rect content_layout_rectangle() const noexcept
 
       The rectangle Control::arrange lays the children out in: the child viewport, or, while this control has a design_size and its viewport_fit answers contain or cover (and it neither scrolls its content nor scales it itself, scales_design_space), that size at the viewport's origin. A layout container overriding arrange lays out in it too to take part in a designed contain.
@@ -1674,6 +1693,12 @@ gui_forms::Control
    .. cpp:function:: PointerLocation pointer_location() const
 
       Where the pointer is, as this control's window last saw it, in this control's coordinates and the window's (PointerLocation): the position on_mouse_enter and on_mouse_leave, which carry no arguments, read for the crossing. All zero while detached.
+
+   .. cpp:function:: SemanticDialogButton semantic_dialog_button() const noexcept
+
+   .. cpp:function:: void set_semantic_dialog_button(SemanticDialogButton button) noexcept
+
+      The control's part in the dialog that holds it, published as its node's dialog_button (the MCP dialogs design, M9): a dialog whose buttons are not Button::default_button or a cancel dialog result (a task dialog's) names them here. none leaves the control's own.
 
    .. cpp:function:: Parts parts() const
 
@@ -1884,7 +1909,7 @@ gui_forms::Control
 
    .. cpp:function:: Event<const GestureEventArgs&>& gesture()
 
-      The touchpad gestures (gesture_events.hpp: pinch to magnify, rotate, smart magnify, swipe), raised by on_gesture's base. Kept with the mouse events, in their record.
+      The touchpad gestures (gesture_events.hpp: pinch to magnify, rotate, smart magnify, swipe), raised by on_gesture's base. Kept with the mouse events, in their record. Reaching the event to subscribe is the opt-in: it sets gesture input (below), so the window asks its host for gestures and a touch pinch arrives as magnify with its turn, not as Ctrl+wheel lines.
 
 
    .. rubric:: Methods
@@ -2229,6 +2254,10 @@ gui_forms::Control
 
       The measure entry layout solvers call. It answers from this control's measure cache when an entry was stored under exactly this constraint since the control last became measure-dirty, and otherwise calls measure_intrinsic once and stores the answer. The cache holds four entries: one min-content width, one max-content width, and the two most recent other queries. A result with a negative or non-finite dimension is clamped to zero and counted. Throws std::invalid_argument, with the cache unchanged, when valid_layout_constraint rejects the constraint. An attached control is measured on its window's UI thread only. The window's own measure pass calls this too, so a container's later query under the same constraint is a hit.
 
+   .. cpp:function:: stxlib::Optional<double> inline_baseline(double width)
+
+      The baseline inline_display gives: last_baseline for inline_block, first_baseline otherwise.
+
    .. cpp:function:: MouseEventArgs mouse_event_arguments(const PointerEvent& event) const
 
       The MouseEventArgs a routed pointer event carries on this control, as the window builds its mouse raisers' (SurfaceRoot:: mouse_event_arguments), for a handler of the routed form that reads the raisers' fields; key_event_arguments is the keys' counterpart. A detached control takes the event's own click count.
@@ -2309,6 +2338,10 @@ gui_forms::Control
       Measures the control with a proposed size, where a zero dimension means
       unconstrained.
 
+   .. cpp:function:: virtual TouchDeclaration touch_declaration(Point window_position) const
+
+      This control's part of the settle for a contact at ``window_position`` (TouchDeclaration): by default touch_action() and no pan of its own. A scrolling control adds the axes it scrolls and its position on them; a control whose default depends on its state (a track bar's orientation) answers it here while touch_action() is automatic. Read once per contact, at its settle, and by a fling at each step.
+
    .. cpp:function:: std::span<const PropertyEntry> property_table() const noexcept override
 
       Overrides ``Component::property_table``: The type's constant property table (property-capabilities study, decision 5 and section 14, G7): its capabilities' entries, base class first, for controls and components alike. Empty by default, which costs no storage; a type with capabilities overrides it to return its static table. Control's name-based property API reads its instance registry, then this table (a registration replaces a table entry of the same name); find_property_entry and the entry operations in property_table.hpp read the table of any owner.
@@ -2333,7 +2366,7 @@ gui_forms::Control
 
    .. cpp:function:: virtual stxlib::Optional<double> first_baseline(double width)
 
-      The baselines a layout container aligns this control by (stage L, PLAN.md section 12.3): its first and last line boxes' baselines, as offsets from the top of its border box when laid out at :cpp:func:`width <gui_forms::Control::width>`. None means it has no line box; the container then synthesizes one from the border box, as CSS does. The defaults answer none. Text that lays out in lines (TextBlock) and the CSS containers override them. Flex and grid alignment use the first baseline; an inline item in BlockPanel uses the last, as an inline-block does.
+      The baselines a layout container aligns this control by (stage L, PLAN.md section 12.3): its first and last line boxes' baselines, as offsets from the top of its border box when laid out at :cpp:func:`width <gui_forms::Control::width>` (and at the height it measures at that width). None means it has no line box; the container then synthesizes one from the border box, as CSS does. The defaults answer none. Every stock control that shows text answers from the text it paints (Label, TextBlock, the buttons, check boxes and radio buttons, LinkLabel, the text fields, the up-down controls, DateTimePicker, ComboBox and ListBox), and FlexPanel, GridPanel and BlockPanel answer their first baseline-bearing item's, offset by its place, as CSS defines for flex, grid and block containers (layout study, stage A). Flex and grid alignment use the first baseline; an inline item in BlockPanel uses inline_baseline.
 
    .. cpp:function:: virtual stxlib::Optional<double> last_baseline(double width)
 
@@ -2342,6 +2375,14 @@ gui_forms::Control
       as an inline-block does; ``first_baseline`` is the first line's. The base
       answers none, and the container synthesizes a baseline from the border
       box.
+
+   .. cpp:function:: virtual DisplayKind inline_display() const noexcept
+
+      The display a BlockPanel item style may give this control as an atomic inline box, and so the baseline it sits on a line by: by default DisplayKind::inline_block, which sits by its last baseline; FlexPanel answers inline_flex and GridPanel inline_grid, which sit by their first, as CSS's inline-flex and inline-grid do. In GUI.Forms the element chooses the container, so ``display: inline-flex`` is a FlexPanel laid out inline.
+
+   .. cpp:function:: virtual bool fills_layout_slot() const noexcept
+
+      Whether a CSS container fills the space it assigns this control while the control has no item record of its own (layout study, stage A, as the owner amended it on 2026-12-13): FlexPanel grows it on the main axis and stretches it on the cross axis, GridPanel stretches it in both directions in its area, and BlockPanel gives it the panel's definite height. Its measure then answers only a floor and the contribution it makes where the container has no definite size. The default is false; a multi-line TextBox answers true, as a form wants a text area filled. An item record set for the child replaces the filling default whole.
 
    .. cpp:function:: virtual bool size_depends_on_content() const noexcept
 
@@ -2353,6 +2394,14 @@ gui_forms::Control
       ``size_depends_on_content``, it decides whether a descendant's measure
       change marks this control for measure; when both are false the control
       is a layout boundary and only arranges again. The base answers true.
+
+   .. cpp:function:: virtual FontSpec layout_font() const noexcept
+
+      The font this control's font-relative lengths are measured in (layout study, stage B): ``em`` is its size and ``ch`` the advance of "0" in it, and the root control's size is every descendant's ``rem``. By default the primary text font the control last asked for (text_font), or, for a control that shows no text, the theme's control typography through text_font, so a theme's root font size reaches every container. A control whose primary font is not its last asked overrides it.
+
+   .. cpp:function:: virtual bool uses_root_font_units() const noexcept
+
+      Whether this control's layout reads the root's font through ``rem`` lengths: then a root font change lays it out again. The CSS containers answer from their last layout's styles and item records; the default is false.
 
    .. cpp:function:: virtual Dirty child_touch_escalation() const noexcept
 
@@ -3123,6 +3172,16 @@ gui_forms::Control
       paint, input and semantics without changing its :cpp:member:`visible <gui_forms::Control::visible>`. Throws
       ``std::invalid_argument`` for a control that is not a live direct child.
 
+   .. cpp:function:: void mark_laid_out_as_contents(const Ptr& item, bool contents)
+
+      *Protected.*
+
+      ``display: contents`` (layout study, stage B). A CSS container whose item style lays a child out as contents marks it so (each layout, before publishing slots) and lays out the child's children as its own items, publishing their slots through it. ``item`` is a direct child, or a descendant whose every ancestor below this control is laid out as contents; both throw std::invalid_argument for any other control. set_contents_item_layout sets the slot in ``item``'s parent's coordinates, as that parent's set_child_layout would.
+
+   .. cpp:function:: void set_contents_item_layout(const Ptr& item, Rect bounds)
+
+      *Protected.*
+
    .. cpp:function:: void note_containing_block(const Control& child, const Control& ancestor)
 
       *Protected.*
@@ -3179,6 +3238,12 @@ gui_forms::Control
       Moves focus to the next control in Tab order after this one and returns
       true, or false while detached. A :cpp:class:`Label <gui_forms::Label>` or :cpp:class:`GroupBox <gui_forms::GroupBox>` mnemonic uses it
       to focus the control that follows, as in Windows Forms.
+
+   .. cpp:function:: Control::Ptr focus_target_after_self() const
+
+      *Protected.*
+
+      The control focus_next_after_self would focus, without moving focus: null when this control is not attached or nothing follows it.
 
    .. cpp:function:: virtual bool perform_dialog_command()
 
@@ -3326,7 +3391,7 @@ gui_forms::Control
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Control``. Members declared here and by the counterpart: 323 supported, 52 deferred, 115 excluded, 87 unclassified; 220 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Control``. Members declared here and by the counterpart: 323 supported, 52 deferred, 115 excluded, 96 unclassified; 229 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -4991,6 +5056,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
      - supported
    * - property
      - GUI.Forms-only
+     - ``laid_out_as_contents``
+     - unclassified (untested)
+   * - property
+     - GUI.Forms-only
      - ``layout_collapsed``
      - supported
    * - property
@@ -5047,6 +5116,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
      - supported
    * - property
      - GUI.Forms-only
+     - ``semantic_dialog_button``
+     - unclassified (untested)
+   * - property
+     - GUI.Forms-only
      - ``shown_content_effect``
      - supported
    * - property
@@ -5093,6 +5166,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
      - GUI.Forms-only
      - ``tool_tip_text``
      - supported
+   * - property
+     - GUI.Forms-only
+     - ``touch_action``
+     - unclassified (untested)
    * - property
      - GUI.Forms-only
      - ``visual_status``
@@ -5263,6 +5340,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
      - supported
    * - method
      - GUI.Forms-only
+     - ``fills_layout_slot``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
      - ``first_baseline``
      - supported
    * - method
@@ -5303,6 +5384,14 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
      - supported
    * - method
      - GUI.Forms-only
+     - ``inline_baseline``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``inline_display``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
      - ``insert_child``
      - supported
    * - method
@@ -5317,6 +5406,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
      - GUI.Forms-only
      - ``last_baseline``
      - supported
+   * - method
+     - GUI.Forms-only
+     - ``layout_font``
+     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``layout_resize_response``
@@ -5633,6 +5726,14 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
      - GUI.Forms-only
      - ``tool_tip_items``
      - supported
+   * - method
+     - GUI.Forms-only
+     - ``touch_declaration``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``uses_root_font_units``
+     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``visual_context``

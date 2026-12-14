@@ -2826,7 +2826,7 @@ Functions, constants and aliases
 
    Reads, checks and compiles ``document`` (named ``file`` in the diagnostics) against the base types and ``child_types``. Everything is borrowed for the call. UI thread: each child type is described from a prototype it makes and releases.
 
-.. cpp:function:: std::string_view composite_type_name(const CompositeDefinition& definition) noexcept
+.. cpp:function:: std::string_view composite_type_name(const CompositeDefinition& definition GUI_FORMS_LIFETIMEBOUND) noexcept
 
    The type's registered (snake case) name.
 

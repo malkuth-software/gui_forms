@@ -626,6 +626,10 @@ gui_forms::HostServices
       Adapter, required: runs one validated dialog request in a native modal
       loop.
 
+   .. cpp:function:: virtual bool run_nested_turns_impl(NestedTurnCondition settled, const void* context)
+
+      *Protected.*
+
    .. cpp:function:: virtual HostServiceStatus play_sound_cue_impl(const HostSoundCueRequest& request) = 0
 
       *Protected.*

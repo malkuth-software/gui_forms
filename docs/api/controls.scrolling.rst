@@ -246,7 +246,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: template <typename Declaring> ScrollableControlCapabilities : public AutoScrollCapability<Declaring>, public AutoScrollMarginCapability<Declaring>, public AutoScrollMinSizeCapability<Declaring>, public AutoScrollPositionCapability<Declaring>, public WheelScrollsCapability<Declaring>
+.. cpp:struct:: template <typename Declaring> ScrollableControlCapabilities : public AutoScrollCapability<Declaring>, public AutoScrollMarginCapability<Declaring>, public AutoScrollMinSizeCapability<Declaring>, public AutoScrollPositionCapability<Declaring>, public WheelScrollsCapability<Declaring>, public ScrollSnapCapability<Declaring>
 
    ``#include <gui_forms/controls/scrollable_control_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/scrollable_control_capabilities.hpp>`)
 
@@ -274,6 +274,10 @@ Related types
    .. cpp:member:: bool wheel_scrolls
 
       Whether a wheel turn over the control, or bubbling unhandled from a descendant, scrolls the control natively; false leaves the wheel to the consumer (a compatibility layer's OnMouseWheel).
+
+   .. cpp:member:: ScrollSnap scroll_snap
+
+      Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).
 
 .. cpp:namespace:: gui_forms
 

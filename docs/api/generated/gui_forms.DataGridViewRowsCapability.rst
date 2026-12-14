@@ -111,7 +111,7 @@ gui_forms::DataGridViewRowsCapability
       grid compares it across calls into application code to detect that a
       handler edited the rows.
 
-   .. cpp:function:: static std::span<DataGridViewRow> row_elements(DataGridViewRowsCapability& capability) noexcept
+   .. cpp:function:: static std::span<DataGridViewRow> row_elements(DataGridViewRowsCapability& capability GUI_FORMS_LIFETIMEBOUND) noexcept
 
       *Protected.*
 

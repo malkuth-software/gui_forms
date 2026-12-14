@@ -28,7 +28,12 @@ gui_forms::SvgItem
 
    :Properties:
 
+      **shown_drawing** : ``std::shared_ptr<const VectorDrawing>``, read-only
+         As of the last settle: the picture shown (null for none), its natural size, and why a document's item shows nothing ("missing_element", empty otherwise).
+
       **intrinsic_size** : ``Size``, read-only
+
+      **item_error** : ``std::string_view``, read-only
 
    :Inherited:
 
@@ -41,7 +46,11 @@ gui_forms::SvgItem
       :widths: 35 65
 
       * - :cpp:func:`set_drawing <gui_forms::SvgItem::set_drawing>`
-        - Replace the drawing, or pass null to clear the item.
+        - Show ``drawing`` whole, or nothing for null.
+      * - :cpp:func:`set_document <gui_forms::SvgItem::set_document>`
+        - Show item ``item`` of ``document`` (an id without '#', an element path such as "/svg/g[2]/path", or empty for the whole file).
+      * - :cpp:func:`set_item <gui_forms::SvgItem::set_item>`
+        - Show another item of the same document.
       * - :cpp:func:`set_colours <gui_forms::SvgItem::set_colours>`
         - Supply the slot colours for this item without changing the shared drawing.
 
@@ -50,17 +59,33 @@ gui_forms::SvgItem
 
    .. cpp:function:: explicit SvgItem(StableId id, std::shared_ptr<const VectorDrawing> drawing = {})
 
+   .. cpp:function:: SvgItem(StableId id, std::shared_ptr<const VectorDocument> document, std::string item)
+
 
    .. rubric:: Properties
 
+   .. cpp:function:: const std::shared_ptr<const VectorDrawing>& shown_drawing() const noexcept
+
+      As of the last settle: the picture shown (null for none), its natural size, and why a document's item shows nothing ("missing_element", empty otherwise).
+
    .. cpp:function:: Size intrinsic_size() const noexcept
+
+   .. cpp:function:: std::string_view item_error() const noexcept
 
 
    .. rubric:: Methods
 
    .. cpp:function:: void set_drawing(std::shared_ptr<const VectorDrawing> drawing)
 
-      Replace the drawing, or pass null to clear the item. A change in natural size requests layout.
+      Show ``drawing`` whole, or nothing for null. Replaces a document.
+
+   .. cpp:function:: void set_document(std::shared_ptr<const VectorDocument> document, std::string item)
+
+      Show item ``item`` of ``document`` (an id without '#', an element path such as "/svg/g[2]/path", or empty for the whole file). Replaces a drawing.
+
+   .. cpp:function:: void set_item(std::string item)
+
+      Show another item of the same document.
 
    .. cpp:function:: void set_colours(VectorColours colours)
 
@@ -80,7 +105,7 @@ gui_forms::SvgItem
       the extent of the visible children, limited to the available size and
       then clamped to the minimum and maximum sizes.
 
-   .. cpp:function:: void on_paint(Painter& painter, Rect) override
+   .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
       Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
       what you draw and replays it in later frames until the control is
@@ -99,7 +124,7 @@ gui_forms::SvgItem
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 0 supported, 0 deferred, 0 excluded, 3 unclassified; 3 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 0 supported, 0 deferred, 0 excluded, 7 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -114,11 +139,27 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 0 su
      - GUI.Forms-only
      - ``intrinsic_size``
      - unclassified (untested)
+   * - property
+     - GUI.Forms-only
+     - ``item_error``
+     - unclassified (untested)
+   * - property
+     - GUI.Forms-only
+     - ``shown_drawing``
+     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``set_colours``
      - unclassified (untested)
    * - method
      - GUI.Forms-only
+     - ``set_document``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
      - ``set_drawing``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``set_item``
      - unclassified (untested)

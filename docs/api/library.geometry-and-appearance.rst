@@ -274,6 +274,8 @@ Related types
      - gui.material's accent: the color its keys' lamps take the hue of (candidate 1's green the reference).
    * - :cpp:class:`HatchPattern <gui_forms::HatchPattern>`
      - A hatch: square cells ``cell`` units wide, each divided into hatch_cell_squares by hatch_cell_squares squares, with the corner of a cell at ``anchor`` (so the pattern stays put while the filled rectangle moves).
+   * - :cpp:class:`HostHighContrast <gui_forms::HostHighContrast>`
+     - A theme's high-contrast records derived again in a host's palette (derive_high_contrast_recipes with ``palette``): the records Theme::resolve draws for ``theme`` while a context carries them (ControlVisualContext:: host_high_contrast).
    * - :cpp:class:`ImageDrawOpacity <gui_forms::ImageDrawOpacity>`
      - What a painter knows of an image's alpha (Painter::image_draw_opacity, for the blend study, blend_study.hpp): whether every decoded pixel is opaque, and whether it draws the image as an opaque source (a copy, nothing beneath showing through) rather than blending it.
    * - :cpp:class:`ImageId <gui_forms::ImageId>`
@@ -2202,6 +2204,10 @@ Related types
 
       The window prefers the dark color scheme (PresentationSettings:: colour_scheme, stage T4 phase 5). A theme with a derived dark variant resolves its dark records; high contrast wins over it.
 
+   .. cpp:member:: const HostHighContrast* host_high_contrast
+
+      While high contrast is on and the host reports its palette: the theme's high-contrast records in that palette (ApplicationResources:: host_high_contrast), which Theme::resolve and high_contrast_palette_of read; null for GUI.Forms' own palette.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: ControlVisualRecipe final
@@ -3853,6 +3859,22 @@ Related types
    .. cpp:member:: Color back
 
    .. cpp:member:: Point anchor
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostHighContrast final
+
+   ``#include <gui_forms/theme/types/theme_types.hpp>`` (:src:`source <include/gui_forms/theme/types/theme_types.hpp>`)
+
+   A theme's high-contrast records derived again in a host's palette (derive_high_contrast_recipes with ``palette``): the records Theme::resolve draws for ``theme`` while a context carries them (ControlVisualContext:: host_high_contrast). ApplicationResources makes one per theme the first time a context asks for it while the host reports its palette, and keeps it until the palette or the program theme changes. ``theme`` is observed and named with its rules' serial (unique per theme), so a record never answers for a later theme at the same address.
+
+   .. cpp:member:: const Theme* theme
+
+   .. cpp:member:: std::uint64_t rules_serial
+
+   .. cpp:member:: HighContrastPalette palette
+
+   .. cpp:member:: ControlRoleTable roles
 
 .. cpp:namespace:: gui_forms
 
@@ -8589,6 +8611,10 @@ Related types
 
       The colors of the application color role ``name`` (lowercase, as the sheet's ``color-roles`` declares it) where ``facts`` hold: its last declaration whose condition holds. Under forced colors with no ``forced-colors`` declaration of its own, its fallback role's high-contrast pair. None where the theme declares no such role.
 
+   .. cpp:function:: stxlib::Optional<ThemeRoleColours> application_role(std::string_view name, const MediaFacts& facts, const HighContrastPalette& palette) const noexcept
+
+      As above, a forced role's pair read from ``palette`` (the host's, high_contrast_palette_of) in place of GUI.Forms' own.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: Theme::PartQuery final
@@ -10220,6 +10246,10 @@ Enumerations
    .. cpp:enumerator:: candy
 
    .. cpp:enumerator:: gui_material
+
+   .. cpp:enumerator:: nacre
+
+   .. cpp:enumerator:: euclid
 
    .. cpp:enumerator:: count
 
@@ -12482,7 +12512,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::span<const std::byte> shipped_light_plane_store(std::string_view name) noexcept
 
-   The bake ``name`` as shipped with the library (assets/light_planes/ <name>.gflp, compiled into the program): its store's bytes, static storage, or empty for a name not shipped. A program whose windows are fixed at build time carries only the bakes its declared themes reach (gui_forms_theme_bakes, cmake/GUIFormsThemeBakes.cmake); a bake its build left out is empty here too. The shipped bakes are the study's dialog keys (dialog_ok_up, dialog_ok_down, dialog_cancel_up, dialog_cancel_down), the legend-free key and bezel (key_up, key_down, bezel_up) and its indicator jewels (indicator_backed_up, indicator_clear_up).
+   The bake ``name`` as shipped with the library (assets/light_planes/ <name>.gflp, compiled into the program): its store's bytes, static storage, or empty for a name not shipped. A program whose windows are fixed at build time carries only the bakes its declared themes reach (gui_forms_theme_bakes, cmake/GUIFormsThemeBakes.cmake); a bake its build left out is empty here too. The shipped bakes are the study's dialog keys (dialog_ok_up, dialog_ok_down, dialog_cancel_up, dialog_cancel_down), the legend-free key and bezel (key_up, key_down, bezel_up) and its indicator jewels (indicator_backed_up, indicator_clear_up). lifetimebound: none, the stores are the program's static bakes
 
 .. cpp:function:: bool same_lamp_glints(const LampGlints& left, const LampGlints& right) noexcept
 
@@ -12736,7 +12766,7 @@ Functions, constants and aliases
 
    Registered (snake_case) name of a mark, as the schema's vocabulary lists it.
 
-.. cpp:function:: BorrowedText lend_paint_text(std::string_view text)
+.. cpp:function:: BorrowedText lend_paint_text(std::string_view text GUI_FORMS_LIFETIMEBOUND)
 
    PartPaint::text is lent for one paint call (borrow sanitizer study, section 2.5, row 7). lend_paint_text stamps ``text`` from the innermost paint scope on the calling thread; the window opens one around each control's on_paint, so in the checked build a record (or a view taken from it) kept past that call fails at its next read, and so does one whose owner's text was replaced during the call by a nested scope's end. Outside any paint scope (a test or a bake painting a part directly) the text is not tracked. The ordinary build returns ``text`` unchanged.
 
@@ -13230,7 +13260,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::string_view familiar_theme_id(FamiliarTheme theme) noexcept
 
-   The theme's id (``classic``, ``modern-flat``, ``xp-style``, ``windows7-style``, ``macos-style``, ``windows-professional``, ``glossy-messenger``, ``lodestone``, ``candy``, ``gui-material``); empty for ``count``.
+   The theme's id (``classic``, ``modern-flat``, ``xp-style``, ``windows7-style``, ``macos-style``, ``windows-professional``, ``glossy-messenger``, ``lodestone``, ``candy``, ``gui-material``, ``nacre``, ``euclid``); empty for ``count``.
 
 .. cpp:function:: stxlib::Optional<FamiliarTheme> familiar_theme_named(std::string_view id) noexcept
 
@@ -14028,7 +14058,11 @@ Functions, constants and aliases
 
 .. cpp:function:: ControlRoleRecipes derive_high_contrast_recipes(ControlRoleRecipes recipes, ControlVisualRole family)
 
-   The forced high-contrast pass (T2 plan, E4; design language 5.8): ``recipes`` with its high_contrast and high_contrast_selected records derived from its ordinary ones. GUI.Forms' own high-contrast mode keeps each state's geometry and cues (corner radius, edge width, focus and default rings, offsets) and rebuilds the material as one solid plate inside one solid edge from a near-colourless palette by state, dropping gradients, images, keylines, per-edge borders and shadows. Selected parts take a white plate and black text inside their state's edge; a family whose text does not lie on a plate of its own (window, panel and card, whose children paint over the plate in their own states; choice, whose label lies on its parent's ground; editor, whose text lies on its well) never inverts: pressed keeps the plain plate inside the pressed edge, and selected the state's plate inside the selection line. Theme::create applies it to every family (``family``), so authored high-contrast records are replaced.
+   The forced high-contrast pass (T2 plan, E4; design language 5.8): ``recipes`` with its high_contrast and high_contrast_selected records derived from its ordinary ones. GUI.Forms' own high-contrast mode keeps each state's geometry and cues (corner radius, edge width, focus and default ring widths, offsets) and rebuilds the material as one solid plate inside one solid edge from a near-colourless palette by state, dropping gradients, images, keylines, per-edge borders and shadows; every colour it draws is the palette's (the default ring takes the state's edge; an authored text shadow and text-over-fill colour are dropped). Selected parts take a white plate and black text inside their state's edge; a family whose text does not lie on a plate of its own (window, panel and card, whose children paint over the plate in their own states; choice, whose label lies on its parent's ground; editor, whose text lies on its well) never inverts: pressed keeps the plain plate inside the pressed edge, and selected the state's plate inside the selection line. Theme::create applies it to every family (``family``), so authored high-contrast records are replaced.
+
+.. cpp:function:: ControlRoleRecipes derive_high_contrast_recipes(ControlRoleRecipes recipes, ControlVisualRole family, const HighContrastPalette& palette)
+
+   As above in ``palette`` in place of GUI.Forms' own (a host's palette, Theme::with_high_contrast_palette).
 
 .. cpp:function:: ControlRoleRecipes derive_dark_recipes(ControlRoleRecipes recipes, ControlVisualRole family)
 
@@ -14037,6 +14071,14 @@ Functions, constants and aliases
 .. cpp:function:: Color high_contrast_colour(ColourOrigin origin, ColourPosition position, ControlSurfaceState state, bool selected) noexcept
 
    The color forced high contrast draws in place of one a theme declared (T3 EC4, owner decision D3 of 2026-10-28), for a part in ``state``, ``selected`` or not, from the same palette as derive_high_contrast_recipes: - a literal, by its position: a fill takes the state's plate, an edge its edge and text its text (a selected part's: a white plate and black text); a color with no position takes the plate; - a role's color, by its side: a foreground takes the text, or the edge in an edge position, and a background the plate; a single role of the relief ramp (and ``shadow``) takes the plate and a line the edge; except that the disabled roles' foregrounds take the disabled state's text or edge, ``invalid-ink-on-tint``'s foreground the invalid edge, ``focus`` and ``selection-line`` the hot edge, and the selection and on-accent pairs black on white, as a selected part. The forced high-contrast pass that draws with it is T3 P9's (EC6).
+
+.. cpp:function:: Color high_contrast_colour(ColourOrigin origin, ColourPosition position, ControlSurfaceState state, bool selected, const HighContrastPalette& palette) noexcept
+
+   As above in ``palette`` in place of GUI.Forms' own: a part takes its theme's (Theme::high_contrast_palette), which is the host's while the host's high-contrast mode is on.
+
+.. cpp:function:: inline HighContrastPalette high_contrast_palette_of(const ControlVisualContext& context) noexcept
+
+   The palette forced high contrast draws ``context`` in: the host's where the context carries it, else GUI.Forms' own.
 
 .. cpp:function:: inline std::vector<Color> provisional_accent_ramp()
 

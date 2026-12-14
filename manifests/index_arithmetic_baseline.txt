@@ -10,9 +10,10 @@ examples/content_boundary/freezing_renderer.cpp	1
 include/gui_forms/anatomy/types/anatomy_types.hpp	1
 include/gui_forms/binding/collection_cell/collection_cell.hpp	4
 include/gui_forms/binding/property_table/property_table.hpp	1
+include/gui_forms/borrow/borrowed_view/borrowed_view.hpp	1
 include/gui_forms/control/stable_id/stable_id.hpp	1
 include/gui_forms/host/types/host_capabilities/host_capabilities.hpp	1
-include/gui_forms/plots/decimation/decimation_kernels.hpp	10
+include/gui_forms/plots/decimation/decimation_kernels.hpp	12
 include/gui_forms/plots/mark_painters/mark_painter_kernels.hpp	5
 include/gui_forms/plots/series_column/series_column.hpp	2
 include/gui_forms/plots/series_picker/series_picker.hpp	7
@@ -24,7 +25,7 @@ src/a661/values/values.cpp	3
 src/abi/drawing_c_api.cpp	2
 src/abi/stable/engine/abi_engine.cpp	1
 src/abi/stable/events/abi_event_fields.cpp	1
-src/abi/stable/registry/abi_registry.cpp	24
+src/abi/stable/registry/abi_registry.cpp	26
 src/abi/stable/tables/abi_rules.cpp	1
 src/abi/stable/tables/abi_windows.cpp	1
 src/audio/audio.cpp	16
@@ -83,6 +84,7 @@ src/controls/panel/color_value_editor/color_value_editor.cpp	4
 src/controls/panel/date_time_picker/calendar_overlay/calendar_overlay.cpp	1
 src/controls/panel/date_time_picker/calendar_overlay/calendar_overlay.hpp	1
 src/controls/panel/date_time_picker/date_time_utilities.cpp	12
+src/controls/panel/date_time_picker/date_time_value/date_time_value.cpp	1
 src/controls/panel/details_columns.hpp	1
 src/controls/panel/form_layout/form_layout.cpp	1
 src/controls/panel/list_box/checked_list_box/checked_list_box.cpp	5
@@ -91,7 +93,7 @@ src/controls/panel/list_view/list_view.cpp	6
 src/controls/panel/masked_text_box/masked_text_provider/masked_text_provider.cpp	3
 src/controls/panel/month_calendar/month_calendar.cpp	8
 src/controls/panel/numeric_up_down/numeric_up_down.cpp	1
-src/controls/panel/object_view/object_view.cpp	1
+src/controls/panel/object_view/object_view.cpp	2
 src/controls/panel/property_grid/property_grid.cpp	7
 src/controls/panel/rich_text_box/rich_text_box.cpp	2
 src/controls/panel/rich_text_box/rich_text_box_bar.cpp	1
@@ -130,7 +132,7 @@ src/core/allocation/allocation_sites/allocation_sites.cpp	2
 src/core/anatomy/types/anatomy_types.cpp	5
 src/core/application/application.cpp	1
 src/core/binding/binding_schema/binding_schema.cpp	1
-src/core/binding/binding_table/binding_table.cpp	22
+src/core/binding/binding_table/binding_table.cpp	23
 src/core/binding/binding_view/binding_order_tree.cpp	1
 src/core/binding/binding_view/binding_order_tree.hpp	1
 src/core/binding/binding_view/binding_view.cpp	8
@@ -148,16 +150,17 @@ src/core/control_language/composite_definition/composite_definition.cpp	9
 src/core/control_language/control_expression/control_expression.cpp	5
 src/core/control_language/control_model/control_model.cpp	6
 src/core/diagnostics/blend_study/blend_study.cpp	11
-src/core/diagnostics/invalidation_overlay/invalidation_overlay.cpp	2
+src/core/diagnostics/invalidation_overlay/invalidation_overlay.cpp	3
 src/core/display/extent/display_extent.cpp	1
 src/core/display/frame_batch/frame_batch.cpp	6
 src/core/display/frame_plan/frame_plan.cpp	16
+src/core/display/frame_plan/frame_plan.hpp	1
 src/core/display/frame_plan/generate_paint_item.cpp	7
 src/core/display/group_effect/group_effect.cpp	6
 src/core/display/group_effect/group_mask.cpp	14
 src/core/display/paint_list/paint_list.cpp	1
 src/core/display/paint_list/paint_list_recording.cpp	4
-src/core/display/paint_list/paint_list_writer.cpp	2
+src/core/display/paint_list/paint_list_writer.cpp	3
 src/core/display/recording_painter/recording_painter.cpp	14
 src/core/docking/dock_frames/dock_frames.cpp	1
 src/core/docking/dock_layout/dock_layout_edits.cpp	7
@@ -243,7 +246,7 @@ src/core/resources/image_list/image_list/image_list.cpp	1
 src/core/resources/image_registry/image_registry.cpp	13
 src/core/resources/integrity/sha256.cpp	17
 src/core/resources/page_files/content_arrival.cpp	1
-src/core/resources/stock_icons/stock_icon_cache.cpp	2
+src/core/resources/stock_icons/stock_icon_cache.cpp	3
 src/core/resources/stock_icons/stock_icon_raster.cpp	5
 src/core/resources/stock_icons/stock_icons.cpp	8
 src/core/resources/user_themes/theme_files.cpp	1
@@ -379,7 +382,7 @@ src/surface/macos/view/macos_view_drawing.mm	1
 src/surface/posix/attach/attach_endpoint_posix.cpp	4
 src/surface/posix/hosted/hosted_client_posix.cpp	1
 src/surface/windows/accessibility/windows_automation.cpp	1
-src/surface/windows/accessibility/windows_text_automation.cpp	3
+src/surface/windows/accessibility/windows_text_automation.cpp	4
 src/surface/windows/application/windows_application_run.inc	3
 src/surface/windows/application/windows_dib_lifecycle_fixture.inc	4
 src/surface/windows/application/windows_host.cpp	3

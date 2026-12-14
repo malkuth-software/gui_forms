@@ -145,6 +145,15 @@ gui_forms::TextBox
       **text_alignment** : ``HorizontalAlignment``
          Where a single-line box's text sits when it is narrower than the box (TextAlign): start, center or end; a multiline box keeps its text at the near edge.
 
+      **columns** : ``std::uint32_t``
+         The natural width of the field in characters, counted in the font's ``ch`` (the advance of "0"), as HTML's ``size`` and ``cols`` count. A single-line box is that wide wherever its container does not stretch it; a multi-line box fills what its container assigns and uses it only where the container has no definite width. 1 to 1000; 20 by default.
+
+      **rows** : ``std::uint32_t``
+         The natural height of a multi-line box in lines, as HTML's :cpp:member:`rows <gui_forms::TextBox::rows>` counts, used only where its container has no definite height (a multi-line box otherwise fills what it is assigned). A single-line box ignores it. 1 to 1000; 2 by default.
+
+      **field_sizing** : ``FieldSizing``
+         Whether the natural size follows the columns and rows hints (fixed, the default) or what the box shows (content).
+
       **scroll_offset** : ``Point``, read-only
          How far the text is scrolled, in logical units: the inherited
          ``scroll_position`` for a multiline box with ``auto_scroll``, else the box's
@@ -228,7 +237,7 @@ gui_forms::TextBox
 
       From :cpp:class:`Panel <gui_forms::Panel>`: properties :cpp:member:`border_style <gui_forms::Panel::border_style>`, :cpp:member:`visual_role <gui_forms::Panel::visual_role>`, :cpp:func:`background <gui_forms::Panel::background>`, :cpp:func:`has_background_override <gui_forms::Panel::has_background_override>`, :cpp:func:`style <gui_forms::Panel::style>`, :cpp:func:`has_style_override <gui_forms::Panel::has_style_override>`; methods :cpp:func:`clear_background <gui_forms::Panel::clear_background>`, :cpp:func:`clear_style <gui_forms::Panel::clear_style>`, :cpp:func:`panel_property_entries <gui_forms::Panel::panel_property_entries>`.
 
-      From :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`: properties :cpp:member:`auto_scroll <gui_forms::ScrollableControl::auto_scroll>`, :cpp:member:`auto_scroll_margin <gui_forms::ScrollableControl::auto_scroll_margin>`, :cpp:member:`auto_scroll_min_size <gui_forms::ScrollableControl::auto_scroll_min_size>`, :cpp:member:`auto_scroll_position <gui_forms::ScrollableControl::auto_scroll_position>`, :cpp:member:`wheel_scrolls <gui_forms::ScrollableControl::wheel_scrolls>`, :cpp:func:`scroll_position <gui_forms::ScrollableControl::scroll_position>`, :cpp:func:`viewport_rectangle <gui_forms::ScrollableControl::viewport_rectangle>`, :cpp:func:`horizontal_scroll <gui_forms::ScrollableControl::horizontal_scroll>`, :cpp:func:`vertical_scroll <gui_forms::ScrollableControl::vertical_scroll>`, :cpp:func:`hscroll <gui_forms::ScrollableControl::hscroll>`, :cpp:func:`vscroll <gui_forms::ScrollableControl::vscroll>`, :cpp:func:`last_scroll_event <gui_forms::ScrollableControl::last_scroll_event>`, :cpp:func:`scroll_event_revision <gui_forms::ScrollableControl::scroll_event_revision>`, :cpp:func:`scroll_snapshot <gui_forms::ScrollableControl::scroll_snapshot>`, :cpp:func:`scroll_target <gui_forms::ScrollableControl::scroll_target>`, :cpp:func:`scrolling_smoothly <gui_forms::ScrollableControl::scrolling_smoothly>`; events :cpp:func:`scroll <gui_forms::ScrollableControl::scroll>`; methods :cpp:func:`get_scroll_state <gui_forms::ScrollableControl::get_scroll_state>`, :cpp:func:`horizontal_scroll <gui_forms::ScrollableControl::horizontal_scroll>`, :cpp:func:`scroll_by <gui_forms::ScrollableControl::scroll_by>`, :cpp:func:`scroll_control_into_view <gui_forms::ScrollableControl::scroll_control_into_view>`, :cpp:func:`scroll_to <gui_forms::ScrollableControl::scroll_to>`, :cpp:func:`scrollable_control_property_entries <gui_forms::ScrollableControl::scrollable_control_property_entries>`, :cpp:func:`set_scroll_state <gui_forms::ScrollableControl::set_scroll_state>`, :cpp:func:`vertical_scroll <gui_forms::ScrollableControl::vertical_scroll>`.
+      From :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`: properties :cpp:member:`auto_scroll <gui_forms::ScrollableControl::auto_scroll>`, :cpp:member:`auto_scroll_margin <gui_forms::ScrollableControl::auto_scroll_margin>`, :cpp:member:`auto_scroll_min_size <gui_forms::ScrollableControl::auto_scroll_min_size>`, :cpp:member:`auto_scroll_position <gui_forms::ScrollableControl::auto_scroll_position>`, :cpp:member:`wheel_scrolls <gui_forms::ScrollableControl::wheel_scrolls>`, :cpp:member:`scroll_snap <gui_forms::ScrollableControl::scroll_snap>`, :cpp:func:`scroll_position <gui_forms::ScrollableControl::scroll_position>`, :cpp:func:`viewport_rectangle <gui_forms::ScrollableControl::viewport_rectangle>`, :cpp:func:`horizontal_scroll <gui_forms::ScrollableControl::horizontal_scroll>`, :cpp:func:`vertical_scroll <gui_forms::ScrollableControl::vertical_scroll>`, :cpp:func:`hscroll <gui_forms::ScrollableControl::hscroll>`, :cpp:func:`vscroll <gui_forms::ScrollableControl::vscroll>`, :cpp:func:`last_scroll_event <gui_forms::ScrollableControl::last_scroll_event>`, :cpp:func:`scroll_event_revision <gui_forms::ScrollableControl::scroll_event_revision>`, :cpp:func:`scroll_snapshot <gui_forms::ScrollableControl::scroll_snapshot>`, :cpp:func:`scroll_target <gui_forms::ScrollableControl::scroll_target>`, :cpp:func:`scrolling_smoothly <gui_forms::ScrollableControl::scrolling_smoothly>`; events :cpp:func:`scroll <gui_forms::ScrollableControl::scroll>`; methods :cpp:func:`get_scroll_state <gui_forms::ScrollableControl::get_scroll_state>`, :cpp:func:`horizontal_scroll <gui_forms::ScrollableControl::horizontal_scroll>`, :cpp:func:`scroll_by <gui_forms::ScrollableControl::scroll_by>`, :cpp:func:`scroll_control_into_view <gui_forms::ScrollableControl::scroll_control_into_view>`, :cpp:func:`scroll_to <gui_forms::ScrollableControl::scroll_to>`, :cpp:func:`scrollable_control_property_entries <gui_forms::ScrollableControl::scrollable_control_property_entries>`, :cpp:func:`set_scroll_state <gui_forms::ScrollableControl::set_scroll_state>`, :cpp:func:`vertical_scroll <gui_forms::ScrollableControl::vertical_scroll>`.
 
       It also has every member of :cpp:class:`Control <gui_forms::Control>` and :cpp:class:`Component <gui_forms::Component>`: geometry, layout, visibility, focus, input routing, painting and disposal.
 
@@ -553,6 +562,18 @@ gui_forms::TextBox
 
       Where a single-line box's text sits when it is narrower than the box (TextAlign): start, center or end; a multiline box keeps its text at the near edge.
 
+   .. cpp:member:: std::uint32_t columns
+
+      The natural width of the field in characters, counted in the font's ``ch`` (the advance of "0"), as HTML's ``size`` and ``cols`` count. A single-line box is that wide wherever its container does not stretch it; a multi-line box fills what its container assigns and uses it only where the container has no definite width. 1 to 1000; 20 by default.
+
+   .. cpp:member:: std::uint32_t rows
+
+      The natural height of a multi-line box in lines, as HTML's :cpp:member:`rows <gui_forms::TextBox::rows>` counts, used only where its container has no definite height (a multi-line box otherwise fills what it is assigned). A single-line box ignores it. 1 to 1000; 2 by default.
+
+   .. cpp:member:: FieldSizing field_sizing
+
+      Whether the natural size follows the columns and rows hints (fixed, the default) or what the box shows (content).
+
    .. cpp:function:: Point scroll_offset() const noexcept
 
       How far the text is scrolled, in logical units: the inherited
@@ -754,6 +775,22 @@ gui_forms::TextBox
 
       Multiline opt-in: document extent drives the inherited scrollbars and scroll_position. Wrapped documents expose only vertical overflow.
 
+   .. cpp:function:: stxlib::Optional<double> first_baseline(double width) override
+
+      The baseline the box paints its first line on, at ``width`` and the height it measures there: a single-line box centres its line (field_text_baseline), a multi-line box sets its first line below its top inset. last_baseline answers the same for a single line and the last row of the hint floor for a multi-line box.
+
+   .. cpp:function:: stxlib::Optional<double> last_baseline(double width) override
+
+      Overrides ``Control::last_baseline``: The baseline of the control's last line box at a width, as an offset
+      from its top edge, or none. An inline item in :cpp:class:`BlockPanel <gui_forms::BlockPanel>` aligns by it,
+      as an inline-block does; ``first_baseline`` is the first line's. The base
+      answers none, and the container synthesizes a baseline from the border
+      box.
+
+   .. cpp:function:: bool fills_layout_slot() const noexcept override
+
+      A multi-line box fills the space its container assigns (owner, 2026-12-13); a single-line box sizes from its columns like an HTML input.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
       Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
@@ -797,6 +834,12 @@ gui_forms::TextBox
    .. cpp:function:: AnatomyStateSet anatomy_states() const override
 
       Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
+
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      *Protected.*
+
+      The field's natural size (layout study, stage A), with a requested extent winning on its axis and a definite one answered exactly. A single-line box: :cpp:member:`columns <gui_forms::TextBox::columns>` times the font's ch advance and the text insets wide, one line and the insets tall; min-content equals max-content, as an HTML input's does. A multi-line box: max-content is the columns-by-rows hint floor, min-content one line wide and tall, plus the insets and, with auto scroll, a scroll bar. With ``field_sizing: content`` both follow the shown text (the placeholder while empty) instead, with room for the caret.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
@@ -936,11 +979,11 @@ gui_forms::TextBox
 
    .. cpp:member:: constexpr std::size_t text_box_property_count
 
-      TextBox's property table: Panel's entries, then its own. Default: ``Panel::panel_property_count + 4U``.
+      TextBox's property table: Panel's entries, then its own. Default: ``Panel::panel_property_count + 7U``.
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TextBox``. Members declared here and by the counterpart: 32 supported, 4 deferred, 1 excluded, 14 unclassified; 31 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TextBox``. Members declared here and by the counterpart: 32 supported, 4 deferred, 1 excluded, 17 unclassified; 34 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -1025,8 +1068,16 @@ Counterpart: ``TextBox``. Members declared here and by the counterpart: 32 suppo
      - supported
    * - property
      - GUI.Forms-only
+     - ``columns``
+     - unclassified (untested)
+   * - property
+     - GUI.Forms-only
      - ``decorations``
      - supported
+   * - property
+     - GUI.Forms-only
+     - ``field_sizing``
+     - unclassified (untested)
    * - property
      - ``TextBoxBase.Multiline``
      - ``multiline``
@@ -1039,6 +1090,10 @@ Counterpart: ``TextBox``. Members declared here and by the counterpart: 32 suppo
      - ``TextBoxBase.ReadOnly``
      - ``read_only``
      - supported
+   * - property
+     - GUI.Forms-only
+     - ``rows``
+     - unclassified (untested)
    * - property
      - GUI.Forms-only
      - ``scroll_offset``

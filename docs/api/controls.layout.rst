@@ -371,6 +371,10 @@ Related types
 
       An inline item's alignment on its line. Default: ``{InlineVerticalAlignment::baseline}``.
 
+   .. cpp:member:: double aspect_ratio
+
+      ``aspect-ratio``, width over height (zero for ``auto``): an ``auto`` size takes the other, definite one through it (layout study, stage B).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: BlockFlowSharedMargins final
@@ -1200,6 +1204,14 @@ Related types
 
       ``position`` and the insets (PLAN section 2.5): a relative item is offset after layout without moving its neighbors; an absolute item leaves the flow and is placed in its containing block after the in-flow items. Either makes the child a positioned box, the containing block of absolute children below it.
 
+   .. cpp:member:: double aspect_ratio
+
+      ``aspect-ratio``, width over height (zero for ``auto``): an ``auto`` size takes the other, definite one through it (layout study, stage B).
+
+   .. cpp:member:: bool contents
+
+      ``display: contents`` (stage B): the child, a FlexPanel, GridPanel or BlockPanel, has no box; its visible children are this panel's items in its place, with the records it keeps for them when it is a FlexPanel and the defaults otherwise.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> FlexPanelAlignContentCapability
@@ -1709,6 +1721,14 @@ Related types
    .. cpp:member:: ItemPositioning positioning
 
       ``position`` and the insets (PLAN section 2.5): a relative item is offset after layout without moving its neighbors; an absolute item leaves the flow and is placed in its containing block after the in-flow items. Either makes the child a positioned box, the containing block of absolute children below it.
+
+   .. cpp:member:: double aspect_ratio
+
+      ``aspect-ratio``, width over height (zero for ``auto``): an ``auto`` size takes the other, definite one through it (layout study, stage B).
+
+   .. cpp:member:: bool contents
+
+      ``display: contents`` (stage B): the child, a FlexPanel, GridPanel or BlockPanel, has no box; its visible children are this grid's items in its place. A GridPanel child's records for them apply, their area and cell placed against this grid; other children's take the defaults.
 
 .. cpp:namespace:: gui_forms
 

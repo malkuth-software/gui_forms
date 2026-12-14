@@ -92,6 +92,9 @@ gui_forms::Label
          the theme's text color. Writing ``std::nullopt`` to ``fore_color`` returns
          to the theme's color.
 
+      **labelled_control** : ``Control::Ptr``
+         The control set by set_labelled_control, or null when none is set or it is gone; the mnemonic's default is not reported here.
+
       **parts** : ``Parts``, read-only
          The geometry of the published parts, as fields: ``region``, the client
          area, and ``label``, the block the laid-out lines fill. The label's states
@@ -248,6 +251,14 @@ gui_forms::Label
       the theme's text color. Writing ``std::nullopt`` to ``fore_color`` returns
       to the theme's color.
 
+   .. cpp:function:: Control::Ptr labelled_control() const noexcept
+
+      The control set by set_labelled_control, or null when none is set or it is gone; the mnemonic's default is not reported here.
+
+   .. cpp:function:: void set_labelled_control(const Control::Ptr& control)
+
+      The control this label names for assistive technology (UI Automation LabeledBy, AppKit's title UI element, AT-SPI LABELLED_BY and LABEL_FOR). Set, it is that control while it lives; unset (null), it is the control the label's mnemonic focuses, the next Tab stop after the label, while use_mnemonic is on. The window relates the two when it assembles its semantic snapshot: the control's node gets the label as its labelled_by, and takes the label's name when its own is empty. A control that has a name of its own and is not a field (a button with text) keeps it and is not related. UI thread.
+
    .. cpp:function:: Parts parts() const
 
       The geometry of the published parts, as fields: ``region``, the client
@@ -275,12 +286,28 @@ gui_forms::Label
 
    .. rubric:: Extension points
 
+   .. cpp:function:: FontSpec layout_font() const noexcept override
+
+      The font its em and ch lengths are measured in: the resolved font, scaled as text_font, before the label has measured any text.
+
    .. cpp:function:: Size measure(Size available) override
 
       Overrides ``Control::measure``: Override to report the size the control wants within the available
       size. The base version returns the requested size, or with ``auto_size``
       the extent of the visible children, limited to the available size and
       then clamped to the minimum and maximum sizes.
+
+   .. cpp:function:: stxlib::Optional<double> first_baseline(double width) override
+
+      The first and the last line's baselines, as paint places them, when the label is laid out at ``width`` and the height it measures there (layout study, stage A); none without text.
+
+   .. cpp:function:: stxlib::Optional<double> last_baseline(double width) override
+
+      Overrides ``Control::last_baseline``: The baseline of the control's last line box at a width, as an offset
+      from its top edge, or none. An inline item in :cpp:class:`BlockPanel <gui_forms::BlockPanel>` aligns by it,
+      as an inline-block does; ``first_baseline`` is the first line's. The base
+      answers none, and the container synthesizes a baseline from the border
+      box.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
@@ -347,6 +374,12 @@ gui_forms::Label
 
       Measures with ``painter`` when one is given, otherwise with the window's text metrics, which the host's raster painter provides.
 
+   .. cpp:function:: TextLayout layout_label_text_in(std::string_view shown, Painter* painter, Size arranged) const
+
+      *Protected.*
+
+      The same, in bounds of size ``arranged`` rather than the arranged ones.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*
@@ -385,7 +418,7 @@ gui_forms::Label
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Label``. Members declared here and by the counterpart: 17 supported, 5 deferred, 11 excluded, 10 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Label``. Members declared here and by the counterpart: 17 supported, 5 deferred, 11 excluded, 11 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -524,6 +557,10 @@ Counterpart: ``Label``. Members declared here and by the counterpart: 17 support
      - GUI.Forms-only
      - ``foreground``
      - supported
+   * - property
+     - GUI.Forms-only
+     - ``labelled_control``
+     - unclassified (untested)
    * - property
      - GUI.Forms-only
      - ``maximum_lines``

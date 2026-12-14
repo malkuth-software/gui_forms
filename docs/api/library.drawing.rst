@@ -2537,12 +2537,12 @@ Related types
 
    ``#include <gui_forms/live_surface/pacer/live_surface_pacer.hpp>`` (:src:`source <include/gui_forms/live_surface/pacer/live_surface_pacer.hpp>`)
 
-   One producer's presentation clock: paces a producer to the display through its presenter's reports (LiveSurface::notify_presented) and never to a free-running sleep, and keeps it going when the presenter stalls. Owned by the producer's thread; only arm() may be called from another. Holds the surface alive.
+   One producer's presentation clock: paces a producer to the display through its presenter's reports (LiveSurface::notify_presented) and never to a free-running sleep, and keeps it going when the presenter stalls. Owned by the producer's thread; only arm() may be called from another. Holds the surface alive. The pacer is the live-surface host of GUI.Forms preview availability (PublicationGate, continual mode): armed is the producer's open need, a frame decision is the grant, and the presenter's report that the frame was shown (or, with nothing published, that a tick passed) releases it. One grant per display frame: a report that arrives inside the refresh already granted leaves the next frame for the next refresh. Idle is a closed need: no grant and no wake.
 
 
    .. rubric:: Construction
 
-   .. cpp:function:: LiveSurfacePacer() = default
+   .. cpp:function:: LiveSurfacePacer() noexcept
 
    .. cpp:function:: explicit LiveSurfacePacer(std::shared_ptr<LiveSurface> surface) noexcept
 

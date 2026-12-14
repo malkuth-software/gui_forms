@@ -541,6 +541,18 @@ gui_forms::ButtonBase
       the extent of the visible children, limited to the available size and
       then clamped to the minimum and maximum sizes.
 
+   .. cpp:function:: stxlib::Optional<double> first_baseline(double width) override
+
+      The first and the last label line's baselines as paint places them (paint_button_content), in a face ``width`` wide and the height the button measures there (layout study, stage A); none without text.
+
+   .. cpp:function:: stxlib::Optional<double> last_baseline(double width) override
+
+      Overrides ``Control::last_baseline``: The baseline of the control's last line box at a width, as an offset
+      from its top edge, or none. An inline item in :cpp:class:`BlockPanel <gui_forms::BlockPanel>` aligns by it,
+      as an inline-block does; ``first_baseline`` is the first line's. The base
+      answers none, and the container synthesizes a baseline from the border
+      box.
+
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
       Overrides ``Control::on_paint``: Override to draw the control in local coordinates. The window records
@@ -676,6 +688,12 @@ gui_forms::ButtonBase
 
       The committed arranged bounds moved to the origin: the rectangle a
       derived button paints and lays out its face in.
+
+   .. cpp:function:: stxlib::Optional<double> label_baseline(double width, bool last)
+
+      *Protected.*
+
+      first_baseline (``last`` false) or last_baseline.
 
    .. cpp:function:: Rect content_box(Rect face, bool command_alignment) const noexcept
 
