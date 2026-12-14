@@ -10,7 +10,10 @@ it writes it where a reader sees it:
 - in a form document (a `.form` file, or an `xml` code block of a Markdown
   page), a `bounds` attribute is admitted only on a direct child of an
   element that writes `placement="absolute"` (a panel, group box, their
-  scaled kinds, a tab page, a user control: form_model.hpp, Placement);
+  scaled kinds, a tab page, a user control: form_model.hpp, Placement),
+  or of a container whose own layout engine reads each child's bounds for
+  its size and places it itself (SIZED_BY_BOUNDS: the Windows Forms
+  compatibility panels and the responsive panels);
 - in C++ (a `.cpp` or `.hpp` file, or a `cpp` code block), a call of
   `set_bounds` or `set_requested_bounds` with literal coordinates is
   admitted only where its line carries the comment `placement: absolute`,
@@ -23,11 +26,11 @@ CSS container on its own (E822); this lint is what makes the opt-out
 visible in teaching material, which the compiler cannot tell from an
 application.
 
-    python3 -B tools/check_example_placement.py                 # docs/ and examples/
+    python3 -B tools/check_example_placement.py                 # docs/, examples/, demo/pages/
     python3 -B tools/check_example_placement.py PATH [PATH...]  # files or directories
 
-The M4 also runs it over the devkit's templates and mockups and, after
-stage D, over demo/. Reads only; writes nothing.
+The M4 also runs it over the devkit's templates and mockups. Reads only;
+writes nothing.
 """
 from __future__ import annotations
 
@@ -39,7 +42,7 @@ from pathlib import Path
 from typing import Iterable, Iterator
 
 ROOT: Path = Path(__file__).resolve().parents[1]
-DEFAULT_PATHS: tuple[str, ...] = ("docs", "examples")
+DEFAULT_PATHS: tuple[str, ...] = ("docs", "examples", "demo/pages")
 
 # One start, end or empty-element tag; attribute values may hold '>'.
 TAG: re.Pattern[str] = re.compile(r"<(/?)([A-Za-z][A-Za-z0-9_.:-]*)((?:[^>\"']|\"[^\"]*\"|'[^']*')*?)(/?)>", re.S)
@@ -50,6 +53,16 @@ ATTRIBUTE: re.Pattern[str] = re.compile(r"([A-Za-z_:][A-Za-z0-9_.:-]*)\s*=\s*(\"
 BOUNDS_CALL: re.Pattern[str] = re.compile(
     r"\bset(?:_requested)?_bounds\s*\(\s*(?:[A-Za-z_:]*Rect\s*)?\{\s*-?\.?[0-9]")
 MARK: str = "placement: absolute"
+
+# Containers that place their children themselves and read only the size of
+# each child's bounds, as Windows Forms' FlowLayoutPanel and
+# TableLayoutPanel do: bounds there are no absolute placement.
+SIZED_BY_BOUNDS: frozenset[str] = frozenset({
+    "flow-layout-panel-compat",
+    "table-layout-panel-compat",
+    "responsive-track-panel",
+    "command-overflow-panel",
+})
 FENCE: re.Pattern[str] = re.compile(r"^(\s*)(```+|~~~+)\s*([A-Za-z0-9_+-]*)")
 
 
@@ -110,7 +123,7 @@ def check_form_text(text: str, path: str, first_line: int = 1) -> list[Finding]:
                                                     f"placement=\"absolute\": let the container place it, or mark "
                                                     f"the container"))
         if not empty:
-            marked: bool = attributes.get("placement", "").strip() == "absolute"
+            marked: bool = attributes.get("placement", "").strip() == "absolute" or name in SIZED_BY_BOUNDS
             open_elements.append((name, marked))
     return findings
 

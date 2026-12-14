@@ -889,9 +889,9 @@ InputAndRulesPage::InputAndRulesPage(const std::shared_ptr<Surface>& body) {
 
 void InputAndRulesPage::mount_document(const std::shared_ptr<Surface>& body) {
     // The document's root is a declared boundary only: its children move
-    // into the shell's page body, a design surface of the same 1000 x 660
-    // size. The copy of the child list keeps the iteration valid while the
-    // root shrinks.
+    // into the shell's page body (its one child, a FlexPanel column, then
+    // takes the body's place). The copy of the child list keeps the
+    // iteration valid while the root shrinks.
     Control& root = *document_.gallery_input_and_rules_document;
     mount_form_children(root, *body);
 }

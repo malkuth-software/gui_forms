@@ -83,15 +83,18 @@ python3 -B tools/abi_class_tables.py --check
 python3 -I tools/check_std_rules.py --config tools/std_rules.toml
 python3 -I tools/std_surface_census.py check
 python3 -B tools/check_stxc_smells.py
-python3 -B tools/check_example_placement.py docs examples
+python3 -B tools/check_example_placement.py docs examples demo/pages
 ```
 
 The last fails on an example that places a control by coordinates in a
 container not marked for it: a `bounds` in a form whose parent lacks
 `placement="absolute"`, or a literal `set_bounds` or `set_requested_bounds`
-in C++ without a `// placement: absolute` comment. Docs, examples, templates
-and mockups teach flow ([Layout](docs/user/layout.md)); write the mark only
-where the subject is absolute placement.
+in C++ without a `// placement: absolute` comment. Docs, examples, templates,
+mockups and the Gallery's page forms teach flow
+([Layout](docs/user/layout.md)); write the mark only where the subject is
+absolute placement, dock, anchor or a design-space composition. Children of
+the Windows Forms compatibility panels and the responsive panels keep their
+bounds unmarked: those engines read only each child's size.
 
 The third fails on a public declaration under `include/gui_forms/` that lacks
 its library's export macro (`GUI_FORMS_API`), or when the shipped libraries'

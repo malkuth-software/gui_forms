@@ -13,7 +13,7 @@
    to be made, so the page makes it and places it first in its group. The
    page also keeps the splitter's distance and minimums, the faces, the
    navigator's entries and every event handler in code. -->
-<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.containers.document"
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.containers.document" placement="absolute"
     design-size="1000 1076">
 
   <label id="gallery.containers.heading"
@@ -31,7 +31,7 @@
   <container-control id="gallery.containers.base"
       accessible-name="Base ContainerControl specimen"
       bounds="24 548 450 82">
-    <panel id="gallery.containers.base.face"
+    <panel id="gallery.containers.base.face" placement="absolute"
         border-style="line"
         dock="fill">
       <label id="gallery.containers.base.copy"
@@ -47,7 +47,7 @@
   <user-control id="gallery.containers.user"
       accessible-name="UserControl lifecycle specimen"
       bounds="488 548 466 82">
-    <panel id="gallery.containers.user.face"
+    <panel id="gallery.containers.user.face" placement="absolute"
         border-style="line"
         dock="fill">
       <label id="gallery.containers.user.status"
@@ -61,7 +61,7 @@
     </panel>
   </user-control>
 
-  <scaled-group-box id="gallery.containers.docking.group"
+  <scaled-group-box id="gallery.containers.docking.group" placement="absolute"
       text="DockSite · seams, captions, F6 regions, Ctrl+Tab navigator, auto-hide, collapse by priority"
       design-size="930 400"
       bounds="24 652 930 400"

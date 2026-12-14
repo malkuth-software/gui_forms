@@ -111,14 +111,19 @@ GuidedTasksPage::GuidedTasksPage(const std::shared_ptr<Surface>& body) {
 }
 
 void GuidedTasksPage::mount_document(const std::shared_ptr<Surface>& body) {
-    // The document's root is a declared boundary only: its children move
-    // into the shell's page body. The modal layer's content, the due date's
-    // calendar and the callout are kept out: they are shown only on request.
+    // The document's root is a declared boundary only: its one child, the
+    // flow, moves into the shell's page body and takes its place. The modal
+    // layer's content, the due date's calendar and the callout are kept out
+    // of the flow: they are shown only on request.
     Control& root = *document_.gallery_guided_tasks_document;
-    static_cast<void>(root.remove_child((*document_.gallery_guided_modal_content).runtime_id()));
-    static_cast<void>(root.remove_child((*document_.gallery_guided_popup_calendar).runtime_id()));
-    Control& side = *document_.gallery_guided_side;
+    Control& flow = *document_.gallery_guided_tasks_flow;
+    static_cast<void>(flow.remove_child((*document_.gallery_guided_modal_content).runtime_id()));
+    static_cast<void>(flow.remove_child((*document_.gallery_guided_popup_calendar).runtime_id()));
+    Control& side = *document_.gallery_guided_side_content;
     static_cast<void>(side.remove_child((*document_.gallery_guided_callout).runtime_id()));
+    // The modal card keeps its fixed size for the layer that centres it.
+    // placement: absolute
+    (*document_.gallery_guided_modal_content).set_requested_bounds(Rect{0.0, 0.0, 320.0, 160.0});
     mount_form_children(root, *body);
 }
 

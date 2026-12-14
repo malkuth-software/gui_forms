@@ -7,7 +7,7 @@
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
 #include "gui_forms/controls/color_value_editor.hpp"
 #include "gui_forms/controls/list_box.hpp"
-#include "gui_forms/controls/scaled_group_box.hpp"
+#include "gui_forms/controls/group_box.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <cstddef>
@@ -229,10 +229,9 @@ ThemeSettingsPage::ThemeSettingsPage(const std::shared_ptr<Surface>& body,
 }
 
 void ThemeSettingsPage::mount_document(const std::shared_ptr<Surface>& body) {
-    // The document's root is a declared boundary only: its children move
-    // into the shell's page body, a design surface of the same 1000 x 660
-    // size. The copy of the child list keeps the iteration valid while the
-    // root shrinks.
+    // The document's root is a declared boundary only: its one child, the
+    // flow panel, moves into the shell's page body's place. The copy of the
+    // child list keeps the iteration valid while the root shrinks.
     Control& root = *document_.gallery_theme_settings_document;
     mount_form_children(root, *body);
 }
@@ -319,7 +318,7 @@ void ThemeSettingsPage::apply_theme() {
     if (!original_) {
         original_ = (*resources).program_theme_ptr();
     }
-    ScaledGroupBox& preview = *document_.gallery_theme_settings_preview;
+    GroupBox& preview = *document_.gallery_theme_settings_preview;
     try {
         switch (scope()) {
         case ThemeScope::every_window:

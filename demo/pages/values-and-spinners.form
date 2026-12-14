@@ -5,9 +5,12 @@
    controls with a BindingNavigator. gui_forms_add_form() compiles this
    document into values-and-spinners_form.hpp at build time.
 
-   gallery.values.document is a declared boundary only: the page moves its
-   children into the shell's page body, where each is placed by its bounds
-   in design coordinates. The page keeps in code the spinners' ranges,
+   The page flows (layout study, stage D): gallery.values.document is a
+   declared boundary only, and its one child, a FlexPanel column, takes the
+   shell's page body's place. Each group box holds a layout panel docked to
+   fill; nothing is placed by coordinates, so a longer text or a larger text
+   scale reflows the page instead of clipping it.
+   The page keeps in code the spinners' ranges,
    increments, formats and values, the DomainUpDown's wrapping and
    selection, the inspector's selected object and Commands, every event
    handler and the status line's reports; the shell binds
@@ -15,105 +18,118 @@
    PageContext. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.values.document"
     design-size="1000 690">
+  <flex-panel id="gallery.values.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.values.heading"
+        text="VALUES AND SPINNERS"
+        classes="heading page-title"/>
+    <label id="gallery.values.lead"
+        text="Compound TextBox editing, bounded numeric commit, decimal and hexadecimal formats, keys, wheel, and spinner buttons."
+        classes="muted body"
+        text-wrapping="word"/>
 
-  <label id="gallery.values.heading"
-      text="VALUES AND SPINNERS"
-      classes="heading page-title"
-      bounds="24 18 600 34"/>
-  <label id="gallery.values.lead"
-      text="Compound TextBox editing, bounded numeric commit, decimal and hexadecimal formats, keys, wheel, and spinner buttons."
-      classes="muted body"
-      bounds="26 52 900 24"/>
+    <group-box id="gallery.values.numeric"
+        text="NumericUpDown · public compound control"
+        classes="paper group-caption">
+      <grid-panel id="gallery.values.numeric.content"
+          dock="fill"
+          padding="8 22 12 22"
+          style="grid-template-columns: 1fr 1fr; column-gap: 32px; align-items: start">
+        <grid-panel id="gallery.values.numeric.fields"
+            style="grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 18px 16px">
+          <label id="gallery.values.caption.0"
+              text="Integer range"
+              classes="muted emphasis"/>
+          <numeric-up-down id="gallery.values.numeric.0"
+              accessible-name="Integer range"
+              item-style="min-width: 260px"/>
+          <label id="gallery.values.caption.1"
+              text="Decimal increment"
+              classes="muted emphasis"/>
+          <numeric-up-down id="gallery.values.numeric.1"
+              accessible-name="Decimal increment"
+              item-style="min-width: 260px"/>
+          <label id="gallery.values.caption.2"
+              text="Signed range"
+              classes="muted emphasis"/>
+          <numeric-up-down id="gallery.values.numeric.2"
+              accessible-name="Signed range"
+              item-style="min-width: 260px"/>
+          <label id="gallery.values.caption.3"
+              text="Hexadecimal"
+              classes="muted emphasis"/>
+          <numeric-up-down id="gallery.values.numeric.3"
+              accessible-name="Hexadecimal"
+              item-style="min-width: 260px"/>
+          <label id="gallery.values.caption.domain"
+              text="Domain (wraps)"
+              classes="muted emphasis"/>
+          <domain-up-down id="gallery.values.domain"
+              accessible-name="Demodulation mode"
+              items="AM FM WFM USB LSB CW"
+              item-style="min-width: 260px"/>
+        </grid-panel>
+        <flex-panel id="gallery.values.inspector"
+            style="flex-direction: column; row-gap: 8px">
+          <flex-panel id="gallery.values.inspector-row"
+              style="flex-direction: row; column-gap: 8px; align-items: center">
+            <combo-box id="gallery.values.items-target"
+                accessible-name="Inspectable mode collection"
+                items="AM FM WFM"
+                selected-index="1"
+                item-style="width: 174px"/>
+            <command-bar id="gallery.values.inspector-commands"
+                accessible-name="Inspector commands"
+                item-style="flex: 1 1 236px"/>
+          </flex-panel>
+          <property-grid id="gallery.values.property-grid"
+              accessible-name="Decimal control property grid"
+              item-style="height: 222px"/>
+          <label id="gallery.values.status"
+              text="PropertyGrid uses instance-owned converter/editor services."
+              classes="positive note-emphasis"
+              text-wrapping="word"
+              vertical-alignment="start"/>
+        </flex-panel>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.values.numeric"
-      text="NumericUpDown · public compound control"
-      design-size="930 360"
-      bounds="24 92 930 360"
-      classes="paper group-caption">
-    <label id="gallery.values.caption.0"
-        text="Integer range"
-        classes="muted emphasis"
-        bounds="24 44 170 26"/>
-    <numeric-up-down id="gallery.values.numeric.0"
-        accessible-name="Integer range"
-        bounds="194 38 260 36"/>
-    <label id="gallery.values.caption.1"
-        text="Decimal increment"
-        classes="muted emphasis"
-        bounds="24 106 170 26"/>
-    <numeric-up-down id="gallery.values.numeric.1"
-        accessible-name="Decimal increment"
-        bounds="194 100 260 36"/>
-    <label id="gallery.values.caption.2"
-        text="Signed range"
-        classes="muted emphasis"
-        bounds="24 168 170 26"/>
-    <numeric-up-down id="gallery.values.numeric.2"
-        accessible-name="Signed range"
-        bounds="194 162 260 36"/>
-    <label id="gallery.values.caption.3"
-        text="Hexadecimal"
-        classes="muted emphasis"
-        bounds="24 230 170 26"/>
-    <numeric-up-down id="gallery.values.numeric.3"
-        accessible-name="Hexadecimal"
-        bounds="194 224 260 36"/>
-    <label id="gallery.values.caption.domain"
-        text="Domain (wraps)"
-        classes="muted emphasis"
-        bounds="24 292 170 26"/>
-    <domain-up-down id="gallery.values.domain"
-        accessible-name="Demodulation mode"
-        items="AM FM WFM USB LSB CW"
-        bounds="194 286 260 36"/>
-    <combo-box id="gallery.values.items-target"
-        accessible-name="Inspectable mode collection"
-        items="AM FM WFM"
-        selected-index="1"
-        bounds="486 34 174 30"/>
-    <command-bar id="gallery.values.inspector-commands"
-        accessible-name="Inspector commands"
-        bounds="668 34 236 30"/>
-    <property-grid id="gallery.values.property-grid"
-        accessible-name="Decimal control property grid"
-        bounds="486 72 420 222"/>
-    <label id="gallery.values.status"
-        text="PropertyGrid uses instance-owned converter/editor services."
-        classes="positive note-emphasis"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="494 306 404 34"/>
-  </scaled-group-box>
-
-  <scaled-group-box id="gallery.values.binding"
-      text="BindingSource · currency, edit, conversion, two-way controls · BindingNavigator"
-      design-size="930 196"
-      bounds="24 474 930 196"
-      classes="paper group-caption">
-    <text-box id="gallery.values.binding.name"
-        accessible-name="Bound profile name"
-        bounds="20 42 190 32"/>
-    <check-box id="gallery.values.binding.enabled"
-        text="Enabled"
-        bounds="228 44 120 28"/>
-    <track-bar id="gallery.values.binding.gain"
-        visual-style="filled"
-        bounds="360 42 250 32"/>
-    <button id="gallery.values.binding.previous"
-        text="‹ Previous"
-        visual-style="command"
-        bounds="630 42 128 32"/>
-    <button id="gallery.values.binding.next"
-        text="Next ›"
-        visual-style="command"
-        bounds="772 42 128 32"/>
-    <label id="gallery.values.binding.status"
-        text="Runtime binding initializes after the retained Window attaches"
-        classes="positive note-medium"
-        bounds="20 94 880 26"/>
-    <!-- A BindingNavigator over the same source; the shell binds it. -->
-    <binding-navigator id="gallery.values.binding.navigator"
-        accessible-name="Profile navigator"
-        bounds="20 128 520 27"/>
-  </scaled-group-box>
+    <group-box id="gallery.values.binding"
+        text="BindingSource · currency, edit, conversion, two-way controls · BindingNavigator"
+        classes="paper group-caption">
+      <flex-panel id="gallery.values.binding.content"
+          dock="fill"
+          padding="8 22 12 22"
+          style="flex-direction: column; row-gap: 14px">
+        <flex-panel id="gallery.values.binding.row-1"
+            style="flex-direction: row; column-gap: 16px; align-items: center">
+          <text-box id="gallery.values.binding.name"
+              accessible-name="Bound profile name"
+              item-style="width: 190px"/>
+          <check-box id="gallery.values.binding.enabled"
+              text="Enabled"/>
+          <track-bar id="gallery.values.binding.gain"
+              visual-style="filled"
+              item-style="flex: 1 1 250px; height: 32px"/>
+          <button id="gallery.values.binding.previous"
+              text="‹ Previous"
+              visual-style="command"
+              item-style="min-width: 128px"/>
+          <button id="gallery.values.binding.next"
+              text="Next ›"
+              visual-style="command"
+              item-style="min-width: 128px"/>
+        </flex-panel>
+        <label id="gallery.values.binding.status"
+            text="Runtime binding initializes after the retained Window attaches"
+            classes="positive note-medium"
+            text-wrapping="word"/>
+        <!-- A BindingNavigator over the same source; the shell binds it. -->
+        <binding-navigator id="gallery.values.binding.navigator"
+            accessible-name="Profile navigator"
+            item-style="width: 520px; height: 27px; align-self: flex-start"/>
+      </flex-panel>
+    </group-box>
+  </flex-panel>
 </scaled-panel>

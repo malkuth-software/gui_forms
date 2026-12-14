@@ -250,7 +250,7 @@ jobs:
           # The example placement lint (layout study, stage C): docs and examples place by
           # flow; absolute bounds only inside a container marked placement="absolute".
           python3 -B -m unittest discover -s tools -p test_check_example_placement.py
-          python3 -B tools/check_example_placement.py docs examples
+          python3 -B tools/check_example_placement.py docs examples demo/pages
           python3 -B ../template_harness/harness/check_house_style.py include src lab demo examples tools
           python3 -B -m unittest discover -s tools -p test_ci_build.py
           python3 -B -m unittest discover -s tools -p test_check_installed_prefix.py

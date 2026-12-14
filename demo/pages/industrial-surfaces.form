@@ -29,7 +29,7 @@
    controls, with the lamp radio choice (indicator-style="lamp": the row
    takes the click, the jewel shows the choice) and the coolant flow
    pinpoint; below, the carbon fibre swatch. -->
-<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.industrial-surfaces.document"
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.industrial-surfaces.document" placement="absolute"
     design-size="1000 660">
 
   <label id="gallery.industrial-surfaces.heading"
@@ -41,7 +41,7 @@
       classes="muted body"
       bounds="26 52 920 24"/>
 
-  <panel id="gallery.industrial.dialog"
+  <panel id="gallery.industrial.dialog" placement="absolute"
       classes="blasted-enamel"
       bounds="24 88 500 310">
     <panel id="gallery.industrial.dialog.title-band"
@@ -89,7 +89,7 @@
         bounds="360 237 120 53"/>
   </panel>
 
-  <scaled-group-box id="gallery.industrial.preview"
+  <scaled-group-box id="gallery.industrial.preview" placement="absolute"
       text="Industrial theme · GOST machine-tool paints"
       classes="paper group-caption"
       design-size="436 310"
@@ -140,7 +140,7 @@
         bounds="16 216 404 80"/>
   </scaled-group-box>
 
-  <scaled-group-box id="gallery.industrial.carbon"
+  <scaled-group-box id="gallery.industrial.carbon" placement="absolute"
       text="Carbon fibre · a seeded twill that tiles"
       classes="paper group-caption"
       design-size="500 238"
@@ -154,7 +154,7 @@
         bounds="272 36 200 150"/>
   </scaled-group-box>
 
-  <scaled-group-box id="gallery.industrial.lamps-group"
+  <scaled-group-box id="gallery.industrial.lamps-group" placement="absolute"
       text="Lamps · lit from baked light, never clicked"
       classes="paper group-caption"
       design-size="436 238"

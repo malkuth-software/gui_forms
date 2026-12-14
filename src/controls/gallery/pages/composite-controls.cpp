@@ -64,10 +64,8 @@ CompositeControlsPage::CompositeControlsPage(const std::shared_ptr<Surface>& bod
 }
 
 void CompositeControlsPage::mount_document(const std::shared_ptr<Surface>& body) {
-    // The document's root is a declared boundary only: its children move
-    // into the shell's page body, a design surface of the same 1000 x 660
-    // size. The copy of the child list keeps the iteration valid while the
-    // root shrinks.
+    // The document's root is a declared boundary only: its one child, the
+    // flow, moves into the shell's page body and takes its place.
     Control& root = *document_.gallery_composite_controls_document;
     mount_form_children(root, *body);
 }

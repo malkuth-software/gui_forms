@@ -71,10 +71,9 @@ SemanticFeedbackPage::SemanticFeedbackPage(const std::shared_ptr<Surface>& body)
 
 void SemanticFeedbackPage::mount_document(const std::shared_ptr<Surface>& body) {
     // The document's root is a declared boundary only: its children move
-    // into the shell's page body, a design surface of the same 1000 x 660
-    // size, where each is placed by its bounds in design coordinates. The
-    // copy of the child list keeps the iteration valid while the root
-    // shrinks.
+    // into the shell's page body (its one child, a FlexPanel column, then
+    // takes the body's place). The copy of the child list keeps the
+    // iteration valid while the root shrinks.
     Control& root = *document_.gallery_semantic_feedback_document;
     mount_form_children(root, *body);
     latest_ = document_.gallery_semantic_latest;

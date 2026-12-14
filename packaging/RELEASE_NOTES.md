@@ -29,6 +29,13 @@
 - **Docs and examples** place by flow; coordinates appear only on a
   container marked `placement="absolute"`, checked by
   `tools/check_example_placement.py`.
+- **Gallery:** every page whose subject is not absolute placement, dock,
+  anchor or a scaled composition flows. Its form holds one `FlexPanel`
+  column that takes the page body's place, so a larger text scale or a
+  longer string grows the page instead of clipping it. The dock, anchor,
+  docking, containers, overlays, responsive and industrial pages keep their
+  design surfaces, marked `placement="absolute"`; the lint covers
+  `demo/pages`.
 - **Draft CSS:** `flex-wrap: balance` and the gap rules (`row-rule`,
   `column-rule`) are listed as draft features in the layout guide. Listing
   them as drafts is the coordinator's ruling in the layout study, not the

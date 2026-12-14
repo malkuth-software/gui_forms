@@ -74,10 +74,9 @@ TimingPage::TimingPage(const std::shared_ptr<Surface>& body,
     on(interval_.changed(), *this, &TimingPage::on_interval_changed);
 }
 
-// The document's root is a declared boundary only: its children move into
-// the shell's page body, where each is placed by its bounds in design
-// coordinates. The copy of the child list keeps the iteration valid while
-// the root shrinks.
+// The document's root is a declared boundary only: its one child, the flow
+// panel, moves into the shell's page body's place. The copy of the child
+// list keeps the iteration valid while the root shrinks.
 void TimingPage::mount_document(const std::shared_ptr<Surface>& body) {
     Control& root = *document_.gallery_timing_document;
     mount_form_children(root, *body);

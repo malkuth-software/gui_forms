@@ -7,112 +7,136 @@
    VirtualRowsView of a seeded message history. gui_forms_add_form() compiles this
    document into tree-and-object-views_form.hpp at build time.
 
-   gallery.tree.document is a declared boundary only: the page moves its
-   children into the shell's page body, where each is placed by its bounds
-   in design coordinates. The page keeps in code the fixture and every item,
+   The page flows (layout study, stage D): gallery.tree.document is a
+   declared boundary only, and its one child, a FlexPanel column, takes the
+   shell's page body's place. Each group box holds a layout panel docked to
+   fill; nothing is placed by coordinates, so a longer text or a larger text
+   scale reflows the page instead of clipping it.
+   The page keeps in code the fixture and every item,
    column and row drawn from it, the trail's appearance, the view mode's
    items and Value, the views' cell sizes and modes, every event handler
    and the status line's reports. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.tree.document"
     design-size="1000 1560">
+  <flex-panel id="gallery.tree.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.tree-and-object-views.heading"
+        text="TREES AND OBJECT VIEWS"
+        classes="heading page-title"/>
+    <label id="gallery.tree-and-object-views.lead"
+        text="One project fixture: the TreeView selects a folder, the BreadcrumbTrail follows it, the ObjectView lists its children, the CorrespondenceView ledgers its files, the DataGridView edits them and the TreeListView shows the whole tree with columns."
+        classes="muted body"
+        text-wrapping="word"/>
 
-  <label id="gallery.tree-and-object-views.heading"
-      text="TREES AND OBJECT VIEWS"
-      classes="heading page-title"
-      bounds="24 18 620 34"/>
-  <label id="gallery.tree-and-object-views.lead"
-      text="One project fixture: the TreeView selects a folder, the BreadcrumbTrail follows it, the ObjectView lists its children, the CorrespondenceView ledgers its files, the DataGridView edits them and the TreeListView shows the whole tree with columns."
-      classes="muted body"
-      bounds="26 52 920 24"/>
+    <group-box id="gallery.tree.location"
+        text="BreadcrumbTrail · follows the tree selection; F2 edits the exact path"
+        classes="paper group-caption">
+      <grid-panel id="gallery.tree.location.content"
+          dock="fill"
+          padding="8 22 12 22"
+          style="grid-template-columns: 1fr auto; align-items: center; column-gap: 22px">
+        <breadcrumb-trail id="gallery.tree.trail"
+            accessible-name="Current folder"
+            item-style="height: 28px"/>
+        <choice-group id="gallery.tree.view-mode"
+            accessible-name="Object view mode"
+            item-style="width: 176px; height: 32px"/>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.tree.location"
-      text="BreadcrumbTrail · follows the tree selection; F2 edits the exact path"
-      design-size="930 72"
-      bounds="24 88 930 72"
-      classes="paper group-caption">
-    <breadcrumb-trail id="gallery.tree.trail"
-        accessible-name="Current folder"
-        bounds="22 32 690 28"/>
-    <choice-group id="gallery.tree.view-mode"
-        accessible-name="Object view mode"
-        bounds="732 30 176 32"/>
-  </scaled-group-box>
+    <grid-panel id="gallery.tree.row-1"
+        style="grid-template-columns: 300fr 330fr 272fr; column-gap: 14px">
+      <group-box id="gallery.tree.folders-group"
+          text="TreeView · folders"
+          classes="paper group-caption">
+        <grid-panel id="gallery.tree.folders-group.content"
+            dock="fill"
+            padding="8 18 16 18"
+            style="grid-template-columns: 1fr">
+          <tree-view id="gallery.tree.folders"
+              accessible-name="Project folders"
+              item-style="height: 404px"/>
+        </grid-panel>
+      </group-box>
+      <group-box id="gallery.tree.objects-group"
+          text="ObjectView · children of the selected folder"
+          classes="paper group-caption">
+        <grid-panel id="gallery.tree.objects-group.content"
+            dock="fill"
+            padding="8 18 16 18"
+            style="grid-template-columns: 1fr">
+          <object-view id="gallery.tree.objects"
+              accessible-name="Folder contents"
+              item-style="height: 404px"/>
+        </grid-panel>
+      </group-box>
+      <group-box id="gallery.tree.ledger-group"
+          text="CorrespondenceView · files under the folder"
+          classes="paper group-caption">
+        <grid-panel id="gallery.tree.ledger-group.content"
+            dock="fill"
+            padding="8 18 16 18"
+            style="grid-template-columns: 1fr">
+          <correspondence-view id="gallery.tree.ledger"
+              accessible-name="Recent files"
+              item-style="height: 404px"/>
+        </grid-panel>
+      </group-box>
+    </grid-panel>
 
-  <scaled-group-box id="gallery.tree.folders-group"
-      text="TreeView · folders"
-      design-size="300 456"
-      bounds="24 172 300 456"
-      classes="paper group-caption">
-    <tree-view id="gallery.tree.folders"
-        accessible-name="Project folders"
-        bounds="18 36 264 404"/>
-  </scaled-group-box>
+    <label id="gallery.tree.status"
+        text="Ready"
+        classes="positive emphasis"/>
 
-  <scaled-group-box id="gallery.tree.objects-group"
-      text="ObjectView · children of the selected folder"
-      design-size="330 456"
-      bounds="338 172 330 456"
-      classes="paper group-caption">
-    <object-view id="gallery.tree.objects"
-        accessible-name="Folder contents"
-        bounds="18 36 294 404"/>
-  </scaled-group-box>
+    <group-box id="gallery.tree.grid-group"
+        text="DataGridView · the project's files as typed, editable columns"
+        classes="paper group-caption">
+      <grid-panel id="gallery.tree.grid-group.content"
+          dock="fill"
+          padding="8 18 16 18"
+          style="grid-template-columns: 1fr">
+        <data-grid-view id="gallery.tree.grid"
+            accessible-name="Project files"
+            item-style="height: 184px"/>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.tree.ledger-group"
-      text="CorrespondenceView · files under the folder"
-      design-size="272 456"
-      bounds="682 172 272 456"
-      classes="paper group-caption">
-    <correspondence-view id="gallery.tree.ledger"
-        accessible-name="Recent files"
-        bounds="18 36 236 404"/>
-  </scaled-group-box>
+    <group-box id="gallery.tree.tree-list-group"
+        text="TreeListView · the whole project as a tree with columns and check boxes, sorted within siblings"
+        classes="paper group-caption">
+      <grid-panel id="gallery.tree.tree-list-group.content"
+          dock="fill"
+          padding="8 18 16 18"
+          style="grid-template-columns: 640fr 228fr; column-gap: 22px; align-items: start">
+        <tree-list-view id="gallery.tree.tree-list"
+            accessible-name="Project tree with details"
+            check-boxes="true"
+            item-style="height: 248px"/>
+        <label id="gallery.tree.tree-list.note"
+            text="Click a header to sort each folder's children; drag a header to move its column or a divider to resize. Left and Right collapse and expand; * expands a whole folder. A check box checks its whole folder; a partly checked folder shows indeterminate."
+            classes="muted note"
+            text-wrapping="word"
+            vertical-alignment="start"/>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.tree.grid-group"
-      text="DataGridView · the project's files as typed, editable columns"
-      design-size="930 236"
-      bounds="24 668 930 236"
-      classes="paper group-caption">
-    <data-grid-view id="gallery.tree.grid"
-        accessible-name="Project files"
-        bounds="18 36 894 184"/>
-  </scaled-group-box>
-
-  <scaled-group-box id="gallery.tree.tree-list-group"
-      text="TreeListView · the whole project as a tree with columns and check boxes, sorted within siblings"
-      design-size="930 300"
-      bounds="24 918 930 300"
-      classes="paper group-caption">
-    <tree-list-view id="gallery.tree.tree-list"
-        accessible-name="Project tree with details"
-        check-boxes="true"
-        bounds="18 36 640 248"/>
-    <label id="gallery.tree.tree-list.note"
-        text="Click a header to sort each folder's children; drag a header to move its column or a divider to resize. Left and Right collapse and expand; * expands a whole folder. A check box checks its whole folder; a partly checked folder shows indeterminate."
-        classes="muted note"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="680 36 228 140"/>
-  </scaled-group-box>
-
-  <scaled-group-box id="gallery.tree.messages-group"
-      text="VirtualRowsView · 4,000 seeded messages of varying height, measured only as they are shown"
-      design-size="930 300"
-      bounds="24 1232 930 300"
-      classes="paper group-caption">
-    <virtual-rows-view id="gallery.tree.messages"
-        accessible-name="Message history"
-        bounds="18 36 640 248"/>
-    <label id="gallery.tree.messages.note"
-        text="Every row starts at an estimated height and is measured when it first comes near the view; the rows on screen keep their place while those above are measured. Up, Down, Page Up, Page Down, Home and End move the selection; Enter activates it."
-        classes="muted note"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="680 36 228 200"/>
-  </scaled-group-box>
-
-  <label id="gallery.tree.status"
-      text="Ready"
-      classes="positive emphasis"
-      bounds="24 634 930 22"/>
+    <group-box id="gallery.tree.messages-group"
+        text="VirtualRowsView · 4,000 seeded messages of varying height, measured only as they are shown"
+        classes="paper group-caption">
+      <grid-panel id="gallery.tree.messages-group.content"
+          dock="fill"
+          padding="8 18 16 18"
+          style="grid-template-columns: 640fr 228fr; column-gap: 22px; align-items: start">
+        <virtual-rows-view id="gallery.tree.messages"
+            accessible-name="Message history"
+            item-style="height: 248px"/>
+        <label id="gallery.tree.messages.note"
+            text="Every row starts at an estimated height and is measured when it first comes near the view; the rows on screen keep their place while those above are measured. Up, Down, Page Up, Page Down, Home and End move the selection; Enter activates it."
+            classes="muted note"
+            text-wrapping="word"
+            vertical-alignment="start"/>
+      </grid-panel>
+    </group-box>
+  </flex-panel>
 </scaled-panel>

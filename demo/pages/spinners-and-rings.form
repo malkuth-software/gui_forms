@@ -4,9 +4,11 @@
    gui_forms_add_form() compiles this document into
    spinners-and-rings_form.hpp at build time.
 
-   gallery.spinners-and-rings.document is a declared boundary only: the
-   page moves its children into the shell's page body (a 1000 x 660 design
-   surface), where each is placed by its bounds in design coordinates.
+   The page flows (layout study, stage D): gallery.spinners-and-rings.document
+   is a declared boundary only, and its one child, a FlexPanel column, takes
+   the shell's page body's place. Each group box holds a layout panel docked
+   to fill; nothing is placed by coordinates, so a longer text or a larger
+   text scale reflows the page instead of clipping it.
    Behaviour stays in the page (src/controls/gallery/pages/
    spinners-and-rings.cpp): the check boxes that start and stop the
    spinners and turn the last ring indeterminate, and the Command that
@@ -14,72 +16,87 @@
    clock and stand still under reduced motion. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.spinners-and-rings.document"
     design-size="1000 660">
+  <flex-panel id="gallery.spinners-and-rings.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.spinners-and-rings.heading"
+        text="SPINNERS AND RINGS"
+        classes="heading page-title"/>
+    <label id="gallery.spinners-and-rings.lead"
+        text="Work under way without an amount, and progress around a ring; both stand still under reduced motion."
+        classes="muted body"
+        text-wrapping="word"/>
 
-  <label id="gallery.spinners-and-rings.heading"
-      text="SPINNERS AND RINGS"
-      classes="heading page-title"
-      bounds="24 18 620 34"/>
-  <label id="gallery.spinners-and-rings.lead"
-      text="Work under way without an amount, and progress around a ring; both stand still under reduced motion."
-      classes="muted body"
-      bounds="26 52 920 24"/>
+    <group-box id="gallery.spinners.group"
+        text="Spinner · indeterminate, at three sizes"
+        classes="paper group-caption">
+      <flex-panel id="gallery.spinners.group.content"
+          dock="fill"
+          padding="12 22 16 22"
+          style="flex-direction: column; row-gap: 16px">
+        <flex-panel id="gallery.spinners.row"
+            style="flex-direction: row; column-gap: 32px; align-items: center">
+          <spinner id="gallery.spinners.small"
+              accessible-name="Loading, small"
+              item-style="width: 16px; height: 16px"/>
+          <spinner id="gallery.spinners.medium"
+              accessible-name="Loading"
+              item-style="width: 32px; height: 32px"/>
+          <spinner id="gallery.spinners.large"
+              accessible-name="Loading, large"
+              item-style="width: 64px; height: 64px"/>
+        </flex-panel>
+        <check-box id="gallery.spinners.active"
+            text="Active"
+            checked="true"/>
+      </flex-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.spinners.group"
-      text="Spinner · indeterminate, at three sizes"
-      classes="paper group-caption"
-      design-size="450 240"
-      bounds="24 92 450 240">
-    <spinner id="gallery.spinners.small"
-        accessible-name="Loading, small"
-        bounds="40 60 16 16"/>
-    <spinner id="gallery.spinners.medium"
-        accessible-name="Loading"
-        bounds="110 52 32 32"/>
-    <spinner id="gallery.spinners.large"
-        accessible-name="Loading, large"
-        bounds="200 36 64 64"/>
-    <check-box id="gallery.spinners.active"
-        text="Active"
-        checked="true"
-        bounds="40 160 200 24"/>
-  </scaled-group-box>
-
-  <scaled-group-box id="gallery.rings.group"
-      text="ProgressRing · determinate and indeterminate"
-      classes="paper group-caption"
-      design-size="930 280"
-      bounds="24 352 930 280">
-    <progress-ring id="gallery.rings.empty"
-        accessible-name="Not started"
-        value="0"
-        bounds="40 52 64 64"/>
-    <progress-ring id="gallery.rings.quarter"
-        accessible-name="A quarter done"
-        value="25"
-        bounds="140 52 64 64"/>
-    <progress-ring id="gallery.rings.most"
-        accessible-name="Most done"
-        value="80"
-        bounds="240 52 64 64"/>
-    <progress-ring id="gallery.rings.full"
-        accessible-name="Done"
-        value="100"
-        bounds="340 52 64 64"/>
-    <progress-ring id="gallery.rings.stepped"
-        accessible-name="Stepped progress"
-        value="10"
-        bounds="500 40 88 88"/>
-    <button id="gallery.rings.advance"
-        text="Advance"
-        visual-style="command"
-        bounds="620 64 140 32"/>
-    <progress-ring id="gallery.rings.busy"
-        accessible-name="Working"
-        indeterminate="true"
-        bounds="40 160 64 64"/>
-    <check-box id="gallery.rings.indeterminate"
-        text="Indeterminate"
-        checked="true"
-        bounds="140 180 200 24"/>
-  </scaled-group-box>
+    <group-box id="gallery.rings.group"
+        text="ProgressRing · determinate and indeterminate"
+        classes="paper group-caption">
+      <flex-panel id="gallery.rings.group.content"
+          dock="fill"
+          padding="12 22 16 22"
+          style="flex-direction: column; row-gap: 24px">
+        <flex-panel id="gallery.rings.determinate"
+            style="flex-direction: row; flex-wrap: wrap; column-gap: 36px; row-gap: 16px; align-items: center">
+          <progress-ring id="gallery.rings.empty"
+              accessible-name="Not started"
+              value="0"
+              item-style="width: 64px; height: 64px"/>
+          <progress-ring id="gallery.rings.quarter"
+              accessible-name="A quarter done"
+              value="25"
+              item-style="width: 64px; height: 64px"/>
+          <progress-ring id="gallery.rings.most"
+              accessible-name="Most done"
+              value="80"
+              item-style="width: 64px; height: 64px"/>
+          <progress-ring id="gallery.rings.full"
+              accessible-name="Done"
+              value="100"
+              item-style="width: 64px; height: 64px"/>
+          <progress-ring id="gallery.rings.stepped"
+              accessible-name="Stepped progress"
+              value="10"
+              item-style="width: 88px; height: 88px"/>
+          <button id="gallery.rings.advance"
+              text="Advance"
+              visual-style="command"
+              item-style="min-width: 140px"/>
+        </flex-panel>
+        <flex-panel id="gallery.rings.busy-row"
+            style="flex-direction: row; column-gap: 36px; align-items: center">
+          <progress-ring id="gallery.rings.busy"
+              accessible-name="Working"
+              indeterminate="true"
+              item-style="width: 64px; height: 64px"/>
+          <check-box id="gallery.rings.indeterminate"
+              text="Indeterminate"
+              checked="true"/>
+        </flex-panel>
+      </flex-panel>
+    </group-box>
+  </flex-panel>
 </scaled-panel>

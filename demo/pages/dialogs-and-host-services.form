@@ -5,168 +5,202 @@
    NotifyIcon. gui_forms_add_form() compiles this document into
    dialogs-and-host-services_form.hpp at build time.
 
-   gallery.host.document is a declared boundary only: the page moves its
-   children into the shell's page body, where each is placed by its bounds
-   in design coordinates. The page keeps in code the Commands and their
+   The page flows (layout study, stage D): gallery.host.document is a
+   declared boundary only, and its one child, a FlexPanel column, takes the
+   shell's page body's place. Each group box holds a layout panel docked to
+   fill; nothing is placed by coordinates, so a longer text or a larger
+   text scale reflows the page instead of clipping it.
+   The page keeps in code the Commands and their
    bindings, the dialog components and their requests, the font sample (its
-   font seeds the FontDialog), the NotifyIcon, every event handler and the
+   font seeds the FontDialog; it joins gallery.host.services.lower after the
+   Choose font button), the NotifyIcon, every event handler and the
    status line's reports. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.host.document"
     design-size="1000 870">
+  <flex-panel id="gallery.host.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.host.heading"
+        text="DIALOGS AND HOST SERVICES"
+        classes="heading page-title"/>
+    <label id="gallery.host.lead"
+        text="One portable contract for modal results, clipboard, monitor geometry, and semantic sound across native hosts."
+        classes="muted body"
+        text-wrapping="word"/>
 
-  <label id="gallery.host.heading"
-      text="DIALOGS AND HOST SERVICES"
-      classes="heading page-title"
-      bounds="24 18 620 34"/>
-  <label id="gallery.host.lead"
-      text="One portable contract for modal results, clipboard, monitor geometry, and semantic sound across native hosts."
-      classes="muted body"
-      bounds="26 52 900 24"/>
+    <group-box id="gallery.host.messages"
+        text="Message dialogs · buttons, icons, default choices"
+        classes="paper group-caption">
+      <flex-panel id="gallery.host.messages.content"
+          dock="fill"
+          padding="8 16 12 16"
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 10px; row-gap: 10px">
+        <button id="gallery.host.message.0"
+            text="OK"
+            visual-style="command"
+            item-style="min-width: 138px"/>
+        <button id="gallery.host.message.1"
+            text="OK/Cancel"
+            visual-style="command"
+            item-style="min-width: 138px"/>
+        <button id="gallery.host.message.2"
+            text="Yes/No"
+            visual-style="accent"
+            item-style="min-width: 138px"/>
+        <button id="gallery.host.message.3"
+            text="Retry/Cancel"
+            visual-style="command"
+            item-style="min-width: 138px"/>
+        <button id="gallery.host.message.4"
+            text="Abort/Retry/Ignore"
+            visual-style="command"
+            item-style="min-width: 138px"/>
+        <button id="gallery.host.message.5"
+            text="Cancel/Try/Continue"
+            visual-style="command"
+            item-style="min-width: 138px"/>
+      </flex-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.host.messages"
-      text="Message dialogs · buttons, icons, default choices"
-      design-size="930 132"
-      bounds="24 92 930 132"
-      classes="paper group-caption">
-    <button id="gallery.host.message.0"
-        text="OK"
-        visual-style="command"
-        bounds="24 44 138 42"/>
-    <button id="gallery.host.message.1"
-        text="OK/Cancel"
-        visual-style="command"
-        bounds="172 44 138 42"/>
-    <button id="gallery.host.message.2"
-        text="Yes/No"
-        visual-style="accent"
-        bounds="320 44 138 42"/>
-    <button id="gallery.host.message.3"
-        text="Retry/Cancel"
-        visual-style="command"
-        bounds="468 44 138 42"/>
-    <button id="gallery.host.message.4"
-        text="Abort/Retry/Ignore"
-        visual-style="command"
-        bounds="616 44 138 42"/>
-    <button id="gallery.host.message.5"
-        text="Cancel/Try/Continue"
-        visual-style="command"
-        bounds="764 44 138 42"/>
-  </scaled-group-box>
+    <group-box id="gallery.host.paths"
+        text="Path and color dialogs · file dialog components, typed requests and cancel preservation"
+        classes="paper group-caption">
+      <flex-panel id="gallery.host.paths.content"
+          dock="fill"
+          padding="8 16 12 16"
+          style="flex-direction: column; row-gap: 12px">
+        <flex-panel id="gallery.host.paths.buttons"
+            style="flex-direction: row; flex-wrap: wrap; column-gap: 10px; row-gap: 10px">
+          <button id="gallery.host.dialog.0"
+              text="Open file"
+              item-style="min-width: 158px"/>
+          <button id="gallery.host.dialog.1"
+              text="Open multiple"
+              item-style="min-width: 158px"/>
+          <button id="gallery.host.dialog.2"
+              text="Save file"
+              item-style="min-width: 158px"/>
+          <button id="gallery.host.dialog.3"
+              text="Choose folder"
+              item-style="min-width: 158px"/>
+          <button id="gallery.host.dialog.4"
+              text="Choose color"
+              visual-style="accent"
+              item-style="min-width: 158px"/>
+        </flex-panel>
+        <label id="gallery.host.paths.note"
+            text="Cancel never overwrites the last accepted path, choice, or color."
+            classes="muted small"
+            text-wrapping="word"/>
+      </flex-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.host.paths"
-      text="Path and color dialogs · file dialog components, typed requests and cancel preservation"
-      design-size="930 142"
-      bounds="24 242 930 142"
-      classes="paper group-caption">
-    <button id="gallery.host.dialog.0"
-        text="Open file"
-        bounds="24 44 158 40"/>
-    <button id="gallery.host.dialog.1"
-        text="Open multiple"
-        bounds="200 44 158 40"/>
-    <button id="gallery.host.dialog.2"
-        text="Save file"
-        bounds="376 44 158 40"/>
-    <button id="gallery.host.dialog.3"
-        text="Choose folder"
-        bounds="552 44 158 40"/>
-    <button id="gallery.host.dialog.4"
-        text="Choose color"
-        visual-style="accent"
-        bounds="728 44 158 40"/>
-    <label id="gallery.host.paths.note"
-        text="Cancel never overwrites the last accepted path, choice, or color."
-        classes="muted small"
-        bounds="24 98 700 24"/>
-  </scaled-group-box>
+    <group-box id="gallery.host.services"
+        text="Host services · clipboard, monitors, completion cue"
+        classes="paper group-caption">
+      <flex-panel id="gallery.host.services.content"
+          dock="fill"
+          padding="8 16 12 16"
+          style="flex-direction: column; row-gap: 12px">
+        <text-box id="gallery.host.clipboard.editor"
+            text="GUI.Forms clipboard probe Ω"
+            accessible-name="Clipboard probe text"
+            item-style="max-width: 432px"/>
+        <flex-panel id="gallery.host.services.buttons"
+            style="flex-direction: row; flex-wrap: wrap; column-gap: 10px; row-gap: 10px">
+          <button id="gallery.host.service.0"
+              text="Copy to host"
+              visual-style="command"
+              item-style="min-width: 158px"/>
+          <button id="gallery.host.service.1"
+              text="Paste from host"
+              visual-style="command"
+              item-style="min-width: 158px"/>
+          <button id="gallery.host.service.2"
+              text="Inspect monitors"
+              visual-style="command"
+              item-style="min-width: 158px"/>
+          <button id="gallery.host.service.3"
+              text="Completion cue"
+              visual-style="command"
+              item-style="min-width: 158px"/>
+          <button id="gallery.host.service.4"
+              text="Warning cue"
+              visual-style="command"
+              item-style="min-width: 158px"/>
+        </flex-panel>
+        <grid-panel id="gallery.host.services.lower"
+            style="grid-template-columns: 2fr auto 2fr; column-gap: 24px; align-items: center">
+          <label id="gallery.host.status"
+              text="Ready · native host results remain typed, bounded, and owner-modal"
+              classes="positive emphasis"
+              text-wrapping="word"
+              vertical-alignment="start"/>
+          <!-- The FontDialog specimen; the page adds the sample label after it. -->
+          <button id="gallery.host.font.choose"
+              text="Choose font..."
+              visual-style="command"
+              item-style="min-width: 150px"/>
+        </grid-panel>
+      </flex-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.host.services"
-      text="Host services · clipboard, monitors, completion cue"
-      design-size="930 224"
-      bounds="24 402 930 224"
-      classes="paper group-caption">
-    <text-box id="gallery.host.clipboard.editor"
-        text="GUI.Forms clipboard probe Ω"
-        accessible-name="Clipboard probe text"
-        bounds="24 42 432 32"/>
-    <button id="gallery.host.service.0"
-        text="Copy to host"
-        visual-style="command"
-        bounds="24 88 158 36"/>
-    <button id="gallery.host.service.1"
-        text="Paste from host"
-        visual-style="command"
-        bounds="200 88 158 36"/>
-    <button id="gallery.host.service.2"
-        text="Inspect monitors"
-        visual-style="command"
-        bounds="376 88 158 36"/>
-    <button id="gallery.host.service.3"
-        text="Completion cue"
-        visual-style="command"
-        bounds="552 88 158 36"/>
-    <button id="gallery.host.service.4"
-        text="Warning cue"
-        visual-style="command"
-        bounds="728 88 158 36"/>
-    <label id="gallery.host.status"
-        text="Ready · native host results remain typed, bounded, and owner-modal"
-        classes="positive emphasis"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="24 142 440 56"/>
-    <!-- The FontDialog specimen; the page adds the sample label after it. -->
-    <button id="gallery.host.font.choose"
-        text="Choose font..."
-        visual-style="command"
-        bounds="488 142 150 36"/>
-  </scaled-group-box>
+    <group-box id="gallery.host.task-dialog"
+        text="TaskDialog, ThreadExceptionDialog and the input box · in-window owned dialogs, the same on every host"
+        classes="paper group-caption">
+      <grid-panel id="gallery.host.task-dialog.content"
+          dock="fill"
+          padding="8 16 12 16"
+          style="grid-template-columns: auto 1fr; column-gap: 16px; align-items: center">
+        <flex-panel id="gallery.host.task-dialog.buttons"
+            style="flex-direction: row; column-gap: 10px">
+          <button id="gallery.host.task-dialog.show"
+              text="Show task dialog"
+              visual-style="accent"
+              item-style="min-width: 156px"/>
+          <button id="gallery.host.exception-dialog.show"
+              text="Show exception dialog"
+              visual-style="command"
+              item-style="min-width: 172px"/>
+          <button id="gallery.host.input-box.show"
+              text="Input box..."
+              visual-style="command"
+              item-style="min-width: 112px"/>
+        </flex-panel>
+        <flex-panel id="gallery.host.task-dialog.options"
+            style="flex-direction: column; row-gap: 8px">
+          <label id="gallery.host.task-dialog.note"
+              text="Each reports its result in closed: a button ID, cancel and abort, or the typed text."
+              classes="muted small"
+              text-wrapping="word"/>
+          <check-box id="gallery.host.task-dialog.native"
+              text="Open the task and font dialogs as native popup windows"/>
+        </flex-panel>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.host.task-dialog"
-      text="TaskDialog, ThreadExceptionDialog and the input box · in-window owned dialogs, the same on every host"
-      design-size="930 96"
-      bounds="24 648 930 96"
-      classes="paper group-caption">
-    <button id="gallery.host.task-dialog.show"
-        text="Show task dialog"
-        visual-style="accent"
-        bounds="24 40 156 38"/>
-    <button id="gallery.host.exception-dialog.show"
-        text="Show exception dialog"
-        visual-style="command"
-        bounds="190 40 172 38"/>
-    <button id="gallery.host.input-box.show"
-        text="Input box..."
-        visual-style="command"
-        bounds="372 40 112 38"/>
-    <label id="gallery.host.task-dialog.note"
-        text="Each reports its result in closed: a button ID, cancel and abort, or the typed text."
-        classes="muted small"
-        bounds="498 36 410 24"/>
-    <check-box id="gallery.host.task-dialog.native"
-        text="Open the task and font dialogs as native popup windows"
-        bounds="498 60 410 26"/>
-  </scaled-group-box>
-
-  <scaled-group-box id="gallery.host.notify-icon"
-      text="NotifyIcon and ToastNotification · the notification area and the desktop's notifications, where the host has them"
-      design-size="930 96"
-      bounds="24 756 930 96"
-      classes="paper group-caption">
-    <button id="gallery.host.notify-icon.toggle"
-        text="Show tray icon"
-        visual-style="accent"
-        bounds="24 40 180 38"/>
-    <button id="gallery.host.notify-icon.notify"
-        text="Notify"
-        bounds="216 40 120 38"/>
-    <button id="gallery.host.toast.show"
-        text="Desktop notification"
-        bounds="348 40 190 38"/>
-    <label id="gallery.host.notify-icon.note"
-        text="Click the icon or the notification; refusals report the host's capability."
-        classes="muted small"
-        bounds="552 46 360 24"/>
-  </scaled-group-box>
+    <group-box id="gallery.host.notify-icon"
+        text="NotifyIcon and ToastNotification · the notification area and the desktop's notifications, where the host has them"
+        classes="paper group-caption">
+      <flex-panel id="gallery.host.notify-icon.content"
+          dock="fill"
+          padding="8 16 12 16"
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 12px; row-gap: 10px; align-items: center">
+        <button id="gallery.host.notify-icon.toggle"
+            text="Show tray icon"
+            visual-style="accent"
+            item-style="min-width: 180px"/>
+        <button id="gallery.host.notify-icon.notify"
+            text="Notify"
+            item-style="min-width: 120px"/>
+        <button id="gallery.host.toast.show"
+            text="Desktop notification"
+            item-style="min-width: 190px"/>
+        <label id="gallery.host.notify-icon.note"
+            text="Click the icon or the notification; refusals report the host's capability."
+            classes="muted small"
+            text-wrapping="word"/>
+      </flex-panel>
+    </group-box>
+  </flex-panel>
 </scaled-panel>

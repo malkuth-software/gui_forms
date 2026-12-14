@@ -50,6 +50,17 @@ class FormTests(unittest.TestCase):
         self.assertEqual([finding.line for finding in findings], [4, 5])
         self.assertIn("<label>", findings[0].message)
 
+    def test_containers_sized_by_bounds_admit_bounds(self) -> None:
+        for kind in sorted(lint.SIZED_BY_BOUNDS):
+            form = "\n".join([
+                '<grid-panel xmlns="urn:gui-forms:form:1" id="root">',
+                f'  <{kind} id="engine" item-style="width: 200px; height: 100px">',
+                '    <button id="b" text="B" bounds="0 0 60 24"/>',
+                f"  </{kind}>",
+                "</grid-panel>",
+            ])
+            self.assertEqual(lint.check_form_text(form, "a.form"), [], kind)
+
     def test_flow_has_no_findings(self) -> None:
         self.assertEqual(lint.check_form_text(FLOW_FORM, "a.form"), [])
 

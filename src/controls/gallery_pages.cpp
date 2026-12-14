@@ -17,7 +17,9 @@
 #include "gui_forms/components/tool_tip/tool_tip.hpp"
 #include "gui_forms/controls/check_box.hpp"
 #include "gui_forms/controls/choice_group.hpp"
+#include "gui_forms/controls/block_panel.hpp"
 #include "gui_forms/controls/flex_panel.hpp"
+#include "gui_forms/controls/grid_panel.hpp"
 #include "gui_forms/controls/label_values.hpp"
 #include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/layout/types/layout_types.hpp"
@@ -310,6 +312,22 @@ FlexItemLayout text_line_item() {
     return layout;
 }
 
+// A flow page (layout study, stage D): a page body whose only child is a
+// CSS layout panel. That panel is the page's content and lays itself out;
+// it takes the body's place in the page column, at the page's width and
+// the height its flow measures, so a larger text scale or a wrap moves
+// what follows. Every other page keeps its design surface.
+[[nodiscard]] Control::Ptr flow_page_content(const Surface& body) {
+    if (body.child_count() != 1U) {
+        return Control::Ptr{};
+    }
+    const Control::Ptr only = body.child_at(0U);
+    const bool flows = std::dynamic_pointer_cast<FlexPanel>(only) != nullptr ||
+                       std::dynamic_pointer_cast<GridPanel>(only) != nullptr ||
+                       std::dynamic_pointer_cast<BlockPanel>(only) != nullptr;
+    return flows ? only : Control::Ptr{};
+}
+
 // The page header's Source button: it swaps the page body for a viewer of
 // the files that make the page (page_sources.hpp) and back. The viewer is
 // made on the first click, so a page nobody inspects carries only the
@@ -320,7 +338,7 @@ FlexItemLayout text_line_item() {
 class PageSourceToggle final : public Component {
 public:
     PageSourceToggle(std::string surface_id, std::string_view page_id, std::shared_ptr<FlexPanel> page,
-                     std::shared_ptr<Surface> body, std::shared_ptr<Button> button, double body_height)
+                     Control::Ptr body, std::shared_ptr<Button> button, double body_height)
         : surface_id_(std::move(surface_id)), page_id_(page_id), page_(std::move(page)), body_(std::move(body)),
           button_(std::move(button)), body_height_(body_height) {}
 
@@ -400,7 +418,8 @@ private:
     std::string surface_id_;
     std::string_view page_id_;
     std::shared_ptr<FlexPanel> page_;
-    std::shared_ptr<Surface> body_;
+    // The design surface, or a flow page's content in its place.
+    Control::Ptr body_;
     std::shared_ptr<Button> button_;
     double body_height_{};
     std::vector<const page_sources::EmbeddedSource*> files_{};
@@ -590,19 +609,39 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
         static_cast<void>((*body).add_class("shell-canvas"));
         (*page).add_child(body);
         populate_page_body(spec.id, body, context, form_pages);
-        // The body is as tall as its content (at least 660): content placed
-        // below 660 was cut off with no way to reach it (sweep defect D3).
+        Control::Ptr shown = body;
+        // The source viewer takes the body's height, or the page's design
+        // height for a flow page.
         double body_height = 660.0;
-        for (const Control::Ptr& child : (*body).children()) {
-            const stxlib::Optional<Rect> slot = (*body).design_bounds(*child);
-            const Rect placed = slot.value_or((*child).requested_bounds());
-            body_height = std::max(body_height, placed.y + placed.height + 16.0);
+        const Control::Ptr flow = flow_page_content(*body);
+        if (flow) {
+            // The flow takes the body's place: as wide as the page's design,
+            // as tall as it measures. The page builder kept no use of the
+            // body past its mount, so the body leaves the page.
+            Control::Ptr moved = (*body).remove_child((*flow).runtime_id());
+            static_cast<void>((*page).remove_child((*body).runtime_id()));
+            (*page).add_child(moved);
+            // Positioned, so an absolute item in the flow (an inspector
+            // overlay) takes the flow's padding box as its containing block.
+            FlexItemLayout flow_item = fixed_item(definite(pixels(page_design_width)), SizeValue{});
+            flow_item.positioning.position = PositionKind::relative;
+            (*page).set_item_layout(*moved, flow_item);
+            shown = moved;
+        } else {
+            // The body is as tall as its content (at least 660): content
+            // placed below 660 was cut off with no way to reach it (sweep
+            // defect D3).
+            for (const Control::Ptr& child : (*body).children()) {
+                const stxlib::Optional<Rect> slot = (*body).design_bounds(*child);
+                const Rect placed = slot.value_or((*child).requested_bounds());
+                body_height = std::max(body_height, placed.y + placed.height + 16.0);
+            }
+            (*body).design_size = Size{1000.0, body_height};
+            (*body).set_requested_bounds({0.0, 0.0, 1000.0, body_height});
+            (*page).set_item_layout(*body, fixed_item(definite(pixels(1000.0)), definite(pixels(body_height))));
         }
-        (*body).design_size = Size{1000.0, body_height};
-        (*body).set_requested_bounds({0.0, 0.0, 1000.0, body_height});
-        (*page).set_item_layout(*body, fixed_item(definite(pixels(1000.0)), definite(pixels(body_height))));
         const std::shared_ptr<PageSourceToggle> source_toggle =
-            gui_forms::detail::make_library_shared<PageSourceToggle>(surface_id, spec.id, page, body, source, body_height);
+            gui_forms::detail::make_library_shared<PageSourceToggle>(surface_id, spec.id, page, shown, source, body_height);
         (*context).components.add(source_toggle);
         (*source_toggle).connect();
         // The page is built apart and attached complete, so each control

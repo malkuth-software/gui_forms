@@ -4,127 +4,153 @@
    DiagnosticsCard and the UI dispatcher demonstration. gui_forms_add_form()
    compiles this document into states-and-diagnostics_form.hpp at build time.
 
-   gallery.states.document is a declared boundary only: the page moves its
-   children into the shell's page body, where each is placed by its bounds
-   in design coordinates. The page keeps in code the panels' backgrounds,
-   the visited link state, the diagnostics card's title, the
+   The page flows (layout study, stage D): gallery.states.document is a
+   declared boundary only, and its one child, a FlexPanel column, takes the
+   shell's page body's place. Each group box holds a layout panel docked to
+   fill; the four border specimens stay Panels, because their subject is the
+   Panel border style, and each holds one docked layout panel. Nothing is
+   placed by coordinates, so a longer text or a larger text scale reflows
+   the page instead of clipping it. The page keeps in code the panels'
+   backgrounds, the visited link state, the diagnostics card's title, the
    dispatcher's Commands and their bindings, every event handler and the status
    line's reports. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.states.document"
     design-size="1000 640">
+  <flex-panel id="gallery.states.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.states.heading"
+        text="STATES AND DIAGNOSTICS"
+        classes="heading page-title"/>
+    <label id="gallery.states.lead"
+        text="Focus, disabled, checked, indeterminate, visited, border, and runtime accounting."
+        classes="muted body"
+        text-wrapping="word"/>
 
-  <label id="gallery.states.heading"
-      text="STATES AND DIAGNOSTICS"
-      classes="heading page-title"
-      bounds="24 18 560 34"/>
-  <label id="gallery.states.lead"
-      text="Focus, disabled, checked, indeterminate, visited, border, and runtime accounting."
-      classes="muted body"
-      bounds="26 52 900 24"/>
+    <grid-panel id="gallery.states.row-1"
+        style="grid-template-columns: 1fr 1fr 1fr 1fr; column-gap: 22px">
+      <panel id="gallery.states.border.0"
+          classes="paper"
+          border-style="none"
+          item-style="height: 104px">
+        <flex-panel id="gallery.states.border.0.content"
+            dock="fill"
+            padding="18 16"
+            style="flex-direction: column; row-gap: 10px">
+          <label id="gallery.states.border.caption.0"
+              text="No border"
+              classes="heading body-emphasis"/>
+          <label id="gallery.states.border.state.0"
+              text="Retained panel"
+              classes="muted small"/>
+        </flex-panel>
+      </panel>
+      <panel id="gallery.states.border.1"
+          classes="border-tint"
+          border-style="line"
+          item-style="height: 104px">
+        <flex-panel id="gallery.states.border.1.content"
+            dock="fill"
+            padding="18 16"
+            style="flex-direction: column; row-gap: 10px">
+          <label id="gallery.states.border.caption.1"
+              text="Line"
+              classes="heading body-emphasis"/>
+          <label id="gallery.states.border.state.1"
+              text="Retained panel"
+              classes="muted small"/>
+        </flex-panel>
+      </panel>
+      <panel id="gallery.states.border.2"
+          classes="paper"
+          border-style="sunken"
+          item-style="height: 104px">
+        <flex-panel id="gallery.states.border.2.content"
+            dock="fill"
+            padding="18 16"
+            style="flex-direction: column; row-gap: 10px">
+          <label id="gallery.states.border.caption.2"
+              text="Sunken"
+              classes="heading body-emphasis"/>
+          <label id="gallery.states.border.state.2"
+              text="Retained panel"
+              classes="muted small"/>
+        </flex-panel>
+      </panel>
+      <panel id="gallery.states.border.3"
+          classes="border-tint"
+          border-style="raised"
+          item-style="height: 104px">
+        <flex-panel id="gallery.states.border.3.content"
+            dock="fill"
+            padding="18 16"
+            style="flex-direction: column; row-gap: 10px">
+          <label id="gallery.states.border.caption.3"
+              text="Raised"
+              classes="heading body-emphasis"/>
+          <label id="gallery.states.border.state.3"
+              text="Retained panel"
+              classes="muted small"/>
+        </flex-panel>
+      </panel>
+    </grid-panel>
 
-  <panel id="gallery.states.border.0"
-      classes="paper"
-      border-style="none"
-      bounds="24 98 210 104">
-    <label id="gallery.states.border.caption.0"
-        text="No border"
-        classes="heading body-emphasis"
-        bounds="16 18 170 24"/>
-    <label id="gallery.states.border.state.0"
-        text="Retained panel"
-        classes="muted small"
-        bounds="16 52 170 24"/>
-  </panel>
-  <panel id="gallery.states.border.1"
-      classes="border-tint"
-      border-style="line"
-      bounds="256 98 210 104">
-    <label id="gallery.states.border.caption.1"
-        text="Line"
-        classes="heading body-emphasis"
-        bounds="16 18 170 24"/>
-    <label id="gallery.states.border.state.1"
-        text="Retained panel"
-        classes="muted small"
-        bounds="16 52 170 24"/>
-  </panel>
-  <panel id="gallery.states.border.2"
-      classes="paper"
-      border-style="sunken"
-      bounds="488 98 210 104">
-    <label id="gallery.states.border.caption.2"
-        text="Sunken"
-        classes="heading body-emphasis"
-        bounds="16 18 170 24"/>
-    <label id="gallery.states.border.state.2"
-        text="Retained panel"
-        classes="muted small"
-        bounds="16 52 170 24"/>
-  </panel>
-  <panel id="gallery.states.border.3"
-      classes="border-tint"
-      border-style="raised"
-      bounds="720 98 210 104">
-    <label id="gallery.states.border.caption.3"
-        text="Raised"
-        classes="heading body-emphasis"
-        bounds="16 18 170 24"/>
-    <label id="gallery.states.border.state.3"
-        text="Retained panel"
-        classes="muted small"
-        bounds="16 52 170 24"/>
-  </panel>
+    <grid-panel id="gallery.states.row-2"
+        style="grid-template-columns: 1fr 1fr; column-gap: 20px">
+      <group-box id="gallery.states.lifecycle"
+          text="Lifecycle and interaction states"
+          classes="paper group-caption">
+        <grid-panel id="gallery.states.lifecycle.content"
+            dock="fill"
+            padding="8 22 12 22"
+            style="grid-template-columns: 1fr 1fr; align-items: center; gap: 12px 24px">
+          <check-box id="gallery.states.checked"
+              text="Checked"
+              checked="true"/>
+          <button id="gallery.states.unavailable"
+              text="Unavailable action"
+              enabled="false"/>
+          <check-box id="gallery.states.indeterminate"
+              text="Indeterminate"
+              three-state="true"
+              check-state="indeterminate"/>
+          <link-label id="gallery.states.visited"
+              text="Visited link state"/>
+          <label id="gallery.states.cursor"
+              text="Cursor roles: arrow · text · hand · resize · wait · forbidden"
+              classes="muted small"
+              text-wrapping="word"
+              item-style="grid-column: 1 / 3"/>
+        </grid-panel>
+      </group-box>
+      <metrics-view id="gallery.states.diagnostics"
+          item-style="height: 240px"/>
+    </grid-panel>
 
-  <scaled-group-box id="gallery.states.lifecycle"
-      text="Lifecycle and interaction states"
-      design-size="450 240"
-      bounds="24 226 450 240"
-      classes="paper group-caption">
-    <check-box id="gallery.states.checked"
-        text="Checked"
-        checked="true"
-        bounds="24 42 180 28"/>
-    <check-box id="gallery.states.indeterminate"
-        text="Indeterminate"
-        three-state="true"
-        check-state="indeterminate"
-        bounds="24 82 180 28"/>
-    <button id="gallery.states.unavailable"
-        text="Unavailable action"
-        enabled="false"
-        bounds="230 42 180 34"/>
-    <link-label id="gallery.states.visited"
-        text="Visited link state"
-        bounds="230 88 180 28"/>
-    <label id="gallery.states.cursor"
-        text="Cursor roles: arrow · text · hand · resize · wait · forbidden"
-        classes="muted small"
-        bounds="24 142 390 42"/>
-  </scaled-group-box>
-
-  <metrics-view id="gallery.states.diagnostics"
-      bounds="494 226 460 240"/>
-
-  <scaled-group-box id="gallery.states.dispatcher"
-      text="UI dispatcher · posted, bounded, cancellable"
-      design-size="930 134"
-      bounds="24 488 930 134"
-      classes="paper group-caption">
-    <button id="gallery.dispatcher.post"
-        text="Post A · B · C → D"
-        visual-style="accent"
-        bounds="22 40 174 36"/>
-    <button id="gallery.dispatcher.cancel"
-        text="Post then cancel"
-        bounds="208 40 154 36"/>
-    <button id="gallery.dispatcher.invoke"
-        text="Worker Invoke"
-        bounds="374 40 170 36"/>
-    <label id="gallery.dispatcher.status"
-        text="Ready · BeginInvoke never executes inside the click callback"
-        classes="positive emphasis"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="566 36 328 58"/>
-  </scaled-group-box>
+    <group-box id="gallery.states.dispatcher"
+        text="UI dispatcher · posted, bounded, cancellable"
+        classes="paper group-caption">
+      <flex-panel id="gallery.states.dispatcher.content"
+          dock="fill"
+          padding="8 22 12 22"
+          style="flex-direction: row; column-gap: 12px; align-items: flex-start">
+        <button id="gallery.dispatcher.post"
+            text="Post A · B · C → D"
+            visual-style="accent"
+            item-style="min-width: 174px"/>
+        <button id="gallery.dispatcher.cancel"
+            text="Post then cancel"
+            item-style="min-width: 154px"/>
+        <button id="gallery.dispatcher.invoke"
+            text="Worker Invoke"
+            item-style="min-width: 170px"/>
+        <label id="gallery.dispatcher.status"
+            text="Ready · BeginInvoke never executes inside the click callback"
+            classes="positive emphasis"
+            text-wrapping="word"
+            vertical-alignment="start"
+            item-style="flex: 1 1 328px"/>
+      </flex-panel>
+    </group-box>
+  </flex-panel>
 </scaled-panel>

@@ -11,7 +11,7 @@
    in design coordinates. The page keeps in code the canvases' and panes'
    faces, the splitter's minimum sizes, every event handler and the status
    line's reports. -->
-<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.dock.document"
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.dock.document" placement="absolute"
     design-size="1000 860">
 
   <label id="gallery.dock.heading"
@@ -23,12 +23,12 @@
       classes="muted body"
       bounds="26 52 920 24"/>
 
-  <scaled-group-box id="gallery.dock.group"
+  <scaled-group-box id="gallery.dock.group" placement="absolute"
       text="Dock · Left + Top + Top + Right + Bottom + Fill · z-order commands"
       design-size="930 260"
       bounds="24 92 930 260"
       classes="paper group-caption">
-    <panel id="gallery.dock.canvas"
+    <panel id="gallery.dock.canvas" placement="absolute"
         accessible-name="Dock layout specimen"
         border-style="sunken"
         padding="8"
@@ -79,12 +79,12 @@
         bounds="652 148 238 70"/>
   </scaled-group-box>
 
-  <scaled-group-box id="gallery.anchor.group"
+  <scaled-group-box id="gallery.anchor.group" placement="absolute"
       text="Anchor · fixed · stretch · centered · bottom-right · live parent resize"
       design-size="930 250"
       bounds="24 374 930 250"
       classes="paper group-caption">
-    <panel id="gallery.anchor.canvas"
+    <panel id="gallery.anchor.canvas" placement="absolute"
         accessible-name="Compound anchor specimen"
         border-style="line"
         padding="8"
@@ -119,16 +119,16 @@
         bounds="758 104 150 104"/>
   </scaled-group-box>
 
-  <scaled-group-box id="gallery.splitter.group"
+  <scaled-group-box id="gallery.splitter.group" placement="absolute"
       text="Splitter · docked after a pane · MinSize and MinExtra · live resize"
       design-size="930 190"
       bounds="24 646 930 190"
       classes="paper group-caption">
-    <panel id="gallery.splitter.canvas"
+    <panel id="gallery.splitter.canvas" placement="absolute"
         accessible-name="Splitter specimen"
         border-style="line"
         bounds="18 38 610 130">
-      <panel id="gallery.splitter.folders"
+      <panel id="gallery.splitter.folders" placement="absolute"
           bounds="0 0 160 0"
           dock="left">
         <label id="gallery.splitter.folders.title"
@@ -139,7 +139,7 @@
       <splitter id="gallery.splitter"
           accessible-name="Folders and files splitter"
           bounds="0 0 4 0"/>
-      <panel id="gallery.splitter.files"
+      <panel id="gallery.splitter.files" placement="absolute"
           dock="fill">
         <label id="gallery.splitter.files.title"
             text="Files"

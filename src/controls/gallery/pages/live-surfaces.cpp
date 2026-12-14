@@ -4,6 +4,7 @@
 #include "live-surfaces_form.hpp"
 
 #include "gui_forms/controls/content_surface.hpp"
+#include "gui_forms/controls/flex_panel.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/live_surface.hpp"
 #include "gui_forms/surface_root/sub_surface/sub_surface_host.hpp"
@@ -148,9 +149,19 @@ void LiveSurfacesPage::build_presenter() {
 
 void LiveSurfacesPage::build_content_surface() {
     content_surface_ = make_control<ContentSurface>(StableId("gallery.live-surfaces.content-surface"));
-    (*content_surface_).set_requested_bounds({384.0, 40.0, 160.0, 82.0});
     (*content_surface_).accessible_name = "Content surface";
-    (*document_.gallery_live_surfaces_sub_surface).add_child(content_surface_);
+    // The surface sits between the host and its note in the content row,
+    // 160 x 82 as before.
+    insert_before(*document_.gallery_live_surfaces_sub_surface_content, content_surface_,
+                  *document_.gallery_live_surfaces_sub_surface_note);
+    LengthPercentage width{};
+    width.length = LogicalLength{160.0};
+    LengthPercentage height{};
+    height.length = LogicalLength{82.0};
+    FlexItemLayout item{};
+    item.width = SizeValue{SizeKind::length_percentage, width};
+    item.height = SizeValue{SizeKind::length_percentage, height};
+    (*document_.gallery_live_surfaces_sub_surface_content).set_item_layout(*content_surface_, item);
     // The specimen's content publishes once and stays: no watchdog.
     (*content_surface_).set_stale_interval(FrameInterval::zero());
     ContentFrameSink sink = (*content_surface_).open_content(true);
