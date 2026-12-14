@@ -2400,7 +2400,11 @@ void SurfaceRoot::capture_pointer(const Control::Ptr& control, std::uint64_t poi
     if (control && !eligible(control)) {
         throw std::logic_error("GUI.Forms cannot capture pointer to a foreign control");
     }
-    change_pointer_capture(control, pointer_id == 0 ? 1 : pointer_id, false);
+    std::uint64_t pointer = pointer_id;
+    if (pointer == 0) {
+        pointer = control && captured_.lock() == control ? captured_pointer_id_ : pressed_pointer_id_;
+    }
+    change_pointer_capture(control, pointer == 0 ? 1 : pointer, false);
 }
 
 void SurfaceRoot::release_pointer() {
@@ -2773,7 +2777,8 @@ bool SurfaceRoot::route_pointer(PointerEvent& event, Control::Ptr& pressed_for_r
         }
         if (eligible(target)) {
             pressed_ = target;
-            capture_pointer(target, event.pointer_id == 0 ? 1 : event.pointer_id);
+            pressed_pointer_id_ = event.pointer_id == 0 ? 1 : event.pointer_id;
+            capture_pointer(target, pressed_pointer_id_);
         }
     }
     if (other_button && event.action == PointerAction::down) {

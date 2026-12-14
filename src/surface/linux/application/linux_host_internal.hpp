@@ -360,6 +360,9 @@ private:
   bool relative_cursor_hidden_{};
   int lock_x_{};
   int lock_y_{};
+  // Whether the core pointer grab of a mouse capture is held
+  // (set_pointer_capture_impl). A touch contact's capture never takes one.
+  bool capture_grabbed_{};
   // Created with the first icon.
   std::unique_ptr<X11TrayIcons> tray_;
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -491,6 +494,11 @@ public:
   // its deadline passed (Runtime::service_windows, each turn). Returns the
   // milliseconds to the deadline still ahead, or -1 when none is pending.
   int touch_hold_service(std::uint64_t now_nanoseconds);
+  // Ends every contact the touch rules still follow as lost (an unmap: the
+  // window no longer hears them), so a press they made is released and the
+  // capture it took goes with it. Stamped with the last server time seen
+  // (an unmap carries none).
+  void lose_touch_contacts();
   // Reports the compositor's state to this window (stage T5, C4): after
   // attach, and on each XFixes notification about _NET_WM_CM_S<screen>. A
   // reading that differs from the window's last report only by its
