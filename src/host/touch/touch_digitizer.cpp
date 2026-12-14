@@ -10,9 +10,11 @@ namespace {
 // The WaveShare 7-inch HDMI LCD (C), USB WS170120 (D-WAV, 0x0EEF:0x0005):
 // one finger a report, ID 1, ten bytes: tip (bit 0), contact ID,
 // pressure, X, Y, scan time, contact count; 1280 x 800 logical units over
-// a 1280 x 800 display. Its display's EDID codes are not yet recorded (0):
-// the macOS host logs every display's codes, and they go here once read
-// from the panel.
+// a 1280 x 800 display. Its display's EDID codes, read from the panel's
+// EDID on a Linux host (/sys/class/drm/<connector>/edid): manufacturer ID
+// bytes 04 81, 0x0481 (PNP "ADA"), and product code bytes 04 00
+// (little-endian), 0x0004; as CGDisplayVendorNumber and
+// CGDisplayModelNumber report them.
 constexpr std::array<TouchDigitizerLayout, 1> touch_digitizer_layouts{{
     {.vendor_id = 0x0EEFU,
      .product_id = 0x0005U,
@@ -26,8 +28,8 @@ constexpr std::array<TouchDigitizerLayout, 1> touch_digitizer_layouts{{
      .count_offset = 9U,
      .x_maximum = 1280U,
      .y_maximum = 800U,
-     .display_vendor = 0U,
-     .display_model = 0U,
+     .display_vendor = 0x0481U,
+     .display_model = 0x0004U,
      .panel_width = 1280U,
      .panel_height = 800U},
 }};
