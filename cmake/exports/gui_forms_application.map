@@ -264,6 +264,7 @@
     _ZGVZN9gui_forms12AlertRequest*;
     _ZGVZN9gui_forms12BackdropStep*;
     _ZGVZN9gui_forms12BindingTable*;
+    _ZGVZN9gui_forms12BorrowedText*;
     _ZGVZN9gui_forms12BoxAlignment*;
     _ZGVZN9gui_forms12BusinessCard*;
     _ZGVZN9gui_forms12ColorCommand*;
@@ -701,6 +702,7 @@
     _ZGVZN9gui_forms15ProgressStripes*;
     _ZGVZN9gui_forms15PropertyDefault*;
     _ZGVZN9gui_forms15PropertyRowSpec*;
+    _ZGVZN9gui_forms15PublicationGate*;
     _ZGVZN9gui_forms15ResolvedFontRun*;
     _ZGVZN9gui_forms15RibbonGroupSpec*;
     _ZGVZN9gui_forms15RibbonTabChange*;
@@ -969,6 +971,7 @@
     _ZGVZN9gui_forms17PropertyGroupSpec*;
     _ZGVZN9gui_forms17PropertyNoDefault*;
     _ZGVZN9gui_forms17PublicationHandle*;
+    _ZGVZN9gui_forms17PublicationTicket*;
     _ZGVZN9gui_forms17RecipeDeclaration*;
     _ZGVZN9gui_forms17RetainedDrawCache*;
     _ZGVZN9gui_forms17RibbonColorPicker*;
@@ -2172,6 +2175,7 @@
     _ZGVZNK9gui_forms12AlertRequest*;
     _ZGVZNK9gui_forms12BackdropStep*;
     _ZGVZNK9gui_forms12BindingTable*;
+    _ZGVZNK9gui_forms12BorrowedText*;
     _ZGVZNK9gui_forms12BoxAlignment*;
     _ZGVZNK9gui_forms12BusinessCard*;
     _ZGVZNK9gui_forms12ColorCommand*;
@@ -2609,6 +2613,7 @@
     _ZGVZNK9gui_forms15ProgressStripes*;
     _ZGVZNK9gui_forms15PropertyDefault*;
     _ZGVZNK9gui_forms15PropertyRowSpec*;
+    _ZGVZNK9gui_forms15PublicationGate*;
     _ZGVZNK9gui_forms15ResolvedFontRun*;
     _ZGVZNK9gui_forms15RibbonGroupSpec*;
     _ZGVZNK9gui_forms15RibbonTabChange*;
@@ -2877,6 +2882,7 @@
     _ZGVZNK9gui_forms17PropertyGroupSpec*;
     _ZGVZNK9gui_forms17PropertyNoDefault*;
     _ZGVZNK9gui_forms17PublicationHandle*;
+    _ZGVZNK9gui_forms17PublicationTicket*;
     _ZGVZNK9gui_forms17RecipeDeclaration*;
     _ZGVZNK9gui_forms17RetainedDrawCache*;
     _ZGVZNK9gui_forms17RibbonColorPicker*;
@@ -4268,6 +4274,7 @@
     _ZN9gui_forms12AlertRequest*;
     _ZN9gui_forms12BackdropStep*;
     _ZN9gui_forms12BindingTable*;
+    _ZN9gui_forms12BorrowedText*;
     _ZN9gui_forms12BoxAlignment*;
     _ZN9gui_forms12BusinessCard*;
     _ZN9gui_forms12ColorCommand*;
@@ -4859,6 +4866,7 @@
     _ZN9gui_forms15ProgressStripes*;
     _ZN9gui_forms15PropertyDefault*;
     _ZN9gui_forms15PropertyRowSpec*;
+    _ZN9gui_forms15PublicationGate*;
     _ZN9gui_forms15ResolvedFontRun*;
     _ZN9gui_forms15RibbonGroupSpec*;
     _ZN9gui_forms15RibbonTabChange*;
@@ -5273,6 +5281,7 @@
     _ZN9gui_forms17PropertyGroupSpec*;
     _ZN9gui_forms17PropertyNoDefault*;
     _ZN9gui_forms17PublicationHandle*;
+    _ZN9gui_forms17PublicationTicket*;
     _ZN9gui_forms17RecipeDeclaration*;
     _ZN9gui_forms17RetainedDrawCache*;
     _ZN9gui_forms17RibbonColorPicker*;
@@ -8120,6 +8129,7 @@
     _ZNK[RO]9gui_forms12AlertRequest*;
     _ZNK[RO]9gui_forms12BackdropStep*;
     _ZNK[RO]9gui_forms12BindingTable*;
+    _ZNK[RO]9gui_forms12BorrowedText*;
     _ZNK[RO]9gui_forms12BoxAlignment*;
     _ZNK[RO]9gui_forms12BusinessCard*;
     _ZNK[RO]9gui_forms12ColorCommand*;
@@ -8557,6 +8567,7 @@
     _ZNK[RO]9gui_forms15ProgressStripes*;
     _ZNK[RO]9gui_forms15PropertyDefault*;
     _ZNK[RO]9gui_forms15PropertyRowSpec*;
+    _ZNK[RO]9gui_forms15PublicationGate*;
     _ZNK[RO]9gui_forms15ResolvedFontRun*;
     _ZNK[RO]9gui_forms15RibbonGroupSpec*;
     _ZNK[RO]9gui_forms15RibbonTabChange*;
@@ -8825,6 +8836,7 @@
     _ZNK[RO]9gui_forms17PropertyGroupSpec*;
     _ZNK[RO]9gui_forms17PropertyNoDefault*;
     _ZNK[RO]9gui_forms17PublicationHandle*;
+    _ZNK[RO]9gui_forms17PublicationTicket*;
     _ZNK[RO]9gui_forms17RecipeDeclaration*;
     _ZNK[RO]9gui_forms17RetainedDrawCache*;
     _ZNK[RO]9gui_forms17RibbonColorPicker*;
@@ -10028,6 +10040,7 @@
     _ZN[KRO]9gui_forms12AlertRequest*;
     _ZN[KRO]9gui_forms12BackdropStep*;
     _ZN[KRO]9gui_forms12BindingTable*;
+    _ZN[KRO]9gui_forms12BorrowedText*;
     _ZN[KRO]9gui_forms12BoxAlignment*;
     _ZN[KRO]9gui_forms12BusinessCard*;
     _ZN[KRO]9gui_forms12ColorCommand*;
@@ -10465,6 +10478,7 @@
     _ZN[KRO]9gui_forms15ProgressStripes*;
     _ZN[KRO]9gui_forms15PropertyDefault*;
     _ZN[KRO]9gui_forms15PropertyRowSpec*;
+    _ZN[KRO]9gui_forms15PublicationGate*;
     _ZN[KRO]9gui_forms15ResolvedFontRun*;
     _ZN[KRO]9gui_forms15RibbonGroupSpec*;
     _ZN[KRO]9gui_forms15RibbonTabChange*;
@@ -10733,6 +10747,7 @@
     _ZN[KRO]9gui_forms17PropertyGroupSpec*;
     _ZN[KRO]9gui_forms17PropertyNoDefault*;
     _ZN[KRO]9gui_forms17PublicationHandle*;
+    _ZN[KRO]9gui_forms17PublicationTicket*;
     _ZN[KRO]9gui_forms17RecipeDeclaration*;
     _ZN[KRO]9gui_forms17RetainedDrawCache*;
     _ZN[KRO]9gui_forms17RibbonColorPicker*;
@@ -11936,6 +11951,7 @@
     _ZT[VIST]N9gui_forms12AlertRequest*E;
     _ZT[VIST]N9gui_forms12BackdropStep*E;
     _ZT[VIST]N9gui_forms12BindingTable*E;
+    _ZT[VIST]N9gui_forms12BorrowedText*E;
     _ZT[VIST]N9gui_forms12BoxAlignment*E;
     _ZT[VIST]N9gui_forms12BusinessCard*E;
     _ZT[VIST]N9gui_forms12ColorCommand*E;
@@ -12373,6 +12389,7 @@
     _ZT[VIST]N9gui_forms15ProgressStripes*E;
     _ZT[VIST]N9gui_forms15PropertyDefault*E;
     _ZT[VIST]N9gui_forms15PropertyRowSpec*E;
+    _ZT[VIST]N9gui_forms15PublicationGate*E;
     _ZT[VIST]N9gui_forms15ResolvedFontRun*E;
     _ZT[VIST]N9gui_forms15RibbonGroupSpec*E;
     _ZT[VIST]N9gui_forms15RibbonTabChange*E;
@@ -12641,6 +12658,7 @@
     _ZT[VIST]N9gui_forms17PropertyGroupSpec*E;
     _ZT[VIST]N9gui_forms17PropertyNoDefault*E;
     _ZT[VIST]N9gui_forms17PublicationHandle*E;
+    _ZT[VIST]N9gui_forms17PublicationTicket*E;
     _ZT[VIST]N9gui_forms17RecipeDeclaration*E;
     _ZT[VIST]N9gui_forms17RetainedDrawCache*E;
     _ZT[VIST]N9gui_forms17RibbonColorPicker*E;
@@ -13844,6 +13862,7 @@
     _ZT[hvc]*9gui_forms12AlertRequest*;
     _ZT[hvc]*9gui_forms12BackdropStep*;
     _ZT[hvc]*9gui_forms12BindingTable*;
+    _ZT[hvc]*9gui_forms12BorrowedText*;
     _ZT[hvc]*9gui_forms12BoxAlignment*;
     _ZT[hvc]*9gui_forms12BusinessCard*;
     _ZT[hvc]*9gui_forms12ColorCommand*;
@@ -14281,6 +14300,7 @@
     _ZT[hvc]*9gui_forms15ProgressStripes*;
     _ZT[hvc]*9gui_forms15PropertyDefault*;
     _ZT[hvc]*9gui_forms15PropertyRowSpec*;
+    _ZT[hvc]*9gui_forms15PublicationGate*;
     _ZT[hvc]*9gui_forms15ResolvedFontRun*;
     _ZT[hvc]*9gui_forms15RibbonGroupSpec*;
     _ZT[hvc]*9gui_forms15RibbonTabChange*;
@@ -14549,6 +14569,7 @@
     _ZT[hvc]*9gui_forms17PropertyGroupSpec*;
     _ZT[hvc]*9gui_forms17PropertyNoDefault*;
     _ZT[hvc]*9gui_forms17PublicationHandle*;
+    _ZT[hvc]*9gui_forms17PublicationTicket*;
     _ZT[hvc]*9gui_forms17RecipeDeclaration*;
     _ZT[hvc]*9gui_forms17RetainedDrawCache*;
     _ZT[hvc]*9gui_forms17RibbonColorPicker*;
@@ -15752,6 +15773,7 @@
     _ZZN9gui_forms12AlertRequest*;
     _ZZN9gui_forms12BackdropStep*;
     _ZZN9gui_forms12BindingTable*;
+    _ZZN9gui_forms12BorrowedText*;
     _ZZN9gui_forms12BoxAlignment*;
     _ZZN9gui_forms12BusinessCard*;
     _ZZN9gui_forms12ColorCommand*;
@@ -16189,6 +16211,7 @@
     _ZZN9gui_forms15ProgressStripes*;
     _ZZN9gui_forms15PropertyDefault*;
     _ZZN9gui_forms15PropertyRowSpec*;
+    _ZZN9gui_forms15PublicationGate*;
     _ZZN9gui_forms15ResolvedFontRun*;
     _ZZN9gui_forms15RibbonGroupSpec*;
     _ZZN9gui_forms15RibbonTabChange*;
@@ -16457,6 +16480,7 @@
     _ZZN9gui_forms17PropertyGroupSpec*;
     _ZZN9gui_forms17PropertyNoDefault*;
     _ZZN9gui_forms17PublicationHandle*;
+    _ZZN9gui_forms17PublicationTicket*;
     _ZZN9gui_forms17RecipeDeclaration*;
     _ZZN9gui_forms17RetainedDrawCache*;
     _ZZN9gui_forms17RibbonColorPicker*;
@@ -17660,6 +17684,7 @@
     _ZZNK9gui_forms12AlertRequest*;
     _ZZNK9gui_forms12BackdropStep*;
     _ZZNK9gui_forms12BindingTable*;
+    _ZZNK9gui_forms12BorrowedText*;
     _ZZNK9gui_forms12BoxAlignment*;
     _ZZNK9gui_forms12BusinessCard*;
     _ZZNK9gui_forms12ColorCommand*;
@@ -18097,6 +18122,7 @@
     _ZZNK9gui_forms15ProgressStripes*;
     _ZZNK9gui_forms15PropertyDefault*;
     _ZZNK9gui_forms15PropertyRowSpec*;
+    _ZZNK9gui_forms15PublicationGate*;
     _ZZNK9gui_forms15ResolvedFontRun*;
     _ZZNK9gui_forms15RibbonGroupSpec*;
     _ZZNK9gui_forms15RibbonTabChange*;
@@ -18365,6 +18391,7 @@
     _ZZNK9gui_forms17PropertyGroupSpec*;
     _ZZNK9gui_forms17PropertyNoDefault*;
     _ZZNK9gui_forms17PublicationHandle*;
+    _ZZNK9gui_forms17PublicationTicket*;
     _ZZNK9gui_forms17RecipeDeclaration*;
     _ZZNK9gui_forms17RetainedDrawCache*;
     _ZZNK9gui_forms17RibbonColorPicker*;
