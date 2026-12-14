@@ -292,7 +292,7 @@ void apply_image_attributes(SkPaint& paint,
         return;
     }
     const std::array<double, 25>& colors = (*attributes.color_matrix.value());
-    float matrix[20]{};
+    std::array<float, 20> matrix{};
     for (std::size_t output = 0; output < 4U; ++output) {
         for (std::size_t input = 0; input < 4U; ++input) {
             matrix[output * 5U + input] = static_cast<float>(
@@ -301,7 +301,7 @@ void apply_image_attributes(SkPaint& paint,
         matrix[output * 5U + 4U] = static_cast<float>(
             colors[20U + output] * 255.0);
     }
-    paint.setColorFilter(SkColorFilters::Matrix(matrix));
+    paint.setColorFilter(SkColorFilters::Matrix(matrix.data()));
 }
 
 [[nodiscard]] SkSamplingOptions sampling_for(const GraphicsState& state) {
@@ -609,13 +609,13 @@ std::vector<SkScalar> preset_dash_pattern(DashStyle style, SkScalar width) {
             std::abs(along_sine) * brush.bounds.height / 2.0;
         const PointF center{brush.bounds.x + brush.bounds.width / 2.0,
                             brush.bounds.y + brush.bounds.height / 2.0};
-        const SkPoint points[] = {
+        const std::array<SkPoint, 2> points{{
             {static_cast<SkScalar>(center.x - along_cosine * half_length),
              static_cast<SkScalar>(center.y - along_sine * half_length)},
             {static_cast<SkScalar>(center.x + along_cosine * half_length),
              static_cast<SkScalar>(center.y + along_sine * half_length)},
-        };
-        SkGradientShaderResult made = SkShaders::LinearGradient(points, gradient);
+        }};
+        SkGradientShaderResult made = SkShaders::LinearGradient(points.data(), gradient);
         if (made.rejection != SkGradientRejection::kNone) {
             return false;
         }

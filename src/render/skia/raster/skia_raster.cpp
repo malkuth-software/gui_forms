@@ -395,9 +395,9 @@ SkPaint make_paint(Color color) {
 sk_sp<SkShader> linear_gradient_shader(const Point start, const Point end, const std::span<const GradientStop> stops,
                                        const GradientSpreadMode spread) {
     const SkGradientData data = to_sk_gradient(stops);
-    const SkPoint points[2]{{static_cast<SkScalar>(start.x), static_cast<SkScalar>(start.y)},
-                            {static_cast<SkScalar>(end.x), static_cast<SkScalar>(end.y)}};
-    SkGradientShaderResult made = SkShaders::LinearGradient(points, make_sk_gradient(data, spread));
+    const std::array<SkPoint, 2> points{{{static_cast<SkScalar>(start.x), static_cast<SkScalar>(start.y)},
+                                         {static_cast<SkScalar>(end.x), static_cast<SkScalar>(end.y)}}};
+    SkGradientShaderResult made = SkShaders::LinearGradient(points.data(), make_sk_gradient(data, spread));
     if (made.rejection != SkGradientRejection::kNone) {
         return nullptr;
     }

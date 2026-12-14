@@ -157,11 +157,11 @@ double SweepScope::graticule_y(std::int32_t line) const noexcept {
 }
 
 std::string SweepScope::caption_text() const {
-    char percent[32]{};
+    std::array<char, 32> percent{};
     // snprintf terminates the text even when it cuts it; a cut label is harmless here.
-    static_cast<void>(std::snprintf(percent, sizeof(percent), " %.0f%%", normalized_value() * 100.0));
+    static_cast<void>(std::snprintf(percent.data(), percent.size(), " %.0f%%", normalized_value() * 100.0));
     std::string text = caption.read();
-    text += percent;
+    text += percent.data();
     return text;
 }
 

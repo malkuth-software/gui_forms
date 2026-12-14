@@ -9,6 +9,7 @@
 #include <span>
 #include <stdexcept>
 #include <utility>
+#include <vector>
 
 namespace gui_forms {
 namespace {
@@ -80,7 +81,8 @@ SurfaceMaterial gloss_material(const GlossColours& colours, double corner_radius
     };
     SurfaceMaterial material{};
     material.fills.clear();
-    material.fills.push_back(MaterialFillLayer::linear(Point{0.0, 0.0}, Point{0.0, 1.0}, stops, std::size(stops)));
+    material.fills.push_back(MaterialFillLayer::linear(Point{0.0, 0.0}, Point{0.0, 1.0},
+                                                       std::vector<GradientStop>(std::begin(stops), std::end(stops))));
     const double border_width = 1.0;
     material.border.set(MaterialBorder{colours.border, border_width});
     MaterialKeyline shine{};
@@ -111,7 +113,8 @@ SurfaceMaterial finished_surface_material(const SurfaceMaterial& material) {
         {gloss_break_end, darkened(middle, finish_break_darkening * finish)},
         {1.0, bottom},
     };
-    MaterialFillLayer rebuilt = MaterialFillLayer::linear(Point{0.0, 0.0}, Point{0.0, 1.0}, stops, std::size(stops));
+    MaterialFillLayer rebuilt = MaterialFillLayer::linear(
+        Point{0.0, 0.0}, Point{0.0, 1.0}, std::vector<GradientStop>(std::begin(stops), std::end(stops)));
     rebuilt.blend = first.blend;
     result.fills.front() = std::move(rebuilt);
     MaterialKeyline shine{};

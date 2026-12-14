@@ -235,13 +235,16 @@ rules = ["array-decay"]
 what = "no array-to-pointer decay that no extent check or named helper covers: pass a span or a borrowed view (house style 7: borrowed spans; 3: state array shape and active length)"
 exempt = ["host", "generated"]
 # The functions an array may decay in: stx::Array's own members (its view,
-# data and iterators carry Count), and the literal types that keep the
+# data and iterators carry Count), stx::Chunked's own members (its inline
+# slots and each block's slots are walked by its own count and lanes), and
+# the literal types that keep the
 # bound beside the pointer they store. GUI.Forms names no extent checks
 # (`extent_checks`, STXlib's FFT kernels have one): every decay outside
 # these helpers is reported.
 [pass.options]
 helpers = [
     "stx::Array::*",
+    "stx::Chunked::*",
     "gui_forms::StableIdLiteral::StableIdLiteral",
     "gui_forms::detail::GateSite::GateSite",
     "gui_forms::MessageName::MessageName",
