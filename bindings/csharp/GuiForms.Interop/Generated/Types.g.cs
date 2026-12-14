@@ -1152,7 +1152,18 @@ public unsafe struct gf_composite_spec
     public ulong child_type_count;
 }
 
-/// <summary>gf_custom_controls_table (table, 56 bytes).</summary>
+/// <summary>gf_publication_spec (extensible, 32 bytes).</summary>
+[StructLayout(LayoutKind.Sequential)]
+public unsafe struct gf_publication_spec
+{
+    public uint struct_size;
+    public gf_publication_mode mode;
+    public void* context;
+    public delegate* unmanaged[Cdecl]<void*, gf_object, ulong, long, void> grant;
+    public delegate* unmanaged[Cdecl]<void*, void> release;
+}
+
+/// <summary>gf_custom_controls_table (table, 96 bytes).</summary>
 [StructLayout(LayoutKind.Sequential)]
 public unsafe struct gf_custom_controls_table
 {
@@ -1164,6 +1175,11 @@ public unsafe struct gf_custom_controls_table
     public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, gf_object*, gf_status> create_composite;
     public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, uint*, gf_status> perform_composite;
     public delegate* unmanaged[Cdecl]<gf_object, gf_utf8_view, gf_object*, gf_status> composite_child;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_publication_spec*, gf_status> open_publication;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_status> need_publication;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_status> withdraw_publication;
+    public delegate* unmanaged[Cdecl]<gf_object, ulong, gf_status> decline_publication;
+    public delegate* unmanaged[Cdecl]<gf_object, gf_status> close_publication;
 }
 
 /// <summary>gf_binding_arguments (extensible, 96 bytes).</summary>

@@ -159,6 +159,7 @@
     _ZGVZN9gui_forms10automation13ModelToolSpec*;
     _ZGVZN9gui_forms10automation14ModelToolReply*;
     _ZGVZN9gui_forms10automation16ModelInspectText*;
+    _ZGVZN9gui_forms10automation16ModelToolRefusal*;
     _ZGVZN9gui_forms10automation19ModelInspectRequest*;
     _ZGVZN9gui_forms10engine_lcd11LcdPixelBox*;
     _ZGVZN9gui_forms10engine_lcd12LcdGridShape*;
@@ -203,6 +204,7 @@
     _ZGVZN9gui_forms11EffectSetup*;
     _ZGVZN9gui_forms11FinishTiles*;
     _ZGVZN9gui_forms11FontCommand*;
+    _ZGVZN9gui_forms11FontUnitUse*;
     _ZGVZN9gui_forms11GlyphSource*;
     _ZGVZN9gui_forms11GraphResult*;
     _ZGVZN9gui_forms11GridPattern*;
@@ -262,7 +264,6 @@
     _ZGVZN9gui_forms12AlertRequest*;
     _ZGVZN9gui_forms12BackdropStep*;
     _ZGVZN9gui_forms12BindingTable*;
-    _ZGVZN9gui_forms12BorrowedText*;
     _ZGVZN9gui_forms12BoxAlignment*;
     _ZGVZN9gui_forms12BusinessCard*;
     _ZGVZN9gui_forms12ColorCommand*;
@@ -288,6 +289,7 @@
     _ZGVZN9gui_forms12GradientStop*;
     _ZGVZN9gui_forms12GrayTextMask*;
     _ZGVZN9gui_forms12GridItemArea*;
+    _ZGVZN9gui_forms12GridLineName*;
     _ZGVZN9gui_forms12HatchPattern*;
     _ZGVZN9gui_forms12HelpPageCell*;
     _ZGVZN9gui_forms12HelpPageLink*;
@@ -797,6 +799,7 @@
     _ZGVZN9gui_forms16HostCloseRequest*;
     _ZGVZN9gui_forms16HostDialogResult*;
     _ZGVZN9gui_forms16HostDisplayEvent*;
+    _ZGVZN9gui_forms16HostHighContrast*;
     _ZGVZN9gui_forms16HostTrayMenuItem*;
     _ZGVZN9gui_forms16ImageAtlasLayout*;
     _ZGVZN9gui_forms16ImageDrawOpacity*;
@@ -804,6 +807,7 @@
     _ZGVZN9gui_forms16ItemContentPaint*;
     _ZGVZN9gui_forms16LayoutConstraint*;
     _ZGVZN9gui_forms16LayoutDiagnostic*;
+    _ZGVZN9gui_forms16LengthExpression*;
     _ZGVZN9gui_forms16LengthPercentage*;
     _ZGVZN9gui_forms16LibraryAllocated*;
     _ZGVZN9gui_forms16LinearLightLevel*;
@@ -833,6 +837,7 @@
     _ZGVZN9gui_forms16PartRecordHandle*;
     _ZGVZN9gui_forms16PlotCustomExtent*;
     _ZGVZN9gui_forms16PlotCustomSeries*;
+    _ZGVZN9gui_forms16PublicationGrant*;
     _ZGVZN9gui_forms16RangeScrollEvent*;
     _ZGVZN9gui_forms16RetainedDrawMemo*;
     _ZGVZN9gui_forms16RibbonRecentItem*;
@@ -860,6 +865,7 @@
     _ZGVZN9gui_forms16ThemePackageFile*;
     _ZGVZN9gui_forms16ThemeRelationRow*;
     _ZGVZN9gui_forms16ThemeRoleColours*;
+    _ZGVZN9gui_forms16TouchDeclaration*;
     _ZGVZN9gui_forms16UserThemeFolders*;
     _ZGVZN9gui_forms16Utf8ScalarDecode*;
     _ZGVZN9gui_forms16ValueBarContrast*;
@@ -906,6 +912,7 @@
     _ZGVZN9gui_forms17FocusScopeOptions*;
     _ZGVZN9gui_forms17FontFallbackMatch*;
     _ZGVZN9gui_forms17FontFamilyStackId*;
+    _ZGVZN9gui_forms17FontRelativeBasis*;
     _ZGVZN9gui_forms17FormDocumentCheck*;
     _ZGVZN9gui_forms17FormMockupHandler*;
     _ZGVZN9gui_forms17FrameEngineCounts*;
@@ -961,6 +968,7 @@
     _ZGVZN9gui_forms17PropertyEnumValue*;
     _ZGVZN9gui_forms17PropertyGroupSpec*;
     _ZGVZN9gui_forms17PropertyNoDefault*;
+    _ZGVZN9gui_forms17PublicationHandle*;
     _ZGVZN9gui_forms17RecipeDeclaration*;
     _ZGVZN9gui_forms17RetainedDrawCache*;
     _ZGVZN9gui_forms17RibbonColorPicker*;
@@ -1164,6 +1172,7 @@
     _ZGVZN9gui_forms19FrameGenerateCounts*;
     _ZGVZN9gui_forms19GridAvailableExtent*;
     _ZGVZN9gui_forms19GridLayoutWorkspace*;
+    _ZGVZN9gui_forms19HighContrastPalette*;
     _ZGVZN9gui_forms19HostActivationEvent*;
     _ZGVZN9gui_forms19HostCompositorEvent*;
     _ZGVZN9gui_forms19HostDialogHelpEvent*;
@@ -1289,6 +1298,7 @@
     _ZGVZN9gui_forms20HostedContentOptions*;
     _ZGVZN9gui_forms20ImageAtlasStatistics*;
     _ZGVZN9gui_forms20InstrumentModuleSpec*;
+    _ZGVZN9gui_forms20LengthExpressionNode*;
     _ZGVZN9gui_forms20MaterialColourFilter*;
     _ZGVZN9gui_forms20MaterialColourMatrix*;
     _ZGVZN9gui_forms20MaterialColourStages*;
@@ -1435,6 +1445,7 @@
     _ZGVZN9gui_forms22InstrumentModuleToggle*;
     _ZGVZN9gui_forms22InteractionDeclaration*;
     _ZGVZN9gui_forms22LayoutTransactionState*;
+    _ZGVZN9gui_forms22LengthExpressionHandle*;
     _ZGVZN9gui_forms22ListViewItemActivation*;
     _ZGVZN9gui_forms22LivePresentationRecord*;
     _ZGVZN9gui_forms22LiveSurfaceDescription*;
@@ -2056,6 +2067,7 @@
     _ZGVZNK9gui_forms10automation13ModelToolSpec*;
     _ZGVZNK9gui_forms10automation14ModelToolReply*;
     _ZGVZNK9gui_forms10automation16ModelInspectText*;
+    _ZGVZNK9gui_forms10automation16ModelToolRefusal*;
     _ZGVZNK9gui_forms10automation19ModelInspectRequest*;
     _ZGVZNK9gui_forms10engine_lcd11LcdPixelBox*;
     _ZGVZNK9gui_forms10engine_lcd12LcdGridShape*;
@@ -2100,6 +2112,7 @@
     _ZGVZNK9gui_forms11EffectSetup*;
     _ZGVZNK9gui_forms11FinishTiles*;
     _ZGVZNK9gui_forms11FontCommand*;
+    _ZGVZNK9gui_forms11FontUnitUse*;
     _ZGVZNK9gui_forms11GlyphSource*;
     _ZGVZNK9gui_forms11GraphResult*;
     _ZGVZNK9gui_forms11GridPattern*;
@@ -2159,7 +2172,6 @@
     _ZGVZNK9gui_forms12AlertRequest*;
     _ZGVZNK9gui_forms12BackdropStep*;
     _ZGVZNK9gui_forms12BindingTable*;
-    _ZGVZNK9gui_forms12BorrowedText*;
     _ZGVZNK9gui_forms12BoxAlignment*;
     _ZGVZNK9gui_forms12BusinessCard*;
     _ZGVZNK9gui_forms12ColorCommand*;
@@ -2185,6 +2197,7 @@
     _ZGVZNK9gui_forms12GradientStop*;
     _ZGVZNK9gui_forms12GrayTextMask*;
     _ZGVZNK9gui_forms12GridItemArea*;
+    _ZGVZNK9gui_forms12GridLineName*;
     _ZGVZNK9gui_forms12HatchPattern*;
     _ZGVZNK9gui_forms12HelpPageCell*;
     _ZGVZNK9gui_forms12HelpPageLink*;
@@ -2694,6 +2707,7 @@
     _ZGVZNK9gui_forms16HostCloseRequest*;
     _ZGVZNK9gui_forms16HostDialogResult*;
     _ZGVZNK9gui_forms16HostDisplayEvent*;
+    _ZGVZNK9gui_forms16HostHighContrast*;
     _ZGVZNK9gui_forms16HostTrayMenuItem*;
     _ZGVZNK9gui_forms16ImageAtlasLayout*;
     _ZGVZNK9gui_forms16ImageDrawOpacity*;
@@ -2701,6 +2715,7 @@
     _ZGVZNK9gui_forms16ItemContentPaint*;
     _ZGVZNK9gui_forms16LayoutConstraint*;
     _ZGVZNK9gui_forms16LayoutDiagnostic*;
+    _ZGVZNK9gui_forms16LengthExpression*;
     _ZGVZNK9gui_forms16LengthPercentage*;
     _ZGVZNK9gui_forms16LibraryAllocated*;
     _ZGVZNK9gui_forms16LinearLightLevel*;
@@ -2730,6 +2745,7 @@
     _ZGVZNK9gui_forms16PartRecordHandle*;
     _ZGVZNK9gui_forms16PlotCustomExtent*;
     _ZGVZNK9gui_forms16PlotCustomSeries*;
+    _ZGVZNK9gui_forms16PublicationGrant*;
     _ZGVZNK9gui_forms16RangeScrollEvent*;
     _ZGVZNK9gui_forms16RetainedDrawMemo*;
     _ZGVZNK9gui_forms16RibbonRecentItem*;
@@ -2757,6 +2773,7 @@
     _ZGVZNK9gui_forms16ThemePackageFile*;
     _ZGVZNK9gui_forms16ThemeRelationRow*;
     _ZGVZNK9gui_forms16ThemeRoleColours*;
+    _ZGVZNK9gui_forms16TouchDeclaration*;
     _ZGVZNK9gui_forms16UserThemeFolders*;
     _ZGVZNK9gui_forms16Utf8ScalarDecode*;
     _ZGVZNK9gui_forms16ValueBarContrast*;
@@ -2803,6 +2820,7 @@
     _ZGVZNK9gui_forms17FocusScopeOptions*;
     _ZGVZNK9gui_forms17FontFallbackMatch*;
     _ZGVZNK9gui_forms17FontFamilyStackId*;
+    _ZGVZNK9gui_forms17FontRelativeBasis*;
     _ZGVZNK9gui_forms17FormDocumentCheck*;
     _ZGVZNK9gui_forms17FormMockupHandler*;
     _ZGVZNK9gui_forms17FrameEngineCounts*;
@@ -2858,6 +2876,7 @@
     _ZGVZNK9gui_forms17PropertyEnumValue*;
     _ZGVZNK9gui_forms17PropertyGroupSpec*;
     _ZGVZNK9gui_forms17PropertyNoDefault*;
+    _ZGVZNK9gui_forms17PublicationHandle*;
     _ZGVZNK9gui_forms17RecipeDeclaration*;
     _ZGVZNK9gui_forms17RetainedDrawCache*;
     _ZGVZNK9gui_forms17RibbonColorPicker*;
@@ -3061,6 +3080,7 @@
     _ZGVZNK9gui_forms19FrameGenerateCounts*;
     _ZGVZNK9gui_forms19GridAvailableExtent*;
     _ZGVZNK9gui_forms19GridLayoutWorkspace*;
+    _ZGVZNK9gui_forms19HighContrastPalette*;
     _ZGVZNK9gui_forms19HostActivationEvent*;
     _ZGVZNK9gui_forms19HostCompositorEvent*;
     _ZGVZNK9gui_forms19HostDialogHelpEvent*;
@@ -3186,6 +3206,7 @@
     _ZGVZNK9gui_forms20HostedContentOptions*;
     _ZGVZNK9gui_forms20ImageAtlasStatistics*;
     _ZGVZNK9gui_forms20InstrumentModuleSpec*;
+    _ZGVZNK9gui_forms20LengthExpressionNode*;
     _ZGVZNK9gui_forms20MaterialColourFilter*;
     _ZGVZNK9gui_forms20MaterialColourMatrix*;
     _ZGVZNK9gui_forms20MaterialColourStages*;
@@ -3332,6 +3353,7 @@
     _ZGVZNK9gui_forms22InstrumentModuleToggle*;
     _ZGVZNK9gui_forms22InteractionDeclaration*;
     _ZGVZNK9gui_forms22LayoutTransactionState*;
+    _ZGVZNK9gui_forms22LengthExpressionHandle*;
     _ZGVZNK9gui_forms22ListViewItemActivation*;
     _ZGVZNK9gui_forms22LivePresentationRecord*;
     _ZGVZNK9gui_forms22LiveSurfaceDescription*;
@@ -4015,6 +4037,7 @@
     _ZN9gui_forms10automation14model_drivableB*;
     _ZN9gui_forms10automation14model_drivableE*;
     _ZN9gui_forms10automation16ModelInspectText*;
+    _ZN9gui_forms10automation16ModelToolRefusal*;
     _ZN9gui_forms10automation16set_mcp_identityB*;
     _ZN9gui_forms10automation16set_mcp_identityE*;
     _ZN9gui_forms10automation16set_opens_dialogB*;
@@ -4027,6 +4050,8 @@
     _ZN9gui_forms10automation18action_destructiveE*;
     _ZN9gui_forms10automation18complete_user_stepB*;
     _ZN9gui_forms10automation18complete_user_stepE*;
+    _ZN9gui_forms10automation18model_tool_refusalB*;
+    _ZN9gui_forms10automation18model_tool_refusalE*;
     _ZN9gui_forms10automation18set_model_app_noteB*;
     _ZN9gui_forms10automation18set_model_app_noteE*;
     _ZN9gui_forms10automation18set_model_drivableB*;
@@ -4036,6 +4061,8 @@
     _ZN9gui_forms10automation18window_destructiveB*;
     _ZN9gui_forms10automation18window_destructiveE*;
     _ZN9gui_forms10automation19ModelInspectRequest*;
+    _ZN9gui_forms10automation19add_model_file_rootB*;
+    _ZN9gui_forms10automation19add_model_file_rootE*;
     _ZN9gui_forms10automation19register_model_toolB*;
     _ZN9gui_forms10automation19register_model_toolE*;
     _ZN9gui_forms10automation19report_model_effectB*;
@@ -4056,6 +4083,8 @@
     _ZN9gui_forms10automation23model_pending_state_setE*;
     _ZN9gui_forms10automation23set_model_pending_stateB*;
     _ZN9gui_forms10automation23set_model_pending_stateE*;
+    _ZN9gui_forms10automation24model_tool_refusal_countB*;
+    _ZN9gui_forms10automation24model_tool_refusal_countE*;
     _ZN9gui_forms10automation25clear_model_pending_stateB*;
     _ZN9gui_forms10automation25clear_model_pending_stateE*;
     _ZN9gui_forms10automation25command_hidden_from_modelB*;
@@ -4124,6 +4153,8 @@
     _ZN9gui_forms10engine_lcd9DotBuffer*;
     _ZN9gui_forms10export_rtfB*;
     _ZN9gui_forms10export_rtfE*;
+    _ZN9gui_forms10font_unitsB*;
+    _ZN9gui_forms10font_unitsE*;
     _ZN9gui_forms10import_rtfB*;
     _ZN9gui_forms10import_rtfE*;
     _ZN9gui_forms10paint_partB*;
@@ -4159,6 +4190,7 @@
     _ZN9gui_forms11EffectSetup*;
     _ZN9gui_forms11FinishTiles*;
     _ZN9gui_forms11FontCommand*;
+    _ZN9gui_forms11FontUnitUse*;
     _ZN9gui_forms11GlyphSource*;
     _ZN9gui_forms11GraphResult*;
     _ZN9gui_forms11GridPattern*;
@@ -4230,11 +4262,12 @@
     _ZN9gui_forms11search_helpE*;
     _ZN9gui_forms11unit_formatB*;
     _ZN9gui_forms11unit_formatE*;
+    _ZN9gui_forms11used_insetsB*;
+    _ZN9gui_forms11used_insetsE*;
     _ZN9gui_forms12ActiveBorder*;
     _ZN9gui_forms12AlertRequest*;
     _ZN9gui_forms12BackdropStep*;
     _ZN9gui_forms12BindingTable*;
-    _ZN9gui_forms12BorrowedText*;
     _ZN9gui_forms12BoxAlignment*;
     _ZN9gui_forms12BusinessCard*;
     _ZN9gui_forms12ColorCommand*;
@@ -4260,6 +4293,7 @@
     _ZN9gui_forms12GradientStop*;
     _ZN9gui_forms12GrayTextMask*;
     _ZN9gui_forms12GridItemArea*;
+    _ZN9gui_forms12GridLineName*;
     _ZN9gui_forms12HatchPattern*;
     _ZN9gui_forms12HelpPageCell*;
     _ZN9gui_forms12HelpPageLink*;
@@ -4523,6 +4557,8 @@
     _ZN9gui_forms13display_labelE*;
     _ZN9gui_forms13effect_detail14StorageRelease*;
     _ZN9gui_forms13effect_detail15BlurWorkRelease*;
+    _ZN9gui_forms13finite_lengthB*;
+    _ZN9gui_forms13finite_lengthE*;
     _ZN9gui_forms13hit_dock_dropB*;
     _ZN9gui_forms13hit_dock_dropE*;
     _ZN9gui_forms13motion_easingB*;
@@ -4659,6 +4695,8 @@
     _ZN9gui_forms14UserThemeFiles*;
     _ZN9gui_forms14VectorDocument*;
     _ZN9gui_forms14XmlWriteResult*;
+    _ZN9gui_forms14add_font_unitsB*;
+    _ZN9gui_forms14add_font_unitsE*;
     _ZN9gui_forms14compose_framesB*;
     _ZN9gui_forms14compose_framesE*;
     _ZN9gui_forms14declares_stateB*;
@@ -4707,6 +4745,8 @@
     _ZN9gui_forms14part_role_nameE*;
     _ZN9gui_forms14port_side_nameB*;
     _ZN9gui_forms14port_side_nameE*;
+    _ZN9gui_forms14resolve_lengthB*;
+    _ZN9gui_forms14resolve_lengthE*;
     _ZN9gui_forms14sha256_of_textB*;
     _ZN9gui_forms14sha256_of_textE*;
     _ZN9gui_forms14shape_containsB*;
@@ -4975,6 +5015,7 @@
     _ZN9gui_forms16HostCloseRequest*;
     _ZN9gui_forms16HostDialogResult*;
     _ZN9gui_forms16HostDisplayEvent*;
+    _ZN9gui_forms16HostHighContrast*;
     _ZN9gui_forms16HostTrayMenuItem*;
     _ZN9gui_forms16ImageAtlasLayout*;
     _ZN9gui_forms16ImageDrawOpacity*;
@@ -4982,6 +5023,7 @@
     _ZN9gui_forms16ItemContentPaint*;
     _ZN9gui_forms16LayoutConstraint*;
     _ZN9gui_forms16LayoutDiagnostic*;
+    _ZN9gui_forms16LengthExpression*;
     _ZN9gui_forms16LengthPercentage*;
     _ZN9gui_forms16LibraryAllocated*;
     _ZN9gui_forms16LinearLightLevel*;
@@ -5011,6 +5053,7 @@
     _ZN9gui_forms16PartRecordHandle*;
     _ZN9gui_forms16PlotCustomExtent*;
     _ZN9gui_forms16PlotCustomSeries*;
+    _ZN9gui_forms16PublicationGrant*;
     _ZN9gui_forms16RangeScrollEvent*;
     _ZN9gui_forms16RetainedDrawMemo*;
     _ZN9gui_forms16RibbonRecentItem*;
@@ -5038,6 +5081,7 @@
     _ZN9gui_forms16ThemePackageFile*;
     _ZN9gui_forms16ThemeRelationRow*;
     _ZN9gui_forms16ThemeRoleColours*;
+    _ZN9gui_forms16TouchDeclaration*;
     _ZN9gui_forms16UserThemeFolders*;
     _ZN9gui_forms16Utf8ScalarDecode*;
     _ZN9gui_forms16ValueBarContrast*;
@@ -5172,6 +5216,7 @@
     _ZN9gui_forms17FocusScopeOptions*;
     _ZN9gui_forms17FontFallbackMatch*;
     _ZN9gui_forms17FontFamilyStackId*;
+    _ZN9gui_forms17FontRelativeBasis*;
     _ZN9gui_forms17FormDocumentCheck*;
     _ZN9gui_forms17FormMockupHandler*;
     _ZN9gui_forms17FrameEngineCounts*;
@@ -5227,6 +5272,7 @@
     _ZN9gui_forms17PropertyEnumValue*;
     _ZN9gui_forms17PropertyGroupSpec*;
     _ZN9gui_forms17PropertyNoDefault*;
+    _ZN9gui_forms17PublicationHandle*;
     _ZN9gui_forms17RecipeDeclaration*;
     _ZN9gui_forms17RetainedDrawCache*;
     _ZN9gui_forms17RibbonColorPicker*;
@@ -5538,6 +5584,8 @@
     _ZN9gui_forms18decode_utf8_scalarE*;
     _ZN9gui_forms18default_parametersB*;
     _ZN9gui_forms18default_parametersE*;
+    _ZN9gui_forms18depends_on_percentB*;
+    _ZN9gui_forms18depends_on_percentE*;
     _ZN9gui_forms18describe_exceptionB*;
     _ZN9gui_forms18describe_exceptionE*;
     _ZN9gui_forms18diagnostic_overlayB*;
@@ -5568,6 +5616,8 @@
     _ZN9gui_forms18is_registered_nameE*;
     _ZN9gui_forms18nearest_stock_iconB*;
     _ZN9gui_forms18nearest_stock_iconE*;
+    _ZN9gui_forms18nonnegative_lengthB*;
+    _ZN9gui_forms18nonnegative_lengthE*;
     _ZN9gui_forms18paint_canvas_focusB*;
     _ZN9gui_forms18paint_canvas_focusE*;
     _ZN9gui_forms18paint_canvas_knifeB*;
@@ -5590,6 +5640,8 @@
     _ZN9gui_forms18scene_cubic_boundsE*;
     _ZN9gui_forms18scene_zoomed_aboutB*;
     _ZN9gui_forms18scene_zoomed_aboutE*;
+    _ZN9gui_forms18semantic_help_textB*;
+    _ZN9gui_forms18semantic_help_textE*;
     _ZN9gui_forms18semantic_role_nameB*;
     _ZN9gui_forms18semantic_role_nameE*;
     _ZN9gui_forms18set_host_languagesB*;
@@ -5654,6 +5706,7 @@
     _ZN9gui_forms19FrameGenerateCounts*;
     _ZN9gui_forms19GridAvailableExtent*;
     _ZN9gui_forms19GridLayoutWorkspace*;
+    _ZN9gui_forms19HighContrastPalette*;
     _ZN9gui_forms19HostActivationEvent*;
     _ZN9gui_forms19HostCompositorEvent*;
     _ZN9gui_forms19HostDialogHelpEvent*;
@@ -5863,6 +5916,8 @@
     _ZN9gui_forms19rotated_text_anchorE*;
     _ZN9gui_forms19rotated_text_boundsB*;
     _ZN9gui_forms19rotated_text_boundsE*;
+    _ZN9gui_forms19same_representationB*;
+    _ZN9gui_forms19same_representationE*;
     _ZN9gui_forms19semantic_state_nameB*;
     _ZN9gui_forms19semantic_state_nameE*;
     _ZN9gui_forms19show_specimen_stateB*;
@@ -5935,6 +5990,7 @@
     _ZN9gui_forms20HostedContentOptions*;
     _ZN9gui_forms20ImageAtlasStatistics*;
     _ZN9gui_forms20InstrumentModuleSpec*;
+    _ZN9gui_forms20LengthExpressionNode*;
     _ZN9gui_forms20MaterialColourFilter*;
     _ZN9gui_forms20MaterialColourMatrix*;
     _ZN9gui_forms20MaterialColourStages*;
@@ -6285,6 +6341,7 @@
     _ZN9gui_forms22InstrumentModuleToggle*;
     _ZN9gui_forms22InteractionDeclaration*;
     _ZN9gui_forms22LayoutTransactionState*;
+    _ZN9gui_forms22LengthExpressionHandle*;
     _ZN9gui_forms22ListViewItemActivation*;
     _ZN9gui_forms22LivePresentationRecord*;
     _ZN9gui_forms22LiveSurfaceDescription*;
@@ -6959,6 +7016,8 @@
     _ZN9gui_forms27paint_canvas_node_selectionE*;
     _ZN9gui_forms27recipe_declaration_admittedB*;
     _ZN9gui_forms27recipe_declaration_admittedE*;
+    _ZN9gui_forms27semantic_dialog_button_nameB*;
+    _ZN9gui_forms27semantic_dialog_button_nameE*;
     _ZN9gui_forms27semantic_feedback_kind_nameB*;
     _ZN9gui_forms27semantic_feedback_kind_nameE*;
     _ZN9gui_forms27set_material_current_colourB*;
@@ -7956,6 +8015,7 @@
     _ZNK[RO]9gui_forms10automation13ModelToolSpec*;
     _ZNK[RO]9gui_forms10automation14ModelToolReply*;
     _ZNK[RO]9gui_forms10automation16ModelInspectText*;
+    _ZNK[RO]9gui_forms10automation16ModelToolRefusal*;
     _ZNK[RO]9gui_forms10automation19ModelInspectRequest*;
     _ZNK[RO]9gui_forms10engine_lcd11LcdPixelBox*;
     _ZNK[RO]9gui_forms10engine_lcd12LcdGridShape*;
@@ -8000,6 +8060,7 @@
     _ZNK[RO]9gui_forms11EffectSetup*;
     _ZNK[RO]9gui_forms11FinishTiles*;
     _ZNK[RO]9gui_forms11FontCommand*;
+    _ZNK[RO]9gui_forms11FontUnitUse*;
     _ZNK[RO]9gui_forms11GlyphSource*;
     _ZNK[RO]9gui_forms11GraphResult*;
     _ZNK[RO]9gui_forms11GridPattern*;
@@ -8059,7 +8120,6 @@
     _ZNK[RO]9gui_forms12AlertRequest*;
     _ZNK[RO]9gui_forms12BackdropStep*;
     _ZNK[RO]9gui_forms12BindingTable*;
-    _ZNK[RO]9gui_forms12BorrowedText*;
     _ZNK[RO]9gui_forms12BoxAlignment*;
     _ZNK[RO]9gui_forms12BusinessCard*;
     _ZNK[RO]9gui_forms12ColorCommand*;
@@ -8085,6 +8145,7 @@
     _ZNK[RO]9gui_forms12GradientStop*;
     _ZNK[RO]9gui_forms12GrayTextMask*;
     _ZNK[RO]9gui_forms12GridItemArea*;
+    _ZNK[RO]9gui_forms12GridLineName*;
     _ZNK[RO]9gui_forms12HatchPattern*;
     _ZNK[RO]9gui_forms12HelpPageCell*;
     _ZNK[RO]9gui_forms12HelpPageLink*;
@@ -8594,6 +8655,7 @@
     _ZNK[RO]9gui_forms16HostCloseRequest*;
     _ZNK[RO]9gui_forms16HostDialogResult*;
     _ZNK[RO]9gui_forms16HostDisplayEvent*;
+    _ZNK[RO]9gui_forms16HostHighContrast*;
     _ZNK[RO]9gui_forms16HostTrayMenuItem*;
     _ZNK[RO]9gui_forms16ImageAtlasLayout*;
     _ZNK[RO]9gui_forms16ImageDrawOpacity*;
@@ -8601,6 +8663,7 @@
     _ZNK[RO]9gui_forms16ItemContentPaint*;
     _ZNK[RO]9gui_forms16LayoutConstraint*;
     _ZNK[RO]9gui_forms16LayoutDiagnostic*;
+    _ZNK[RO]9gui_forms16LengthExpression*;
     _ZNK[RO]9gui_forms16LengthPercentage*;
     _ZNK[RO]9gui_forms16LibraryAllocated*;
     _ZNK[RO]9gui_forms16LinearLightLevel*;
@@ -8630,6 +8693,7 @@
     _ZNK[RO]9gui_forms16PartRecordHandle*;
     _ZNK[RO]9gui_forms16PlotCustomExtent*;
     _ZNK[RO]9gui_forms16PlotCustomSeries*;
+    _ZNK[RO]9gui_forms16PublicationGrant*;
     _ZNK[RO]9gui_forms16RangeScrollEvent*;
     _ZNK[RO]9gui_forms16RetainedDrawMemo*;
     _ZNK[RO]9gui_forms16RibbonRecentItem*;
@@ -8657,6 +8721,7 @@
     _ZNK[RO]9gui_forms16ThemePackageFile*;
     _ZNK[RO]9gui_forms16ThemeRelationRow*;
     _ZNK[RO]9gui_forms16ThemeRoleColours*;
+    _ZNK[RO]9gui_forms16TouchDeclaration*;
     _ZNK[RO]9gui_forms16UserThemeFolders*;
     _ZNK[RO]9gui_forms16Utf8ScalarDecode*;
     _ZNK[RO]9gui_forms16ValueBarContrast*;
@@ -8703,6 +8768,7 @@
     _ZNK[RO]9gui_forms17FocusScopeOptions*;
     _ZNK[RO]9gui_forms17FontFallbackMatch*;
     _ZNK[RO]9gui_forms17FontFamilyStackId*;
+    _ZNK[RO]9gui_forms17FontRelativeBasis*;
     _ZNK[RO]9gui_forms17FormDocumentCheck*;
     _ZNK[RO]9gui_forms17FormMockupHandler*;
     _ZNK[RO]9gui_forms17FrameEngineCounts*;
@@ -8758,6 +8824,7 @@
     _ZNK[RO]9gui_forms17PropertyEnumValue*;
     _ZNK[RO]9gui_forms17PropertyGroupSpec*;
     _ZNK[RO]9gui_forms17PropertyNoDefault*;
+    _ZNK[RO]9gui_forms17PublicationHandle*;
     _ZNK[RO]9gui_forms17RecipeDeclaration*;
     _ZNK[RO]9gui_forms17RetainedDrawCache*;
     _ZNK[RO]9gui_forms17RibbonColorPicker*;
@@ -8961,6 +9028,7 @@
     _ZNK[RO]9gui_forms19FrameGenerateCounts*;
     _ZNK[RO]9gui_forms19GridAvailableExtent*;
     _ZNK[RO]9gui_forms19GridLayoutWorkspace*;
+    _ZNK[RO]9gui_forms19HighContrastPalette*;
     _ZNK[RO]9gui_forms19HostActivationEvent*;
     _ZNK[RO]9gui_forms19HostCompositorEvent*;
     _ZNK[RO]9gui_forms19HostDialogHelpEvent*;
@@ -9086,6 +9154,7 @@
     _ZNK[RO]9gui_forms20HostedContentOptions*;
     _ZNK[RO]9gui_forms20ImageAtlasStatistics*;
     _ZNK[RO]9gui_forms20InstrumentModuleSpec*;
+    _ZNK[RO]9gui_forms20LengthExpressionNode*;
     _ZNK[RO]9gui_forms20MaterialColourFilter*;
     _ZNK[RO]9gui_forms20MaterialColourMatrix*;
     _ZNK[RO]9gui_forms20MaterialColourStages*;
@@ -9232,6 +9301,7 @@
     _ZNK[RO]9gui_forms22InstrumentModuleToggle*;
     _ZNK[RO]9gui_forms22InteractionDeclaration*;
     _ZNK[RO]9gui_forms22LayoutTransactionState*;
+    _ZNK[RO]9gui_forms22LengthExpressionHandle*;
     _ZNK[RO]9gui_forms22ListViewItemActivation*;
     _ZNK[RO]9gui_forms22LivePresentationRecord*;
     _ZNK[RO]9gui_forms22LiveSurfaceDescription*;
@@ -9853,6 +9923,7 @@
     _ZN[KRO]9gui_forms10automation13ModelToolSpec*;
     _ZN[KRO]9gui_forms10automation14ModelToolReply*;
     _ZN[KRO]9gui_forms10automation16ModelInspectText*;
+    _ZN[KRO]9gui_forms10automation16ModelToolRefusal*;
     _ZN[KRO]9gui_forms10automation19ModelInspectRequest*;
     _ZN[KRO]9gui_forms10engine_lcd11LcdPixelBox*;
     _ZN[KRO]9gui_forms10engine_lcd12LcdGridShape*;
@@ -9897,6 +9968,7 @@
     _ZN[KRO]9gui_forms11EffectSetup*;
     _ZN[KRO]9gui_forms11FinishTiles*;
     _ZN[KRO]9gui_forms11FontCommand*;
+    _ZN[KRO]9gui_forms11FontUnitUse*;
     _ZN[KRO]9gui_forms11GlyphSource*;
     _ZN[KRO]9gui_forms11GraphResult*;
     _ZN[KRO]9gui_forms11GridPattern*;
@@ -9956,7 +10028,6 @@
     _ZN[KRO]9gui_forms12AlertRequest*;
     _ZN[KRO]9gui_forms12BackdropStep*;
     _ZN[KRO]9gui_forms12BindingTable*;
-    _ZN[KRO]9gui_forms12BorrowedText*;
     _ZN[KRO]9gui_forms12BoxAlignment*;
     _ZN[KRO]9gui_forms12BusinessCard*;
     _ZN[KRO]9gui_forms12ColorCommand*;
@@ -9982,6 +10053,7 @@
     _ZN[KRO]9gui_forms12GradientStop*;
     _ZN[KRO]9gui_forms12GrayTextMask*;
     _ZN[KRO]9gui_forms12GridItemArea*;
+    _ZN[KRO]9gui_forms12GridLineName*;
     _ZN[KRO]9gui_forms12HatchPattern*;
     _ZN[KRO]9gui_forms12HelpPageCell*;
     _ZN[KRO]9gui_forms12HelpPageLink*;
@@ -10491,6 +10563,7 @@
     _ZN[KRO]9gui_forms16HostCloseRequest*;
     _ZN[KRO]9gui_forms16HostDialogResult*;
     _ZN[KRO]9gui_forms16HostDisplayEvent*;
+    _ZN[KRO]9gui_forms16HostHighContrast*;
     _ZN[KRO]9gui_forms16HostTrayMenuItem*;
     _ZN[KRO]9gui_forms16ImageAtlasLayout*;
     _ZN[KRO]9gui_forms16ImageDrawOpacity*;
@@ -10498,6 +10571,7 @@
     _ZN[KRO]9gui_forms16ItemContentPaint*;
     _ZN[KRO]9gui_forms16LayoutConstraint*;
     _ZN[KRO]9gui_forms16LayoutDiagnostic*;
+    _ZN[KRO]9gui_forms16LengthExpression*;
     _ZN[KRO]9gui_forms16LengthPercentage*;
     _ZN[KRO]9gui_forms16LibraryAllocated*;
     _ZN[KRO]9gui_forms16LinearLightLevel*;
@@ -10527,6 +10601,7 @@
     _ZN[KRO]9gui_forms16PartRecordHandle*;
     _ZN[KRO]9gui_forms16PlotCustomExtent*;
     _ZN[KRO]9gui_forms16PlotCustomSeries*;
+    _ZN[KRO]9gui_forms16PublicationGrant*;
     _ZN[KRO]9gui_forms16RangeScrollEvent*;
     _ZN[KRO]9gui_forms16RetainedDrawMemo*;
     _ZN[KRO]9gui_forms16RibbonRecentItem*;
@@ -10554,6 +10629,7 @@
     _ZN[KRO]9gui_forms16ThemePackageFile*;
     _ZN[KRO]9gui_forms16ThemeRelationRow*;
     _ZN[KRO]9gui_forms16ThemeRoleColours*;
+    _ZN[KRO]9gui_forms16TouchDeclaration*;
     _ZN[KRO]9gui_forms16UserThemeFolders*;
     _ZN[KRO]9gui_forms16Utf8ScalarDecode*;
     _ZN[KRO]9gui_forms16ValueBarContrast*;
@@ -10600,6 +10676,7 @@
     _ZN[KRO]9gui_forms17FocusScopeOptions*;
     _ZN[KRO]9gui_forms17FontFallbackMatch*;
     _ZN[KRO]9gui_forms17FontFamilyStackId*;
+    _ZN[KRO]9gui_forms17FontRelativeBasis*;
     _ZN[KRO]9gui_forms17FormDocumentCheck*;
     _ZN[KRO]9gui_forms17FormMockupHandler*;
     _ZN[KRO]9gui_forms17FrameEngineCounts*;
@@ -10655,6 +10732,7 @@
     _ZN[KRO]9gui_forms17PropertyEnumValue*;
     _ZN[KRO]9gui_forms17PropertyGroupSpec*;
     _ZN[KRO]9gui_forms17PropertyNoDefault*;
+    _ZN[KRO]9gui_forms17PublicationHandle*;
     _ZN[KRO]9gui_forms17RecipeDeclaration*;
     _ZN[KRO]9gui_forms17RetainedDrawCache*;
     _ZN[KRO]9gui_forms17RibbonColorPicker*;
@@ -10858,6 +10936,7 @@
     _ZN[KRO]9gui_forms19FrameGenerateCounts*;
     _ZN[KRO]9gui_forms19GridAvailableExtent*;
     _ZN[KRO]9gui_forms19GridLayoutWorkspace*;
+    _ZN[KRO]9gui_forms19HighContrastPalette*;
     _ZN[KRO]9gui_forms19HostActivationEvent*;
     _ZN[KRO]9gui_forms19HostCompositorEvent*;
     _ZN[KRO]9gui_forms19HostDialogHelpEvent*;
@@ -10983,6 +11062,7 @@
     _ZN[KRO]9gui_forms20HostedContentOptions*;
     _ZN[KRO]9gui_forms20ImageAtlasStatistics*;
     _ZN[KRO]9gui_forms20InstrumentModuleSpec*;
+    _ZN[KRO]9gui_forms20LengthExpressionNode*;
     _ZN[KRO]9gui_forms20MaterialColourFilter*;
     _ZN[KRO]9gui_forms20MaterialColourMatrix*;
     _ZN[KRO]9gui_forms20MaterialColourStages*;
@@ -11129,6 +11209,7 @@
     _ZN[KRO]9gui_forms22InstrumentModuleToggle*;
     _ZN[KRO]9gui_forms22InteractionDeclaration*;
     _ZN[KRO]9gui_forms22LayoutTransactionState*;
+    _ZN[KRO]9gui_forms22LengthExpressionHandle*;
     _ZN[KRO]9gui_forms22ListViewItemActivation*;
     _ZN[KRO]9gui_forms22LivePresentationRecord*;
     _ZN[KRO]9gui_forms22LiveSurfaceDescription*;
@@ -11750,6 +11831,7 @@
     _ZT[VIST]N9gui_forms10automation13ModelToolSpec*E;
     _ZT[VIST]N9gui_forms10automation14ModelToolReply*E;
     _ZT[VIST]N9gui_forms10automation16ModelInspectText*E;
+    _ZT[VIST]N9gui_forms10automation16ModelToolRefusal*E;
     _ZT[VIST]N9gui_forms10automation19ModelInspectRequest*E;
     _ZT[VIST]N9gui_forms10engine_lcd11LcdPixelBox*E;
     _ZT[VIST]N9gui_forms10engine_lcd12LcdGridShape*E;
@@ -11794,6 +11876,7 @@
     _ZT[VIST]N9gui_forms11EffectSetup*E;
     _ZT[VIST]N9gui_forms11FinishTiles*E;
     _ZT[VIST]N9gui_forms11FontCommand*E;
+    _ZT[VIST]N9gui_forms11FontUnitUse*E;
     _ZT[VIST]N9gui_forms11GlyphSource*E;
     _ZT[VIST]N9gui_forms11GraphResult*E;
     _ZT[VIST]N9gui_forms11GridPattern*E;
@@ -11853,7 +11936,6 @@
     _ZT[VIST]N9gui_forms12AlertRequest*E;
     _ZT[VIST]N9gui_forms12BackdropStep*E;
     _ZT[VIST]N9gui_forms12BindingTable*E;
-    _ZT[VIST]N9gui_forms12BorrowedText*E;
     _ZT[VIST]N9gui_forms12BoxAlignment*E;
     _ZT[VIST]N9gui_forms12BusinessCard*E;
     _ZT[VIST]N9gui_forms12ColorCommand*E;
@@ -11879,6 +11961,7 @@
     _ZT[VIST]N9gui_forms12GradientStop*E;
     _ZT[VIST]N9gui_forms12GrayTextMask*E;
     _ZT[VIST]N9gui_forms12GridItemArea*E;
+    _ZT[VIST]N9gui_forms12GridLineName*E;
     _ZT[VIST]N9gui_forms12HatchPattern*E;
     _ZT[VIST]N9gui_forms12HelpPageCell*E;
     _ZT[VIST]N9gui_forms12HelpPageLink*E;
@@ -12388,6 +12471,7 @@
     _ZT[VIST]N9gui_forms16HostCloseRequest*E;
     _ZT[VIST]N9gui_forms16HostDialogResult*E;
     _ZT[VIST]N9gui_forms16HostDisplayEvent*E;
+    _ZT[VIST]N9gui_forms16HostHighContrast*E;
     _ZT[VIST]N9gui_forms16HostTrayMenuItem*E;
     _ZT[VIST]N9gui_forms16ImageAtlasLayout*E;
     _ZT[VIST]N9gui_forms16ImageDrawOpacity*E;
@@ -12395,6 +12479,7 @@
     _ZT[VIST]N9gui_forms16ItemContentPaint*E;
     _ZT[VIST]N9gui_forms16LayoutConstraint*E;
     _ZT[VIST]N9gui_forms16LayoutDiagnostic*E;
+    _ZT[VIST]N9gui_forms16LengthExpression*E;
     _ZT[VIST]N9gui_forms16LengthPercentage*E;
     _ZT[VIST]N9gui_forms16LibraryAllocated*E;
     _ZT[VIST]N9gui_forms16LinearLightLevel*E;
@@ -12424,6 +12509,7 @@
     _ZT[VIST]N9gui_forms16PartRecordHandle*E;
     _ZT[VIST]N9gui_forms16PlotCustomExtent*E;
     _ZT[VIST]N9gui_forms16PlotCustomSeries*E;
+    _ZT[VIST]N9gui_forms16PublicationGrant*E;
     _ZT[VIST]N9gui_forms16RangeScrollEvent*E;
     _ZT[VIST]N9gui_forms16RetainedDrawMemo*E;
     _ZT[VIST]N9gui_forms16RibbonRecentItem*E;
@@ -12451,6 +12537,7 @@
     _ZT[VIST]N9gui_forms16ThemePackageFile*E;
     _ZT[VIST]N9gui_forms16ThemeRelationRow*E;
     _ZT[VIST]N9gui_forms16ThemeRoleColours*E;
+    _ZT[VIST]N9gui_forms16TouchDeclaration*E;
     _ZT[VIST]N9gui_forms16UserThemeFolders*E;
     _ZT[VIST]N9gui_forms16Utf8ScalarDecode*E;
     _ZT[VIST]N9gui_forms16ValueBarContrast*E;
@@ -12497,6 +12584,7 @@
     _ZT[VIST]N9gui_forms17FocusScopeOptions*E;
     _ZT[VIST]N9gui_forms17FontFallbackMatch*E;
     _ZT[VIST]N9gui_forms17FontFamilyStackId*E;
+    _ZT[VIST]N9gui_forms17FontRelativeBasis*E;
     _ZT[VIST]N9gui_forms17FormDocumentCheck*E;
     _ZT[VIST]N9gui_forms17FormMockupHandler*E;
     _ZT[VIST]N9gui_forms17FrameEngineCounts*E;
@@ -12552,6 +12640,7 @@
     _ZT[VIST]N9gui_forms17PropertyEnumValue*E;
     _ZT[VIST]N9gui_forms17PropertyGroupSpec*E;
     _ZT[VIST]N9gui_forms17PropertyNoDefault*E;
+    _ZT[VIST]N9gui_forms17PublicationHandle*E;
     _ZT[VIST]N9gui_forms17RecipeDeclaration*E;
     _ZT[VIST]N9gui_forms17RetainedDrawCache*E;
     _ZT[VIST]N9gui_forms17RibbonColorPicker*E;
@@ -12755,6 +12844,7 @@
     _ZT[VIST]N9gui_forms19FrameGenerateCounts*E;
     _ZT[VIST]N9gui_forms19GridAvailableExtent*E;
     _ZT[VIST]N9gui_forms19GridLayoutWorkspace*E;
+    _ZT[VIST]N9gui_forms19HighContrastPalette*E;
     _ZT[VIST]N9gui_forms19HostActivationEvent*E;
     _ZT[VIST]N9gui_forms19HostCompositorEvent*E;
     _ZT[VIST]N9gui_forms19HostDialogHelpEvent*E;
@@ -12880,6 +12970,7 @@
     _ZT[VIST]N9gui_forms20HostedContentOptions*E;
     _ZT[VIST]N9gui_forms20ImageAtlasStatistics*E;
     _ZT[VIST]N9gui_forms20InstrumentModuleSpec*E;
+    _ZT[VIST]N9gui_forms20LengthExpressionNode*E;
     _ZT[VIST]N9gui_forms20MaterialColourFilter*E;
     _ZT[VIST]N9gui_forms20MaterialColourMatrix*E;
     _ZT[VIST]N9gui_forms20MaterialColourStages*E;
@@ -13026,6 +13117,7 @@
     _ZT[VIST]N9gui_forms22InstrumentModuleToggle*E;
     _ZT[VIST]N9gui_forms22InteractionDeclaration*E;
     _ZT[VIST]N9gui_forms22LayoutTransactionState*E;
+    _ZT[VIST]N9gui_forms22LengthExpressionHandle*E;
     _ZT[VIST]N9gui_forms22ListViewItemActivation*E;
     _ZT[VIST]N9gui_forms22LivePresentationRecord*E;
     _ZT[VIST]N9gui_forms22LiveSurfaceDescription*E;
@@ -13647,6 +13739,7 @@
     _ZT[hvc]*9gui_forms10automation13ModelToolSpec*;
     _ZT[hvc]*9gui_forms10automation14ModelToolReply*;
     _ZT[hvc]*9gui_forms10automation16ModelInspectText*;
+    _ZT[hvc]*9gui_forms10automation16ModelToolRefusal*;
     _ZT[hvc]*9gui_forms10automation19ModelInspectRequest*;
     _ZT[hvc]*9gui_forms10engine_lcd11LcdPixelBox*;
     _ZT[hvc]*9gui_forms10engine_lcd12LcdGridShape*;
@@ -13691,6 +13784,7 @@
     _ZT[hvc]*9gui_forms11EffectSetup*;
     _ZT[hvc]*9gui_forms11FinishTiles*;
     _ZT[hvc]*9gui_forms11FontCommand*;
+    _ZT[hvc]*9gui_forms11FontUnitUse*;
     _ZT[hvc]*9gui_forms11GlyphSource*;
     _ZT[hvc]*9gui_forms11GraphResult*;
     _ZT[hvc]*9gui_forms11GridPattern*;
@@ -13750,7 +13844,6 @@
     _ZT[hvc]*9gui_forms12AlertRequest*;
     _ZT[hvc]*9gui_forms12BackdropStep*;
     _ZT[hvc]*9gui_forms12BindingTable*;
-    _ZT[hvc]*9gui_forms12BorrowedText*;
     _ZT[hvc]*9gui_forms12BoxAlignment*;
     _ZT[hvc]*9gui_forms12BusinessCard*;
     _ZT[hvc]*9gui_forms12ColorCommand*;
@@ -13776,6 +13869,7 @@
     _ZT[hvc]*9gui_forms12GradientStop*;
     _ZT[hvc]*9gui_forms12GrayTextMask*;
     _ZT[hvc]*9gui_forms12GridItemArea*;
+    _ZT[hvc]*9gui_forms12GridLineName*;
     _ZT[hvc]*9gui_forms12HatchPattern*;
     _ZT[hvc]*9gui_forms12HelpPageCell*;
     _ZT[hvc]*9gui_forms12HelpPageLink*;
@@ -14285,6 +14379,7 @@
     _ZT[hvc]*9gui_forms16HostCloseRequest*;
     _ZT[hvc]*9gui_forms16HostDialogResult*;
     _ZT[hvc]*9gui_forms16HostDisplayEvent*;
+    _ZT[hvc]*9gui_forms16HostHighContrast*;
     _ZT[hvc]*9gui_forms16HostTrayMenuItem*;
     _ZT[hvc]*9gui_forms16ImageAtlasLayout*;
     _ZT[hvc]*9gui_forms16ImageDrawOpacity*;
@@ -14292,6 +14387,7 @@
     _ZT[hvc]*9gui_forms16ItemContentPaint*;
     _ZT[hvc]*9gui_forms16LayoutConstraint*;
     _ZT[hvc]*9gui_forms16LayoutDiagnostic*;
+    _ZT[hvc]*9gui_forms16LengthExpression*;
     _ZT[hvc]*9gui_forms16LengthPercentage*;
     _ZT[hvc]*9gui_forms16LibraryAllocated*;
     _ZT[hvc]*9gui_forms16LinearLightLevel*;
@@ -14321,6 +14417,7 @@
     _ZT[hvc]*9gui_forms16PartRecordHandle*;
     _ZT[hvc]*9gui_forms16PlotCustomExtent*;
     _ZT[hvc]*9gui_forms16PlotCustomSeries*;
+    _ZT[hvc]*9gui_forms16PublicationGrant*;
     _ZT[hvc]*9gui_forms16RangeScrollEvent*;
     _ZT[hvc]*9gui_forms16RetainedDrawMemo*;
     _ZT[hvc]*9gui_forms16RibbonRecentItem*;
@@ -14348,6 +14445,7 @@
     _ZT[hvc]*9gui_forms16ThemePackageFile*;
     _ZT[hvc]*9gui_forms16ThemeRelationRow*;
     _ZT[hvc]*9gui_forms16ThemeRoleColours*;
+    _ZT[hvc]*9gui_forms16TouchDeclaration*;
     _ZT[hvc]*9gui_forms16UserThemeFolders*;
     _ZT[hvc]*9gui_forms16Utf8ScalarDecode*;
     _ZT[hvc]*9gui_forms16ValueBarContrast*;
@@ -14394,6 +14492,7 @@
     _ZT[hvc]*9gui_forms17FocusScopeOptions*;
     _ZT[hvc]*9gui_forms17FontFallbackMatch*;
     _ZT[hvc]*9gui_forms17FontFamilyStackId*;
+    _ZT[hvc]*9gui_forms17FontRelativeBasis*;
     _ZT[hvc]*9gui_forms17FormDocumentCheck*;
     _ZT[hvc]*9gui_forms17FormMockupHandler*;
     _ZT[hvc]*9gui_forms17FrameEngineCounts*;
@@ -14449,6 +14548,7 @@
     _ZT[hvc]*9gui_forms17PropertyEnumValue*;
     _ZT[hvc]*9gui_forms17PropertyGroupSpec*;
     _ZT[hvc]*9gui_forms17PropertyNoDefault*;
+    _ZT[hvc]*9gui_forms17PublicationHandle*;
     _ZT[hvc]*9gui_forms17RecipeDeclaration*;
     _ZT[hvc]*9gui_forms17RetainedDrawCache*;
     _ZT[hvc]*9gui_forms17RibbonColorPicker*;
@@ -14652,6 +14752,7 @@
     _ZT[hvc]*9gui_forms19FrameGenerateCounts*;
     _ZT[hvc]*9gui_forms19GridAvailableExtent*;
     _ZT[hvc]*9gui_forms19GridLayoutWorkspace*;
+    _ZT[hvc]*9gui_forms19HighContrastPalette*;
     _ZT[hvc]*9gui_forms19HostActivationEvent*;
     _ZT[hvc]*9gui_forms19HostCompositorEvent*;
     _ZT[hvc]*9gui_forms19HostDialogHelpEvent*;
@@ -14777,6 +14878,7 @@
     _ZT[hvc]*9gui_forms20HostedContentOptions*;
     _ZT[hvc]*9gui_forms20ImageAtlasStatistics*;
     _ZT[hvc]*9gui_forms20InstrumentModuleSpec*;
+    _ZT[hvc]*9gui_forms20LengthExpressionNode*;
     _ZT[hvc]*9gui_forms20MaterialColourFilter*;
     _ZT[hvc]*9gui_forms20MaterialColourMatrix*;
     _ZT[hvc]*9gui_forms20MaterialColourStages*;
@@ -14923,6 +15025,7 @@
     _ZT[hvc]*9gui_forms22InstrumentModuleToggle*;
     _ZT[hvc]*9gui_forms22InteractionDeclaration*;
     _ZT[hvc]*9gui_forms22LayoutTransactionState*;
+    _ZT[hvc]*9gui_forms22LengthExpressionHandle*;
     _ZT[hvc]*9gui_forms22ListViewItemActivation*;
     _ZT[hvc]*9gui_forms22LivePresentationRecord*;
     _ZT[hvc]*9gui_forms22LiveSurfaceDescription*;
@@ -15544,6 +15647,7 @@
     _ZZN9gui_forms10automation13ModelToolSpec*;
     _ZZN9gui_forms10automation14ModelToolReply*;
     _ZZN9gui_forms10automation16ModelInspectText*;
+    _ZZN9gui_forms10automation16ModelToolRefusal*;
     _ZZN9gui_forms10automation19ModelInspectRequest*;
     _ZZN9gui_forms10engine_lcd11LcdPixelBox*;
     _ZZN9gui_forms10engine_lcd12LcdGridShape*;
@@ -15588,6 +15692,7 @@
     _ZZN9gui_forms11EffectSetup*;
     _ZZN9gui_forms11FinishTiles*;
     _ZZN9gui_forms11FontCommand*;
+    _ZZN9gui_forms11FontUnitUse*;
     _ZZN9gui_forms11GlyphSource*;
     _ZZN9gui_forms11GraphResult*;
     _ZZN9gui_forms11GridPattern*;
@@ -15647,7 +15752,6 @@
     _ZZN9gui_forms12AlertRequest*;
     _ZZN9gui_forms12BackdropStep*;
     _ZZN9gui_forms12BindingTable*;
-    _ZZN9gui_forms12BorrowedText*;
     _ZZN9gui_forms12BoxAlignment*;
     _ZZN9gui_forms12BusinessCard*;
     _ZZN9gui_forms12ColorCommand*;
@@ -15673,6 +15777,7 @@
     _ZZN9gui_forms12GradientStop*;
     _ZZN9gui_forms12GrayTextMask*;
     _ZZN9gui_forms12GridItemArea*;
+    _ZZN9gui_forms12GridLineName*;
     _ZZN9gui_forms12HatchPattern*;
     _ZZN9gui_forms12HelpPageCell*;
     _ZZN9gui_forms12HelpPageLink*;
@@ -16182,6 +16287,7 @@
     _ZZN9gui_forms16HostCloseRequest*;
     _ZZN9gui_forms16HostDialogResult*;
     _ZZN9gui_forms16HostDisplayEvent*;
+    _ZZN9gui_forms16HostHighContrast*;
     _ZZN9gui_forms16HostTrayMenuItem*;
     _ZZN9gui_forms16ImageAtlasLayout*;
     _ZZN9gui_forms16ImageDrawOpacity*;
@@ -16189,6 +16295,7 @@
     _ZZN9gui_forms16ItemContentPaint*;
     _ZZN9gui_forms16LayoutConstraint*;
     _ZZN9gui_forms16LayoutDiagnostic*;
+    _ZZN9gui_forms16LengthExpression*;
     _ZZN9gui_forms16LengthPercentage*;
     _ZZN9gui_forms16LibraryAllocated*;
     _ZZN9gui_forms16LinearLightLevel*;
@@ -16218,6 +16325,7 @@
     _ZZN9gui_forms16PartRecordHandle*;
     _ZZN9gui_forms16PlotCustomExtent*;
     _ZZN9gui_forms16PlotCustomSeries*;
+    _ZZN9gui_forms16PublicationGrant*;
     _ZZN9gui_forms16RangeScrollEvent*;
     _ZZN9gui_forms16RetainedDrawMemo*;
     _ZZN9gui_forms16RibbonRecentItem*;
@@ -16245,6 +16353,7 @@
     _ZZN9gui_forms16ThemePackageFile*;
     _ZZN9gui_forms16ThemeRelationRow*;
     _ZZN9gui_forms16ThemeRoleColours*;
+    _ZZN9gui_forms16TouchDeclaration*;
     _ZZN9gui_forms16UserThemeFolders*;
     _ZZN9gui_forms16Utf8ScalarDecode*;
     _ZZN9gui_forms16ValueBarContrast*;
@@ -16291,6 +16400,7 @@
     _ZZN9gui_forms17FocusScopeOptions*;
     _ZZN9gui_forms17FontFallbackMatch*;
     _ZZN9gui_forms17FontFamilyStackId*;
+    _ZZN9gui_forms17FontRelativeBasis*;
     _ZZN9gui_forms17FormDocumentCheck*;
     _ZZN9gui_forms17FormMockupHandler*;
     _ZZN9gui_forms17FrameEngineCounts*;
@@ -16346,6 +16456,7 @@
     _ZZN9gui_forms17PropertyEnumValue*;
     _ZZN9gui_forms17PropertyGroupSpec*;
     _ZZN9gui_forms17PropertyNoDefault*;
+    _ZZN9gui_forms17PublicationHandle*;
     _ZZN9gui_forms17RecipeDeclaration*;
     _ZZN9gui_forms17RetainedDrawCache*;
     _ZZN9gui_forms17RibbonColorPicker*;
@@ -16549,6 +16660,7 @@
     _ZZN9gui_forms19FrameGenerateCounts*;
     _ZZN9gui_forms19GridAvailableExtent*;
     _ZZN9gui_forms19GridLayoutWorkspace*;
+    _ZZN9gui_forms19HighContrastPalette*;
     _ZZN9gui_forms19HostActivationEvent*;
     _ZZN9gui_forms19HostCompositorEvent*;
     _ZZN9gui_forms19HostDialogHelpEvent*;
@@ -16674,6 +16786,7 @@
     _ZZN9gui_forms20HostedContentOptions*;
     _ZZN9gui_forms20ImageAtlasStatistics*;
     _ZZN9gui_forms20InstrumentModuleSpec*;
+    _ZZN9gui_forms20LengthExpressionNode*;
     _ZZN9gui_forms20MaterialColourFilter*;
     _ZZN9gui_forms20MaterialColourMatrix*;
     _ZZN9gui_forms20MaterialColourStages*;
@@ -16820,6 +16933,7 @@
     _ZZN9gui_forms22InstrumentModuleToggle*;
     _ZZN9gui_forms22InteractionDeclaration*;
     _ZZN9gui_forms22LayoutTransactionState*;
+    _ZZN9gui_forms22LengthExpressionHandle*;
     _ZZN9gui_forms22ListViewItemActivation*;
     _ZZN9gui_forms22LivePresentationRecord*;
     _ZZN9gui_forms22LiveSurfaceDescription*;
@@ -17441,6 +17555,7 @@
     _ZZNK9gui_forms10automation13ModelToolSpec*;
     _ZZNK9gui_forms10automation14ModelToolReply*;
     _ZZNK9gui_forms10automation16ModelInspectText*;
+    _ZZNK9gui_forms10automation16ModelToolRefusal*;
     _ZZNK9gui_forms10automation19ModelInspectRequest*;
     _ZZNK9gui_forms10engine_lcd11LcdPixelBox*;
     _ZZNK9gui_forms10engine_lcd12LcdGridShape*;
@@ -17485,6 +17600,7 @@
     _ZZNK9gui_forms11EffectSetup*;
     _ZZNK9gui_forms11FinishTiles*;
     _ZZNK9gui_forms11FontCommand*;
+    _ZZNK9gui_forms11FontUnitUse*;
     _ZZNK9gui_forms11GlyphSource*;
     _ZZNK9gui_forms11GraphResult*;
     _ZZNK9gui_forms11GridPattern*;
@@ -17544,7 +17660,6 @@
     _ZZNK9gui_forms12AlertRequest*;
     _ZZNK9gui_forms12BackdropStep*;
     _ZZNK9gui_forms12BindingTable*;
-    _ZZNK9gui_forms12BorrowedText*;
     _ZZNK9gui_forms12BoxAlignment*;
     _ZZNK9gui_forms12BusinessCard*;
     _ZZNK9gui_forms12ColorCommand*;
@@ -17570,6 +17685,7 @@
     _ZZNK9gui_forms12GradientStop*;
     _ZZNK9gui_forms12GrayTextMask*;
     _ZZNK9gui_forms12GridItemArea*;
+    _ZZNK9gui_forms12GridLineName*;
     _ZZNK9gui_forms12HatchPattern*;
     _ZZNK9gui_forms12HelpPageCell*;
     _ZZNK9gui_forms12HelpPageLink*;
@@ -18079,6 +18195,7 @@
     _ZZNK9gui_forms16HostCloseRequest*;
     _ZZNK9gui_forms16HostDialogResult*;
     _ZZNK9gui_forms16HostDisplayEvent*;
+    _ZZNK9gui_forms16HostHighContrast*;
     _ZZNK9gui_forms16HostTrayMenuItem*;
     _ZZNK9gui_forms16ImageAtlasLayout*;
     _ZZNK9gui_forms16ImageDrawOpacity*;
@@ -18086,6 +18203,7 @@
     _ZZNK9gui_forms16ItemContentPaint*;
     _ZZNK9gui_forms16LayoutConstraint*;
     _ZZNK9gui_forms16LayoutDiagnostic*;
+    _ZZNK9gui_forms16LengthExpression*;
     _ZZNK9gui_forms16LengthPercentage*;
     _ZZNK9gui_forms16LibraryAllocated*;
     _ZZNK9gui_forms16LinearLightLevel*;
@@ -18115,6 +18233,7 @@
     _ZZNK9gui_forms16PartRecordHandle*;
     _ZZNK9gui_forms16PlotCustomExtent*;
     _ZZNK9gui_forms16PlotCustomSeries*;
+    _ZZNK9gui_forms16PublicationGrant*;
     _ZZNK9gui_forms16RangeScrollEvent*;
     _ZZNK9gui_forms16RetainedDrawMemo*;
     _ZZNK9gui_forms16RibbonRecentItem*;
@@ -18142,6 +18261,7 @@
     _ZZNK9gui_forms16ThemePackageFile*;
     _ZZNK9gui_forms16ThemeRelationRow*;
     _ZZNK9gui_forms16ThemeRoleColours*;
+    _ZZNK9gui_forms16TouchDeclaration*;
     _ZZNK9gui_forms16UserThemeFolders*;
     _ZZNK9gui_forms16Utf8ScalarDecode*;
     _ZZNK9gui_forms16ValueBarContrast*;
@@ -18188,6 +18308,7 @@
     _ZZNK9gui_forms17FocusScopeOptions*;
     _ZZNK9gui_forms17FontFallbackMatch*;
     _ZZNK9gui_forms17FontFamilyStackId*;
+    _ZZNK9gui_forms17FontRelativeBasis*;
     _ZZNK9gui_forms17FormDocumentCheck*;
     _ZZNK9gui_forms17FormMockupHandler*;
     _ZZNK9gui_forms17FrameEngineCounts*;
@@ -18243,6 +18364,7 @@
     _ZZNK9gui_forms17PropertyEnumValue*;
     _ZZNK9gui_forms17PropertyGroupSpec*;
     _ZZNK9gui_forms17PropertyNoDefault*;
+    _ZZNK9gui_forms17PublicationHandle*;
     _ZZNK9gui_forms17RecipeDeclaration*;
     _ZZNK9gui_forms17RetainedDrawCache*;
     _ZZNK9gui_forms17RibbonColorPicker*;
@@ -18446,6 +18568,7 @@
     _ZZNK9gui_forms19FrameGenerateCounts*;
     _ZZNK9gui_forms19GridAvailableExtent*;
     _ZZNK9gui_forms19GridLayoutWorkspace*;
+    _ZZNK9gui_forms19HighContrastPalette*;
     _ZZNK9gui_forms19HostActivationEvent*;
     _ZZNK9gui_forms19HostCompositorEvent*;
     _ZZNK9gui_forms19HostDialogHelpEvent*;
@@ -18571,6 +18694,7 @@
     _ZZNK9gui_forms20HostedContentOptions*;
     _ZZNK9gui_forms20ImageAtlasStatistics*;
     _ZZNK9gui_forms20InstrumentModuleSpec*;
+    _ZZNK9gui_forms20LengthExpressionNode*;
     _ZZNK9gui_forms20MaterialColourFilter*;
     _ZZNK9gui_forms20MaterialColourMatrix*;
     _ZZNK9gui_forms20MaterialColourStages*;
@@ -18717,6 +18841,7 @@
     _ZZNK9gui_forms22InstrumentModuleToggle*;
     _ZZNK9gui_forms22InteractionDeclaration*;
     _ZZNK9gui_forms22LayoutTransactionState*;
+    _ZZNK9gui_forms22LengthExpressionHandle*;
     _ZZNK9gui_forms22ListViewItemActivation*;
     _ZZNK9gui_forms22LivePresentationRecord*;
     _ZZNK9gui_forms22LiveSurfaceDescription*;
