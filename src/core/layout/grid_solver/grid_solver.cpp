@@ -954,6 +954,19 @@ std::int64_t expanded_line(const GridLineName& name, const AxisLineNames& names)
     return static_cast<std::int64_t>(name.line) + static_cast<std::int64_t>(moved);
 }
 
+// `name` without `suffix` when it is longer and ends with it, else empty:
+// the area an implicit `<area>-start` or `<area>-end` line names. With
+// ends_with and remove_suffix, which never throw (substr's range check could,
+// from the noexcept readers below).
+std::string_view area_stem(const std::string_view name, const std::string_view suffix) noexcept {
+    std::string_view stem{};
+    if (name.size() > suffix.size() && name.ends_with(suffix)) {
+        stem = name;
+        stem.remove_suffix(suffix.size());
+    }
+    return stem;
+}
+
 // The edge `name` gives a named area on this axis, when one is named so.
 bool area_edge(const GridTemplateAreas& areas, std::string_view name, GridAxis axis, bool start_side,
                std::int64_t& edge) noexcept {
@@ -982,11 +995,12 @@ std::int64_t nth_named_line(std::string_view name, std::int32_t nth, std::uint32
     std::int64_t derived = -1;
     constexpr std::string_view start_suffix = "-start";
     constexpr std::string_view end_suffix = "-end";
-    if (name.size() > start_suffix.size() && name.substr(name.size() - start_suffix.size()) == start_suffix) {
-        static_cast<void>(
-            area_edge(areas, name.substr(0U, name.size() - start_suffix.size()), axis, true, derived));
-    } else if (name.size() > end_suffix.size() && name.substr(name.size() - end_suffix.size()) == end_suffix) {
-        static_cast<void>(area_edge(areas, name.substr(0U, name.size() - end_suffix.size()), axis, false, derived));
+    const std::string_view start_area = area_stem(name, start_suffix);
+    const std::string_view end_area = area_stem(name, end_suffix);
+    if (!start_area.empty()) {
+        static_cast<void>(area_edge(areas, start_area, axis, true, derived));
+    } else if (!end_area.empty()) {
+        static_cast<void>(area_edge(areas, end_area, axis, false, derived));
     }
     // Two passes over the names, in line order (the reader keeps them so):
     // the count of distinct lines so named, then the one wanted.
@@ -1061,11 +1075,13 @@ bool line_named(std::string_view name, const GridTemplateAreas& areas, GridAxis 
     std::int64_t edge = 0;
     constexpr std::string_view start_suffix = "-start";
     constexpr std::string_view end_suffix = "-end";
-    if (name.size() > start_suffix.size() && name.substr(name.size() - start_suffix.size()) == start_suffix) {
-        return area_edge(areas, name.substr(0U, name.size() - start_suffix.size()), axis, true, edge);
+    const std::string_view start_area = area_stem(name, start_suffix);
+    if (!start_area.empty()) {
+        return area_edge(areas, start_area, axis, true, edge);
     }
-    if (name.size() > end_suffix.size() && name.substr(name.size() - end_suffix.size()) == end_suffix) {
-        return area_edge(areas, name.substr(0U, name.size() - end_suffix.size()), axis, false, edge);
+    const std::string_view end_area = area_stem(name, end_suffix);
+    if (!end_area.empty()) {
+        return area_edge(areas, end_area, axis, false, edge);
     }
     return false;
 }

@@ -2533,6 +2533,8 @@ void record_declaration_order(PropertyId property, LayoutStyle& style) {
         record_inline_order(style.padding_inline, InlineSidesWritten{false, false, false, true});
         return;
     default:
+        // Every other property writes no inline side, so it has no order to
+        // keep.
         return;
     }
 }
@@ -2806,6 +2808,9 @@ void append_expression(std::string& text, const LengthExpression& expression) {
             depth = first + 1U;
             break;
         }
+        default:
+            // An operation outside the enumeration writes nothing.
+            break;
         }
     }
     if (depth != 0U) {

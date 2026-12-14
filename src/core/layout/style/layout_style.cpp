@@ -427,6 +427,10 @@ double resolve_length(const LengthPercentage& value, double percent_basis, const
                 depth -= 2U;
             }
             break;
+        default:
+            // An operation outside the enumeration is skipped: the stack
+            // stays as it was.
+            break;
         }
     }
     const double bounded = depth == 0U ? 0.0 : stack[0];

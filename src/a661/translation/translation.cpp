@@ -783,6 +783,11 @@ bool Translator::apply_rules(const Widget& widget, const TypeRule& type, XmlElem
             refused = refused || value_refused;
             break;
         }
+        default:
+            // A rule outside the enumeration translates nothing: refused.
+            refuse(RefusalCode::invalid_value, property.position, property.name, "not a value of its kind");
+            refused = true;
+            break;
         }
     }
     for (const ArrayProperty& array : widget.arrays) {
@@ -911,6 +916,9 @@ std::optional<std::string> Translator::attribute_value(const Property& property,
     case Rule::entries:
     case Rule::recorded_array:
         return std::nullopt;
+    default:
+        // A rule outside the enumeration: refused below.
+        break;
     }
     refuse(RefusalCode::invalid_value, property.position, property.name, "not a value of its kind");
     refused = true;

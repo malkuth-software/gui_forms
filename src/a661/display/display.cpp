@@ -449,6 +449,9 @@ ParameterOutcome Display::set_parameter(const Address& address, const std::strin
             written = BindingValue(entry >= first ? entry - first : std::int64_t{-1});
         }
         break;
+    default:
+        // A conversion outside the enumeration writes nothing: refused below.
+        break;
     }
     if (!written.has_value()) {
         return ParameterOutcome::value_refused;
@@ -492,6 +495,9 @@ void Display::raised(const std::uint32_t route) {
     }
     case PayloadKind::entry:
     case PayloadKind::none:
+    default:
+        // Entry events carry no payload here, nor does a kind outside the
+        // enumeration.
         break;
     }
     deliver(attached, EventPayload::none());

@@ -190,6 +190,8 @@ private:
         ~ApplicationWriteScope();
         ApplicationWriteScope(const ApplicationWriteScope&) = delete;
         ApplicationWriteScope& operator=(const ApplicationWriteScope&) = delete;
+        ApplicationWriteScope(ApplicationWriteScope&&) = delete;
+        ApplicationWriteScope& operator=(ApplicationWriteScope&&) = delete;
 
     private:
         Display& display_;

@@ -347,7 +347,7 @@ private:
     void publish_item_slot(const Control::Ptr& item, Rect slot);
     // Whether the template's track lists name a line `name`, `name-start`
     // or `name-end` on the axis of `list`.
-    [[nodiscard]] static bool list_names_area_lines(const GridTrackList& list, std::string_view name) noexcept;
+    [[nodiscard]] static bool list_names_area_lines(const GridTrackList& list, std::string_view area) noexcept;
     [[nodiscard]] const GridPlacement& placement_for(const Control& child) const noexcept;
     void forget_departed_children();
 

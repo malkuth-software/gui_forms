@@ -38,7 +38,12 @@ std::optional<std::int64_t> parse_signed(const std::string_view text) noexcept {
         return std::nullopt;
     }
     const bool negative = text.front() == '-';
-    const std::string_view digits = negative ? text.substr(1U) : text;
+    // remove_prefix, not substr: substr's range check could throw from this
+    // noexcept reader.
+    std::string_view digits = text;
+    if (negative) {
+        digits.remove_prefix(1U);
+    }
     if (digits.empty() || !is_digit(digits.front())) {
         return std::nullopt;
     }

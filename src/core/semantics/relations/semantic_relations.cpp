@@ -109,8 +109,53 @@ bool semantic_role_is_field(SemanticRole role) noexcept {
     case SemanticRole::meter:
     case SemanticRole::property_grid:
         return true;
-    default:
+    case SemanticRole::generic:
+    case SemanticRole::group:
+    case SemanticRole::static_text:
+    case SemanticRole::button:
+    case SemanticRole::check_box:
+    case SemanticRole::radio_button:
+    case SemanticRole::link:
+    case SemanticRole::list_item:
+    case SemanticRole::check_list_item:
+    case SemanticRole::scroll_bar:
+    case SemanticRole::image:
+    case SemanticRole::tab_group:
+    case SemanticRole::tab:
+    case SemanticRole::split_pane:
+    case SemanticRole::tool_tip:
+    case SemanticRole::date_cell:
+    case SemanticRole::property_group:
+    case SemanticRole::property_row:
+    case SemanticRole::menu_bar:
+    case SemanticRole::menu_bar_item:
+    case SemanticRole::menu:
+    case SemanticRole::menu_item:
+    case SemanticRole::separator:
+    case SemanticRole::toolbar:
+    case SemanticRole::radio_group:
+    case SemanticRole::split_button:
+    case SemanticRole::menu_button:
+    case SemanticRole::pane:
+    case SemanticRole::tab_panel:
+    case SemanticRole::tree_item:
+    case SemanticRole::row:
+    case SemanticRole::cell:
+    case SemanticRole::column_header:
+    case SemanticRole::row_header:
+    case SemanticRole::dialog:
+    case SemanticRole::status_bar:
+    case SemanticRole::live_region:
+    case SemanticRole::toggle_switch:
+    case SemanticRole::search_box:
+    case SemanticRole::figure:
+    case SemanticRole::document:
+    case SemanticRole::heading:
+    case SemanticRole::count:
         // Every other role shows its own text, or is structure.
+        return false;
+    default:
+        // A role outside the enumeration is no field.
         return false;
     }
 }

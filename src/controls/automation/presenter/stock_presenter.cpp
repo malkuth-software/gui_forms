@@ -14,11 +14,13 @@
 #include "../../../core/surface_root/access/surface_request_access.hpp"
 #include "../../../core/surface_root/access/surface_schedule_access.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <string>
 #include <utility>
 
@@ -656,7 +658,14 @@ void StockPresenter::model_dialog_closed(std::uint64_t dialog) noexcept {
     // A notice the root already dropped changes nothing (an ID that is not
     // current is ignored).
     if (window != nullptr && model_notice_ != 0U) {
-        (*window).withdraw_tool_tip_request(model_notice_);
+        // The presenter runs on the root thread, so the withdrawal's thread
+        // check holds; anything it throws is a defect, which ends here
+        // (STXC-EXC's fail-fast edge).
+        try {
+            (*window).withdraw_tool_tip_request(model_notice_);
+        } catch (const std::exception& error) {
+            gui_forms::detail::fail_fast("stock_presenter.model_dialog_closed", error.what());
+        }
     }
     model_notice_ = 0U;
     model_notice_window_ = WindowRef{};
