@@ -5,6 +5,7 @@
 
 #include "../form_catalog/form_catalog.hpp"
 
+#include "../../core/form_language/form_loader/form_loader.hpp"
 #include "../../core/form_language/form_loader/form_window_loader.hpp"
 #include "../../core/form_language/form_model/form_model.hpp"
 #include "../../core/resources/theme_bakes/theme_bakes.hpp"
@@ -199,6 +200,72 @@ FormDocumentCheck check_form_document(const FormDocumentSchema& schema, const ch
         form_language::read_form_model(source, syntax, detail::form_document_schema(detail::FormDocumentAccess::state(schema)), model, diagnostics);
     const bool compiled = built == form_language::FormModelOutcome::model_built;
     return detail::FormDocumentAccess::make_check(detail::form_document_check_state(diagnostics, compiled));
+}
+
+// ----- FormDocumentControls -----
+
+FormDocumentControls::FormDocumentControls() noexcept = default;
+FormDocumentControls::FormDocumentControls(FormDocumentControls&& other) noexcept = default;
+FormDocumentControls& FormDocumentControls::operator=(FormDocumentControls&& other) noexcept = default;
+FormDocumentControls::~FormDocumentControls() = default;
+
+FormDocumentControls::FormDocumentControls(stxlib::Unique<detail::FormDocumentControlsState> state,
+                                           FormDocumentCheck check) noexcept
+    : state_(std::move(state)), check_(std::move(check)) {}
+
+std::shared_ptr<Control> FormDocumentControls::root() const noexcept {
+    if (!state_.present()) {
+        return nullptr;
+    }
+    std::shared_ptr<Control> root = (*state_).root;
+    return root;
+}
+
+FormDocumentControls load_form_document_controls(const FormDocumentSchema& schema, const char* file,
+                                                 stxlib::usize file_bytes, const char* document,
+                                                 stxlib::usize document_bytes) {
+    theme_language::ThemeSource source{};
+    source.file = text_of(file, file_bytes);
+    source.text = text_of(document, document_bytes);
+    form_language::FormSyntax syntax{};
+    form_language::FormModel model{};
+    theme_language::ThemeDiagnosticList diagnostics{};
+    const form_language::FormSchema& types = detail::form_document_schema(detail::FormDocumentAccess::state(schema));
+    const form_language::FormModelOutcome built =
+        form_language::read_form_model(source, syntax, types, model, diagnostics);
+    bool made = built == form_language::FormModelOutcome::model_built;
+    // A form root describes a window: load_form_document_window's.
+    if (made && types.types[model.objects[0].schema_type].name == form_language::form_root_type_name) {
+        made = false;
+    }
+    form_language::LoadedForm loaded{};
+    if (made) {
+        const form_language::FormSources sources{};
+        const form_language::FormLoadOutcome outcome =
+            form_language::load_form(source, types, model, sources, loaded, diagnostics);
+        made = outcome == form_language::FormLoadOutcome::loaded;
+    }
+    FormDocumentCheck check =
+        detail::FormDocumentAccess::make_check(detail::form_document_check_state(diagnostics, made));
+    if (!made) {
+        return detail::FormDocumentAccess::make_controls(stxlib::Unique<detail::FormDocumentControlsState>(),
+                                                         std::move(check));
+    }
+    stxlib::OperationResult<stxlib::Unique<detail::FormDocumentControlsState>> state =
+        stxlib::Unique<detail::FormDocumentControlsState>::make();
+    if (state.failed()) {
+        return detail::FormDocumentAccess::make_controls(stxlib::Unique<detail::FormDocumentControlsState>(),
+                                                         std::move(check));
+    }
+    stxlib::Unique<detail::FormDocumentControlsState> kept = std::move(state).take_value();
+    (*kept).root = loaded.root;
+    for (Component::Ptr& object : loaded.objects) {
+        if (!object || std::dynamic_pointer_cast<Control>(object)) {
+            continue;
+        }
+        (*kept).components.push_back(std::move(object));
+    }
+    return detail::FormDocumentAccess::make_controls(std::move(kept), std::move(check));
 }
 
 // ----- FormDocumentWindow -----

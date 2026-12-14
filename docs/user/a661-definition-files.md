@@ -91,6 +91,31 @@ edit box with its legend shown). Every refusal is reported together.
 `SelectedEntry` and the entry events count from `first_entry_index`, 1 by
 default with 0 meaning no entry, which is how the sample DFs write them.
 
+### Placed or flowed, window or control tree
+
+| Option | Value | The form |
+|---|---|---|
+| `layout` | `TranslationLayout::placed` (default) | each widget at its DF position and size, in absolute bounds: the DF's display reproduced; text that grows with the text scale is clipped by the DF's sizes |
+| `layout` | `TranslationLayout::flow` | the layers as flex columns and the containers as wrapping flex rows, in document order; a widget with a natural size (text, list, slider) takes it and follows the text scale; a picture or active area keeps its DF size. Positions are still checked |
+| `root` | `TranslationRoot::form` (default) | a `form`, for `load_form_document_window` or the form compiler's window class |
+| `root` | `TranslationRoot::control` | the display panel alone (`a661.ua<A>.display`), for `load_form_document_controls`, to mount in a page or window the program already has |
+
+```cpp
+gui_forms::a661::TranslationOptions options{};
+options.layout = gui_forms::a661::TranslationLayout::flow;
+options.root = gui_forms::a661::TranslationRoot::control;
+const gui_forms::a661::Translation translation = gui_forms::a661::translate_definition(*definition, options);
+const std::string& text = (*translation.form()).form_text;
+gui_forms::FormDocumentControls loaded = gui_forms::load_form_document_controls(
+    gui_forms::FormDocumentSchema::registry(), "ua1.form", 8U, text.data(), text.size());
+(*page).add_child(loaded.root());
+```
+
+Placed is Windows Forms' designer model (absolute `Location` and `Size`);
+flow is the WPF and HTML model (`StackPanel`/`WrapPanel`, flexbox). A
+certified CDS reproduces the DF placed; a demonstration or a resizable
+tool display flows it.
+
 ## Connecting the application
 
 ```cpp
@@ -119,21 +144,46 @@ echo a UA's own write; `suppressed_echoes()` counts what such writes
 caused. Program code that changes a control directly is not an
 application write and raises the event as crew input would.
 
-| ARINC 661 event | From | Payload |
-|---|---|---|
-| `A661_EVT_SELECTION` (push and picture push button) | `clicked` | none |
-| `A661_EVT_SELECTION` (active area) | `click` (pointer) | none |
-| `A661_EVT_STATE_CHANGE` (check and toggle button) | `checked_changed` | state |
-| `A661_EVT_VALUE_CHANGE` (slider) | `value_changed` | value |
-| `A661_EVT_SEL_ENTRY_CHANGE` (combo box, scroll list) | `selected_index_changed` | entry |
-| `A661_EVT_STRING_CHANGE` (text edit box) | `text_changed` | text |
-| `A661_EVT_STRING_CONFIRMED` (text edit box) | `committed` (Enter) | text |
-| `A661_EVT_STRING_CONFIRMED` (numeric edit box) | `value_changed` | value |
+Every translated widget raises exactly the events the J661 data lists for
+its type (`widget_events`):
 
-The table lists the events without a GUI.Forms counterpart yet, with an
-empty interaction: `A661_EVT_STRING_CHANGE_ABORTED`,
-`A661_EVT_EDITBOX_OPENED`, `A661_EVT_FIRST_VIS_ENTRY_CHANGE`, and the
-numeric edit box's `A661_EVT_STRING_CHANGE`.
+| ARINC 661 event | Widget | From | Payload |
+|---|---|---|---|
+| `A661_EVT_SELECTION` | push and picture push button | `clicked` (pointer, key, access key) | none |
+| `A661_EVT_SELECTION` | active area | `click` (pointer) | none |
+| `A661_EVT_STATE_CHANGE` | check and toggle button | `checked_changed` | state |
+| `A661_EVT_VALUE_CHANGE` | slider | `value_changed` | value |
+| `A661_EVT_SEL_ENTRY_CHANGE` | combo box, scroll list | `selected_index_changed` | entry |
+| `A661_EVT_FIRST_VIS_ENTRY_CHANGE` | scroll list | `ListBox::top_index_changed` | entry |
+| `A661_EVT_EDITBOX_OPENED` | text and numeric edit box | the field takes focus | none |
+| `A661_EVT_STRING_CHANGE` | text and numeric edit box | Enter on a changed text, or any Enter with `ReportAllChanges`; a change outside a session (spin button, program code) | text |
+| `A661_EVT_STRING_CONFIRMED` | text and numeric edit box | Enter on an unchanged text | text |
+| `A661_EVT_STRING_CHANGE_ABORTED` | text and numeric edit box | Escape, or focus leaving before Enter; the opening text is put back | text (the opening one) |
+
+An edit box is an edit session the display keeps over the control's text
+field (a `TextBox`, or a `NumericUpDown`'s field), as a CDS keeps one:
+keystrokes inside the session raise nothing; Enter validates and Escape
+aborts. The display sets the text box's `accepts_enter` and
+`accepts_escape`, so the keys end the session and do not reach the
+window's accept and cancel buttons. A numeric box's text is its value
+written shortest (`12000`, `118.5`).
+
+## Addressing from MCP
+
+While a `Display` lives, the program serves three model tools and one
+inspect section over every display whose root is in the call's window
+(`gui_forms/automation/tools/model_tools.hpp`):
+
+| Tool | Access | Arguments | Answers |
+|---|---|---|---|
+| `a661_address` | read | `application`, `layer`, `widget` (or `address`: `a661.ua1.layer2.w10`) | the widget's stable ID (the target `snapshot`, `act` and `text` take), its ARINC 661 and GUI.Forms types, whether attached, each parameter with its property and current value, each event with its code and payload kind; for a layer (no widget), its widgets |
+| `a661_set_parameter` | acting, settles | an address, `parameter`, `value` (flag, number or text) | `applied`, or `not_found`, `invalid_arguments` (no such parameter, value refused), `stale_identity` |
+| `a661_events` | read | none | the crew events of the window's displays, oldest first, at most 64 per display: address, stable ID, event, payload |
+| inspect `a661` | read | | each display's layers and widgets with their types |
+
+A model writes through `a661_set_parameter` as the application does: no
+event follows. A model's `act` on a widget's stable ID is crew input and
+raises the widget's events.
 
 ## The widget map
 

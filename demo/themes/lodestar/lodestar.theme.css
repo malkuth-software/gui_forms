@@ -158,3 +158,24 @@
 .a661-key { font: field; font-family: Cousine; font-weight: 700; }
 .a661-key::part(face) { background: var(--lodestar-key); }
 .a661-key::part(label) { color: role(bridge-key-ink); }
+
+/* The imported ARINC 661 widgets (gui_forms.a661): each type's class
+   (a661-<type>) and the bridge panels' StyleSets (a661-style-<n>):
+   1 ink, 2 select, 3 active, 4 setpoint, 5 caution, 6 warning, 8 key.
+   a661-label is A661_LABEL's type class and the ink code above. */
+.a661-push-button { font: field; font-family: Cousine; font-weight: 700; }
+.a661-push-button::part(face) { background: var(--lodestar-key); }
+.a661-push-button::part(label) { color: role(bridge-key-ink); }
+.a661-check-button { color: role(bridge-ink); font: field; font-family: Cousine; }
+.a661-toggle-button { color: role(bridge-ink); font: field; font-family: Cousine; }
+.a661-edit-box-text { color: role(bridge-setpoint); font: field; font-family: Cousine; font-weight: 700; }
+.a661-edit-box-numeric { color: role(bridge-setpoint); font: field; font-family: Cousine; font-weight: 700; }
+.a661-combo-box { color: role(bridge-ink); font: field; font-family: Cousine; }
+.a661-scroll-list { color: role(bridge-ink); font: field; font-family: Cousine; }
+.a661-style-1 { color: role(bridge-ink); }
+.a661-style-2 { color: role(bridge-select); }
+.a661-style-3 { color: role(bridge-active); font-weight: 700; }
+.a661-style-4 { color: role(bridge-setpoint); font-weight: 700; }
+.a661-style-5 { color: role(bridge-caution); font-weight: 700; }
+.a661-style-6 { color: role(bridge-warning); font-weight: 700; }
+.a661-style-8 { font-weight: 700; }

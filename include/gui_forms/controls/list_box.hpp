@@ -51,6 +51,13 @@ public:
     [[nodiscard]] Event<std::size_t>& item_activated() noexcept {
         return item_activated_;
     }
+    // Raised with the new top row (top_index) when the first visible row
+    // moves: a write of top_index, a scroll, a row made visible by the
+    // selection or the keyboard, or an item edit that clamps it. Raised once
+    // per move, after the move; never for a write of the current row.
+    [[nodiscard]] Event<std::size_t>& top_index_changed() noexcept {
+        return top_index_changed_;
+    }
 
     void on_paint(Painter& painter, Rect local_damage) override;
     void arrange(Rect final_bounds) override;
@@ -186,6 +193,8 @@ private:
     // How far up a precise wheel left the rows within the top row: the
     // offset while the top row is the one it was set for, else zero.
     [[nodiscard]] double top_row_offset() const noexcept;
+    // Raises top_index_changed when the top row is not the one last raised.
+    void report_top_index();
     // Repaints one shown row; nothing for a row outside the shown window.
     void invalidate_row(std::size_t index);
     // The index of an authored stable item ID, or none.
@@ -218,6 +227,8 @@ private:
     stxlib::Optional<std::size_t> anchor_index_;
     stxlib::Optional<std::size_t> hovered_index_;
     std::size_t top_index_{};
+    // The top row top_index_changed last reported.
+    std::size_t reported_top_index_{};
     // Where a precise wheel left the list within its top row
     // (row_scroll.hpp): the rows stand row_offset_ higher while the top row
     // is row_offset_top_; any other move of the top row leaves them on a
@@ -227,6 +238,7 @@ private:
     bool focused_{};
     Event<const ListSelectionChange&> selection_changed_;
     Event<std::size_t> item_activated_;
+    Event<std::size_t> top_index_changed_;
     // property_codemod begin ListBox (tools/property_families/list_box.json; generated, do not edit)
 public:
     // ListBox's property table: Panel's entries, then its own.

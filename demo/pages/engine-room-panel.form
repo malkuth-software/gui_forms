@@ -7,8 +7,9 @@
    in COMPOSITES.
 
    One panel holds both styles side by side: the OpenBridge-style
-   composites and the ARINC 661-style widgets (stock controls until the
-   ARINC 661 importer supplies them). The panel is a CSS flex row that
+   composites and the ARINC 661 widgets, imported from the page's definition
+   file by gui_forms.a661 in the flow layout and addressed by layer and
+   widget ID. The panel is a CSS flex row that
    wraps its two halves, and each half wraps its items, so a larger text
    scale reflows the panel and, past its height, scrolls it; nothing in
    it has a fixed position. The page sets the Lodestar theme
@@ -26,7 +27,7 @@
       classes="heading page-title"
       bounds="24 18 620 34"/>
   <label id="gallery.engine-room.lead"
-      text="A machinery control page in both styles: OpenBridge-style composites and ARINC 661-style widgets, in the Lodestar palette."
+      text="A machinery control page in both styles: OpenBridge-style composites and ARINC 661 widgets imported from a definition file, in the Lodestar palette."
       classes="muted body"
       bounds="26 52 920 24"/>
 
@@ -136,121 +137,20 @@
             margin="0"/>
       </flex-panel>
       <flex-panel id="gallery.engine-room.a661"
-          accessible-name="ARINC 661 style"
+          accessible-name="ARINC 661"
           margin="0"
           item-style="flex: 1 1 360px"
           style="flex-direction: column; align-items: stretch; row-gap: 10px">
         <label id="gallery.engine-room.a661.title"
-            text="ARINC 661 style"
+            text="ARINC 661"
             classes="a661-title"
             margin="0"/>
-        <flex-panel id="gallery.engine-room.a661.engine"
-            margin="0"
-            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
-          <label id="gallery.engine-room.a661.engine.caption"
-              text="ME"
-              classes="a661-label"
-              margin="0"/>
-          <label id="gallery.engine-room.a661.engine.state"
-              text="RUN AHEAD"
-              classes="a661-active"
-              margin="0"/>
-          <label id="gallery.engine-room.a661.engine.order-caption"
-              text="ORDER"
-              classes="a661-label"
-              margin="0"/>
-          <numeric-up-down id="gallery.engine-room.a661.engine.order"
-              accessible-name="Main engine order"
-              maximum="100"
-              minimum="0"
-              value="70"
-              increment="1"
-              classes="a661-setpoint"
-              margin="0"/>
-        </flex-panel>
-        <flex-panel id="gallery.engine-room.a661.gauges"
-            margin="0"
-            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
-          <radial-gauge id="gallery.engine-room.a661.speed"
-              accessible-name="Engine speed"
-              bounds="0 0 112 112"
-              maximum="140"
-              minimum="0"
-              value="96"
-              units="RPM"
-              tick-frequency="20"
-              show-value="true"
-              margin="0"/>
-          <radial-gauge id="gallery.engine-room.a661.exhaust"
-              accessible-name="Exhaust temperature"
-              bounds="0 0 112 112"
-              maximum="600"
-              minimum="0"
-              value="342"
-              units="°C"
-              tick-frequency="100"
-              show-value="true"
-              margin="0"/>
-        </flex-panel>
-        <flex-panel id="gallery.engine-room.a661.pumps"
-            margin="0"
-            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
-          <button id="gallery.engine-room.a661.pump.fuel"
-              text="FO PMP 1"
-              classes="a661-key"
-              margin="0"/>
-          <button id="gallery.engine-room.a661.pump.oil"
-              text="LO PMP 2"
-              classes="a661-key"
-              margin="0"/>
-          <toggle-switch id="gallery.engine-room.a661.valve.seawater"
-              text="SW VLV"
-              checked="true"
-              on-text="OPEN"
-              off-text="SHUT"
-              classes="a661-label"
-              margin="0"/>
-        </flex-panel>
-        <flex-panel id="gallery.engine-room.a661.tanks"
-            margin="0"
-            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
-          <linear-gauge id="gallery.engine-room.a661.fuel"
-              accessible-name="Fuel service tank"
-              bounds="0 0 168 30"
-              maximum="100"
-              minimum="0"
-              value="64"
-              units="FO %"
-              tick-frequency="25"
-              show-value="true"
-              margin="0"/>
-          <linear-gauge id="gallery.engine-room.a661.oil"
-              accessible-name="Lube oil sump"
-              bounds="0 0 168 30"
-              maximum="100"
-              minimum="0"
-              value="31"
-              units="LO %"
-              tick-frequency="25"
-              show-value="true"
-              margin="0"/>
-        </flex-panel>
-        <flex-panel id="gallery.engine-room.a661.messages"
-            margin="0"
-            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
-          <label id="gallery.engine-room.a661.message.valve"
-              text="SW VLV DISAGREE"
-              classes="a661-warning"
-              margin="0"/>
-          <label id="gallery.engine-room.a661.message.sump"
-              text="LO SUMP LO"
-              classes="a661-caution"
-              margin="0"/>
-          <indicator-lamp id="gallery.engine-room.a661.message.lamp"
-              text="ALARM"
-              state="fault"
-              margin="0"/>
-        </flex-panel>
+        <label id="gallery.engine-room.a661.event"
+            text="No crew event yet"
+            classes="a661-select"
+            margin="0"/>
+        <!-- The page imports its ARINC 661 definition file (engine-room-panel.cpp) -->
+        <!-- here with gui_forms.a661: the display panel follows this line. -->
       </flex-panel>
     </flex-panel>
   </panel>

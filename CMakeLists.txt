@@ -2686,6 +2686,7 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         src/controls/gallery/pages/workspaces-and-themes.cpp
         src/controls/gallery/pages/ui-templates.cpp
         src/controls/gallery/pages/bridge_panels.cpp
+        src/controls/gallery/pages/bridge_panels_a661.cpp
         src/controls/gallery/pages/avionics-panel.cpp
         src/controls/gallery/pages/naval-panel.cpp
         src/controls/gallery/pages/radio-panel.cpp
@@ -2738,6 +2739,14 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
     # Installed, the model names GUIForms::Lab (GUI_FORMS_INSTALL_LAB) and
     # GUIForms::DemoControls (installed beside it).
     target_link_libraries(gui_forms_gallery_model PUBLIC gui_forms_lab gui_forms_demo_controls)
+    # The four bridge panels import their ARINC 661 halves from definition
+    # files (GUIForms::A661, cmake/A661.cmake, included later: the name is
+    # resolved at generation). A high-integrity build has neither.
+    if(NOT GUI_FORMS_BUILD_A661)
+        message(FATAL_ERROR "The Gallery's bridge panels import ARINC 661 definition files: "
+                            "set GUI_FORMS_BUILD_A661=ON, or GUI_FORMS_BUILD_GALLERY_MODEL=OFF")
+    endif()
+    target_link_libraries(gui_forms_gallery_model PRIVATE gui_forms_a661)
     # The Gallery's window (stage B): demo/gallery.form, compiled into
     # gallery_window.hpp, the GalleryWindow class bound to its GalleryModel
     # (demo/gallery_model.hpp); gallery_context.hpp includes it, so its

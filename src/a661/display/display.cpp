@@ -1,22 +1,30 @@
 // The in-process display (display.hpp). Made once over a loaded tree: the
 // tree is walked with an explicit stack, each control whose stable ID the
 // table names is attached, and each of its event routes is subscribed to
-// the interaction it names. A crew event reaches deliver() through one of
-// three targets (no payload, a list's selection, an edit box's committed
-// text); a property change reads its payload from the property. Writes
-// through set_parameter are counted while they run, and what they cause is
-// not delivered.
-
+// the interaction it names. A crew event reaches deliver() through a named
+// target: no payload (a click), a list's selection or top row, a property
+// change (its payload read from the property), or an edit box's session
+// (opened, validated, aborted; display.hpp, Edit sessions). Writes through
+// set_parameter are counted while they run, and what they cause is not
+// delivered. Every delivered event is kept in a short record for MCP
+// (display_tools.cpp).
 #include "gui_forms/a661/display/display.hpp"
+
+#include "display_registry.hpp"
 
 #include "gui_forms/binding/value/binding_value.hpp"
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/controls/button_base.hpp"
+#include "gui_forms/controls/list_box.hpp"
 #include "gui_forms/controls/list_control.hpp"
+#include "gui_forms/controls/numeric_up_down.hpp"
 #include "gui_forms/controls/text_box.hpp"
 #include "gui_forms/event/event/event.hpp"
+#include "gui_forms/events/key_events/key_events.hpp"
 
 #include <algorithm>
+#include <array>
+#include <charconv>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -26,6 +34,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <variant>
 #include <vector>
@@ -35,6 +44,35 @@ namespace gui_forms::a661 {
 namespace {
 
 constexpr std::string_view changed_suffix = "_changed";
+// The interactions of an edit session (translation.hpp, EventRoute).
+constexpr std::string_view edit_prefix = "edit_";
+// The Windows Forms Keys codes of the keys an edit session answers.
+constexpr std::uint32_t enter_key = 0x0DU;
+constexpr std::uint32_t escape_key = 0x1BU;
+
+// A numeric box's value as an edit box's string: the shortest text that
+// reads back as it, zero written `0`.
+[[nodiscard]] std::string value_text(const double value) {
+    const double written = value == 0.0 ? 0.0 : value;
+    std::array<char, 32> digits{};
+    const std::to_chars_result result = std::to_chars(digits.data(), digits.data() + digits.size(), written);
+    if (result.ec != std::errc{}) {
+        return "0";
+    }
+    std::string text(digits.data(), static_cast<std::size_t>(result.ptr - digits.data()));
+    return text;
+}
+
+// Whether the entry records `name` as A661_TRUE.
+[[nodiscard]] bool recorded_true(const AddressEntry& entry, const std::string_view name) noexcept {
+    for (const Property& property : entry.recorded) {
+        if (property.name == name) {
+            const bool held = property.value == "A661_TRUE";
+            return held;
+        }
+    }
+    return false;
+}
 
 // Orders table entries by stable ID, for lookup during the walk.
 struct EntryIdOrder final {
@@ -254,7 +292,12 @@ Display::ApplicationWriteScope::~ApplicationWriteScope() {
     --display_.application_writes_;
 }
 
-Display::Display(Control& root, const AddressTable& table) : first_entry_index_(table.first_entry_index()) {
+void Display::EditChangeForwarder::operator()() const {
+    (*display).edit_text_changed(session);
+}
+
+Display::Display(Control& root, const AddressTable& table)
+    : table_(table), root_(root.weak_from_this()), first_entry_index_(table.first_entry_index()) {
     // The table's stable IDs, sorted, to match the tree against.
     std::vector<const AddressEntry*> wanted{};
     wanted.reserve(table.entries().size());
@@ -304,9 +347,32 @@ Display::Display(Control& root, const AddressTable& table) : first_entry_index_(
     for (const std::uint8_t present : found) {
         missing_ += present == 0U ? 1U : 0U;
     }
+    // Last, so a display whose making failed is never listed.
+    detail::enter_display(*this);
 }
 
-Display::~Display() = default;
+Display::~Display() {
+    detail::leave_display(*this);
+}
+
+std::shared_ptr<Control> Display::control_at(const Address& address) const {
+    const AttachedWidget* const widget = find_widget(address);
+    if (widget == nullptr) {
+        return nullptr;
+    }
+    std::shared_ptr<Control> control = (*widget).control.lock();
+    return control;
+}
+
+std::shared_ptr<Control> Display::root() const {
+    std::shared_ptr<Control> held = root_.lock();
+    return held;
+}
+
+std::span<const WidgetEvent> Display::recent_events() const& noexcept {
+    const std::span<const WidgetEvent> events(recent_.data(), recent_.size());
+    return events;
+}
 
 void Display::attach_widget(Control& control, const AddressEntry& entry) {
     const std::uint32_t widget = static_cast<std::uint32_t>(widgets_.size());
@@ -324,12 +390,16 @@ void Display::attach_widget(Control& control, const AddressEntry& entry) {
         route.widget = widget;
         route.event = event.event;
         route.payload = event.payload;
-        if (event.interaction.ends_with(changed_suffix) && event.interaction != "selected_index_changed") {
+        const bool edit = event.interaction.starts_with(edit_prefix);
+        const bool special = event.interaction == "selected_index_changed" || event.interaction == "top_index_changed";
+        if (!edit && !special && event.interaction.ends_with(changed_suffix)) {
             route.property = event.interaction.substr(0U, event.interaction.size() - changed_suffix.size());
         }
         const std::uint32_t index = static_cast<std::uint32_t>(routes_.size());
         routes_.push_back(std::move(route));
-        if (!observe(control, event.interaction, index)) {
+        const bool observed =
+            edit ? observe_edit(control, entry, event.interaction, index) : observe(control, event.interaction, index);
+        if (!observed) {
             routes_.pop_back();
             ++unobserved_routes_;
         }
@@ -359,14 +429,12 @@ bool Display::observe(Control& control, const std::string& interaction, const st
         on((*list).selected_index_changed(), *this, &Display::list_selection, route);
         return true;
     }
-    if (interaction == "committed") {
-        TextBox* const box = dynamic_cast<TextBox*>(&control);
-        if (box == nullptr) {
+    if (interaction == "top_index_changed") {
+        ListBox* const list = dynamic_cast<ListBox*>(&control);
+        if (list == nullptr) {
             return false;
         }
-        // An ARINC 661 edit box is an edit session: Enter confirms it.
-        (*box).accepts_enter = true;
-        on((*box).committed(), *this, &Display::committed, route);
+        on((*list).top_index_changed(), *this, &Display::top_index, route);
         return true;
     }
     const std::string& property = routes_[route].property;
@@ -381,6 +449,67 @@ bool Display::observe(Control& control, const std::string& interaction, const st
         return false;
     }
     own_subscription(std::move(token));
+    return true;
+}
+
+bool Display::observe_edit(Control& control, const AddressEntry& entry, const std::string& interaction,
+                           const std::uint32_t route) {
+    const std::uint32_t widget = routes_[route].widget;
+    // The widget's session, made at its first edit_ route.
+    if (sessions_.empty() || sessions_.back().widget != widget) {
+        NumericUpDown* const number = dynamic_cast<NumericUpDown*>(&control);
+        std::shared_ptr<TextBox> field{};
+        if (number != nullptr) {
+            field = (*number).editor();
+        } else {
+            const std::shared_ptr<Control> owner = control.shared_from_this();
+            field = std::dynamic_pointer_cast<TextBox>(owner);
+        }
+        if (!field) {
+            return false;
+        }
+        EditSession made{};
+        made.widget = widget;
+        made.field = field;
+        made.numeric = number != nullptr;
+        made.report_all_changes = recorded_true(entry, "ReportAllChanges");
+        const std::uint32_t session = static_cast<std::uint32_t>(sessions_.size());
+        sessions_.push_back(std::move(made));
+        TextBox& box = *field;
+        if (number == nullptr) {
+            // Enter and Escape end the session, not the window's accept
+            // and cancel buttons. A numeric box answers both itself.
+            box.accepts_enter = true;
+            box.accepts_escape = true;
+        }
+        on(box.focus_observed(), *this, &Display::edit_focus, session);
+        on(box.preview_key_down(), *this, &Display::edit_key, session);
+        if (number != nullptr) {
+            on((*number).value_changed(), *this, &Display::edit_value, session);
+        } else {
+            EditChangeForwarder forwarder{};
+            forwarder.display = this;
+            forwarder.session = session;
+            SubscriptionToken token = control.subscribe_property_changed("text", *this, forwarder);
+            if (!token.connected()) {
+                sessions_.pop_back();
+                return false;
+            }
+            own_subscription(std::move(token));
+        }
+    }
+    EditSession& session = sessions_.back();
+    if (interaction == "edit_opened") {
+        session.opened = route;
+    } else if (interaction == "edit_changed") {
+        session.changed = route;
+    } else if (interaction == "edit_confirmed") {
+        session.confirmed = route;
+    } else if (interaction == "edit_aborted") {
+        session.aborted = route;
+    } else {
+        return false;
+    }
     return true;
 }
 
@@ -508,8 +637,140 @@ void Display::list_selection(const std::uint32_t route, const stxlib::Optional<s
     deliver(routes_[route], EventPayload::entry(entry));
 }
 
-void Display::committed(const std::uint32_t route, const std::string& text) {
-    deliver(routes_[route], EventPayload::text(text));
+void Display::top_index(const std::uint32_t route, const std::size_t top) {
+    const std::size_t largest = std::numeric_limits<std::uint32_t>::max() - first_entry_index_;
+    const std::uint32_t entry = static_cast<std::uint32_t>(std::min(top, largest)) + first_entry_index_;
+    deliver(routes_[route], EventPayload::entry(entry));
+}
+
+// ---- edit sessions ---------------------------------------------------------------
+
+std::string Display::field_text(const EditSession& session) {
+    const std::shared_ptr<TextBox> field = session.field.lock();
+    if (!field) {
+        return std::string{};
+    }
+    std::string text((*field).text.read());
+    return text;
+}
+
+double Display::numeric_value(const EditSession& session) const {
+    const std::shared_ptr<Control> control = widgets_[session.widget].control.lock();
+    if (!control) {
+        return 0.0;
+    }
+    const double value = number_of((*control).property_value("value"));
+    return value;
+}
+
+void Display::edit_focus(const std::uint32_t index, const bool focused) {
+    EditSession& session = sessions_[index];
+    if (!focused) {
+        // Focus left before a validation: the edit is abandoned.
+        if (session.open) {
+            abort(session);
+        }
+        return;
+    }
+    if (session.open) {
+        return;
+    }
+    session.open = true;
+    session.opening_value = session.numeric ? numeric_value(session) : 0.0;
+    session.opening_text = session.numeric ? value_text(session.opening_value) : field_text(session);
+    deliver_route(session.opened, EventPayload::none());
+}
+
+void Display::edit_key(const std::uint32_t index, PreviewKeyDownEventArgs& key) {
+    EditSession& session = sessions_[index];
+    const bool plain = key.modifiers == Modifier::none;
+    if (key.key_code == enter_key && plain) {
+        if (!session.open) {
+            // A validation with no session open (the field had focus before
+            // the display was made): the session is the current text.
+            session.open = true;
+            session.opening_value = session.numeric ? numeric_value(session) : 0.0;
+            session.opening_text = session.numeric ? value_text(session.opening_value) : field_text(session);
+        }
+        validate(session);
+        return;
+    }
+    if (key.key_code == escape_key && plain && session.open) {
+        abort(session);
+    }
+}
+
+void Display::edit_text_changed(const std::uint32_t index) {
+    if (application_writes_ != 0U) {
+        ++suppressed_echoes_;
+        return;
+    }
+    EditSession& session = sessions_[index];
+    // Keystrokes inside a session raise nothing; a change outside one is
+    // validated at once.
+    if (session.open) {
+        return;
+    }
+    deliver_route(session.changed, EventPayload::text(field_text(session)));
+}
+
+void Display::edit_value(const std::uint32_t index, const double value) {
+    if (application_writes_ != 0U) {
+        ++suppressed_echoes_;
+        return;
+    }
+    EditSession& session = sessions_[index];
+    if (session.open) {
+        return;
+    }
+    deliver_route(session.changed, EventPayload::text(value_text(value)));
+}
+
+void Display::validate(EditSession& session) {
+    session.open = false;
+    std::string current{};
+    bool changed = false;
+    if (session.numeric) {
+        const double value = numeric_value(session);
+        current = value_text(value);
+        changed = value != session.opening_value;
+    } else {
+        current = field_text(session);
+        changed = current != session.opening_text;
+    }
+    if (changed || session.report_all_changes) {
+        deliver_route(session.changed, EventPayload::text(std::move(current)));
+        return;
+    }
+    deliver_route(session.confirmed, EventPayload::text(std::move(current)));
+}
+
+void Display::abort(EditSession& session) {
+    session.open = false;
+    const std::shared_ptr<Control> control = widgets_[session.widget].control.lock();
+    if (control) {
+        // The CDS puts the opening value back; the restore is not crew input.
+        const ApplicationWriteScope scope(*this);
+        try {
+            if (session.numeric) {
+                (*control).set_property_value("value", BindingValue(session.opening_value));
+            } else {
+                (*control).set_property_value("text", BindingValue(session.opening_text));
+            }
+        } catch (const std::logic_error&) {
+            // The declared refusal edge of set_property_value (a read-only
+            // or refused value): the field keeps what it has; the abort is
+            // still reported.
+        }
+    }
+    deliver_route(session.aborted, EventPayload::text(session.opening_text));
+}
+
+void Display::deliver_route(const std::uint32_t route, EventPayload payload) {
+    if (route == no_route) {
+        return;
+    }
+    deliver(routes_[route], std::move(payload));
 }
 
 void Display::deliver(const AttachedRoute& route, EventPayload payload) {
@@ -517,13 +778,18 @@ void Display::deliver(const AttachedRoute& route, EventPayload payload) {
         ++suppressed_echoes_;
         return;
     }
-    if (sink_ == nullptr) {
-        return;
-    }
     WidgetEvent event{};
     event.address = widgets_[route.widget].address;
     event.event = route.event;
     event.payload = std::move(payload);
+    // Kept for MCP's a661_events, newest last.
+    if (recent_.size() >= recent_event_capacity) {
+        recent_.erase(recent_.begin());
+    }
+    recent_.push_back(event);
+    if (sink_ == nullptr) {
+        return;
+    }
     sink_(sink_context_, event);
 }
 

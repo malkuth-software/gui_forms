@@ -149,6 +149,10 @@ A program can load a document while it runs, with no build step, through
   returns every diagnostic with its file, line, column, code and detail.
 - `load_form_document_window` loads a document that binds nothing into a
   window to look at.
+- `load_form_document_controls` loads a document whose root is a control
+  (no `form`) and binds nothing as a detached control tree, for the program
+  to add to a window or page it already has; the GUI.Forms A661 importer's
+  control-rooted translations load this way.
 - `FormMockup` loads a document, its fixture data and a theme sheet into a
   control of your window, and replaces what it shows each time you load
   again. Its bindings read the fixture instead of a model, and its
