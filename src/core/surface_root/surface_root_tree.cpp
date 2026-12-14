@@ -423,7 +423,7 @@ void append_semantic_nodes(const Control::Ptr& control,
     (*control).apply_provider_semantics(descriptor);
     const ScaleFrame seen = (*control).window_frame();
     const Rect own_bounds = frame_to_outer(seen, (*control).client_rectangle());
-    const Rect inner_shown = Rect::intersection(shown, frame_to_outer(seen, (*control).child_viewport_rectangle()));
+    const Rect inner_shown = Rect::intersection(shown, frame_to_outer(seen, detail::ControlTreeAccess::child_viewport_rectangle(*control)));
     std::vector<SemanticNode> descendants;
     HiddenFocus inner;
     if (!descriptor.exposed || descriptor.include_descendants) {
