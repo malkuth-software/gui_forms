@@ -35,7 +35,7 @@ namespace guide_index {
 // <published_guide><name>.html.
 constexpr std::string_view published_guide = "https://gui-forms.readthedocs.io/en/latest/user/";
 
-std::string_view embedded_text(const std::span<const unsigned char> bytes) noexcept {
+std::string_view embedded_text(const std::span<const unsigned char> bytes GUI_FORMS_LIFETIMEBOUND) noexcept {
     // The array ends with a zero the text does not include (never empty).
     const std::string_view text(stxlib::byte_view<const char>(bytes.data()), bytes.size() - 1U);
     return text;

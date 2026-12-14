@@ -212,6 +212,7 @@ void note_focus_scope_cause(const std::shared_ptr<const Control>& root) noexcept
     }
     // erase, not resize: dropping the tail never allocates, and nothing may
     // leave this noexcept note.
+    // index: kept counts the kept prefix, at most scopes.size().
     scopes.erase(scopes.begin() + static_cast<std::ptrdiff_t>(kept), scopes.end());
     for (FocusScopeCause& entry : scopes) {
         if (entry.root.lock() != root) {

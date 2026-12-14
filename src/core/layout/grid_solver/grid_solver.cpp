@@ -3,6 +3,7 @@
 // are computed flow-relative (inline-start to inline-end) and mirrored
 // once, at output, for right-to-left.
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/layout/grid_solver/grid_solver.hpp"
 
 #include <algorithm>
@@ -958,7 +959,7 @@ std::int64_t expanded_line(const GridLineName& name, const AxisLineNames& names)
 // the area an implicit `<area>-start` or `<area>-end` line names. With
 // ends_with and remove_suffix, which never throw (substr's range check could,
 // from the noexcept readers below).
-std::string_view area_stem(const std::string_view name, const std::string_view suffix) noexcept {
+std::string_view area_stem(const std::string_view name GUI_FORMS_LIFETIMEBOUND, const std::string_view suffix) noexcept {
     std::string_view stem{};
     if (name.size() > suffix.size() && name.ends_with(suffix)) {
         stem = name;

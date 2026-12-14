@@ -36,7 +36,7 @@ src/controls/automation/core/automation_dialogs.cpp	1
 src/controls/automation/core/automation_outline.cpp	10
 src/controls/automation/core/automation_reads.cpp	6
 src/controls/automation/help/automation_help.cpp	3
-src/controls/automation/marks/automation_marks.cpp	10
+src/controls/automation/marks/automation_marks.cpp	7
 src/controls/automation/presenter/stock_presenter.cpp	1
 src/controls/automation/tools/automation_tools.cpp	4
 src/controls/backstage_view/backstage_view.cpp	1

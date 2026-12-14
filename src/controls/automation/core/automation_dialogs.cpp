@@ -482,6 +482,7 @@ bool field_named(const FlatNode& node, const std::string_view name) noexcept {
         return false;
     }
     std::uint64_t runtime_id = 0U;
+    // index: the end of the digits view itself, the bound from_chars reads to.
     const char* const end = digits.data() + digits.size();
     const std::from_chars_result parsed = std::from_chars(digits.data(), end, runtime_id, 10);
     const bool named = parsed.ec == std::errc{} && parsed.ptr == end && runtime_id == node.runtime_id;

@@ -8171,7 +8171,7 @@ Related types
 
    .. cpp:function:: String(const char* text)
 
-      A copy of standard text. Throws std::invalid_argument when the bytes are not well-formed UTF-8; an allocation refused ends the process through stxlib::fail_fast, as the copy does. Implicit, so a record field that was std::string still takes a literal, a view or a string.
+      A copy of standard text (a null pointer is the empty string). Throws std::invalid_argument when the bytes are not well-formed UTF-8; an allocation refused ends the process through stxlib::fail_fast, as the copy does. Implicit, so a record field that was std::string still takes a literal, a view or a string.
 
    .. cpp:function:: String(std::string_view text)
 
