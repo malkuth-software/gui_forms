@@ -216,23 +216,23 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::ContentSurface::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry content
 
-      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`content <gui_forms::ContentSurface::Parts::content>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry veil
 
-      The ``veil`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`veil <gui_forms::ContentSurface::Parts::veil>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption
 
-      The ``caption`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`caption <gui_forms::ContentSurface::Parts::caption>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::ContentSurface::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -244,27 +244,27 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::ContentSurface::States::normal>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::ContentSurface::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::ContentSurface::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::ContentSurface::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::ContentSurface::States::focus_visible>` state.
 
    .. cpp:member:: bool interrupted
 
-      Whether the control is in the ``interrupted`` state.
+      Whether the control is in the :cpp:member:`interrupted <gui_forms::ContentSurface::States::interrupted>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -280,15 +280,15 @@ Related types
 
    .. cpp:member:: PartGeometry content
 
-      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`content <gui_forms::ContentTextEditor::Parts::content>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caret
 
-      The ``caret`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`caret <gui_forms::ContentTextEditor::Parts::caret>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry selection
 
-      The ``selection`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`selection <gui_forms::ContentTextEditor::Parts::selection>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -300,27 +300,27 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::ContentTextEditor::States::normal>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::ContentTextEditor::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::ContentTextEditor::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::ContentTextEditor::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::ContentTextEditor::States::focus_visible>` state.
 
    .. cpp:member:: bool read_only
 
-      Whether the control is in the ``read_only`` state.
+      Whether the control is in the :cpp:member:`read_only <gui_forms::ContentTextEditor::States::read_only>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -348,15 +348,15 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::DrawingSurface::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::DrawingSurface::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::DrawingSurface::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -368,23 +368,23 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::DrawingSurface::States::normal>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::DrawingSurface::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::DrawingSurface::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::DrawingSurface::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::DrawingSurface::States::focus_visible>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -399,7 +399,7 @@ Related types
 
    .. cpp:function:: static void assign(DrawingSurfaceBackgroundCapability& capability, Color incoming)
 
-      Writes ``background``; ``(*control).background = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`background <gui_forms::DrawingSurfaceBackgroundCapability::background>`; ``(*control).background = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<Color, DrawingSurfaceBackgroundCapability<Declaring>> background
 
@@ -441,7 +441,7 @@ Related types
 
    .. cpp:function:: static void assign(DrawingSurfaceHitTestVisibleCapability& capability, bool incoming)
 
-      Writes ``hit_test_visible``; ``(*control).hit_test_visible = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`hit_test_visible <gui_forms::DrawingSurfaceHitTestVisibleCapability::hit_test_visible>`; ``(*control).hit_test_visible = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, DrawingSurfaceHitTestVisibleCapability<Declaring>> hit_test_visible
 
@@ -460,7 +460,7 @@ Related types
 
    .. cpp:function:: static void assign(DrawingSurfaceSemanticRoleCapability& capability, SemanticRole incoming)
 
-      Writes ``semantic_role``; ``(*control).semantic_role = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`semantic_role <gui_forms::DrawingSurfaceSemanticRoleCapability::semantic_role>`; ``(*control).semantic_role = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<SemanticRole, DrawingSurfaceSemanticRoleCapability<Declaring>> semantic_role
 
@@ -1059,19 +1059,19 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::RasterCanvas::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::RasterCanvas::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry image
 
-      The ``image`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`image <gui_forms::RasterCanvas::Parts::image>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::RasterCanvas::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1083,23 +1083,23 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::RasterCanvas::States::normal>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::RasterCanvas::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::RasterCanvas::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::RasterCanvas::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::RasterCanvas::States::focus_visible>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1114,11 +1114,11 @@ Related types
 
    .. cpp:function:: static void assign(RasterCanvasBitmapCapability& capability, std::shared_ptr<gui_drawing::Bitmap> incoming)
 
-      Writes ``bitmap``; ``(*control).bitmap = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
+      Writes :cpp:member:`bitmap <gui_forms::RasterCanvasBitmapCapability::bitmap>`; ``(*control).bitmap = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
 
    .. cpp:function:: static std::shared_ptr<gui_drawing::Bitmap> read(const RasterCanvasBitmapCapability& capability)
 
-      Returns the current ``bitmap``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).bitmap.read()`` calls it.
+      Returns the current :cpp:member:`bitmap <gui_forms::RasterCanvasBitmapCapability::bitmap>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).bitmap.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::shared_ptr<gui_drawing::Bitmap>, RasterCanvasBitmapCapability<Declaring>> bitmap
 
@@ -1135,7 +1135,7 @@ Related types
 
    .. cpp:function:: static void assign(RasterCanvasCanvasBackgroundCapability& capability, Color incoming)
 
-      Writes ``canvas_background``; ``(*control).canvas_background = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`canvas_background <gui_forms::RasterCanvasCanvasBackgroundCapability::canvas_background>`; ``(*control).canvas_background = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<Color, RasterCanvasCanvasBackgroundCapability<Declaring>> canvas_background
 
@@ -1193,7 +1193,7 @@ Related types
 
    .. cpp:function:: static void assign(RasterCanvasSamplingCapability& capability, ImageSampling incoming)
 
-      Writes ``sampling``; ``(*control).sampling = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. A value outside the enumeration throws ``std::invalid_argument``.
+      Writes :cpp:member:`sampling <gui_forms::RasterCanvasSamplingCapability::sampling>`; ``(*control).sampling = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. A value outside the enumeration throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<ImageSampling, RasterCanvasSamplingCapability<Declaring>> sampling
 
@@ -1212,7 +1212,7 @@ Related types
 
    .. cpp:function:: static void assign(RasterCanvasTransparencyCellSizeCapability& capability, double incoming)
 
-      Writes ``transparency_cell_size``; ``(*control).transparency_cell_size = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The checkerboard cell size in client units, 2 to 128; zero (the default) selects an adaptive bounded size. Any other value throws ``std::invalid_argument``.
+      Writes :cpp:member:`transparency_cell_size <gui_forms::RasterCanvasTransparencyCellSizeCapability::transparency_cell_size>`; ``(*control).transparency_cell_size = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The checkerboard cell size in client units, 2 to 128; zero (the default) selects an adaptive bounded size. Any other value throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<double, RasterCanvasTransparencyCellSizeCapability<Declaring>> transparency_cell_size
 
@@ -1231,7 +1231,7 @@ Related types
 
    .. cpp:function:: static void assign(RasterCanvasTransparencyGridCapability& capability, bool incoming)
 
-      Writes ``transparency_grid``; ``(*control).transparency_grid = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`transparency_grid <gui_forms::RasterCanvasTransparencyGridCapability::transparency_grid>`; ``(*control).transparency_grid = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, RasterCanvasTransparencyGridCapability<Declaring>> transparency_grid
 
@@ -1250,11 +1250,11 @@ Related types
 
    .. cpp:function:: static void assign(RasterCanvasViewOriginCapability& capability, gui_drawing::PointF incoming)
 
-      Writes ``view_origin``; ``(*control).view_origin = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. A non-finite or unbounded origin throws ``std::invalid_argument`` and changes nothing.
+      Writes :cpp:member:`view_origin <gui_forms::RasterCanvasViewOriginCapability::view_origin>`; ``(*control).view_origin = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. A non-finite or unbounded origin throws ``std::invalid_argument`` and changes nothing.
 
    .. cpp:function:: static gui_drawing::PointF read(const RasterCanvasViewOriginCapability& capability)
 
-      Returns the current ``view_origin``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).view_origin.read()`` calls it.
+      Returns the current :cpp:member:`view_origin <gui_forms::RasterCanvasViewOriginCapability::view_origin>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).view_origin.read()`` calls it.
 
    .. cpp:member:: PropertyView<gui_drawing::PointF, RasterCanvasViewOriginCapability<Declaring>> view_origin
 
@@ -1271,11 +1271,11 @@ Related types
 
    .. cpp:function:: static void assign(RasterCanvasZoomCapability& capability, double incoming)
 
-      Writes ``zoom``; ``(*control).zoom = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. Client units per bitmap pixel, 1/64 to 256 (default 1). A value outside that range throws ``std::invalid_argument`` and changes nothing.
+      Writes :cpp:member:`zoom <gui_forms::RasterCanvasZoomCapability::zoom>`; ``(*control).zoom = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. Client units per bitmap pixel, 1/64 to 256 (default 1). A value outside that range throws ``std::invalid_argument`` and changes nothing.
 
    .. cpp:function:: static double read(const RasterCanvasZoomCapability& capability)
 
-      Returns the current ``zoom``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).zoom.read()`` calls it.
+      Returns the current :cpp:member:`zoom <gui_forms::RasterCanvasZoomCapability::zoom>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).zoom.read()`` calls it.
 
    .. cpp:member:: PropertyView<double, RasterCanvasZoomCapability<Declaring>> zoom
 
@@ -1374,11 +1374,11 @@ Related types
 
    .. cpp:function:: Rect rect_to_view(const WorldRect& world) const noexcept
 
-      The view rectangle of world rectangle ``world``: its corner mapped by :cpp:func:`to_view <gui_forms::SceneViewTransform::to_view>` and its size times ``zoom``.
+      The view rectangle of world rectangle ``world``: its corner mapped by :cpp:func:`to_view <gui_forms::SceneViewTransform::to_view>` and its size times :cpp:member:`zoom <gui_forms::SceneViewTransform::zoom>`.
 
    .. cpp:function:: WorldRect rect_to_world(const Rect& view) const noexcept
 
-      The world rectangle under view rectangle ``view``: its corner mapped by :cpp:func:`to_world <gui_forms::SceneViewTransform::to_world>` and its size divided by ``zoom``.
+      The world rectangle under view rectangle ``view``: its corner mapped by :cpp:func:`to_world <gui_forms::SceneViewTransform::to_world>` and its size divided by :cpp:member:`zoom <gui_forms::SceneViewTransform::zoom>`.
 
    .. cpp:member:: WorldPoint origin
 
@@ -1657,7 +1657,7 @@ Related types
 
    .. cpp:member:: std::unique_ptr<PaintFramebuffer> text_measure
 
-      A text-measuring framebuffer for a sub-surface started without one (its parent had no framebuffer painter yet; SubSurfaceThread's text_measure), made and handed over like ``framebuffer``. Taken only while the sub-surface has none; null keeps the one in force.
+      A text-measuring framebuffer for a sub-surface started without one (its parent had no framebuffer painter yet; SubSurfaceThread's text_measure), made and handed over like :cpp:member:`framebuffer <gui_forms::SubSurfaceConfiguration::framebuffer>`. Taken only while the sub-surface has none; null keeps the one in force.
 
    .. cpp:member:: std::unique_ptr<SubSurfaceContentUpdate> update
 
@@ -1719,15 +1719,15 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::SubSurfaceHost::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry content
 
-      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`content <gui_forms::SubSurfaceHost::Parts::content>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::SubSurfaceHost::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1739,23 +1739,23 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::SubSurfaceHost::States::normal>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::SubSurfaceHost::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::SubSurfaceHost::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::SubSurfaceHost::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::SubSurfaceHost::States::focus_visible>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1832,7 +1832,7 @@ Related types
 
    .. cpp:member:: std::string caption
 
-      An alert's caption, buttons, icon and default choice (AlertRequest; ``text`` is its message). Alerts are never stale: they carry no anchor and no input.
+      An alert's caption, buttons, icon and default choice (AlertRequest; :cpp:member:`text <gui_forms::SubSurfaceRequest::text>` is its message). Alerts are never stale: they carry no anchor and no input.
 
    .. cpp:member:: HostMessageButtons buttons
 

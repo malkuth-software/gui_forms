@@ -190,12 +190,12 @@ gui_forms::HostWindowing
 
    .. cpp:function:: std::size_t window_count() const noexcept
 
-      The number of live windows, at most ``maximum_windows`` (64).
+      The number of live windows, at most :cpp:member:`maximum_windows <gui_forms::HostWindowing::maximum_windows>` (64).
 
    .. cpp:function:: std::size_t floating_window_count() const noexcept
 
       The number of live floating tool and floating document windows, at most
-      ``maximum_floating_windows`` (32).
+      :cpp:member:`maximum_floating_windows <gui_forms::HostWindowing::maximum_floating_windows>` (32).
 
    .. cpp:function:: const HostCapabilities& capabilities() const noexcept
 

@@ -405,7 +405,7 @@ gui_forms::ObjectView
       :cpp:class:`StableId <gui_forms::StableId>` segment rule; the
       ID, name, secondary text and description at most 65536 bytes each and
       valid UTF-8; an ``image_key`` at most 256 bytes; at most 1,000,000 items;
-      and all text together at most ``maximum_details_text_bytes``. Otherwise
+      and all text together at most :cpp:member:`maximum_details_text_bytes <gui_forms::ObjectView::maximum_details_text_bytes>`. Otherwise
       ``std::invalid_argument`` is thrown and nothing changes. Selected, focused
       and anchor IDs that are still present are kept, the first item in view
       stays in view, and :cpp:func:`selection_changed <gui_forms::ObjectView::selection_changed>` is raised if selected items were

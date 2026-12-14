@@ -88,7 +88,7 @@ Related types
 
    .. cpp:function:: static PagePlacement at(PagePosition position) noexcept
 
-      The placement that puts the page at ``position`` after the edit; the position must lie inside the page's group.
+      The placement that puts the page at :cpp:member:`position <gui_forms::PagePlacement::position>` after the edit; the position must lie inside the page's group.
 
    .. cpp:member:: Kind kind
 

@@ -314,7 +314,7 @@ Related types
 
    .. cpp:function:: static void assign(AnchoredOverlayLayerDismissOnClickAwayCapability& capability, bool incoming)
 
-      Writes ``dismiss_on_click_away``; ``(*control).dismiss_on_click_away = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`dismiss_on_click_away <gui_forms::AnchoredOverlayLayerDismissOnClickAwayCapability::dismiss_on_click_away>`; ``(*control).dismiss_on_click_away = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, AnchoredOverlayLayerDismissOnClickAwayCapability<Declaring>> dismiss_on_click_away
 
@@ -333,7 +333,7 @@ Related types
 
    .. cpp:function:: static void assign(AnchoredOverlayLayerDismissOnEscapeCapability& capability, bool incoming)
 
-      Writes ``dismiss_on_escape``; ``(*control).dismiss_on_escape = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`dismiss_on_escape <gui_forms::AnchoredOverlayLayerDismissOnEscapeCapability::dismiss_on_escape>`; ``(*control).dismiss_on_escape = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, AnchoredOverlayLayerDismissOnEscapeCapability<Declaring>> dismiss_on_escape
 
@@ -352,7 +352,7 @@ Related types
 
    .. cpp:function:: static void assign(AnchoredOverlayLayerPlacementCapability& capability, AnchoredOverlayPlacement incoming)
 
-      Writes ``placement``; ``(*control).placement = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An invalid placement throws ``std::invalid_argument``.
+      Writes :cpp:member:`placement <gui_forms::AnchoredOverlayLayerPlacementCapability::placement>`; ``(*control).placement = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An invalid placement throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<AnchoredOverlayPlacement, AnchoredOverlayLayerPlacementCapability<Declaring>> placement
 
@@ -430,47 +430,47 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::BusinessCard::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry shadow
 
-      The ``shadow`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`shadow <gui_forms::BusinessCard::Parts::shadow>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry stock
 
-      The ``stock`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`stock <gui_forms::BusinessCard::Parts::stock>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry vendor_name
 
-      The ``vendor_name`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`vendor_name <gui_forms::BusinessCard::Parts::vendor_name>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry rule
 
-      The ``rule`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`rule <gui_forms::BusinessCard::Parts::rule>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry product
 
-      The ``product`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`product <gui_forms::BusinessCard::Parts::product>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry website
 
-      The ``website`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`website <gui_forms::BusinessCard::Parts::website>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry copyright
 
-      The ``copyright`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`copyright <gui_forms::BusinessCard::Parts::copyright>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry remark
 
-      The ``remark`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`remark <gui_forms::BusinessCard::Parts::remark>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry close_mark
 
-      The ``close_mark`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`close_mark <gui_forms::BusinessCard::Parts::close_mark>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::BusinessCard::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -508,23 +508,23 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::Callout::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::Callout::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry beak
 
-      The ``beak`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`beak <gui_forms::Callout::Parts::beak>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry close
 
-      The ``close`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`close <gui_forms::Callout::Parts::close>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry actuator
 
-      The ``actuator`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`actuator <gui_forms::Callout::Parts::actuator>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -539,7 +539,7 @@ Related types
 
    .. cpp:function:: static void assign(CalloutActionTextCapability& capability, std::string incoming)
 
-      Writes ``action_text``; ``(*control).action_text = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Must be valid UTF-8 (``std::invalid_argument``).
+      Writes :cpp:member:`action_text <gui_forms::CalloutActionTextCapability::action_text>`; ``(*control).action_text = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Must be valid UTF-8 (``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<std::string, CalloutActionTextCapability<Declaring>> action_text
 
@@ -589,7 +589,7 @@ Related types
 
    .. cpp:function:: static void assign(CalloutLightDismissCapability& capability, bool incoming)
 
-      Writes ``light_dismiss``; ``(*control).light_dismiss = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`light_dismiss <gui_forms::CalloutLightDismissCapability::light_dismiss>`; ``(*control).light_dismiss = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, CalloutLightDismissCapability<Declaring>> light_dismiss
 
@@ -608,7 +608,7 @@ Related types
 
    .. cpp:function:: static void assign(CalloutPrefersAboveCapability& capability, bool incoming)
 
-      Writes ``prefers_above``; ``(*control).prefers_above = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`prefers_above <gui_forms::CalloutPrefersAboveCapability::prefers_above>`; ``(*control).prefers_above = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, CalloutPrefersAboveCapability<Declaring>> prefers_above
 
@@ -627,7 +627,7 @@ Related types
 
    .. cpp:function:: static void assign(CalloutTextCapability& capability, std::string incoming)
 
-      Writes ``text``; ``(*control).text = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Must be valid UTF-8 (``std::invalid_argument``).
+      Writes :cpp:member:`text <gui_forms::CalloutTextCapability::text>`; ``(*control).text = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Must be valid UTF-8 (``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<std::string, CalloutTextCapability<Declaring>> text
 
@@ -646,7 +646,7 @@ Related types
 
    .. cpp:function:: static void assign(CalloutTitleCapability& capability, std::string incoming)
 
-      Writes ``title``; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Must be valid UTF-8 (``std::invalid_argument``).
+      Writes :cpp:member:`title <gui_forms::CalloutTitleCapability::title>`; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Must be valid UTF-8 (``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<std::string, CalloutTitleCapability<Declaring>> title
 
@@ -665,7 +665,7 @@ Related types
 
    .. cpp:function:: static void assign(ColorDialogAllowAlphaCapability& capability, bool incoming)
 
-      Writes ``allow_alpha``; ``(*control).allow_alpha = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`allow_alpha <gui_forms::ColorDialogAllowAlphaCapability::allow_alpha>`; ``(*control).allow_alpha = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, ColorDialogAllowAlphaCapability<Declaring>> allow_alpha
 
@@ -707,7 +707,7 @@ Related types
 
    .. cpp:function:: static void assign(ColorDialogColorCapability& capability, Color incoming)
 
-      Writes ``color``; ``(*control).color = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`color <gui_forms::ColorDialogColorCapability::color>`; ``(*control).color = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<Color, ColorDialogColorCapability<Declaring>> color
 
@@ -726,7 +726,7 @@ Related types
 
    .. cpp:function:: static void assign(ColorDialogTitleCapability& capability, std::string incoming)
 
-      Writes ``title``; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Must be valid UTF-8 without NUL (``std::invalid_argument``).
+      Writes :cpp:member:`title <gui_forms::ColorDialogTitleCapability::title>`; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Must be valid UTF-8 without NUL (``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<std::string, ColorDialogTitleCapability<Declaring>> title
 
@@ -871,7 +871,7 @@ Related types
 
    .. cpp:function:: static void assign(FolderBrowserDialogDescriptionCapability& capability, std::string incoming)
 
-      Writes ``description``; ``(*control).description = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Valid UTF-8 without NUL (``std::invalid_argument``).
+      Writes :cpp:member:`description <gui_forms::FolderBrowserDialogDescriptionCapability::description>`; ``(*control).description = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Valid UTF-8 without NUL (``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<std::string, FolderBrowserDialogDescriptionCapability<Declaring>> description
 
@@ -890,7 +890,7 @@ Related types
 
    .. cpp:function:: static void assign(FolderBrowserDialogInitialDirectoryCapability& capability, std::string incoming)
 
-      Writes ``initial_directory``; ``(*control).initial_directory = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Valid UTF-8 without NUL (``std::invalid_argument``).
+      Writes :cpp:member:`initial_directory <gui_forms::FolderBrowserDialogInitialDirectoryCapability::initial_directory>`; ``(*control).initial_directory = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Valid UTF-8 without NUL (``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<std::string, FolderBrowserDialogInitialDirectoryCapability<Declaring>> initial_directory
 
@@ -909,11 +909,11 @@ Related types
 
    .. cpp:function:: static void assign(FolderBrowserDialogSelectedPathCapability& capability, std::string incoming)
 
-      Writes ``selected_path``; ``(*control).selected_path = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. Valid UTF-8 without NUL (``std::invalid_argument``).
+      Writes :cpp:member:`selected_path <gui_forms::FolderBrowserDialogSelectedPathCapability::selected_path>`; ``(*control).selected_path = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. Valid UTF-8 without NUL (``std::invalid_argument``).
 
    .. cpp:function:: static std::string read(const FolderBrowserDialogSelectedPathCapability& capability)
 
-      Returns the current ``selected_path``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).selected_path.read()`` calls it.
+      Returns the current :cpp:member:`selected_path <gui_forms::FolderBrowserDialogSelectedPathCapability::selected_path>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).selected_path.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::string, FolderBrowserDialogSelectedPathCapability<Declaring>> selected_path
 
@@ -931,19 +931,19 @@ Related types
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::FontDialog::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry title
 
-      The ``title`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`title <gui_forms::FontDialog::Parts::title>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry preview_well
 
-      The ``preview_well`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`preview_well <gui_forms::FontDialog::Parts::preview_well>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry preview_text
 
-      The ``preview_text`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`preview_text <gui_forms::FontDialog::Parts::preview_text>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -981,11 +981,11 @@ Related types
 
    .. cpp:function:: static void assign(FontDialogFontCapability& capability, FontSpec incoming)
 
-      Writes ``font``; ``(*control).font = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. An invalid FontSpec throws ``std::invalid_argument``.
+      Writes :cpp:member:`font <gui_forms::FontDialogFontCapability::font>`; ``(*control).font = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. An invalid FontSpec throws ``std::invalid_argument``.
 
    .. cpp:function:: static FontSpec read(const FontDialogFontCapability& capability)
 
-      Returns the current ``font``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).font.read()`` calls it.
+      Returns the current :cpp:member:`font <gui_forms::FontDialogFontCapability::font>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).font.read()`` calls it.
 
    .. cpp:member:: PropertyView<FontSpec, FontDialogFontCapability<Declaring>> font
 
@@ -1002,7 +1002,7 @@ Related types
 
    .. cpp:function:: static void assign(FontDialogPreviewTextCapability& capability, std::string incoming)
 
-      Writes ``preview_text``; ``(*control).preview_text = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Invalid UTF-8 throws ``std::invalid_argument``.
+      Writes :cpp:member:`preview_text <gui_forms::FontDialogPreviewTextCapability::preview_text>`; ``(*control).preview_text = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Invalid UTF-8 throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<std::string, FontDialogPreviewTextCapability<Declaring>> preview_text
 
@@ -1035,7 +1035,7 @@ Related types
 
    .. cpp:function:: static void assign(FontDialogShowApplyCapability& capability, bool incoming)
 
-      Writes ``show_apply``; ``(*control).show_apply = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`show_apply <gui_forms::FontDialogShowApplyCapability::show_apply>`; ``(*control).show_apply = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, FontDialogShowApplyCapability<Declaring>> show_apply
 
@@ -1171,15 +1171,15 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::ModalLayer::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry scrim
 
-      The ``scrim`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`scrim <gui_forms::ModalLayer::Parts::scrim>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry shadow
 
-      The ``shadow`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`shadow <gui_forms::ModalLayer::Parts::shadow>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1209,7 +1209,7 @@ Related types
 
    .. cpp:function:: static void assign(ModalLayerCloseOnEscapeCapability& capability, bool incoming)
 
-      Writes ``close_on_escape``; ``(*control).close_on_escape = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`close_on_escape <gui_forms::ModalLayerCloseOnEscapeCapability::close_on_escape>`; ``(*control).close_on_escape = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, ModalLayerCloseOnEscapeCapability<Declaring>> close_on_escape
 
@@ -1308,7 +1308,7 @@ Related types
 
    .. cpp:function:: static void assign(RibbonToolTipAutoPopDelayCapability& capability, std::chrono::milliseconds incoming)
 
-      Writes ``auto_pop_delay``; ``(*control).auto_pop_delay = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. A negative delay throws ``std::invalid_argument``.
+      Writes :cpp:member:`auto_pop_delay <gui_forms::RibbonToolTipAutoPopDelayCapability::auto_pop_delay>`; ``(*control).auto_pop_delay = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. A negative delay throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<std::chrono::milliseconds, RibbonToolTipAutoPopDelayCapability<Declaring>> auto_pop_delay
 
@@ -1392,7 +1392,7 @@ Related types
 
    .. cpp:function:: static void assign(RibbonToolTipHelpLineTextCapability& capability, std::string incoming)
 
-      Writes ``help_line_text``; ``(*control).help_line_text = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The line a tooltip with a help topic shows under a rule. Text that is not valid UTF-8 throws ``std::invalid_argument``.
+      Writes :cpp:member:`help_line_text <gui_forms::RibbonToolTipHelpLineTextCapability::help_line_text>`; ``(*control).help_line_text = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The line a tooltip with a help topic shows under a rule. Text that is not valid UTF-8 throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<std::string, RibbonToolTipHelpLineTextCapability<Declaring>> help_line_text
 
@@ -1425,7 +1425,7 @@ Related types
 
    .. cpp:function:: static void assign(RibbonToolTipInitialDelayCapability& capability, std::chrono::milliseconds incoming)
 
-      Writes ``initial_delay``; ``(*control).initial_delay = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. A negative delay throws ``std::invalid_argument``.
+      Writes :cpp:member:`initial_delay <gui_forms::RibbonToolTipInitialDelayCapability::initial_delay>`; ``(*control).initial_delay = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. A negative delay throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<std::chrono::milliseconds, RibbonToolTipInitialDelayCapability<Declaring>> initial_delay
 
@@ -1444,7 +1444,7 @@ Related types
 
    .. cpp:function:: static void assign(SaveFileDialogAddExtensionCapability& capability, bool incoming)
 
-      Writes ``add_extension``; ``(*control).add_extension = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`add_extension <gui_forms::SaveFileDialogAddExtensionCapability::add_extension>`; ``(*control).add_extension = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, SaveFileDialogAddExtensionCapability<Declaring>> add_extension
 
@@ -1518,7 +1518,7 @@ Related types
 
    .. cpp:function:: static void assign(SaveFileDialogCheckFileExistsCapability& capability, bool incoming)
 
-      Writes ``check_file_exists``; ``(*control).check_file_exists = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`check_file_exists <gui_forms::SaveFileDialogCheckFileExistsCapability::check_file_exists>`; ``(*control).check_file_exists = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, SaveFileDialogCheckFileExistsCapability<Declaring>> check_file_exists
 
@@ -1537,7 +1537,7 @@ Related types
 
    .. cpp:function:: static void assign(SaveFileDialogCheckPathExistsCapability& capability, bool incoming)
 
-      Writes ``check_path_exists``; ``(*control).check_path_exists = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`check_path_exists <gui_forms::SaveFileDialogCheckPathExistsCapability::check_path_exists>`; ``(*control).check_path_exists = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, SaveFileDialogCheckPathExistsCapability<Declaring>> check_path_exists
 
@@ -1556,7 +1556,7 @@ Related types
 
    .. cpp:function:: static void assign(SaveFileDialogCreatePromptCapability& capability, bool incoming)
 
-      Writes ``create_prompt``; ``(*control).create_prompt = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`create_prompt <gui_forms::SaveFileDialogCreatePromptCapability::create_prompt>`; ``(*control).create_prompt = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, SaveFileDialogCreatePromptCapability<Declaring>> create_prompt
 
@@ -1575,7 +1575,7 @@ Related types
 
    .. cpp:function:: static void assign(SaveFileDialogDefaultExtCapability& capability, std::string incoming)
 
-      Writes ``default_ext``; ``(*control).default_ext = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The extension a chosen name without one is given, without its dot (Windows Forms' DefaultExt; a leading dot is removed when set). An extension holding a wildcard, a path separator or a character Windows forbids in a name, or text that is not UTF-8 without NUL, throws ``std::invalid_argument``.
+      Writes :cpp:member:`default_ext <gui_forms::SaveFileDialogDefaultExtCapability::default_ext>`; ``(*control).default_ext = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The extension a chosen name without one is given, without its dot (Windows Forms' DefaultExt; a leading dot is removed when set). An extension holding a wildcard, a path separator or a character Windows forbids in a name, or text that is not UTF-8 without NUL, throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<std::string, SaveFileDialogDefaultExtCapability<Declaring>> default_ext
 
@@ -1594,11 +1594,11 @@ Related types
 
    .. cpp:function:: static void assign(SaveFileDialogFileNameCapability& capability, std::string incoming)
 
-      Writes ``file_name``; ``(*control).file_name = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. Valid UTF-8 without NUL (``std::invalid_argument``).
+      Writes :cpp:member:`file_name <gui_forms::SaveFileDialogFileNameCapability::file_name>`; ``(*control).file_name = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. Valid UTF-8 without NUL (``std::invalid_argument``).
 
    .. cpp:function:: static std::string read(const SaveFileDialogFileNameCapability& capability)
 
-      Returns the current ``file_name``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).file_name.read()`` calls it.
+      Returns the current :cpp:member:`file_name <gui_forms::SaveFileDialogFileNameCapability::file_name>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).file_name.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::string, SaveFileDialogFileNameCapability<Declaring>> file_name
 
@@ -1615,7 +1615,7 @@ Related types
 
    .. cpp:function:: static void assign(SaveFileDialogFilterCapability& capability, std::string incoming)
 
-      Writes ``filter``; ``(*control).filter = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Anything but label\|patterns pairs of ``*``, ``*.*`` or ``*.extension`` throws ``std::invalid_argument``.
+      Writes :cpp:member:`filter <gui_forms::SaveFileDialogFilterCapability::filter>`; ``(*control).filter = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Anything but label\|patterns pairs of ``*``, ``*.*`` or ``*.extension`` throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<std::string, SaveFileDialogFilterCapability<Declaring>> filter
 
@@ -1634,7 +1634,7 @@ Related types
 
    .. cpp:function:: static void assign(SaveFileDialogFilterIndexCapability& capability, std::size_t incoming)
 
-      Writes ``filter_index``; ``(*control).filter_index = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`filter_index <gui_forms::SaveFileDialogFilterIndexCapability::filter_index>`; ``(*control).filter_index = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<std::size_t, SaveFileDialogFilterIndexCapability<Declaring>> filter_index
 
@@ -1653,7 +1653,7 @@ Related types
 
    .. cpp:function:: static void assign(SaveFileDialogInitialDirectoryCapability& capability, std::string incoming)
 
-      Writes ``initial_directory``; ``(*control).initial_directory = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Valid UTF-8 without NUL (``std::invalid_argument``).
+      Writes :cpp:member:`initial_directory <gui_forms::SaveFileDialogInitialDirectoryCapability::initial_directory>`; ``(*control).initial_directory = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Valid UTF-8 without NUL (``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<std::string, SaveFileDialogInitialDirectoryCapability<Declaring>> initial_directory
 
@@ -1672,7 +1672,7 @@ Related types
 
    .. cpp:function:: static void assign(SaveFileDialogOverwritePromptCapability& capability, bool incoming)
 
-      Writes ``overwrite_prompt``; ``(*control).overwrite_prompt = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`overwrite_prompt <gui_forms::SaveFileDialogOverwritePromptCapability::overwrite_prompt>`; ``(*control).overwrite_prompt = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, SaveFileDialogOverwritePromptCapability<Declaring>> overwrite_prompt
 
@@ -1691,7 +1691,7 @@ Related types
 
    .. cpp:function:: static void assign(SaveFileDialogTitleCapability& capability, std::string incoming)
 
-      Writes ``title``; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Valid UTF-8 without NUL (``std::invalid_argument``).
+      Writes :cpp:member:`title <gui_forms::SaveFileDialogTitleCapability::title>`; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Valid UTF-8 without NUL (``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<std::string, SaveFileDialogTitleCapability<Declaring>> title
 
@@ -1707,23 +1707,23 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::TaskDialog::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::TaskDialog::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
-      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`edge <gui_forms::TaskDialog::Parts::edge>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption_band
 
-      The ``caption_band`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`caption_band <gui_forms::TaskDialog::Parts::caption_band>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption
 
-      The ``caption`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`caption <gui_forms::TaskDialog::Parts::caption>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry icon_image
 
@@ -1731,67 +1731,67 @@ Related types
 
    .. cpp:member:: PartGeometry heading
 
-      The ``heading`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`heading <gui_forms::TaskDialog::Parts::heading>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry text
 
-      The ``text`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`text <gui_forms::TaskDialog::Parts::text>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry input
 
-      The ``input`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`input <gui_forms::TaskDialog::Parts::input>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry progress
 
-      The ``progress`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`progress <gui_forms::TaskDialog::Parts::progress>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry radio_group
 
-      The ``radio_group`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`radio_group <gui_forms::TaskDialog::Parts::radio_group>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry expander_glyph
 
-      The ``expander_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`expander_glyph <gui_forms::TaskDialog::Parts::expander_glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry expander_button
 
-      The ``expander_button`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`expander_button <gui_forms::TaskDialog::Parts::expander_button>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry expanded_text
 
-      The ``expanded_text`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`expanded_text <gui_forms::TaskDialog::Parts::expanded_text>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry verification
 
-      The ``verification`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`verification <gui_forms::TaskDialog::Parts::verification>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry button_band
 
-      The ``button_band`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`button_band <gui_forms::TaskDialog::Parts::button_band>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry button_divider
 
-      The ``button_divider`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`button_divider <gui_forms::TaskDialog::Parts::button_divider>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry button_row
 
-      The ``button_row`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`button_row <gui_forms::TaskDialog::Parts::button_row>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry footnote_band
 
-      The ``footnote_band`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`footnote_band <gui_forms::TaskDialog::Parts::footnote_band>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry footnote_icon
 
-      The ``footnote_icon`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`footnote_icon <gui_forms::TaskDialog::Parts::footnote_icon>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry footnote
 
-      The ``footnote`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`footnote <gui_forms::TaskDialog::Parts::footnote>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::TaskDialog::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1861,11 +1861,11 @@ Related types
 
    .. cpp:function:: static void assign(TaskDialogExpandedCapability& capability, bool incoming)
 
-      Writes ``expanded``; ``(*control).expanded = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
+      Writes :cpp:member:`expanded <gui_forms::TaskDialogExpandedCapability::expanded>`; ``(*control).expanded = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
 
    .. cpp:function:: static bool read(const TaskDialogExpandedCapability& capability)
 
-      Returns the current ``expanded``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).expanded.read()`` calls it.
+      Returns the current :cpp:member:`expanded <gui_forms::TaskDialogExpandedCapability::expanded>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).expanded.read()`` calls it.
 
    .. cpp:member:: PropertyView<bool, TaskDialogExpandedCapability<Declaring>> expanded
 
@@ -2020,11 +2020,11 @@ Related types
 
    .. cpp:function:: static void assign(TaskDialogVerificationCheckedCapability& capability, bool incoming)
 
-      Writes ``verification_checked``; ``(*control).verification_checked = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
+      Writes :cpp:member:`verification_checked <gui_forms::TaskDialogVerificationCheckedCapability::verification_checked>`; ``(*control).verification_checked = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
 
    .. cpp:function:: static bool read(const TaskDialogVerificationCheckedCapability& capability)
 
-      Returns the current ``verification_checked``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).verification_checked.read()`` calls it.
+      Returns the current :cpp:member:`verification_checked <gui_forms::TaskDialogVerificationCheckedCapability::verification_checked>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).verification_checked.read()`` calls it.
 
    .. cpp:member:: PropertyView<bool, TaskDialogVerificationCheckedCapability<Declaring>> verification_checked
 
@@ -2057,11 +2057,11 @@ Related types
 
    .. cpp:function:: static void assign(ToolTipAutoPopDelayCapability& capability, std::chrono::milliseconds incoming)
 
-      Writes ``auto_pop_delay``; ``(*control).auto_pop_delay = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. A negative value throws ``std::invalid_argument``.
+      Writes :cpp:member:`auto_pop_delay <gui_forms::ToolTipAutoPopDelayCapability::auto_pop_delay>`; ``(*control).auto_pop_delay = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. A negative value throws ``std::invalid_argument``.
 
    .. cpp:function:: static std::chrono::milliseconds read(const ToolTipAutoPopDelayCapability& capability)
 
-      Returns the current ``auto_pop_delay``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).auto_pop_delay.read()`` calls it.
+      Returns the current :cpp:member:`auto_pop_delay <gui_forms::ToolTipAutoPopDelayCapability::auto_pop_delay>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).auto_pop_delay.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::chrono::milliseconds, ToolTipAutoPopDelayCapability<Declaring>> auto_pop_delay
 
@@ -2117,11 +2117,11 @@ Related types
 
    .. cpp:function:: static void assign(ToolTipInitialDelayCapability& capability, std::chrono::milliseconds incoming)
 
-      Writes ``initial_delay``; ``(*control).initial_delay = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. A negative value throws ``std::invalid_argument``.
+      Writes :cpp:member:`initial_delay <gui_forms::ToolTipInitialDelayCapability::initial_delay>`; ``(*control).initial_delay = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. A negative value throws ``std::invalid_argument``.
 
    .. cpp:function:: static std::chrono::milliseconds read(const ToolTipInitialDelayCapability& capability)
 
-      Returns the current ``initial_delay``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).initial_delay.read()`` calls it.
+      Returns the current :cpp:member:`initial_delay <gui_forms::ToolTipInitialDelayCapability::initial_delay>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).initial_delay.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::chrono::milliseconds, ToolTipInitialDelayCapability<Declaring>> initial_delay
 
@@ -2138,11 +2138,11 @@ Related types
 
    .. cpp:function:: static void assign(ToolTipMaximumWidthCapability& capability, double incoming)
 
-      Writes ``maximum_width``; ``(*control).maximum_width = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. A value outside 80 to 2048 throws ``std::invalid_argument``.
+      Writes :cpp:member:`maximum_width <gui_forms::ToolTipMaximumWidthCapability::maximum_width>`; ``(*control).maximum_width = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. A value outside 80 to 2048 throws ``std::invalid_argument``.
 
    .. cpp:function:: static double read(const ToolTipMaximumWidthCapability& capability)
 
-      Returns the current ``maximum_width``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).maximum_width.read()`` calls it.
+      Returns the current :cpp:member:`maximum_width <gui_forms::ToolTipMaximumWidthCapability::maximum_width>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).maximum_width.read()`` calls it.
 
    .. cpp:member:: PropertyView<double, ToolTipMaximumWidthCapability<Declaring>> maximum_width
 
@@ -2159,11 +2159,11 @@ Related types
 
    .. cpp:function:: static void assign(ToolTipReshowDelayCapability& capability, std::chrono::milliseconds incoming)
 
-      Writes ``reshow_delay``; ``(*control).reshow_delay = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. A negative value throws ``std::invalid_argument``.
+      Writes :cpp:member:`reshow_delay <gui_forms::ToolTipReshowDelayCapability::reshow_delay>`; ``(*control).reshow_delay = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. A negative value throws ``std::invalid_argument``.
 
    .. cpp:function:: static std::chrono::milliseconds read(const ToolTipReshowDelayCapability& capability)
 
-      Returns the current ``reshow_delay``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).reshow_delay.read()`` calls it.
+      Returns the current :cpp:member:`reshow_delay <gui_forms::ToolTipReshowDelayCapability::reshow_delay>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).reshow_delay.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::chrono::milliseconds, ToolTipReshowDelayCapability<Declaring>> reshow_delay
 
@@ -2180,11 +2180,11 @@ Related types
 
    .. cpp:function:: static void assign(ToolTipShowAlwaysCapability& capability, bool incoming)
 
-      Writes ``show_always``; ``(*control).show_always = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
+      Writes :cpp:member:`show_always <gui_forms::ToolTipShowAlwaysCapability::show_always>`; ``(*control).show_always = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
 
    .. cpp:function:: static bool read(const ToolTipShowAlwaysCapability& capability)
 
-      Returns the current ``show_always``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).show_always.read()`` calls it.
+      Returns the current :cpp:member:`show_always <gui_forms::ToolTipShowAlwaysCapability::show_always>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).show_always.read()`` calls it.
 
    .. cpp:member:: PropertyView<bool, ToolTipShowAlwaysCapability<Declaring>> show_always
 
@@ -2201,11 +2201,11 @@ Related types
 
    .. cpp:function:: static void assign(ToolTipShowOnFocusCapability& capability, bool incoming)
 
-      Writes ``show_on_focus``; ``(*control).show_on_focus = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
+      Writes :cpp:member:`show_on_focus <gui_forms::ToolTipShowOnFocusCapability::show_on_focus>`; ``(*control).show_on_focus = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
 
    .. cpp:function:: static bool read(const ToolTipShowOnFocusCapability& capability)
 
-      Returns the current ``show_on_focus``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).show_on_focus.read()`` calls it.
+      Returns the current :cpp:member:`show_on_focus <gui_forms::ToolTipShowOnFocusCapability::show_on_focus>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).show_on_focus.read()`` calls it.
 
    .. cpp:member:: PropertyView<bool, ToolTipShowOnFocusCapability<Declaring>> show_on_focus
 
@@ -2222,11 +2222,11 @@ Related types
 
    .. cpp:function:: static void assign(ToolTipShowOnHoverCapability& capability, bool incoming)
 
-      Writes ``show_on_hover``; ``(*control).show_on_hover = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
+      Writes :cpp:member:`show_on_hover <gui_forms::ToolTipShowOnHoverCapability::show_on_hover>`; ``(*control).show_on_hover = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
 
    .. cpp:function:: static bool read(const ToolTipShowOnHoverCapability& capability)
 
-      Returns the current ``show_on_hover``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).show_on_hover.read()`` calls it.
+      Returns the current :cpp:member:`show_on_hover <gui_forms::ToolTipShowOnHoverCapability::show_on_hover>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).show_on_hover.read()`` calls it.
 
    .. cpp:member:: PropertyView<bool, ToolTipShowOnHoverCapability<Declaring>> show_on_hover
 

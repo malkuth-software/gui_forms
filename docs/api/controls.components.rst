@@ -361,7 +361,7 @@ Related types
 
    .. cpp:function:: static void assign(DockWorkspaceClosePromptCapability& capability, DockClosePrompt incoming)
 
-      Writes ``close_prompt``; ``(*control).close_prompt = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`close_prompt <gui_forms::DockWorkspaceClosePromptCapability::close_prompt>`; ``(*control).close_prompt = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<DockClosePrompt, DockWorkspaceClosePromptCapability<Declaring>> close_prompt
 
@@ -380,7 +380,7 @@ Related types
 
    .. cpp:function:: static void assign(DockWorkspaceFlyoutOpeningCapability& capability, DockFlyoutOpening incoming)
 
-      Writes ``flyout_opening``; ``(*control).flyout_opening = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`flyout_opening <gui_forms::DockWorkspaceFlyoutOpeningCapability::flyout_opening>`; ``(*control).flyout_opening = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<DockFlyoutOpening, DockWorkspaceFlyoutOpeningCapability<Declaring>> flyout_opening
 
@@ -423,7 +423,7 @@ Related types
 
    .. cpp:function:: static void assign(ErrorProviderBlinkRateCapability& capability, std::chrono::milliseconds incoming)
 
-      Writes ``blink_rate``; ``(*control).blink_rate = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The blink interval, 167 ms (three flashes a second, minimum_flash_phase) to 1 minute (``std::invalid_argument`` otherwise).
+      Writes :cpp:member:`blink_rate <gui_forms::ErrorProviderBlinkRateCapability::blink_rate>`; ``(*control).blink_rate = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The blink interval, 167 ms (three flashes a second, minimum_flash_phase) to 1 minute (``std::invalid_argument`` otherwise).
 
    .. cpp:member:: PropertyCell<std::chrono::milliseconds, ErrorProviderBlinkRateCapability<Declaring>> blink_rate
 
@@ -442,7 +442,7 @@ Related types
 
    .. cpp:function:: static void assign(ErrorProviderBlinkStyleCapability& capability, ErrorBlinkStyle incoming)
 
-      Writes ``blink_style``; ``(*control).blink_style = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An unknown style throws ``std::invalid_argument``.
+      Writes :cpp:member:`blink_style <gui_forms::ErrorProviderBlinkStyleCapability::blink_style>`; ``(*control).blink_style = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An unknown style throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<ErrorBlinkStyle, ErrorProviderBlinkStyleCapability<Declaring>> blink_style
 
@@ -518,7 +518,7 @@ Related types
 
    .. cpp:function:: static void assign(ErrorProviderDataMemberCapability& capability, std::string incoming)
 
-      Writes ``data_member``; ``(*control).data_member = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The member of the data source whose errors the provider shows, canonicalized; empty for the source's own. A name that is not valid UTF-8 throws ``std::invalid_argument``.
+      Writes :cpp:member:`data_member <gui_forms::ErrorProviderDataMemberCapability::data_member>`; ``(*control).data_member = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The member of the data source whose errors the provider shows, canonicalized; empty for the source's own. A name that is not valid UTF-8 throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<std::string, ErrorProviderDataMemberCapability<Declaring>> data_member
 
@@ -537,11 +537,11 @@ Related types
 
    .. cpp:function:: static void assign(ErrorProviderDataSourceCapability& capability, std::shared_ptr<BindingSource> incoming)
 
-      Writes ``data_source``; ``(*control).data_source = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. The binding source whose errors the provider shows, or null; held weakly. A source that is not live or belongs to another window throws ``std::invalid_argument``.
+      Writes :cpp:member:`data_source <gui_forms::ErrorProviderDataSourceCapability::data_source>`; ``(*control).data_source = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. The binding source whose errors the provider shows, or null; held weakly. A source that is not live or belongs to another window throws ``std::invalid_argument``.
 
    .. cpp:function:: static std::shared_ptr<BindingSource> read(const ErrorProviderDataSourceCapability& capability)
 
-      Returns the current ``data_source``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).data_source.read()`` calls it.
+      Returns the current :cpp:member:`data_source <gui_forms::ErrorProviderDataSourceCapability::data_source>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).data_source.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::shared_ptr<BindingSource>, ErrorProviderDataSourceCapability<Declaring>> data_source
 
@@ -558,7 +558,7 @@ Related types
 
    .. cpp:function:: static void assign(ErrorProviderIconCapability& capability, stxlib::Optional<ImageId> incoming)
 
-      Writes ``icon``; ``(*control).icon = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The icon image, or none for the stock glyph. An image that is not live in the provider's window throws ``std::invalid_argument``.
+      Writes :cpp:member:`icon <gui_forms::ErrorProviderIconCapability::icon>`; ``(*control).icon = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The icon image, or none for the stock glyph. An image that is not live in the provider's window throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<ImageId>, ErrorProviderIconCapability<Declaring>> icon
 
@@ -577,7 +577,7 @@ Related types
 
    .. cpp:function:: static void assign(ErrorProviderIconSizeCapability& capability, double incoming)
 
-      Writes ``icon_size``; ``(*control).icon_size = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The icon's side in logical units, 8 to 64. A size outside that, or not finite, throws ``std::invalid_argument``.
+      Writes :cpp:member:`icon_size <gui_forms::ErrorProviderIconSizeCapability::icon_size>`; ``(*control).icon_size = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The icon's side in logical units, 8 to 64. A size outside that, or not finite, throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<double, ErrorProviderIconSizeCapability<Declaring>> icon_size
 
@@ -596,7 +596,7 @@ Related types
 
    .. cpp:function:: static void assign(ErrorProviderRightToLeftCapability& capability, bool incoming)
 
-      Writes ``right_to_left``; ``(*control).right_to_left = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`right_to_left <gui_forms::ErrorProviderRightToLeftCapability::right_to_left>`; ``(*control).right_to_left = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, ErrorProviderRightToLeftCapability<Declaring>> right_to_left
 
@@ -629,11 +629,11 @@ Related types
 
    .. cpp:function:: static void assign(ErrorProviderTagCapability& capability, std::any incoming)
 
-      Writes ``tag``; ``(*control).tag = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. Inert, released on disposal, stored even when equal.
+      Writes :cpp:member:`tag <gui_forms::ErrorProviderTagCapability::tag>`; ``(*control).tag = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. Inert, released on disposal, stored even when equal.
 
    .. cpp:function:: static std::any read(const ErrorProviderTagCapability& capability)
 
-      Returns the current ``tag``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).tag.read()`` calls it.
+      Returns the current :cpp:member:`tag <gui_forms::ErrorProviderTagCapability::tag>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).tag.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::any, ErrorProviderTagCapability<Declaring>> tag
 
@@ -783,7 +783,7 @@ Related types
 
    .. cpp:function:: static void assign(HelpProviderHelpNamespaceCapability& capability, std::string incoming)
 
-      Writes ``help_namespace``; ``(*control).help_namespace = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The help file or URL the provider's keyword and navigator requests name (Windows Forms' HelpNamespace). Text that is not valid UTF-8 throws ``std::invalid_argument``.
+      Writes :cpp:member:`help_namespace <gui_forms::HelpProviderHelpNamespaceCapability::help_namespace>`; ``(*control).help_namespace = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The help file or URL the provider's keyword and navigator requests name (Windows Forms' HelpNamespace). Text that is not valid UTF-8 throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<std::string, HelpProviderHelpNamespaceCapability<Declaring>> help_namespace
 
@@ -818,11 +818,11 @@ Related types
 
    .. cpp:function:: static void assign(HelpProviderTagCapability& capability, std::any incoming)
 
-      Writes ``tag``; ``(*control).tag = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. Inert, released on disposal, stored even when equal.
+      Writes :cpp:member:`tag <gui_forms::HelpProviderTagCapability::tag>`; ``(*control).tag = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. Inert, released on disposal, stored even when equal.
 
    .. cpp:function:: static std::any read(const HelpProviderTagCapability& capability)
 
-      Returns the current ``tag``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).tag.read()`` calls it.
+      Returns the current :cpp:member:`tag <gui_forms::HelpProviderTagCapability::tag>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).tag.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::any, HelpProviderTagCapability<Declaring>> tag
 
@@ -840,7 +840,7 @@ Related types
 
    .. cpp:member:: bool home
 
-      Nothing on the way up had help: ``page`` is the home page.
+      Nothing on the way up had help: :cpp:member:`page <gui_forms::HelpTarget::page>` is the home page.
 
 .. cpp:namespace:: gui_forms
 
@@ -940,7 +940,7 @@ Related types
 
    .. cpp:function:: static void assign(NotifyIconContextMenuCapability& capability, std::shared_ptr<ContextMenu> incoming)
 
-      Writes ``context_menu``; ``(*control).context_menu = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. UI thread only (``std::logic_error``).
+      Writes :cpp:member:`context_menu <gui_forms::NotifyIconContextMenuCapability::context_menu>`; ``(*control).context_menu = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. UI thread only (``std::logic_error``).
 
    .. cpp:member:: PropertyCell<std::shared_ptr<ContextMenu>, NotifyIconContextMenuCapability<Declaring>> context_menu
 
@@ -959,11 +959,11 @@ Related types
 
    .. cpp:function:: static void assign(NotifyIconIconCapability& capability, std::vector<HostImage> incoming)
 
-      Writes ``icon``; ``(*control).icon = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. The icon at one or more sizes, premultiplied BGRA8 (HostImage). Throws ``std::invalid_argument`` for more than 8 images or an image that is malformed or larger than 256 pixels a side. A write updates a shown icon, even when unchanged. UI thread only (``std::logic_error``).
+      Writes :cpp:member:`icon <gui_forms::NotifyIconIconCapability::icon>`; ``(*control).icon = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. The icon at one or more sizes, premultiplied BGRA8 (HostImage). Throws ``std::invalid_argument`` for more than 8 images or an image that is malformed or larger than 256 pixels a side. A write updates a shown icon, even when unchanged. UI thread only (``std::logic_error``).
 
    .. cpp:function:: static std::vector<HostImage> read(const NotifyIconIconCapability& capability)
 
-      Returns the current ``icon``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).icon.read()`` calls it.
+      Returns the current :cpp:member:`icon <gui_forms::NotifyIconIconCapability::icon>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).icon.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::vector<HostImage>, NotifyIconIconCapability<Declaring>> icon
 
@@ -980,11 +980,11 @@ Related types
 
    .. cpp:function:: static void assign(NotifyIconVisibleCapability& capability, bool incoming)
 
-      Writes ``visible``; ``(*control).visible = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. Every write shows or removes the icon, even when unchanged, and status() then holds the host's answer: unsupported without a host or without the notification_area capability, invalid_argument while there is no icon image. UI thread only (``std::logic_error``).
+      Writes :cpp:member:`visible <gui_forms::NotifyIconVisibleCapability::visible>`; ``(*control).visible = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. Every write shows or removes the icon, even when unchanged, and status() then holds the host's answer: unsupported without a host or without the notification_area capability, invalid_argument while there is no icon image. UI thread only (``std::logic_error``).
 
    .. cpp:function:: static bool read(const NotifyIconVisibleCapability& capability)
 
-      Returns the current ``visible``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).visible.read()`` calls it.
+      Returns the current :cpp:member:`visible <gui_forms::NotifyIconVisibleCapability::visible>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).visible.read()`` calls it.
 
    .. cpp:member:: PropertyView<bool, NotifyIconVisibleCapability<Declaring>> visible
 
@@ -1044,7 +1044,7 @@ Related types
 
    .. cpp:function:: static void assign(OpenFileDialogCheckFileExistsCapability& capability, bool incoming)
 
-      Writes ``check_file_exists``; ``(*control).check_file_exists = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`check_file_exists <gui_forms::OpenFileDialogCheckFileExistsCapability::check_file_exists>`; ``(*control).check_file_exists = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, OpenFileDialogCheckFileExistsCapability<Declaring>> check_file_exists
 
@@ -1063,7 +1063,7 @@ Related types
 
    .. cpp:function:: static void assign(OpenFileDialogCheckPathExistsCapability& capability, bool incoming)
 
-      Writes ``check_path_exists``; ``(*control).check_path_exists = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`check_path_exists <gui_forms::OpenFileDialogCheckPathExistsCapability::check_path_exists>`; ``(*control).check_path_exists = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, OpenFileDialogCheckPathExistsCapability<Declaring>> check_path_exists
 
@@ -1082,11 +1082,11 @@ Related types
 
    .. cpp:function:: static void assign(OpenFileDialogFileNameCapability& capability, std::string incoming)
 
-      Writes ``file_name``; ``(*control).file_name = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. Valid UTF-8 without NUL (``std::invalid_argument``).
+      Writes :cpp:member:`file_name <gui_forms::OpenFileDialogFileNameCapability::file_name>`; ``(*control).file_name = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. Valid UTF-8 without NUL (``std::invalid_argument``).
 
    .. cpp:function:: static std::string read(const OpenFileDialogFileNameCapability& capability)
 
-      Returns the current ``file_name``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).file_name.read()`` calls it.
+      Returns the current :cpp:member:`file_name <gui_forms::OpenFileDialogFileNameCapability::file_name>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).file_name.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::string, OpenFileDialogFileNameCapability<Declaring>> file_name
 
@@ -1103,7 +1103,7 @@ Related types
 
    .. cpp:function:: static void assign(OpenFileDialogFilterCapability& capability, std::string incoming)
 
-      Writes ``filter``; ``(*control).filter = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Anything but label\|patterns pairs of ``*``, ``*.*`` or ``*.extension`` throws ``std::invalid_argument``.
+      Writes :cpp:member:`filter <gui_forms::OpenFileDialogFilterCapability::filter>`; ``(*control).filter = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Anything but label\|patterns pairs of ``*``, ``*.*`` or ``*.extension`` throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<std::string, OpenFileDialogFilterCapability<Declaring>> filter
 
@@ -1122,7 +1122,7 @@ Related types
 
    .. cpp:function:: static void assign(OpenFileDialogFilterIndexCapability& capability, std::size_t incoming)
 
-      Writes ``filter_index``; ``(*control).filter_index = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`filter_index <gui_forms::OpenFileDialogFilterIndexCapability::filter_index>`; ``(*control).filter_index = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<std::size_t, OpenFileDialogFilterIndexCapability<Declaring>> filter_index
 
@@ -1141,7 +1141,7 @@ Related types
 
    .. cpp:function:: static void assign(OpenFileDialogInitialDirectoryCapability& capability, std::string incoming)
 
-      Writes ``initial_directory``; ``(*control).initial_directory = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Valid UTF-8 without NUL (``std::invalid_argument``).
+      Writes :cpp:member:`initial_directory <gui_forms::OpenFileDialogInitialDirectoryCapability::initial_directory>`; ``(*control).initial_directory = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Valid UTF-8 without NUL (``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<std::string, OpenFileDialogInitialDirectoryCapability<Declaring>> initial_directory
 
@@ -1160,7 +1160,7 @@ Related types
 
    .. cpp:function:: static void assign(OpenFileDialogMultiselectCapability& capability, bool incoming)
 
-      Writes ``multiselect``; ``(*control).multiselect = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`multiselect <gui_forms::OpenFileDialogMultiselectCapability::multiselect>`; ``(*control).multiselect = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, OpenFileDialogMultiselectCapability<Declaring>> multiselect
 
@@ -1179,7 +1179,7 @@ Related types
 
    .. cpp:function:: static void assign(OpenFileDialogTitleCapability& capability, std::string incoming)
 
-      Writes ``title``; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Valid UTF-8 without NUL (``std::invalid_argument``).
+      Writes :cpp:member:`title <gui_forms::OpenFileDialogTitleCapability::title>`; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Valid UTF-8 without NUL (``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<std::string, OpenFileDialogTitleCapability<Declaring>> title
 
@@ -1402,7 +1402,7 @@ Related types
 
    .. cpp:function:: static void assign(ToastNotificationSilentCapability& capability, bool incoming)
 
-      Writes ``silent``; ``(*control).silent = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. UI thread only (``std::logic_error``).
+      Writes :cpp:member:`silent <gui_forms::ToastNotificationSilentCapability::silent>`; ``(*control).silent = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. UI thread only (``std::logic_error``).
 
    .. cpp:member:: PropertyCell<bool, ToastNotificationSilentCapability<Declaring>> silent
 
@@ -1421,7 +1421,7 @@ Related types
 
    .. cpp:function:: static void assign(ToastNotificationTitleCapability& capability, std::string incoming)
 
-      Writes ``title``; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The notification's title, at most 255 bytes of UTF-8 without NUL (``std::invalid_argument`` otherwise). UI thread only (``std::logic_error``).
+      Writes :cpp:member:`title <gui_forms::ToastNotificationTitleCapability::title>`; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The notification's title, at most 255 bytes of UTF-8 without NUL (``std::invalid_argument`` otherwise). UI thread only (``std::logic_error``).
 
    .. cpp:member:: PropertyCell<std::string, ToastNotificationTitleCapability<Declaring>> title
 
@@ -1440,7 +1440,7 @@ Related types
 
    .. cpp:function:: static void assign(ToastNotificationUrgencyCapability& capability, HostDesktopNotificationUrgency incoming)
 
-      Writes ``urgency``; ``(*control).urgency = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Throws ``std::invalid_argument`` outside the enumeration. UI thread only (``std::logic_error``).
+      Writes :cpp:member:`urgency <gui_forms::ToastNotificationUrgencyCapability::urgency>`; ``(*control).urgency = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Throws ``std::invalid_argument`` outside the enumeration. UI thread only (``std::logic_error``).
 
    .. cpp:member:: PropertyCell<HostDesktopNotificationUrgency, ToastNotificationUrgencyCapability<Declaring>> urgency
 

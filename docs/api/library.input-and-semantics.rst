@@ -1630,7 +1630,7 @@ Types
 
    .. cpp:function:: bool accepted() const noexcept
 
-      Whether relative pointer input is on: the result is ``granted``, or ``degraded`` (on with less than was asked, as ``raw``, ``cursor_hidden`` and ``host_relative`` say).
+      Whether relative pointer input is on: the result is ``granted``, or ``degraded`` (on with less than was asked, as :cpp:member:`raw <gui_forms::RelativePointerGrant::raw>`, :cpp:member:`cursor_hidden <gui_forms::RelativePointerGrant::cursor_hidden>` and :cpp:member:`host_relative <gui_forms::RelativePointerGrant::host_relative>` say).
 
    .. cpp:member:: RelativePointerResult result
 

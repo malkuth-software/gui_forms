@@ -417,10 +417,10 @@ gui_forms::ScrollableControl
    .. cpp:function:: bool get_scroll_state(std::uint32_t bit) const noexcept
 
       Whether one of the ``scroll_state_`` flags is set:
-      ``scroll_state_auto_scrolling``, ``scroll_state_hscroll_visible``,
-      ``scroll_state_vscroll_visible``, ``scroll_state_user_has_scrolled`` (set by
+      :cpp:member:`scroll_state_auto_scrolling <gui_forms::ScrollableControl::scroll_state_auto_scrolling>`, :cpp:member:`scroll_state_hscroll_visible <gui_forms::ScrollableControl::scroll_state_hscroll_visible>`,
+      :cpp:member:`scroll_state_vscroll_visible <gui_forms::ScrollableControl::scroll_state_vscroll_visible>`, :cpp:member:`scroll_state_user_has_scrolled <gui_forms::ScrollableControl::scroll_state_user_has_scrolled>` (set by
       a scroll that raised :cpp:func:`scroll <gui_forms::ScrollableControl::scroll>`, cleared by :cpp:func:`scroll_control_into_view <gui_forms::ScrollableControl::scroll_control_into_view>`) and
-      ``scroll_state_full_drag`` (set by default).
+      :cpp:member:`scroll_state_full_drag <gui_forms::ScrollableControl::scroll_state_full_drag>` (set by default).
 
    .. cpp:function:: bool scroll_to(Point position, ScrollEventType type = ScrollEventType::thumb_position, bool notify = false)
 

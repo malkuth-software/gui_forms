@@ -161,7 +161,7 @@ gui_forms::PieChart
       The slices in the order given. :cpp:func:`set_slices <gui_forms::PieChart::set_slices>` replaces them, keeps the
       selection on its ID, and throws ``std::invalid_argument`` for a repeated
       ID or one that breaks the :cpp:class:`StableId <gui_forms::StableId>` segment rule, invalid UTF-8, a
-      value that is negative or not finite, or more than ``maximum_slices``
+      value that is negative or not finite, or more than :cpp:member:`maximum_slices <gui_forms::PieChart::maximum_slices>`
       slices; the old slices then stay.
 
    .. cpp:function:: void set_slices(std::vector<PieSlice> slices)

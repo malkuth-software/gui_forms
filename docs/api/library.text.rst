@@ -946,7 +946,7 @@ Related types
 
    .. cpp:function:: constexpr bool valid() const noexcept
 
-      Whether the source names an engine: ``engine`` is not 0.
+      Whether the source names an engine: :cpp:member:`engine <gui_forms::GlyphSource::engine>` is not 0.
 
    .. cpp:member:: std::uint64_t engine
 
@@ -1121,15 +1121,15 @@ Related types
 
    .. cpp:member:: std::string name
 
-      ``name``: the language's own name for the language list; may be empty.
+      :cpp:member:`name <gui_forms::LocaleFileInfo::name>`: the language's own name for the language list; may be empty.
 
    .. cpp:member:: std::string version
 
-      ``version``: the file's own version text; may be empty.
+      :cpp:member:`version <gui_forms::LocaleFileInfo::version>`: the file's own version text; may be empty.
 
    .. cpp:member:: LocaleDirection direction
 
-      ``direction``: "ltr" (the default) or "rtl". Default: ``{LocaleDirection::left_to_right}``.
+      :cpp:member:`direction <gui_forms::LocaleFileInfo::direction>`: "ltr" (the default) or "rtl". Default: ``{LocaleDirection::left_to_right}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -1936,7 +1936,7 @@ Related types
 
    .. cpp:member:: TextAlignment alignment
 
-      Where each line sits in ``width``, as TextBlock's ``text_align``; start and end follow ``direction``. Default: ``{TextAlignment::start}``.
+      Where each line sits in :cpp:member:`width <gui_forms::ParagraphStyle::width>`, as TextBlock's ``text_align``; start and end follow :cpp:member:`direction <gui_forms::ParagraphStyle::direction>`. Default: ``{TextAlignment::start}``.
 
    .. cpp:member:: TextDirection direction
 

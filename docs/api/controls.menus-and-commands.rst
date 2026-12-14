@@ -401,19 +401,19 @@ Related types
 
    .. cpp:member:: PartGeometry item_face
 
-      The ``item_face`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`item_face <gui_forms::BackstageView::ItemParts::item_face>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_icon
 
-      The ``item_icon`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`item_icon <gui_forms::BackstageView::ItemParts::item_icon>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_label
 
-      The ``item_label`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`item_label <gui_forms::BackstageView::ItemParts::item_label>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_focus
 
-      The ``item_focus`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`item_focus <gui_forms::BackstageView::ItemParts::item_focus>` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -425,23 +425,23 @@ Related types
 
    .. cpp:member:: bool hot
 
-      Whether one realized item is in the ``hot`` state.
+      Whether one realized item is in the :cpp:member:`hot <gui_forms::BackstageView::ItemStates::hot>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether one realized item is in the ``pressed`` state.
+      Whether one realized item is in the :cpp:member:`pressed <gui_forms::BackstageView::ItemStates::pressed>` state.
 
    .. cpp:member:: bool selected
 
-      Whether one realized item is in the ``selected`` state.
+      Whether one realized item is in the :cpp:member:`selected <gui_forms::BackstageView::ItemStates::selected>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether one realized item is in the ``disabled`` state.
+      Whether one realized item is in the :cpp:member:`disabled <gui_forms::BackstageView::ItemStates::disabled>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether one realized item is in the ``focus_visible`` state.
+      Whether one realized item is in the :cpp:member:`focus_visible <gui_forms::BackstageView::ItemStates::focus_visible>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -453,19 +453,19 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::BackstageView::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry column
 
-      The ``column`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`column <gui_forms::BackstageView::Parts::column>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry page
 
-      The ``page`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`page <gui_forms::BackstageView::Parts::page>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::BackstageView::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -671,7 +671,7 @@ Related types
 
    .. cpp:member:: std::shared_ptr<Command> command
 
-      The shared Command a command, check or radio item runs and follows (text, enabled, checked, shortcut). Optional (GAPS E9): an item without one shows its own text, ``enabled`` and ``checked``, and choosing it raises item_invoked with an empty command_id; the application updates ``checked`` itself (set_items).
+      The shared Command a command, check or radio item runs and follows (text, enabled, checked, shortcut). Optional (GAPS E9): an item without one shows its own text, :cpp:member:`enabled <gui_forms::MenuItemSpec::enabled>` and :cpp:member:`checked <gui_forms::MenuItemSpec::checked>`, and choosing it raises item_invoked with an empty command_id; the application updates :cpp:member:`checked <gui_forms::MenuItemSpec::checked>` itself (set_items).
 
    .. cpp:member:: std::string text
 
@@ -729,15 +729,15 @@ Related types
 
    .. cpp:member:: PartGeometry menu_item
 
-      The ``menu_item`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`menu_item <gui_forms::MenuStrip::ItemParts::menu_item>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry menu_label
 
-      The ``menu_label`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`menu_label <gui_forms::MenuStrip::ItemParts::menu_label>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry menu_focus
 
-      The ``menu_focus`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`menu_focus <gui_forms::MenuStrip::ItemParts::menu_focus>` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -749,19 +749,19 @@ Related types
 
    .. cpp:member:: bool hot
 
-      Whether one realized item is in the ``hot`` state.
+      Whether one realized item is in the :cpp:member:`hot <gui_forms::MenuStrip::ItemStates::hot>` state.
 
    .. cpp:member:: bool open
 
-      Whether one realized item is in the ``open`` state.
+      Whether one realized item is in the :cpp:member:`open <gui_forms::MenuStrip::ItemStates::open>` state.
 
    .. cpp:member:: bool selected
 
-      Whether one realized item is in the ``selected`` state.
+      Whether one realized item is in the :cpp:member:`selected <gui_forms::MenuStrip::ItemStates::selected>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether one realized item is in the ``disabled`` state.
+      Whether one realized item is in the :cpp:member:`disabled <gui_forms::MenuStrip::ItemStates::disabled>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -773,19 +773,19 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::MenuStrip::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::MenuStrip::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry divider
 
-      The ``divider`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`divider <gui_forms::MenuStrip::Parts::divider>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::MenuStrip::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry gutter
 
@@ -961,35 +961,35 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::QuickAccessToolbar::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::QuickAccessToolbar::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry grip
 
-      The ``grip`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`grip <gui_forms::QuickAccessToolbar::Parts::grip>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry overflow_button
 
-      The ``overflow_button`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`overflow_button <gui_forms::QuickAccessToolbar::Parts::overflow_button>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry overflow_glyph
 
-      The ``overflow_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`overflow_glyph <gui_forms::QuickAccessToolbar::Parts::overflow_glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry customize_button
 
-      The ``customize_button`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`customize_button <gui_forms::QuickAccessToolbar::Parts::customize_button>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry customize_glyph
 
-      The ``customize_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`customize_glyph <gui_forms::QuickAccessToolbar::Parts::customize_glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::QuickAccessToolbar::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1103,55 +1103,55 @@ Related types
 
    .. cpp:member:: PartGeometry command_face
 
-      The ``command_face`` part of one realized command: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`command_face <gui_forms::Ribbon::CommandParts::command_face>` part of one realized command: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry command_icon
 
-      The ``command_icon`` part of one realized command: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`command_icon <gui_forms::Ribbon::CommandParts::command_icon>` part of one realized command: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry command_label
 
-      The ``command_label`` part of one realized command: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`command_label <gui_forms::Ribbon::CommandParts::command_label>` part of one realized command: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry command_arrow
 
-      The ``command_arrow`` part of one realized command: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`command_arrow <gui_forms::Ribbon::CommandParts::command_arrow>` part of one realized command: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry command_arrow_glyph
 
-      The ``command_arrow_glyph`` part of one realized command: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`command_arrow_glyph <gui_forms::Ribbon::CommandParts::command_arrow_glyph>` part of one realized command: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry command_focus
 
-      The ``command_focus`` part of one realized command: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`command_focus <gui_forms::Ribbon::CommandParts::command_focus>` part of one realized command: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry command_combo_box
 
-      The ``command_combo_box`` part of one realized command: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`command_combo_box <gui_forms::Ribbon::CommandParts::command_combo_box>` part of one realized command: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry command_numeric_up_down
 
-      The ``command_numeric_up_down`` part of one realized command: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`command_numeric_up_down <gui_forms::Ribbon::CommandParts::command_numeric_up_down>` part of one realized command: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry command_check_box
 
-      The ``command_check_box`` part of one realized command: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`command_check_box <gui_forms::Ribbon::CommandParts::command_check_box>` part of one realized command: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry command_text_box
 
-      The ``command_text_box`` part of one realized command: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`command_text_box <gui_forms::Ribbon::CommandParts::command_text_box>` part of one realized command: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry command_gallery
 
-      The ``command_gallery`` part of one realized command: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`command_gallery <gui_forms::Ribbon::CommandParts::command_gallery>` part of one realized command: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry command_font_control
 
-      The ``command_font_control`` part of one realized command: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`command_font_control <gui_forms::Ribbon::CommandParts::command_font_control>` part of one realized command: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry command_color_picker
 
-      The ``command_color_picker`` part of one realized command: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`command_color_picker <gui_forms::Ribbon::CommandParts::command_color_picker>` part of one realized command: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1163,27 +1163,27 @@ Related types
 
    .. cpp:member:: bool hot
 
-      Whether one realized command is in the ``hot`` state.
+      Whether one realized command is in the :cpp:member:`hot <gui_forms::Ribbon::CommandStates::hot>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether one realized command is in the ``pressed`` state.
+      Whether one realized command is in the :cpp:member:`pressed <gui_forms::Ribbon::CommandStates::pressed>` state.
 
    .. cpp:member:: bool checked
 
-      Whether one realized command is in the ``checked`` state.
+      Whether one realized command is in the :cpp:member:`checked <gui_forms::Ribbon::CommandStates::checked>` state.
 
    .. cpp:member:: bool open
 
-      Whether one realized command is in the ``open`` state.
+      Whether one realized command is in the :cpp:member:`open <gui_forms::Ribbon::CommandStates::open>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether one realized command is in the ``disabled`` state.
+      Whether one realized command is in the :cpp:member:`disabled <gui_forms::Ribbon::CommandStates::disabled>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether one realized command is in the ``focus_visible`` state.
+      Whether one realized command is in the :cpp:member:`focus_visible <gui_forms::Ribbon::CommandStates::focus_visible>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1213,47 +1213,47 @@ Related types
 
    .. cpp:member:: PartGeometry group_region
 
-      The ``group_region`` part of one realized group: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`group_region <gui_forms::Ribbon::GroupParts::group_region>` part of one realized group: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry group_caption
 
-      The ``group_caption`` part of one realized group: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`group_caption <gui_forms::Ribbon::GroupParts::group_caption>` part of one realized group: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry group_divider
 
-      The ``group_divider`` part of one realized group: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`group_divider <gui_forms::Ribbon::GroupParts::group_divider>` part of one realized group: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry group_launcher
 
-      The ``group_launcher`` part of one realized group: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`group_launcher <gui_forms::Ribbon::GroupParts::group_launcher>` part of one realized group: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry group_launcher_glyph
 
-      The ``group_launcher_glyph`` part of one realized group: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`group_launcher_glyph <gui_forms::Ribbon::GroupParts::group_launcher_glyph>` part of one realized group: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry group_launcher_focus
 
-      The ``group_launcher_focus`` part of one realized group: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`group_launcher_focus <gui_forms::Ribbon::GroupParts::group_launcher_focus>` part of one realized group: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry group_button
 
-      The ``group_button`` part of one realized group: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`group_button <gui_forms::Ribbon::GroupParts::group_button>` part of one realized group: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry group_button_icon
 
-      The ``group_button_icon`` part of one realized group: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`group_button_icon <gui_forms::Ribbon::GroupParts::group_button_icon>` part of one realized group: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry group_button_label
 
-      The ``group_button_label`` part of one realized group: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`group_button_label <gui_forms::Ribbon::GroupParts::group_button_label>` part of one realized group: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry group_button_glyph
 
-      The ``group_button_glyph`` part of one realized group: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`group_button_glyph <gui_forms::Ribbon::GroupParts::group_button_glyph>` part of one realized group: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry group_button_focus
 
-      The ``group_button_focus`` part of one realized group: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`group_button_focus <gui_forms::Ribbon::GroupParts::group_button_focus>` part of one realized group: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1265,39 +1265,39 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::Ribbon::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry tab_rail
 
-      The ``tab_rail`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`tab_rail <gui_forms::Ribbon::Parts::tab_rail>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry application_button
 
-      The ``application_button`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`application_button <gui_forms::Ribbon::Parts::application_button>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry application_label
 
-      The ``application_label`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`application_label <gui_forms::Ribbon::Parts::application_label>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry command_plane
 
-      The ``command_plane`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`command_plane <gui_forms::Ribbon::Parts::command_plane>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry scroll_left
 
-      The ``scroll_left`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`scroll_left <gui_forms::Ribbon::Parts::scroll_left>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry scroll_left_glyph
 
-      The ``scroll_left_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`scroll_left_glyph <gui_forms::Ribbon::Parts::scroll_left_glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry scroll_right
 
-      The ``scroll_right`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`scroll_right <gui_forms::Ribbon::Parts::scroll_right>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry scroll_right_glyph
 
-      The ``scroll_right_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`scroll_right_glyph <gui_forms::Ribbon::Parts::scroll_right_glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry help_button
 
@@ -1305,11 +1305,11 @@ Related types
 
    .. cpp:member:: PartGeometry help_label
 
-      The ``help_label`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`help_label <gui_forms::Ribbon::Parts::help_label>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::Ribbon::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1343,7 +1343,7 @@ Related types
 
    .. cpp:member:: PartGeometry tab
 
-      The ``tab`` part of one realized tab: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`tab <gui_forms::Ribbon::TabParts::tab>` part of one realized tab: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry tab_hover
 
@@ -1351,11 +1351,11 @@ Related types
 
    .. cpp:member:: PartGeometry tab_label
 
-      The ``tab_label`` part of one realized tab: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`tab_label <gui_forms::Ribbon::TabParts::tab_label>` part of one realized tab: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry tab_focus
 
-      The ``tab_focus`` part of one realized tab: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`tab_focus <gui_forms::Ribbon::TabParts::tab_focus>` part of one realized tab: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1367,19 +1367,19 @@ Related types
 
    .. cpp:member:: bool hot
 
-      Whether one realized tab is in the ``hot`` state.
+      Whether one realized tab is in the :cpp:member:`hot <gui_forms::Ribbon::TabStates::hot>` state.
 
    .. cpp:member:: bool selected
 
-      Whether one realized tab is in the ``selected`` state.
+      Whether one realized tab is in the :cpp:member:`selected <gui_forms::Ribbon::TabStates::selected>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether one realized tab is in the ``focus_visible`` state.
+      Whether one realized tab is in the :cpp:member:`focus_visible <gui_forms::Ribbon::TabStates::focus_visible>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether one realized tab is in the ``disabled`` state.
+      Whether one realized tab is in the :cpp:member:`disabled <gui_forms::Ribbon::TabStates::disabled>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1536,23 +1536,23 @@ Related types
 
    .. cpp:member:: PartGeometry entry_face
 
-      The ``entry_face`` part of one realized palette entry: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`entry_face <gui_forms::RibbonColorPicker::PaletteEntryParts::entry_face>` part of one realized palette entry: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry entry_well
 
-      The ``entry_well`` part of one realized palette entry: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`entry_well <gui_forms::RibbonColorPicker::PaletteEntryParts::entry_well>` part of one realized palette entry: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry entry_sample
 
-      The ``entry_sample`` part of one realized palette entry: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`entry_sample <gui_forms::RibbonColorPicker::PaletteEntryParts::entry_sample>` part of one realized palette entry: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry entry_label
 
-      The ``entry_label`` part of one realized palette entry: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`entry_label <gui_forms::RibbonColorPicker::PaletteEntryParts::entry_label>` part of one realized palette entry: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry entry_focus
 
-      The ``entry_focus`` part of one realized palette entry: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`entry_focus <gui_forms::RibbonColorPicker::PaletteEntryParts::entry_focus>` part of one realized palette entry: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1564,15 +1564,15 @@ Related types
 
    .. cpp:member:: bool hot
 
-      Whether one realized palette entry is in the ``hot`` state.
+      Whether one realized palette entry is in the :cpp:member:`hot <gui_forms::RibbonColorPicker::PaletteEntryStates::hot>` state.
 
    .. cpp:member:: bool selected
 
-      Whether one realized palette entry is in the ``selected`` state.
+      Whether one realized palette entry is in the :cpp:member:`selected <gui_forms::RibbonColorPicker::PaletteEntryStates::selected>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether one realized palette entry is in the ``focus_visible`` state.
+      Whether one realized palette entry is in the :cpp:member:`focus_visible <gui_forms::RibbonColorPicker::PaletteEntryStates::focus_visible>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1584,35 +1584,35 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::RibbonColorPicker::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::RibbonColorPicker::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry icon
 
-      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`icon <gui_forms::RibbonColorPicker::Parts::icon>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry color_bar
 
-      The ``color_bar`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`color_bar <gui_forms::RibbonColorPicker::Parts::color_bar>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry color_sample
 
-      The ``color_sample`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`color_sample <gui_forms::RibbonColorPicker::Parts::color_sample>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry arrow
 
-      The ``arrow`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`arrow <gui_forms::RibbonColorPicker::Parts::arrow>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry arrow_glyph
 
-      The ``arrow_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`arrow_glyph <gui_forms::RibbonColorPicker::Parts::arrow_glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::RibbonColorPicker::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1833,15 +1833,15 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::RibbonFontControl::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry family_field
 
-      The ``family_field`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`family_field <gui_forms::RibbonFontControl::Parts::family_field>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry size_field
 
-      The ``size_field`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`size_field <gui_forms::RibbonFontControl::Parts::size_field>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1926,11 +1926,11 @@ Related types
 
    .. cpp:member:: PartGeometry category_caption
 
-      The ``category_caption`` part of one realized category: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`category_caption <gui_forms::RibbonGallery::CategoryParts::category_caption>` part of one realized category: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry category_divider
 
-      The ``category_divider`` part of one realized category: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`category_divider <gui_forms::RibbonGallery::CategoryParts::category_divider>` part of one realized category: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1964,23 +1964,23 @@ Related types
 
    .. cpp:member:: PartGeometry item_face
 
-      The ``item_face`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`item_face <gui_forms::RibbonGallery::ItemParts::item_face>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_selection
 
-      The ``item_selection`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`item_selection <gui_forms::RibbonGallery::ItemParts::item_selection>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_icon
 
-      The ``item_icon`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`item_icon <gui_forms::RibbonGallery::ItemParts::item_icon>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_label
 
-      The ``item_label`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`item_label <gui_forms::RibbonGallery::ItemParts::item_label>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_focus
 
-      The ``item_focus`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`item_focus <gui_forms::RibbonGallery::ItemParts::item_focus>` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1992,27 +1992,27 @@ Related types
 
    .. cpp:member:: bool hot
 
-      Whether one realized item is in the ``hot`` state.
+      Whether one realized item is in the :cpp:member:`hot <gui_forms::RibbonGallery::ItemStates::hot>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether one realized item is in the ``pressed`` state.
+      Whether one realized item is in the :cpp:member:`pressed <gui_forms::RibbonGallery::ItemStates::pressed>` state.
 
    .. cpp:member:: bool selected
 
-      Whether one realized item is in the ``selected`` state.
+      Whether one realized item is in the :cpp:member:`selected <gui_forms::RibbonGallery::ItemStates::selected>` state.
 
    .. cpp:member:: bool current
 
-      Whether one realized item is in the ``current`` state.
+      Whether one realized item is in the :cpp:member:`current <gui_forms::RibbonGallery::ItemStates::current>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether one realized item is in the ``disabled`` state.
+      Whether one realized item is in the :cpp:member:`disabled <gui_forms::RibbonGallery::ItemStates::disabled>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether one realized item is in the ``focus_visible`` state.
+      Whether one realized item is in the :cpp:member:`focus_visible <gui_forms::RibbonGallery::ItemStates::focus_visible>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -2024,43 +2024,43 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::RibbonGallery::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry well
 
-      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`well <gui_forms::RibbonGallery::Parts::well>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_viewport
 
-      The ``item_viewport`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`item_viewport <gui_forms::RibbonGallery::Parts::item_viewport>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry scroll_up
 
-      The ``scroll_up`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`scroll_up <gui_forms::RibbonGallery::Parts::scroll_up>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry scroll_up_glyph
 
-      The ``scroll_up_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`scroll_up_glyph <gui_forms::RibbonGallery::Parts::scroll_up_glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry scroll_down
 
-      The ``scroll_down`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`scroll_down <gui_forms::RibbonGallery::Parts::scroll_down>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry scroll_down_glyph
 
-      The ``scroll_down_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`scroll_down_glyph <gui_forms::RibbonGallery::Parts::scroll_down_glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry more_button
 
-      The ``more_button`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`more_button <gui_forms::RibbonGallery::Parts::more_button>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry more_glyph
 
-      The ``more_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`more_glyph <gui_forms::RibbonGallery::Parts::more_glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::RibbonGallery::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2598,19 +2598,19 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::StatusStrip::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::StatusStrip::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry sizing_grip
 
-      The ``sizing_grip`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`sizing_grip <gui_forms::StatusStrip::Parts::sizing_grip>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::StatusStrip::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2644,31 +2644,31 @@ Related types
 
    .. cpp:member:: PartGeometry item_face
 
-      The ``item_face`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`item_face <gui_forms::ToolStrip::ItemParts::item_face>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_icon
 
-      The ``item_icon`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`item_icon <gui_forms::ToolStrip::ItemParts::item_icon>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_label
 
-      The ``item_label`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`item_label <gui_forms::ToolStrip::ItemParts::item_label>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_arrow
 
-      The ``item_arrow`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`item_arrow <gui_forms::ToolStrip::ItemParts::item_arrow>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_arrow_glyph
 
-      The ``item_arrow_glyph`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`item_arrow_glyph <gui_forms::ToolStrip::ItemParts::item_arrow_glyph>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_separator
 
-      The ``item_separator`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`item_separator <gui_forms::ToolStrip::ItemParts::item_separator>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_focus
 
-      The ``item_focus`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`item_focus <gui_forms::ToolStrip::ItemParts::item_focus>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_combo_box
 
@@ -2676,11 +2676,11 @@ Related types
 
    .. cpp:member:: PartGeometry item_text_box
 
-      The ``item_text_box`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`item_text_box <gui_forms::ToolStrip::ItemParts::item_text_box>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry item_progress_bar
 
-      The ``item_progress_bar`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`item_progress_bar <gui_forms::ToolStrip::ItemParts::item_progress_bar>` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2692,27 +2692,27 @@ Related types
 
    .. cpp:member:: bool hot
 
-      Whether one realized item is in the ``hot`` state.
+      Whether one realized item is in the :cpp:member:`hot <gui_forms::ToolStrip::ItemStates::hot>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether one realized item is in the ``pressed`` state.
+      Whether one realized item is in the :cpp:member:`pressed <gui_forms::ToolStrip::ItemStates::pressed>` state.
 
    .. cpp:member:: bool checked
 
-      Whether one realized item is in the ``checked`` state.
+      Whether one realized item is in the :cpp:member:`checked <gui_forms::ToolStrip::ItemStates::checked>` state.
 
    .. cpp:member:: bool open
 
-      Whether one realized item is in the ``open`` state.
+      Whether one realized item is in the :cpp:member:`open <gui_forms::ToolStrip::ItemStates::open>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether one realized item is in the ``disabled`` state.
+      Whether one realized item is in the :cpp:member:`disabled <gui_forms::ToolStrip::ItemStates::disabled>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether one realized item is in the ``focus_visible`` state.
+      Whether one realized item is in the :cpp:member:`focus_visible <gui_forms::ToolStrip::ItemStates::focus_visible>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -2724,27 +2724,27 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::ToolStrip::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::ToolStrip::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry grip
 
-      The ``grip`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`grip <gui_forms::ToolStrip::Parts::grip>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry overflow_button
 
-      The ``overflow_button`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`overflow_button <gui_forms::ToolStrip::Parts::overflow_button>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry overflow_glyph
 
-      The ``overflow_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`overflow_glyph <gui_forms::ToolStrip::Parts::overflow_glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::ToolStrip::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2815,27 +2815,27 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::ToolStripContainer::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry top_panel
 
-      The ``top_panel`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`top_panel <gui_forms::ToolStripContainer::Parts::top_panel>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry bottom_panel
 
-      The ``bottom_panel`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`bottom_panel <gui_forms::ToolStripContainer::Parts::bottom_panel>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry left_panel
 
-      The ``left_panel`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`left_panel <gui_forms::ToolStripContainer::Parts::left_panel>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry right_panel
 
-      The ``right_panel`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`right_panel <gui_forms::ToolStripContainer::Parts::right_panel>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry content_panel
 
-      The ``content_panel`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`content_panel <gui_forms::ToolStripContainer::Parts::content_panel>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry drag_stamp
 
@@ -2843,11 +2843,11 @@ Related types
 
    .. cpp:member:: PartGeometry drag_stamp_image
 
-      The ``drag_stamp_image`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`drag_stamp_image <gui_forms::ToolStripContainer::Parts::drag_stamp_image>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry drop_marker
 
-      The ``drop_marker`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`drop_marker <gui_forms::ToolStripContainer::Parts::drop_marker>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -3188,11 +3188,11 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::ToolStripPanel::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::ToolStripPanel::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 

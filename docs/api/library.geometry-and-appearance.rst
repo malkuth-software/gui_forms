@@ -874,7 +874,7 @@ Related types
 
    .. cpp:member:: std::array<BackdropStep, maximum_steps> steps
 
-      The first ``length`` entries are the chain, in order; the rest are value-initialized and never read.
+      The first :cpp:member:`length <gui_forms::BackdropDeclaration::length>` entries are the chain, in order; the rest are value-initialized and never read.
 
    .. cpp:member:: std::size_t length
 
@@ -1066,25 +1066,25 @@ Related types
 
    .. cpp:member:: bool backplane_lent
 
-      Whether the target lent a backplane image when ``raster`` was drawn: a raster a reader drew while the window held none (none could be made) is not current once one is lent, though the generation is the same.
+      Whether the target lent a backplane image when :cpp:member:`raster <gui_forms::CachedPartRaster::raster>` was drawn: a raster a reader drew while the window held none (none could be made) is not current once one is lent, though the generation is the same.
 
    .. cpp:member:: stxlib::Optional<std::uint64_t> awaited_patterns
 
-      Set when ``raster`` drew a procedural fill's ground because its pattern was not ready (E10): the table's pattern generation then. Such a raster is current only until the table makes another pattern.
+      Set when :cpp:member:`raster <gui_forms::CachedPartRaster::raster>` drew a procedural fill's ground because its pattern was not ready (E10): the table's pattern generation then. Such a raster is current only until the table makes another pattern.
 
    .. cpp:member:: bool shared
 
-      Whether ``raster`` is one of the table's shared bakes (a keyframe): it then counts against shared_bake_budget_bytes, not the part cache's, and is never drawn over.
+      Whether :cpp:member:`raster <gui_forms::CachedPartRaster::raster>` is one of the table's shared bakes (a keyframe): it then counts against shared_bake_budget_bytes, not the part cache's, and is never drawn over.
 
    .. cpp:member:: std::uint64_t raster_generation
 
-      The record's and the table's raster generations when ``raster`` was drawn; invalidation advances the current ones.
+      The record's and the table's raster generations when :cpp:member:`raster <gui_forms::CachedPartRaster::raster>` was drawn; invalidation advances the current ones.
 
    .. cpp:member:: std::uint64_t raster_table_generation
 
    .. cpp:member:: bool listed
 
-      N37: the table's recency list of part rasters it budgets (held, not shared), least recently painted first. Observing links, kept by the table; ``listed`` says whether this raster is on the list, and ``listed_paint`` the paint that last moved it to the newest end.
+      N37: the table's recency list of part rasters it budgets (held, not shared), least recently painted first. Observing links, kept by the table; :cpp:member:`listed <gui_forms::CachedPartRaster::listed>` says whether this raster is on the list, and :cpp:member:`listed_paint <gui_forms::CachedPartRaster::listed_paint>` the paint that last moved it to the newest end.
 
    .. cpp:member:: std::uint64_t listed_paint
 
@@ -1706,7 +1706,7 @@ Related types
 
    .. cpp:member:: const AncestorStates* ancestor_states
 
-      The same, as states (AncestorStates), or null: a set given here does not read ``ancestors``. Borrowed for the call.
+      The same, as states (AncestorStates), or null: a set given here does not read :cpp:member:`ancestors <gui_forms::CompiledThemeRules::PartFacts::ancestors>`. Borrowed for the call.
 
    .. cpp:member:: std::string_view item_id
 
@@ -1742,11 +1742,11 @@ Related types
 
    .. cpp:member:: std::array<CascadeLevel, recipe_field_count> levels
 
-      The cascade level of each winning declaration's rule, by the same position; built_in where ``fields`` holds null. An authored color (PartPaint::authored_foreground) stands under the important ones.
+      The cascade level of each winning declaration's rule, by the same position; built_in where :cpp:member:`fields <gui_forms::CompiledThemeRules::RecipeResolution::fields>` holds null. An authored color (PartPaint::authored_foreground) stands under the important ones.
 
    .. cpp:member:: std::array<const RecipeDeclaration*, recipe_field_count> named_part_fields
 
-      The winning declaration of each field among the matching rules that name a part (a ``::part(...)`` rule, not a role or family rule), by the same position, or null where none sets it. A field two consumers share (stroke_width: a dial's arc and a canvas part's line) is a canvas width only from a part rule, and ``fields`` may hold another rule's: ``:family(progress)`` counts as a class and outranks ``node-canvas::part(lamp)`` (two types).
+      The winning declaration of each field among the matching rules that name a part (a ``::part(...)`` rule, not a role or family rule), by the same position, or null where none sets it. A field two consumers share (stroke_width: a dial's arc and a canvas part's line) is a canvas width only from a part rule, and :cpp:member:`fields <gui_forms::CompiledThemeRules::RecipeResolution::fields>` may hold another rule's: ``:family(progress)`` counts as a class and outranks ``node-canvas::part(lamp)`` (two types).
 
    .. cpp:member:: bool authored
 
@@ -1776,7 +1776,7 @@ Related types
 
    .. cpp:member:: std::array<double, maximum_primitive_parameters> parameter_em
 
-      Each number parameter's em coefficient (P8c), by its position: the engine adds the part's em times it to the value, within the parameter's range. ``parameters_read_em`` is whether any is not 0.
+      Each number parameter's em coefficient (P8c), by its position: the engine adds the part's em times it to the value, within the parameter's range. :cpp:member:`parameters_read_em <gui_forms::CompiledThemeRules::Resolution::parameters_read_em>` is whether any is not 0.
 
    .. cpp:member:: bool parameters_read_em
 
@@ -1790,7 +1790,7 @@ Related types
 
    .. cpp:member:: std::array<const CompiledTransition*, maximum_part_transitions> transitions
 
-      The part's transitions (E7): its opacity's and its scale's, whatever draws it, and its primitive's parameters', when a primitive does. They belong to the compiled rules. ``transition_count`` are live.
+      The part's transitions (E7): its opacity's and its scale's, whatever draws it, and its primitive's parameters', when a primitive does. They belong to the compiled rules. :cpp:member:`transition_count <gui_forms::CompiledThemeRules::Resolution::transition_count>` are live.
 
    .. cpp:member:: std::size_t transition_count
 
@@ -1820,7 +1820,7 @@ Related types
 
    .. cpp:member:: std::array<const MaterialDeclaration*, material_field_count> materials
 
-      The winning declaration of each material field (EC1), by the field's position, or null where no matching rule sets it; they belong to the compiled rules. ``materials_authored`` is whether any is set.
+      The winning declaration of each material field (EC1), by the field's position, or null where no matching rule sets it; they belong to the compiled rules. :cpp:member:`materials_authored <gui_forms::CompiledThemeRules::Resolution::materials_authored>` is whether any is set.
 
    .. cpp:member:: bool materials_authored
 
@@ -3100,13 +3100,13 @@ Related types
 
    .. cpp:member:: std::uint64_t inputs_read
 
-      What the part's last paint read, and where it was drawn (E6). An input change damages exactly this extent of this control. - ``inputs_read``: the inputs its primitive and its expressions read, as expression input bits (expression_input_bit); zero for a part the built-in recipe draws. Set only through EnginePartTable::note_paint, which keeps the table's reader counts. - ``painted_by``: the stable ID of the control whose display chunk recorded the part. It is the control painting the part, or one that paints on its behalf, such as a docking site's drag layer. - ``extent``: the part's bounds and its primitive's outsets, in that control's local coordinates.
+      What the part's last paint read, and where it was drawn (E6). An input change damages exactly this extent of this control. - :cpp:member:`inputs_read <gui_forms::EnginePartRecord::inputs_read>`: the inputs its primitive and its expressions read, as expression input bits (expression_input_bit); zero for a part the built-in recipe draws. Set only through EnginePartTable::note_paint, which keeps the table's reader counts. - :cpp:member:`painted_by <gui_forms::EnginePartRecord::painted_by>`: the stable ID of the control whose display chunk recorded the part. It is the control painting the part, or one that paints on its behalf, such as a docking site's drag layer. - :cpp:member:`extent <gui_forms::EnginePartRecord::extent>`: the part's bounds and its primitive's outsets, in that control's local coordinates.
 
    .. cpp:member:: std::string painted_by
 
    .. cpp:member:: PartOwnerKey painted_by_owner
 
-      ``painted_by`` as its owner key, when the paint that noted it gave one (note_paint with a key): the root finds that control by its slot.
+      :cpp:member:`painted_by <gui_forms::EnginePartRecord::painted_by>` as its owner key, when the paint that noted it gave one (note_paint with a key): the root finds that control by its slot.
 
    .. cpp:member:: bool painted_by_owner_known
 
@@ -4157,7 +4157,7 @@ Related types
 
    .. cpp:member:: Color lamp_colour
 
-      The lamp: its color, its ceiling (at most maximum_lcd_lamp_ceiling), its field (a floor, a rise toward the lower edge reaching ``lamp_reach`` of the height, four soft hot spots ``lamp_spot_width`` of the width wide, and a fall ``lamp_corner`` into the upper corners), and how much of the room's light the lit lamp outshines. Default: ``{aqua_lamp}``.
+      The lamp: its color, its ceiling (at most maximum_lcd_lamp_ceiling), its field (a floor, a rise toward the lower edge reaching :cpp:member:`lamp_reach <gui_forms::engine_lcd::LcdFilmSettings::lamp_reach>` of the height, four soft hot spots :cpp:member:`lamp_spot_width <gui_forms::engine_lcd::LcdFilmSettings::lamp_spot_width>` of the width wide, and a fall :cpp:member:`lamp_corner <gui_forms::engine_lcd::LcdFilmSettings::lamp_corner>` into the upper corners), and how much of the room's light the lit lamp outshines. Default: ``{aqua_lamp}``.
 
    .. cpp:member:: double lamp_ceiling
 
@@ -4263,7 +4263,7 @@ Related types
 
    .. cpp:member:: double window
 
-      Glass B: its peak, its center and half-size as shares of the pane (across and down), its lean (the reflection on a tilted face: the panes move one half-width across per ``window_lean`` heights), the mullion's and the transom's half-widths (shares of the half-sizes), its blur (a sigma, logical units), how much dimmer its far end is, and the faint wash toward the top. Default: ``{0.15}``.
+      Glass B: its peak, its center and half-size as shares of the pane (across and down), its lean (the reflection on a tilted face: the panes move one half-width across per :cpp:member:`window_lean <gui_forms::engine_lcd::LcdGlassSettings::window_lean>` heights), the mullion's and the transom's half-widths (shares of the half-sizes), its blur (a sigma, logical units), how much dimmer its far end is, and the faint wash toward the top. Default: ``{0.15}``.
 
    .. cpp:member:: double window_x
 
@@ -5279,15 +5279,15 @@ Related types
 
    .. cpp:function:: static MaterialFillLayer repeating_radial(Point center, Size radii, std::vector<GradientStop> stops, MaterialCoordinateSpace space = MaterialCoordinateSpace::normalized)
 
-      Creates a radial gradient about ``center`` with ``radii`` whose stops repeat past the radii (spread ``repeat``).
+      Creates a radial gradient about :cpp:member:`center <gui_forms::MaterialFillLayer::center>` with :cpp:member:`radii <gui_forms::MaterialFillLayer::radii>` whose stops repeat past the radii (spread ``repeat``).
 
    .. cpp:function:: static MaterialFillLayer conic(Point center, double from_degrees, std::vector<GradientStop> stops, MaterialCoordinateSpace space = MaterialCoordinateSpace::normalized)
 
-      Creates a conic gradient sweeping its stops once clockwise about ``center``, starting ``from_degrees`` from up (CSS ``conic-gradient(from ...)``).
+      Creates a conic gradient sweeping its stops once clockwise about :cpp:member:`center <gui_forms::MaterialFillLayer::center>`, starting ``from_degrees`` from up (CSS ``conic-gradient(from ...)``).
 
    .. cpp:function:: static MaterialFillLayer repeating_conic(Point center, double from_degrees, double period_degrees, std::vector<GradientStop> stops, MaterialCoordinateSpace space = MaterialCoordinateSpace::normalized)
 
-      Creates a conic gradient whose stops cover ``period_degrees`` of the turn and then repeat (CSS ``repeating-conic-gradient``).
+      Creates a conic gradient whose stops cover :cpp:member:`period_degrees <gui_forms::MaterialFillLayer::period_degrees>` of the turn and then repeat (CSS ``repeating-conic-gradient``).
 
    .. cpp:function:: static MaterialFillLayer stretched_image(ImageId image, Size pixel_size, double opacity = 1.0)
 
@@ -5303,11 +5303,11 @@ Related types
 
    .. cpp:function:: static MaterialFillLayer procedural_pattern(const ProceduralFill& pattern, double opacity = 1.0)
 
-      Creates a layer of a built-in pattern generated per display scale, at ``opacity``.
+      Creates a layer of a built-in pattern generated per display scale, at :cpp:member:`opacity <gui_forms::MaterialFillLayer::opacity>`.
 
    .. cpp:function:: static MaterialFillLayer finish_fill(const FinishFill& finish, double opacity = 1.0)
 
-      Creates a surface finish layer, painted per device pixel from its position and parameters with no bitmap, at ``opacity``.
+      Creates a surface finish layer, painted per device pixel from its position and parameters with no bitmap, at :cpp:member:`opacity <gui_forms::MaterialFillLayer::opacity>`.
 
    .. cpp:member:: MaterialFillKind kind
 
@@ -5351,7 +5351,7 @@ Related types
 
    .. cpp:member:: GradientInterpolation interpolation
 
-      How a gradient layer mixes its colors between two stops (theme language ``in srgb``): the material kernel mixes ``stops`` in this space, exactly. Painter's gradient fills, which a minimal painter's layers draw, mix in linear light: there an sRGB-mixed layer is drawn through expand_srgb_stops (linear_light_stops.hpp). Default: ``{GradientInterpolation::linear_light}``.
+      How a gradient layer mixes its colors between two stops (theme language ``in srgb``): the material kernel mixes :cpp:member:`stops <gui_forms::MaterialFillLayer::stops>` in this space, exactly. Painter's gradient fills, which a minimal painter's layers draw, mix in linear light: there an sRGB-mixed layer is drawn through expand_srgb_stops (linear_light_stops.hpp). Default: ``{GradientInterpolation::linear_light}``.
 
    .. cpp:member:: ImageId image
 
@@ -5373,7 +5373,7 @@ Related types
 
    .. cpp:member:: Point image_anchor
 
-      A tiled image's position (E9.6, CSS ``background-position``): one tile's top-left corner lies at ``image_anchor`` of the room the box leaves around one tile (fractions in [0, 1] across and down, as CSS percentages: 0 the box's left or top, 1 a tile flush with its right or bottom) plus ``image_offset`` in logical units, and the tiling runs on from there both ways. Read in tile and single modes only: a stretched image and a nine-patch cover the box.
+      A tiled image's position (E9.6, CSS ``background-position``): one tile's top-left corner lies at :cpp:member:`image_anchor <gui_forms::MaterialFillLayer::image_anchor>` of the room the box leaves around one tile (fractions in [0, 1] across and down, as CSS percentages: 0 the box's left or top, 1 a tile flush with its right or bottom) plus :cpp:member:`image_offset <gui_forms::MaterialFillLayer::image_offset>` in logical units, and the tiling runs on from there both ways. Read in tile and single modes only: a stretched image and a nine-patch cover the box.
 
    .. cpp:member:: Point image_offset
 
@@ -5383,7 +5383,7 @@ Related types
 
    .. cpp:member:: bool focused
 
-      A radial gradient's focus (owner, 2026-11-16: the focal radial gradient reaches the theme language), read when ``focused``: position 0 lies at ``focus``, in the layer's coordinate space, and offset t is the ellipse of radii t × radii centered at focus + t × (center − focus), as Painter::fill_focal_radial_gradient draws. The focus lies strictly inside the ellipse (focus_inside_ellipse).
+      A radial gradient's focus (owner, 2026-11-16: the focal radial gradient reaches the theme language), read when :cpp:member:`focused <gui_forms::MaterialFillLayer::focused>`: position 0 lies at :cpp:member:`focus <gui_forms::MaterialFillLayer::focus>`, in the layer's coordinate space, and offset t is the ellipse of radii t × radii centered at focus + t × (center − focus), as Painter::fill_focal_radial_gradient draws. The focus lies strictly inside the ellipse (focus_inside_ellipse).
 
    .. cpp:member:: Point focus
 
@@ -5395,11 +5395,11 @@ Related types
 
    .. cpp:member:: ProceduralFill procedural
 
-      Read only by a procedural fill, with ``opacity``.
+      Read only by a procedural fill, with :cpp:member:`opacity <gui_forms::MaterialFillLayer::opacity>`.
 
    .. cpp:member:: FinishFill finish
 
-      Read only by a finish fill, with ``opacity``.
+      Read only by a finish fill, with :cpp:member:`opacity <gui_forms::MaterialFillLayer::opacity>`.
 
 .. cpp:namespace:: gui_forms
 
@@ -5646,7 +5646,7 @@ Related types
 
    .. cpp:function:: bool identity() const noexcept
 
-      Whether the transform is the identity: ``xx`` and ``yy`` 1, ``xy`` and ``yx`` 0.
+      Whether the transform is the identity: :cpp:member:`xx <gui_forms::MaterialTransform::xx>` and :cpp:member:`yy <gui_forms::MaterialTransform::yy>` 1, :cpp:member:`xy <gui_forms::MaterialTransform::xy>` and :cpp:member:`yx <gui_forms::MaterialTransform::yx>` 0.
 
    .. cpp:member:: constexpr double maximum_entry
 
@@ -5790,15 +5790,15 @@ Related types
 
    .. cpp:function:: static MotionCurve timed(FrameInterval duration, MotionEasing easing) noexcept
 
-      A timed transition over ``duration`` with ``easing``. The duration is clamped to 0 to 400 ms; zero makes the value jump to its end.
+      A timed transition over :cpp:member:`duration <gui_forms::MotionCurve::duration>` with :cpp:member:`easing <gui_forms::MotionCurve::easing>`. The duration is clamped to 0 to 400 ms; zero makes the value jump to its end.
 
    .. cpp:function:: static MotionCurve cubic_bezier(FrameInterval duration, double x1, double y1, double x2, double y2) noexcept
 
-      A timed transition over ``duration`` eased by CSS ``cubic-bezier(x1, y1, x2, y2)``. Each x is clamped to [0, 1] and each y to [-0.08, 1.08]; a non-finite point gives the linear curve.
+      A timed transition over :cpp:member:`duration <gui_forms::MotionCurve::duration>` eased by CSS ``cubic-bezier(x1, y1, x2, y2)``. Each x is clamped to [0, 1] and each y to [-0.08, 1.08]; a non-finite point gives the linear curve.
 
    .. cpp:function:: static MotionCurve stepped(FrameInterval duration, std::uint32_t steps, MotionStepPosition position = MotionStepPosition::end) noexcept
 
-      A timed transition over ``duration`` eased by CSS ``steps(n)``: ``steps`` levels (clamped to 1 to 32), jumping at the end of each interval or, with :cpp:enumerator:`MotionStepPosition::start <gui_forms::MotionStepPosition::start>`, at its start.
+      A timed transition over :cpp:member:`duration <gui_forms::MotionCurve::duration>` eased by CSS ``steps(n)``: :cpp:member:`steps <gui_forms::MotionCurve::steps>` levels (clamped to 1 to 32), jumping at the end of each interval or, with :cpp:enumerator:`MotionStepPosition::start <gui_forms::MotionStepPosition::start>`, at its start.
 
    .. cpp:function:: static MotionCurve follow(FrameInterval time_constant = follow_time_constant) noexcept
 
@@ -5814,7 +5814,7 @@ Related types
 
    .. cpp:function:: MotionCurve delayed(FrameInterval delay) const noexcept
 
-      This curve with ``delay`` before each move, clamped as ``delay`` is.
+      This curve with :cpp:member:`delay <gui_forms::MotionCurve::delay>` before each move, clamped as :cpp:member:`delay <gui_forms::MotionCurve::delay>` is.
 
    .. cpp:member:: MotionKind kind
 
@@ -5896,7 +5896,7 @@ Related types
 
    .. cpp:member:: double value_em
 
-      The value's em coefficient (T3 P8c): a theme's stop is ``value`` plus the part's em times it; the theme engine resolves it before the stop reaches a motion value, which reads ``value`` alone.
+      The value's em coefficient (T3 P8c): a theme's stop is :cpp:member:`value <gui_forms::MotionStop::value>` plus the part's em times it; the theme engine resolves it before the stop reaches a motion value, which reads :cpp:member:`value <gui_forms::MotionStop::value>` alone.
 
 .. cpp:namespace:: gui_forms
 
@@ -6450,7 +6450,7 @@ Related types
 
    .. cpp:member:: std::shared_ptr<const engine_light::LightPlanes> down
 
-      A key's pressed bake, mixed in by settings.press_mix; empty: ``planes``.
+      A key's pressed bake, mixed in by settings.press_mix; empty: :cpp:member:`planes <gui_forms::PartLightPlanes::planes>`.
 
    .. cpp:member:: engine_light::LampDrive drive
 
@@ -6531,11 +6531,11 @@ Related types
 
    .. cpp:member:: TextOrientation orientation
 
-      The text's reading direction. A turned label lies along the part's height, its line centered across the width; ``alignment`` then runs from the end reading starts at (the bottom for bottom_to_top, the top for top_to_bottom). Default: ``{TextOrientation::horizontal}``.
+      The text's reading direction. A turned label lies along the part's height, its line centered across the width; :cpp:member:`alignment <gui_forms::PartPaint::alignment>` then runs from the end reading starts at (the bottom for bottom_to_top, the top for top_to_bottom). Default: ``{TextOrientation::horizontal}``.
 
    .. cpp:member:: PartTextTone tone
 
-      The text's tone: ordinary text in the recipe's text color, secondary text in its muted ink. Read only with ``text``. Default: ``{PartTextTone::ordinary}``.
+      The text's tone: ordinary text in the recipe's text color, secondary text in its muted ink. Read only with :cpp:member:`text <gui_forms::PartPaint::text>`. Default: ``{PartTextTone::ordinary}``.
 
    .. cpp:member:: DockShapeRegion dock_region
 
@@ -6553,7 +6553,7 @@ Related types
 
    .. cpp:member:: bool point_leading
 
-      The nose is at the left edge instead, its tip at the middle of the left edge: a right-to-left breadcrumb segment's (Control:: right_to_left). Read only with ``point``.
+      The nose is at the left edge instead, its tip at the middle of the left edge: a right-to-left breadcrumb segment's (Control:: right_to_left). Read only with :cpp:member:`point <gui_forms::PartPaint::point>`.
 
    .. cpp:member:: stxlib::Optional<PartProfile> profile
 
@@ -6587,11 +6587,11 @@ Related types
 
    .. cpp:member:: Insets granted_overflow
 
-      How far past ``bounds`` the control lets the part be drawn when a theme scales it (T2 GIVEN D5-1, E8), in logical units. The presentational scale grows the part about its center only as far as this allows: with none granted, the default, a part never grows. Layout and the part's hit region ignore it.
+      How far past :cpp:member:`bounds <gui_forms::PartPaint::bounds>` the control lets the part be drawn when a theme scales it (T2 GIVEN D5-1, E8), in logical units. The presentational scale grows the part about its center only as far as this allows: with none granted, the default, a part never grows. Layout and the part's hit region ignore it.
 
    .. cpp:member:: stxlib::Optional<Size> measured_text
 
-      The text's measurement in ``font``, when the caller has already made it (paint_text_part_at does), so the text is not measured again; none otherwise. A cache, not vocabulary: it changes nothing drawn, and a caller that sets it must have measured exactly ``text`` in ``font``.
+      The text's measurement in :cpp:member:`font <gui_forms::PartPaint::font>`, when the caller has already made it (paint_text_part_at does), so the text is not measured again; none otherwise. A cache, not vocabulary: it changes nothing drawn, and a caller that sets it must have measured exactly :cpp:member:`text <gui_forms::PartPaint::text>` in :cpp:member:`font <gui_forms::PartPaint::font>`.
 
    .. cpp:member:: stxlib::Optional<PartArc> arc
 
@@ -6599,19 +6599,19 @@ Related types
 
    .. cpp:member:: stxlib::Optional<PartLightPlanes> light_planes
 
-      The baked light planes the part is composited from (PartLightPlanes), or none. Such a part is drawn as the bake's light, room · R + Σ color · power · L_i toned (engine_light::composite_light_planes), stretched over ``bounds`` at the window's scale, in place of its recipe and of any primitive a rule would choose: the bake carries the part's whole look, its body included. The composite is transparent where the bake's coverage is 0, so its light never reaches past the part; a part with a corner radius is clipped to that shape as well. The recipe draws the part instead in forced high contrast, where the role's colors stand, and when no raster of the part's size can be made (ornament gives way first).
+      The baked light planes the part is composited from (PartLightPlanes), or none. Such a part is drawn as the bake's light, room · R + Σ color · power · L_i toned (engine_light::composite_light_planes), stretched over :cpp:member:`bounds <gui_forms::PartPaint::bounds>` at the window's scale, in place of its recipe and of any primitive a rule would choose: the bake carries the part's whole look, its body included. The composite is transparent where the bake's coverage is 0, so its light never reaches past the part; a part with a corner radius is clipped to that shape as well. The recipe draws the part instead in forced high contrast, where the role's colors stand, and when no raster of the part's size can be made (ornament gives way first).
 
    .. cpp:member:: std::shared_ptr<LiveSurface> live_surface
 
-      A content surface's newest frame (the consumer's picture of a ContentSurface or ContentTextEditor), or none. Only the image role reads it: the frame is composed into ``bounds`` exactly as given (Painter::draw_live_surface), in ordinary and high-contrast presentation alike and disabled or not, as a content color is (GIVEN E2-1); no rule or primitive restyles it. Shared for the call.
+      A content surface's newest frame (the consumer's picture of a ContentSurface or ContentTextEditor), or none. Only the image role reads it: the frame is composed into :cpp:member:`bounds <gui_forms::PartPaint::bounds>` exactly as given (Painter::draw_live_surface), in ordinary and high-contrast presentation alike and disabled or not, as a content color is (GIVEN E2-1); no rule or primitive restyles it. Shared for the call.
 
    .. cpp:member:: double text_angle
 
-      A text part's turn (D5 ruling of 2026-11-13: text at any angle), in degrees anticlockwise as seen, or 0. The text is laid out in ``bounds`` as an unturned horizontal line is, then the line turns this far about the bounds' center (Painter::draw_rotated_text_utf8), clipped to the rectangle bounding the turned bounds; ``orientation`` is not read. The caller keeps that rectangle inside the control's paint area, so its damage covers the text. Only text roles read it; a non-finite angle draws no text.
+      A text part's turn (D5 ruling of 2026-11-13: text at any angle), in degrees anticlockwise as seen, or 0. The text is laid out in :cpp:member:`bounds <gui_forms::PartPaint::bounds>` as an unturned horizontal line is, then the line turns this far about the bounds' center (Painter::draw_rotated_text_utf8), clipped to the rectangle bounding the turned bounds; :cpp:member:`orientation <gui_forms::PartPaint::orientation>` is not read. The caller keeps that rectangle inside the control's paint area, so its damage covers the text. Only text roles read it; a non-finite angle draws no text.
 
    .. cpp:member:: std::shared_ptr<const PartRaster> raster
 
-      A picture the control rendered itself (a PartRaster, such as a 3D plot's frame), or null. The image role draws it as given, never tinted, dimmed or resampled, its top left at the top left of ``bounds`` (Painter::draw_part_raster); a raster of another display scale than the painter's is not drawn. It stands in place of ``image``. Shared read-only for the call; a recording keeps it for as long as the recording lives, so its maker writes a raster again only while it holds the last reference. Every other role ignores it.
+      A picture the control rendered itself (a PartRaster, such as a 3D plot's frame), or null. The image role draws it as given, never tinted, dimmed or resampled, its top left at the top left of :cpp:member:`bounds <gui_forms::PartPaint::bounds>` (Painter::draw_part_raster); a raster of another display scale than the painter's is not drawn. It stands in place of :cpp:member:`image <gui_forms::PartPaint::image>`. Shared read-only for the call; a recording keeps it for as long as the recording lives, so its maker writes a raster again only while it holds the last reference. Every other role ignores it.
 
    .. cpp:member:: const PartGeneratorInputs* generator
 
@@ -6807,7 +6807,7 @@ Related types
 
    .. cpp:member:: bool per_corner
 
-      A rounded rectangle whose corners differ (E9.6): when ``per_corner`` is set, ``corners`` replaces ``corner_radius``, each clamped to half the shorter side. Other kinds ignore both.
+      A rounded rectangle whose corners differ (E9.6): when :cpp:member:`per_corner <gui_forms::PartShape::per_corner>` is set, :cpp:member:`corners <gui_forms::PartShape::corners>` replaces :cpp:member:`corner_radius <gui_forms::PartShape::corner_radius>`, each clamped to half the shorter side. Other kinds ignore both.
 
    .. cpp:member:: PartCornerRadii corners
 
@@ -7175,7 +7175,7 @@ Related types
 
    .. cpp:member:: std::array<double, maximum_prepared_values> values
 
-      ``count`` live values, as many as the descriptor's prepared_values; what each means is the primitive's own business.
+      :cpp:member:`count <gui_forms::PrimitivePreparation::count>` live values, as many as the descriptor's prepared_values; what each means is the primitive's own business.
 
    .. cpp:member:: std::size_t count
 
@@ -7247,7 +7247,7 @@ Related types
 
    .. cpp:member:: const LentImageVariants* variants
 
-      Borrowed, as ``material`` is.
+      Borrowed, as :cpp:member:`material <gui_forms::PrimitiveTarget::material>` is.
 
    .. cpp:member:: const PartRaster* backplane
 
@@ -7261,7 +7261,7 @@ Related types
 
    .. cpp:member:: std::int64_t backplane_column
 
-      Where that rectangle starts in ``backplane``, in its pixels; either may be negative.
+      Where that rectangle starts in :cpp:member:`backplane <gui_forms::PrimitiveTarget::backplane>`, in its pixels; either may be negative.
 
    .. cpp:member:: std::int64_t backplane_row
 
@@ -7269,7 +7269,7 @@ Related types
 
    .. cpp:member:: const PartGeneratorInputs* generator
 
-      The control's inputs to the part's generator (PartPaint::generator, part_generator.hpp), or null; borrowed, as ``material`` is. The part table compares them (same_generator_inputs) to decide whether a cached raster is current.
+      The control's inputs to the part's generator (PartPaint::generator, part_generator.hpp), or null; borrowed, as :cpp:member:`material <gui_forms::PrimitiveTarget::material>` is. The part table compares them (same_generator_inputs) to decide whether a cached raster is current.
 
    .. cpp:member:: std::unique_ptr<PartGeneratorMemo>* memo
 
@@ -7521,11 +7521,11 @@ Related types
 
    .. cpp:member:: bool inherit
 
-      CSS's ``inherit`` on the text color: the parent control's cascade result, resolved at paint.
+      CSS's :cpp:member:`inherit <gui_forms::RecipeDeclaration::inherit>` on the text color: the parent control's cascade result, resolved at paint.
 
    .. cpp:member:: bool current_colour
 
-      Whether ``colour`` is CSS's currentcolor: the control's text color.
+      Whether :cpp:member:`colour <gui_forms::RecipeDeclaration::colour>` is CSS's currentcolor: the control's text color.
 
    .. cpp:member:: FontRole font_role
 
@@ -7748,7 +7748,7 @@ Related types
 
    .. cpp:function:: static RuleDeclaration expression_value(std::string_view parameter, std::span<const ExpressionInstruction> program, double fallback)
 
-      A declaration setting the number parameter ``parameter`` to the expression ``program``, with ``fallback`` as its value when the expression cannot give one.
+      A declaration setting the number parameter ``parameter`` to the expression :cpp:member:`program <gui_forms::RuleDeclaration::program>`, with ``fallback`` as its value when the expression cannot give one.
 
    .. cpp:member:: std::string property
 
@@ -7770,7 +7770,7 @@ Related types
 
    .. cpp:member:: double number_em
 
-      A number parameter's em coefficient (T3 P8c): its value is ``number`` plus the part's em times it, held within the parameter's range when the part is painted. The rules check ``number`` against the range only where this is 0.
+      A number parameter's em coefficient (T3 P8c): its value is :cpp:member:`number <gui_forms::RuleDeclaration::number>` plus the part's em times it, held within the parameter's range when the part is painted. The rules check :cpp:member:`number <gui_forms::RuleDeclaration::number>` against the range only where this is 0.
 
 .. cpp:namespace:: gui_forms
 
@@ -8735,7 +8735,7 @@ Related types
 
    .. cpp:member:: ThemeBase base
 
-      The theme the sheets compile onto: the process default's base (default_theme_base, gui-forms) unless the caller chooses windows_professional. With gui_forms, ``controls`` names the stock control types too: the light sheet's rules for a type outside it are warnings that drop them, named for ``gui-forms/light.css``. Default: ``{default_theme_base}``.
+      The theme the sheets compile onto: the process default's base (default_theme_base, gui-forms) unless the caller chooses windows_professional. With gui_forms, :cpp:member:`controls <gui_forms::ThemeCompileOptions::controls>` names the stock control types too: the light sheet's rules for a type outside it are warnings that drop them, named for ``gui-forms/light.css``. Default: ``{default_theme_base}``.
 
    .. cpp:member:: const EffectRegistry* effects
 
@@ -8986,7 +8986,7 @@ Related types
 
    .. cpp:member:: std::array<const MaterialDeclaration*, material_field_count> content_materials
 
-      Under forced high contrast only: the material fields the rules author for the part without the pass, which a content part (W-7, ruling 9) shows inside high contrast's frame; the pass itself admits no rule below an important inline style, so ``resolution`` never holds a theme's content fills there. They belong to the compiled rules; ``content_materials_authored`` is whether any is set.
+      Under forced high contrast only: the material fields the rules author for the part without the pass, which a content part (W-7, ruling 9) shows inside high contrast's frame; the pass itself admits no rule below an important inline style, so :cpp:member:`resolution <gui_forms::ThemeEngine::PartPlan::resolution>` never holds a theme's content fills there. They belong to the compiled rules; :cpp:member:`content_materials_authored <gui_forms::ThemeEngine::PartPlan::content_materials_authored>` is whether any is set.
 
    .. cpp:member:: bool content_materials_authored
 
@@ -9315,7 +9315,7 @@ Related types
 
    .. cpp:member:: std::vector<std::string> reads
 
-      Inline custom properties (P12b). A theme's rule lists the custom properties it reads, through any number of definitions: where a control's inline definition of one wins for a part, the rule is passed over there and the inline style's copy of it applies instead. ``source_position`` is the position of the style rule the rule was lowered from in the theme's source (its syntax node, from 1), which places such a copy among the theme's rules; 0 for none.
+      Inline custom properties (P12b). A theme's rule lists the custom properties it reads, through any number of definitions: where a control's inline definition of one wins for a part, the rule is passed over there and the inline style's copy of it applies instead. :cpp:member:`source_position <gui_forms::ThemeRule::source_position>` is the position of the style rule the rule was lowered from in the theme's source (its syntax node, from 1), which places such a copy among the theme's rules; 0 for none.
 
    .. cpp:member:: std::uint32_t source_position
 

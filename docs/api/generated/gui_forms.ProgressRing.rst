@@ -153,7 +153,7 @@ gui_forms::ProgressRing
 
    .. cpp:function:: std::size_t lit_dots() const noexcept
 
-      The dots a determinate ring lights: :cpp:func:`fraction <gui_forms::ProgressRing::fraction>` of ``dot_count``, rounded
+      The dots a determinate ring lights: :cpp:func:`fraction <gui_forms::ProgressRing::fraction>` of :cpp:member:`dot_count <gui_forms::ProgressRing::dot_count>`, rounded
       to the nearest dot; a positive fraction lights at least one.
 
    .. cpp:function:: std::size_t phase() const noexcept

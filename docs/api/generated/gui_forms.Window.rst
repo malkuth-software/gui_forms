@@ -770,7 +770,7 @@ gui_forms::Window
    .. cpp:function:: bool show_popup_window(std::size_t slot, const Control::Ptr& content, Rect bounds)
 
       Shows a live detached root as the whole client of a warm Popup window
-      slot (below ``maximum_popup_windows``, 8; a menu uses its depth), at
+      slot (below :cpp:member:`maximum_popup_windows <gui_forms::Window::maximum_popup_windows>`, 8; a menu uses its depth), at
       bounds in this window's client coordinates kept inside the monitor's
       work area, replacing content already shown there. A Popup never takes
       focus: keys reach this window, and the control that opened it forwards

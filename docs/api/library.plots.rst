@@ -360,7 +360,7 @@ Related types
 
    .. cpp:function:: void run(const SignalFrame& frame, SignalSink& sink) const noexcept
 
-      Writes the frame's samples: ``amplitude × sin(2π × cycles)``, the frequency rising linearly from ``frequency`` to ``end_frequency`` over each sweep of ``sweep_seconds``, then restarting. Writes nothing for a sweep that is not positive or a frame outside the limits.
+      Writes the frame's samples: ``amplitude × sin(2π × cycles)``, the frequency rising linearly from :cpp:member:`frequency <gui_forms::plots::ChirpSignal::frequency>` to :cpp:member:`end_frequency <gui_forms::plots::ChirpSignal::end_frequency>` over each sweep of :cpp:member:`sweep_seconds <gui_forms::plots::ChirpSignal::sweep_seconds>`, then restarting. Writes nothing for a sweep that is not positive or a frame outside the limits.
 
    .. cpp:member:: constexpr SignalDeclaration declaration
 
@@ -426,7 +426,7 @@ Related types
 
    .. cpp:member:: std::array<ColormapStop, maximum_colormap_stops> stops
 
-      ``stop_count`` of ``stops`` are live. A qualitative map ignores offsets.
+      :cpp:member:`stop_count <gui_forms::plots::Colormap::stop_count>` of :cpp:member:`stops <gui_forms::plots::Colormap::stops>` are live. A qualitative map ignores offsets.
 
    .. cpp:member:: std::size_t stop_count
 
@@ -529,7 +529,7 @@ Related types
 
    .. cpp:function:: std::size_t count() const noexcept
 
-      How many elements the range holds: ``end - first``, or 0 when ``end`` is not past ``first``.
+      How many elements the range holds: ``end - first``, or 0 when :cpp:member:`end <gui_forms::plots::ElementRange::end>` is not past :cpp:member:`first <gui_forms::plots::ElementRange::first>`.
 
    .. cpp:member:: std::size_t first
 
@@ -770,7 +770,7 @@ Related types
 
    .. cpp:function:: void run(const SignalFrame& frame, SignalSink& sink) const noexcept
 
-      Writes the frame's samples: uniform noise in [-``amplitude``, ``amplitude``] plus ``offset``, from :cpp:class:`EffectRandom <gui_forms::EffectRandom>`'s hash keyed by ``seed`` and the sample index, so a sample depends only on its index.
+      Writes the frame's samples: uniform noise in [-:cpp:member:`amplitude <gui_forms::plots::NoiseSignal::amplitude>`, :cpp:member:`amplitude <gui_forms::plots::NoiseSignal::amplitude>`] plus :cpp:member:`offset <gui_forms::plots::NoiseSignal::offset>`, from :cpp:class:`EffectRandom <gui_forms::EffectRandom>`'s hash keyed by :cpp:member:`seed <gui_forms::plots::NoiseSignal::seed>` and the sample index, so a sample depends only on its index.
 
    .. cpp:member:: constexpr SignalDeclaration declaration
 
@@ -847,7 +847,7 @@ Related types
 
    .. cpp:function:: void run(const SignalFrame& frame, SignalSink& sink) const noexcept
 
-      Writes the frame's samples: ``offset`` plus the sum of the first ``count`` oscillators' sines (at most 8), each ``amplitude × sin(2π × frequency × t + phase)``.
+      Writes the frame's samples: :cpp:member:`offset <gui_forms::plots::OscillatorBank::offset>` plus the sum of the first :cpp:member:`count <gui_forms::plots::OscillatorBank::count>` oscillators' sines (at most 8), each ``amplitude × sin(2π × frequency × t + phase)``.
 
    .. cpp:member:: constexpr SignalDeclaration declaration
 
@@ -1111,7 +1111,7 @@ Related types
 
    .. cpp:member:: std::span<const double> x
 
-      z: rows \* columns heights, row-major ([row][column]); NaN leaves a hole. x: ``columns`` values (one per column) or rows \* columns; y: ``rows`` values (one per row) or rows \* columns. x and y are finite.
+      z: rows \* columns heights, row-major ([row][column]); NaN leaves a hole. x: :cpp:member:`columns <gui_forms::plots::Plot3DSurfaceSpec::columns>` values (one per column) or rows \* columns; y: :cpp:member:`rows <gui_forms::plots::Plot3DSurfaceSpec::rows>` values (one per row) or rows \* columns. x and y are finite.
 
    .. cpp:member:: std::span<const double> y
 
@@ -1197,7 +1197,7 @@ Related types
 
    .. cpp:function:: bool contains(double value) const noexcept
 
-      Whether ``value`` lies in the closed interval from ``minimum`` to ``maximum``.
+      Whether ``value`` lies in the closed interval from :cpp:member:`minimum <gui_forms::plots::PlotRange::minimum>` to :cpp:member:`maximum <gui_forms::plots::PlotRange::maximum>`.
 
    .. cpp:member:: double minimum
 
@@ -1525,7 +1525,7 @@ Related types
 
    .. cpp:function:: bool empty() const noexcept
 
-      Whether the range holds no sequence number: ``first`` is not before ``end``.
+      Whether the range holds no sequence number: :cpp:member:`first <gui_forms::plots::SeriesDirtyRange::first>` is not before :cpp:member:`end <gui_forms::plots::SeriesDirtyRange::end>`.
 
    .. cpp:member:: ElementSequence first
 
@@ -1903,7 +1903,7 @@ Related types
 
    .. cpp:function:: double sample_rate() const noexcept
 
-      Samples per second: 60 ticks per second times ``samples_per_tick``.
+      Samples per second: 60 ticks per second times :cpp:member:`samples_per_tick <gui_forms::plots::SignalFrame::samples_per_tick>`.
 
    .. cpp:member:: std::uint64_t first_tick
 
@@ -1954,7 +1954,7 @@ Related types
 
    .. cpp:function:: void clear() noexcept
 
-      Empties the sink (``count`` becomes 0) for the next frame; the arrays keep their values.
+      Empties the sink (:cpp:member:`count <gui_forms::plots::SignalSink::count>` becomes 0) for the next frame; the arrays keep their values.
 
    .. cpp:function:: bool push(double time, double value) noexcept
 
@@ -2107,11 +2107,11 @@ Related types
 
    .. cpp:function:: std::span<const MajorTick> majors() const noexcept
 
-      The live major ticks, ``major_count`` of them, as a view into the set.
+      The live major ticks, :cpp:member:`major_count <gui_forms::plots::TickSet::major_count>` of them, as a view into the set.
 
    .. cpp:function:: std::span<const double> minors() const noexcept
 
-      The live minor ticks' device coordinates, ``minor_count`` of them, as a view into the set.
+      The live minor ticks' device coordinates, :cpp:member:`minor_count <gui_forms::plots::TickSet::minor_count>` of them, as a view into the set.
 
    .. cpp:member:: std::array<MajorTick, maximum_major_ticks> major
 

@@ -330,7 +330,7 @@ gui_forms::TreeListView
    .. cpp:member:: double indentation
 
       The step of each tree level in logical units, also the width of the
-      expander's slot, from ``minimum_indentation`` to ``maximum_indentation``; a
+      expander's slot, from :cpp:member:`minimum_indentation <gui_forms::TreeListView::minimum_indentation>` to :cpp:member:`maximum_indentation <gui_forms::TreeListView::maximum_indentation>`; a
       write outside them throws ``std::invalid_argument``.
 
    .. cpp:member:: std::shared_ptr<ImageList> image_list
@@ -371,8 +371,8 @@ gui_forms::TreeListView
       The columns, column 0 first. :cpp:func:`set_columns <gui_forms::TreeListView::set_columns>` replaces them, resets the
       display order and throws ``std::invalid_argument`` for a repeated ID or one
       that breaks the :cpp:class:`StableId <gui_forms::StableId>` segment rule, invalid UTF-8, a width outside
-      ``minimum_column_width`` and ``maximum_column_width``, or more than
-      ``maximum_columns`` columns. The view shows no rows without columns.
+      :cpp:member:`minimum_column_width <gui_forms::TreeListView::minimum_column_width>` and :cpp:member:`maximum_column_width <gui_forms::TreeListView::maximum_column_width>`, or more than
+      :cpp:member:`maximum_columns <gui_forms::TreeListView::maximum_columns>` columns. The view shows no rows without columns.
 
    .. cpp:function:: void set_columns(std::vector<TreeListColumn> columns)
 
@@ -389,7 +389,7 @@ gui_forms::TreeListView
       them, keeps the selection and the current node on their IDs, and throws
       ``std::invalid_argument`` for a repeated ID or one that breaks the
       :cpp:class:`StableId <gui_forms::StableId>` segment rule, invalid UTF-8, an image key longer than 256
-      bytes, more than ``maximum_nodes`` nodes, or a depth sequence that is not a
+      bytes, more than :cpp:member:`maximum_nodes <gui_forms::TreeListView::maximum_nodes>` nodes, or a depth sequence that is not a
       preorder (the first node at depth 0, each next node at most one level
       deeper); the old nodes then stay.
 
@@ -600,7 +600,7 @@ gui_forms::TreeListView
       Shows a source's rows instead of nodes; a null source returns to an
       empty node model. Drops the nodes, the selection (raising
       :cpp:func:`selection_changed <gui_forms::TreeListView::selection_changed>` when there was one) and the scroll. Throws
-      ``std::invalid_argument`` when the source has more than ``maximum_nodes``
+      ``std::invalid_argument`` when the source has more than :cpp:member:`maximum_nodes <gui_forms::TreeListView::maximum_nodes>`
       rows. The view holds the source by shared pointer until it is replaced.
 
    .. cpp:function:: void set_sort(stxlib::Optional<std::size_t> column, TreeListSortOrder order)

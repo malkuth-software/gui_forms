@@ -693,7 +693,7 @@ Related types
 
    .. cpp:function:: bool accepted() const noexcept
 
-      Whether ``status`` is :cpp:enumerator:`BindingWriteStatus::accepted <gui_forms::BindingWriteStatus::accepted>`.
+      Whether :cpp:member:`status <gui_forms::BindingWriteResult::status>` is :cpp:enumerator:`BindingWriteStatus::accepted <gui_forms::BindingWriteStatus::accepted>`.
 
    .. cpp:member:: BindingWriteStatus status
 
@@ -1294,7 +1294,7 @@ Related types
 
    .. cpp:member:: bool nullable
 
-      ``kind`` is the non-null payload kind. A nullable property may hold the ordinary BindingValue monostate without weakening that declared schema.
+      :cpp:member:`kind <gui_forms::PropertyDescriptor::kind>` is the non-null payload kind. A nullable property may hold the ordinary BindingValue monostate without weakening that declared schema.
 
    .. cpp:member:: bool content_value
 
@@ -1306,7 +1306,7 @@ Related types
 
    .. cpp:member:: bool assignable_member
 
-      Whether the declaring class has a public cell or view member named ``name`` whose assignment is the property's table write, given the value converted with PropertyValueTraits (assigned_property_value); for a child property, the container's child view subscripted by the child. The form generator assigns such a property (``(*control).text = ...``, CLOSURE P-6) and writes any other through set_property_value.
+      Whether the declaring class has a public cell or view member named :cpp:member:`name <gui_forms::PropertyDescriptor::name>` whose assignment is the property's table write, given the value converted with PropertyValueTraits (assigned_property_value); for a child property, the container's child view subscripted by the child. The form generator assigns such a property (``(*control).text = ...``, CLOSURE P-6) and writes any other through set_property_value.
 
    .. cpp:member:: std::shared_ptr<const PropertyEnumDescriptor> enumeration
 

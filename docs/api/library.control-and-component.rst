@@ -663,7 +663,7 @@ Related types
 
    .. cpp:member:: std::size_t item_system
 
-      The item system an item defect concerns; zero otherwise. A style property defect's ``index`` is the property's position among ControlAnatomy::style_properties.
+      The item system an item defect concerns; zero otherwise. A style property defect's :cpp:member:`index <gui_forms::AnatomyValidation::index>` is the property's position among ControlAnatomy::style_properties.
 
 .. cpp:namespace:: gui_forms
 
@@ -1070,11 +1070,11 @@ Related types
 
    .. cpp:function:: void adjoin(double margin) noexcept
 
-      Adds one margin, or every margin of another set, to the set: ``positive`` keeps the larger and ``negative`` the smaller value.
+      Adds one margin, or every margin of another set, to the set: :cpp:member:`positive <gui_forms::CollapsedMargin::positive>` keeps the larger and :cpp:member:`negative <gui_forms::CollapsedMargin::negative>` the smaller value.
 
    .. cpp:function:: void adjoin(const CollapsedMargin& other) noexcept
 
-      Adds one margin, or every margin of another set, to the set: ``positive`` keeps the larger and ``negative`` the smaller value.
+      Adds one margin, or every margin of another set, to the set: :cpp:member:`positive <gui_forms::CollapsedMargin::positive>` keeps the larger and :cpp:member:`negative <gui_forms::CollapsedMargin::negative>` the smaller value.
 
    .. cpp:member:: double positive
 
@@ -1186,11 +1186,11 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::Control::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::Control::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1202,23 +1202,23 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::Control::States::normal>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::Control::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::Control::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::Control::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::Control::States::focus_visible>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -2598,7 +2598,7 @@ Related types
 
    .. cpp:member:: std::string area
 
-      The name, for ``area`` and ``named``.
+      The name, for :cpp:member:`area <gui_forms::GridLine::area>` and ``named``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2694,7 +2694,7 @@ Related types
 
    .. cpp:member:: double base
 
-      The track sizing algorithm's base size and growth limit (infinity while unbounded); ``size`` is the final base size.
+      The track sizing algorithm's base size and growth limit (infinity while unbounded); :cpp:member:`size <gui_forms::GridTrack::size>` is the final base size.
 
    .. cpp:member:: double growth_limit
 
@@ -3477,18 +3477,18 @@ Related types
 
    .. cpp:function:: Rect drawn_bounds() const noexcept
 
-      The rectangle the routine draws the part at: ``drawn`` when set, else ``bounds``.
+      The rectangle the routine draws the part at: :cpp:member:`drawn <gui_forms::PartGeometry::drawn>` when set, else :cpp:member:`bounds <gui_forms::PartGeometry::bounds>`.
 
    .. cpp:function:: AnatomyStateSet drawn_state_set() const noexcept
 
-      The states the routine draws the part with: ``drawn_states`` when set, else ``states``.
+      The states the routine draws the part with: :cpp:member:`drawn_states <gui_forms::PartGeometry::drawn_states>` when set, else :cpp:member:`states <gui_forms::PartGeometry::states>`.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static constexpr PartGeometry from_bounds(Rect bounds) noexcept
 
-      A part that is present exactly when ``bounds`` is not empty.
+      A part that is present exactly when :cpp:member:`bounds <gui_forms::PartGeometry::bounds>` is not empty.
 
    .. cpp:member:: Rect bounds
 
@@ -3529,7 +3529,7 @@ Related types
 
    .. cpp:function:: std::span<const PartGeometry> parts() const noexcept
 
-      The first ``count`` records of ``geometry``, one per declared part in declaration order, as a read-only span over the buffer.
+      The first :cpp:member:`count <gui_forms::PartGeometryBuffer::count>` records of :cpp:member:`geometry <gui_forms::PartGeometryBuffer::geometry>`, one per declared part in declaration order, as a read-only span over the buffer.
 
    .. cpp:member:: std::array<PartGeometry, maximum_control_parts> geometry
 
@@ -4016,7 +4016,7 @@ Related types
 
    .. cpp:member:: Rect destination
 
-      The scaled content's rectangle in the viewport's coordinates. It lies inside the viewport when ``fits``; a cover, a clip or a scroll of larger content reaches past it.
+      The scaled content's rectangle in the viewport's coordinates. It lies inside the viewport when :cpp:member:`fits <gui_forms::ViewportPlacement::fits>`; a cover, a clip or a scroll of larger content reaches past it.
 
    .. cpp:member:: bool fits
 

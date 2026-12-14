@@ -141,7 +141,7 @@ Related types
 
    .. cpp:function:: static void assign(CalendarDimensionsCapability& capability, CalendarDimensions incoming)
 
-      Writes ``calendar_dimensions``; ``(*control).calendar_dimensions = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`calendar_dimensions <gui_forms::CalendarDimensionsCapability::calendar_dimensions>`; ``(*control).calendar_dimensions = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<CalendarDimensions, CalendarDimensionsCapability<Declaring>> calendar_dimensions
 
@@ -208,39 +208,39 @@ Related types
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::DateTimePicker::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
-      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`edge <gui_forms::DateTimePicker::Parts::edge>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry content
 
-      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`content <gui_forms::DateTimePicker::Parts::content>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry drop_down
 
-      The ``drop_down`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`drop_down <gui_forms::DateTimePicker::Parts::drop_down>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry disclosure
 
-      The ``disclosure`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`disclosure <gui_forms::DateTimePicker::Parts::disclosure>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry increment_arrow
 
-      The ``increment_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`increment_arrow <gui_forms::DateTimePicker::Parts::increment_arrow>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry decrement_arrow
 
-      The ``decrement_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`decrement_arrow <gui_forms::DateTimePicker::Parts::decrement_arrow>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry well
 
-      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`well <gui_forms::DateTimePicker::Parts::well>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry indicator
 
-      The ``indicator`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`indicator <gui_forms::DateTimePicker::Parts::indicator>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -252,43 +252,43 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::DateTimePicker::States::normal>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::DateTimePicker::States::pressed>` state.
 
    .. cpp:member:: bool captured
 
-      Whether the control is in the ``captured`` state.
+      Whether the control is in the :cpp:member:`captured <gui_forms::DateTimePicker::States::captured>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::DateTimePicker::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::DateTimePicker::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::DateTimePicker::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::DateTimePicker::States::focus_visible>` state.
 
    .. cpp:member:: bool open
 
-      Whether the control is in the ``open`` state.
+      Whether the control is in the :cpp:member:`open <gui_forms::DateTimePicker::States::open>` state.
 
    .. cpp:member:: bool closed
 
-      Whether the control is in the ``closed`` state.
+      Whether the control is in the :cpp:member:`closed <gui_forms::DateTimePicker::States::closed>` state.
 
    .. cpp:member:: bool checked
 
-      Whether the control is in the ``checked`` state.
+      Whether the control is in the :cpp:member:`checked <gui_forms::DateTimePicker::States::checked>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -371,7 +371,7 @@ Related types
 
    .. cpp:function:: static void assign(DateTimePickerCheckedCapability& capability, bool incoming)
 
-      Writes ``checked``; ``(*control).checked = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`checked <gui_forms::DateTimePickerCheckedCapability::checked>`; ``(*control).checked = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, DateTimePickerCheckedCapability<Declaring>> checked
 
@@ -390,7 +390,7 @@ Related types
 
    .. cpp:function:: static void assign(DateTimePickerCustomFormatCapability& capability, std::string incoming)
 
-      Writes ``custom_format``; ``(*control).custom_format = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Invalid UTF-8 throws ``std::invalid_argument``.
+      Writes :cpp:member:`custom_format <gui_forms::DateTimePickerCustomFormatCapability::custom_format>`; ``(*control).custom_format = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Invalid UTF-8 throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<std::string, DateTimePickerCustomFormatCapability<Declaring>> custom_format
 
@@ -409,7 +409,7 @@ Related types
 
    .. cpp:function:: static void assign(DateTimePickerDropDownAlignmentCapability& capability, DateTimeDropDownAlignment incoming)
 
-      Writes ``drop_down_alignment``; ``(*control).drop_down_alignment = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An undeclared alignment throws ``std::invalid_argument``.
+      Writes :cpp:member:`drop_down_alignment <gui_forms::DateTimePickerDropDownAlignmentCapability::drop_down_alignment>`; ``(*control).drop_down_alignment = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An undeclared alignment throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<DateTimeDropDownAlignment, DateTimePickerDropDownAlignmentCapability<Declaring>> drop_down_alignment
 
@@ -428,11 +428,11 @@ Related types
 
    .. cpp:function:: static void assign(DateTimePickerDroppedDownCapability& capability, bool incoming)
 
-      Writes ``dropped_down``; ``(*control).dropped_down = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
+      Writes :cpp:member:`dropped_down <gui_forms::DateTimePickerDroppedDownCapability::dropped_down>`; ``(*control).dropped_down = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
 
    .. cpp:function:: static bool read(const DateTimePickerDroppedDownCapability& capability)
 
-      Returns the current ``dropped_down``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).dropped_down.read()`` calls it.
+      Returns the current :cpp:member:`dropped_down <gui_forms::DateTimePickerDroppedDownCapability::dropped_down>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).dropped_down.read()`` calls it.
 
    .. cpp:member:: PropertyView<bool, DateTimePickerDroppedDownCapability<Declaring>> dropped_down
 
@@ -449,7 +449,7 @@ Related types
 
    .. cpp:function:: static void assign(DateTimePickerFormatPropertyCapability& capability, DateTimePickerFormat incoming)
 
-      Writes ``format``; ``(*control).format = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An undeclared format throws ``std::invalid_argument``.
+      Writes :cpp:member:`format <gui_forms::DateTimePickerFormatPropertyCapability::format>`; ``(*control).format = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An undeclared format throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<DateTimePickerFormat, DateTimePickerFormatPropertyCapability<Declaring>> format
 
@@ -468,7 +468,7 @@ Related types
 
    .. cpp:function:: static void assign(DateTimePickerFormatProviderCapability& capability, DateTimeFormatProvider incoming)
 
-      Writes ``format_provider``; ``(*control).format_provider = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An invalid provider throws ``std::invalid_argument``.
+      Writes :cpp:member:`format_provider <gui_forms::DateTimePickerFormatProviderCapability::format_provider>`; ``(*control).format_provider = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An invalid provider throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<DateTimeFormatProvider, DateTimePickerFormatProviderCapability<Declaring>> format_provider
 
@@ -487,7 +487,7 @@ Related types
 
    .. cpp:function:: static void assign(DateTimePickerMaximumCapability& capability, DateTimeValue incoming)
 
-      Writes ``maximum``; ``(*control).maximum = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An invalid date throws ``std::invalid_argument``.
+      Writes :cpp:member:`maximum <gui_forms::DateTimePickerMaximumCapability::maximum>`; ``(*control).maximum = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An invalid date throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<DateTimeValue, DateTimePickerMaximumCapability<Declaring>> maximum
 
@@ -506,7 +506,7 @@ Related types
 
    .. cpp:function:: static void assign(DateTimePickerMinimumCapability& capability, DateTimeValue incoming)
 
-      Writes ``minimum``; ``(*control).minimum = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An invalid date throws ``std::invalid_argument``.
+      Writes :cpp:member:`minimum <gui_forms::DateTimePickerMinimumCapability::minimum>`; ``(*control).minimum = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An invalid date throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<DateTimeValue, DateTimePickerMinimumCapability<Declaring>> minimum
 
@@ -525,7 +525,7 @@ Related types
 
    .. cpp:function:: static void assign(DateTimePickerShowCheckBoxCapability& capability, bool incoming)
 
-      Writes ``show_check_box``; ``(*control).show_check_box = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`show_check_box <gui_forms::DateTimePickerShowCheckBoxCapability::show_check_box>`; ``(*control).show_check_box = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, DateTimePickerShowCheckBoxCapability<Declaring>> show_check_box
 
@@ -544,7 +544,7 @@ Related types
 
    .. cpp:function:: static void assign(DateTimePickerShowUpDownCapability& capability, bool incoming)
 
-      Writes ``show_up_down``; ``(*control).show_up_down = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`show_up_down <gui_forms::DateTimePickerShowUpDownCapability::show_up_down>`; ``(*control).show_up_down = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, DateTimePickerShowUpDownCapability<Declaring>> show_up_down
 
@@ -563,11 +563,11 @@ Related types
 
    .. cpp:function:: static void assign(DateTimePickerStyleCapability& capability, BasicControlStyle incoming)
 
-      Writes ``style``; ``(*control).style = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
+      Writes :cpp:member:`style <gui_forms::DateTimePickerStyleCapability::style>`; ``(*control).style = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
 
    .. cpp:function:: static BasicControlStyle read(const DateTimePickerStyleCapability& capability)
 
-      Returns the current ``style``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).style.read()`` calls it.
+      Returns the current :cpp:member:`style <gui_forms::DateTimePickerStyleCapability::style>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).style.read()`` calls it.
 
    .. cpp:member:: PropertyView<BasicControlStyle, DateTimePickerStyleCapability<Declaring>> style
 
@@ -584,7 +584,7 @@ Related types
 
    .. cpp:function:: static void assign(DateTimePickerValueCapability& capability, DateTimeValue incoming)
 
-      Writes ``value``; ``(*control).value = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An invalid or out-of-range value throws ``std::out_of_range``.
+      Writes :cpp:member:`value <gui_forms::DateTimePickerValueCapability::value>`; ``(*control).value = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An invalid or out-of-range value throws ``std::out_of_range``.
 
    .. cpp:member:: PropertyCell<DateTimeValue, DateTimePickerValueCapability<Declaring>> value
 
@@ -631,7 +631,7 @@ Related types
 
    .. cpp:function:: static void assign(FirstDayOfWeekCapability& capability, CalendarWeekday incoming)
 
-      Writes ``first_day_of_week``; ``(*control).first_day_of_week = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`first_day_of_week <gui_forms::FirstDayOfWeekCapability::first_day_of_week>`; ``(*control).first_day_of_week = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<CalendarWeekday, FirstDayOfWeekCapability<Declaring>> first_day_of_week
 
@@ -650,7 +650,7 @@ Related types
 
    .. cpp:function:: static void assign(MaxSelectionCountCapability& capability, std::uint32_t incoming)
 
-      Writes ``max_selection_count``; ``(*control).max_selection_count = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Zero throws ``std::out_of_range``.
+      Writes :cpp:member:`max_selection_count <gui_forms::MaxSelectionCountCapability::max_selection_count>`; ``(*control).max_selection_count = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Zero throws ``std::out_of_range``.
 
    .. cpp:member:: PropertyCell<std::uint32_t, MaxSelectionCountCapability<Declaring>> max_selection_count
 
@@ -688,19 +688,19 @@ Related types
 
    .. cpp:member:: PartGeometry day_face
 
-      The ``day_face`` part of one realized day: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`day_face <gui_forms::MonthCalendar::DayParts::day_face>` part of one realized day: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry day_text
 
-      The ``day_text`` part of one realized day: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`day_text <gui_forms::MonthCalendar::DayParts::day_text>` part of one realized day: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry day_marker
 
-      The ``day_marker`` part of one realized day: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`day_marker <gui_forms::MonthCalendar::DayParts::day_marker>` part of one realized day: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry day_focus
 
-      The ``day_focus`` part of one realized day: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`day_focus <gui_forms::MonthCalendar::DayParts::day_focus>` part of one realized day: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -712,31 +712,31 @@ Related types
 
    .. cpp:member:: bool hot
 
-      Whether one realized day is in the ``hot`` state.
+      Whether one realized day is in the :cpp:member:`hot <gui_forms::MonthCalendar::DayStates::hot>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether one realized day is in the ``pressed`` state.
+      Whether one realized day is in the :cpp:member:`pressed <gui_forms::MonthCalendar::DayStates::pressed>` state.
 
    .. cpp:member:: bool selected
 
-      Whether one realized day is in the ``selected`` state.
+      Whether one realized day is in the :cpp:member:`selected <gui_forms::MonthCalendar::DayStates::selected>` state.
 
    .. cpp:member:: bool current
 
-      Whether one realized day is in the ``current`` state.
+      Whether one realized day is in the :cpp:member:`current <gui_forms::MonthCalendar::DayStates::current>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether one realized day is in the ``disabled`` state.
+      Whether one realized day is in the :cpp:member:`disabled <gui_forms::MonthCalendar::DayStates::disabled>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether one realized day is in the ``focus_visible`` state.
+      Whether one realized day is in the :cpp:member:`focus_visible <gui_forms::MonthCalendar::DayStates::focus_visible>` state.
 
    .. cpp:member:: bool bolded
 
-      Whether one realized day is in the ``bolded`` state.
+      Whether one realized day is in the :cpp:member:`bolded <gui_forms::MonthCalendar::DayStates::bolded>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -748,11 +748,11 @@ Related types
 
    .. cpp:member:: PartGeometry month_title
 
-      The ``month_title`` part of one realized month: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`month_title <gui_forms::MonthCalendar::MonthParts::month_title>` part of one realized month: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry weekday_rule
 
-      The ``weekday_rule`` part of one realized month: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`weekday_rule <gui_forms::MonthCalendar::MonthParts::weekday_rule>` part of one realized month: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -764,35 +764,35 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::MonthCalendar::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::MonthCalendar::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry previous_arrow
 
-      The ``previous_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`previous_arrow <gui_forms::MonthCalendar::Parts::previous_arrow>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry previous_glyph
 
-      The ``previous_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`previous_glyph <gui_forms::MonthCalendar::Parts::previous_glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry next_arrow
 
-      The ``next_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`next_arrow <gui_forms::MonthCalendar::Parts::next_arrow>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry next_glyph
 
-      The ``next_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`next_glyph <gui_forms::MonthCalendar::Parts::next_glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry today_label
 
-      The ``today_label`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`today_label <gui_forms::MonthCalendar::Parts::today_label>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::MonthCalendar::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -804,7 +804,7 @@ Related types
 
    .. cpp:member:: PartGeometry weekday_label
 
-      The ``weekday_label`` part of one realized weekday: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`weekday_label <gui_forms::MonthCalendar::WeekdayParts::weekday_label>` part of one realized weekday: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -816,7 +816,7 @@ Related types
 
    .. cpp:member:: PartGeometry week_label
 
-      The ``week_label`` part of one realized week: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`week_label <gui_forms::MonthCalendar::WeekParts::week_label>` part of one realized week: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -883,7 +883,7 @@ Related types
 
    .. cpp:function:: static void assign(MonthCalendarFormatProviderCapability& capability, DateTimeFormatProvider incoming)
 
-      Writes ``format_provider``; ``(*control).format_provider = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`format_provider <gui_forms::MonthCalendarFormatProviderCapability::format_provider>`; ``(*control).format_provider = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<DateTimeFormatProvider, MonthCalendarFormatProviderCapability<Declaring>> format_provider
 
@@ -902,7 +902,7 @@ Related types
 
    .. cpp:function:: static void assign(ScrollChangeCapability& capability, std::uint32_t incoming)
 
-      Writes ``scroll_change``; ``(*control).scroll_change = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`scroll_change <gui_forms::ScrollChangeCapability::scroll_change>`; ``(*control).scroll_change = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<std::uint32_t, ScrollChangeCapability<Declaring>> scroll_change
 
@@ -921,7 +921,7 @@ Related types
 
    .. cpp:function:: static void assign(ShowTodayCapability& capability, bool incoming)
 
-      Writes ``show_today``; ``(*control).show_today = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`show_today <gui_forms::ShowTodayCapability::show_today>`; ``(*control).show_today = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, ShowTodayCapability<Declaring>> show_today
 
@@ -940,7 +940,7 @@ Related types
 
    .. cpp:function:: static void assign(ShowTodayCircleCapability& capability, bool incoming)
 
-      Writes ``show_today_circle``; ``(*control).show_today_circle = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`show_today_circle <gui_forms::ShowTodayCircleCapability::show_today_circle>`; ``(*control).show_today_circle = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, ShowTodayCircleCapability<Declaring>> show_today_circle
 
@@ -959,7 +959,7 @@ Related types
 
    .. cpp:function:: static void assign(ShowWeekNumbersCapability& capability, bool incoming)
 
-      Writes ``show_week_numbers``; ``(*control).show_week_numbers = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`show_week_numbers <gui_forms::ShowWeekNumbersCapability::show_week_numbers>`; ``(*control).show_week_numbers = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, ShowWeekNumbersCapability<Declaring>> show_week_numbers
 

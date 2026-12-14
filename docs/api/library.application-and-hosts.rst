@@ -384,7 +384,7 @@ Related types
 
    .. cpp:function:: bool accepted() const noexcept
 
-      Whether ``error`` is :cpp:enumerator:`ApplicationError::none <gui_forms::ApplicationError::none>`.
+      Whether :cpp:member:`error <gui_forms::ApplicationResult::error>` is :cpp:enumerator:`ApplicationError::none <gui_forms::ApplicationError::none>`.
 
    .. cpp:member:: ApplicationError error
 
@@ -466,7 +466,7 @@ Related types
 
    .. cpp:member:: stxlib::Optional<HostPopupPlacement> popup
 
-      A native popup window (HostPopupPlacement): opened only during the run, owned by ``owner_id``, never a tool or floating window; none for every other kind.
+      A native popup window (HostPopupPlacement): opened only during the run, owned by :cpp:member:`owner_id <gui_forms::ApplicationWindow::owner_id>`, never a tool or floating window; none for every other kind.
 
 .. cpp:namespace:: gui_forms
 
@@ -541,7 +541,7 @@ Related types
 
    .. cpp:function:: std::string to_json() const
 
-      The state as one JSON object: ``generation``, ``compositing`` and the ``support`` of each backdrop by name, then ``transparency_enabled``, ``reduced_transparency``, ``high_contrast`` and ``dark_scheme``. The system color hints are not written. Numbers use the classic locale.
+      The state as one JSON object: :cpp:member:`generation <gui_forms::CompositorState::generation>`, :cpp:member:`compositing <gui_forms::CompositorState::compositing>` and the :cpp:member:`support <gui_forms::CompositorState::support>` of each backdrop by name, then :cpp:member:`transparency_enabled <gui_forms::CompositorState::transparency_enabled>`, :cpp:member:`reduced_transparency <gui_forms::CompositorState::reduced_transparency>`, :cpp:member:`high_contrast <gui_forms::CompositorState::high_contrast>` and :cpp:member:`dark_scheme <gui_forms::CompositorState::dark_scheme>`. The system color hints are not written. Numbers use the classic locale.
 
 
    .. rubric:: Methods
@@ -686,7 +686,7 @@ Related types
 
    .. cpp:function:: bool accepted() const noexcept
 
-      Whether ``error`` is :cpp:enumerator:`CursorError::none <gui_forms::CursorError::none>`.
+      Whether :cpp:member:`error <gui_forms::CursorStatus::error>` is :cpp:enumerator:`CursorError::none <gui_forms::CursorError::none>`.
 
    .. cpp:function:: HostServiceStatus host_status() const noexcept
 
@@ -1465,11 +1465,11 @@ Related types
 
    .. cpp:member:: std::vector<std::string> languages
 
-      The user's preferred languages for the interface, most preferred first, each as normalize_language_tag gives it ("fr-ca", "zh-hant-tw"): macOS's preferred languages (CFLocaleCopyPreferredLanguages), Windows' preferred UI languages (GetUserPreferredUILanguages), the POSIX LANGUAGE list and message locale, the browser's navigator.languages. At most maximum_host_languages, each once. Empty where the host says nothing; host_preferred_languages then falls back to ``name``.
+      The user's preferred languages for the interface, most preferred first, each as normalize_language_tag gives it ("fr-ca", "zh-hant-tw"): macOS's preferred languages (CFLocaleCopyPreferredLanguages), Windows' preferred UI languages (GetUserPreferredUILanguages), the POSIX LANGUAGE list and message locale, the browser's navigator.languages. At most maximum_host_languages, each once. Empty where the host says nothing; host_preferred_languages then falls back to :cpp:member:`name <gui_forms::HostLocale::name>`.
 
    .. cpp:member:: std::string region
 
-      The user's region (ISO 3166-1 alpha-2 in upper case, "GB", or a UN M.49 area of three digits), from the platform's region setting where it has one, else from ``name``; empty when unknown.
+      The user's region (ISO 3166-1 alpha-2 in upper case, "GB", or a UN M.49 area of three digits), from the platform's region setting where it has one, else from :cpp:member:`name <gui_forms::HostLocale::name>`; empty when unknown.
 
    .. cpp:member:: HostTextDirection direction
 
@@ -1559,7 +1559,7 @@ Related types
 
    .. cpp:member:: std::optional<HostImage> icon_image
 
-      The picture GUI.Forms draws for ``icon`` (the stock icon set, exhibit gap E10; stock_alert_icon_image), at the owner window's scale. A host that can put its own image in the dialog shows it in place of its system icon (the AppKit and Win32 hosts do); one that cannot keeps its system icon for ``icon`` (the X11 host). Empty for no icon.
+      The picture GUI.Forms draws for :cpp:member:`icon <gui_forms::HostMessageDialogRequest::icon>` (the stock icon set, exhibit gap E10; stock_alert_icon_image), at the owner window's scale. A host that can put its own image in the dialog shows it in place of its system icon (the AppKit and Win32 hosts do); one that cannot keeps its system icon for :cpp:member:`icon <gui_forms::HostMessageDialogRequest::icon>` (the X11 host). Empty for no icon.
 
 .. cpp:namespace:: gui_forms
 
@@ -1653,7 +1653,7 @@ Related types
 
    .. cpp:member:: std::size_t initial_filter
 
-      The filter the dialog starts with, an index into ``filters``; zero when there are none.
+      The filter the dialog starts with, an index into :cpp:member:`filters <gui_forms::HostOpenFileDialogRequest::filters>`; zero when there are none.
 
    .. cpp:member:: bool check_file_exists
 
@@ -1797,7 +1797,7 @@ Related types
 
    .. cpp:member:: std::size_t initial_filter
 
-      The filter the dialog starts with, an index into ``filters``; zero when there are none.
+      The filter the dialog starts with, an index into :cpp:member:`filters <gui_forms::HostSaveFileDialogRequest::filters>`; zero when there are none.
 
    .. cpp:member:: bool check_file_exists
 
@@ -2295,7 +2295,7 @@ Related types
 
    .. cpp:member:: Rect outer
 
-      The whole window including native decorations where the host measures them (outer_measured); equal to ``content`` where it cannot (an X11 window manager that publishes no frame extents).
+      The whole window including native decorations where the host measures them (outer_measured); equal to :cpp:member:`content <gui_forms::HostWindowFrame::content>` where it cannot (an X11 window manager that publishes no frame extents).
 
    .. cpp:member:: bool outer_measured
 
@@ -2353,7 +2353,7 @@ Related types
 
    .. cpp:function:: std::string to_json() const
 
-      The snapshot as one JSON object: ``capabilities`` as ``HostCapabilities::to_json`` writes it, then every counter and flag by its field name. Numbers use the classic locale.
+      The snapshot as one JSON object: :cpp:member:`capabilities <gui_forms::HostWindowingSnapshot::capabilities>` as ``HostCapabilities::to_json`` writes it, then every counter and flag by its field name. Numbers use the classic locale.
 
    .. cpp:member:: HostCapabilities capabilities
 

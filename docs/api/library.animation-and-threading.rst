@@ -227,7 +227,7 @@ Related types
 
    .. cpp:function:: constexpr bool active() const noexcept
 
-      Whether animations run: ``enabled`` and not ``paused``.
+      Whether animations run: :cpp:member:`enabled <gui_forms::MotionPolicy::enabled>` and not :cpp:member:`paused <gui_forms::MotionPolicy::paused>`.
 
    .. cpp:function:: constexpr bool quiescent() const noexcept
 
@@ -235,18 +235,18 @@ Related types
 
    .. cpp:function:: constexpr double speed_scale() const noexcept
 
-      The factor applied to accumulated animation phase: 0.35 under ``reduced``, else 1.0.
+      The factor applied to accumulated animation phase: 0.35 under :cpp:member:`reduced <gui_forms::MotionPolicy::reduced>`, else 1.0.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: constexpr FrameInterval frame_interval(FrameInterval full_motion_interval) const noexcept
 
-      The frame interval to animate at, given the full-motion interval: under ``reduced``, an interval shorter than 100 ms becomes 100 ms; otherwise the interval is returned unchanged.
+      The frame interval to animate at, given the full-motion interval: under :cpp:member:`reduced <gui_forms::MotionPolicy::reduced>`, an interval shorter than 100 ms becomes 100 ms; otherwise the interval is returned unchanged.
 
    .. cpp:function:: constexpr double presentation_phase(double phase) const noexcept
 
-      Maps a phase in 0 to 1 for drawing: under ``reduced`` it is pulled toward 0.5 so the travel is half the full-motion excursion (``0.5 + (phase - 0.5) * 0.5``); otherwise it is returned unchanged.
+      Maps a phase in 0 to 1 for drawing: under :cpp:member:`reduced <gui_forms::MotionPolicy::reduced>` it is pulled toward 0.5 so the travel is half the full-motion excursion (``0.5 + (phase - 0.5) * 0.5``); otherwise it is returned unchanged.
 
    .. cpp:member:: bool enabled
 

@@ -285,7 +285,7 @@ gui_forms::VirtualRowsView
 
    .. cpp:function:: std::size_t row_count() const noexcept
 
-      The number of rows, from 0 to ``maximum_rows`` (1,000,000,000).
+      The number of rows, from 0 to :cpp:member:`maximum_rows <gui_forms::VirtualRowsView::maximum_rows>` (1,000,000,000).
       :cpp:func:`reset_rows <gui_forms::VirtualRowsView::reset_rows>`, :cpp:func:`insert_rows <gui_forms::VirtualRowsView::insert_rows>` and :cpp:func:`erase_rows <gui_forms::VirtualRowsView::erase_rows>` change it.
 
    .. cpp:function:: stxlib::Optional<std::size_t> measured_row_budget() const noexcept
@@ -391,7 +391,7 @@ gui_forms::VirtualRowsView
       The columns, in display order; none by default, and then the view shows
       no header strip. :cpp:func:`set_columns <gui_forms::VirtualRowsView::set_columns>` replaces them and clears the sort. It
       throws ``std::invalid_argument``, changing nothing, for more than
-      ``maximum_columns`` (256) columns, an empty or repeated ID, header text
+      :cpp:member:`maximum_columns <gui_forms::VirtualRowsView::maximum_columns>` (256) columns, an empty or repeated ID, header text
       that is not valid UTF-8, or a width or minimum that is not finite, is
       negative, or a width below its minimum; and ``std::logic_error`` while a
       target runs.
@@ -452,7 +452,7 @@ gui_forms::VirtualRowsView
    .. cpp:function:: Event<const VirtualRowsHeaderClick&>& header_clicked() noexcept
 
       Raised when the user clicks a sortable column's header (a primary press
-      and a release without moving ``column_drag_threshold``, 4 units), or by
+      and a release without moving :cpp:member:`column_drag_threshold <gui_forms::VirtualRowsView::column_drag_threshold>`, 4 units), or by
       its accessibility press. It carries the column's position and the
       modifiers held. The view does not sort: the handler reorders the rows
       and calls :cpp:func:`set_sort <gui_forms::VirtualRowsView::set_sort>`.

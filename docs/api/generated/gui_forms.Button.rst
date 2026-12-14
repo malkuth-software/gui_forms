@@ -259,8 +259,8 @@ gui_forms::Button
       it by ``leading_mark_column``, so the mark is a cue that does not rest on
       color. A theme that styles ``button::part(face):state(danger)`` lights
       the face from inside (the default theme glows it red); the button fades
-      the lit face slowly between ``danger_glow_floor`` and full over
-      ``danger_glow_period``, some twelve frames a second, only inside the
+      the lit face slowly between :cpp:member:`danger_glow_floor <gui_forms::Button::danger_glow_floor>` and full over
+      :cpp:member:`danger_glow_period <gui_forms::Button::danger_glow_period>`, some twelve frames a second, only inside the
       face, and holds it full and steady under reduced motion, while
       disabled and outside a window.
 

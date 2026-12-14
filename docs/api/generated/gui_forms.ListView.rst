@@ -477,7 +477,7 @@ gui_forms::ListView
       168 units of text, and as tall as the icon or three lines of text,
       whichever is taller. A write throws ``std::invalid_argument``
       unless both sides are zero, or both are finite and between
-      ``minimum_tile_side`` and ``maximum_tile_side``.
+      :cpp:member:`minimum_tile_side <gui_forms::ListView::minimum_tile_side>` and :cpp:member:`maximum_tile_side <gui_forms::ListView::maximum_tile_side>`.
 
    .. cpp:member:: ItemDrawMode draw_mode
 
@@ -530,8 +530,8 @@ gui_forms::ListView
       The details view's columns. :cpp:func:`set_columns <gui_forms::ListView::set_columns>` replaces them and throws
       ``std::invalid_argument`` for a repeated ID or one that breaks the
       :cpp:class:`StableId <gui_forms::StableId>` segment rule, invalid UTF-8, a width outside
-      ``minimum_column_width`` and ``maximum_column_width``, or more than
-      ``maximum_columns`` columns. The details view shows nothing without columns.
+      :cpp:member:`minimum_column_width <gui_forms::ListView::minimum_column_width>` and :cpp:member:`maximum_column_width <gui_forms::ListView::maximum_column_width>`, or more than
+      :cpp:member:`maximum_columns <gui_forms::ListView::maximum_columns>` columns. The details view shows nothing without columns.
 
    .. cpp:function:: void set_columns(std::vector<ListViewColumn> columns)
 
@@ -560,7 +560,7 @@ gui_forms::ListView
       name their group in ``ListViewItem::group``. :cpp:func:`set_groups <gui_forms::ListView::set_groups>` throws
       ``std::invalid_argument`` for a repeated ID or one that breaks the
       :cpp:class:`StableId <gui_forms::StableId>` segment rule, invalid UTF-8, an unknown alignment, or more than
-      ``maximum_groups`` groups.
+      :cpp:member:`maximum_groups <gui_forms::ListView::maximum_groups>` groups.
 
    .. cpp:function:: void set_groups(std::vector<ListViewGroup> groups)
 

@@ -457,19 +457,19 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::MetricsView::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::MetricsView::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry accent_strip
 
-      The ``accent_strip`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`accent_strip <gui_forms::MetricsView::Parts::accent_strip>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::MetricsView::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -481,23 +481,23 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::MetricsView::States::normal>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::MetricsView::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::MetricsView::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::MetricsView::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::MetricsView::States::focus_visible>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -512,7 +512,7 @@ Related types
 
    .. cpp:function:: static void assign(MetricsViewAccentWidthCapability& capability, double incoming)
 
-      Writes ``accent_width``; ``(*control).accent_width = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The width of the accent bar at the leading edge, 1 to 32 (default 5). A value outside that range throws ``std::invalid_argument`` and changes nothing.
+      Writes :cpp:member:`accent_width <gui_forms::MetricsViewAccentWidthCapability::accent_width>`; ``(*control).accent_width = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The width of the accent bar at the leading edge, 1 to 32 (default 5). A value outside that range throws ``std::invalid_argument`` and changes nothing.
 
    .. cpp:member:: PropertyCell<double, MetricsViewAccentWidthCapability<Declaring>> accent_width
 
@@ -550,7 +550,7 @@ Related types
 
    .. cpp:function:: static void assign(MetricsViewTitleCapability& capability, std::string incoming)
 
-      Writes ``title``; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`title <gui_forms::MetricsViewTitleCapability::title>`; ``(*control).title = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<std::string, MetricsViewTitleCapability<Declaring>> title
 

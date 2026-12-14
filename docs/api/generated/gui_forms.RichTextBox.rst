@@ -412,7 +412,7 @@ gui_forms::RichTextBox
 
       Replaces the selection with source text as one undoable edit. It returns
       false when the box is read-only, the text is not valid UTF-8 or the
-      source would pass ``maximum_bytes``.
+      source would pass :cpp:member:`maximum_bytes <gui_forms::RichTextBox::maximum_bytes>`.
 
    .. cpp:function:: bool delete_selection()
 
@@ -426,7 +426,7 @@ gui_forms::RichTextBox
    .. cpp:function:: RtfConversionResult set_rtf(std::span<const std::byte> rtf)
 
       Replaces the document with RTF converted to markdown (``import_rtf``) and
-      clears the history. A failure, or markdown past ``maximum_bytes``
+      clears the history. A failure, or markdown past :cpp:member:`maximum_bytes <gui_forms::RichTextBox::maximum_bytes>`
       (``limit_exceeded``), leaves the box as it was.
 
    .. cpp:function:: bool set_heading_level(std::size_t level)

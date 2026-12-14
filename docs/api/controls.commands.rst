@@ -131,15 +131,15 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::Button::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::Button::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry icon
 
-      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`icon <gui_forms::Button::Parts::icon>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry glyph
 
@@ -147,15 +147,15 @@ Related types
 
    .. cpp:member:: PartGeometry label
 
-      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`label <gui_forms::Button::Parts::label>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry preselect
 
-      The ``preselect`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`preselect <gui_forms::Button::Parts::preselect>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::Button::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -167,47 +167,47 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::Button::States::normal>` state.
 
    .. cpp:member:: bool hot
 
-      Whether the control is in the ``hot`` state.
+      Whether the control is in the :cpp:member:`hot <gui_forms::Button::States::hot>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::Button::States::pressed>` state.
 
    .. cpp:member:: bool preselect
 
-      Whether the control is in the ``preselect`` state.
+      Whether the control is in the :cpp:member:`preselect <gui_forms::Button::States::preselect>` state.
 
    .. cpp:member:: bool selected
 
-      Whether the control is in the ``selected`` state.
+      Whether the control is in the :cpp:member:`selected <gui_forms::Button::States::selected>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::Button::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::Button::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::Button::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::Button::States::focus_visible>` state.
 
    .. cpp:member:: bool open
 
-      Whether the control is in the ``open`` state.
+      Whether the control is in the :cpp:member:`open <gui_forms::Button::States::open>` state.
 
    .. cpp:member:: bool closed
 
-      Whether the control is in the ``closed`` state.
+      Whether the control is in the :cpp:member:`closed <gui_forms::Button::States::closed>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -219,23 +219,23 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::ButtonBase::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::ButtonBase::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry icon
 
-      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`icon <gui_forms::ButtonBase::Parts::icon>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry label
 
-      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`label <gui_forms::ButtonBase::Parts::label>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::ButtonBase::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -247,39 +247,39 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::ButtonBase::States::normal>` state.
 
    .. cpp:member:: bool hot
 
-      Whether the control is in the ``hot`` state.
+      Whether the control is in the :cpp:member:`hot <gui_forms::ButtonBase::States::hot>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::ButtonBase::States::pressed>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::ButtonBase::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::ButtonBase::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::ButtonBase::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::ButtonBase::States::focus_visible>` state.
 
    .. cpp:member:: bool open
 
-      Whether the control is in the ``open`` state.
+      Whether the control is in the :cpp:member:`open <gui_forms::ButtonBase::States::open>` state.
 
    .. cpp:member:: bool closed
 
-      Whether the control is in the ``closed`` state.
+      Whether the control is in the :cpp:member:`closed <gui_forms::ButtonBase::States::closed>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -354,11 +354,11 @@ Related types
 
    .. cpp:function:: static void assign(ButtonBaseImageCapability& capability, ImageId incoming)
 
-      Writes ``image``; ``(*control).image = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. An ID not live in the button's Window throws ``std::invalid_argument``.
+      Writes :cpp:member:`image <gui_forms::ButtonBaseImageCapability::image>`; ``(*control).image = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. An ID not live in the button's Window throws ``std::invalid_argument``.
 
    .. cpp:function:: static ImageId read(const ButtonBaseImageCapability& capability)
 
-      Returns the current ``image``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).image.read()`` calls it.
+      Returns the current :cpp:member:`image <gui_forms::ButtonBaseImageCapability::image>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).image.read()`` calls it.
 
    .. cpp:member:: PropertyView<ImageId, ButtonBaseImageCapability<Declaring>> image
 
@@ -410,7 +410,7 @@ Related types
 
    .. cpp:function:: static void assign(ButtonDangerCapability& capability, bool incoming)
 
-      Writes ``danger``; ``(*control).danger = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`danger <gui_forms::ButtonDangerCapability::danger>`; ``(*control).danger = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, ButtonDangerCapability<Declaring>> danger
 
@@ -429,7 +429,7 @@ Related types
 
    .. cpp:function:: static void assign(ButtonDefaultButtonCapability& capability, bool incoming)
 
-      Writes ``default_button``; ``(*control).default_button = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`default_button <gui_forms::ButtonDefaultButtonCapability::default_button>`; ``(*control).default_button = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, ButtonDefaultButtonCapability<Declaring>> default_button
 
@@ -448,7 +448,7 @@ Related types
 
    .. cpp:function:: static void assign(ButtonDialogResultCapability& capability, DialogResult incoming)
 
-      Writes ``dialog_result``; ``(*control).dialog_result = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An undefined value throws ``std::invalid_argument``.
+      Writes :cpp:member:`dialog_result <gui_forms::ButtonDialogResultCapability::dialog_result>`; ``(*control).dialog_result = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An undefined value throws ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<DialogResult, ButtonDialogResultCapability<Declaring>> dialog_result
 
@@ -467,7 +467,7 @@ Related types
 
    .. cpp:function:: static void assign(ButtonFlatBorderWidthCapability& capability, double incoming)
 
-      Writes ``flat_border_width``; ``(*control).flat_border_width = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Finite and nonnegative (``std::invalid_argument``).
+      Writes :cpp:member:`flat_border_width <gui_forms::ButtonFlatBorderWidthCapability::flat_border_width>`; ``(*control).flat_border_width = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. Finite and nonnegative (``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<double, ButtonFlatBorderWidthCapability<Declaring>> flat_border_width
 
@@ -486,7 +486,7 @@ Related types
 
    .. cpp:function:: static void assign(ButtonSelectedCapability& capability, bool incoming)
 
-      Writes ``selected``; ``(*control).selected = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`selected <gui_forms::ButtonSelectedCapability::selected>`; ``(*control).selected = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, ButtonSelectedCapability<Declaring>> selected
 
@@ -505,7 +505,7 @@ Related types
 
    .. cpp:function:: static void assign(ButtonUseMnemonicCapability& capability, bool incoming)
 
-      Writes ``use_mnemonic``; ``(*control).use_mnemonic = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`use_mnemonic <gui_forms::ButtonUseMnemonicCapability::use_mnemonic>`; ``(*control).use_mnemonic = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, ButtonUseMnemonicCapability<Declaring>> use_mnemonic
 
@@ -524,7 +524,7 @@ Related types
 
    .. cpp:function:: static void assign(ButtonVisualStyleChoiceCapability& capability, ButtonVisualStyle incoming)
 
-      Writes ``visual_style``; ``(*control).visual_style = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`visual_style <gui_forms::ButtonVisualStyleChoiceCapability::visual_style>`; ``(*control).visual_style = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<ButtonVisualStyle, ButtonVisualStyleChoiceCapability<Declaring>> visual_style
 
@@ -565,7 +565,7 @@ Related types
 
    .. cpp:function:: static void assign(ContentPaddingCapability& capability, Insets incoming)
 
-      Writes ``content_padding``; ``(*control).content_padding = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`content_padding <gui_forms::ContentPaddingCapability::content_padding>`; ``(*control).content_padding = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<Insets, ContentPaddingCapability<Declaring>> content_padding
 
@@ -581,35 +581,35 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::DropDownButton::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::DropDownButton::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry icon
 
-      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`icon <gui_forms::DropDownButton::Parts::icon>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry label
 
-      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`label <gui_forms::DropDownButton::Parts::label>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry drop_down
 
-      The ``drop_down`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`drop_down <gui_forms::DropDownButton::Parts::drop_down>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry disclosure
 
-      The ``disclosure`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`disclosure <gui_forms::DropDownButton::Parts::disclosure>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry preselect
 
-      The ``preselect`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`preselect <gui_forms::DropDownButton::Parts::preselect>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::DropDownButton::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -621,47 +621,47 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::DropDownButton::States::normal>` state.
 
    .. cpp:member:: bool hot
 
-      Whether the control is in the ``hot`` state.
+      Whether the control is in the :cpp:member:`hot <gui_forms::DropDownButton::States::hot>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::DropDownButton::States::pressed>` state.
 
    .. cpp:member:: bool preselect
 
-      Whether the control is in the ``preselect`` state.
+      Whether the control is in the :cpp:member:`preselect <gui_forms::DropDownButton::States::preselect>` state.
 
    .. cpp:member:: bool selected
 
-      Whether the control is in the ``selected`` state.
+      Whether the control is in the :cpp:member:`selected <gui_forms::DropDownButton::States::selected>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::DropDownButton::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::DropDownButton::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::DropDownButton::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::DropDownButton::States::focus_visible>` state.
 
    .. cpp:member:: bool open
 
-      Whether the control is in the ``open`` state.
+      Whether the control is in the :cpp:member:`open <gui_forms::DropDownButton::States::open>` state.
 
    .. cpp:member:: bool closed
 
-      Whether the control is in the ``closed`` state.
+      Whether the control is in the :cpp:member:`closed <gui_forms::DropDownButton::States::closed>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -699,11 +699,11 @@ Related types
 
    .. cpp:function:: static void assign(DropDownButtonDropDownEdgeCapability& capability, DropDownButtonEdge incoming)
 
-      Writes ``drop_down_edge``; ``(*control).drop_down_edge = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. An unknown edge throws ``std::invalid_argument`` and changes nothing.
+      Writes :cpp:member:`drop_down_edge <gui_forms::DropDownButtonDropDownEdgeCapability::drop_down_edge>`; ``(*control).drop_down_edge = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. An unknown edge throws ``std::invalid_argument`` and changes nothing.
 
    .. cpp:function:: static DropDownButtonEdge read(const DropDownButtonDropDownEdgeCapability& capability)
 
-      Returns the current ``drop_down_edge``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).drop_down_edge.read()`` calls it.
+      Returns the current :cpp:member:`drop_down_edge <gui_forms::DropDownButtonDropDownEdgeCapability::drop_down_edge>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).drop_down_edge.read()`` calls it.
 
    .. cpp:member:: PropertyView<DropDownButtonEdge, DropDownButtonDropDownEdgeCapability<Declaring>> drop_down_edge
 
@@ -720,7 +720,7 @@ Related types
 
    .. cpp:function:: static void assign(DropDownButtonDropDownModeCapability& capability, DropDownButtonMode incoming)
 
-      Writes ``drop_down_mode``; ``(*control).drop_down_mode = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An unknown mode throws ``std::invalid_argument`` and changes nothing.
+      Writes :cpp:member:`drop_down_mode <gui_forms::DropDownButtonDropDownModeCapability::drop_down_mode>`; ``(*control).drop_down_mode = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. An unknown mode throws ``std::invalid_argument`` and changes nothing.
 
    .. cpp:member:: PropertyCell<DropDownButtonMode, DropDownButtonDropDownModeCapability<Declaring>> drop_down_mode
 
@@ -739,11 +739,11 @@ Related types
 
    .. cpp:function:: static void assign(DropDownButtonDropDownWidthCapability& capability, double incoming)
 
-      Writes ``drop_down_width``; ``(*control).drop_down_width = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. The disclosure extent on drop_down_edge, 12 to 64 (default 16); a write moves the reserved content inset with it, so author primary-content padding after it. A value outside that range throws ``std::invalid_argument`` and changes nothing.
+      Writes :cpp:member:`drop_down_width <gui_forms::DropDownButtonDropDownWidthCapability::drop_down_width>`; ``(*control).drop_down_width = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it. The disclosure extent on drop_down_edge, 12 to 64 (default 16); a write moves the reserved content inset with it, so author primary-content padding after it. A value outside that range throws ``std::invalid_argument`` and changes nothing.
 
    .. cpp:function:: static double read(const DropDownButtonDropDownWidthCapability& capability)
 
-      Returns the current ``drop_down_width``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).drop_down_width.read()`` calls it.
+      Returns the current :cpp:member:`drop_down_width <gui_forms::DropDownButtonDropDownWidthCapability::drop_down_width>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).drop_down_width.read()`` calls it.
 
    .. cpp:member:: PropertyView<double, DropDownButtonDropDownWidthCapability<Declaring>> drop_down_width
 
@@ -760,7 +760,7 @@ Related types
 
    .. cpp:function:: static void assign(ExpandedStateCapability& capability, stxlib::Optional<bool> incoming)
 
-      Writes ``expanded_state``; ``(*control).expanded_state = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`expanded_state <gui_forms::ExpandedStateCapability::expanded_state>`; ``(*control).expanded_state = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<bool>, ExpandedStateCapability<Declaring>> expanded_state
 
@@ -779,7 +779,7 @@ Related types
 
    .. cpp:function:: static void assign(ImageAlignmentCapability& capability, ContentAlignment incoming)
 
-      Writes ``image_alignment``; ``(*control).image_alignment = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`image_alignment <gui_forms::ImageAlignmentCapability::image_alignment>`; ``(*control).image_alignment = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<ContentAlignment, ImageAlignmentCapability<Declaring>> image_alignment
 
@@ -798,7 +798,7 @@ Related types
 
    .. cpp:function:: static void assign(ImageGapCapability& capability, double incoming)
 
-      Writes ``image_gap``; ``(*control).image_gap = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`image_gap <gui_forms::ImageGapCapability::image_gap>`; ``(*control).image_gap = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<double, ImageGapCapability<Declaring>> image_gap
 
@@ -814,19 +814,19 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::LinkLabel::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry label
 
-      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`label <gui_forms::LinkLabel::Parts::label>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry underline
 
-      The ``underline`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`underline <gui_forms::LinkLabel::Parts::underline>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::LinkLabel::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -838,43 +838,43 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::LinkLabel::States::normal>` state.
 
    .. cpp:member:: bool hot
 
-      Whether the control is in the ``hot`` state.
+      Whether the control is in the :cpp:member:`hot <gui_forms::LinkLabel::States::hot>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::LinkLabel::States::pressed>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::LinkLabel::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::LinkLabel::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::LinkLabel::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::LinkLabel::States::focus_visible>` state.
 
    .. cpp:member:: bool open
 
-      Whether the control is in the ``open`` state.
+      Whether the control is in the :cpp:member:`open <gui_forms::LinkLabel::States::open>` state.
 
    .. cpp:member:: bool closed
 
-      Whether the control is in the ``closed`` state.
+      Whether the control is in the :cpp:member:`closed <gui_forms::LinkLabel::States::closed>` state.
 
    .. cpp:member:: bool visited
 
-      Whether the control is in the ``visited`` state.
+      Whether the control is in the :cpp:member:`visited <gui_forms::LinkLabel::States::visited>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -904,7 +904,7 @@ Related types
 
    .. cpp:function:: static void assign(LinkLabelVisitedCapability& capability, bool incoming)
 
-      Writes ``visited``; ``(*control).visited = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`visited <gui_forms::LinkLabelVisitedCapability::visited>`; ``(*control).visited = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, LinkLabelVisitedCapability<Declaring>> visited
 
@@ -923,7 +923,7 @@ Related types
 
    .. cpp:function:: static void assign(TextAlignmentCapability& capability, ContentAlignment incoming)
 
-      Writes ``text_alignment``; ``(*control).text_alignment = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`text_alignment <gui_forms::TextAlignmentCapability::text_alignment>`; ``(*control).text_alignment = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<ContentAlignment, TextAlignmentCapability<Declaring>> text_alignment
 
@@ -942,7 +942,7 @@ Related types
 
    .. cpp:function:: static void assign(TextImageRelationCapability& capability, TextImageRelation incoming)
 
-      Writes ``text_image_relation``; ``(*control).text_image_relation = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`text_image_relation <gui_forms::TextImageRelationCapability::text_image_relation>`; ``(*control).text_image_relation = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<TextImageRelation, TextImageRelationCapability<Declaring>> text_image_relation
 
@@ -961,7 +961,7 @@ Related types
 
    .. cpp:function:: static void assign(TextLineSpacingCapability& capability, double incoming)
 
-      Writes ``text_line_spacing``; ``(*control).text_line_spacing = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`text_line_spacing <gui_forms::TextLineSpacingCapability::text_line_spacing>`; ``(*control).text_line_spacing = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<double, TextLineSpacingCapability<Declaring>> text_line_spacing
 
@@ -977,35 +977,35 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::WindowCapsule::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::WindowCapsule::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry left_half
 
-      The ``left_half`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`left_half <gui_forms::WindowCapsule::Parts::left_half>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry help
 
-      The ``help`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`help <gui_forms::WindowCapsule::Parts::help>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry right_half
 
-      The ``right_half`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`right_half <gui_forms::WindowCapsule::Parts::right_half>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry glyph
 
-      The ``glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`glyph <gui_forms::WindowCapsule::Parts::glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry label
 
-      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`label <gui_forms::WindowCapsule::Parts::label>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::WindowCapsule::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 

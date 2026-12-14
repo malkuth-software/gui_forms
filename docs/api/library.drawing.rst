@@ -506,13 +506,13 @@ Related types
 
    .. cpp:member:: double radius
 
-      A radial gradient brush's radius about ``center`` and its focus (where position 0 lies); 0 and the origin for every other kind.
+      A radial gradient brush's radius about :cpp:member:`center <gui_drawing::BrushSnapshot::center>` and its focus (where position 0 lies); 0 and the origin for every other kind.
 
    .. cpp:member:: PointF focus
 
    .. cpp:member:: double radius_y
 
-      A radial gradient brush's radius down (equal to ``radius``, the radius across, for a circle); 0 for every other kind.
+      A radial gradient brush's radius down (equal to :cpp:member:`radius <gui_drawing::BrushSnapshot::radius>`, the radius across, for a circle); 0 for every other kind.
 
 .. cpp:namespace:: gui_drawing
 
@@ -1206,15 +1206,15 @@ Related types
 
    .. cpp:member:: MarkerStyle marker
 
-      draw_markers: the style (the centers are in ``points``).
+      draw_markers: the style (the centers are in :cpp:member:`points <gui_drawing::DrawingCommand::points>`).
 
    .. cpp:member:: GridPatternStyle grid
 
-      fill_grid_pattern: the grid (the area is ``rect``).
+      fill_grid_pattern: the grid (the area is :cpp:member:`rect <gui_drawing::DrawingCommand::rect>`).
 
    .. cpp:member:: CornerRadii radii
 
-      fill_proportion: the track's corner radii, the proportion in ``scalar`` and the edge it grows from (the track is ``rect``).
+      fill_proportion: the track's corner radii, the proportion in :cpp:member:`scalar <gui_drawing::DrawingCommand::scalar>` and the edge it grows from (the track is :cpp:member:`rect <gui_drawing::DrawingCommand::rect>`).
 
    .. cpp:member:: double scalar
 
@@ -1224,11 +1224,11 @@ Related types
 
    .. cpp:member:: std::vector<Color> colors
 
-      fill_triangles: one color per point in ``points``, three points (and three colors) per triangle.
+      fill_triangles: one color per point in :cpp:member:`points <gui_drawing::DrawingCommand::points>`, three points (and three colors) per triangle.
 
    .. cpp:member:: bool laid_out
 
-      draw_string: true when the text is laid out in ``rect`` (draw_string_in_rect) rather than placed at ``first``.
+      draw_string: true when the text is laid out in :cpp:member:`rect <gui_drawing::DrawingCommand::rect>` (draw_string_in_rect) rather than placed at :cpp:member:`first <gui_drawing::DrawingCommand::first>`.
 
 .. cpp:namespace:: gui_drawing
 

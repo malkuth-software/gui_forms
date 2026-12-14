@@ -247,15 +247,15 @@ Related types
 
    .. cpp:member:: PartGeometry button
 
-      The ``button`` part of one realized button: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`button <gui_forms::ButtonTextBox::ButtonParts::button>` part of one realized button: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry button_glyph
 
-      The ``button_glyph`` part of one realized button: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`button_glyph <gui_forms::ButtonTextBox::ButtonParts::button_glyph>` part of one realized button: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry button_label
 
-      The ``button_label`` part of one realized button: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`button_label <gui_forms::ButtonTextBox::ButtonParts::button_label>` part of one realized button: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -267,15 +267,15 @@ Related types
 
    .. cpp:member:: bool hot
 
-      Whether one realized button is in the ``hot`` state.
+      Whether one realized button is in the :cpp:member:`hot <gui_forms::ButtonTextBox::ButtonStates::hot>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether one realized button is in the ``pressed`` state.
+      Whether one realized button is in the :cpp:member:`pressed <gui_forms::ButtonTextBox::ButtonStates::pressed>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether one realized button is in the ``disabled`` state.
+      Whether one realized button is in the :cpp:member:`disabled <gui_forms::ButtonTextBox::ButtonStates::disabled>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -287,19 +287,19 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::ButtonTextBox::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry well
 
-      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`well <gui_forms::ButtonTextBox::Parts::well>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry content
 
-      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`content <gui_forms::ButtonTextBox::Parts::content>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::ButtonTextBox::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -509,7 +509,7 @@ Related types
 
    .. cpp:function:: bool succeeded() const noexcept
 
-      Whether the edit was applied: true when ``hint`` is :cpp:enumerator:`MaskResultHint::success <gui_forms::MaskResultHint::success>` or :cpp:enumerator:`MaskResultHint::character_escaped <gui_forms::MaskResultHint::character_escaped>`.
+      Whether the edit was applied: true when :cpp:member:`hint <gui_forms::MaskEditResult::hint>` is :cpp:enumerator:`MaskResultHint::success <gui_forms::MaskResultHint::success>` or :cpp:enumerator:`MaskResultHint::character_escaped <gui_forms::MaskResultHint::character_escaped>`.
 
    .. cpp:member:: MaskResultHint hint
 
@@ -531,15 +531,15 @@ Related types
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::MaskedTextBox::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
-      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`edge <gui_forms::MaskedTextBox::Parts::edge>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry field
 
-      The ``field`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`field <gui_forms::MaskedTextBox::Parts::field>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -551,43 +551,43 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::MaskedTextBox::States::normal>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::MaskedTextBox::States::pressed>` state.
 
    .. cpp:member:: bool captured
 
-      Whether the control is in the ``captured`` state.
+      Whether the control is in the :cpp:member:`captured <gui_forms::MaskedTextBox::States::captured>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::MaskedTextBox::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::MaskedTextBox::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::MaskedTextBox::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::MaskedTextBox::States::focus_visible>` state.
 
    .. cpp:member:: bool read_only
 
-      Whether the control is in the ``read_only`` state.
+      Whether the control is in the :cpp:member:`read_only <gui_forms::MaskedTextBox::States::read_only>` state.
 
    .. cpp:member:: bool invalid
 
-      Whether the control is in the ``invalid`` state.
+      Whether the control is in the :cpp:member:`invalid <gui_forms::MaskedTextBox::States::invalid>` state.
 
    .. cpp:member:: bool pending
 
-      Whether the control is in the ``pending`` state.
+      Whether the control is in the :cpp:member:`pending <gui_forms::MaskedTextBox::States::pending>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -989,15 +989,15 @@ Related types
 
    .. cpp:member:: PartGeometry button
 
-      The ``button`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`button <gui_forms::RichTextBox::ItemParts::button>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry button_label
 
-      The ``button_label`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`button_label <gui_forms::RichTextBox::ItemParts::button_label>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry button_glyph
 
-      The ``button_glyph`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`button_glyph <gui_forms::RichTextBox::ItemParts::button_glyph>` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1009,15 +1009,15 @@ Related types
 
    .. cpp:member:: bool hot
 
-      Whether one realized item is in the ``hot`` state.
+      Whether one realized item is in the :cpp:member:`hot <gui_forms::RichTextBox::ItemStates::hot>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether one realized item is in the ``pressed`` state.
+      Whether one realized item is in the :cpp:member:`pressed <gui_forms::RichTextBox::ItemStates::pressed>` state.
 
    .. cpp:member:: bool checked
 
-      Whether one realized item is in the ``checked`` state.
+      Whether one realized item is in the :cpp:member:`checked <gui_forms::RichTextBox::ItemStates::checked>` state.
 
    .. cpp:member:: bool indeterminate
 
@@ -1025,11 +1025,11 @@ Related types
 
    .. cpp:member:: bool disabled
 
-      Whether one realized item is in the ``disabled`` state.
+      Whether one realized item is in the :cpp:member:`disabled <gui_forms::RichTextBox::ItemStates::disabled>` state.
 
    .. cpp:member:: bool open
 
-      Whether one realized item is in the ``open`` state.
+      Whether one realized item is in the :cpp:member:`open <gui_forms::RichTextBox::ItemStates::open>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1045,31 +1045,31 @@ Related types
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::RichTextBox::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
-      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`edge <gui_forms::RichTextBox::Parts::edge>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry well
 
-      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`well <gui_forms::RichTextBox::Parts::well>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry bar
 
-      The ``bar`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`bar <gui_forms::RichTextBox::Parts::bar>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry content
 
-      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`content <gui_forms::RichTextBox::Parts::content>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caret
 
-      The ``caret`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`caret <gui_forms::RichTextBox::Parts::caret>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry selection
 
-      The ``selection`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`selection <gui_forms::RichTextBox::Parts::selection>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1081,43 +1081,43 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::RichTextBox::States::normal>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::RichTextBox::States::pressed>` state.
 
    .. cpp:member:: bool captured
 
-      Whether the control is in the ``captured`` state.
+      Whether the control is in the :cpp:member:`captured <gui_forms::RichTextBox::States::captured>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::RichTextBox::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::RichTextBox::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::RichTextBox::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::RichTextBox::States::focus_visible>` state.
 
    .. cpp:member:: bool read_only
 
-      Whether the control is in the ``read_only`` state.
+      Whether the control is in the :cpp:member:`read_only <gui_forms::RichTextBox::States::read_only>` state.
 
    .. cpp:member:: bool invalid
 
-      Whether the control is in the ``invalid`` state.
+      Whether the control is in the :cpp:member:`invalid <gui_forms::RichTextBox::States::invalid>` state.
 
    .. cpp:member:: bool pending
 
-      Whether the control is in the ``pending`` state.
+      Whether the control is in the :cpp:member:`pending <gui_forms::RichTextBox::States::pending>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1306,31 +1306,31 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::SearchField::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry well
 
-      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`well <gui_forms::SearchField::Parts::well>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry icon
 
-      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`icon <gui_forms::SearchField::Parts::icon>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry content
 
-      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`content <gui_forms::SearchField::Parts::content>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry actuator
 
-      The ``actuator`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`actuator <gui_forms::SearchField::Parts::actuator>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry activity
 
-      The ``activity`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`activity <gui_forms::SearchField::Parts::activity>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::SearchField::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1465,27 +1465,27 @@ Related types
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::TextBox::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
-      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`edge <gui_forms::TextBox::Parts::edge>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry well
 
-      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`well <gui_forms::TextBox::Parts::well>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry content
 
-      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`content <gui_forms::TextBox::Parts::content>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caret
 
-      The ``caret`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`caret <gui_forms::TextBox::Parts::caret>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry selection
 
-      The ``selection`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`selection <gui_forms::TextBox::Parts::selection>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1497,43 +1497,43 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::TextBox::States::normal>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::TextBox::States::pressed>` state.
 
    .. cpp:member:: bool captured
 
-      Whether the control is in the ``captured`` state.
+      Whether the control is in the :cpp:member:`captured <gui_forms::TextBox::States::captured>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::TextBox::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::TextBox::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::TextBox::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::TextBox::States::focus_visible>` state.
 
    .. cpp:member:: bool read_only
 
-      Whether the control is in the ``read_only`` state.
+      Whether the control is in the :cpp:member:`read_only <gui_forms::TextBox::States::read_only>` state.
 
    .. cpp:member:: bool invalid
 
-      Whether the control is in the ``invalid`` state.
+      Whether the control is in the :cpp:member:`invalid <gui_forms::TextBox::States::invalid>` state.
 
    .. cpp:member:: bool pending
 
-      Whether the control is in the ``pending`` state.
+      Whether the control is in the :cpp:member:`pending <gui_forms::TextBox::States::pending>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1762,7 +1762,7 @@ Related types
 
    .. cpp:member:: std::uint32_t rows
 
-      The natural height of a multi-line box in lines, as HTML's :cpp:func:`rows <gui_forms::TextBoxCapabilities::rows>` counts, used only where its container has no definite height (a multi-line box otherwise fills what it is assigned). A single-line box ignores it. 1 to 1000; 2 by default.
+      The natural height of a multi-line box in lines, as HTML's :cpp:member:`rows <gui_forms::TextBoxCapabilities::rows>` counts, used only where its container has no definite height (a multi-line box otherwise fills what it is assigned). A single-line box ignores it. 1 to 1000; 2 by default.
 
    .. cpp:member:: FieldSizing field_sizing
 
@@ -1941,7 +1941,7 @@ Related types
 
    .. cpp:member:: PropertyCell<std::uint32_t, TextBoxRowsCapability<Declaring>> rows
 
-      The natural height of a multi-line box in lines, as HTML's ``rows`` counts, used only where its container has no definite height (a multi-line box otherwise fills what it is assigned). A single-line box ignores it. 1 to 1000; 2 by default. Default: ``{2U}``.
+      The natural height of a multi-line box in lines, as HTML's :cpp:member:`rows <gui_forms::TextBoxRowsCapability::rows>` counts, used only where its container has no definite height (a multi-line box otherwise fills what it is assigned). A single-line box ignores it. 1 to 1000; 2 by default. Default: ``{2U}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2288,19 +2288,19 @@ Related types
 
    .. cpp:member:: PartGeometry token_face
 
-      The ``token_face`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`token_face <gui_forms::TokenBox::ItemParts::token_face>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry token_label
 
-      The ``token_label`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`token_label <gui_forms::TokenBox::ItemParts::token_label>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry token_close
 
-      The ``token_close`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`token_close <gui_forms::TokenBox::ItemParts::token_close>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry token_focus
 
-      The ``token_focus`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`token_focus <gui_forms::TokenBox::ItemParts::token_focus>` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2312,15 +2312,15 @@ Related types
 
    .. cpp:member:: bool selected
 
-      Whether one realized item is in the ``selected`` state.
+      Whether one realized item is in the :cpp:member:`selected <gui_forms::TokenBox::ItemStates::selected>` state.
 
    .. cpp:member:: bool hot
 
-      Whether one realized item is in the ``hot`` state.
+      Whether one realized item is in the :cpp:member:`hot <gui_forms::TokenBox::ItemStates::hot>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether one realized item is in the ``focus_visible`` state.
+      Whether one realized item is in the :cpp:member:`focus_visible <gui_forms::TokenBox::ItemStates::focus_visible>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -2332,19 +2332,19 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::TokenBox::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry well
 
-      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`well <gui_forms::TokenBox::Parts::well>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry field
 
-      The ``field`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`field <gui_forms::TokenBox::Parts::field>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::TokenBox::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2356,23 +2356,23 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::TokenBox::States::normal>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::TokenBox::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::TokenBox::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::TokenBox::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::TokenBox::States::focus_visible>` state.
 
 .. cpp:namespace:: gui_forms
 

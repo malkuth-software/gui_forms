@@ -154,7 +154,7 @@ gui_forms::PopupContainerBox
       The popup's size; zero on an axis takes the content's measured size
       there, and the popup is at least as wide as the field.
       :cpp:func:`set_popup_size <gui_forms::PopupContainerBox::set_popup_size>` throws ``std::invalid_argument`` for a negative or
-      non-finite size, or one past ``maximum_popup_extent``.
+      non-finite size, or one past :cpp:member:`maximum_popup_extent <gui_forms::PopupContainerBox::maximum_popup_extent>`.
 
    .. cpp:function:: void set_popup_size(Size size)
 

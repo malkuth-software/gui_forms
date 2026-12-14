@@ -449,6 +449,17 @@ def function_directive(method: Method) -> str:
     return f".. cpp:function:: {signature}"
 
 
+def field_name(item: Declaration) -> str:
+    """The name a data member declares; empty for a type alias or an unreadable line."""
+    text = clean_signature(item.text)
+    if text.startswith("using "):
+        return ""
+    head = re.sub(r"\s*(\{.*\}|=.*)$", "", text).rstrip(" ;")
+    head = re.sub(r"\[[^\]]*\]$", "", head)
+    name = re.search(r"([A-Za-z_]\w*)$", head)
+    return name.group(1) if name else ""
+
+
 def member_directive(item: Declaration) -> tuple[str, str]:
     """Return the directive and any default-value text for a data member."""
     text = clean_signature(item.text)
@@ -581,6 +592,12 @@ class Sources:
 def member_entries(record: TypeRecord, shape: Shape, sources: Sources, linker: Linker,
                    members: frozenset[str]) -> list[str]:
     """Exact declarations of every public member, nested in the class directive."""
+    # The record's data members, its own fields and its property cells, link as
+    # members (:cpp:member:), never as functions.
+    fields: frozenset[str] = (frozenset(name for name in map(field_name, record.fields) if name) |
+                              frozenset(prop.name for prop in shape.properties if prop.cell))
+    linker = linker.for_cells(linker.cells | fields)
+    members = members | fields
     groups: list[tuple[str, list[tuple[Method, str]]]] = [
         ("Construction", [(method, sources.member("Methods", method)) for method in shape.constructors]),
         ("Properties", [(method, sources.member("Properties", method) if method is prop.getter
