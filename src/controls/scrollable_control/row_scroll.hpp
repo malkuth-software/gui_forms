@@ -44,6 +44,12 @@ struct RowScroll final {
     double offset{};
 };
 
+// Equal when both members are (the offset exactly: a scroll position that
+// moved by any amount moved).
+[[nodiscard]] inline bool operator==(const RowScroll& left, const RowScroll& right) noexcept {
+    return left.top == right.top && left.offset == right.offset;
+}
+
 // The rows a notched wheel event's `delta` moves a list (positive deltas
 // scroll toward the start): `rows_per_notch` a notch, negative toward the
 // start.

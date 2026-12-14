@@ -2,6 +2,7 @@
 
 #include "../../collections/array.hpp"
 #include "length_expression_table.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/types/same_representation/same_representation.hpp"
 
 #include <stxlib/threads.hpp>
@@ -203,8 +204,8 @@ private:
 [[nodiscard]] ExpressionTable& expression_table() noexcept {
     // Never destroyed: a handle stays valid until the process ends, through
     // the destruction of every static that holds a length.
-    static ExpressionTable* const table = new ExpressionTable();
-    return *table;
+    static detail::ProcessStatic<ExpressionTable> table{};
+    return table.get();
 }
 
 } // namespace
@@ -225,9 +226,30 @@ std::size_t interned_length_expressions() noexcept {
 
 namespace {
 
-[[nodiscard]] bool same_linear(const LengthPercentage& left, const LengthPercentage& right) noexcept {
+// A length's linear part as a value: equal when every stored coefficient
+// is equal (exact equality of the specified values, as written; -0 equals
+// 0 and NaN equals nothing, as for double).
+struct LinearPart final {
+    double length{};
+    double percent{};
+    double em{};
+    double rem{};
+    double ch{};
+};
+
+[[nodiscard]] bool operator==(const LinearPart& left, const LinearPart& right) noexcept {
     return left.length == right.length && left.percent == right.percent && left.em == right.em &&
            left.rem == right.rem && left.ch == right.ch;
+}
+
+[[nodiscard]] LinearPart linear_part(const LengthPercentage& value) noexcept {
+    const LinearPart part{value.length.value(), value.percent, value.em, value.rem, value.ch};
+    return part;
+}
+
+[[nodiscard]] bool same_linear(const LengthPercentage& left, const LengthPercentage& right) noexcept {
+    const bool same = linear_part(left) == linear_part(right);
+    return same;
 }
 
 [[nodiscard]] bool same_node(const LengthExpressionNode& left, const LengthExpressionNode& right) noexcept {

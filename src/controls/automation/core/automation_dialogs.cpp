@@ -14,6 +14,7 @@
 #include <optional>
 #include <span>
 #include <charconv>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <string>
@@ -869,8 +870,10 @@ bool read_host_answer(const JsonValue* fields, const JsonValue& arguments, Model
         }
         if (const JsonValue* const filter = (*fields).find("filter")) {
             double index = 0.0;
+            // Whole: no fractional part (modf's is exactly zero for an integer).
+            double integral = 0.0;
             const bool whole = number_value(*filter, index) && index >= 0.0 && index < 4096.0 &&
-                               index == static_cast<double>(static_cast<std::size_t>(index));
+                               std::modf(index, &integral) == 0.0;
             if (!whole) {
                 error = "filter is an index into the dialog's filters";
                 return false;
