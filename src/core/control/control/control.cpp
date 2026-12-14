@@ -64,55 +64,32 @@
 #include <typeinfo>
 #include <unordered_map>
 
-// The dispose trace (GUI_FORMS_TRACE_DISPOSE, debug builds only): where a
-// control was disposed, named when a later mutation of it is refused.
-#if !defined(NDEBUG) && !defined(GUI_FORMS_HIGH_INTEGRITY)
-#define GUI_FORMS_DISPOSE_TRACE 1
 #include "gui_forms/detail/process_static.hpp"
+#include "../../diagnostics/stack_text/stack_text.hpp"
 #include <stxlib/threads.hpp>
-#if __has_include(<execinfo.h>)
-#include <execinfo.h>
-#define GUI_FORMS_DISPOSE_TRACE_STACKS 1
-#endif
-#endif
 
 namespace gui_forms {
 
-#if defined(GUI_FORMS_DISPOSE_TRACE)
 namespace {
 
 // A debugging aid behind GUI_FORMS_TRACE_DISPOSE=1 in a debug build: each
 // control's dispose records its stack, and the DisposedError a later
 // mutation raises names the control, that stack and the mutating one.
+// Release and high-integrity builds trace nothing (a high-integrity build
+// reads no environment variable, cmake/HighIntegrity.cmake).
 bool dispose_trace_requested() noexcept {
+#if defined(NDEBUG) || defined(GUI_FORMS_HIGH_INTEGRITY)
+    return false;
+#else
     const char* const value = std::getenv("GUI_FORMS_TRACE_DISPOSE");
     const bool requested = value != nullptr && value[0] != '\0' && !(value[0] == '0' && value[1] == '\0');
     return requested;
+#endif
 }
 
 bool dispose_trace_on() noexcept {
     static const bool on = dispose_trace_requested();
     return on;
-}
-
-std::string current_stack_text() {
-    std::string text{};
-#if defined(GUI_FORMS_DISPOSE_TRACE_STACKS)
-    std::array<void*, 48U> frames{};
-    const int count = backtrace(frames.data(), static_cast<int>(frames.size()));
-    char** const names = backtrace_symbols(frames.data(), count);
-    if (names != nullptr) {
-        for (int index = 1; index < count; ++index) {
-            text += "  ";
-            text += names[index];
-            text += "\n";
-        }
-        std::free(static_cast<void*>(names));
-    }
-#else
-    text = "  (no stack on this platform)\n";
-#endif
-    return text;
 }
 
 struct DisposeTraceTable final {
@@ -130,7 +107,7 @@ DisposeTraceTable& dispose_traces() noexcept {
 }
 
 void record_dispose_stack(const std::uint64_t runtime_id) {
-    std::string stack = current_stack_text();
+    std::string stack = detail::current_stack_text();
     DisposeTraceTable& table = dispose_traces();
     const stxlib::ScopedLock lock(table.mutex);
     if (table.stacks.size() >= maximum_dispose_traces) {
@@ -156,12 +133,11 @@ std::string disposed_message(const Control& control) {
                                                : (*found).second;
     }
     message += "mutated at:\n";
-    message += current_stack_text();
+    message += detail::current_stack_text();
     return message;
 }
 
 } // namespace
-#endif
 namespace ic = detail::ic::control;
 
 namespace {
@@ -7255,11 +7231,7 @@ bool Control::initialization_blocked() const noexcept {
 
 void Control::require_mutable() const {
     if (!is_alive()) {
-#if defined(GUI_FORMS_DISPOSE_TRACE)
         throw DisposedError(disposed_message(*this));
-#else
-        throw DisposedError("GUI.Forms cannot mutate a disposed control");
-#endif
     }
     if (attached_root() != nullptr) {
         detail::SurfaceTreeAccess::require_root_thread(*attached_root(), "control mutation");
@@ -7278,13 +7250,11 @@ void Control::verify_dispose_thread() {
 }
 
 void Control::on_dispose() noexcept {
-#if defined(GUI_FORMS_DISPOSE_TRACE)
     // Allocation failure recording the trace ends the process (MEM52
     // deviation, the fail-fast gate), in the debug builds that trace.
     if (dispose_trace_on()) {
         detail::call_failing_fast("control.dispose_trace", &record_dispose_stack, runtime_id().value);
     }
-#endif
     // The control is no longer alive, and its parent and override go.
     advance_inherited_generation();
     if (data_bindings_) {

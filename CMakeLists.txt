@@ -1053,6 +1053,12 @@ if(WIN32)
 else()
     target_sources(gui_forms_core PRIVATE src/surface/posix/hosted/hosted_content_posix.cpp)
 endif()
+# The calling thread's stack as text, for diagnostics (the dispose trace).
+if(WIN32)
+    target_sources(gui_forms_core PRIVATE src/surface/windows/diagnostics/stack_text_windows.cpp)
+else()
+    target_sources(gui_forms_core PRIVATE src/surface/posix/diagnostics/stack_text_posix.cpp)
+endif()
 # stx_fontpack's loader, from the stx package (stx's stx_fontpack/README.md), which
 # opens the embedded font pack (cmake/FontPack.cmake); no stx_fontpack type is public.
 target_link_libraries(gui_forms_core PRIVATE stx_fontpack::stx_fontpack)
