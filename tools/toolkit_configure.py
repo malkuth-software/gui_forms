@@ -33,6 +33,12 @@ WINDOWS_ARCHES: tuple[str, ...] = ('x64', 'arm64')
 # host's native machine as the harness recorded it.
 WINDOWS_ARCH_VARIABLES: tuple[str, ...] = ('GUI_FORMS_WINDOWS_ARCH', 'HARNESS_WINDOWS_ARCH',
                                            'HARNESS_WINDOWS_NATIVE_ARCH')
+# The Linux targets: x64 and arm64. A Linux build is for the machine unless
+# one of these names another target; then it cross-compiles
+# (cmake/llvm-linux-target.cmake: the Linux build host compiles linux-arm64
+# for the arm64 test host, which runs the pack, ci_build.py --run-pack).
+LINUX_ARCHES: tuple[str, ...] = ('x64', 'arm64')
+LINUX_TARGET_VARIABLES: tuple[str, ...] = ('GUI_FORMS_LINUX_TARGET', 'HARNESS_LINUX_TARGET')
 
 
 def windows_arch(environment: dict[str, str] | None = None) -> str:
@@ -51,13 +57,39 @@ def windows_arch(environment: dict[str, str] | None = None) -> str:
     return result
 
 
+def machine_arch() -> str:
+    """The machine's architecture in the platform labels' spelling: arm64 or x64."""
+    return 'arm64' if platform.machine().lower() in ('arm64', 'aarch64') else 'x64'
+
+
+def linux_target(environment: dict[str, str] | None = None) -> str:
+    """The Linux target of a build on Linux: the first of LINUX_TARGET_VARIABLES that is set, else the
+    machine's."""
+    values: dict[str, str] = dict(os.environ) if environment is None else environment
+    name: str
+    for name in LINUX_TARGET_VARIABLES:
+        value: str = values.get(name, '').strip().lower()
+        if value:
+            if value not in LINUX_ARCHES:
+                raise RuntimeError(f'{name} is x64 or arm64, not {value}')
+            return value
+    return machine_arch()
+
+
+def linux_cross(environment: dict[str, str] | None = None) -> bool:
+    """Whether a build on Linux cross-compiles: its target is not the machine."""
+    return platform.system() == 'Linux' and linux_target(environment) != machine_arch()
+
+
 def host_label(environment: dict[str, str] | None = None) -> str:
     """This build's platform label (macos-arm64, linux-x64, linux-arm64, windows-x64, windows-arm64): on
-    Windows the target's (windows_arch), elsewhere the machine's."""
+    Windows and Linux the target's (windows_arch, linux_target), on macOS the machine's."""
     systems: dict[str, str] = {'Darwin': 'macos', 'Linux': 'linux', 'Windows': 'windows'}
     system: str = systems.get(platform.system(), platform.system().lower())
     if system == 'windows':
         return 'windows-' + windows_arch(environment)
+    if system == 'linux':
+        return 'linux-' + linux_target(environment)
     architecture: str = 'arm64' if platform.machine().lower() in ('arm64', 'aarch64') else 'x64'
     return system + '-' + architecture
 
@@ -116,13 +148,18 @@ OWN_RUNTIME_SETTINGS: tuple[str, ...] = ('GUI_FORMS_OWN_RUNTIME_SOURCE', 'GUI_FO
 def toolchain_options(source: Path) -> list[str]:
     """The toolchain file and its settings for this host.
 
-    Linux and macOS: cmake/llvm.cmake. Windows: x86_64-pc-windows-msvc or
+    Linux and macOS: cmake/llvm.cmake; a Linux build for another target (linux_target):
+    cmake/llvm-linux-target.cmake, which reads GUI_FORMS_LINUX_TARGET and the target's sysroot
+    (GUI_FORMS_LINUX_SYSROOT, else the build host's toolchain volume). Windows: x86_64-pc-windows-msvc or
     aarch64-pc-windows-msvc (GUI_FORMS_WINDOWS_ARCH, windows_arch) with STXlib's runtime (cmake/llvm-windows-msvc.cmake with
     GUI_FORMS_MSVC_RUNTIME=OWN; owner, 2026-11-24: no MinGW, Visual C++
     tools or Windows SDK), whose three locations tools/own_runtime.py build
     prints and sets in the environment. CI (GITHUB_ACTIONS) also writes a
     link map beside every image, which own_runtime.py evidence reads.
     """
+    if platform.system() == 'Linux' and linux_cross():
+        return ['-DCMAKE_TOOLCHAIN_FILE=' + str(source / 'cmake/llvm-linux-target.cmake'),
+                '-DGUI_FORMS_LINUX_TARGET=' + linux_target()]
     if platform.system() != 'Windows':
         return ['-DCMAKE_TOOLCHAIN_FILE=' + str(source / 'cmake/llvm.cmake')]
     missing: list[str] = [name for name in OWN_RUNTIME_SETTINGS if not os.environ.get(name)]

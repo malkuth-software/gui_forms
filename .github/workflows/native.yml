@@ -52,8 +52,13 @@ concurrency:
 # Runners: a Linux x64 job runs on the self-hosted NUC (the runner label in
 # the org variable LINUX_X64_RUNNER) for every same-repository event, and on
 # GitHub's ubuntu-24.04 for a fork's pull request or while the variable is
-# unset. The CI freeze (org variable CI_FREEZE=1) skips the jobs that never
-# run on the NUC: macOS, Windows, arm64 and the Linux jobs that stay on
+# unset. Linux arm64 is split between two local hosts once the org variable
+# LINUX_ARM64_TEST_RUNNER names the arm64 test host's label: the NUC
+# cross-compiles it (native-linux-arm64-cross) and the test host runs the
+# pack it left (native-linux-arm64-test), for every same-repository event;
+# native-platform.yml then skips its GitHub-hosted linux-arm64 build. The CI
+# freeze (org variable CI_FREEZE=1) skips the jobs that never run on a local
+# host: macOS, Windows, GitHub's arm64 and the Linux jobs that stay on
 # GitHub. The skipped native (...) / build jobs report success, so the
 # required checks do not wait (native-platform.yml).
 jobs:
@@ -1239,6 +1244,163 @@ jobs:
     permissions:
       contents: write
       actions: read
+
+  # Linux arm64 on the local hosts (the header above): the NUC compiles, the
+  # arm64 test host runs. The NUC cross-compiles aarch64-linux-gnu with the
+  # pinned x64 clang against the Ubuntu 24.04 arm64 sysroot of its toolchain
+  # volume (template_harness runner/nuc/targets; cmake/llvm-linux-target.cmake),
+  # with this tree's x64 build-time tools (native-linux-x64's test cache),
+  # installs and checks the SDK, builds the reference examples and the
+  # subdirectory consumer against it, packs the test cache, and puts the run
+  # pack (tools/ci_build.py --cross-pack) in its pack store. The test host
+  # (it compiles nothing) fetches that pack over the LAN and runs it
+  # (--run-pack): under Xvfb, and again under Weston when a display is
+  # connected to it. The system Python on both, so the interpreter the
+  # examples' tests name exists on the test host.
+  native-linux-arm64-cross:
+    name: native-cross (nuc, linux-arm64)
+    needs: [house-style, changes, native-linux-x64]
+    if: ${{ !cancelled() && needs.house-style.outputs.due != 'false' && needs.changes.outputs.docs_only != 'true' && needs.native-linux-x64.result == 'success' && vars.LINUX_X64_RUNNER != '' && vars.LINUX_ARM64_TEST_RUNNER != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+    runs-on: ${{ vars.LINUX_X64_RUNNER }}
+    # As native-platform.yml: 30 minutes is the budget, over 50 a problem.
+    timeout-minutes: 50
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      pack: ${{ steps.publish.outputs.pack }}
+    env:
+      GUI_FORMS_RUNNER: ubuntu-24.04-arm
+      GUI_FORMS_LINUX_TARGET: arm64
+      CC: clang
+      CXX: clang++
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+      - uses: ./gui_forms/.github/actions/harness-checkout
+      - name: Identify and verify LLVM release compiler
+        id: compiler
+        run: python3 template_harness/harness/compiler_identity.py
+      # The harness's published static runtime for the target, in the toolchain volume.
+      - name: Select the arm64 Linux runtime
+        run: |
+          directory="$(python3 template_harness/harness/linux_runtime_manifest.py --directory-name | sed 's/x86_64/aarch64/')"
+          prefix="$GF_TOOLCHAIN/runtimes/$directory"
+          [ -f "$prefix/runtime-manifest.json" ] || { echo "::error::no $directory in the toolchain volume"; exit 1; }
+          echo "GUI_FORMS_LLVM_RUNTIME=$prefix" >> "$GITHUB_ENV"
+      - name: Configure compiler cache
+        run: |
+          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
+          echo "CCACHE_SLOPPINESS=pch_defines,time_macros,locale" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.native-linux-x64.outputs.test-cache-run }}
+          name: gui-forms-test-cache-linux-x64
+          path: .ci/host-test-cache
+      - name: Unpack the x64 build-time tools
+        run: |
+          set -eu
+          mkdir -p .ci/host-tools
+          for archive in .ci/host-test-cache/gui_forms_test_cache-linux-x64.tar.gz; do
+            tar -xzf "$archive" -C .ci/host-tools
+          done
+          folders=""
+          for folder in $(find .ci/host-tools -type f \( -name gui_forms_stock_icon_generator -o -name stx_fontpack \
+              -o -name gui_forms_form_compiler -o -name gui_forms_form_compiler_lab -o -name gui_forms_theme_check \
+              -o -name gui_forms_lamp_keys \) -exec dirname {} \; | sort -u); do
+            folders="${folders:+$folders;}$(cd "$folder" && pwd)"
+          done
+          [ -n "$folders" ] || { echo "::error::the x64 test cache holds none of the build-time tools"; exit 1; }
+          echo "Host tools: $folders"
+          echo "GUI_FORMS_CROSS_HOST_TOOLS=$folders" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@v4
+        id: stx-package
+        with:
+          path: .ci/stx-package
+          key: gui-stx-package-v1-linux-arm64-cross-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/cmake/Stx.cmake', 'gui_forms/cmake/stx_package/**', 'gui_forms/cmake/llvm.cmake', 'gui_forms/cmake/llvm-linux-target.cmake', 'gui_forms/tools/toolkit_configure.py') }}
+      - name: Cross-compile, install and pack the toolkit for aarch64-linux-gnu
+        id: build
+        env:
+          GUI_FORMS_STX_PACKAGE_DIR: ${{ github.workspace }}/.ci/stx-package
+          GUI_FORMS_STX_PACKAGE_RESTORED: ${{ steps.stx-package.outputs.cache-hit }}
+        run: |
+          ccache --zero-stats
+          python3 gui_forms/tools/ci_build.py --jobs 4 --host-tools "$GUI_FORMS_CROSS_HOST_TOOLS" \
+            --test-cache .ci/test-cache --cross-pack .ci/run-pack.tar.gz
+          ccache --show-stats
+      - name: Report the build's phases
+        if: always()
+        run: python3 gui_forms/tools/ninja_phases.py .build/native-linux-arm64/gui-forms --title "linux-arm64 cross build" --out "$GITHUB_STEP_SUMMARY"
+      # The pack, for the test host: in the NUC's pack store (template_harness
+      # runner/gf_packs.py), kept until a day after its last read.
+      - name: Put the run pack in the NUC's pack store
+        id: publish
+        run: |
+          pack="gui_forms-${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}-linux-arm64.tar.gz"
+          gf-pack put "$pack" .ci/run-pack.tar.gz
+          echo "pack=$pack" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gui-forms-test-cache-linux-arm64
+          path: .ci/test-cache/gui_forms_test_cache-*
+          compression-level: 0
+          overwrite: true
+          retention-days: 30
+      - uses: actions/cache/save@v4
+        if: steps.stx-package.outputs.cache-hit != 'true' && hashFiles('.ci/stx-package/gui-forms-stx-package.stamp') != ''
+        with:
+          path: .ci/stx-package
+          key: ${{ steps.stx-package.outputs.cache-primary-key }}
+
+  native-linux-arm64-test:
+    name: native-test (arm64 test host, linux-arm64)
+    needs: native-linux-arm64-cross
+    if: ${{ !cancelled() && needs.native-linux-arm64-cross.result == 'success' }}
+    runs-on: ${{ vars.LINUX_ARM64_TEST_RUNNER }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: gui_forms
+      - uses: ./gui_forms/.github/actions/harness-checkout
+      - name: Fetch the run pack from the NUC
+        env:
+          PACK: ${{ needs.native-linux-arm64-cross.outputs.pack }}
+        run: gf-pack get "$PACK" "$RUNNER_TEMP/run-pack.tar.gz"
+      - name: Run the pack (X11, Xvfb)
+        run: xvfb-run -a -s "-screen 0 1280x1024x24 -noreset" python3 gui_forms/tools/ci_build.py --run-pack "$RUNNER_TEMP/run-pack.tar.gz"
+      - name: Run the pack again under Weston (a display is connected)
+        if: env.GF_DISPLAY_PRESENT == '1'
+        run: gf-weston-run python3 gui_forms/tools/ci_build.py --run-pack "$RUNNER_TEMP/run-pack.tar.gz"
+      # The tree receipt of these tests, as native-platform.yml writes one for
+      # a native build (tools/ci_tree_receipt.py). Its own kind: the
+      # native-linux-arm64 receipt names a compiler cache archive for main,
+      # which this pair does not upload.
+      - name: Record this tree's arm64 tests
+        id: pr-record
+        if: success() && github.event_name == 'pull_request'
+        run: python3 gui_forms/tools/ci_tree_receipt.py write --kind "tests-linux-arm64" --out .ci/tree-receipt
+      - uses: actions/upload-artifact@v4
+        if: success() && steps.pr-record.outcome == 'success'
+        with:
+          name: ${{ steps.pr-record.outputs.artifact }}
+          path: .ci/tree-receipt/receipt.json
+          include-hidden-files: true
+          retention-days: 30
 
   native-windows-x64:
     name: native (windows-2022, windows-x64, bash)
