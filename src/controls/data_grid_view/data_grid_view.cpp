@@ -5302,7 +5302,7 @@ void DataGridView::handle_pointer(PointerEvent& event) {
                 const double scale = scrolled.scale > 0.0 ? scrolled.scale : 1.0;
                 const gui_forms::detail::RowScroll to = gui_forms::detail::precise_row_scroll(
                     from, event.wheel_delta.y / scale, RowExtent{&row_heights()}, lowest, highest);
-                if (to.top != from.top || to.offset != from.offset) {
+                if (to != from) {
                     first_row_ = to.top;
                     row_scroll_ = to.offset;
                     row_scroll_top_ = to.top;
