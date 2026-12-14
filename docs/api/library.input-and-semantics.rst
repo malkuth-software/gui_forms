@@ -1066,7 +1066,7 @@ Types
 
    The registrations refused so far (register_model_tool and register_model_inspect_section), oldest first, the newest 64 kept: the name as given (cut to 64 bytes, empty for null) and why. The count is every refusal, kept or not; model_tool_refusal reads refusal ``index`` (numbered from 0 in the order refused) while it is kept. A refused tool is never served; the windows tool tells a connected model of each one, so a refusal cannot pass unseen. Any thread.
 
-   .. cpp:member:: char name[65]
+   .. cpp:member:: std::array<char, 65> name
 
    .. cpp:member:: ModelToolRegistration reason
 

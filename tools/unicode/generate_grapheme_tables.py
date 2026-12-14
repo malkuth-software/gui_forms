@@ -130,10 +130,11 @@ def write_tables(output: pathlib.Path, gcb: list[Range], incb: list[Range],
 
 #include <array>
 #include <cstdint>
+#include <string_view>
 
 namespace gui_forms::unicode_data {{
 
-inline constexpr char version[] = "{UNICODE_VERSION}";
+inline constexpr std::string_view version = "{UNICODE_VERSION}";
 
 enum class GraphemeBreak : std::uint8_t {{
   Other, CR, LF, Control, Extend, ZWJ, Regional_Indicator, Prepend,

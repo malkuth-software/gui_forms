@@ -11,6 +11,7 @@
 #include "stx_skia/generator_kernels.hpp"
 #include "stx_skia/shadow_kernels.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -36,7 +37,7 @@ struct FrameKernelScratch final {
     std::vector<std::uint16_t> clip_mask{};
     const void* clip_identity{};
     detail::PaintMap clip_map{};
-    std::int64_t clip_area[4]{};
+    std::array<std::int64_t, 4> clip_area{};
     std::int64_t clip_left{};
     std::int64_t clip_top{};
     std::uint32_t clip_width{};
