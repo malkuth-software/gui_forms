@@ -182,11 +182,12 @@ inline std::optional<ProgramOptions> parse_program_options(std::int32_t argc, ch
     const char* program = argc > 0 && argv != nullptr ? argv[0] : "";
     std::vector<std::string_view> given{};
     for (std::int32_t index = 1; index < argc; ++index) {
-        if (argv[index] == nullptr) {
+        const char* const word = argv[index];
+        if (word == nullptr) {
             print_program_usage(program);
             return std::nullopt;
         }
-        given.push_back(std::string_view(argv[index]));
+        given.push_back(std::string_view(word));
     }
     // The user-theme options are the library's (see above).
     const std::vector<std::string_view> arguments = program_arguments(given);

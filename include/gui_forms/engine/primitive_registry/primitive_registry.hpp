@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/detail/lifetime_attributes.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "gui_forms/engine/part_generator/part_generator.hpp"
@@ -582,7 +583,8 @@ enum class RegistrationOutcome : std::uint8_t {
     choices_invalid,
 };
 
-[[nodiscard]] GUI_FORMS_API const char* registration_outcome_name(RegistrationOutcome outcome) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* registration_outcome_name(
+    RegistrationOutcome outcome) noexcept;
 
 inline constexpr std::size_t maximum_registered_primitives = 64;
 

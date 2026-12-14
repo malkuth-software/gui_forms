@@ -90,8 +90,10 @@ EXCLUDED_FILES = ('drawing_c_api.h', 'threading.hpp')
 CLASS_KEYS = ('class', 'struct', 'union')
 # Object-like macros that expand to an attribute (gui_forms/borrow/
 # lifetimebound/lifetimebound.hpp): skipped where attributes are, so
-# `class GUI_FORMS_VIEW GUI_FORMS_API BorrowedText` names BorrowedText.
-ATTRIBUTE_MACROS = ('GUI_FORMS_VIEW',)
+# `class GUI_FORMS_VIEW GUI_FORMS_API BorrowedText` names BorrowedText;
+# GUI_FORMS_RETURNS_NONNULL (gui_forms/detail/lifetime_attributes.hpp)
+# likewise before a function's return type.
+ATTRIBUTE_MACROS = ('GUI_FORMS_VIEW', 'GUI_FORMS_RETURNS_NONNULL')
 ACCESS_KEYS = ('public', 'protected', 'private')
 # Leading specifiers that make a namespace-scope function declaration need no
 # export: it is defined in every unit that uses it, or has internal linkage.

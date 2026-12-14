@@ -18,6 +18,7 @@
 // Text is NUL-terminated UTF-8, read during the call only. UI thread: the
 // marks are read by the automation core on the UI thread of the windows.
 
+#include "gui_forms/detail/lifetime_attributes.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/semantics/types/semantic_types.hpp"
 #include <cstdint>
@@ -99,7 +100,7 @@ GUI_FORMS_API void set_clipboard_readable_by_model(bool readable) noexcept;
 GUI_FORMS_API bool set_mcp_identity(const char* identity);
 // The identity set, or empty when none was. Static storage, valid until the
 // next set_mcp_identity.
-[[nodiscard]] GUI_FORMS_API const char* mcp_identity_override() noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* mcp_identity_override() noexcept;
 
 // The program's note on how it works (round 2): a paragraph a model reads
 // before it acts, given in the server's instructions and as the resource

@@ -396,12 +396,14 @@ namespace {
 std::int32_t run_program(std::int32_t argc, char** argv) {
     std::string wanted{};
     for (std::int32_t index = 1; index < argc; ++index) {
-        const std::string_view argument(argv[index]);
+        const char* const given = argv[index];
+        const std::string_view argument = given != nullptr ? std::string_view(given) : std::string_view{};
         if (argument == "--list") {
             return list_programs();
         }
         if (argument == "--program" && index + 1 < argc) {
-            wanted = argv[index + 1];
+            const char* const next = argv[index + 1];
+            wanted = next != nullptr ? next : "";
             ++index;
             continue;
         }

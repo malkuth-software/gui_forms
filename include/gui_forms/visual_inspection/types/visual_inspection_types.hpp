@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/detail/lifetime_attributes.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/presentation/presentation_types.hpp"
@@ -79,12 +80,12 @@ enum class VisualPaintOperation : std::uint8_t {
     end_transform,
 };
 
-[[nodiscard]] GUI_FORMS_API const char* visual_paint_operation_name(
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* visual_paint_operation_name(
     VisualPaintOperation operation) noexcept;
-[[nodiscard]] GUI_FORMS_API const char* paint_plane_name(PaintPlane plane) noexcept;
-[[nodiscard]] GUI_FORMS_API const char* font_role_name(FontRole role) noexcept;
-[[nodiscard]] GUI_FORMS_API const char* dock_style_name(DockStyle dock) noexcept;
-[[nodiscard]] GUI_FORMS_API const char* visual_status_name(
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* paint_plane_name(PaintPlane plane) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* font_role_name(FontRole role) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* dock_style_name(DockStyle dock) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* visual_status_name(
     ControlVisualStatus status) noexcept;
 
 // One immutable, backend-neutral record from the last committed display chunk.

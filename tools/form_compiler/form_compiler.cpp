@@ -120,8 +120,19 @@ void print_usage() {
                  "                               [--controls <declarations file>]... [--check]\n";
 }
 
+// The command line as views. The elements before argc are never null; one
+// that were would read as empty.
+std::vector<std::string_view> command_words(const std::span<char* const> given) {
+    std::vector<std::string_view> words;
+    words.reserve(given.size());
+    for (const char* const word : given) {
+        words.push_back(word != nullptr ? std::string_view(word) : std::string_view{});
+    }
+    return words;
+}
+
 // Reads the command line; none when it is malformed.
-std::optional<Arguments> read_arguments(std::span<char* const> words) {
+std::optional<Arguments> read_arguments(const std::span<const std::string_view> words) {
     Arguments arguments{};
     for (std::size_t index = 1U; index < words.size(); ++index) {
         const std::string_view word = words[index];
@@ -380,7 +391,8 @@ struct ProgramRun final {
     std::span<char* const> words;
 
     std::int32_t operator()() const {
-        const std::optional<Arguments> arguments = read_arguments(words);
+        const std::vector<std::string_view> views = command_words(words);
+        const std::optional<Arguments> arguments = read_arguments(views);
         if (!arguments) {
             print_usage();
             return exit_usage;

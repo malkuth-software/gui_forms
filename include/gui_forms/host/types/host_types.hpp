@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/detail/lifetime_attributes.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/event.hpp"
 #include "gui_forms/host/compositor/window_backdrop.hpp"
@@ -894,13 +895,15 @@ struct GUI_FORMS_API HostDispatchResult final {
 [[nodiscard]] GUI_FORMS_API const char* host_dispatch_error_name(HostDispatchError error) noexcept;
 [[nodiscard]] GUI_FORMS_API const char* host_lifecycle_phase_name(HostLifecyclePhase phase) noexcept;
 [[nodiscard]] GUI_FORMS_API const char* host_event_name(const HostEventPayload& payload) noexcept;
-[[nodiscard]] GUI_FORMS_API const char* host_service_error_name(HostServiceError error) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* host_service_error_name(
+    HostServiceError error) noexcept;
 [[nodiscard]] GUI_FORMS_API const char* cursor_kind_name(CursorKind cursor) noexcept;
 [[nodiscard]] GUI_FORMS_API const char* drag_effect_name(DragEffect effect) noexcept;
 [[nodiscard]] GUI_FORMS_API const char* host_dialog_kind_name(
     const HostDialogRequestPayload& payload) noexcept;
 [[nodiscard]] GUI_FORMS_API const char* host_dialog_outcome_name(HostDialogOutcome outcome) noexcept;
-[[nodiscard]] GUI_FORMS_API const char* host_dialog_choice_name(HostDialogChoice choice) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* host_dialog_choice_name(
+    HostDialogChoice choice) noexcept;
 [[nodiscard]] GUI_FORMS_API const char* host_sound_cue_name(HostSoundCue cue) noexcept;
 [[nodiscard]] GUI_FORMS_API const char* host_tray_icon_action_name(HostTrayIconAction action) noexcept;
 

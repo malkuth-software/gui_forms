@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/detail/lifetime_attributes.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/text/types/text_types.hpp"
 #include "gui_forms/types.hpp"
@@ -413,10 +414,12 @@ struct GUI_FORMS_API SemanticSnapshot final {
     [[nodiscard]] std::string to_json() const;
 };
 
-[[nodiscard]] GUI_FORMS_API const char* semantic_role_name(SemanticRole role) noexcept;
-[[nodiscard]] GUI_FORMS_API const char* semantic_action_name(SemanticAction action) noexcept;
-[[nodiscard]] GUI_FORMS_API const char* semantic_orientation_name(SemanticOrientation orientation) noexcept;
-[[nodiscard]] GUI_FORMS_API const char* semantic_dialog_button_name(SemanticDialogButton button) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* semantic_role_name(SemanticRole role) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* semantic_action_name(SemanticAction action) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* semantic_orientation_name(
+    SemanticOrientation orientation) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* semantic_dialog_button_name(
+    SemanticDialogButton button) noexcept;
 // The help text a host publishes for `node`: its validation message while it
 // is invalid and has one, else its description. Borrowed from `node`.
 [[nodiscard]] GUI_FORMS_API const std::string& semantic_help_text(const SemanticNode& node) noexcept;
@@ -437,7 +440,7 @@ struct GUI_FORMS_API SemanticSnapshot final {
 GUI_FORMS_API void fill_semantic_text_boundaries(const SemanticTextLayout& layout, std::string_view value,
                                    SemanticTextUnit unit, std::vector<Utf8Offset>& boundaries);
 // The name of one state bit (`state` holds exactly one of semantic_states).
-[[nodiscard]] GUI_FORMS_API const char* semantic_state_name(SemanticState state) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* semantic_state_name(SemanticState state) noexcept;
 // The node fields the vocabulary admits, by name, for the schema export.
 [[nodiscard]] GUI_FORMS_API std::span<const char* const> semantic_field_names() noexcept;
 

@@ -547,19 +547,22 @@ void take_mcp_arguments(std::int32_t& argc, char** argv) noexcept {
         if (text == "--mcp-help") {
             // The option and its topic, when the next argument is one.
             keep_taken_argument(text);
-            const bool topic = read + 1 < argc && argv[read + 1] != nullptr && argv[read + 1][0] != '-';
-            if (topic) {
-                keep_taken_argument(argv[read + 1]);
+            const char* const next = read + 1 < argc ? argv[read + 1] : nullptr;
+            if (next != nullptr && next[0] != '-') {
+                keep_taken_argument(next);
+                read += 2;
+            } else {
+                read += 1;
             }
-            read += topic ? 2 : 1;
             continue;
         }
         if (text == "--mcp-script") {
             // The option and its file; a trailing option without a file is
             // dropped alone.
             keep_taken_argument(text);
-            if (read + 1 < argc && argv[read + 1] != nullptr) {
-                keep_taken_argument(argv[read + 1]);
+            const char* const next = read + 1 < argc ? argv[read + 1] : nullptr;
+            if (next != nullptr) {
+                keep_taken_argument(next);
             }
             read += read + 1 < argc ? 2 : 1;
             continue;

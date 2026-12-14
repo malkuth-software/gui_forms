@@ -30,6 +30,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <string_view>
 #include <utility>
 #include <vector>
 #include <stxlib/threads.hpp>
@@ -45,9 +46,8 @@ constexpr std::chrono::milliseconds stop_slice{10};
 
 #if defined(GUI_FORMS_MCP_BUILT) && !defined(GUI_FORMS_HIGH_INTEGRITY)
 // The variable `name`'s value, or empty (unset, unreadable or not UTF-8).
-std::string environment_value(const char* name) {
-    const std::string_view text(name);
-    const stxlib::OperationResult<stxlib::TextView> checked = stxlib::validate_utf8(text.data(), text.size());
+std::string environment_value(const std::string_view name) {
+    const stxlib::OperationResult<stxlib::TextView> checked = stxlib::validate_utf8(name.data(), name.size());
     if (checked.failed()) {
         return std::string{};
     }

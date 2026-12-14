@@ -59,10 +59,11 @@ public:
     // The empty text; allocates nothing.
     String() noexcept = default;
 
-    // A copy of standard text. Throws std::invalid_argument when the bytes
-    // are not well-formed UTF-8; an allocation refused ends the process
-    // through stxlib::fail_fast, as the copy does. Implicit, so a record
-    // field that was std::string still takes a literal, a view or a string.
+    // A copy of standard text (a null pointer is the empty string). Throws
+    // std::invalid_argument when the bytes are not well-formed UTF-8; an
+    // allocation refused ends the process through stxlib::fail_fast, as the
+    // copy does. Implicit, so a record field that was std::string still
+    // takes a literal, a view or a string.
     String(const char* text);
     String(std::string_view text);
     String(const std::string& text);
@@ -126,8 +127,9 @@ public:
         const bool equal = left.view() == std::string_view(right);
         return equal;
     }
+    // A null pointer equals no String.
     [[nodiscard]] friend bool operator==(const String& left, const char* right) noexcept {
-        const bool equal = left.view() == std::string_view(right);
+        const bool equal = right != nullptr && left.view() == std::string_view(right);
         return equal;
     }
     // No operator!= is declared: C++20 rewrites `a != b` as !(a == b), with
@@ -152,8 +154,9 @@ public:
         joined.append(right.view());
         return joined;
     }
+    // A null pointer joins as empty text, here and below.
     [[nodiscard]] friend std::string operator+(const char* left, const String& right) {
-        std::string joined(left);
+        std::string joined = left != nullptr ? std::string(left) : std::string{};
         joined.append(right.view());
         return joined;
     }
@@ -164,7 +167,7 @@ public:
     }
     [[nodiscard]] friend std::string operator+(const String& left, const char* right) {
         std::string joined(left.view());
-        joined.append(right);
+        joined.append(right != nullptr ? right : "");
         return joined;
     }
     [[nodiscard]] friend std::string operator+(const String& left, const String& right) {

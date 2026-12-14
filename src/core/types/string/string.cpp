@@ -31,7 +31,8 @@ stxlib::Utf8String checked_copy(const std::string_view text) {
 
 } // namespace
 
-String::String(const char* const text) : text_(checked_copy(std::string_view(text))) {}
+String::String(const char* const text)
+    : text_(checked_copy(text != nullptr ? std::string_view(text) : std::string_view{})) {}
 
 String::String(const std::string_view text) : text_(checked_copy(text)) {}
 

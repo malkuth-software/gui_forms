@@ -110,7 +110,7 @@ void shrink_to(Sequence& list, const std::size_t count, const stxlib::Operation 
 // its text. Never throws.
 inline void keep_failure_message(std::string& target, const char* const message) noexcept {
     try {
-        target = message;
+        target = message != nullptr ? message : "";
     } catch (const std::exception&) {
         target.clear();
     }

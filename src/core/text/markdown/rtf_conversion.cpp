@@ -10,6 +10,7 @@
 #include <limits>
 #include <new>
 #include <stdexcept>
+#include <string_view>
 #include <utility>
 
 namespace gui_forms {
@@ -114,8 +115,8 @@ namespace {
 struct LossEntry final {
     rtf2md::LossKind source_kind{};
     MarkdownLoss kind{};
-    const char* singular{};
-    const char* plural{};
+    std::string_view singular{};
+    std::string_view plural{};
 };
 
 constexpr stx::Array<LossEntry, markdown_loss_kind_count> loss_table{{

@@ -1886,7 +1886,7 @@ bool ValuePass::push_name_operand(std::size_t at, ExpressionFunction function) {
     const bool shaped = close < stream_.size() && is_sheet(argument) && is_sheet(close) &&
                         kind_of(argument) == TokenKind::ident && kind_of(close) == TokenKind::right_paren;
     if (!shaped) {
-        const char* form = function == ExpressionFunction::state ? "state(<state>)" : "param(<parameter>)";
+        const char* const form = function == ExpressionFunction::state ? "state(<state>)" : "param(<parameter>)";
         report(DiagnosticCode::value_syntax, token, form);
         return false;
     }

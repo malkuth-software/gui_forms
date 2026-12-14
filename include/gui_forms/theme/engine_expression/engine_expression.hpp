@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/detail/lifetime_attributes.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 
@@ -246,7 +247,8 @@ enum class ExpressionDefect : std::uint8_t {
     unbalanced,
 };
 
-[[nodiscard]] GUI_FORMS_API const char* expression_defect_name(ExpressionDefect defect) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* expression_defect_name(
+    ExpressionDefect defect) noexcept;
 
 // What an evaluation used: the program's value, or its fallback and why.
 enum class ExpressionFallback : std::uint8_t {
@@ -258,7 +260,8 @@ enum class ExpressionFallback : std::uint8_t {
     environment_too_short,
 };
 
-[[nodiscard]] GUI_FORMS_API const char* expression_fallback_name(ExpressionFallback fallback) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* expression_fallback_name(
+    ExpressionFallback fallback) noexcept;
 
 struct GUI_FORMS_API ExpressionResult final {
     double value{};

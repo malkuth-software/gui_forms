@@ -22,6 +22,7 @@
 #include <stxlib/optional.hpp>
 #include <cstddef>
 #include <cstdint>
+#include <string_view>
 
 namespace gui_forms::gallery::pages {
 namespace {
@@ -294,17 +295,17 @@ private:
         std::vector<RibbonGalleryCategory> categories{{"headings", "Headings"}, {"body", "Body text"},
                                                       {"quotes", "Quotations"}};
         std::vector<RibbonGalleryItem> items;
-        const stx::Array<const char*, 4> heading_names{"Title", "Heading 1", "Heading 2", "Heading 3"};
-        const stx::Array<const char*, 4> body_names{"Normal", "Compact", "Emphasis", "Strong"};
-        const stx::Array<const char*, 3> quote_names{"Quote", "Intense", "Reference"};
-        for (const char* name : heading_names.view()) {
-            items.push_back({style_id(name), name, {}, "headings"});
+        const stx::Array<std::string_view, 4> heading_names{"Title", "Heading 1", "Heading 2", "Heading 3"};
+        const stx::Array<std::string_view, 4> body_names{"Normal", "Compact", "Emphasis", "Strong"};
+        const stx::Array<std::string_view, 3> quote_names{"Quote", "Intense", "Reference"};
+        for (const std::string_view name : heading_names.view()) {
+            items.push_back({style_id(name), std::string(name), {}, "headings"});
         }
-        for (const char* name : body_names.view()) {
-            items.push_back({style_id(name), name, {}, "body"});
+        for (const std::string_view name : body_names.view()) {
+            items.push_back({style_id(name), std::string(name), {}, "body"});
         }
-        for (const char* name : quote_names.view()) {
-            items.push_back({style_id(name), name, {}, "quotes"});
+        for (const std::string_view name : quote_names.view()) {
+            items.push_back({style_id(name), std::string(name), {}, "quotes"});
         }
         const std::shared_ptr<RibbonGallery>& in_ribbon = document_.gallery_commands_styles;
         (*in_ribbon).item_size = Size{72.0, 24.0};
@@ -379,9 +380,9 @@ private:
         (*gallery).set_column_range(2U, 5U);
         (*gallery).columns = 5U;
         std::vector<RibbonGalleryItem> items;
-        const stx::Array<const char*, 6> names{"Title", "Heading", "Normal", "Compact", "Quote", "Strong"};
-        for (const char* name : names.view()) {
-            items.push_back({style_id(name), name, {}, {}});
+        const stx::Array<std::string_view, 6> names{"Title", "Heading", "Normal", "Compact", "Quote", "Strong"};
+        for (const std::string_view name : names.view()) {
+            items.push_back({style_id(name), std::string(name), {}, {}});
         }
         (*gallery).set_items({}, std::move(items));
         (*gallery).command = styles_;

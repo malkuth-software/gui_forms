@@ -395,9 +395,9 @@ std::unique_ptr<Window> make_layered_material_lab() {
         {24.0, 40.0, 650.0, 22.0});
 
     struct Spec final {
-        const char* id;
-        const char* title;
-        const char* detail;
+        std::string id;
+        std::string title;
+        std::string detail;
         Rect bounds;
         SurfaceMaterial material;
         Color title_color;
@@ -418,7 +418,7 @@ std::unique_ptr<Window> make_layered_material_lab() {
     }};
     for (const Spec& spec : specs) {
         std::shared_ptr<Control> specimen = make_control<Control>(
-            StableId(std::string(spec.id)));
+            StableId(spec.id));
         (*specimen).set_authored_surface_material(spec.material);
         add_at(root, specimen, spec.bounds);
         add_specimen_copy(specimen, spec.id, spec.title, spec.detail,
@@ -437,7 +437,7 @@ std::unique_ptr<Window> make_layered_material_lab() {
         label("layered-material.states.title", "OFFICE PEARL STATE MATRIX",
               {FontRole::control, 10.0, 700, false, 0.16}, ink),
         {22.0, 450.0, 300.0, 22.0});
-    const std::array<std::pair<const char*, SurfaceMaterial>, 5U> states{{
+    const std::array<std::pair<std::string, SurfaceMaterial>, 5U> states{{
         {"NORMAL", office_pearl_material()},
         {"HOT", office_hot_material()},
         {"PRESSED", office_pressed_material()},

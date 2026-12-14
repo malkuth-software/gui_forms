@@ -7,6 +7,7 @@
 #include "automation_internal.hpp"
 #include "../../../core/host/session/session_directory.hpp"
 #include "../../../core/host/session/model_dialogs.hpp"
+#include "gui_forms/detail/lifetime_attributes.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -82,7 +83,7 @@ using gui_forms::detail::ModelDialogAnswer;
 void append_tree_form(std::span<const FlatNode> nodes, std::size_t first, std::size_t end, std::string& json);
 // A host dialog's kind ("message", "open_file", "save_file", "folder",
 // "color"), its title, and one line saying what it asks.
-[[nodiscard]] const char* host_dialog_kind(const HostDialogRequest& request) noexcept;
+[[nodiscard]] GUI_FORMS_RETURNS_NONNULL const char* host_dialog_kind(const HostDialogRequest& request) noexcept;
 [[nodiscard]] std::string host_dialog_title(const HostDialogRequest& request);
 [[nodiscard]] std::string host_dialog_summary(const HostDialogRequest& request);
 // Appends a host dialog's form, as append_tree_form does (with its
