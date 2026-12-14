@@ -1424,7 +1424,9 @@ void AutomationCore::note_routed(RoutedEntry entry) {
 bool AutomationCore::routed_ahead(std::uint64_t ticket) const noexcept {
     for (const std::unique_ptr<RunningCall>& running : calls_) {
         const RunningCall& call = *running;
-        if (call.phase == CallPhase::forwarded && call.forwarded.ticket != 0U && call.forwarded.ticket < ticket) {
+        const bool parked = call.forwarded.parks && call.forwarded.sent;
+        if (call.phase == CallPhase::forwarded && call.forwarded.ticket != 0U && call.forwarded.ticket < ticket &&
+            !parked) {
             return true;
         }
     }

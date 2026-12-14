@@ -206,6 +206,7 @@ RouteOutcome route_call(AutomationCore& core, AutomationCore::RunningCall& call,
     call.forwarded.name = document.name();
     call.forwarded.pending = std::move(record);
     call.forwarded.ticket = core.take_route_ticket();
+    call.forwarded.parks = call.tool == "wait";
     // Sent now, or once the calls routed before it are answered.
     outcome = forwarded_step(core, call, now);
     return RouteOutcome::forwarded;
@@ -220,12 +221,29 @@ StepOutcome finish_forwarded(ForwardedCall& forwarded, ToolReply reply) {
     return StepOutcome::finished(std::move(reply));
 }
 
-void note_sent(AutomationCore& core, const std::string& name, std::uint64_t generation, const std::string& tool) {
+// Records a routed call as sent, by the client calling now; returns that
+// client's label.
+std::string note_sent(AutomationCore& core, const std::string& name, std::uint64_t generation,
+                      const std::string& tool) {
     AutomationCore::RoutedEntry entry{};
     entry.client = client_label(core.control().client());
+    std::string client = entry.client;
     entry.document = name;
     entry.generation = generation;
     entry.tool = tool;
+    core.note_routed(std::move(entry));
+    return client;
+}
+
+// Records a parked wait's resolution, as the client that sent it.
+void note_resolved(AutomationCore& core, const ForwardedCall& forwarded, std::uint64_t generation,
+                   const std::string& tool) {
+    AutomationCore::RoutedEntry entry{};
+    entry.client = forwarded.client;
+    entry.document = forwarded.name;
+    entry.generation = generation;
+    entry.tool = tool;
+    entry.completion = true;
     core.note_routed(std::move(entry));
 }
 
@@ -249,7 +267,7 @@ bool send_single(AutomationCore& core, ForwardedCall& forwarded, StepOutcome& ou
     }
     forwarded.call = number;
     forwarded.sent = true;
-    note_sent(core, forwarded.name, (*document).generation(), tool);
+    forwarded.client = note_sent(core, forwarded.name, (*document).generation(), tool);
     return true;
 }
 
@@ -271,7 +289,7 @@ void send_parts(AutomationCore& core, ForwardedCall& forwarded) {
             part.done = true;
             continue;
         }
-        note_sent(core, part.name, (*document).generation(), "dialogs");
+        static_cast<void>(note_sent(core, part.name, (*document).generation(), "dialogs"));
     }
     forwarded.sent = true;
 }
@@ -428,11 +446,18 @@ StepOutcome forwarded_step(AutomationCore& core, AutomationCore::RunningCall& ca
         return gather_step(core, forwarded, now);
     }
     HostedAutomationReplyRecord record{};
+    const std::shared_ptr<HostedDocument> document = forwarded.document.lock();
     if (forwarded.link.take_automation_reply(forwarded.call, record)) {
+        if (forwarded.parks) {
+            // A parked wait's resolution, recorded as it comes.
+            note_resolved(core, forwarded, document ? (*document).generation() : 0U, call.tool);
+        }
         return finish_forwarded(forwarded, frame_reply(forwarded, record));
     }
-    const std::shared_ptr<HostedDocument> document = forwarded.document.lock();
     if (!document || !forwarded.link.connected()) {
+        if (forwarded.parks) {
+            note_resolved(core, forwarded, document ? (*document).generation() : 0U, call.tool);
+        }
         // The program ended with the call in it: whether it acted is not
         // known (the study's document_failed).
         return finish_forwarded(

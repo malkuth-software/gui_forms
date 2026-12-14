@@ -133,7 +133,11 @@ that did not answer is named under `unread`.
 
 Routed calls run in one order across the documents, whichever client
 sends them: each is sent when the calls routed before it are answered, so
-the documents see the frame's order. The frame records each routed call
+the documents see the frame's order. The order is the effects', not the
+blocking's: a `wait` takes its place when it is sent, then parks, and
+holds no later call; its resolution is recorded when it comes. Writes keep
+one total order across the documents; reads go in order and never queue
+behind a parked wait. The frame records each routed call
 with the client that sent it (`AutomationCore::routed_record`), which is
 how a write in a document is attributed to the client that made it.
 

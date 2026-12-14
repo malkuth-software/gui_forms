@@ -327,13 +327,16 @@ public:
     // The frame's record of the calls it sent to its documents
     // (automation_router.hpp), in the one order they were sent: which
     // client called (as the title note names it), which document and
-    // generation, which tool. The newest routed_record_capacity are kept.
+    // generation, which tool. A parked wait has a second entry,
+    // `completion`, when it resolves. The newest routed_record_capacity
+    // are kept.
     struct RoutedEntry final {
         std::uint64_t serial{};
         std::string client{};
         std::string document{};
         std::uint64_t generation{};
         std::string tool{};
+        bool completion{};
     };
     static constexpr std::size_t routed_record_capacity = 512U;
     [[nodiscard]] const std::vector<RoutedEntry>& routed_record() const& noexcept { return routed_record_; }
@@ -341,7 +344,8 @@ public:
     void note_routed(RoutedEntry entry);
     // The routed calls' order (F11 (a)): a ticket per call as it is routed;
     // a call may be sent when no call with an earlier ticket is still
-    // forwarded (sent or waiting its turn).
+    // forwarded (sent or waiting its turn), a parked wait apart: the order
+    // is the effects', and a wait that was sent holds nothing.
     [[nodiscard]] std::uint64_t take_route_ticket() noexcept { return next_route_ticket_++; }
     [[nodiscard]] bool routed_ahead(std::uint64_t ticket) const noexcept;
     // Appends the window's recorded events, oldest first, to `text`; only

@@ -20,7 +20,11 @@
 // Routed calls are sent in one order across the documents (F11 (a)): each
 // waits its turn behind the calls routed before it, so the documents see
 // the frame's order and the frame's record (AutomationCore::routed_record)
-// is that order, each entry naming the client that called.
+// is that order, each entry naming the client that called. The order is
+// the effects', not the blocking's: a `wait` takes its place when it is
+// sent, then parks, and holds no later call; its resolution is recorded
+// when it comes. Writes keep one total order across the documents; reads
+// go in order and never queue behind a parked wait.
 //
 // The dialogs tool lists the frame's dialogs and every running document's,
 // a document's by dotted path (`doc2.<id>`, its window `doc2.<window>`), so

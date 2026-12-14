@@ -50,6 +50,12 @@ struct ForwardedCall final {
     // sent when no call with an earlier ticket is still forwarded.
     std::uint64_t ticket{};
     bool sent{};
+    // A `wait`: it takes its place in the order when it is sent, then
+    // parks; a parked wait holds no later call (the order is the effects',
+    // not the blocking's), and its resolution is recorded when it comes.
+    bool parks{};
+    // The client that sent it (its record entries name it).
+    std::string client{};
     // The record sent once its turn comes.
     HostedAutomationCallRecord pending{};
     // The dialogs tool across the documents: one part per document, and the
