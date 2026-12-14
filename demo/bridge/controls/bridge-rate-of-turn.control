@@ -18,7 +18,7 @@
       <label id="@caption" classes="bridge-caption" margin="0">
         <bind property="text" to="self.caption" mode="one-way"/>
       </label>
-      <linear-gauge id="@scale" margin="0" bounds="0 0 208 30" maximum="60" minimum="-60"
+      <linear-gauge id="@scale" margin="0" item-style="width: 208px; height: 30px" maximum="60" minimum="-60"
           tick-frequency="10" show-value="false">
         <bind property="value" to="self.rate" mode="one-way"/>
       </linear-gauge>

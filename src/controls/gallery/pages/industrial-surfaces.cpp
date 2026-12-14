@@ -6,6 +6,7 @@
 #include "industrial_theme_package.hpp"
 
 #include "gui_forms/controls/button.hpp"
+#include "gui_forms/controls/group_box.hpp"
 #include "gui_forms/controls/indicator_lamp.hpp"
 #include "gui_forms/engine/effect_registry/effect_registry.hpp"
 #include "gui_forms/resources/application_resources/application_resources.hpp"
@@ -129,10 +130,8 @@ void IndustrialSurfacesPage::on_coolant_changed(bool on) {
 }
 
 void IndustrialSurfacesPage::mount_document(const std::shared_ptr<Surface>& body) {
-    // The document's root is a declared boundary only: its children move
-    // into the shell's page body, a design surface of the same 1000 x 660
-    // size. The copy of the child list keeps the iteration valid while the
-    // root shrinks.
+    // The document's root is a declared boundary only: its one child, the
+    // page's flow, moves into the shell's page body and takes its place.
     Control& root = *document_.gallery_industrial_surfaces_document;
     mount_form_children(root, *body);
 }
@@ -219,7 +218,7 @@ std::shared_ptr<const Theme> IndustrialSurfacesPage::build_industrial_theme(Wind
 }
 
 void IndustrialSurfacesPage::on_theme_changed(bool on) {
-    ScaledGroupBox& preview = *document_.gallery_industrial_preview;
+    GroupBox& preview = *document_.gallery_industrial_preview;
     if (!on) {
         preview.clear_theme_override();
         (*document_.gallery_industrial_preview_state).text = "";

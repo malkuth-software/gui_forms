@@ -272,6 +272,17 @@ enum class DiagnosticCode : std::uint16_t {
     // object element holding text, and a missing, wrong or extra namespace
     // declaration (form_model.hpp).
     form_xml_invalid = 821,
+    // A size or position written on a child of a CSS layout panel
+    // (`bounds` on a child of a flex-panel, grid-panel or block-panel,
+    // as an attribute or bound): the panel places its children, so a
+    // child's size is its item style's `width` and `height`, which the
+    // detail names (layout study, decision 2).
+    form_bounds_in_flow = 822,
+    // `placement` written where it means nothing (layout study, decision
+    // 3): on a CSS layout panel, which places its children by flow, or
+    // with a value other than `absolute` on a container that places its
+    // children by their bounds; the detail says which.
+    form_placement_invalid = 823,
     // A geometry element (layout study 9.5) the form cannot hold: an
     // absolute coordinate, a placement its kind or its container does not
     // admit, a reference to anything but a direct child (or an earlier

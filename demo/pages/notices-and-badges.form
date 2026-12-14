@@ -4,103 +4,109 @@
    gui_forms_add_form() compiles this document into
    notices-and-badges_form.hpp at build time.
 
-   gallery.notices-and-badges.document is a declared boundary only: the
-   page moves its children into the shell's page body (a 1000 x 660 design
-   surface), where each is placed by its bounds in design coordinates.
+   The page flows (layout study, stage D): gallery.notices-and-badges.document
+   is a declared boundary only, and its one child, a FlexPanel column, takes
+   the shell's page body's place. Each group box holds a layout panel docked
+   to fill; nothing is placed by coordinates, so a longer text or a larger
+   text scale reflows the page instead of clipping it.
    Behaviour stays in the page (src/controls/gallery/pages/
    notices-and-badges.cpp): the banners' and the empty state's action
    buttons and the Commands that show a toast and closed banners again. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.notices-and-badges.document"
     design-size="1000 660">
+  <flex-panel id="gallery.notices-and-badges.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.notices-and-badges.heading"
+        text="NOTICES AND BADGES"
+        classes="heading page-title"/>
+    <label id="gallery.notices-and-badges.lead"
+        text="Severity banners that announce themselves, counts and dots beside what they count, and what a view shows when it has nothing."
+        classes="muted body"
+        text-wrapping="word"/>
 
-  <label id="gallery.notices-and-badges.heading"
-      text="NOTICES AND BADGES"
-      classes="heading page-title"
-      bounds="24 18 620 34"/>
-  <label id="gallery.notices-and-badges.lead"
-      text="Severity banners that announce themselves, counts and dots beside what they count, and what a view shows when it has nothing."
-      classes="muted body"
-      bounds="26 52 920 24"/>
+    <group-box id="gallery.notices.banners"
+        text="InfoBanner · information, warning, success and error"
+        classes="paper group-caption">
+      <grid-panel id="gallery.notices.banners.content"
+          dock="fill"
+          padding="8 22 12 22"
+          style="grid-template-columns: 1fr auto; align-items: center; gap: 8px 16px">
+        <info-banner id="gallery.notices.information"
+            severity="information"
+            title="Update available"
+            message="Version 0.5 is ready to install when you next restart."
+            item-style="grid-column: 1 / 3"/>
+        <info-banner id="gallery.notices.warning"
+            severity="warning"
+            title="Offline"
+            message="Changes will sync when the connection returns."
+            item-style="grid-column: 1 / 3"/>
+        <info-banner id="gallery.notices.success"
+            severity="success"
+            title="Saved"
+            message="Your changes are saved."/>
+        <button id="gallery.notices.show-toast"
+            text="Show a toast"
+            visual-style="command"
+            item-style="min-width: 170px"/>
+        <info-banner id="gallery.notices.error"
+            severity="error"
+            title="Export failed"
+            message="The destination folder is read-only. This banner cannot be closed."
+            closable="false"/>
+        <button id="gallery.notices.reopen"
+            text="Show closed banners"
+            visual-style="command"
+            item-style="min-width: 170px"/>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.notices.banners"
-      text="InfoBanner · information, warning, success and error"
-      classes="paper group-caption"
-      design-size="930 310"
-      bounds="24 92 930 310">
-    <info-banner id="gallery.notices.information"
-        severity="information"
-        title="Update available"
-        message="Version 0.5 is ready to install when you next restart."
-        bounds="22 40 886 56"/>
-    <info-banner id="gallery.notices.warning"
-        severity="warning"
-        title="Offline"
-        message="Changes will sync when the connection returns."
-        bounds="22 104 886 56"/>
-    <info-banner id="gallery.notices.success"
-        severity="success"
-        title="Saved"
-        message="Your changes are saved."
-        bounds="22 168 700 56"/>
-    <info-banner id="gallery.notices.error"
-        severity="error"
-        title="Export failed"
-        message="The destination folder is read-only. This banner cannot be closed."
-        closable="false"
-        bounds="22 232 700 56"/>
-    <button id="gallery.notices.show-toast"
-        text="Show a toast"
-        visual-style="command"
-        bounds="738 180 170 32"/>
-    <button id="gallery.notices.reopen"
-        text="Show closed banners"
-        visual-style="command"
-        bounds="738 244 170 32"/>
-  </scaled-group-box>
+    <grid-panel id="gallery.notices.lower"
+        style="grid-template-columns: 1fr 1fr; column-gap: 20px">
+      <group-box id="gallery.notices.badges"
+          text="Badge · counts, the maximum and dots"
+          classes="paper group-caption">
+        <grid-panel id="gallery.notices.badges.content"
+            dock="fill"
+            padding="12 22 16 22"
+            style="grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 16px 24px">
+          <label id="gallery.notices.inbox.caption"
+              text="Inbox"/>
+          <badge id="gallery.notices.inbox"
+              count="3"
+              accessible-name="3 unread messages"/>
+          <label id="gallery.notices.updates.caption"
+              text="Updates (maximum 99)"/>
+          <badge id="gallery.notices.updates"
+              count="120"
+              accessible-name="120 updates"/>
+          <label id="gallery.notices.drafts.caption"
+              text="Drafts (zero shown)"/>
+          <badge id="gallery.notices.drafts"
+              show-zero="true"
+              accessible-name="No drafts"/>
+          <label id="gallery.notices.activity.caption"
+              text="Activity (dot)"/>
+          <badge id="gallery.notices.activity"
+              mode="dot"
+              accessible-name="New activity"/>
+        </grid-panel>
+      </group-box>
 
-  <scaled-group-box id="gallery.notices.badges"
-      text="Badge · counts, the maximum and dots"
-      classes="paper group-caption"
-      design-size="450 220"
-      bounds="24 420 450 220">
-    <label id="gallery.notices.inbox.caption"
-        text="Inbox"
-        bounds="22 44 130 22"/>
-    <badge id="gallery.notices.inbox"
-        count="3"
-        accessible-name="3 unread messages"
-        bounds="160 45 60 20"/>
-    <label id="gallery.notices.updates.caption"
-        text="Updates (maximum 99)"
-        bounds="22 82 130 22"/>
-    <badge id="gallery.notices.updates"
-        count="120"
-        accessible-name="120 updates"
-        bounds="160 83 60 20"/>
-    <label id="gallery.notices.drafts.caption"
-        text="Drafts (zero shown)"
-        bounds="22 120 130 22"/>
-    <badge id="gallery.notices.drafts"
-        show-zero="true"
-        accessible-name="No drafts"
-        bounds="160 121 60 20"/>
-    <label id="gallery.notices.activity.caption"
-        text="Activity (dot)"
-        bounds="22 158 130 22"/>
-    <badge id="gallery.notices.activity"
-        mode="dot"
-        accessible-name="New activity"
-        bounds="160 165 60 8"/>
-  </scaled-group-box>
-
-  <scaled-group-box id="gallery.notices.empty"
-      text="EmptyState · nothing to show"
-      classes="paper group-caption"
-      design-size="460 220"
-      bounds="494 420 460 220">
-    <empty-state id="gallery.notices.empty.mail"
-        title="No messages"
-        description="Messages you receive appear here."
-        bounds="16 34 428 172"/>
-  </scaled-group-box>
+      <group-box id="gallery.notices.empty"
+          text="EmptyState · nothing to show"
+          classes="paper group-caption">
+        <flex-panel id="gallery.notices.empty.content"
+            dock="fill"
+            padding="8 16 16 16"
+            style="flex-direction: column">
+          <empty-state id="gallery.notices.empty.mail"
+              title="No messages"
+              description="Messages you receive appear here."
+              item-style="flex-grow: 1"/>
+        </flex-panel>
+      </group-box>
+    </grid-panel>
+  </flex-panel>
 </scaled-panel>

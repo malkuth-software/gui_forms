@@ -8,7 +8,8 @@
 // Order: the document is read, its model built and its objects made and
 // bound exactly as load_form does (the generated constructor's order);
 // then the window is made over the form's control and given the accept
-// and cancel buttons. A missing or mistyped source refuses the whole
+// and cancel buttons; a form whose client size is `content` is then sized
+// to its root (Window::size_client_to_content), before any host attaches. A missing or mistyped source refuses the whole
 // load (FD-6 R2) and nothing is built.
 
 #include "form_loader.hpp"

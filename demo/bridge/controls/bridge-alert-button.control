@@ -19,7 +19,7 @@
       <button id="@key" margin="0">
         <bind property="text" to="self.text" mode="one-way"/>
       </button>
-      <badge id="@count" margin="0" bounds="0 0 28 18">
+      <badge id="@count" margin="0" item-style="width: 28px; height: 18px">
         <bind property="count" to="self.count" mode="one-way"/>
       </badge>
     </flex-panel>

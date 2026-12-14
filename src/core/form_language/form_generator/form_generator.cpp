@@ -580,6 +580,7 @@ std::string FormGenerator::window_button(std::string_view property_name) const {
 void FormGenerator::write_window_constants(std::string& out) const {
     std::string title{};
     std::optional<Size> client_size{};
+    bool to_content = false;
     for (const FormProperty& property : model_.properties) {
         if (property.object.value != 0U) {
             continue;
@@ -587,6 +588,8 @@ void FormGenerator::write_window_constants(std::string& out) const {
         const std::string& property_name = type_of(0U).properties[property.schema_property].name;
         if (property_name == "text") {
             title = std::get<std::string>(property.value);
+        } else if (property_name == "client_size" && form_client_size_is_content(property.value)) {
+            to_content = true;
         } else if (property_name == "client_size") {
             client_size = std::get<Size>(property.value);
         }
@@ -596,10 +599,14 @@ void FormGenerator::write_window_constants(std::string& out) const {
     out += "    static constexpr std::optional<gui_forms::Size> window_client_size";
     if (client_size) {
         const BindingValue size_value{*client_size};
-        out += " = " + *value_literal(size_value) + ";\n\n";
+        out += " = " + *value_literal(size_value) + ";\n";
     } else {
-        out += "{};\n\n";
+        out += "{};\n";
     }
+    // client-size="content": the window sizes itself to its root
+    // (Window::size_client_to_content) before a host attaches.
+    out += "    static constexpr bool window_sizes_to_content = ";
+    out += to_content ? "true;\n\n" : "false;\n\n";
 }
 
 void FormGenerator::write_window(std::string& out) const {
@@ -873,6 +880,10 @@ void FormGenerator::write_derived_window(std::string& out) const {
         if (type_of(0U).properties[property.schema_property].name != "client_size") {
             continue;
         }
+        // `content` is sized in initialize, once the window holds its root.
+        if (form_client_size_is_content(property.value)) {
+            continue;
+        }
         client_size = *value_literal(property.value);
     }
     out += "// The window " + options_.source_name + " describes (stage B): its objects are members,\n";
@@ -938,6 +949,9 @@ void FormGenerator::write_derived_window(std::string& out) const {
         }
     }
     write_export(out, "root()", "model.");
+    out += "        if constexpr (window_sizes_to_content) {\n";
+    out += "            static_cast<void>(size_client_to_content());\n";
+    out += "        }\n";
     out += "    }\n";
     out += "};\n";
 }

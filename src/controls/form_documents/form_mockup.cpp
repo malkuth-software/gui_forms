@@ -88,6 +88,9 @@ struct FormMockupGeneration final {
     Control::Ptr root{};
     std::string title{};
     Size client_size{};
+    // client-size="content": client_size is the shown root's max-content
+    // size, measured once it is in the host (swap_trees).
+    bool size_to_content{};
     std::string accept_button{};
     std::string cancel_button{};
 };
@@ -335,6 +338,7 @@ bool MockupLoad::run(detail::FormMockupGeneration& generation) {
     if (loaded.window) {
         generation.title = (*loaded.window).title;
         generation.client_size = (*loaded.window).client_size.value_or(Size{});
+        generation.size_to_content = (*loaded.window).size_to_content;
         generation.accept_button = (*loaded.window).accept_button;
         generation.cancel_button = (*loaded.window).cancel_button;
     }
@@ -739,6 +743,11 @@ void MockupLoad::report(DiagnosticCode code, const ThemeSource& source, SourcePo
         } catch (const std::invalid_argument&) {
             // Neither button changes the shown tree.
         }
+    }
+    if (shown && generation.size_to_content) {
+        // Measured in the host's window, with its theme and text engine.
+        const LayoutConstraint widest{max_content_extent(), max_content_extent()};
+        generation.client_size = (*generation.root).measure_for_layout(widest);
     }
     state.swapping = false;
     return shown;

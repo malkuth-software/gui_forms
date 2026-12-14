@@ -6,71 +6,94 @@
    a DockNavigator beside it. gui_forms_add_form() compiles this document
    into containers-and-focus_form.hpp at build time.
 
-   gallery.containers.document is a declared boundary only: the page moves
-   its children into the shell's page body, where each is placed by its
-   bounds in design coordinates. The split container makes its two panels
-   itself, so the page fills them in code; the DockSite needs its workspace
-   to be made, so the page makes it and places it first in its group. The
-   page also keeps the splitter's distance and minimums, the faces, the
+   The page flows (layout study, stage D): gallery.containers.document is a
+   declared boundary only, and its one child, a FlexPanel column, takes the
+   page body's place. The specimens' faces and the docking group hold
+   layout panels docked to fill; nothing is placed by coordinates in the
+   form. The split container makes its two panels itself, so the page
+   fills them in code; the DockSite needs its workspace to be made, so the
+   page makes it and puts it first in the docking group's row. The page
+   also keeps the splitter's distance and minimums, the faces, the
    navigator's entries and every event handler in code. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.containers.document"
     design-size="1000 1076">
+  <flex-panel id="gallery.containers.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.containers.heading"
+        text="CONTAINERS AND FOCUS"
+        classes="heading page-title"/>
+    <label id="gallery.containers.lead"
+        text="Real retained composition: split allocation, wide hit target, collapse, focus transfer, nested scope."
+        classes="muted body"
+        text-wrapping="word"/>
 
-  <label id="gallery.containers.heading"
-      text="CONTAINERS AND FOCUS"
-      classes="heading page-title"
-      bounds="24 18 500 34"/>
-  <label id="gallery.containers.lead"
-      text="Real retained composition: split allocation, wide hit target, collapse, focus transfer, nested scope."
-      classes="muted body"
-      bounds="26 52 900 24"/>
+    <split-container id="gallery.containers.split"
+        item-style="height: 430px"/>
 
-  <split-container id="gallery.containers.split"
-      bounds="24 100 930 430"/>
+    <grid-panel id="gallery.containers.row-1"
+        style="grid-template-columns: 1fr 1fr; column-gap: 14px">
+      <container-control id="gallery.containers.base"
+          accessible-name="Base ContainerControl specimen"
+          item-style="height: 82px">
+        <panel id="gallery.containers.base.face"
+            border-style="line"
+            dock="fill">
+          <flex-panel id="gallery.containers.base.content"
+              dock="fill"
+              padding="12 14"
+              style="flex-direction: column; align-items: flex-start; row-gap: 6px">
+            <label id="gallery.containers.base.copy"
+                text="ContainerControl · active descendant + retained child composition"
+                classes="heading emphasis"/>
+            <button id="gallery.containers.base.focus"
+                text="Focus descendant"
+                item-style="min-width: 150px"/>
+          </flex-panel>
+        </panel>
+      </container-control>
 
-  <container-control id="gallery.containers.base"
-      accessible-name="Base ContainerControl specimen"
-      bounds="24 548 450 82">
-    <panel id="gallery.containers.base.face"
-        border-style="line"
-        dock="fill">
-      <label id="gallery.containers.base.copy"
-          text="ContainerControl · active descendant + retained child composition"
-          classes="heading emphasis"
-          bounds="14 12 390 24"/>
-      <button id="gallery.containers.base.focus"
-          text="Focus descendant"
-          bounds="14 42 150 28"/>
-    </panel>
-  </container-control>
+      <user-control id="gallery.containers.user"
+          accessible-name="UserControl lifecycle specimen"
+          item-style="height: 82px">
+        <panel id="gallery.containers.user.face"
+            border-style="line"
+            dock="fill">
+          <flex-panel id="gallery.containers.user.content"
+              dock="fill"
+              padding="12 14"
+              style="flex-direction: column; align-items: flex-start; row-gap: 6px">
+            <label id="gallery.containers.user.status"
+                text="UserControl · awaiting one-shot Loaded lifecycle"
+                classes="positive emphasis"/>
+            <button id="gallery.containers.user.action"
+                text="Reusable child action"
+                visual-style="command"
+                item-style="min-width: 178px"/>
+          </flex-panel>
+        </panel>
+      </user-control>
+    </grid-panel>
 
-  <user-control id="gallery.containers.user"
-      accessible-name="UserControl lifecycle specimen"
-      bounds="488 548 466 82">
-    <panel id="gallery.containers.user.face"
-        border-style="line"
-        dock="fill">
-      <label id="gallery.containers.user.status"
-          text="UserControl · awaiting one-shot Loaded lifecycle"
-          classes="positive emphasis"
-          bounds="14 12 420 24"/>
-      <button id="gallery.containers.user.action"
-          text="Reusable child action"
-          visual-style="command"
-          bounds="14 42 178 28"/>
-    </panel>
-  </user-control>
-
-  <scaled-group-box id="gallery.containers.docking.group"
-      text="DockSite · seams, captions, F6 regions, Ctrl+Tab navigator, auto-hide, collapse by priority"
-      design-size="930 400"
-      bounds="24 652 930 400"
-      classes="paper group-caption">
-    <label id="gallery.containers.docking.status"
-        text="Active: none"
-        classes="positive emphasis"
-        bounds="640 36 270 44"/>
-    <dock-navigator id="gallery.containers.navigator"
-        bounds="640 96 270 120"/>
-  </scaled-group-box>
+    <group-box id="gallery.containers.docking.group"
+        text="DockSite · seams, captions, F6 regions, Ctrl+Tab navigator, auto-hide, collapse by priority"
+        classes="paper group-caption">
+      <flex-panel id="gallery.containers.docking.content"
+          dock="fill"
+          padding="8 20 16 20"
+          style="flex-direction: row; column-gap: 20px">
+        <flex-panel id="gallery.containers.docking.side"
+            style="flex-direction: column; row-gap: 16px"
+            item-style="width: 270px">
+          <label id="gallery.containers.docking.status"
+              text="Active: none"
+              classes="positive emphasis"
+              text-wrapping="word"
+              item-style="min-height: 44px"/>
+          <dock-navigator id="gallery.containers.navigator"
+              item-style="height: 120px"/>
+        </flex-panel>
+      </flex-panel>
+    </group-box>
+  </flex-panel>
 </scaled-panel>

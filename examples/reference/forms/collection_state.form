@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- Three item-reporting collections. Their items are data, set by the
-   program, as are the choices' and sections' Value bindings. -->
+   program, as are the choices' and sections' Value bindings. The column
+   gives each its height; each takes the column's width. -->
 <form xmlns="urn:gui-forms:form:1" id="collections.window"
     text="Collection state"
     client-size="360 240">
 
-  <panel id="collections.root">
-    <command-bar id="commands" bounds="12 12 336 36"/>
-    <choice-group id="choices" bounds="12 60 336 40"/>
-    <expandable-sections id="sections" bounds="12 112 336 116"/>
-  </panel>
+  <flex-panel id="collections.root" padding="12" style="flex-direction: column; row-gap: 12px">
+    <command-bar id="commands" item-style="height: 36px"/>
+    <choice-group id="choices" item-style="height: 40px"/>
+    <expandable-sections id="sections" item-style="flex-grow: 1"/>
+  </flex-panel>
 </form>

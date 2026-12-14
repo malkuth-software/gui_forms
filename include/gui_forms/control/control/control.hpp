@@ -1817,6 +1817,11 @@ protected:
     // Text that wraps (Label) overrides it to answer min-content from its
     // widest unbreakable segment.
     [[nodiscard]] virtual Size measure_intrinsic(const LayoutConstraint& constraint);
+    // The band inside the padding that docked children leave free (Windows
+    // Forms' DisplayRectangle less the client): none by default; GroupBox
+    // answers its caption band, so a child docked to fill sits below the
+    // caption. Children placed by bounds are not moved by it.
+    [[nodiscard]] virtual Insets dock_insets() const noexcept;
     // Called by fill_part_geometry with `geometry` already sized to
     // anatomy().parts.size() and every record reset to absent.
     virtual void publish_part_geometry(std::span<PartGeometry> geometry) const;

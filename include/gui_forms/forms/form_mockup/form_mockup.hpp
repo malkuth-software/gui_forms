@@ -141,7 +141,9 @@ public:
     [[nodiscard]] const FormDocumentCheck& check() const& noexcept { return check_; }
     const FormDocumentCheck& check() const&& = delete;
     // The shown form's title and client size; empty and zero for a control
-    // root, a form that sets none, or no tree.
+    // root, a form that sets none, or no tree. A form whose client size is
+    // `content` answers its root's max-content size, measured when it was
+    // shown.
     [[nodiscard]] stxlib::View<char> title() const& noexcept;
     stxlib::View<char> title() const&& = delete;
     [[nodiscard]] Size client_size() const noexcept;

@@ -24,27 +24,40 @@ handlers that only record themselves):
 <!-- settings.form -->
 <form xmlns="urn:gui-forms:form:1" id="settings.window"
     text="Settings"
-    client-size="480 320"
+    client-size="content"
     accept-button="settings.ok"
     cancel-button="settings.cancel">
-  <panel id="settings.root">
-    <check-box id="settings.autosave"
-        text="Save automatically"
-        bounds="16 16 300 28">
-      <bind property="checked" to="autosave"/>
-    </check-box>
-    <numeric-up-down id="settings.interval" bounds="16 52 120 28" classes="field">
-      <bind property="value" to="interval_minutes"/>
-    </numeric-up-down>
-    <button id="settings.ok" text="OK" bounds="280 272 88 32" classes="default-action">
-      <bind property="command" to="accept"/>
-    </button>
-    <button id="settings.cancel" text="Cancel" bounds="376 272 88 32">
-      <bind property="command" to="dismiss"/>
-    </button>
-  </panel>
+  <flex-panel id="settings.root" padding="16"
+      style="flex-direction: column; row-gap: 1rem">
+    <grid-panel id="settings.fields"
+        style="grid-template-columns: auto 1fr; align-items: baseline; column-gap: 0.75rem; row-gap: 0.5rem">
+      <check-box id="settings.autosave"
+          text="Save automatically"
+          item-style="grid-column: 1 / 3">
+        <bind property="checked" to="autosave"/>
+      </check-box>
+      <label id="settings.interval.caption" text="Interval (minutes)"/>
+      <numeric-up-down id="settings.interval" classes="field" item-style="justify-self: start">
+        <bind property="value" to="interval_minutes"/>
+      </numeric-up-down>
+    </grid-panel>
+    <flex-panel id="settings.actions" style="justify-content: end; column-gap: 0.5rem">
+      <button id="settings.ok" text="OK" classes="default-action">
+        <bind property="command" to="accept"/>
+      </button>
+      <button id="settings.cancel" text="Cancel">
+        <bind property="command" to="dismiss"/>
+      </button>
+    </flex-panel>
+  </flex-panel>
 </form>
 ```
+
+The grid gives the fields a caption column as wide as its widest caption,
+and the row of buttons ends at the trailing edge. Nothing is placed by
+coordinates: every control takes its size from its content, the window
+sizes itself to the result, and a translation or a larger text scale
+reflows it.
 
 A form document is XML, read by STXlib's bounded XML reader (`stxlib::xml`): UTF-8
 (a byte order mark is admitted), elements, attributes, comments, the five
@@ -96,11 +109,28 @@ keeps the `.form` extension.
   `style="grid-template-columns: 1fr 2fr; column-gap: 6px"`. These are
   layout declarations, in `px`, `em`, `rem`, `ch` and percentages; a
   theme sets no lengths. A flex panel can decorate its gaps with solid
-  rules using the panel's text colour.
+  rules using the panel's text colour (a draft CSS feature: see
+  [Draft CSS](layout.md#draft-css)).
   See [Layout](layout.md). A grid's named spans are `span`
   elements directly inside it, before or between its children:
   `<span name="head" anchor="0 0" columns="2"/>`, placed with
   `area="head"` on a child.
+- **Placement.** A CSS layout panel places its children, so a child of
+  one writes no `bounds` (E822): a size it must have is its `item-style`
+  `width` and `height`, and without one it takes its content's size. A
+  panel, a group box, their scaled kinds, a tab page and a user control
+  place their children by `bounds`, with `dock` and `anchor`, as Windows
+  Forms does. The container states it with the reserved attribute
+  `placement="absolute"`, which changes nothing at run time; the docs, the
+  examples and the templates write it wherever they place by coordinates,
+  and the example lint (`tools/check_example_placement.py`) fails on one
+  that does not.
+- **The window's size.** The form's `client-size` is two numbers, or
+  `content`: the window is sized to its control's content, and its minimum
+  size to that control's narrowest layout (WPF's `SizeToContent`). It is
+  measured once, when the window is made, before it is shown
+  (`Window::size_client_to_content`); the generated class says which with
+  `window_sizes_to_content`.
 
 ## Refusals
 
@@ -130,6 +160,8 @@ A refused document generates nothing.
 | E818 `form_binding_option_invalid` | an unknown `bind` attribute, or a misplaced one, such as `mode="two-way"` on a one-way property |
 | E820 `form_property_renamed` | a property the language spells another way: `layout-direction` is written `right-to-left` (left-to-right is `no`, right-to-left is `yes`, inherit is `inherit`) |
 | E821 `form_xml_invalid` | a document that is not well-formed XML in the reader's subset (the detail names what the reader found), text inside an object, or a missing, wrong or extra `xmlns` |
+| E822 `form_bounds_in_flow` | `bounds` on a child of a CSS layout panel, written or bound: give the size in `item-style` (`width`, `height`), or none |
+| E823 `form_placement_invalid` | `placement` on a CSS layout panel, or a value other than `absolute` on a container that places by bounds |
 | E824 `form_geometry_invalid` | a geometry element (`well`, `seam`, `fold`, `shelf`, `relief`) with an authored coordinate, a placement its kind or its panel does not admit, a reference to anything but a direct child, an unknown attribute or any content; see layout.md, Geometry |
 | E999 `not_yet_built` | a reserved form, such as a binding's `converter` |
 

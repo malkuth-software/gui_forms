@@ -5,106 +5,125 @@
    with a CommandBar over the Window's BindingContext. gui_forms_add_form() compiles this document into
    value-editors_form.hpp at build time.
 
-   gallery.value-editors.document is a declared boundary only: the page
-   moves its children into the shell's page body, where each is placed by
-   its bounds in design coordinates. The page keeps in code the record and
-   every value drawn from it (the colour editor's value, the preview's
-   colour, the list's groups and rows, the rack's module and its Reset
-   button), the flags list's width, the Commands, every event handler and the
-   status lines' reports; the flags editor's
-   enumeration and value are in the document. -->
+   The page flows (layout study, stage D): gallery.value-editors.document is
+   a declared boundary only, and its one child, a FlexPanel column, takes the
+   shell's page body's place. Each group box holds a layout panel docked to
+   fill; nothing is placed by coordinates, so a longer text or a larger text
+   scale reflows the page instead of clipping it. The page keeps in code the
+   record and every value drawn from it (the colour editor's value, the
+   preview's colour, the list's groups and rows, the rack's module and its
+   Reset button), the flags list's width, the Commands, every event handler
+   and the status lines' reports; the flags editor's enumeration and value
+   are in the document. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.value-editors.document"
     design-size="1000 900">
+  <flex-panel id="gallery.value-editors.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.value-editors.heading"
+        text="VALUE EDITORS"
+        classes="heading page-title"/>
+    <label id="gallery.value-editors.lead"
+        text="One record, four views: typed color and flags editors, a grouped PropertyList, and an InstrumentRack module, all kept equal by the owner."
+        classes="muted body"
+        text-wrapping="word"/>
 
-  <label id="gallery.value-editors.heading"
-      text="VALUE EDITORS"
-      classes="heading page-title"
-      bounds="24 18 620 34"/>
-  <label id="gallery.value-editors.lead"
-      text="One record, four views: typed color and flags editors, a grouped PropertyList, and an InstrumentRack module, all kept equal by the owner."
-      classes="muted body"
-      bounds="26 52 920 24"/>
+    <grid-panel id="gallery.value-editors.row-1"
+        style="grid-template-columns: 1fr 1fr; column-gap: 20px; row-gap: 16px">
+      <group-box id="gallery.value-editors.editors"
+          text="ColorValueEditor · FlagsValueEditor · typed fields of the record"
+          classes="paper group-caption"
+          item-style="grid-column: 1; grid-row: 1">
+        <grid-panel id="gallery.value-editors.editors.content"
+            dock="fill"
+            padding="8 20 12 20"
+            style="grid-template-columns: auto 1fr auto; align-items: center; gap: 12px 16px">
+          <label id="gallery.value-editors.color.caption"
+              text="Tint"
+              classes="heading note-strong"/>
+          <color-value-editor id="gallery.value-editors.color"
+              accessible-name="Lamp tint"/>
+          <panel id="gallery.value-editors.preview"
+              accessible-name="Tint preview"
+              item-style="width: 92px; height: 30px"/>
+          <label id="gallery.value-editors.flags.caption"
+              text="Edges"
+              classes="heading note-strong"/>
+          <flags-value-editor id="gallery.value-editors.flags"
+              accessible-name="Lamp edges"
+              enumeration-name="Edges"
+              none-name="None"
+              flag-names="Top Left Right Bottom"
+              checked-flags="Top Left"/>
+          <label id="gallery.value-editors.editor-status"
+              text="Enter commits · Esc restores · F4 drops the flags list down"
+              classes="positive note-medium"
+              text-wrapping="word"
+              vertical-alignment="start"
+              item-style="grid-column: 1 / 4"/>
+        </grid-panel>
+      </group-box>
 
-  <scaled-group-box id="gallery.value-editors.editors"
-      text="ColorValueEditor · FlagsValueEditor · typed fields of the record"
-      design-size="450 170"
-      bounds="24 92 450 170"
-      classes="paper group-caption">
-    <label id="gallery.value-editors.color.caption"
-        text="Tint"
-        classes="heading note-strong"
-        bounds="20 42 60 22"/>
-    <color-value-editor id="gallery.value-editors.color"
-        accessible-name="Lamp tint"
-        bounds="84 37 236 30"/>
-    <panel id="gallery.value-editors.preview"
-        accessible-name="Tint preview"
-        bounds="336 37 92 30"/>
-    <label id="gallery.value-editors.flags.caption"
-        text="Edges"
-        classes="heading note-strong"
-        bounds="20 96 60 22"/>
-    <flags-value-editor id="gallery.value-editors.flags"
-        accessible-name="Lamp edges"
-        enumeration-name="Edges"
-        none-name="None"
-        flag-names="Top Left Right Bottom"
-        checked-flags="Top Left"
-        bounds="84 91 236 30"/>
-    <label id="gallery.value-editors.editor-status"
-        text="Enter commits · Esc restores · F4 drops the flags list down"
-        classes="positive note-medium"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="20 130 410 34"/>
-  </scaled-group-box>
+      <group-box id="gallery.value-editors.binding"
+          text="BindingContext · Window-scoped membership of one BindingSource"
+          classes="paper group-caption"
+          item-style="grid-column: 1; grid-row: 2">
+        <grid-panel id="gallery.value-editors.binding.content"
+            dock="fill"
+            padding="8 20 12 20"
+            style="grid-template-columns: 1fr; row-gap: 12px">
+          <command-bar id="gallery.value-editors.binding-commands"
+              accessible-name="Binding context commands"/>
+          <label id="gallery.value-editors.binding-status"
+              text=""
+              classes="positive note-medium"
+              text-wrapping="word"
+              vertical-alignment="start"/>
+        </grid-panel>
+      </group-box>
 
-  <scaled-group-box id="gallery.value-editors.binding"
-      text="BindingContext · Window-scoped membership of one BindingSource"
-      design-size="450 142"
-      bounds="24 280 450 142"
-      classes="paper group-caption">
-    <command-bar id="gallery.value-editors.binding-commands"
-        accessible-name="Binding context commands"
-        bounds="20 38 410 32"/>
-    <label id="gallery.value-editors.binding-status"
-        text=""
-        classes="positive note-medium"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="20 84 410 48"/>
-  </scaled-group-box>
+      <group-box id="gallery.value-editors.record"
+          text="PropertyList · the record as grouped rows"
+          classes="paper group-caption"
+          item-style="grid-column: 2; grid-row: 1 / 3">
+        <grid-panel id="gallery.value-editors.record.content"
+            dock="fill"
+            padding="8 20 12 20"
+            style="grid-template-columns: 1fr">
+          <property-list id="gallery.value-editors.properties"
+              accessible-name="Lamp profile properties"
+              item-style="height: 274px"/>
+        </grid-panel>
+      </group-box>
+    </grid-panel>
 
-  <scaled-group-box id="gallery.value-editors.record"
-      text="PropertyList · the record as grouped rows"
-      design-size="460 330"
-      bounds="494 92 460 330"
-      classes="paper group-caption">
-    <property-list id="gallery.value-editors.properties"
-        accessible-name="Lamp profile properties"
-        bounds="20 36 420 274"/>
-  </scaled-group-box>
+    <group-box id="gallery.value-editors.rack-group"
+        text="InstrumentRack · the same record as one compact module"
+        classes="paper group-caption">
+      <grid-panel id="gallery.value-editors.rack-group.content"
+          dock="fill"
+          padding="8 20 12 20"
+          style="grid-template-columns: 1fr">
+        <instrument-rack id="gallery.value-editors.rack"
+            accessible-name="Lamp profile rack"
+            item-style="height: 140px"/>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.value-editors.rack-group"
-      text="InstrumentRack · the same record as one compact module"
-      design-size="930 190"
-      bounds="24 440 930 190"
-      classes="paper group-caption">
-    <instrument-rack id="gallery.value-editors.rack"
-        accessible-name="Lamp profile rack"
-        bounds="20 36 890 140"/>
-  </scaled-group-box>
-
-  <scaled-group-box id="gallery.value-editors.picker-group"
-      text="ColorPicker · FormLayout · the tint picked, and read back in labeled rows"
-      design-size="930 230"
-      bounds="24 648 930 230"
-      classes="paper group-caption">
-    <color-picker id="gallery.value-editors.picker"
-        accessible-name="Lamp tint picker"
-        bounds="20 36 280 178"/>
-    <form-layout id="gallery.value-editors.readout"
-        accessible-name="Tint readout"
-        bounds="330 36 580 178"/>
-  </scaled-group-box>
+    <group-box id="gallery.value-editors.picker-group"
+        text="ColorPicker · FormLayout · the tint picked, and read back in labeled rows"
+        classes="paper group-caption">
+      <grid-panel id="gallery.value-editors.picker-group.content"
+          dock="fill"
+          padding="8 20 12 20"
+          style="grid-template-columns: 280px 1fr; column-gap: 30px">
+        <color-picker id="gallery.value-editors.picker"
+            accessible-name="Lamp tint picker"
+            item-style="height: 178px"/>
+        <form-layout id="gallery.value-editors.readout"
+            accessible-name="Tint readout"
+            item-style="height: 178px"/>
+      </grid-panel>
+    </group-box>
+  </flex-panel>
 </scaled-panel>

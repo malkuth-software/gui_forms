@@ -6089,6 +6089,8 @@ stxlib::Optional<double> Control::inline_baseline(double width) {
 
 bool Control::fills_layout_slot() const noexcept { return false; }
 
+Insets Control::dock_insets() const noexcept { return Insets{}; }
+
 // recursion-bound: maximum_control_tree_depth; stack 32 bytes per level
 Size Control::measure_intrinsic(const LayoutConstraint& constraint) {
     const Size available = measure_available_size(constraint);
@@ -6165,7 +6167,10 @@ void Control::arrange(Rect final_bounds) {
         viewport.y + padding.read().top,
         std::max(0.0, viewport.width - padding.read().left - padding.read().right),
         std::max(0.0, viewport.height - padding.read().top - padding.read().bottom)};
-    Rect remaining = client;
+    const Insets reserved = dock_insets();
+    Rect remaining{client.x + reserved.left, client.y + reserved.top,
+                   std::max(0.0, client.width - reserved.left - reserved.right),
+                   std::max(0.0, client.height - reserved.top - reserved.bottom)};
     // In a right-to-left parent the dock and anchor layout is computed left
     // to right and mirrored about the viewport, padding included: dock
     // left docks right, anchor left anchors right, and a requested x is

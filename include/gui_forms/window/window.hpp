@@ -96,6 +96,18 @@ public:
     // asks for a size with ApplicationWindowHandle::request_client_size.
     void resize(Size client_size);
     void set_scale(double scale);
+    // Sizes the client area to its content (a form's client-size="content";
+    // WPF's SizeToContent): the root control's max-content size, its
+    // margin and the band the window reserves around the root slot, and
+    // sets minimum_size to the root's min-content width by its height at
+    // that width. Measured once, at the call, with the window's theme and
+    // text engine; nothing refits it later, and a host's own resize then
+    // stands. Returns the client size. Call it before a host attaches (a
+    // loaded form and a generated form's constructor do): once one has,
+    // std::logic_error, changing nothing, since the native window's size is
+    // asked for with ApplicationWindowHandle::request_client_size. UI
+    // thread.
+    Size size_client_to_content();
 
     // The window outer band (owner, 2026-11-08; gui_forms/presentation/band/
     // window_band.hpp). declare_band reserves the band on each side (one
