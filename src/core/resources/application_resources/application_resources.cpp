@@ -234,12 +234,55 @@ void ApplicationResources::note_system_colour_hints(const SystemColourHints& hin
     if (system_colour_hints_ == hints) {
         return;
     }
+    const bool palette_changed = !(system_colour_hints_.high_contrast == hints.high_contrast);
     system_colour_hints_ = hints;
     const SystemColourHints current = system_colour_hints_;
+    if (palette_changed) {
+        // Every window draws in the new palette (or GUI.Forms' own when the
+        // host left high contrast). No handler runs here.
+        host_high_contrast_.clear();
+        for (SurfaceRoot* const window : windows_) {
+            detail::SurfaceResourceAccess::show_host_high_contrast(*window);
+        }
+    }
     if (install_host_accent_theme() && !show_theme_in_windows()) {
         return;
     }
     gui_forms::detail::call_out_last(system_colour_hints_changed_, current);
+}
+
+const HostHighContrast* ApplicationResources::host_high_contrast(const Theme& theme) const noexcept {
+    for (const std::shared_ptr<const HostHighContrast>& host : host_high_contrast_) {
+        if ((*host).theme.get() == &theme) {
+            return host.get();
+        }
+    }
+    return nullptr;
+}
+
+void ApplicationResources::prepare_host_high_contrast(const std::shared_ptr<const Theme>& theme) {
+    if (!theme || system_colour_hints_.high_contrast.absent() || host_high_contrast(*theme) != nullptr) {
+        return;
+    }
+    // Records whose theme only this list holds are let go here.
+    std::size_t kept = 0U;
+    for (std::size_t index = 0U; index < host_high_contrast_.size(); ++index) {
+        const bool in_use = (*host_high_contrast_[index]).theme.use_count() > 1L;
+        if (in_use) {
+            host_high_contrast_[kept] = std::move(host_high_contrast_[index]);
+            ++kept;
+        }
+    }
+    host_high_contrast_.resize(kept);
+    std::shared_ptr<HostHighContrast> host = gui_forms::detail::make_library_shared<HostHighContrast>();
+    (*host).theme = theme;
+    (*host).palette = *system_colour_hints_.high_contrast.value();
+    (*host).roles = (*theme).definition().roles;
+    for (std::size_t index = 0U; index < (*host).roles.size(); ++index) {
+        ControlRoleRecipes& role = (*host).roles[index];
+        role = derive_high_contrast_recipes(std::move(role), static_cast<ControlVisualRole>(index), (*host).palette);
+    }
+    host_high_contrast_.push_back(std::move(host));
 }
 
 // A program theme derived from an accent that follows the host (lodestone,

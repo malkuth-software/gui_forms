@@ -59,6 +59,32 @@ reports replaces the window's `PresentationSettings::reduced_motion` and
 macOS Increase Contrast is reported as `CompositorState::increased_contrast` and
 never turns on `high_contrast`.
 
+### High-contrast palette
+
+While Windows high contrast is on, GUI.Forms draws high contrast in the
+active contrast theme's colors, a theme the user edited included. The
+Windows host reads them with `GetSysColor` into
+`SystemColourHints::high_contrast` (a `HighContrastPalette`: `window`,
+`window_text`, `button_face`, `button_text`, `highlight`, `highlight_text`,
+`gray_text`, `hot_light`) and reports them again on `WM_SYSCOLORCHANGE`,
+`WM_THEMECHANGED` and `WM_SETTINGCHANGE`.
+
+| Drawn as | Windows system color |
+| --- | --- |
+| paper, its ink and lines | `COLOR_WINDOW`, `COLOR_WINDOWTEXT` |
+| chrome plates and their ink | `COLOR_BTNFACE`, `COLOR_BTNTEXT` |
+| a selection, a pressed part | `COLOR_HIGHLIGHT`, `COLOR_HIGHLIGHTTEXT` |
+| disabled ink | `COLOR_GRAYTEXT` |
+| focus cue, hot and pending edges | `COLOR_HOTLIGHT` |
+
+The pressed, disabled and invalid edges have no system color and stay
+GUI.Forms' own. A palette change makes each theme's high-contrast records
+once in the new palette (`ApplicationResources::host_high_contrast`) and
+repaints every window without laying it out. macOS, Linux and a Windows
+session without high contrast report no palette; a window with
+`high_contrast` set there draws in GUI.Forms' own palette
+(`gui_forms_high_contrast_palette()`).
+
 ## Timing, motion and flashing
 
 - A tooltip opened from the keyboard stays until focus moves or Escape closes it.

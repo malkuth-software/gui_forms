@@ -199,7 +199,8 @@ StyleValue value_of(const Control& control, const StylePropertyDeclaration& regi
                                                        : declared_value(control, registered, *resolved.declaration);
     if (value.kind == StylePropertyKind::colour && forced_colours_of(control)) {
         value.colour = high_contrast_colour(value.origin, ColourPosition::fill, surface_state_of(states),
-                                            states.contains(AnatomyState::selected));
+                                            states.contains(AnatomyState::selected),
+                                            high_contrast_palette_of(control.visual_context()));
     }
     return value;
 }

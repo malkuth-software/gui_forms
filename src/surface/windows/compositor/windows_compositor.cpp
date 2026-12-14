@@ -115,6 +115,28 @@ Color highlight_colour() noexcept {
     return colour;
 }
 
+Color system_colour(int index) noexcept {
+    const COLORREF value = GetSysColor(index);
+    const Color colour = Color::rgba(GetRValue(value), GetGValue(value), GetBValue(value));
+    return colour;
+}
+
+// The active contrast theme's palette, as GetSysColor answers it while
+// high contrast is on (a theme the user edited included). The three state
+// colours Windows has no names for are GUI.Forms' own.
+HighContrastPalette system_high_contrast_palette() noexcept {
+    HighContrastPalette palette = gui_forms_high_contrast_palette();
+    palette.window = system_colour(COLOR_WINDOW);
+    palette.window_text = system_colour(COLOR_WINDOWTEXT);
+    palette.button_face = system_colour(COLOR_BTNFACE);
+    palette.button_text = system_colour(COLOR_BTNTEXT);
+    palette.highlight = system_colour(COLOR_HIGHLIGHT);
+    palette.highlight_text = system_colour(COLOR_HIGHLIGHTTEXT);
+    palette.gray_text = system_colour(COLOR_GRAYTEXT);
+    palette.hot_light = system_colour(COLOR_HOTLIGHT);
+    return palette;
+}
+
 bool high_contrast_on() noexcept {
     HIGHCONTRASTW contrast{};
     contrast.cbSize = sizeof(contrast);
@@ -236,9 +258,12 @@ CompositorState read_windows_compositor_state(HWND window, CompositorGeneration 
     // Capability accessibility_preferences: animation effects and text size.
     state.reduced_motion = !client_area_animations_on();
     state.text_scale = text_scale_factor();
-    // T4 theme variants. Windows' own high-contrast palette is not taken:
-    // GUI.Forms' high contrast uses its own (a recorded divergence).
+    // T4 theme variants, and the contrast theme's palette while high
+    // contrast is on: GUI.Forms' high contrast draws in it.
     state.dark_scheme = dark_applications();
+    if (state.high_contrast) {
+        state.system_colours.high_contrast.set(system_high_contrast_palette());
+    }
     const std::optional<Color> accent = accent_colour();
     if (accent.has_value()) {
         state.system_colours.accent.set(*accent);
@@ -248,7 +273,8 @@ CompositorState read_windows_compositor_state(HWND window, CompositorGeneration 
 }
 
 bool windows_compositor_message(UINT message, WPARAM wparam, LPARAM lparam) noexcept {
-    if (message == WM_THEMECHANGED || message == WM_DWMCOMPOSITIONCHANGED) {
+    // A system colour changed (a contrast theme chosen or edited).
+    if (message == WM_THEMECHANGED || message == WM_DWMCOMPOSITIONCHANGED || message == WM_SYSCOLORCHANGE) {
         return true;
     }
     if (message != WM_SETTINGCHANGE) {

@@ -219,6 +219,10 @@ public:
     // high-contrast pair. None where the theme declares no such role.
     [[nodiscard]] stxlib::Optional<ThemeRoleColours> application_role(std::string_view name,
                                                                       const MediaFacts& facts) const noexcept;
+    // As above, a forced role's pair read from `palette` (the host's,
+    // high_contrast_palette_of) in place of GUI.Forms' own.
+    [[nodiscard]] stxlib::Optional<ThemeRoleColours> application_role(std::string_view name, const MediaFacts& facts,
+                                                                      const HighContrastPalette& palette) const noexcept;
 
 private:
     // The six-argument resolve() without the control's kept results; sets

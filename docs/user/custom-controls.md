@@ -296,7 +296,8 @@ fallback) takes the color of its role's side, and a literal or the
 initial value takes the state's plate. `StyleValue::origin` holds the
 role it was written with, so a routine drawing the color as an edge or
 text can map it itself with `high_contrast_colour(origin, position,
-state, selected)`.
+state, selected, high_contrast_palette_of(context))`, which draws in the
+host's palette where it reports one.
 
 ## Primitives of your own
 

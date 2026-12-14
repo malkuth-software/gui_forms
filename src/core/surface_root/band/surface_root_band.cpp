@@ -430,6 +430,7 @@ void SurfaceRoot::refresh_band() {
         ControlVisualContext context;
         context.high_contrast = presentation_settings_.high_contrast;
         context.dark = presentation_settings_.colour_scheme == ColourScheme::dark;
+        context.host_high_contrast = shown_host_high_contrast();
         const ControlVisualRecipe& recipe = (*theme_).resolve(ControlVisualRole::window, context);
         Insets asked{};
         if (band_.options.edges.present()) {

@@ -87,7 +87,10 @@ bool rules_use_ancestors(const Control& control) noexcept {
 
 stxlib::Optional<ThemeRoleColours> application_role(const Control& control, const std::string_view name,
                                                     const MediaFacts& media) noexcept {
-    const stxlib::Optional<ThemeRoleColours> colours = control.effective_theme().application_role(name, media);
+    // Under forced colors, in the host's palette where it reports one.
+    const HighContrastPalette palette = high_contrast_palette_of(control.visual_context());
+    const stxlib::Optional<ThemeRoleColours> colours =
+        control.effective_theme().application_role(name, media, palette);
     return colours;
 }
 

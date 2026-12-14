@@ -36,6 +36,7 @@ public:
         SurfaceRoot::commit_inline_restyles(restyles);
     }
     static void apply_theme(SurfaceRoot& root, const std::shared_ptr<const Theme>& theme) { root.apply_theme(theme); }
+    static void show_host_high_contrast(SurfaceRoot& root) { root.show_host_high_contrast(); }
     static void follow_host_colour_scheme(SurfaceRoot& root, bool automatic) {
         root.follow_host_colour_scheme(automatic);
     }

@@ -266,6 +266,7 @@ std::uint64_t SurfaceRoot::backplane_facts() const {
         context.surface = active_ ? ControlSurfaceState::normal : ControlSurfaceState::deactivated;
         context.high_contrast = presentation_settings_.high_contrast;
         context.dark = presentation_settings_.colour_scheme == ColourScheme::dark;
+        context.host_high_contrast = shown_host_high_contrast();
         const SurfaceMaterial material = backplane_base(context);
         bool reads_images = !material.masks.empty();
         for (const MaterialFillLayer& layer : material.fills) {
@@ -311,6 +312,7 @@ bool SurfaceRoot::paint_backplane_into(const BackplaneRegion& region, const Back
     context.surface = active_ ? ControlSurfaceState::normal : ControlSurfaceState::deactivated;
     context.high_contrast = presentation_settings_.high_contrast;
     context.dark = presentation_settings_.colour_scheme == ColourScheme::dark;
+    context.host_high_contrast = shown_host_high_contrast();
     const SurfaceMaterial material = backplane_base(context);
     const std::uint64_t awaits = engine_parts_.unrecorded_awaits();
     engine_parts_.bake_backplane_material(material, client_extent_.size(), region, &image_resources(), image,

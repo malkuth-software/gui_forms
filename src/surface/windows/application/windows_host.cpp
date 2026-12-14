@@ -2862,6 +2862,7 @@ public:
             break;
         case WM_THEMECHANGED:
         case WM_DWMCOMPOSITIONCHANGED:
+        case WM_SYSCOLORCHANGE:
             if (detail::windows_compositor_message(message, wparam, lparam)) {
                 report_compositor_state();
             }

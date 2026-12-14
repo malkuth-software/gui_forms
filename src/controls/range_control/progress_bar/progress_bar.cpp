@@ -324,13 +324,14 @@ bool ProgressBar::animated_style() const noexcept {
 namespace {
 
 // One effect colour from the theme: the role's colour, or under the forced
-// high-contrast pass the pass's colour for the role, drawn as a fill.
+// high-contrast pass the pass's colour for the role in the context's
+// palette (high_contrast_palette_of), drawn as a fill.
 Color effect_colour(const EffectColourDeclaration& declared, const ControlVisualContext& context) noexcept {
     if (!context.high_contrast) {
         return declared.colour;
     }
-    const Color remapped =
-        high_contrast_colour(declared.origin, ColourPosition::fill, context.surface, context.selected);
+    const Color remapped = high_contrast_colour(declared.origin, ColourPosition::fill, context.surface,
+                                                context.selected, high_contrast_palette_of(context));
     return remapped;
 }
 

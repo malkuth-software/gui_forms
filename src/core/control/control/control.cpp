@@ -2225,7 +2225,8 @@ stxlib::Optional<ThemeRoleColours> Control::theme_role_colours(std::string_view 
     if (&chosen == &effective) {
         return stxlib::Optional<ThemeRoleColours>::none();
     }
-    const stxlib::Optional<ThemeRoleColours> from_chosen = chosen.application_role(name, facts);
+    const HighContrastPalette palette = high_contrast_palette_of(visual_context());
+    const stxlib::Optional<ThemeRoleColours> from_chosen = chosen.application_role(name, facts, palette);
     return from_chosen;
 }
 
@@ -2312,6 +2313,15 @@ void Control::set_theme_override(std::shared_ptr<const Theme> theme) {
     advance_inherited_generation();
     commit_inline_restyles(restyles);
     prepare_composite_looks();
+    // Its records in the host's high-contrast palette, where it reports one.
+    // A control attached later takes them at the next palette change.
+    SurfaceRoot* const root = attached_root();
+    if (root != nullptr) {
+        const std::shared_ptr<ApplicationResources> resources = (*root).resources();
+        if (resources) {
+            (*resources).prepare_host_high_contrast(theme_override_);
+        }
+    }
     invalidate_subtree(invalidation::conservative_subtree);
 }
 
@@ -2746,6 +2756,11 @@ ControlVisualContext Control::visual_context(VisualInteraction interaction) cons
     const detail::tracker::SurfaceFacts* const facts = surface_facts();
     result.high_contrast = facts != nullptr && (*facts).presentation.high_contrast;
     result.dark = facts != nullptr && (*facts).presentation.colour_scheme == ColourScheme::dark;
+    // The theme's records in the host's high-contrast palette, where the
+    // host reports one.
+    if (result.high_contrast && (*facts).resources != nullptr) {
+        result.host_high_contrast = (*(*facts).resources).host_high_contrast(effective_theme());
+    }
     if (!effectively_enabled() || shown_disabled) {
         result.surface = ControlSurfaceState::disabled;
     } else if (visual_status_ == ControlVisualStatus::invalid) {

@@ -6,6 +6,7 @@
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../control/control/control_tree_access.hpp"
+#include "../../control/control/control_tree_walk.hpp"
 #include "../../failure/fail_fast.hpp"
 #include "../../dispatcher/state/dispatcher_state.hpp"
 #include "../../drag_engine/drag_engine.hpp"
@@ -163,6 +164,7 @@ void SurfaceRoot::apply_client_resize(Rect old_bounds, Rect new_bounds, bool wid
     ControlVisualContext base_context;
     base_context.surface = active_ ? ControlSurfaceState::normal : ControlSurfaceState::deactivated;
     base_context.high_contrast = presentation_settings_.high_contrast;
+    base_context.host_high_contrast = shown_host_high_contrast();
     const stxlib::Optional<double> base_band = surface_material_resize_band(backplane_base(base_context));
     if (base_band.present()) {
         // The outer band moves with the edges too, its rounded corners
@@ -647,6 +649,11 @@ bool SurfaceRoot::show_theme(const std::shared_ptr<const Theme>& shown) {
         return true;
     }
     theme_ = shown;
+    // Its records in the host's high-contrast palette, while the host
+    // reports one, before anything resolves them.
+    if (resources_) {
+        (*resources_).prepare_host_high_contrast(theme_);
+    }
     // Composite looks are compiled for the new theme here, before anything
     // resolves them (detail::CompositeLook::prepare).
     if (root_) {
@@ -695,6 +702,60 @@ bool SurfaceRoot::show_theme(const std::shared_ptr<const Theme>& shown) {
     const std::shared_ptr<const Theme> emitted = theme_;
     const bool survived = detail::call_out(call_out_caller(), theme_changed_, *emitted);
     return survived;
+}
+
+const HostHighContrast* SurfaceRoot::shown_host_high_contrast() const noexcept {
+    if (!presentation_settings_.high_contrast || !resources_ || !theme_) {
+        return nullptr;
+    }
+    const HostHighContrast* const host = (*resources_).host_high_contrast(*theme_);
+    return host;
+}
+
+void SurfaceRoot::prepare_host_high_contrast_overrides(Control& tree) {
+    // Every control override in `tree`, in pre-order in fixed storage (the
+    // depth rule); preparing changes no child list.
+    detail::SubtreeWalk walk(tree);
+    for (Control* current = walk.next(); current != nullptr; current = walk.next()) {
+        const std::shared_ptr<const Theme> override_theme = (*current).theme_override();
+        if (override_theme) {
+            (*resources_).prepare_host_high_contrast(override_theme);
+        }
+    }
+}
+
+void SurfaceRoot::show_host_high_contrast() {
+    // The host's high-contrast palette changed (a contrast theme chosen,
+    // edited or left). The resources dropped every record in the old one:
+    // the themes this window draws in are made again in the new one, and
+    // every part is drawn again. Nothing is laid out again: the palette
+    // changes colours only.
+    if (!resources_) {
+        return;
+    }
+    (*resources_).prepare_host_high_contrast(theme_);
+    if (overrides_ && (*overrides_).theme) {
+        (*resources_).prepare_host_high_contrast((*overrides_).theme);
+    }
+    if (root_) {
+        prepare_host_high_contrast_overrides(*root_);
+    }
+    for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
+        if (const Control::Ptr overlay_root = (*overlay).overlay()) {
+            prepare_host_high_contrast_overrides(*overlay_root);
+        }
+    }
+    engine_parts_.invalidate_rasters();
+    damage_backplane_readers(nullptr);
+    refresh_band();
+    if (root_) {
+        mark_subtree_dirty(*root_, Dirty::paint);
+    }
+    for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
+        if (const Control::Ptr overlay_root = (*overlay).overlay()) {
+            mark_subtree_dirty(*overlay_root, Dirty::paint);
+        }
+    }
 }
 
 void SurfaceRoot::report_frame_moved() {

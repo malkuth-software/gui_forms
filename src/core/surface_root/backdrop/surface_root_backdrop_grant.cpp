@@ -243,6 +243,7 @@ SurfaceMaterial SurfaceRoot::backplane_material() const {
     context.surface = active_ ? ControlSurfaceState::normal : ControlSurfaceState::deactivated;
     context.high_contrast = presentation_settings_.high_contrast;
     context.dark = presentation_settings_.colour_scheme == ColourScheme::dark;
+    context.host_high_contrast = shown_host_high_contrast();
     SurfaceMaterial material = backplane_base(context);
     return material;
 }
