@@ -4,6 +4,7 @@
 
 #include "gui_forms/layout/geometry/geometry.hpp"
 #include "gui_forms/layout/geometry/geometry_access.hpp"
+#include "gui_forms/layout/geometry/geometry_facts.hpp"
 #include "gui_forms/layout/geometry/geometry_store.hpp"
 
 #include "gui_forms/control/control/control.hpp"
@@ -20,6 +21,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <optional>
 #include <span>
 #include <string>
@@ -138,6 +140,8 @@ struct Fold final {
     fold.word(view.items.size());
     for (const detail::GeometryItemView& item : view.items) {
         fold.text(item.id);
+        // The control too: a child replaced under the same ID takes facts.
+        fold.word(static_cast<std::uint64_t>(std::bit_cast<std::uintptr_t>(item.control)));
         fold.rect(item.border);
         fold.rect(item.margin);
         fold.word(item.line);
@@ -311,6 +315,45 @@ std::uint64_t geometry_resolutions(const Control& container) noexcept {
     return (*store).resolutions();
 }
 
+AnatomyStateSet geometry_fact_states(const GeometryFacts& facts) noexcept {
+    AnatomyStateSet states{};
+    if (facts.within != 0U) {
+        states.insert(AnatomyState::within_well);
+    }
+    switch (facts.depth) {
+    case 0U: break;
+    case 1U: states.insert(AnatomyState::depth_1); break;
+    case 2U: states.insert(AnatomyState::depth_2); break;
+    case 3U: states.insert(AnatomyState::depth_3); break;
+    default: states.insert(AnatomyState::depth_4); break;
+    }
+    // Each side's four states are consecutive, in GeometryEdge's order,
+    // and the sides follow GeometrySide's.
+    const std::array<GeometrySide, 4U> sides{{GeometrySide::top, GeometrySide::end, GeometrySide::bottom,
+                                              GeometrySide::start}};
+    for (const GeometrySide side : sides) {
+        const unsigned first = static_cast<unsigned>(AnatomyState::edge_top_free) + 4U * static_cast<unsigned>(side);
+        const unsigned state = first + static_cast<unsigned>(geometry_edge(facts, side));
+        states.insert(static_cast<AnatomyState>(state));
+    }
+    if (facts.on != 0U) {
+        states.insert(AnatomyState::on_shelf);
+    }
+    if (facts.near != 0U) {
+        states.insert(AnatomyState::near_fold);
+    }
+    return states;
+}
+
+GeometryFacts read_geometry_facts(const Control& child) noexcept {
+    const GeometryFacts facts = detail::ControlGeometryAccess::facts(child);
+    return facts;
+}
+
+static_assert(static_cast<unsigned>(AnatomyState::edge_start_joined) ==
+                  static_cast<unsigned>(AnatomyState::edge_top_free) + 15U,
+              "the edge states are four sides of four codes, in order");
+
 namespace detail {
 
 GeometryOutcome GeometryStore::define(GeometryDeclaration declaration) {
@@ -363,12 +406,17 @@ std::string_view GeometryStore::name_at(std::size_t index) const noexcept {
     return declarations_[index].name;
 }
 
-bool GeometryStore::clear_shapes() noexcept {
+bool GeometryStore::clear_shapes(Control& container) {
     const bool had = painted_;
     shapes_.clear();
     segments_.clear();
     painted_ = false;
     resolved_ = false;
+    for (const Control::Ptr& child : container.children()) {
+        if (child) {
+            ControlGeometryAccess::clear_facts(*child, *this);
+        }
+    }
     return had;
 }
 
@@ -387,7 +435,216 @@ bool GeometryStore::resolve(const GeometryLayoutView& view) {
         resolve_shape(index, view);
         painted_ = painted_ || shapes_[index].placed;
     }
+    write_facts(view);
     return true;
+}
+
+namespace {
+
+constexpr double contact = 1e-9;
+
+// A declaration's index as a fact (from 1), saturating.
+[[nodiscard]] std::uint8_t fact_index(std::size_t index) noexcept {
+    return index >= 254U ? std::uint8_t{255U} : static_cast<std::uint8_t>(index + 1U);
+}
+
+[[nodiscard]] bool holds(const Rect& outer, const Rect& inner) noexcept {
+    const double slack = 1e-6;
+    return inner.x >= outer.x - slack && inner.y >= outer.y - slack &&
+           inner.x + inner.width <= outer.x + outer.width + slack &&
+           inner.y + inner.height <= outer.y + outer.height + slack;
+}
+
+// Whether the segment from `from` to `to` meets the closed rectangle
+// (Liang and Barsky's clip).
+[[nodiscard]] bool segment_meets(Point from, Point to, const Rect& rect) noexcept {
+    const double dx = to.x - from.x;
+    const double dy = to.y - from.y;
+    const std::array<double, 4U> p{{-dx, dx, -dy, dy}};
+    const std::array<double, 4U> q{
+        {from.x - rect.x, rect.x + rect.width - from.x, from.y - rect.y, rect.y + rect.height - from.y}};
+    double low = 0.0;
+    double high = 1.0;
+    for (std::size_t index = 0U; index < 4U; ++index) {
+        const double along = p[index];
+        const double room = q[index];
+        if (along == 0.0) {
+            if (room < 0.0) {
+                return false;
+            }
+            continue;
+        }
+        const double t = room / along;
+        if (along < 0.0) {
+            low = std::max(low, t);
+        } else {
+            high = std::min(high, t);
+        }
+        if (low > high) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// One physical side of a box: its axis (x for left and right), and
+// whether it faces the axis's positive direction.
+struct PhysicalSide final {
+    bool horizontal{};
+    bool positive{};
+};
+
+[[nodiscard]] PhysicalSide physical_side(GeometrySide side, bool right_to_left) noexcept {
+    switch (side) {
+    case GeometrySide::top: return PhysicalSide{false, false};
+    case GeometrySide::bottom: return PhysicalSide{false, true};
+    case GeometrySide::end: return PhysicalSide{true, !right_to_left};
+    case GeometrySide::start: return PhysicalSide{true, right_to_left};
+    }
+    return PhysicalSide{};
+}
+
+[[nodiscard]] double low_edge(const Rect& rect, bool horizontal) noexcept {
+    return horizontal ? rect.x : rect.y;
+}
+
+[[nodiscard]] double high_edge(const Rect& rect, bool horizontal) noexcept {
+    return horizontal ? rect.x + rect.width : rect.y + rect.height;
+}
+
+// The overlap of two boxes across the side's axis.
+[[nodiscard]] double across(const Rect& one, const Rect& other, bool horizontal) noexcept {
+    const double low = std::max(low_edge(one, !horizontal), low_edge(other, !horizontal));
+    const double high = std::min(high_edge(one, !horizontal), high_edge(other, !horizontal));
+    return high - low;
+}
+
+} // namespace
+
+void GeometryStore::write_facts(const GeometryLayoutView& view) {
+    const std::span<const GeometryItemView> items = view.items;
+    // Edges compare every pair up to this many items; beyond it, the
+    // neighbours in layout order only, which keeps a resolve linear.
+    const std::size_t paired = 256U;
+    const bool all_pairs = items.size() <= paired;
+    const Rect content{0.0, 0.0, view.content.width, view.content.height};
+    const std::array<GeometrySide, 4U> sides{{GeometrySide::top, GeometrySide::end, GeometrySide::bottom,
+                                              GeometrySide::start}};
+    std::size_t position = 0U;
+    for (const GeometryItemView& item : items) {
+        const std::size_t self = position;
+        position = position + 1U;
+        if (item.control == nullptr) {
+            continue;
+        }
+        GeometryFacts facts{};
+        // within and depth: the wells whose shape holds the border box.
+        double innermost = 0.0;
+        std::size_t wells = 0U;
+        for (std::size_t index = 0U; index < declarations_.size(); ++index) {
+            const GeometryDeclaration& declaration = declarations_[index];
+            const Shape& shape = shapes_[index];
+            if (!shape.placed) {
+                continue;
+            }
+            if (declaration.kind == GeometryKind::well && holds(shape.bounds, item.border)) {
+                wells = wells + 1U;
+                const double area = shape.bounds.width * shape.bounds.height;
+                if (facts.within == 0U || area <= innermost) {
+                    facts.within = fact_index(index);
+                    innermost = area;
+                }
+            }
+            if (declaration.kind == GeometryKind::fold && facts.near == 0U &&
+                segment_meets(shape.from, shape.to, item.border)) {
+                facts.near = fact_index(index);
+            }
+            if (declaration.kind == GeometryKind::shelf && facts.on == 0U) {
+                bool on = false;
+                if (declaration.placement == GeometryPlacement::line) {
+                    on = item.line != geometry_no_line && static_cast<std::size_t>(item.line) + 1U == declaration.line;
+                } else {
+                    for (const std::string& reference : declaration.references) {
+                        on = on || reference == item.id;
+                    }
+                }
+                if (on) {
+                    facts.on = fact_index(index);
+                }
+            }
+        }
+        facts.depth = static_cast<std::uint8_t>(std::min<std::size_t>(wells, maximum_geometry_depth));
+        for (const GeometrySide side : sides) {
+            const PhysicalSide physical = physical_side(side, view.right_to_left);
+            const bool horizontal = physical.horizontal;
+            const double border = physical.positive ? high_edge(item.border, horizontal) : low_edge(item.border, horizontal);
+            const double margin = physical.positive ? high_edge(item.margin, horizontal) : low_edge(item.margin, horizontal);
+            // The strip beyond the edge: to the nearest sibling's margin
+            // box across from it, else to the content box's edge.
+            double limit = physical.positive ? std::max(high_edge(content, horizontal), border)
+                                             : std::min(low_edge(content, horizontal), border);
+            bool joined = false;
+            std::size_t other_position = 0U;
+            for (const GeometryItemView& other : items) {
+                const std::size_t that = other_position;
+                other_position = other_position + 1U;
+                const bool neighbour = that + 1U == self || self + 1U == that;
+                if (that == self || (!all_pairs && !neighbour)) {
+                    continue;
+                }
+                if (across(item.margin, other.margin, horizontal) <= contact) {
+                    continue;
+                }
+                const double facing = physical.positive ? low_edge(other.margin, horizontal)
+                                                        : high_edge(other.margin, horizontal);
+                const double gap = physical.positive ? facing - margin : margin - facing;
+                if (gap < -contact) {
+                    continue;
+                }
+                if (gap <= contact) {
+                    joined = true;
+                }
+                limit = physical.positive ? std::min(limit, facing) : std::max(limit, facing);
+            }
+            const double strip_low = physical.positive ? border : limit;
+            const double strip_high = physical.positive ? limit : border;
+            GeometryEdge edge = joined ? GeometryEdge::joined : GeometryEdge::free;
+            for (std::size_t index = 0U; index < declarations_.size() && edge != GeometryEdge::joined; ++index) {
+                const GeometryDeclaration& declaration = declarations_[index];
+                const Shape& shape = shapes_[index];
+                if (!shape.placed) {
+                    continue;
+                }
+                if (declaration.kind == GeometryKind::seam) {
+                    const std::size_t end = static_cast<std::size_t>(shape.first_segment) + shape.segment_count;
+                    std::size_t segment = shape.first_segment;
+                    bool any = shape.segment_count == 0U;
+                    while (any || segment < end) {
+                        const Rect bounds = any ? shape.bounds : segments_[segment];
+                        const bool meets = low_edge(bounds, horizontal) <= strip_high + contact &&
+                                           high_edge(bounds, horizontal) >= strip_low - contact &&
+                                           across(bounds, item.border, horizontal) > contact;
+                        if (meets) {
+                            edge = GeometryEdge::seam;
+                        }
+                        if (any) {
+                            break;
+                        }
+                        segment = segment + 1U;
+                    }
+                } else if (declaration.kind == GeometryKind::well && edge == GeometryEdge::free &&
+                           across(shape.bounds, item.border, horizontal) > contact) {
+                    for (const double line : {low_edge(shape.bounds, horizontal), high_edge(shape.bounds, horizontal)}) {
+                        if (line >= strip_low - contact && line <= strip_high + contact) {
+                            edge = GeometryEdge::well;
+                        }
+                    }
+                }
+            }
+            set_geometry_edge(facts, side, edge);
+        }
+        ControlGeometryAccess::write_facts(*item.control, *this, facts);
+    }
 }
 
 void GeometryStore::resolve_shape(std::size_t index, const GeometryLayoutView& view) {

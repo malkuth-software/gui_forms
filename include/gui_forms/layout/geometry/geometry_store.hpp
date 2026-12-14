@@ -91,8 +91,9 @@ public:
     // changed, which owes the container a repaint.
     bool resolve(const GeometryLayoutView& view);
     // Forgets the shapes (the container laid out as contents, or its solve
-    // refused); returns whether there were any.
-    bool clear_shapes() noexcept;
+    // refused, or it holds no geometry) and the facts written on
+    // `container`'s children; returns whether there were shapes.
+    bool clear_shapes(Control& container);
 
     // Describes the objects as the container's own parts, behind its
     // children: `offset` takes solver content coordinates to the
@@ -117,6 +118,9 @@ private:
     };
 
     void resolve_shape(std::size_t index, const GeometryLayoutView& view);
+    // Writes each item's relation facts (GeometryFacts) from the shapes,
+    // marking a child whose record changed for paint only.
+    void write_facts(const GeometryLayoutView& view);
 
     GeometryPlacements admitted_{};
     std::vector<GeometryDeclaration> declarations_{};

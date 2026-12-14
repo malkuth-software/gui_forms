@@ -745,6 +745,9 @@ private:
     // empty when there is none.
     [[nodiscard]] std::string_view rule_unthemed_part(bool text_colour) const noexcept;
     [[nodiscard]] bool rule_has_states() const noexcept;
+    // Whether a selector of the rule reads a relation fact (layout study
+    // 9.5): its declarations reach paint only, a part's font included.
+    [[nodiscard]] bool rule_has_facts() const noexcept;
     // Whether a selector of the rule's subject is a geometry kind (layout
     // study 9.5): its lengths are the form's.
     [[nodiscard]] bool rule_selects_geometry() const noexcept;
@@ -3862,6 +3865,12 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
         report(DiagnosticCode::property_not_admitted, node.tokens.first.value, property_ + " in a state rule");
         return true;
     }
+    // A relation fact is written after the layout it comes from, so no
+    // font follows it, a named part's either.
+    if (font_property_of(property) && rule_has_facts()) {
+        report(DiagnosticCode::property_not_admitted, node.tokens.first.value, property_ + " in a relation-fact rule");
+        return true;
+    }
     // A control's fonts are resolved once for the control, for no family.
     if (font_property_of(property) && rule_has_family()) {
         report(DiagnosticCode::property_not_admitted, node.tokens.first.value, property_ + " in a :family() rule");
@@ -5513,6 +5522,39 @@ bool CompilePass::rule_selects_geometry() const noexcept {
     for (const LoweredSelector& lowered : lowered_selectors_) {
         if (gui_forms::detail::geometry_anatomy(lowered.selector.control_type) != nullptr) {
             return true;
+        }
+    }
+    return false;
+}
+
+namespace {
+
+[[nodiscard]] bool relation_fact(AnatomyState state) noexcept {
+    const unsigned value = static_cast<unsigned>(state);
+    return value >= static_cast<unsigned>(AnatomyState::within_well) &&
+           value <= static_cast<unsigned>(AnatomyState::near_fold);
+}
+
+[[nodiscard]] bool reads_facts(const std::vector<AnatomyState>& states) noexcept {
+    for (const AnatomyState state : states) {
+        if (relation_fact(state)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+bool CompilePass::rule_has_facts() const noexcept {
+    for (const LoweredSelector& lowered : lowered_selectors_) {
+        if (reads_facts(lowered.selector.states)) {
+            return true;
+        }
+        for (const RuleExclusion& exclusion : lowered.selector.excluded) {
+            if (reads_facts(exclusion.states)) {
+                return true;
+            }
         }
     }
     return false;

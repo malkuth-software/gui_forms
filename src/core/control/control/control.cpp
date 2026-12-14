@@ -2,6 +2,7 @@
 #include "../../collections/array.hpp"
 #include "../../anatomy/field_tables.hpp"
 #include "gui_forms/control.hpp"
+#include "gui_forms/layout/geometry/geometry_access.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
@@ -1856,7 +1857,8 @@ void Control::sample_published_states() {
     detail::tracker::Own& own = detail::tracker::writable_own_facts(*this);
     // Unsampled while the virtual runs: a sample that throws is never read.
     own.states_sampled = false;
-    const AnatomyStateSet states = anatomy_states();
+    // With the relation facts the parent's geometry wrote (layout study 9.5).
+    const AnatomyStateSet states = detail::ControlGeometryAccess::with_facts(*this, anatomy_states());
     own.states = states;
     own.visual_status = visual_status_;
     own.specimen_states = specimen_states_;
@@ -1878,11 +1880,11 @@ AnatomyStateSet Control::published_anatomy_states() const {
     // nothing is sampled, the virtual answers, as before stage B.
     const bool painting = root != nullptr && detail::SurfaceTreeAccess::painting(*root);
     if (!painting || !own.states_sampled) {
-        const AnatomyStateSet asked = anatomy_states();
+        const AnatomyStateSet asked = detail::ControlGeometryAccess::with_facts(*this, anatomy_states());
         return asked;
     }
     if (detail::published_checking()) {
-        const AnatomyStateSet asked = anatomy_states();
+        const AnatomyStateSet asked = detail::ControlGeometryAccess::with_facts(*this, anatomy_states());
         if (!(asked == own.states)) {
             fail_published_check(anatomy().control_id,
                                  std::string_view{" states differ from its published states in the paint pass"});

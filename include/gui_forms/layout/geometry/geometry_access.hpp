@@ -4,7 +4,10 @@
 // once, at construction, and the inspection read finds it from any control.
 
 #include "gui_forms/control.hpp"
+#include "gui_forms/layout/geometry/geometry_facts.hpp"
 #include "gui_forms/layout/geometry/geometry_store.hpp"
+
+#include <cstddef>
 
 namespace gui_forms::detail {
 
@@ -24,6 +27,57 @@ public:
             return Point{};
         }
         return (*container.geometry_offset_)(container);
+    }
+    // The child's relation facts, while its parent still holds the store
+    // that wrote them; none otherwise.
+    [[nodiscard]] static GeometryFacts facts(const Control& child) noexcept {
+        if (!current(child)) {
+            return GeometryFacts{};
+        }
+        return child.geometry_facts_;
+    }
+    // Whether the child's parent still holds the store that wrote its facts.
+    [[nodiscard]] static bool current(const Control& child) noexcept {
+        const Control* const parent = child.parent_link_;
+        return child.geometry_facts_owner_ != nullptr && parent != nullptr &&
+               (*parent).held_geometry_ == child.geometry_facts_owner_;
+    }
+    // `states` with the child's fact states added: what the theme matches.
+    // A child of a geometry container has one edge state per side, free
+    // included; any other control has none.
+    [[nodiscard]] static AnatomyStateSet with_facts(const Control& child, AnatomyStateSet states) noexcept {
+        if (!current(child)) {
+            return states;
+        }
+        const AnatomyStateSet added = geometry_fact_states(child.geometry_facts_);
+        const std::size_t count = static_cast<std::size_t>(AnatomyState::count);
+        for (std::size_t index = 0U; index < count; ++index) {
+            const AnatomyState state = static_cast<AnatomyState>(index);
+            if (added.contains(state)) {
+                states.insert(state);
+            }
+        }
+        return states;
+    }
+    // Writes the record `store` computed for `child`; a change marks the
+    // child's paint only (its states changed), never its layout.
+    static void write_facts(Control& child, const GeometryStore& store, const GeometryFacts& written) {
+        const bool was_current = current(child) && child.geometry_facts_owner_ == &store;
+        if (was_current && child.geometry_facts_ == written) {
+            return;
+        }
+        child.geometry_facts_ = written;
+        child.geometry_facts_owner_ = &store;
+        child.invalidate(invalidation::paint_only);
+    }
+    // Clears what `store` wrote on `child`.
+    static void clear_facts(Control& child, const GeometryStore& store) {
+        if (child.geometry_facts_owner_ != &store) {
+            return;
+        }
+        child.geometry_facts_ = GeometryFacts{};
+        child.geometry_facts_owner_ = nullptr;
+        child.invalidate(invalidation::paint_only);
     }
 };
 

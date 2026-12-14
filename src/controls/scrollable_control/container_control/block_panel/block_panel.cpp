@@ -280,7 +280,7 @@ GeometryOutcome BlockPanel::remove_geometry(std::string_view name) {
 
 void BlockPanel::resolve_geometry(const BlockFlowLayoutWorkspace& workspace, Size content) {
     if (geometry_.empty()) {
-        if (geometry_.clear_shapes()) {
+        if (geometry_.clear_shapes(*this)) {
             invalidate(Dirty::paint);
         }
         return;
@@ -915,7 +915,7 @@ void BlockPanel::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     // Laid out as contents, its parent places its children.
     if (laid_out_as_contents()) {
-        if (geometry_.clear_shapes()) {
+        if (geometry_.clear_shapes(*this)) {
             invalidate(Dirty::paint);
         }
         return;

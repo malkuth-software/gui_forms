@@ -304,7 +304,7 @@ GeometryOutcome FlexPanel::remove_geometry(std::string_view name) {
 void FlexPanel::resolve_geometry(const FlexContainerInput& container, const FlexLayoutWorkspace& workspace,
                                  Size content) {
     if (geometry_.empty()) {
-        if (geometry_.clear_shapes()) {
+        if (geometry_.clear_shapes(*this)) {
             invalidate(Dirty::paint);
         }
         return;
@@ -853,7 +853,7 @@ Size FlexPanel::solve(const SolveRequest& request, FlexLayoutWorkspace& workspac
         // it, so layout_snapshot() and laid_out_children() stay parallel.
         if (request.assign) {
             arranged_ids_.clear();
-            if (geometry_.clear_shapes()) {
+            if (geometry_.clear_shapes(*this)) {
                 invalidate(Dirty::paint);
             }
         }
@@ -1102,7 +1102,7 @@ void FlexPanel::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     // Laid out as contents, its parent places its children.
     if (laid_out_as_contents()) {
-        if (geometry_.clear_shapes()) {
+        if (geometry_.clear_shapes(*this)) {
             invalidate(Dirty::paint);
         }
         return;

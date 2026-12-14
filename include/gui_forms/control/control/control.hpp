@@ -25,6 +25,7 @@
 #include "gui_forms/event.hpp"
 #include "gui_forms/events.hpp"
 #include "gui_forms/host/types/host_locale/host_locale.hpp"
+#include "gui_forms/layout/geometry/geometry_facts.hpp"
 #include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/semantics.hpp"
@@ -2641,6 +2642,11 @@ private:
     // client area; null for every other control (layout study 9.5).
     const detail::GeometryStore* held_geometry_{};
     detail::GeometryClientOffset geometry_offset_{};
+    // The relation facts the parent's geometry last wrote for this
+    // control, and the store that wrote them: read only while the parent
+    // still holds that store (ControlGeometryAccess::facts).
+    GeometryFacts geometry_facts_{};
+    const detail::GeometryStore* geometry_facts_owner_{};
     std::vector<OwnerDecorationRecipe> owned_decorations_;
     std::unique_ptr<ActiveBorderState> active_border_{};
     ControlVisualStatus visual_status_{ControlVisualStatus::normal};

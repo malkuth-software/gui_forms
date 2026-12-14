@@ -310,8 +310,28 @@ but a child. A theme declaration of a length on a geometry object is
 refused with W107. The former `row-rule` and `column-rule` properties are
 refused, in a form's style and in a theme, with a detail naming the
 `<seam gaps="rows|columns">` that replaces them. The inspect tool's
-`geometry` section lists a panel's objects and where its last layout placed
-each.
+`geometry` section lists a panel's objects, where its last layout placed
+each, and each child's relation facts.
+
+**Relation facts.** After its geometry resolves, the panel writes each
+child a fixed record: the innermost well holding its border box and how
+many do (to 4); for each side, whether it is joined to a sibling (margin
+boxes in contact, gap 0), meets a seam in the gap beyond it, meets a
+well's boundary, or is free; the shelf it sits on (its line's, or one
+naming it); and the first fold whose path crosses its border box. The
+theme reads the record as states, so a fact rule takes paint only, and an
+arrangement property in it is refused with W107 as in any state rule:
+
+```css
+flex-panel button:edge(end, joined)::part(face) { border-radius: 0; }
+button:within(well):depth(2)::part(face) { background: #202020; }
+```
+
+A changed record marks the child's paint, never its layout, and facts are
+written only when the layout or the geometry changed. Beyond 256 children
+a panel compares each child's edges with its neighbours in layout order
+only. A named well (`:within(#mix)`) is not matched; put a class on the
+controls instead.
 
 ### Grid spans and placement
 
