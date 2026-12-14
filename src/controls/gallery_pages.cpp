@@ -524,9 +524,17 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
         // bounds, so a line that wraps, a larger text scale or a narrow
         // window moves what follows instead of overprinting it (sweep
         // defects D1, D2). The viewport scrolls it: a page taller or wider
-        // than the viewport scrolls instead of being squeezed.
-        std::shared_ptr<gui_forms::ScrollableControl> viewport = make_control<ScrollableControl>(
-            StableId(surface_id + ".viewport"));
+        // than the viewport scrolls instead of being squeezed or cut off.
+        // The viewport is itself a flow (a column holding the page), so the
+        // page is laid out at the height its own flow measures, unbounded
+        // by the viewport's (an automatically sized child of a plain
+        // scroller is measured against the scroller's client and came out
+        // no taller than it, so a page twice the viewport's height showed
+        // only its top half), and the viewport's scroll extent is the
+        // page's margin box.
+        std::shared_ptr<FlexPanel> viewport = make_control<FlexPanel>(StableId(surface_id + ".viewport"));
+        (*viewport).flex_direction = FlexDirection::column;
+        (*viewport).align_items = LayoutAlignment::flex_start;
         (*viewport).auto_scroll = true;
         (*viewport).visible = index == 0U;
         (*viewport).set_requested_bounds({20.0, 0.0, 1022.0, 742.0});
@@ -537,11 +545,10 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
         (*page).flex_direction = FlexDirection::column;
         (*page).align_items = LayoutAlignment::flex_start;
         (*page).row_gap = pixels(4.0);
-        // As wide as the body's design and as tall as its flow measures.
-        (*page).auto_size = true;
-        (*page).auto_size_mode = AutoSizeMode::grow_only;
-        (*page).set_requested_bounds({0.0, 0.0, page_design_width, 0.0});
         (*viewport).add_child(page);
+        // As wide as the body's design and as tall as its flow measures,
+        // never shrunk to the viewport.
+        (*viewport).set_item_layout(*page, fixed_item(definite(pixels(page_design_width)), SizeValue{}));
 
         std::shared_ptr<FlexPanel> header = make_control<FlexPanel>(StableId(surface_id + ".header"));
         (*header).flex_direction = FlexDirection::row;

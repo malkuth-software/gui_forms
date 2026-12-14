@@ -97,9 +97,12 @@ TouchAction manipulation_pan_axes(TouchAction settled) noexcept {
   return axes;
 }
 
-// Whether the manipulation may become a pinch (magnify or Ctrl+wheel).
+// Whether the manipulation may become a pinch (magnify or Ctrl+wheel):
+// only when the settle kept pinch_zoom, which it does for a control on the
+// contact's path that takes gestures and declares the pinch itself. Two fingers anywhere else pan; a host that does not
+// settle (automatic) never pinches.
 bool pinch_allowed(TouchAction settled) noexcept {
-  const bool allowed = settled == TouchAction::automatic || has_touch_action(settled, TouchAction::pinch_zoom);
+  const bool allowed = has_touch_action(settled, TouchAction::pinch_zoom);
   return allowed;
 }
 
@@ -176,11 +179,22 @@ std::uint32_t press_click_count(TouchTracker &tracker, const TouchSettings &sett
   return 2U;
 }
 
+// Closes the contact's hold ring, if it shows.
+void close_hold_ring(TouchTracker &tracker, TouchReport &report, std::uint32_t pointer_id) noexcept {
+  if (tracker.ring_shown && tracker.ring_pointer_id == pointer_id) {
+    tracker.ring_shown = false;
+    report.ring_phase = TouchRingPhase::closed;
+  }
+}
+
+// The contact is no hold any more (it pans, drags, joined a manipulation
+// or lifted): no wake is wanted, and its ring closes.
 void cancel_hold(TouchTracker &tracker, TouchReport &report, std::uint32_t pointer_id) noexcept {
   if (tracker.hold_pending && tracker.hold_pointer_id == pointer_id) {
     tracker.hold_pending = false;
     report.cancel_hold = true;
   }
+  close_hold_ring(tracker, report, pointer_id);
 }
 
 // Ends the manipulation in progress: a magnify's ended or a pan's ended,
@@ -226,7 +240,16 @@ void manipulate(TouchTracker &tracker, const TouchSettings &settings, TouchRepor
   const double turn_from_start = measurable ? turn_degrees(tracker.start_angle, current_angle) : 0.0;
   const bool spread_changed = measurable && std::fabs(ratio_from_start - 1.0) > touch_pinch_start_fraction;
   const bool turned = settings.gestures_requested && std::fabs(turn_from_start) > touch_rotation_start_degrees;
-  if (!tracker.pinching && pinch_allowed(tracker.settled) && (spread_changed || turned)) {
+  // The pan moves only on the axes the settled touch-action allows (both
+  // for a host that does not settle).
+  const TouchAction axes = manipulation_pan_axes(tracker.settled);
+  // On a control that declares the pinch and pans nothing (an image to
+  // move, scale and turn), the fingers' travel past the slop starts the
+  // pinch too, for a window with gestures: its translation moves the
+  // content, as the spread scales it and the turn turns it.
+  const bool grabbed = settings.gestures_requested && axes == TouchAction::automatic &&
+                       beyond(centroid, tracker.start_centroid, settings.slop);
+  if (!tracker.pinching && pinch_allowed(tracker.settled) && (spread_changed || turned || grabbed)) {
     tracker.pinching = true;
     if (tracker.panned) {
       push_wheel(report, centroid, Point{}, WheelDeltaUnit::pixels, WheelPhase::ended, modifiers,
@@ -265,9 +288,6 @@ void manipulate(TouchTracker &tracker, const TouchSettings &settings, TouchRepor
     }
     return;
   }
-  // The pan moves only on the axes the settled touch-action allows (both
-  // for a host that does not settle).
-  const TouchAction axes = manipulation_pan_axes(tracker.settled);
   if (!tracker.panned) {
     if (!beyond(centroid, tracker.start_centroid, settings.slop)) {
             return;
@@ -324,13 +344,21 @@ void begin_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRe
     tracker.hold_deadline_nanoseconds = sample.timestamp_nanoseconds + settings.hold_nanoseconds;
     report.arm_hold = true;
     report.hold_deadline_nanoseconds = tracker.hold_deadline_nanoseconds;
+    // The ring grows from now over the hold time where the contact landed,
+    // and stays there.
+    tracker.ring_shown = true;
+    tracker.ring_pointer_id = sample.pointer_id;
+    report.ring_phase = TouchRingPhase::began;
+    report.ring_position = sample.position;
+    report.ring_nanoseconds = settings.hold_nanoseconds;
     return;
   }
   const bool two_fingers = sample.kind == TouchContactKind::touch && (*first).kind == TouchContactKind::touch;
-  const bool first_free = !(*first).pressed && !(*first).spent && !(*first).panning;
+  const bool first_free = !(*first).pressed && !(*first).spent && !(*first).panning && !(*first).held;
   if (!two_fingers || !first_free || !manipulation_allowed(tracker.settled)) {
-    // The first contact keeps its press, drag or pan (or, under a
-    // touch-action of none, stays its own pointer); this one is ignored.
+    // The first contact keeps its press, drag, pan or completed hold (or,
+    // under a touch-action of none, stays its own pointer); this one is
+    // ignored.
     contact.spent = true;
     contact.touch_action = tracker.settled;
     return;
@@ -360,7 +388,17 @@ void move_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRep
   if (contact.spent) {
         return;
     }
-    if (tracker.manipulating) {
+    if (contact.held) {
+    // Its ring completed: past the slop before the lift withdraws the hold,
+    // ring and request both, and the contact sends nothing more.
+    if (beyond(sample.position, contact.down_position, settings.slop)) {
+      contact.held = false;
+      contact.spent = true;
+      close_hold_ring(tracker, report, contact.pointer_id);
+    }
+    return;
+  }
+  if (tracker.manipulating) {
     manipulate(tracker, settings, report, modifiers, sample.timestamp_nanoseconds);
     return;
   }
@@ -425,7 +463,18 @@ void end_contact(TouchTracker &tracker, const TouchSettings &settings, TouchRepo
   if (ended.spent) {
         return;
     }
-    if (ended.panning) {
+    if (ended.held) {
+    // Lifted after its ring completed, still within the slop: the touch
+    // right click, where the finger was. A lift the platform cancels makes
+    // no request.
+    tracker.has_last_tap = false;
+    if (!cancelled) {
+      report.has_context = true;
+      report.context_position = ended.position;
+    }
+    return;
+  }
+  if (ended.panning) {
     // The pan ends where the finger lifted (the window may fling it on)
     // or, cancelled by the platform or a lost capture, ends cancelled.
     push_wheel(report, sample.position, Point{}, WheelDeltaUnit::pixels,
@@ -533,11 +582,13 @@ TouchReport touch_hold_elapsed(TouchTracker &tracker, std::uint64_t now_nanoseco
     report.hold_deadline_nanoseconds = tracker.hold_deadline_nanoseconds;
     return report;
   }
+  // Held: the ring completes, and the lift will raise the request.
   tracker.hold_pending = false;
-  (*contact).spent = true;
+  (*contact).held = true;
   report.cancel_hold = true;
-  report.has_context = true;
-  report.context_position = (*contact).position;
+  if (tracker.ring_shown && tracker.ring_pointer_id == (*contact).pointer_id) {
+    report.ring_phase = TouchRingPhase::completed;
+  }
   return report;
 }
 

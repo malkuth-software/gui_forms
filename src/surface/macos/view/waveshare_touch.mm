@@ -5,9 +5,11 @@
 #import <IOKit/hid/IOHIDManager.h>
 
 #include "../../../host/touch/touch_contact_rules.hpp"
+#include "../../../host/touch/touch_hold_ring_dispatch.hpp"
 #include "gui_forms/application.hpp"
 #include "gui_forms/window.hpp"
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cstdio>
@@ -93,8 +95,8 @@ private:
         const touch::TouchReport held = touch::touch_hold_elapsed(self.tracker_, now_nanoseconds());
         self.deliver(held);
     }
-    // One report's events in the rules' order: pointers, gesture, context
-    // request; then its hold wake.
+    // One report's events in the rules' order: pointers, gesture, hold
+    // ring, context request; then its hold wake.
     void deliver(const touch::TouchReport& routed) {
         gf::Window* const model = window_.get();
         if (!model) {
@@ -105,13 +107,15 @@ private:
             static_cast<void>((*model).dispatch_pointer(routed.pointers[i]));
         }
         if (routed.has_gesture) { static_cast<void>((*model).dispatch_gesture(routed.gesture)); }
+        touch::dispatch_touch_hold_ring(*model, routed);
         if (routed.has_context) {
             static_cast<void>((*model).dispatch_context_request(gf::ContextRequestOrigin::pointer,
                                                                 routed.context_position));
         }
         if (routed.cancel_hold) { stop_hold(); }
         if (routed.arm_hold) { arm_hold(routed.hold_deadline_nanoseconds); }
-        if (routed.pointer_count || routed.has_gesture || routed.has_context) {
+        if (routed.pointer_count || routed.has_gesture || routed.has_context ||
+            routed.ring_phase != touch::TouchRingPhase::none) {
             NSView* view = NSApp.keyWindow.contentView;
             if (view) { [view setNeedsDisplay:YES]; }
         }
@@ -121,7 +125,10 @@ private:
         if (!active_) { return; }
         active_ = false;
         tracker_ = {};
-        if (gf::Window* model = window_.get()) { (*model).release_pointer(); }
+        if (gf::Window* model = window_.get()) {
+            (*model).close_touch_hold_ring();
+            (*model).release_pointer();
+        }
     }
     void receive(const std::uint8_t* bytes) {
         const bool tip = (bytes[0] & 1U) != 0;
@@ -159,10 +166,12 @@ private:
         contact_ = id;
         active_ = tip;
         gf::Window* const model = window_.get();
-        // The platform's double-click interval is the double tap's; the
-        // window says whether a pinch is a magnify gesture.
+        // The rules' touch measures, the double tap's interval at least the
+        // platform's double-click interval; the window says whether a pinch
+        // is a magnify gesture.
         touch::TouchSettings settings{};
-        settings.double_tap_nanoseconds = static_cast<std::uint64_t>(NSEvent.doubleClickInterval * 1.0e9);
+        const std::uint64_t double_click = static_cast<std::uint64_t>(NSEvent.doubleClickInterval * 1.0e9);
+        settings.double_tap_nanoseconds = std::max(touch::touch_double_tap_nanoseconds, double_click);
         settings.gestures_requested = (*model).gesture_input_requested();
         // A first contact's touch-action, settled once by the window as it
         // goes down (SurfaceRoot::settle_touch_action); the rules read it

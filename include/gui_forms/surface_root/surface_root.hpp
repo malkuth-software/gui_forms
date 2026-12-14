@@ -196,6 +196,7 @@ class WindowAlerts;
 class SubSurfaceAlertRequester;
 class MessageBoxHelpRoute;
 class InteractionState;
+class TouchHoldRing;
 // SurfaceRoot's named capabilities (src/core/surface_root/access/).
 class SurfaceTreeAccess;
 class StyleRows;
@@ -2019,14 +2020,39 @@ public:
     // `position` to the root once: intersects every declaration
     // (Control::touch_declaration's allows) and records, for each axis the
     // intersection allows, the nearest control that pans it (its pans),
-    // which the contact's pan wheel then goes to (scroll latching). Returns
-    // what the contact may become, for TouchContactSample::touch_action:
-    // automatic when nothing on the path declares or pans anything (the
-    // rules then behave as before touch-action), else the allowed pans
-    // that have a control to pan, with pinch_zoom when allowed, or none.
-    // A new contact also ends a running fling, raising nothing: the settle
-    // runs no handler.
+    // which the contact's pan wheel then goes to (scroll latching). The
+    // nearest control that takes gestures (Control::gesture_input) and
+    // itself allows pinch_zoom owns the contact's manipulation: no control
+    // above it is recorded to pan, so on it one finger drags (grabs) its
+    // content or pans only what scrolls at or below it. Returns what the
+    // contact may become, for TouchContactSample::touch_action: automatic
+    // when nothing on the path declares or pans anything, else the allowed
+    // pans that have a control to pan, with pinch_zoom only when an owner
+    // exists and the intersection kept it (two fingers elsewhere pan), or
+    // none. A new
+    // contact also ends a running fling, raising nothing: the settle runs
+    // no handler.
     TouchAction settle_touch_action(Point position);
+    // The press-and-hold ring (touch and pen only; the touch rules ask for
+    // it, TouchReport::ring_phase, and touch_hold_ring_dispatch.hpp brings
+    // their report here): a ring in the theme's accent (the progress
+    // family's arc parts, the value arc selected) around `position`, in
+    // window logical units, that grows from nothing to a whole turn over
+    // `duration` on the window's display-paced frames and stays where it
+    // was shown. An input-transparent overlay of the window, retained:
+    // each frame of its growth invalidates only its own square. Showing
+    // one closes any ring shown before; a window with no visible root
+    // shows none. A mouse never reaches it.
+    void show_touch_hold_ring(Point position, FrameInterval duration);
+    // The hold time passed with the contact still: the ring stands whole,
+    // and lifting now raises the context request. Nothing without a ring.
+    void complete_touch_hold_ring();
+    // Takes the ring away (the contact lifted, moved past the slop, joined
+    // a manipulation or was lost). Never fails; nothing without a ring.
+    void close_touch_hold_ring() noexcept;
+    // A ring shows, and whether it completed.
+    [[nodiscard]] bool touch_hold_ring_shown() const noexcept;
+    [[nodiscard]] bool touch_hold_ring_completed() const noexcept;
     // A touch fling is running: the momentum of a touch pan, on the
     // window's display-paced frames (settle_touch_action's notes).
     [[nodiscard]] bool touch_fling_running() const noexcept;
@@ -4464,6 +4490,11 @@ private:
         std::uint64_t fling_frames{};
     };
     TouchPanRecord touch_pan_{};
+    // The press-and-hold ring (show_touch_hold_ring): its control, and the
+    // overlay that shows it (declared after it, so it closes first); both
+    // empty while no ring shows.
+    std::shared_ptr<detail::TouchHoldRing> touch_hold_ring_{};
+    OverlayToken touch_hold_ring_overlay_{};
     // The scroll snap in progress (note_scroll_rest): the control that
     // snaps (observed), the pointer and position its wheels carry, the
     // travel still to go (wheel-signed), the earliest frame it may start

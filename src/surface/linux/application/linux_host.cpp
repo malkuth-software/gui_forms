@@ -10,6 +10,7 @@
 #include "../../../runtime/automation/automation_run.hpp"
 #endif
 #include "../../../host/offscreen_font_lookup.hpp"
+#include "../../../host/touch/touch_hold_ring_dispatch.hpp"
 #if defined(GUI_FORMS_PREPARED_TEXT)
 #include "../../../core/text/prepared/prepared_storage.hpp"
 #endif
@@ -2045,12 +2046,14 @@ void NativeWindow::pinch_event(LinuxPinchStage stage, bool cancelled, Point devi
     }
     static_cast<void>(dispatch(std::move(gesture)));
 }
-// The touch rules' measures from the desktop's settings: the drag
-// rectangle and double-click distance (twice the mouse's, for a finger's
-// jitter), the double-click time, and whether the window asks for
-// gestures (a pinch is then a magnify gesture).
+// The touch rules' measures: the slop from the desktop's drag rectangle
+// (twice the mouse's, for a finger's jitter) and the double-tap time from
+// its double-click time, each at least the rules' touch measure, and the
+// double-tap distance the rules' fingertip width, never the X mouse
+// double-click distance (owner, 2026-12-13: loosen the double tap); then
+// whether the window asks for gestures (a pinch is then a magnify
+// gesture).
 namespace {
-constexpr std::uint64_t linux_touch_hold_nanoseconds = 800'000'000U;
 constexpr double linux_touch_distance_factor = 2.0;
 } // namespace
 void NativeWindow::touch_event(touch_detail::TouchSampleAction action, std::uint32_t touch_id,
@@ -2062,12 +2065,13 @@ void NativeWindow::touch_event(touch_detail::TouchSampleAction action, std::uint
   sample.position = Point{device_position.x / scale(), device_position.y / scale()};
   sample.timestamp_nanoseconds = runtime.server_time_nanoseconds(time);
   touch_detail::TouchSettings settings{};
-  settings.hold_nanoseconds = linux_touch_hold_nanoseconds;
+  settings.hold_nanoseconds = touch_detail::touch_hold_nanoseconds;
   const HostInputSettingsEvent settled = input_settings_event();
   const double drag_side = std::max(settled.pointer.drag_width, settled.pointer.drag_height);
-  settings.slop = (drag_side > 0.0 ? drag_side : 4.0) * linux_touch_distance_factor;
-  settings.double_tap_distance = runtime.double_click_distance() / scale() * linux_touch_distance_factor;
-  settings.double_tap_nanoseconds = static_cast<std::uint64_t>(runtime.double_click_milliseconds()) * 1'000'000U;
+  settings.slop = std::max(touch_detail::touch_tap_slop, drag_side * linux_touch_distance_factor);
+  settings.double_tap_distance = touch_detail::touch_double_tap_distance;
+  const std::uint64_t double_click = static_cast<std::uint64_t>(runtime.double_click_milliseconds()) * 1'000'000U;
+  settings.double_tap_nanoseconds = std::max(touch_detail::touch_double_tap_nanoseconds, double_click);
   settings.gestures_requested = (*entry.model).gesture_input_requested();
   // A first contact's touch-action, settled once by the window as it goes
   // down (SurfaceRoot::settle_touch_action); the rules read it for the rest
@@ -2081,14 +2085,20 @@ void NativeWindow::touch_event(touch_detail::TouchSampleAction action, std::uint
   const touch_detail::TouchReport report =
       touch_detail::touch_sample(touch_tracker, settings, action, sample, modifiers(modifier_state));
   if (modal) {
-        return;
+    // A modal window drops the contact's events; a ring shown before it
+    // still closes.
+    if (report.ring_phase == touch_detail::TouchRingPhase::closed) {
+      (*entry.model).close_touch_hold_ring();
     }
-    for (std::size_t index = 0; index < report.pointer_count; ++index) {
+    return;
+  }
+  for (std::size_t index = 0; index < report.pointer_count; ++index) {
         static_cast<void>(dispatch(report.pointers[index]));
     }
     if (report.has_gesture) {
         static_cast<void>(dispatch(report.gesture));
     }
+    touch_detail::dispatch_touch_hold_ring(*entry.model, report);
     if (report.has_context) {
         static_cast<void>(dispatch(HostContextRequestEvent{ContextRequestOrigin::pointer, report.context_position}));
     }
@@ -2115,6 +2125,9 @@ int NativeWindow::touch_hold_service(std::uint64_t now_nanoseconds) {
                                                                       std::numeric_limits<int>::max())));
   }
   const touch_detail::TouchReport report = touch_detail::touch_hold_elapsed(touch_tracker, now_nanoseconds);
+  if (!modal) {
+    touch_detail::dispatch_touch_hold_ring(*entry.model, report);
+  }
   if (report.has_context && !modal) {
         static_cast<void>(dispatch(HostContextRequestEvent{ContextRequestOrigin::pointer, report.context_position}));
     }

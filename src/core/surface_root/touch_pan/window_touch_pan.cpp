@@ -146,6 +146,17 @@ TouchAction SurfaceRoot::settle_touch_action(Point position) {
     bool declared = false;
     Control::Ptr pans_x;
     Control::Ptr pans_y;
+    // The manipulation's owner: the nearest control on the path that takes
+    // gestures (Control::gesture_input: it subscribed to gesture() or
+    // handles on_gesture) and declares pinch_zoom itself (owner,
+    // 2026-12-13: "pinch zoom/twist is contextual"). A pinch_zoom a control
+    // allows without taking gestures (a track bar's, a dial's) only lets
+    // the pinch through to an owner around it. Only under an owner do two
+    // fingers pinch and turn, and a finger works its content: no control
+    // above it pans for the contact (one finger grabs and moves the
+    // content, and pans only what scrolls at or below the owner, never the
+    // page around it).
+    Control::Ptr manipulated;
     // One step per ancestor: the walk is as long as the hit control's
     // depth, which the tree bounds, and uses no stack per level.
     Control::Ptr control = hit_test(position);
@@ -155,11 +166,15 @@ TouchAction SurfaceRoot::settle_touch_action(Point position) {
             declared = true;
             allowed = allowed & declaration.allows;
         }
-        if (!pans_x && has_touch_action(declaration.pans, TouchAction::pan_x)) {
+        if (!manipulated && !pans_x && has_touch_action(declaration.pans, TouchAction::pan_x)) {
             pans_x = control;
         }
-        if (!pans_y && has_touch_action(declaration.pans, TouchAction::pan_y)) {
+        if (!manipulated && !pans_y && has_touch_action(declaration.pans, TouchAction::pan_y)) {
             pans_y = control;
+        }
+        if (!manipulated && (*control).gesture_input() &&
+            has_touch_action(declaration.allows, TouchAction::pinch_zoom)) {
+            manipulated = control;
         }
         control = (*control).parent();
     }
@@ -175,7 +190,10 @@ TouchAction SurfaceRoot::settle_touch_action(Point position) {
         settled = settled | TouchAction::pan_y;
         touch_pan_.pans_y = pans_y;
     }
-    if (has_touch_action(allowed, TouchAction::pinch_zoom)) {
+    // The pinch only where an owner asked for it: a scroller's pans, a
+    // permission without an owner, or nothing declared, leave two fingers
+    // a pan.
+    if (manipulated && has_touch_action(allowed, TouchAction::pinch_zoom)) {
         settled = settled | TouchAction::pinch_zoom;
     }
     if (settled == TouchAction::automatic) {
