@@ -9,7 +9,7 @@ Clang is a cross compiler by design: the target is a flag, not a different toolc
 
 ```text
 -target x86_64-linux-gnu        -target aarch64-linux-gnu
--target arm64-apple-macos14     -target x86_64-apple-macos14
+-target arm64-apple-macos14
 -target x86_64-pc-windows-msvc  -target aarch64-pc-windows-msvc
 ```
 
@@ -35,8 +35,8 @@ STXlib does the same for C++ and Objective-C++. Its generator, `tools/macos_api`
 
 | Host | Linux | macOS | Windows |
 | --- | --- | --- | --- |
-| Linux | builds and tests in CI (x86-64, arm64) | first proof built and run (arm64, x86-64); the full tree in progress | next |
+| Linux | builds and tests in CI (x86-64, arm64) | first proof built and run (arm64); the full tree in progress | next |
 | macOS | next | builds and tests in CI (arm64) | compiles (x86-64) |
 | Windows | next | next | builds and tests in CI (x86-64; arm64 daily) |
 
-The first macOS proof is STXlib's mathematics, compiled and linked on Linux for both macOS architectures. The executables import nothing from libSystem, rebuild bit for bit, and give the same results on a Mac as the Linux reference build. The build and target pairs are listed with their checks in [GUI.Forms toolchain and cross builds](../building/compile-anywhere.md).
+The first macOS proof is STXlib's mathematics, compiled and linked on Linux for macOS on Apple silicon. The executables import nothing from libSystem, rebuild bit for bit, and give the same results on a Mac as the Linux reference build. The build and target pairs are listed with their checks in [GUI.Forms toolchain and cross builds](../building/compile-anywhere.md).
