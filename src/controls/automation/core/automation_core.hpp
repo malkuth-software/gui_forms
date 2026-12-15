@@ -197,6 +197,24 @@ struct FlatNode final {
     // A range node's small step, when it publishes one.
     bool has_step{};
     double small_step{};
+    // The node facts of the gui-study handoff (items 3 to 11 and 13), as
+    // the snapshot publishes them; the outline shows them after the
+    // states (append_node_facts).
+    std::vector<std::string> shortcuts{};
+    std::string language{};
+    bool has_length{};
+    std::size_t current_length{};
+    std::size_t maximum_length{};
+    std::vector<std::string> described_by{};
+    std::string error_by{};
+    std::vector<std::string> controlled_nodes{};
+    std::string item_status{};
+    std::string item_type{};
+    SemanticLandmark landmark{SemanticLandmark::none};
+    bool peripheral{};
+    std::vector<SemanticCustomAction> custom_actions{};
+    bool has_scroll{};
+    SemanticScroll scroll{};
     [[nodiscard]] bool protected_content() const noexcept {
         const bool hidden = has_semantic_state(states, SemanticState::protected_content);
         return hidden;

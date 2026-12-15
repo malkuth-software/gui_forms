@@ -1896,6 +1896,8 @@ SemanticDescriptor NavigationPane::semantic_descriptor() const {
     descriptor.role = SemanticRole::group;
     descriptor.name = accessible_name.read().empty() ? "Navigation pane" : accessible_name.read();
     descriptor.description = accessible_description.read();
+    // A navigation pane is the window's navigation landmark (item 8).
+    descriptor.landmark = SemanticLandmark::navigation;
     descriptor.actions = {SemanticAction::focus};
     descriptor.exposed = true;
     return descriptor;

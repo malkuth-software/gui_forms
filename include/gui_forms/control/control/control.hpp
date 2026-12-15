@@ -13,6 +13,7 @@
 #include "gui_forms/control/stable_id/stable_id.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/binding_types.hpp"
+#include "gui_forms/commands/types/command_types.hpp"
 #include "gui_forms/binding/property_table/property_table.hpp"
 #include "gui_forms/binding/property_type/property_type.hpp"
 #include "gui_forms/control/control_capabilities/control_capabilities.hpp"
@@ -51,6 +52,7 @@
 #include <map>
 #include <optional>
 #include <stxlib/optional.hpp>
+#include <source_location>
 #include <span>
 #include <stdexcept>
 #include <string>
@@ -85,6 +87,18 @@ class Binding;
 class ControlBindingsCollection;
 class PropertyLink;
 struct HelpRequestEvent;
+
+// One custom semantic action a control offers for its own node or for one
+// of its virtual children (gui-study item 11; Control::set_semantic_custom_actions):
+// the published action (its ID and localizable label) and what performing
+// it runs. `perform` runs the same command as the action's visible route
+// (a menu item, a button), through the window it is asked in, and answers
+// whether it ran; make_command_custom_action builds one over a Command. A
+// missing `perform` refuses the action.
+struct GUI_FORMS_API SemanticCustomActionBinding final {
+    SemanticCustomAction action{};
+    std::function<bool(SurfaceRoot&)> perform{};
+};
 
 namespace detail {
 class ControlInputAccess;
@@ -124,10 +138,43 @@ enum class ReadSettle : std::uint8_t {
     layout_now,
 };
 struct DispatcherState;
+struct ControlSemanticFacts;
 struct ControlInlineStyle;
 struct ControlThemeSheet;
 class CompositeLook;
 struct InlineRestyle;
+// A control's semantic node facts beside its descriptor (gui-study items 3
+// to 11 and 17; Control's set_semantic_* setters), made on the first write
+// and kept, so a control without any pays one pointer. Debug builds make it
+// for every control made through make_control, to hold where it was made.
+struct GUI_FORMS_API ControlSemanticFacts final {
+    std::string language{};
+    bool required{};
+    std::string labelled_by{};
+    std::vector<std::string> described_by{};
+    std::vector<std::string> controlled_nodes{};
+    std::string item_status{};
+    std::string item_type{};
+    SemanticLandmark landmark{SemanticLandmark::none};
+    bool peripheral{};
+    std::vector<SemanticCustomActionBinding> custom_actions{};
+    // Per virtual child (by its stable identity), ordered by identity.
+    std::map<std::string, std::vector<SemanticCustomActionBinding>> child_custom_actions{};
+    // The command the control presents (set_semantic_command): observed,
+    // never kept alive; its accelerators give the node's shortcuts.
+    std::weak_ptr<Component> command{};
+    std::string command_shortcut{};
+    std::string availability_reason{};
+    bool command_enabled{true};
+    // Each guidance provider's message node, by provider identity: the node
+    // whose text says why the control is invalid (ErrorProvider's glyph).
+    std::map<std::uint64_t, std::string> provider_error_nodes{};
+    // make_control's caller, in debug builds; null and 0 otherwise. The
+    // file name is a literal of the program (std::source_location).
+    const char* creation_file{};
+    std::uint32_t creation_line{};
+};
+
 // A control's help fields (Control::help_line, help and keywords), made on
 // the first non-empty write and released when all three are empty again,
 // so a control without help pays one pointer.
@@ -1165,7 +1212,7 @@ public:
     void adopt_property_link(std::unique_ptr<PropertyLink> link);
     // Control's own table (its capabilities' entries); a derived type joins
     // it first (join_property_tables) and returns the joined table.
-    static constexpr std::size_t control_property_count = 42U;
+    static constexpr std::size_t control_property_count = 45U;
     [[nodiscard]] static const std::array<PropertyEntry, control_property_count>& control_property_entries() noexcept;
     [[nodiscard]] std::span<const PropertyEntry> property_table() const noexcept override;
     // The properties below are the instance registry's
@@ -1507,6 +1554,80 @@ public:
     // task dialog's) names them here. none leaves the control's own.
     void set_semantic_dialog_button(SemanticDialogButton button) noexcept;
     [[nodiscard]] SemanticDialogButton semantic_dialog_button() const noexcept { return semantic_dialog_button_; }
+    // The node facts of the gui-study handoff, set by a program or a stock
+    // control beside the control's own descriptor and added to it by
+    // apply_provider_semantics (a field the descriptor already sets wins).
+    // Each setter marks the control's semantics when the value changes and
+    // validates before it stores: a stable identity that breaks the segment
+    // rule, a language tag that is not letters, digits and '-' (at most
+    // maximum_language_tag_bytes), text that is not valid UTF-8 or a custom
+    // action ID that breaks the segment rule or repeats throws
+    // std::invalid_argument, changing nothing. Identities may name any node
+    // of the window, a control's or a virtual child's; one that names no
+    // node of a snapshot is dropped from it.
+    // - language: a BCP 47 tag for this node and the nodes below it that set
+    //   none; empty inherits (item 4). Also the registered property
+    //   `language` (a form's language="fr"; control.language = "fr").
+    // - required: SemanticState::required (item 5); also the registered
+    //   property `required`.
+    // - labelled_by: the node whose text names this one (item 6). Temporary
+    //   until `pair` (item 18) sets it from its lead.
+    // - described_by and controlled_nodes: items 6 and 7.
+    // - item_status and item_type: item 8; landmark: item 8, also the
+    //   registered property `landmark` (a form's landmark="navigation");
+    //   peripheral: item 9.
+    // language, required and landmark are authored with the layout, so
+    // they are properties; the other facts come from a control's data,
+    // validation or bindings and stay setters.
+    // - custom actions: item 11; the control's own, and each virtual
+    //   child's by the child's stable identity (an empty list removes them).
+    void set_semantic_language(std::string tag);
+    void set_semantic_required(bool required);
+    void set_semantic_labelled_by(std::string stable_id);
+    void set_semantic_described_by(std::vector<std::string> stable_ids);
+    void set_semantic_controlled_nodes(std::vector<std::string> stable_ids);
+    void set_semantic_item_status(std::string status);
+    void set_semantic_item_type(std::string type);
+    void set_semantic_landmark(SemanticLandmark landmark);
+    void set_semantic_peripheral(bool peripheral);
+    void set_semantic_custom_actions(std::vector<SemanticCustomActionBinding> actions);
+    void set_semantic_child_custom_actions(std::string child_stable_id,
+                                           std::vector<SemanticCustomActionBinding> actions);
+    // The command this control presents (a CommandBinding's button), with
+    // its current state: its window's accelerators for `command` become the
+    // node's shortcuts (item 3; else `state.shortcut`), and while the
+    // control is disabled and the command is, `state.availability_reason`
+    // is added to the node's description (item 10). The control observes
+    // the command and never keeps it alive. A null command clears it.
+    void set_semantic_command(const std::shared_ptr<Component>& command, const CommandState& state);
+    // The facts set, or null while none is.
+    [[nodiscard]] const detail::ControlSemanticFacts* semantic_facts() const noexcept { return semantic_facts_.get(); }
+    // Where make_control was called for this control, in debug builds; null
+    // and 0 in release builds and for a control made another way.
+    [[nodiscard]] const char* creation_file() const noexcept;
+    [[nodiscard]] std::uint32_t creation_line() const noexcept;
+    // Records `site` as where the control was made. make_control calls it
+    // in debug builds. Throws std::bad_alloc when memory runs out.
+    void note_creation_site(const std::source_location& site);
+    // The control's scroll position and view for assistive technology (item
+    // 13), or none for a control that does not scroll. apply_provider_semantics
+    // publishes it as the node's `scroll`. ScrollableControl answers from its
+    // axes; a control scrolling another way answers its own.
+    [[nodiscard]] virtual stxlib::Optional<SemanticScroll> semantic_scroll() const;
+    // Scrolls as `request` asks, as the user's own scroll of that amount
+    // would (no other layout input changes). False when the control does
+    // not scroll that way. The window calls it for SemanticAction::scroll.
+    virtual bool on_semantic_scroll(const SemanticScrollRequest& request);
+    // Runs custom action `id` of this control's own node, or of its virtual
+    // child `child_stable_id`, as SemanticAction::custom asks: false when the
+    // control lists no such action now (a stale one), when the child is no
+    // longer published, or when the action refused. Root thread.
+    bool perform_semantic_custom_action(SurfaceRoot& window, std::string_view id);
+    bool perform_semantic_child_custom_action(SurfaceRoot& window, std::string_view child_stable_id,
+                                              std::string_view id);
+    // Adds the per-child custom actions to the control's published virtual
+    // children, for the window (apply_provider_semantics' counterpart).
+    void apply_provider_child_semantics(std::vector<SemanticNode>& children) const;
     [[nodiscard]] virtual std::vector<SemanticNode> semantic_virtual_children() const;
     // Enters the control's keyboard drag mode (the window's drag engine,
     // roadmap 2.1) on its subject: the begin_keyboard_drag rule action and
@@ -2269,6 +2390,16 @@ private:
     // Stores one help field through `slot` (a member of ControlHelpFields),
     // making or releasing help_fields_.
     void write_help_field(std::string detail::ControlHelpFields::* slot, LocaleField field, std::string incoming);
+    // language, required and landmark are views onto semantic_facts_: each
+    // write goes through the set_semantic_* setter of its fact (which
+    // validates and marks semantics), each read returns the fact or its
+    // default while no facts are held.
+    void write_view(const decltype(language)& cell, std::string incoming);
+    [[nodiscard]] std::string read_view(const decltype(language)& cell) const;
+    void write_view(const decltype(required)& cell, bool incoming);
+    [[nodiscard]] bool read_view(const decltype(required)& cell) const;
+    void write_view(const decltype(landmark)& cell, SemanticLandmark incoming);
+    [[nodiscard]] SemanticLandmark read_view(const decltype(landmark)& cell) const;
     void prepare_write(const decltype(ceremonial)& cell, bool& value);
     void written(const decltype(ceremonial)& cell);
     void write_view(const decltype(tag)& cell, std::any incoming);
@@ -2299,6 +2430,12 @@ private:
     void clear_provider_error(std::uint64_t provider_id);
     void set_provider_help(std::uint64_t provider_id, std::string description);
     void clear_provider_help(std::uint64_t provider_id);
+    // The node of a provider's message (ErrorProvider's glyph), which the
+    // control's node names as error_by and described_by while the
+    // provider's error stands; empty clears it.
+    void set_provider_error_node(std::uint64_t provider_id, std::string stable_id);
+    // The facts record, made on the first write.
+    [[nodiscard]] detail::ControlSemanticFacts& writable_semantic_facts();
     [[nodiscard]] bool perform_validation(Control* destination, bool bulk);
     [[nodiscard]] virtual AutoValidate authored_auto_validate() const noexcept {
         return AutoValidate::inherit;
@@ -2394,6 +2531,8 @@ private:
         layout_direction_property_enum();
     [[nodiscard]] static std::shared_ptr<const PropertyEnumDescriptor>
         right_to_left_property_enum();
+    [[nodiscard]] static std::shared_ptr<const PropertyEnumDescriptor>
+        landmark_property_enum();
     // The right_to_left property: layout_direction in RightToLeft's
     // spelling. Setting it writes layout_direction.
     [[nodiscard]] BindingValue right_to_left_property_value() const;
@@ -2699,6 +2838,7 @@ private:
     ProviderTextMap provider_errors_;
     ProviderTextMap provider_help_;
     SemanticDialogButton semantic_dialog_button_{SemanticDialogButton::none};
+    std::unique_ptr<detail::ControlSemanticFacts> semantic_facts_{};
     Event<Dirty, bool> initialization_completed_;
     Event<const std::string&> name_changed_;
     Event<const std::string&> tool_tip_text_changed_;
@@ -2808,6 +2948,9 @@ private:
         help_line,
         help,
         keywords,
+        language,
+        required,
+        landmark,
         tool_tip_text,
         cursor,
         classes,
@@ -2955,6 +3098,14 @@ private:
                 return BindingValue{(*control).help.read()};
             } else if constexpr (Property == RegisteredProperty::keywords) {
                 return BindingValue{(*control).keywords.read()};
+            } else if constexpr (Property == RegisteredProperty::language) {
+                return BindingValue{(*control).language.read()};
+            } else if constexpr (Property == RegisteredProperty::required) {
+                return BindingValue{(*control).required.read()};
+            } else if constexpr (Property == RegisteredProperty::landmark) {
+                return Control::current_enum_property_value(
+                    Control::landmark_property_enum(),
+                    static_cast<std::int64_t>((*control).landmark.read()));
             } else if constexpr (Property == RegisteredProperty::cursor) {
                 return (*control).cursor_property_value();
             } else if constexpr (Property == RegisteredProperty::classes) {
@@ -3080,6 +3231,16 @@ private:
                 (*control).help = std::get<std::string>(value);
             } else if constexpr (Property == RegisteredProperty::keywords) {
                 (*control).keywords = std::get<std::string>(value);
+            } else if constexpr (Property == RegisteredProperty::language) {
+                (*control).language = std::get<std::string>(value);
+            } else if constexpr (Property == RegisteredProperty::required) {
+                (*control).required = std::get<bool>(value);
+            } else if constexpr (Property == RegisteredProperty::landmark) {
+                const std::int64_t choice = std::get<PropertyEnumValue>(value).value;
+                if (choice < 0 || choice > static_cast<std::int64_t>(SemanticLandmark::region)) {
+                    throw std::invalid_argument("GUI.Forms landmark is not a landmark");
+                }
+                (*control).landmark = static_cast<SemanticLandmark>(choice);
             } else if constexpr (Property == RegisteredProperty::cursor) {
                 (*control).set_cursor_property_value(value);
             } else if constexpr (Property == RegisteredProperty::classes) {
@@ -3144,12 +3305,27 @@ private:
     };
 };
 
+// A control's stable identity as make_control takes it, with where the call
+// was made: the conversion from StableId runs at the caller, so its default
+// source location is the caller's (gui-study item 17).
+struct GUI_FORMS_API LocatedStableId final {
+    // Implicit by design: it converts at make_control's call site.
+    LocatedStableId(StableId value, std::source_location site = std::source_location::current())
+        : id(std::move(value)), where(site) {}
+    StableId id;
+    std::source_location where;
+};
+
 template <typename ControlType, typename... Arguments>
-[[nodiscard]] std::shared_ptr<ControlType> make_control(StableId stable_id,
+[[nodiscard]] std::shared_ptr<ControlType> make_control(LocatedStableId stable_id,
                                                         Arguments&&... arguments) {
     static_assert(std::is_base_of_v<Control, ControlType>);
     std::shared_ptr<ControlType> control = gui_forms::detail::make_library_shared<ControlType>(
-        std::move(stable_id), std::forward<Arguments>(arguments)...);
+        std::move(stable_id.id), std::forward<Arguments>(arguments)...);
+#if !defined(NDEBUG)
+    // Debug builds record the caller for the semantic snapshot (item 17).
+    (*control).note_creation_site(stable_id.where);
+#endif
     // Retained compound controls cannot safely establish parent links from
     // their constructor because Control::add_child intentionally requires a
     // live shared owner for cycle checks. A type may opt into this bounded

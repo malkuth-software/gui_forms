@@ -365,8 +365,11 @@ struct GUI_FORMS_API CustomStateDeclaration final {
 // its own, so every control and theme means one thing by each name.
 inline constexpr CustomStateDeclaration modified_custom_state{.name = "modified"};
 inline constexpr CustomStateDeclaration pinned_custom_state{.name = "pinned"};
-inline constexpr std::array<CustomStateDeclaration, 2> admitted_custom_states{
-    {modified_custom_state, pinned_custom_state}};
+// A tab whose page asks for attention through its status hint (gui-study
+// item 30, accepted 2026-12-15): the theme styles the tab in it.
+inline constexpr CustomStateDeclaration attention_custom_state{.name = "attention"};
+inline constexpr std::array<CustomStateDeclaration, 3> admitted_custom_states{
+    {modified_custom_state, pinned_custom_state, attention_custom_state}};
 
 // One kind of repeated item a control paints: a list
 // row, a tree node, a details-view column header. `name` is the system's

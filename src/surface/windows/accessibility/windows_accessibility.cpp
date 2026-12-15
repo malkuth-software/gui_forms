@@ -278,6 +278,8 @@ const wchar_t* default_action_verb(const SemanticNode& node) noexcept {
     case SemanticAction::decrement:
     case SemanticAction::set_value:
     case SemanticAction::close:
+    case SemanticAction::scroll:
+    case SemanticAction::custom:
     case SemanticAction::count:
         return nullptr;
     }

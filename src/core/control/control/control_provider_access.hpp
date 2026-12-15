@@ -21,6 +21,7 @@
 #include "gui_forms/control/control/control.hpp"
 
 #include <cstdint>
+#include <string>
 #include <utility>
 
 namespace gui_forms::detail {
@@ -42,6 +43,11 @@ public:
     }
     static void clear_provider_help(Control& control, std::uint64_t provider_id) {
         control.clear_provider_help(provider_id);
+    }
+    // The node showing a provider's message for `control` (item 5); empty
+    // clears it.
+    static void set_provider_error_node(Control& control, std::uint64_t provider_id, std::string stable_id) {
+        control.set_provider_error_node(provider_id, std::move(stable_id));
     }
     static void on_help_requested(Control& control, HelpRequestEvent& request) { control.on_help_requested(request); }
 };

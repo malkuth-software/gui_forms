@@ -634,6 +634,57 @@ bool ScrollBar::on_semantic_action(SemanticAction action,
     return RangeControl::on_semantic_action(action, value_text);
 }
 
+SemanticScrollAxis ScrollBar::semantic_scroll_axis() const {
+    SemanticScrollAxis axis{};
+    const double low = minimum.read();
+    const double high = maximum.read();
+    const double page = std::max(0.0, large_change.read());
+    const double reachable = std::max(low, high - page + 1.0);
+    axis.scrolls = effectively_visible() && effectively_enabled() && reachable > low;
+    if (!axis.scrolls) {
+        return axis;
+    }
+    axis.position = std::clamp((value.read() - low) / (reachable - low) * 100.0, 0.0, 100.0);
+    const double whole = high - low + 1.0;
+    axis.view_size = whole > 0.0 ? std::clamp(page / whole * 100.0, 0.0, 100.0) : 100.0;
+    return axis;
+}
+
+bool ScrollBar::scroll_semantically(SemanticScrollAmount amount, stxlib::Optional<double> percent) {
+    if (!semantic_scroll_axis().scrolls) {
+        return false;
+    }
+    const double low = minimum.read();
+    const double reachable = std::max(low, maximum.read() - std::max(0.0, large_change.read()) + 1.0);
+    const double before = value.read();
+    double target = before;
+    RangeAction action = RangeAction::thumb_position;
+    if (percent.present()) {
+        target = low + (reachable - low) * (*percent.value() / 100.0);
+    } else if (amount == SemanticScrollAmount::small_decrement) {
+        target = before - small_change.read();
+        action = RangeAction::small_decrement;
+    } else if (amount == SemanticScrollAmount::small_increment) {
+        target = before + small_change.read();
+        action = RangeAction::small_increment;
+    } else if (amount == SemanticScrollAmount::large_decrement) {
+        target = before - large_change.read();
+        action = RangeAction::large_decrement;
+    } else if (amount == SemanticScrollAmount::large_increment) {
+        target = before + large_change.read();
+        action = RangeAction::large_increment;
+    } else {
+        return false;
+    }
+    target = std::clamp(target, low, reachable);
+    // A refusal by a bound value's validation fails the client's request.
+    try {
+        return set_value_from_input(target, action) && value.read() != before;
+    } catch (const std::exception&) {
+        return false;
+    }
+}
+
 namespace {
 
 // RangeControl's large_change, which a scroll bar's form document sets

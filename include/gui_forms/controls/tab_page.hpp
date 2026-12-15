@@ -4,6 +4,7 @@
 #include "gui_forms/controls/panel.hpp"
 #include "gui_forms/text/localizable/localizable_property.hpp"
 #include "gui_forms/controls/tab_page_capabilities.hpp"
+#include "gui_forms/pages/types/page_set_types.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -18,10 +19,16 @@ public:
 
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
+    // The status hint the page's tab shows (gui-study item 30): the page's
+    // content sets it, the tab only shows it and its node publishes it as
+    // item status. Validated as PageSet::set_status validates it.
+    void set_status(PageStatus status);
+    [[nodiscard]] const PageStatus& status() const noexcept { return status_; }
 
 private:
     void invalidate_tab();
 
+    PageStatus status_{};
     std::string image_key_{};
     std::int32_t image_index_{-1};
     // property_codemod begin TabPage (tools/property_families/tab_page.json; generated, do not edit)

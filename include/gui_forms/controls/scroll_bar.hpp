@@ -70,6 +70,17 @@ public:
     void on_paint(Painter& painter, Rect local_damage) override;
     void on_focus_changed(bool focused) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // The bar as one axis of its owner's scroll for assistive technology
+    // (gui-study item 13): whether it scrolls now (shown, enabled, a range
+    // past one page), its position in percent of the reachable range and
+    // the page in percent of the whole. ListView and DataGridView publish
+    // their bars' axes as their own node's scroll.
+    [[nodiscard]] SemanticScrollAxis semantic_scroll_axis() const;
+    // Moves the bar as a user's scroll of `amount` would (an arrow by the
+    // small change, the track by the large), or to `percent` of its
+    // reachable range when given; the owner hears the bar's change as from
+    // any input. False when the bar does not scroll now or stays put.
+    bool scroll_semantically(SemanticScrollAmount amount, stxlib::Optional<double> percent);
     bool on_semantic_action(SemanticAction action,
                             std::string_view value) override;
 

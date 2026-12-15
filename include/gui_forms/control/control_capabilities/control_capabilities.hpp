@@ -490,6 +490,57 @@ struct KeywordsCapability {
     }
 };
 
+// The node's language (gui-study item 4): a BCP 47 tag for this control and the controls below it that set none; empty inherits the window's. A view onto the control's semantic facts; a tag that is not letters, digits and '-' (at most maximum_language_tag_bytes, not starting or ending with '-') throws std::invalid_argument, changing nothing.
+template <typename Declaring>
+struct LanguageCapability {
+    PropertyView<std::string, LanguageCapability<Declaring>> language;
+
+    static void assign(LanguageCapability& capability, std::string incoming) {
+        Declaring& control = static_cast<Declaring&>(capability);
+        detail::ControlStorageAccess::write_view(control, std::as_const(capability.language), std::move(incoming));
+    }
+
+    static std::string read(const LanguageCapability& capability) {
+        const Declaring& control = static_cast<const Declaring&>(capability);
+        std::string current = detail::ControlStorageAccess::read_view<std::string>(control, capability.language);
+        return current;
+    }
+};
+
+// Whether the field must be filled before its form is submitted (gui-study item 5): the node's required state. A view onto the control's semantic facts.
+template <typename Declaring>
+struct RequiredCapability {
+    PropertyView<bool, RequiredCapability<Declaring>> required;
+
+    static void assign(RequiredCapability& capability, bool incoming) {
+        Declaring& control = static_cast<Declaring&>(capability);
+        detail::ControlStorageAccess::write_view(control, std::as_const(capability.required), std::move(incoming));
+    }
+
+    static bool read(const RequiredCapability& capability) {
+        const Declaring& control = static_cast<const Declaring&>(capability);
+        bool current = detail::ControlStorageAccess::read_view<bool>(control, capability.required);
+        return current;
+    }
+};
+
+// The page structure the control marks (gui-study item 8): main, navigation, search, form or region; none marks nothing. A landmark on a control the tree would not expose exposes it as a group. A view onto the control's semantic facts.
+template <typename Declaring>
+struct LandmarkCapability {
+    PropertyView<SemanticLandmark, LandmarkCapability<Declaring>> landmark;
+
+    static void assign(LandmarkCapability& capability, SemanticLandmark incoming) {
+        Declaring& control = static_cast<Declaring&>(capability);
+        detail::ControlStorageAccess::write_view(control, std::as_const(capability.landmark), std::move(incoming));
+    }
+
+    static SemanticLandmark read(const LandmarkCapability& capability) {
+        const Declaring& control = static_cast<const Declaring&>(capability);
+        SemanticLandmark current = detail::ControlStorageAccess::read_view<SemanticLandmark>(control, capability.landmark);
+        return current;
+    }
+};
+
 // Whether the control is a ceremonial surface (GIVEN B3-1): on it and its descendants the theme engine's ambient effects may cover more than 10 % of the window. A theme never sets it; a change repaints the subtree.
 template <typename Declaring>
 struct CeremonialCapability {
@@ -601,6 +652,9 @@ struct ControlCapabilities : public NameCapability<Declaring>,
                              public HelpLineCapability<Declaring>,
                              public HelpCapability<Declaring>,
                              public KeywordsCapability<Declaring>,
+                             public LanguageCapability<Declaring>,
+                             public RequiredCapability<Declaring>,
+                             public LandmarkCapability<Declaring>,
                              public CeremonialCapability<Declaring>,
                              public TagCapability<Declaring>,
                              public FocusableCapability<Declaring>,

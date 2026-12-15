@@ -3,9 +3,14 @@
 #include "../../json/json_text/json_text.hpp"
 
 #include <algorithm>
+#include <array>
+#include <charconv>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <sstream>
+#include <string>
+#include <string_view>
 
 namespace gui_forms {
 namespace {
@@ -35,6 +40,74 @@ void append_number(std::ostringstream& stream, const char* name, const stxlib::O
         stream << detail::JsonNumber{*number};
     } else {
         stream << "null";
+    }
+}
+
+// Appends `,"name":["first","second"]`.
+void append_string_list(std::ostringstream& stream, const char* name, const std::vector<std::string>& values) {
+    stream << ",\"" << name << "\":[";
+    for (std::size_t index = 0U; index < values.size(); ++index) {
+        if (index != 0U) {
+            stream << ',';
+        }
+        append_json_string(stream, values[index]);
+    }
+    stream << ']';
+}
+
+void append_scroll_axis(std::ostringstream& stream, const SemanticScrollAxis& axis) {
+    stream << "{\"scrolls\":" << (axis.scrolls ? "true" : "false") << ",\"position\":"
+           << detail::JsonNumber{axis.position} << ",\"view_size\":" << detail::JsonNumber{axis.view_size} << '}';
+}
+
+// The node facts of the gui-study handoff (semantic_types.hpp), after the
+// fields before them.
+void append_node_facts(std::ostringstream& stream, const SemanticNode& node) {
+    append_string_list(stream, "shortcuts", node.shortcuts);
+    stream << ",\"language\":";
+    append_json_string(stream, node.language);
+    append_count(stream, "current_length", node.current_length);
+    append_count(stream, "maximum_length", node.maximum_length);
+    append_string_list(stream, "described_by", node.described_by);
+    stream << ",\"error_by\":";
+    append_json_string(stream, node.error_by);
+    append_string_list(stream, "controlled_nodes", node.controlled_nodes);
+    append_string_list(stream, "controlled_by", node.controlled_by);
+    stream << ",\"item_status\":";
+    append_json_string(stream, node.item_status);
+    stream << ",\"item_type\":";
+    append_json_string(stream, node.item_type);
+    stream << ",\"landmark\":";
+    append_json_string(stream, semantic_landmark_name(node.landmark));
+    stream << ",\"peripheral\":" << (node.peripheral ? "true" : "false");
+    stream << ",\"custom_actions\":[";
+    for (std::size_t index = 0U; index < node.custom_actions.size(); ++index) {
+        if (index != 0U) {
+            stream << ',';
+        }
+        stream << "{\"id\":";
+        append_json_string(stream, node.custom_actions[index].id);
+        stream << ",\"label\":";
+        append_json_string(stream, node.custom_actions[index].label);
+        stream << '}';
+    }
+    stream << "],\"scroll\":";
+    const SemanticScroll* const scroll = node.scroll.value();
+    if (scroll != nullptr) {
+        stream << "{\"horizontal\":";
+        append_scroll_axis(stream, (*scroll).horizontal);
+        stream << ",\"vertical\":";
+        append_scroll_axis(stream, (*scroll).vertical);
+        stream << '}';
+    } else {
+        stream << "null";
+    }
+    // Written only where a debug build recorded it, so a release snapshot
+    // carries no source paths.
+    if (!node.source_file.empty()) {
+        stream << ",\"source_file\":";
+        append_json_string(stream, node.source_file);
+        stream << ",\"source_line\":" << node.source_line;
     }
 }
 
@@ -126,6 +199,7 @@ void append_node(std::ostringstream& stream, const SemanticNode& node) {
     stream << ",\"placeholder\":";
     append_json_string(stream, node.placeholder);
     stream << ",\"assertive\":" << (node.assertive ? "true" : "false");
+    append_node_facts(stream, node);
     stream << ",\"clipped\":" << (node.clipped ? "true" : "false");
     stream << ",\"bounds\":[" << detail::JsonNumber{node.bounds.x} << ',' << detail::JsonNumber{node.bounds.y}
            << ',' << detail::JsonNumber{node.bounds.width} << ',' << detail::JsonNumber{node.bounds.height} << ']';
@@ -227,6 +301,8 @@ const char* semantic_action_name(SemanticAction action) noexcept {
     case SemanticAction::show_menu: return "show_menu";
     case SemanticAction::set_value: return "set_value";
     case SemanticAction::close: return "close";
+    case SemanticAction::scroll: return "scroll";
+    case SemanticAction::custom: return "custom";
     case SemanticAction::count: return "unknown";
     }
     return "unknown";
@@ -247,6 +323,261 @@ const char* semantic_dialog_button_name(SemanticDialogButton button) noexcept {
     case SemanticDialogButton::cancel: return "cancel";
     }
     return "none";
+}
+
+const char* semantic_landmark_name(SemanticLandmark landmark) noexcept {
+    switch (landmark) {
+    case SemanticLandmark::none: return "none";
+    case SemanticLandmark::main: return "main";
+    case SemanticLandmark::navigation: return "navigation";
+    case SemanticLandmark::search: return "search";
+    case SemanticLandmark::form: return "form";
+    case SemanticLandmark::region: return "region";
+    }
+    return "none";
+}
+
+const char* semantic_scroll_amount_name(SemanticScrollAmount amount) noexcept {
+    switch (amount) {
+    case SemanticScrollAmount::large_decrement: return "large_decrement";
+    case SemanticScrollAmount::small_decrement: return "small_decrement";
+    case SemanticScrollAmount::none: return "none";
+    case SemanticScrollAmount::small_increment: return "small_increment";
+    case SemanticScrollAmount::large_increment: return "large_increment";
+    }
+    return "none";
+}
+
+namespace {
+
+// The amounts in declaration order, for the parser.
+constexpr std::array<SemanticScrollAmount, 5> scroll_amounts{
+    SemanticScrollAmount::large_decrement, SemanticScrollAmount::small_decrement, SemanticScrollAmount::none,
+    SemanticScrollAmount::small_increment, SemanticScrollAmount::large_increment,
+};
+
+void append_scroll_axis_request(std::string& text, SemanticScrollAmount amount, const stxlib::Optional<double>& percent) {
+    const double* const at = percent.value();
+    if (at == nullptr) {
+        text += semantic_scroll_amount_name(amount);
+        return;
+    }
+    std::array<char, 32> buffer{};
+    const std::to_chars_result written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), *at);
+    text.append(buffer.data(), static_cast<std::size_t>(written.ptr - buffer.data()));
+    text += '%';
+}
+
+// One axis of a scroll request: an amount's name or a percentage.
+bool parse_scroll_axis(std::string_view text, SemanticScrollAmount& amount, stxlib::Optional<double>& percent) noexcept {
+    if (!text.empty() && text.back() == '%') {
+        const std::string_view digits = text.substr(0U, text.size() - 1U);
+        double value = 0.0;
+        const std::from_chars_result parsed = std::from_chars(digits.data(), digits.data() + digits.size(), value);
+        const bool whole = parsed.ec == std::errc{} && parsed.ptr == digits.data() + digits.size();
+        if (!whole || !std::isfinite(value) || value < 0.0 || value > 100.0) {
+            return false;
+        }
+        amount = SemanticScrollAmount::none;
+        percent.set(value);
+        return true;
+    }
+    for (const SemanticScrollAmount candidate : scroll_amounts) {
+        if (text == semantic_scroll_amount_name(candidate)) {
+            amount = candidate;
+            percent.reset();
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+std::string semantic_scroll_request_text(const SemanticScrollRequest& request) {
+    std::string text = "h=";
+    append_scroll_axis_request(text, request.horizontal, request.horizontal_percent);
+    text += ";v=";
+    append_scroll_axis_request(text, request.vertical, request.vertical_percent);
+    return text;
+}
+
+bool parse_semantic_scroll_request(std::string_view text, SemanticScrollRequest& request) noexcept {
+    const std::size_t separator = text.find(';');
+    if (separator == std::string_view::npos || text.substr(0U, 2U) != "h=" ||
+        text.substr(separator, 3U) != ";v=") {
+        return false;
+    }
+    SemanticScrollRequest parsed{};
+    const std::string_view horizontal = text.substr(2U, separator - 2U);
+    const std::string_view vertical = text.substr(separator + 3U);
+    if (!parse_scroll_axis(horizontal, parsed.horizontal, parsed.horizontal_percent) ||
+        !parse_scroll_axis(vertical, parsed.vertical, parsed.vertical_percent)) {
+        return false;
+    }
+    request = parsed;
+    return true;
+}
+
+bool semantic_node_scrolls(const SemanticNode& node) noexcept {
+    const SemanticScroll* const scroll = node.scroll.value();
+    const bool scrolls = scroll != nullptr && ((*scroll).horizontal.scrolls || (*scroll).vertical.scrolls);
+    return scrolls;
+}
+
+const SemanticCustomAction* find_semantic_custom_action(const SemanticNode& node, std::string_view id) noexcept {
+    for (const SemanticCustomAction& action : node.custom_actions) {
+        if (action.id == id) {
+            return &action;
+        }
+    }
+    return nullptr;
+}
+
+namespace {
+
+void append_description_part(std::string& text, std::string_view part) {
+    if (part.empty()) {
+        return;
+    }
+    if (!text.empty()) {
+        text += ", ";
+    }
+    text += part;
+}
+
+} // namespace
+
+std::string semantic_extended_description(const SemanticNode& node) {
+    std::string text = node.description;
+    append_description_part(text, node.item_status);
+    append_description_part(text, node.item_type);
+    const std::size_t* const length = node.current_length.value();
+    const std::size_t* const limit = node.maximum_length.value();
+    if (length != nullptr && limit != nullptr) {
+        const std::string counted = std::to_string(*length) + " of " + std::to_string(*limit) + " characters";
+        append_description_part(text, counted);
+    }
+    return text;
+}
+
+namespace {
+
+// A key's name in a chord's text, or empty for a key without one. Letters
+// and digits are their upper-case character; the rest are named as the
+// platform's menus write them.
+std::string_view shortcut_key_name(std::uint32_t key) noexcept {
+    constexpr std::string_view letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    constexpr std::string_view digits = "1234567890";
+    if (key >= PhysicalKey::a && key <= PhysicalKey::z) {
+        return letters.substr(key - PhysicalKey::a, 1U);
+    }
+    // HID usages 0x1E to 0x27 are 1 to 9, then 0.
+    if (key >= 0x1EU && key <= 0x27U) {
+        return digits.substr(key - 0x1EU, 1U);
+    }
+    if (key >= PhysicalKey::f1 && key <= PhysicalKey::f12) {
+        constexpr std::array<std::string_view, 12> functions{"F1", "F2", "F3", "F4", "F5", "F6",
+                                                             "F7", "F8", "F9", "F10", "F11", "F12"};
+        return functions[key - PhysicalKey::f1];
+    }
+#if defined(__APPLE__)
+    switch (key) {
+    case PhysicalKey::enter: return "\u21A9";
+    case PhysicalKey::escape: return "\u238B";
+    case PhysicalKey::backspace: return "\u232B";
+    case PhysicalKey::tab: return "\u21E5";
+    case PhysicalKey::space: return "Space";
+    case PhysicalKey::delete_forward: return "\u2326";
+    case PhysicalKey::home: return "\u2196";
+    case PhysicalKey::end: return "\u2198";
+    case PhysicalKey::page_up: return "\u21DE";
+    case PhysicalKey::page_down: return "\u21DF";
+    case PhysicalKey::left: return "\u2190";
+    case PhysicalKey::right: return "\u2192";
+    case PhysicalKey::up: return "\u2191";
+    case PhysicalKey::down: return "\u2193";
+    default: break;
+    }
+#else
+    switch (key) {
+    case PhysicalKey::enter: return "Enter";
+    case PhysicalKey::escape: return "Esc";
+    case PhysicalKey::backspace: return "Backspace";
+    case PhysicalKey::tab: return "Tab";
+    case PhysicalKey::space: return "Space";
+    case PhysicalKey::delete_forward: return "Del";
+    case PhysicalKey::insert: return "Ins";
+    case PhysicalKey::home: return "Home";
+    case PhysicalKey::end: return "End";
+    case PhysicalKey::page_up: return "PgUp";
+    case PhysicalKey::page_down: return "PgDn";
+    case PhysicalKey::left: return "Left";
+    case PhysicalKey::right: return "Right";
+    case PhysicalKey::up: return "Up";
+    case PhysicalKey::down: return "Down";
+    default: break;
+    }
+#endif
+    switch (key) {
+    case PhysicalKey::minus: return "-";
+    case PhysicalKey::equal: return "=";
+    case PhysicalKey::slash: return "/";
+    case PhysicalKey::keypad_minus: return "Num -";
+    case PhysicalKey::keypad_plus: return "Num +";
+    default: return {};
+    }
+}
+
+bool holds_modifier(Modifier held, Modifier wanted) noexcept {
+    const bool holds = (held & wanted) != Modifier::none;
+    return holds;
+}
+
+} // namespace
+
+std::string semantic_shortcut_text(std::uint32_t physical_key, Modifier modifiers) {
+    const std::string_view key = shortcut_key_name(physical_key);
+    std::string text{};
+    if (key.empty()) {
+        return text;
+    }
+#if defined(__APPLE__)
+    // AppKit's menu order: Control, Option, Shift, Command, then the key.
+    if (holds_modifier(modifiers, Modifier::control)) {
+        text += "\u2303";
+    }
+    if (holds_modifier(modifiers, Modifier::alt)) {
+        text += "\u2325";
+    }
+    if (holds_modifier(modifiers, Modifier::shift)) {
+        text += "\u21E7";
+    }
+    if (holds_modifier(modifiers, Modifier::meta)) {
+        text += "\u2318";
+    }
+#else
+    // The Windows menu order: Ctrl, Alt, Shift, then the key; the logo key
+    // first, as Windows writes Win+E.
+    if (holds_modifier(modifiers, Modifier::meta)) {
+#if defined(_WIN32)
+        text += "Win+";
+#else
+        text += "Super+";
+#endif
+    }
+    if (holds_modifier(modifiers, Modifier::control)) {
+        text += "Ctrl+";
+    }
+    if (holds_modifier(modifiers, Modifier::alt)) {
+        text += "Alt+";
+    }
+    if (holds_modifier(modifiers, Modifier::shift)) {
+        text += "Shift+";
+    }
+#endif
+    text += key;
+    return text;
 }
 
 const std::string& semantic_help_text(const SemanticNode& node) noexcept {
@@ -353,6 +684,7 @@ const char* semantic_state_name(SemanticState state) noexcept {
     case SemanticState::invalid: return "invalid";
     case SemanticState::checkable: return "checkable";
     case SemanticState::multiselectable: return "multiselectable";
+    case SemanticState::required: return "required";
     }
     return "none";
 }
@@ -362,14 +694,17 @@ namespace {
 // DK-40, the stage A vocabulary (12.13), the plain tooltip (owner,
 // 2026-10-28), the announcement on appearance (owner, 2026-11-08) and the
 // form fields (the MCP dialogs design, M9, accepted 2026-12-11) and the
-// relation and announcement fields of the 1.0.9 accessibility fit, in that
-// order.
+// relation and announcement fields of the 1.0.9 accessibility fit and the
+// node facts of the gui-study handoff, in that order.
 constexpr const char* semantic_field_table[] = {
     "position_in_set", "set_size", "has_popup", "controlled_panel", "orientation",
     "level", "modal", "row_index", "column_index", "row_count", "column_count", "access_key",
     "small_step", "large_step", "text_selection", "multiline", "tool_tip",
     "announces_on_appearance", "unit", "labelled_by", "validation_message", "dialog_button",
     "label_for", "placeholder", "assertive", "clipped",
+    "shortcuts", "language", "current_length", "maximum_length", "described_by", "error_by",
+    "controlled_nodes", "controlled_by", "item_status", "item_type", "landmark", "peripheral",
+    "custom_actions", "scroll", "source_file", "source_line",
 };
 } // namespace
 

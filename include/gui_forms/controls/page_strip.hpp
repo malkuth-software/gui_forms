@@ -302,6 +302,9 @@ public:
         PartGeometry tab_label;
         // The dot of a modified page, while its close button is not shown.
         PartGeometry tab_modified;
+        // The page's status hint (PageRecord::status) after the label: its
+        // text, or "!" for attention; absent without a hint.
+        PartGeometry tab_status;
         PartGeometry tab_close;
         PartGeometry tab_close_glyph;
         // A pinned tab's pin, shown in place of the close button while the
@@ -414,6 +417,9 @@ private:
         std::string shown{};
         bool cut{};
         bool has_icon{};
+        // The status hint's shown text and width (measure_tabs).
+        std::string status{};
+        double status_width{};
         // The close, pin or modified slot is reserved after the label.
         bool reserves_slot{};
         // A pinned tab shown as its icon alone.

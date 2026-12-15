@@ -225,6 +225,23 @@ bool find_control_location(const SemanticLocation& at, std::string_view stable_i
     return false;
 }
 
+// Recurses once per semantic level, bounded as find_control_location is.
+bool find_identity_location(const SemanticLocation& at, std::string_view stable_id,
+                            SemanticLocation& found) noexcept {
+    const std::size_t count = (*at.node).children.size();
+    for (std::size_t index = 0; index < count; ++index) {
+        const SemanticLocation child = child_location(at, index);
+        if ((*child.node).stable_id == stable_id) {
+            found = child;
+            return true;
+        }
+        if (find_identity_location(child, stable_id, found)) {
+            return true;
+        }
+    }
+    return false;
+}
+
 bool semantic_has_action(const SemanticNode& node, SemanticAction action) noexcept {
     for (const SemanticAction published : node.actions) {
         if (published == action) {

@@ -1781,6 +1781,14 @@ SemanticDescriptor TextBox::semantic_descriptor() const {
             SemanticTextSelection{.anchor = (*editing_).selection().anchor, .caret = (*editing_).selection().caret});
     }
     descriptor.multiline = multiline.read();
+    // Its length and limit in Unicode scalars, as maximum_length counts
+    // (gui-study item 5); a password box publishes neither, its length
+    // being part of the secret.
+    const std::size_t limit = (*editing_).maximum_length();
+    if (!password_protected() && limit != 0U) {
+        descriptor.current_length.set((*editing_).store().scalar_count().value());
+        descriptor.maximum_length.set(limit);
+    }
     descriptor.actions = {SemanticAction::focus};
     if (!(*editing_).read_only()) {
         descriptor.actions.push_back(SemanticAction::set_value);
@@ -1793,6 +1801,9 @@ SemanticDescriptor TextBox::semantic_descriptor() const {
     }
     if (auto_complete_open()) {
         descriptor.states |= SemanticState::expanded;
+        // The suggestion list the box drives (gui-study item 7); a reader
+        // follows it to the suggestions while typing stays here.
+        descriptor.controlled_nodes.push_back(std::string(stable_id().value()) + ".auto-complete.list");
     }
     descriptor.exposed = true;
     return descriptor;

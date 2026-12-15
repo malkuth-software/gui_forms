@@ -2272,6 +2272,20 @@ public:
     // that publishes it. False, changing nothing, for a runtime identity no
     // attached control holds. UI thread only; while painting it is refused.
     bool reveal_semantic_control(RuntimeId control);
+    // Replaces `shortcuts` with the chords this window's accelerators bind to
+    // the command `control` presents (Control::set_semantic_command), in the
+    // platform's text (semantic_shortcut_text), registration order; leaves
+    // them when the control presents no command or the window binds it to
+    // no key. The semantic snapshot calls it for each control's node.
+    void replace_command_shortcuts(const Control& control, std::vector<std::string>& shortcuts) const;
+    // The author diagnostics debug builds write (gui-study item 17): once
+    // per focus change, at the first snapshot after it, when the focused
+    // node publishes the generic role or an empty name, one line on stderr
+    // naming the control and where it was made. Counts them since the
+    // window was made; 0 in release builds.
+    [[nodiscard]] std::uint64_t semantic_author_diagnostic_count() const noexcept {
+        return semantic_author_diagnostics_;
+    }
     // Fills `layout` (caller-owned storage, emptied first and reused) with
     // the text layout of the control with runtime identity `control`: its
     // visual lines, graphemes and word starts, built only now (owner
@@ -3299,6 +3313,8 @@ private:
     // `roots`' trees: the window's semantic snapshot reached its stable pass
     // over them.
     void clear_semantic_dirt(const std::vector<Control::Ptr>& roots) noexcept;
+    // semantic_author_diagnostic_count's check of a converged snapshot.
+    void diagnose_focused_semantics(const SemanticSnapshot& snapshot);
     // The named settle for a control's reads: `marks`
     // settles the pending touches on the root's thread, and off it does
     // nothing but count a wrong-thread rejection (a mark read from another
@@ -5030,6 +5046,10 @@ private:
     // A schedule wake was handed to the host and its poll has not run yet.
     bool schedule_wake_pending_{};
     std::uint64_t semantic_generation_{1U};
+    // The focused node the author diagnostic last looked at (0: none), and
+    // the diagnostics written (semantic_author_diagnostic_count).
+    std::uint64_t diagnosed_focus_{};
+    std::uint64_t semantic_author_diagnostics_{};
     HostServices* host_services_{};
     // Compositor cooperation. `host_session_bound_` is set by the
     // first HostSession and never cleared; it ends declare_non_opaque.
