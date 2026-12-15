@@ -501,6 +501,29 @@ bool material_face_colour(const SurfaceMaterial& material, Color ground, Color& 
     return true;
 }
 
+double text_contrast_minimum(bool high_contrast) noexcept {
+    const double minimum = high_contrast ? high_contrast_text_minimum : text_minimum;
+    return minimum;
+}
+
+bool worst_text_contrast(const SurfaceMaterial& material, Color ground, std::span<const Color> inks,
+                         std::span<double> ratios) noexcept {
+    if (inks.size() != ratios.size()) {
+        return false;
+    }
+    FaceSamples flat{};
+    flat.fill(ground);
+    FaceSamples face{};
+    if (!sample_material(material, flat, face)) {
+        return false;
+    }
+    for (std::size_t index = 0U; index < inks.size(); ++index) {
+        const WorstPair pair = worst_over(inks[index], face);
+        ratios[index] = pair.ratio;
+    }
+    return true;
+}
+
 void measure_theme_contrast(const Theme& theme, std::vector<ContrastRow>& rows) {
     rows.clear();
     // The presentations: ordinary, dark (a derived dark variant only) and
