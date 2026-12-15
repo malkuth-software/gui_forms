@@ -1,6 +1,7 @@
 # STXC D1 macro: constexpr instead of #define constants and function-like macros; what must stay a macro has a verdict
 # Shrink-only verdicts (tools/stxc_passes/README.md): path<TAB>rule<TAB>source line<TAB>verdict.
 # state: recorded
+demo/gallery_page_specs.hpp	macro.object	#define GUI_FORMS_GALLERY_BRIDGE_PANELS 1	stays: a build switch the build sets as a compile definition (from GUI_FORMS_BUILD_A661, CMakeLists.txt); this is the default for a build that does not
 include/gui_forms/audio/audio.hpp	macro.object	#define GUI_FORMS_AUDIO_GENERATOR 1	stays: a feature-test macro the games and books read with #ifdef
 include/gui_forms/borrow/borrowed_view/borrowed_view.hpp	macro.object	#define GUI_FORMS_CHECKED_BORROWS 0	stays: a build switch read by #if
 include/gui_forms/borrow/borrowed_view/borrowed_view.hpp	macro.object	#define GUI_FORMS_EXPLICIT_BORROW_CONVERSIONS 0	stays: a build switch read by explicit(bool)
