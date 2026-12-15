@@ -1142,8 +1142,9 @@ bool read_length_percentage(ValueReader& reader, std::size_t& index, std::size_t
             return refuse(reader, DiagnosticCode::unit_not_admitted, index, dimension_unit(reader, index));
         }
         // A physical length is a whole number of device pixels, at least
-        // one (gui-study item 25).
-        if (physical_length(read) && !admitted_physical_length(number)) {
+        // one (gui-study item 25). The unit decides, not the value: 0dpx
+        // holds no device pixels yet is a physical length.
+        if (equals_ascii_folded(dimension_unit(reader, index), "dpx") && !admitted_physical_length(number)) {
             return refuse(reader, DiagnosticCode::value_out_of_range, index,
                           "a dpx length is a whole number of device pixels from 1 to 64");
         }
@@ -1199,6 +1200,14 @@ bool read_size(ValueReader& reader, std::size_t& index, std::size_t last, SizeSl
         }
         if (admitted) {
             value = SizeValue{kind, {}};
+            ++index;
+            return true;
+        }
+        // A spacing name is a fixed length in every size slot, as in a
+        // margin or a gap (gui-study item 22).
+        LengthPercentage named{};
+        if (read_spacing_name(reader, index, named)) {
+            value = SizeValue{SizeKind::length_percentage, named};
             ++index;
             return true;
         }
