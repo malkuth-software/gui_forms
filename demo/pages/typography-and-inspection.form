@@ -29,9 +29,9 @@
     <grid-panel id="gallery.typography.row-1"
         style="grid-template-columns: 8fr 5fr; column-gap: 20px; row-gap: 16px; align-items: start">
       <group-box id="gallery.typography.specimens"
+          cell="0 0"
           text="TypographySpecimen · committed runs, line boxes, baselines"
-          classes="paper group-caption"
-          item-style="grid-column: 1; grid-row: 1">
+          classes="paper group-caption">
         <flex-panel id="gallery.typography.specimens.content"
             dock="fill"
             padding="8 22 12 22"
@@ -61,16 +61,17 @@
       </group-box>
 
       <group-box id="gallery.typography.policy"
+          cell="1 0"
           text="Inspection target and review policy"
-          classes="paper group-caption"
-          item-style="grid-column: 1; grid-row: 2">
+          classes="paper group-caption">
         <grid-panel id="gallery.typography.policy.content"
             dock="fill"
             padding="8 22 12 22"
             style="grid-template-columns: 1fr 1fr; align-items: center; gap: 10px 20px">
+          <span anchor="0 0" columns="2"/>
           <choice-group id="gallery.typography.target"
-              accessible-name="Inspection target"
-              item-style="grid-column: 1 / 3"/>
+              cell="0 0"
+              accessible-name="Inspection target"/>
           <check-box id="gallery.typography.diagnostics"
               text="Line box and baseline adornments"/>
           <check-box id="gallery.typography.overlay"
@@ -83,19 +84,20 @@
               text="Wrapped specimen size · 10–28"
               classes="heading note-strong"/>
           <track-bar id="gallery.typography.size"
+              cell="3 1"
               minimum="10"
               maximum="28"
               value="14"
               tick-frequency="2"
-              accessible-name="Wrapped specimen font size"
-              item-style="grid-column: 2"/>
+              accessible-name="Wrapped specimen font size"/>
         </grid-panel>
       </group-box>
 
+      <span anchor="0 1" rows="2"/>
       <group-box id="gallery.typography.inspection"
+          cell="0 1"
           text="VisualInspectorView · public inspection snapshot"
-          classes="paper group-caption"
-          item-style="grid-column: 2; grid-row: 1 / 3">
+          classes="paper group-caption">
         <grid-panel id="gallery.typography.inspection.content"
             dock="fill"
             padding="8 20 12 20"

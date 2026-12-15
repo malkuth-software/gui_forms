@@ -50,11 +50,12 @@
             text="Run"
             accessible-name="Run document"
             item-style="min-width: 170px; height: 36px"/>
+        <span anchor="1 0" columns="3"/>
         <label id="gallery.commands.row.note"
+            cell="1 0"
             text="Ctrl+N and Ctrl+S are CommandBar shortcuts · Arrow keys rove the bar · Alt+Down opens a focused drop-down · the split button keeps a primary click region"
             classes="muted note"
-            text-wrapping="word"
-            item-style="grid-column: 1 / 4"/>
+            text-wrapping="word"/>
       </grid-panel>
     </group-box>
 
@@ -136,12 +137,16 @@
             text="The customize button lists each command with a check · placement: above the ribbon"
             classes="muted note"
             text-wrapping="word"/>
+        <span anchor="1 0" columns="2"/>
         <tool-strip id="gallery.commands.tool-strip"
+            cell="1 0"
             accessible-name="Document tools"
-            item-style="grid-column: 1 / 3; height: 27px"/>
+            item-style="height: 27px"/>
+        <span anchor="2 0" columns="2"/>
         <status-strip id="gallery.commands.status-strip"
+            cell="2 0"
             accessible-name="Document status"
-            item-style="grid-column: 1 / 3; height: 24px"/>
+            item-style="height: 24px"/>
       </grid-panel>
     </group-box>
 

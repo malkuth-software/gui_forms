@@ -40,37 +40,41 @@
             accessible-name="Classic ticks"
             visual-style="classic"/>
         <label id="gallery.ranges.slider.caption.1"
+            cell="1 0"
             text="Filled rail"
-            classes="muted emphasis"
-            item-style="grid-column: 1"/>
+            classes="muted emphasis"/>
         <track-bar id="gallery.ranges.slider.1"
             accessible-name="Filled rail"
             visual-style="filled"/>
         <label id="gallery.ranges.slider.caption.2"
+            cell="2 0"
             text="Compact rail"
-            classes="muted emphasis"
-            item-style="grid-column: 1"/>
+            classes="muted emphasis"/>
         <track-bar id="gallery.ranges.slider.2"
             accessible-name="Compact rail"
             visual-style="compact"/>
         <label id="gallery.ranges.scroll.caption"
+            cell="3 0"
             text="Viewport"
-            classes="muted emphasis"
-            item-style="grid-column: 1"/>
+            classes="muted emphasis"/>
         <h-scroll-bar id="gallery.ranges.scroll.horizontal"
             accessible-name="Horizontal viewport scrollbar"
             minimum="0"
             maximum="100"
             large-change="18"
             item-style="height: 18px"/>
+        <span anchor="0 2" rows="4"/>
         <v-scroll-bar id="gallery.ranges.scroll.vertical"
+            cell="0 2"
             accessible-name="Vertical viewport scrollbar"
             minimum="0"
             maximum="100"
             large-change="18"
-            item-style="grid-column: 3; grid-row: 1 / 5; width: 18px; height: 160px"/>
+            item-style="width: 18px; height: 160px"/>
+        <span anchor="0 3" rows="4"/>
         <timeline-strip id="gallery.ranges.scroll.timeline"
-            item-style="grid-column: 4; grid-row: 1 / 5; width: 48px; height: 160px"/>
+            cell="0 3"
+            item-style="width: 48px; height: 160px"/>
       </grid-panel>
     </group-box>
 
@@ -124,8 +128,8 @@
             visual-style="laser-etch"
             item-style="height: 24px"/>
         <label id="gallery.ranges.shared"
-            classes="positive note-emphasis"
-            item-style="grid-column: 2"/>
+            cell="6 1"
+            classes="positive note-emphasis"/>
       </grid-panel>
     </group-box>
 

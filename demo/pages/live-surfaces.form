@@ -36,26 +36,28 @@
           dock="fill"
           padding="8 22 12 22"
           style="grid-template-columns: 480px 1fr; align-items: start; gap: 10px 20px">
+        <span anchor="0 0" rows="3"/>
         <drawing-surface id="gallery.live-surfaces.view"
+            cell="0 0"
             accessible-name="Live surface presentation"
             accessible-description="Latest published frame of the page-owned LiveSurface"
-            item-style="grid-column: 1; grid-row: 1 / 4; width: 480px; height: 270px"/>
+            item-style="width: 480px; height: 270px"/>
         <label id="gallery.live-surfaces.status"
+            cell="0 1"
             classes="positive body-strong"
             text-wrapping="word"
-            vertical-alignment="start"
-            item-style="grid-column: 2"/>
+            vertical-alignment="start"/>
         <label id="gallery.live-surfaces.telemetry"
+            cell="1 1"
             classes="ink small"
             text-wrapping="word"
-            vertical-alignment="start"
-            item-style="grid-column: 2"/>
+            vertical-alignment="start"/>
         <label id="gallery.live-surfaces.note"
+            cell="2 1"
             text="Publishing never blocks: when every buffer is held by readers the producer drops that frame and the counter records it. Reconfigure starts a new epoch; the previous frame stays presentable, scaled, until the first new publication."
             classes="muted note"
             text-wrapping="word"
-            vertical-alignment="start"
-            item-style="grid-column: 2"/>
+            vertical-alignment="start"/>
       </grid-panel>
     </group-box>
 
@@ -66,9 +68,10 @@
           dock="fill"
           padding="8 22 12 22"
           style="grid-template-columns: 320px 1fr; align-items: start; gap: 10px 24px">
+        <span anchor="0 0" columns="2"/>
         <flex-panel id="gallery.live-surfaces.producer.buttons"
-            style="flex-direction: row; column-gap: 12px; align-items: center"
-            item-style="grid-column: 1 / 3">
+            cell="0 0"
+            style="flex-direction: row; column-gap: 12px; align-items: center">
           <button id="gallery.live-surfaces.start"
               text="Start producer"
               visual-style="accent"
@@ -94,23 +97,24 @@
           </button>
         </flex-panel>
         <label id="gallery.live-surfaces.interval.label"
+            cell="1 0"
             text="Tick interval · 60–500 ms"
-            classes="heading note-strong"
-            item-style="grid-column: 1"/>
+            classes="heading note-strong"/>
         <track-bar id="gallery.live-surfaces.interval"
+            cell="2 0"
             accessible-name="Producer tick interval in milliseconds"
             maximum="500"
             minimum="60"
-            tick-frequency="4"
-            item-style="grid-column: 1">
+            tick-frequency="4">
           <bind property="value" to="interval_"/>
         </track-bar>
+        <span anchor="1 1" rows="2"/>
         <label id="gallery.live-surfaces.policy"
+            cell="1 1"
             text="The write lease preserves the previous publication, so a tick repaints one band and publishes only that rectangle. Hidden pages suspend the producer: the next tick on an invisible presenter stops the Timer."
             classes="muted note"
             text-wrapping="word"
-            vertical-alignment="start"
-            item-style="grid-column: 2; grid-row: 2 / 4"/>
+            vertical-alignment="start"/>
       </grid-panel>
     </group-box>
 

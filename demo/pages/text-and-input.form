@@ -63,9 +63,9 @@
             accessible-name="Protected credential field"
             accessible-description="Password text is editable but excluded from paint traces, clipboard export, and semantic values."/>
         <label id="gallery.text.state"
+            cell="4 1"
             text="Selection: empty · History: clean"
-            classes="positive emphasis"
-            item-style="grid-column: 2 / 3"/>
+            classes="positive emphasis"/>
       </grid-panel>
     </group-box>
 
@@ -109,11 +109,12 @@
             classes="muted emphasis"/>
         <masked-text-box id="gallery.text.masked.code"
             accessible-name="Part code"/>
+        <span anchor="1 1" columns="3"/>
         <label id="gallery.text.masked.status"
+            cell="1 1"
             text="Telephone: digits only; letters are refused and reported"
             classes="positive emphasis"
-            text-wrapping="word"
-            item-style="grid-column: 2 / 5"/>
+            text-wrapping="word"/>
       </grid-panel>
     </group-box>
 
@@ -135,11 +136,12 @@
             classes="muted emphasis"/>
         <combo-box id="gallery.text.complete.band"
             accessible-name="Band"/>
+        <span anchor="1 1" columns="3"/>
         <label id="gallery.text.complete.status"
+            cell="1 1"
             text="Type to see suggestions; Up and Down choose, Enter or Tab accepts, Escape restores"
             classes="positive emphasis"
-            text-wrapping="word"
-            item-style="grid-column: 2 / 5"/>
+            text-wrapping="word"/>
       </grid-panel>
     </group-box>
 
@@ -157,10 +159,10 @@
             accessible-name="Recipients"
             item-style="height: 58px"/>
         <label id="gallery.text.tokens.status"
+            cell="1 1"
             text="Enter, a comma or a suggestion adds a token; Backspace selects and removes the last"
             classes="positive emphasis"
-            text-wrapping="word"
-            item-style="grid-column: 2 / 3"/>
+            text-wrapping="word"/>
       </grid-panel>
     </group-box>
 
@@ -178,10 +180,10 @@
             accessible-name="Note"
             item-style="height: 184px"/>
         <label id="gallery.text.rich.status"
+            cell="1 1"
             text="Ctrl+click a link to open it"
             classes="positive emphasis"
-            text-wrapping="word"
-            item-style="grid-column: 2 / 3"/>
+            text-wrapping="word"/>
       </grid-panel>
     </group-box>
 
@@ -199,10 +201,10 @@
             accessible-name="Search the gallery"
             placeholder-text="Search the gallery"/>
         <label id="gallery.text.search.status"
+            cell="1 1"
             text="Type to search; Enter searches now and Escape clears"
             classes="positive emphasis"
-            text-wrapping="word"
-            item-style="grid-column: 2 / 3"/>
+            text-wrapping="word"/>
       </grid-panel>
     </group-box>
 
@@ -220,10 +222,10 @@
             accessible-name="Folder"
             placeholder-text="Type a folder, or browse with the button or F4"/>
         <label id="gallery.text.buttons.status"
+            cell="1 1"
             text="Browse, clear or press F4"
             classes="positive emphasis"
-            text-wrapping="word"
-            item-style="grid-column: 2 / 3"/>
+            text-wrapping="word"/>
       </grid-panel>
     </group-box>
 
@@ -241,10 +243,10 @@
             accessible-name="Consumer-drawn notes"
             item-style="height: 140px"/>
         <label id="gallery.text.content-editor.status"
+            cell="1 1"
             text="Waiting for the first layout"
             classes="positive emphasis"
-            text-wrapping="word"
-            item-style="grid-column: 2 / 3"/>
+            text-wrapping="word"/>
       </grid-panel>
     </group-box>
   </flex-panel>

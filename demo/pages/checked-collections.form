@@ -95,9 +95,11 @@
           dock="fill"
           padding="8 22 12 22"
           style="grid-template-columns: 1fr 220px; align-items: start; gap: 10px 24px">
+        <span anchor="0 0" rows="2"/>
         <list-view id="gallery.checked.list-view.list"
+            cell="0 0"
             accessible-name="Release checklist"
-            item-style="grid-row: 1 / 3; height: 196px"/>
+            item-style="height: 196px"/>
         <label id="gallery.checked.list-view.note"
             text="Click a header to sort through the sort_items helper; drag a divider to resize. Space or a click on the box toggles a check; F2 renames the focused task."
             classes="muted note"

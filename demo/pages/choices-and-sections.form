@@ -39,10 +39,11 @@
             presentation="segmented"/>
         <choice-group id="gallery.choices.ring-chips"
             accessible-name="Deployment ring (glyphs)"/>
+        <span anchor="1 0" columns="2"/>
         <label id="gallery.choices.ring-status"
+            cell="1 0"
             text=""
-            classes="positive note-medium"
-            item-style="grid-column: 1 / 3"/>
+            classes="positive note-medium"/>
       </grid-panel>
     </group-box>
 
@@ -109,10 +110,11 @@
             text="Notify reviewers"
             on-text="On"
             off-text="Off"/>
+        <span anchor="1 0" columns="2"/>
         <label id="gallery.choices.switches.status"
+            cell="1 0"
             text="Automatic deployment is on"
-            classes="positive emphasis"
-            item-style="grid-column: 1 / 3"/>
+            classes="positive emphasis"/>
       </grid-panel>
     </group-box>
   </flex-panel>

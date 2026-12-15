@@ -113,12 +113,13 @@
             item-style="min-width: 310px"/>
         <command-bar id="gallery.date.commands"
             accessible-name="Appointment commands"/>
+        <span anchor="1 0" columns="2"/>
         <label id="gallery.date.status"
+            cell="1 0"
             text="Ready · August 1–31, 2026 · F4 or Alt+Down opens"
             classes="positive note-medium"
             text-wrapping="word"
-            vertical-alignment="start"
-            item-style="grid-column: 1 / 3"/>
+            vertical-alignment="start"/>
       </grid-panel>
     </group-box>
 

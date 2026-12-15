@@ -50,9 +50,10 @@
             enabled="false"/>
         <button id="gallery.controls.button.default"
             text="&amp;Default action"/>
+        <span anchor="1 2" columns="2"/>
         <link-label id="gallery.controls.link"
-            text="LinkLabel · visited on activation"
-            item-style="grid-column: 3 / 5"/>
+            cell="1 2"
+            text="LinkLabel · visited on activation"/>
       </grid-panel>
     </group-box>
 
@@ -131,10 +132,11 @@
         </flex-panel>
         <grid-panel id="gallery.controls.sound.panel"
             style="grid-template-columns: auto auto auto auto; justify-content: start; column-gap: 10px; row-gap: 10px; align-items: center">
+          <span anchor="0 0" columns="4"/>
           <label id="gallery.controls.sound.title"
+              cell="0 0"
               text="SEMANTIC SOUND CUES · OPTIONAL HOST"
-              classes="heading strong"
-              item-style="grid-column: 1 / 5"/>
+              classes="heading strong"/>
           <button id="gallery.controls.sound.0"
               text="Notice"
               visual-style="command"
@@ -151,10 +153,11 @@
               text="Error"
               visual-style="standard"
               item-style="min-width: 88px"/>
+          <span anchor="2 0" columns="4"/>
           <check-box id="gallery.controls.sound.enabled"
+              cell="2 0"
               text="Sound enabled"
-              indicator-style="modern"
-              item-style="grid-column: 1 / 5"/>
+              indicator-style="modern"/>
         </grid-panel>
       </grid-panel>
     </group-box>

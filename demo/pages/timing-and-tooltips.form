@@ -170,11 +170,12 @@
             text="Idle"
             classes="heading strong"
             item-style="min-width: 200px"/>
+        <span anchor="1 0" columns="4"/>
         <label id="gallery.timing.worker.note"
+            cell="1 0"
             text="progress_changed and run_worker_completed arrive through the window's dispatcher."
             classes="muted note"
-            text-wrapping="word"
-            item-style="grid-column: 1 / 5"/>
+            text-wrapping="word"/>
       </grid-panel>
     </group-box>
   </flex-panel>

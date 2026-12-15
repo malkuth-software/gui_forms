@@ -149,16 +149,19 @@
           dock="fill"
           padding="8 16 12 16"
           style="grid-template-columns: 560px 1fr; gap: 8px 16px">
+        <span anchor="0 0" columns="2"/>
         <label id="gallery.input.touch.caption"
+            cell="0 0"
             text="The zone declares the set chosen here; the window settles it when the first finger lands. Its content is larger than it, so an allowed pan scrolls it; a refused pan presses and drags instead. Two fingers pan; they pinch and turn only under pinch-zoom or manipulation. The picture declares manipulation itself: one finger grabs it, two fingers move, scale and turn it."
             classes="muted body"
             text-wrapping="word"
-            vertical-alignment="start"
-            item-style="grid-column: 1 / 3"/>
+            vertical-alignment="start"/>
+        <span anchor="1 0" columns="2"/>
         <choice-group id="gallery.input.touch.set"
+            cell="1 0"
             accessible-name="The zone's touch-action set"
             presentation="segmented"
-            item-style="grid-column: 1 / 3; width: 640px; height: 32px"/>
+            item-style="width: 640px; height: 32px"/>
         <panel id="gallery.input.touch.zone"
             accessible-name="touch-action zone"
             border-style="sunken"

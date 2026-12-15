@@ -45,10 +45,11 @@
             text="Animation is deadline-driven and quiescent when hidden or paused. No perpetual redraw loop."
             classes="ink body"
             text-wrapping="word"/>
+        <span anchor="1 0" columns="2"/>
         <check-box id="gallery.animation.reduced"
+            cell="1 0"
             text="Reduced-motion substitution"
-            indicator-style="toggle"
-            item-style="grid-column: 1 / 3"/>
+            indicator-style="toggle"/>
       </grid-panel>
     </group-box>
   </flex-panel>

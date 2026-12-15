@@ -33,9 +33,9 @@
     <grid-panel id="gallery.value-editors.row-1"
         style="grid-template-columns: 1fr 1fr; column-gap: 20px; row-gap: 16px">
       <group-box id="gallery.value-editors.editors"
+          cell="0 0"
           text="ColorValueEditor · FlagsValueEditor · typed fields of the record"
-          classes="paper group-caption"
-          item-style="grid-column: 1; grid-row: 1">
+          classes="paper group-caption">
         <grid-panel id="gallery.value-editors.editors.content"
             dock="fill"
             padding="8 20 12 20"
@@ -59,19 +59,20 @@
                 flag-names="Top Left Right Bottom"
                 checked-flags="Top Left"/>
           </pair>
+          <span anchor="1 0" columns="3"/>
           <label id="gallery.value-editors.editor-status"
+              cell="1 0"
               text="Enter commits · Esc restores · F4 drops the flags list down"
               classes="positive note-medium"
               text-wrapping="word"
-              vertical-alignment="start"
-              item-style="grid-column: 1 / 4"/>
+              vertical-alignment="start"/>
         </grid-panel>
       </group-box>
 
       <group-box id="gallery.value-editors.binding"
+          cell="1 0"
           text="BindingContext · Window-scoped membership of one BindingSource"
-          classes="paper group-caption"
-          item-style="grid-column: 1; grid-row: 2">
+          classes="paper group-caption">
         <grid-panel id="gallery.value-editors.binding.content"
             dock="fill"
             padding="8 20 12 20"
@@ -86,10 +87,11 @@
         </grid-panel>
       </group-box>
 
+      <span anchor="0 1" rows="2"/>
       <group-box id="gallery.value-editors.record"
+          cell="0 1"
           text="PropertyList · the record as grouped rows"
-          classes="paper group-caption"
-          item-style="grid-column: 2; grid-row: 1 / 3">
+          classes="paper group-caption">
         <grid-panel id="gallery.value-editors.record.content"
             dock="fill"
             padding="8 20 12 20"

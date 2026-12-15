@@ -32,16 +32,18 @@
           dock="fill"
           padding="8 22 12 22"
           style="grid-template-columns: 1fr auto; align-items: center; gap: 8px 16px">
+        <span anchor="0 0" columns="2"/>
         <info-banner id="gallery.notices.information"
+            cell="0 0"
             severity="information"
             title="Update available"
-            message="Version 0.5 is ready to install when you next restart."
-            item-style="grid-column: 1 / 3"/>
+            message="Version 0.5 is ready to install when you next restart."/>
+        <span anchor="1 0" columns="2"/>
         <info-banner id="gallery.notices.warning"
+            cell="1 0"
             severity="warning"
             title="Offline"
-            message="Changes will sync when the connection returns."
-            item-style="grid-column: 1 / 3"/>
+            message="Changes will sync when the connection returns."/>
         <info-banner id="gallery.notices.success"
             severity="success"
             title="Saved"

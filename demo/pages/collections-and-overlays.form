@@ -77,11 +77,12 @@
             items="'Amsterdam Centraal' Antwerpen-Centraal 'Basel SBB' 'Berlin Hauptbahnhof' Bruxelles-Midi 'Frankfurt (Main) Hbf' 'Hamburg Hbf' 'Köln Hbf' 'London St Pancras' 'Lyon Part-Dieu' 'Milano Centrale' 'Paris Gare du Nord' 'Rotterdam Centraal' 'Wien Hauptbahnhof' 'Zürich HB'"
             drop-down-style="drop-down"
             drop-down-filter="substring"/>
+        <span anchor="1 0" columns="3"/>
         <label id="gallery.collections.status"
+            cell="1 0"
             text="Overlays are root-attached, owner-revoked, and focus-contained."
             classes="positive emphasis"
-            text-wrapping="word"
-            item-style="grid-column: 1 / 4"/>
+            text-wrapping="word"/>
       </grid-panel>
     </group-box>
   </flex-panel>
