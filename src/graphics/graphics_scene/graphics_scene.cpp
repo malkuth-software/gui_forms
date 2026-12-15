@@ -714,7 +714,7 @@ GraphicsCheck GraphicsScene::settle() {
         if (!node.present || !node.dirty) {
             continue;
         }
-        const PixelBox before = node.drawn ? node.drawn_box : detail::PixelBox{};
+        const detail::PixelBox before = node.drawn ? node.drawn_box : detail::PixelBox{};
         const bool settled = detail::settle_node(state, node);
         short_of_memory = short_of_memory || !settled;
         const bool shown = settled && node.visible;
