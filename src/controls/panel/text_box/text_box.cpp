@@ -250,6 +250,12 @@ void TextBox::prepare_write(const decltype(word_wrap)&, bool&) {
 void TextBox::written(const decltype(word_wrap)&) {
     multiline_width_ = -1.0;
     horizontal_offset_ = 0.0;
+    // A multiline box with auto scroll (the default) scrolls through
+    // ScrollableControl, and wrapped text has no horizontal offset there
+    // either.
+    if (word_wrap.read() && multiline.read() && auto_scroll.read() && scroll_position().x != 0.0) {
+        static_cast<void>(scroll_to(Point{0.0, scroll_position().y}));
+    }
     reset_caret_blink();
     invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
 }
