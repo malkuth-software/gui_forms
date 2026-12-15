@@ -686,7 +686,8 @@ void append_host_form(const HostDialogRequest& request, std::string& json) {
         std::vector<HostDialogChoice> choices{};
         message_choices((*message).buttons, choices);
         for (const HostDialogChoice choice : choices) {
-            const char* role = choice == (*message).default_choice ? "accept" : "other";
+            std::string_view role =
+                choice == (*message).default_choice ? std::string_view{"accept"} : std::string_view{"other"};
             if (choice == HostDialogChoice::cancel) {
                 role = "cancel";
             }
