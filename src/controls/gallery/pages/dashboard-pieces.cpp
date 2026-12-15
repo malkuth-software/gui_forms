@@ -28,7 +28,8 @@
 //   ChoiceGroup; activating a card maximizes it and again restores.
 // - Treemap: a squarified treemap of a disk-usage fixture on a
 //   DrawingSurface; the pointer names the block under it.
-// - Bar gauge: concentric arcs drawn as polygons, one per TrackBar.
+// - Bar gauge: concentric arcs drawn as polygons, one per TrackBar; an
+//   image to accessibility, since the TrackBars publish the values.
 // - Card view: records shown as Cards, sorted and paged by the page.
 // - HTML-template cards: the card view's layout comes from a small markup
 //   template, read with read_xml and edited live; {field} names a record's
@@ -607,10 +608,10 @@ private:
         body.add_at(box, {688.0, 92.0, 288.0, 260.0});
         gauge_state_ = gui_forms::detail::make_library_shared<GaugeState>();
         gauge_ = make_control<DrawingSurface>(StableId("gallery.dashboard.gauge.view"));
-        // Three rings in one drawing: a figure whose name reads every
-        // ring; each ring's value is its track bar's (a meter publishes one
-        // value with its bounds, which the drawing has not).
-        (*gauge_).semantic_role = SemanticRole::figure;
+        // A picture of the three TrackBars, which publish the values and
+        // bounds themselves: an image, not a meter.
+        (*gauge_).semantic_role = SemanticRole::image;
+        (*gauge_).accessible_name = "Resource rings";
         (*gauge_).set_paint_callback(GaugePaint(gauge_state_));
         (*box).add_at(gauge_, {12.0, 30.0, 130.0, 130.0});
         stx::View<RingControls>::Iterator control = ring_controls_.begin();
@@ -641,16 +642,13 @@ private:
     }
 
     void show_gauge() {
-        std::string name = "Bar gauge:";
         stx::View<RingControls>::Iterator control = ring_controls_.begin();
         for (const GaugeRing& sample : (*gauge_state_).rings.view()) {
             const std::int64_t whole_percent = stxlib::round_to_i64_saturated(sample.value);
             const std::string percent = std::to_string(whole_percent);
             (*(*control).caption).text = std::string(sample.name) + "  " + percent + "%";
-            name += " " + std::string(sample.name) + " " + percent + "%";
             ++control;
         }
-        (*gauge_).accessible_name = name;
         (*gauge_).invalidate(Dirty::paint);
     }
 

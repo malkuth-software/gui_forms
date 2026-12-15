@@ -1134,7 +1134,14 @@ void HostedDocument::append_interactions(std::vector<InteractionDeclaration>& in
 SemanticDescriptor HostedDocument::semantic_descriptor() const {
     SemanticDescriptor descriptor{};
     descriptor.role = SemanticRole::document;
-    descriptor.name = title_.empty() ? name_ : title_;
+    // Named as every control is, by its accessible name; else by the
+    // program's title, then its name.
+    if (!accessible_name.read().empty()) {
+        descriptor.name = accessible_name.read();
+    } else {
+        descriptor.name = title_.empty() ? name_ : title_;
+    }
+    descriptor.description = accessible_description.read();
     descriptor.actions = {SemanticAction::focus};
     descriptor.exposed = true;
     return descriptor;
