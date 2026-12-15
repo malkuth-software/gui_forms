@@ -134,6 +134,11 @@ void run_draw_retained(GUIFormsView* view, NSRect dirty) {
 void run_view_accessibility_display_options_changed(GUIFormsView* object, NSNotification* notification) {
     [object answerAccessibilityDisplayOptionsChanged:notification];
 }
+void run_view_voice_over_changed(GUIFormsView* object) {
+    [object answerVoiceOverChanged];
+}
+// The key-value observing context of voiceOverEnabled: its address only.
+char voice_over_context = 0;
 void run_view_system_colours_changed(GUIFormsView* object, NSNotification* notification) {
     [object answerSystemColoursChanged:notification];
 }
@@ -423,6 +428,13 @@ void link_view_categories() noexcept {
                selector:@selector(accessibilityDisplayOptionsChanged:)
                    name:NSWorkspaceAccessibilityDisplayOptionsDidChangeNotification
                  object:nil];
+        // VoiceOver turned on or off (CompositorState::assistive_technology):
+        // NSWorkspace has no notification for it, only key-value observing.
+        [NSWorkspace.sharedWorkspace addObserver:self
+                                      forKeyPath:@"voiceOverEnabled"
+                                         options:0
+                                         context:&voice_over_context];
+        _observingVoiceOver = YES;
         // The accent and highlight colours (System Settings, Appearance).
         [[NSNotificationCenter defaultCenter]
             addObserver:self
@@ -486,6 +498,38 @@ void link_view_categories() noexcept {
     gui_forms::detail::call_failing_fast(
         "macos.view.accessibilityDisplayOptionsChanged:",
         &run_view_accessibility_display_options_changed, self, notification);
+}
+
+- (void)observeValueForKeyPath:(NSString*)keyPath
+                      ofObject:(id)object
+                        change:(NSDictionary<NSKeyValueChangeKey, id>*)change
+                       context:(void*)context {
+    if (context != &voice_over_context) {
+        [super observeValueForKeyPath:keyPath ofObject:object change:change context:context];
+        return;
+    }
+    // Key-value observing calls on the thread that changed the value: the
+    // report goes to the main thread, where the window lives.
+    [self performSelectorOnMainThread:@selector(voiceOverChanged) withObject:nil waitUntilDone:NO];
+}
+
+- (void)voiceOverChanged {
+    gui_forms::detail::call_failing_fast("macos.view.voiceOverChanged", &run_view_voice_over_changed, self);
+}
+
+- (void)answerVoiceOverChanged {
+    if (!_observingVoiceOver) {
+        return;
+    }
+    [self reportCompositorState];
+}
+
+- (void)stopObservingVoiceOver {
+    if (!_observingVoiceOver) {
+        return;
+    }
+    _observingVoiceOver = NO;
+    [NSWorkspace.sharedWorkspace removeObserver:self forKeyPath:@"voiceOverEnabled" context:&voice_over_context];
 }
 
 - (void)answerAccessibilityDisplayOptionsChanged:(NSNotification*)notification {
@@ -951,6 +995,7 @@ void link_view_categories() noexcept {
 - (void)answerDealloc {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [NSWorkspace.sharedWorkspace.notificationCenter removeObserver:self];
+    [self stopObservingVoiceOver];
     [self stopDisplayLink];
     [_displayLink invalidate];
     _displayLink = nil;
@@ -1082,6 +1127,7 @@ void link_view_categories() noexcept {
     [self stopDisplayLink];
     // No compositor report reaches a session that is shutting down.
     [NSWorkspace.sharedWorkspace.notificationCenter removeObserver:self];
+    [self stopObservingVoiceOver];
     [[NSNotificationCenter defaultCenter] removeObserver:self name:NSSystemColorsDidChangeNotification object:nil];
     [[NSNotificationCenter defaultCenter] removeObserver:self name:NSApplicationDidResignActiveNotification object:nil];
     [[NSNotificationCenter defaultCenter] removeObserver:self name:NSApplicationDidBecomeActiveNotification object:nil];

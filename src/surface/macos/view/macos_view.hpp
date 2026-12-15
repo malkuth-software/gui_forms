@@ -236,6 +236,10 @@ NS_ASSUME_NONNULL_BEGIN
     __weak NSWindow* _Nullable _firstShowParent;
     MacFirstShowPhase _firstShowPhase;
     BOOL _firstShowDisplaying;
+    // The view observes NSWorkspace's voiceOverEnabled (key-value
+    // observing; CompositorState::assistive_technology) until dealloc or
+    // shutdown removes it.
+    BOOL _observingVoiceOver;
 }
 - (instancetype)initWithModel:(std::unique_ptr<Window>)model
        transparentFullSizeContent:(BOOL)transparentFullSizeContent
@@ -299,6 +303,8 @@ NS_ASSUME_NONNULL_BEGIN
 // boundary (call_failing_fast). The answers that live in a category are
 // declared with it.
 - (void)answerAccessibilityDisplayOptionsChanged:(NSNotification*)notification;
+- (void)answerVoiceOverChanged;
+- (void)stopObservingVoiceOver;
 - (void)answerSystemColoursChanged:(NSNotification*)notification;
 - (void)answerApplicationActivityChanged:(NSNotification*)notification;
 - (void)answerViewDidChangeEffectiveAppearance;

@@ -28,6 +28,12 @@ namespace gui_forms::host::detail {
 // caller's. Without dwmapi.dll only opaque is supported.
 [[nodiscard]] CompositorState read_windows_compositor_state(HWND window, CompositorGeneration generation) noexcept;
 
+// Whether a UI Automation client listens (UiaClientsAreListening):
+// CompositorState::assistive_technology. Windows sends no notice when the
+// last client leaves, so the host asks again after a client's request
+// (WM_GETOBJECT) and once a second while one listens (windows_host.cpp).
+[[nodiscard]] bool windows_assistive_technology_listening() noexcept;
+
 // Whether `message` may change what read_windows_compositor_state reads:
 // WM_SETTINGCHANGE for "ImmersiveColorSet" (transparency effects),
 // "WindowMetrics" (text size), SPI_SETHIGHCONTRAST or
