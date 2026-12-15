@@ -806,11 +806,13 @@ const HostHighContrast* SurfaceRoot::shown_host_high_contrast() const noexcept {
 
 void SurfaceRoot::show_host_high_contrast() {
     // The host's high-contrast palette changed (a contrast theme chosen,
-    // edited or left) and the resources dropped every record in the old
-    // one. Each part resolves again (the style mark clears the kept
-    // resolutions, whose contexts named the old records) and is drawn
-    // again; the new records are made as the parts ask for them. Nothing is
-    // laid out again: the palette changes colours only.
+    // edited or left): recorded here, applied at the settle
+    // (apply_host_high_contrast), which makes the theme's records in the
+    // new palette the ones in force before any part resolves. Each part
+    // resolves again (the style mark clears the kept resolutions, whose
+    // contexts named the old records) and is drawn again. Nothing is laid
+    // out again: the palette changes colours only.
+    host_high_contrast_changed_ = true;
     engine_parts_.invalidate_rasters();
     damage_backplane_readers(nullptr);
     refresh_band();
@@ -821,6 +823,20 @@ void SurfaceRoot::show_host_high_contrast() {
         if (const Control::Ptr overlay_root = (*overlay).overlay()) {
             mark_subtree_dirty(*overlay_root, Dirty::style | Dirty::paint);
         }
+    }
+}
+
+void SurfaceRoot::apply_host_high_contrast() {
+    if (!host_high_contrast_changed_) {
+        return;
+    }
+    host_high_contrast_changed_ = false;
+    // The window's theme takes the records of the palette the resources
+    // hold now, or none; a theme override's takes them as its controls'
+    // contexts ask (Control::visual_context), in this settle too, since
+    // every part was marked.
+    if (resources_ && theme_) {
+        static_cast<void>((*resources_).host_high_contrast(*theme_));
     }
 }
 

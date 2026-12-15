@@ -474,11 +474,10 @@ class Theme;
 // A theme's high-contrast records derived again in a host's palette
 // (derive_high_contrast_recipes with `palette`): the records Theme::resolve
 // draws for `theme` while a context carries them (ControlVisualContext::
-// host_high_contrast). ApplicationResources makes one per theme the first
-// time a context asks for it while the host reports its palette, and keeps
-// it until the palette or the program theme changes. `theme` is observed
-// and named with its rules' serial (unique per theme), so a record never
-// answers for a later theme at the same address.
+// host_high_contrast). The theme makes and owns its records
+// (Theme::host_high_contrast), one per palette the host showed, for its
+// life; a context only observes one. `theme` names the theme that made it,
+// with its rules' serial.
 struct GUI_FORMS_API HostHighContrast final {
     const Theme* theme{};
     std::uint64_t rules_serial{};
@@ -486,15 +485,13 @@ struct GUI_FORMS_API HostHighContrast final {
     ControlRoleTable roles{};
 };
 
-// The palette forced high contrast draws `context` in: the host's where
-// the context carries it, else GUI.Forms' own.
-[[nodiscard]] inline HighContrastPalette high_contrast_palette_of(const ControlVisualContext& context) noexcept {
-    if (context.host_high_contrast == nullptr) {
-        return gui_forms_high_contrast_palette();
-    }
-    const HighContrastPalette palette = (*context.host_high_contrast).palette;
-    return palette;
-}
+// The palette forced high contrast draws `context` in: where the context
+// carries host records, the palette of the records in force in the theme
+// that made them (Theme::host_high_contrast), so a context kept from
+// before a palette change reads the new one; else, and where none are in
+// force, GUI.Forms' own. The carried record is valid while its theme
+// lives (the theme owns it).
+[[nodiscard]] GUI_FORMS_API HighContrastPalette high_contrast_palette_of(const ControlVisualContext& context) noexcept;
 
 struct GUI_FORMS_API ThemeSpacingTokens final {
     double micro{2.0};

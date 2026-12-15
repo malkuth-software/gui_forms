@@ -163,12 +163,15 @@ public:
         return system_colour_hints_changed_;
     }
     // `theme`'s high-contrast records in the host's palette (SystemColour
-    // Hints::high_contrast), the palette in force now: null while the host
-    // reports none. Made the first time any context asks for the theme (a
+    // Hints::high_contrast), the palette in force now, made in force in the
+    // theme (Theme::host_high_contrast, which owns them): null while the
+    // host reports none, which takes the theme's records out of force. Made
+    // the first time any context asks for the theme in that palette (a
     // window, dialog or control created or attached while the palette is
     // in force takes it at once), on the UI thread; another thread gets
-    // only records already made. Control::visual_context and the window's
-    // own contexts carry them (ControlVisualContext::host_high_contrast).
+    // only the records in force. The pointer stays valid while `theme`
+    // lives. Control::visual_context and the window's own contexts carry
+    // it (ControlVisualContext::host_high_contrast).
     [[nodiscard]] const HostHighContrast* host_high_contrast(const Theme& theme) const noexcept;
     // Whether the warning W403 `theme_variant_missing` has been written for
     // `theme_id` in `scheme` by these resources' windows.
@@ -367,10 +370,11 @@ private:
     void note_host_locale(const HostLocale& locale);
     void adopt_locale(HostLocale locale);
     // A window's host reported `hints` (Window::set_compositor_state). A
-    // changed high-contrast palette drops every record in the old one and
-    // has each window resolve and paint again in the new one
+    // changed high-contrast palette is recorded, and each window applies
+    // it at its settle, resolving and painting again in the new one
     // (SurfaceRoot::show_host_high_contrast), before
-    // system_colour_hints_changed is raised.
+    // system_colour_hints_changed is raised. No record is freed: the
+    // themes own them.
     void note_system_colour_hints(const SystemColourHints& hints);
     // Installs `theme` as the program theme without telling the windows (no
     // call-out): compiles the windows' inline styles against it and commits
@@ -412,12 +416,6 @@ private:
         ColourScheme scheme{ColourScheme::dark};
     };
     std::vector<VariantReport> variant_reports_{};
-    // The records host_high_contrast answers, one per theme asked for, in
-    // the palette system_colour_hints_ holds: a cache of the palette in
-    // force, filled on demand (hence mutable), emptied when the palette or
-    // the program theme changes, outside any paint. Bounded by the themes
-    // resolved between two such changes.
-    mutable std::vector<std::shared_ptr<const HostHighContrast>> host_high_contrast_{};
     // The registered icons and, at the same positions, their images.
     // Bounded by the icons the program registers.
     std::vector<IconDeclaration> icons_{};

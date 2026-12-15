@@ -59,8 +59,10 @@ struct GUI_FORMS_API ControlVisualContext final {
     bool dark{};
     // While high contrast is on and the host reports its palette: the
     // theme's high-contrast records in that palette (ApplicationResources::
-    // host_high_contrast), which Theme::resolve and high_contrast_palette_of
-    // read; null for GUI.Forms' own palette.
+    // host_high_contrast), observed (the theme owns them); null for
+    // GUI.Forms' own palette. Theme::resolve and high_contrast_palette_of
+    // draw the records in force where one is carried, so a context kept
+    // across a palette change reads the new palette.
     const HostHighContrast* host_high_contrast{};
     friend constexpr bool operator==(const ControlVisualContext& left,
                                      const ControlVisualContext& right) noexcept {

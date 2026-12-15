@@ -22,6 +22,7 @@
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
+#include <atomic>
 #include <exception>
 #include <array>
 #include <cmath>
@@ -2473,10 +2474,13 @@ const ControlVisualRecipe& Theme::resolve(
     }
     const ControlRoleRecipes& recipes = definition_.roles[role_index];
     if (context.high_contrast) {
-        // In the host's palette where the context carries this theme's
-        // records in it (ApplicationResources::host_high_contrast).
-        const HostHighContrast* const host = context.host_high_contrast;
-        const bool in_host_palette = host != nullptr && (*host).theme == this;
+        // In the host's palette where the context carries host records:
+        // this theme's records in force (host_high_contrast), never the
+        // carried pointer itself, which may name an older palette's records
+        // or another theme's (a kept context). Only compared, never read.
+        const HostHighContrast* const host =
+            context.host_high_contrast != nullptr ? host_in_force_.load(std::memory_order_acquire) : nullptr;
+        const bool in_host_palette = host != nullptr;
         const ControlRoleRecipes& contrast = in_host_palette ? (*host).roles[role_index] : recipes;
         return context.selected ? contrast.high_contrast_selected[state_index]
                                 : contrast.high_contrast[state_index];
@@ -2486,6 +2490,53 @@ const ControlVisualRecipe& Theme::resolve(
     }
     return context.selected ? recipes.selected[state_index]
                             : recipes.ordinary[state_index];
+}
+
+const HostHighContrast* Theme::host_high_contrast(const HighContrastPalette& palette, bool make) const {
+    const HostHighContrast* const in_force = host_in_force_.load(std::memory_order_acquire);
+    if (in_force != nullptr && (*in_force).palette == palette) {
+        return in_force;
+    }
+    if (!make) {
+        return nullptr;
+    }
+    const HostHighContrast* found = nullptr;
+    for (const std::shared_ptr<const HostHighContrast>& record : host_records_) {
+        if ((*record).palette == palette) {
+            found = record.get();
+            break;
+        }
+    }
+    if (found == nullptr) {
+        std::shared_ptr<HostHighContrast> made = gui_forms::detail::make_library_shared<HostHighContrast>();
+        (*made).theme = this;
+        (*made).rules_serial = engine_.rules().serial();
+        (*made).palette = palette;
+        (*made).roles = definition_.roles;
+        for (std::size_t index = 0U; index < (*made).roles.size(); ++index) {
+            ControlRoleRecipes& role = (*made).roles[index];
+            role = derive_high_contrast_recipes(std::move(role), static_cast<ControlVisualRole>(index), palette);
+        }
+        host_records_.reserve(host_records_.size() + 1U);
+        found = made.get();
+        host_records_.push_back(std::move(made));
+    }
+    host_in_force_.store(found, std::memory_order_release);
+    return found;
+}
+
+void Theme::leave_host_high_contrast() const noexcept {
+    host_in_force_.store(nullptr, std::memory_order_release);
+}
+
+HighContrastPalette high_contrast_palette_of(const ControlVisualContext& context) noexcept {
+    const HostHighContrast* const carried = context.host_high_contrast;
+    // The carried record's theme owns it, so it lives while the record
+    // does; the theme's records in force are the palette now.
+    const HostHighContrast* const in_force =
+        carried != nullptr && (*carried).theme != nullptr ? (*(*carried).theme).host_high_contrast_in_force() : nullptr;
+    const HighContrastPalette palette = in_force != nullptr ? (*in_force).palette : gui_forms_high_contrast_palette();
+    return palette;
 }
 
 namespace detail {

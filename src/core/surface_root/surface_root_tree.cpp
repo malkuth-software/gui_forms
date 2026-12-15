@@ -6738,6 +6738,9 @@ void SurfaceRoot::settle_dirty() {
         return;
     }
     const detail::FramePhaseScope settling(frame_phases_, detail::FramePhase::settling);
+    // A host palette change recorded at the write takes force before any
+    // part resolves.
+    apply_host_high_contrast();
     // Each kind's touched indices, in index order; a control pending more
     // than one kind is settled at its first, and its later take_touch is
     // empty. A failure (a damage allocation) leaves the untaken touches
