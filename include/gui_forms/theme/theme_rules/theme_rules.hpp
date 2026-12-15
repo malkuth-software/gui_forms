@@ -1876,6 +1876,8 @@ struct GUI_FORMS_API SheetDepth final {
 
 // What a floor sheet's recipes cannot say (`@structure`, runtime themes,
 // owner 2026-11-29): its focus ring (`focus: dotted | solid <width>`),
+// the window's focus ring in device pixels (`focus-ring: <width> <offset>`,
+// two `dpx` lengths, 3dpx 2dpx by default; gui-study items 25 and 26),
 // whether pressed content moves (`pressed-offset: <x> <y>`), whether scroll
 // bars draw arrow buttons (`scroll-arrows: auto | none`), how near the
 // pointer comes before a split seam's dotted grip shows
@@ -1895,6 +1897,8 @@ struct GUI_FORMS_API SheetStructure final {
     Point pressed_content_offset{};
     bool scroll_arrows{true};
     double splitter_grip_reach{40.0};
+    double focus_ring_width{3.0};
+    double focus_ring_offset{2.0};
     Color face{Color::rgba(240, 240, 240)};
     Color face_light{Color::rgba(255, 255, 255)};
     Color paper{Color::rgba(255, 255, 255)};
@@ -1912,7 +1916,9 @@ struct GUI_FORMS_API SheetStructure final {
         return left.dotted_focus == right.dotted_focus && left.focus_width == right.focus_width &&
                left.pressed_content_offset == right.pressed_content_offset &&
                left.scroll_arrows == right.scroll_arrows &&
-               left.splitter_grip_reach == right.splitter_grip_reach && left.face == right.face &&
+               left.splitter_grip_reach == right.splitter_grip_reach &&
+               left.focus_ring_width == right.focus_ring_width &&
+               left.focus_ring_offset == right.focus_ring_offset && left.face == right.face &&
                left.face_light == right.face_light && left.paper == right.paper && left.border == right.border &&
                left.dark_border == right.dark_border && left.text == right.text &&
                left.disabled_text == right.disabled_text && left.accent == right.accent &&

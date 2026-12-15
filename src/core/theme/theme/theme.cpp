@@ -1,5 +1,6 @@
 #include "../../collections/array.hpp"
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+#include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/theme.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
@@ -577,6 +578,11 @@ bool valid_structure(const ThemeStructureTokens& structure) noexcept {
     // The grip's reach may be 0 (dots hidden at rest everywhere).
     if (!std::isfinite(geometry.splitter_grip_reach) || geometry.splitter_grip_reach < 0.0 ||
         geometry.splitter_grip_reach > maximum_splitter_grip_reach) {
+        return false;
+    }
+    // The focus ring's lengths are physical (`dpx`): whole device pixels.
+    if (!admitted_physical_length(geometry.focus_ring_width) ||
+        !admitted_physical_length(geometry.focus_ring_offset)) {
         return false;
     }
 

@@ -262,7 +262,10 @@ part, or its client rectangle when the control declares none.
 - **Never clipped.** No control's clip or scroll viewport cuts the ring. A control
   scrolled wholly out of its viewport shows none.
 - **Physical lengths.** The stroke is 3 device pixels wide and lies 2 device pixels
-  outside the part at every display scale.
+  outside the part at every display scale. Both are `dpx` lengths the theme sets: a
+  floor sheet's `@structure` writes `focus-ring: <width> <offset>`
+  (`ThemeGeometryTokens::focus_ring_width` and `focus_ring_offset`). No text scale or
+  text class factor reaches them.
 - **Soft pulse.** The gold breathes once every two seconds, stepped at 24 frames a second
   by an ambient wake that damages only the ring. Reduced motion, ambient motion off and
   an occluded window hold it still at full gold.

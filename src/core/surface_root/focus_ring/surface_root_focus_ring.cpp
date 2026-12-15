@@ -24,9 +24,11 @@
 // motion between. The controls' own `focus` parts stand down
 // (paint_part's draws_focus_ring check).
 //
-// Lengths. Its width and offset are physical: whole device pixels at the
-// window's scale (focus_ring_width_device, focus_ring_offset_device), the
-// `dpx` length kind of gui-study item 25.
+// Lengths. Its width and offset are physical, the `dpx` length kind of
+// gui-study item 25: whole device pixels at the window's scale, read from
+// the theme (ThemeGeometryTokens::focus_ring_width and focus_ring_offset,
+// the floor sheet's `focus-ring: <width> <offset>`, 3dpx and 2dpx by
+// default). No text scale or text class factor reaches them.
 //
 // Cost. The pulse is an ambient wake at focus_ring_frames_per_second that
 // damages the ring's rectangle only, which the overlay plane repaints from
@@ -69,11 +71,6 @@ struct SurfaceRoot::FocusRingWake final {
 };
 
 namespace {
-
-// The ring's physical lengths (gui-study item 25's `dpx`): its stroke and
-// its gap outside the focused part, whole device pixels at every scale.
-constexpr double focus_ring_width_device = 3.0;
-constexpr double focus_ring_offset_device = 2.0;
 
 // The colours: sapphire under the gold of perception's reserved active
 // gold (PerceptualPalette::reserved_gold), so the ring reads as the window's
@@ -235,9 +232,12 @@ void SurfaceRoot::refresh_focus_ring() {
         // The house shape and the theme's say: a theme whose keys take no
         // focus outline (`outline-style: none`, focus width 0) draws no ring.
         const ControlVisualRecipe& recipe = (*theme_).resolve(ControlVisualRole::button, context);
+        // Physical lengths (`dpx`): the theme's counts of device pixels, one
+        // device pixel being 1 / the window's scale in logical units.
         const double scale = scale_ > 0.0 && std::isfinite(scale_) ? scale_ : 1.0;
-        const double width = focus_ring_width_device / scale;
-        const double offset = focus_ring_offset_device / scale;
+        const ThemeGeometryTokens& geometry = (*theme_).structure().geometry;
+        const double width = geometry.focus_ring_width / scale;
+        const double offset = geometry.focus_ring_offset / scale;
         const stxlib::Optional<Rect> part = focus_part_bounds(*active);
         const Rect local = part.present() ? *part.value() : (*active).client_rectangle();
         const Rect placed = frame_to_outer((*active).committed_window_frame(), local);

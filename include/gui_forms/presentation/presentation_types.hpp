@@ -74,8 +74,10 @@ enum class TextClass : std::uint8_t {
 // Each class's user factor, 1 by default: it multiplies that class's scaled
 // lengths, after the text scale, and reaches layout as a text-scale change
 // does, re-measuring only the controls that read the class
-// (Control::reads_text_class). Physical lengths (device pixels) are not
-// affected. Each from 0.5 to 4.
+// (Control::reads_text_class). A physical length (`dpx`, gui-study item
+// 25; physical_length) is not affected: it resolves from the device pixel
+// (device_pixel_size), which no factor reads, as the focus ring's width and
+// offset do. Each from 0.5 to 4.
 struct GUI_FORMS_API TextClassFactors final {
     double body{1.0};
     double caption{1.0};

@@ -65,8 +65,9 @@ never turns on `high_contrast`.
 factor, 1 by default and 0.5 to 4: titles (the theme's heading and title fonts),
 captions, body (every other text), monospace, and minimum control sizes. The factor
 multiplies the class's scaled lengths after `text_scale`. A user can enlarge captions
-alone without changing the theme or the global scale. Physical lengths (device pixels)
-are not affected. A font's class is the theme typography token it is: a control that
+alone without changing the theme or the global scale. Physical lengths (`dpx`, whole
+device pixels; [GUI.Forms theme values](theme-values.md)) are not affected: they follow
+the display scale alone, as the focus ring's width and offset do. A font's class is the theme typography token it is: a control that
 takes `product::typography(control).caption` through `text_font` or `effective_font` is
 a caption reader, and so is one that reads a role's em (`text_role_em`). The minimum-size
 factor scales the theme's control heights (`Control::effective_minimum_size_scale`;

@@ -601,7 +601,8 @@ public:
     // this control again.
     [[nodiscard]] double effective_text_scale(TextClass text_class) const noexcept;
     // The user's factor for the theme's minimum control sizes
-    // (TextClass::minimum_size), recorded as read.
+    // (TextClass::minimum_size), recorded as read. It multiplies scaled
+    // lengths only, never a physical one (`dpx`, device_pixel_size).
     [[nodiscard]] double effective_minimum_size_scale() const noexcept;
     // Whether this control has read `text_class`'s scale since it was made:
     // a font of the class (effective_font, text_font), a role's em

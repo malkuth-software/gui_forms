@@ -2121,6 +2121,8 @@ detail::FloorTheme detail::evaluate_floor_theme(std::string_view id, std::string
     }
     definition.structure.geometry.scroll_arrows = chosen.scroll_arrows;
     definition.structure.geometry.splitter_grip_reach = chosen.splitter_grip_reach;
+    definition.structure.geometry.focus_ring_width = chosen.focus_ring_width;
+    definition.structure.geometry.focus_ring_offset = chosen.focus_ring_offset;
     definition.structure.state_layers = chosen.state_layers;
     definition.compatibility.face = chosen.face;
     definition.compatibility.face_light = chosen.face_light;

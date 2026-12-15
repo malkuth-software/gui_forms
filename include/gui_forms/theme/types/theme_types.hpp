@@ -535,6 +535,13 @@ struct GUI_FORMS_API ThemeGeometryTokens final {
     // the whole bar, as a macOS scroller (ScrollBar and the scroll bars of a
     // ScrollableControl; their button extent then reads as zero).
     bool scroll_arrows{true};
+    // The window's focus ring (gui-study item 26) in physical lengths
+    // (`dpx`, gui-study item 25): its stroke's width and its gap outside
+    // the focused part, each a whole number of device pixels from 1 to 64
+    // (admitted_physical_length) that stays that many at every scale. The
+    // floor sheet's `focus-ring: <width> <offset>`.
+    double focus_ring_width{3.0};
+    double focus_ring_offset{2.0};
     friend constexpr bool operator==(const ThemeGeometryTokens& left,
                                      const ThemeGeometryTokens& right) noexcept {
         return left.compact_control_height == right.compact_control_height &&
@@ -548,7 +555,9 @@ struct GUI_FORMS_API ThemeGeometryTokens final {
                left.navigation_minimum == right.navigation_minimum &&
                left.content_minimum == right.content_minimum &&
                left.compact_breakpoint == right.compact_breakpoint &&
-               left.scroll_arrows == right.scroll_arrows;
+               left.scroll_arrows == right.scroll_arrows &&
+               left.focus_ring_width == right.focus_ring_width &&
+               left.focus_ring_offset == right.focus_ring_offset;
     }
 };
 struct GUI_FORMS_API ThemeTypographyTokens final {

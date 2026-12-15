@@ -38,6 +38,7 @@ kind ([GUI.Forms themes: the built-in themes](themes.md#the-built-in-themes)).
 | Descriptor | Meaning |
 |---|---|
 | `focus: dotted \| solid <width>` | the focus ring, 0 to 8px |
+| `focus-ring: <width> <offset>` | the window's focus ring in physical lengths, two `dpx` lengths of 1 to 64 device pixels each, `3dpx 2dpx` by default ([GUI.Forms input and focus: the focus ring](input-and-focus.md#the-focus-ring)) |
 | `pressed-offset: <x> <y>` | how far pressed content moves, -8 to 8px each |
 | `scroll-arrows: auto \| none` | whether scroll bars draw arrows |
 | `splitter-grip-reach: <length>` | how near the pointer comes before a split seam's dotted grip shows, 0 to 256px, 40px by default; 0 keeps it hidden |
