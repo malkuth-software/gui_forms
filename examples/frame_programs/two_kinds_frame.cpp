@@ -47,13 +47,32 @@ public:
     }
 };
 
+// How long the frame waits for its documents to come up. A document's own
+// start timeout is the same bound: on a busy machine a program may take
+// longer than the default to say hello, and the frame's wait, not a
+// shorter timeout of its own, is what gives up on it.
+constexpr std::chrono::seconds start_bound{20};
+
 gf::HostedDocumentOptions document_options(const std::string& program, const std::string& kind,
                                            const std::string& recovery) {
     gf::HostedDocumentOptions options{};
     options.executable = program;
     options.kind = kind;
     options.recovery_path = recovery;
+    options.start_timeout = start_bound;
     return options;
+}
+
+// A document that will not become live without a restart: it stopped.
+bool stopped(gf::ContentSurfaceStatus status) {
+    return status == gf::ContentSurfaceStatus::failed || status == gf::ContentSurfaceStatus::ended ||
+           status == gf::ContentSurfaceStatus::abandoned;
+}
+
+// The start is decided for a document once it is live or has stopped.
+bool decided(const gf::HostedDocument& document) {
+    const gf::ContentSurfaceStatus status = document.status();
+    return status == gf::ContentSurfaceStatus::live || stopped(status);
 }
 
 void turn(gf::Window& window, const std::vector<std::shared_ptr<gf::HostedDocument>>& documents) {
@@ -125,18 +144,20 @@ int main(int argc, char** argv) {
         std::cerr << "a document could not start: " << error.what() << '\n';
         return 1;
     }
-    const std::chrono::steady_clock::time_point deadline =
-        std::chrono::steady_clock::now() + std::chrono::seconds(20);
-    while (std::chrono::steady_clock::now() < deadline &&
-           ((*notes).status() != gf::ContentSurfaceStatus::live ||
-            (*counter).status() != gf::ContentSurfaceStatus::live)) {
+    // Until each document's start is decided (live, or stopped with its
+    // cause); the bound is only the upper limit of the wait.
+    const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + start_bound;
+    while (std::chrono::steady_clock::now() < deadline && !(decided(*notes) && decided(*counter))) {
         turn(window, documents);
     }
     // What a model's `documents` tool lists.
     for (const std::shared_ptr<gf::HostedDocument>& document : gf::HostedDocument::running()) {
         std::cout << (*document).name() << " [" << (*document).options().kind << "] generation "
-                  << (*document).generation()
-                  << ((*document).status() == gf::ContentSurfaceStatus::live ? " live" : " not live") << '\n';
+                  << (*document).generation() << ' ' << gf::content_surface_status_name((*document).status());
+        if (!(*document).failure().empty()) {
+            std::cout << ": " << (*document).failure();
+        }
+        std::cout << '\n';
     }
     const bool live = (*notes).status() == gf::ContentSurfaceStatus::live &&
                       (*counter).status() == gf::ContentSurfaceStatus::live;
