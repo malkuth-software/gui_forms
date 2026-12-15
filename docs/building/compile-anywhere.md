@@ -9,8 +9,7 @@ and target pairs that build.
 
 ## Hosts and targets
 
-GUI.Forms targets 64-bit platforms only. Intel Macs (macOS x86_64) are
-built for from Linux and Windows hosts ([macOS](#macos)).
+GUI.Forms targets 64-bit platforms only. Intel Macs are not a target.
 
 | Host | Target | State |
 |---|---|---|
@@ -18,7 +17,6 @@ built for from Linux and Windows hosts ([macOS](#macos)).
 | macOS arm64 | Windows x86_64 | compiles |
 | Linux x86_64 | Linux x86_64 | works |
 | Linux x86_64 | macOS arm64 | compiles |
-| Linux x86_64 | macOS x86_64 | compiles |
 | Linux arm64 | Linux arm64 | works |
 | Windows x86_64 | Windows x86_64 | works |
 | Windows arm64 | Windows arm64 | scheduled |
@@ -173,11 +171,10 @@ host:
   LLVM 23.1.7 are built static against the generated headers
   (`tools/macos_runtimes` in STXlib).
 
-The toolchain file is STXlib's `cmake/macos-from-linux.cmake`
-(`STXMAC_ARCH` arm64 or x86_64, macOS 14.0 minimum); the presets
-`macos-arm64-from-linux` and `macos-x86_64-from-linux` use it, and
-`tools/build_macos_from_linux.sh` builds STXlib, GUI.Forms and the devkit's
-Gallery app bundle for both architectures. A program built this way is
+The toolchain file is STXlib's `cmake/macos-from-linux.cmake` (macOS 14.0
+minimum); the preset `macos-arm64-from-linux` uses it, and
+`tools/build_macos_from_linux.sh arm64` builds STXlib, GUI.Forms and the
+devkit's Gallery app bundle. A program built this way is
 compared with the SDK on a Mac: `facts_check.mm`, built on both sides,
 prints the same facts.
 
