@@ -91,8 +91,8 @@
 # f9002c3 is the 2026-12-13 fold's stx; 5d7c14d (claude/svg-item) adds stx_svg's
 # element-path selection and an item's drawing independent of the rest of
 # its file (svg_reader_tests test_selection_is_independent_of_the_rest).
-# cd75e1f is stx checkpoint 2026-12-15-fold: svg-text (5e1295e), graphics-engine
-# (67f40a2) and gui-study hosts (d0bf5b0), with stxlib.lock at STXlib 95dfcd5.
+# 3f1f444 is stx checkpoint 2026-12-15-fold: svg-text (5e1295e), graphics-engine
+# (67f40a2) and gui-study hosts (d0bf5b0), with stxlib.lock at STXlib 3db361c.
 [stx]
 repository = "malkuth-software/stx"
-commit = "cd75e1f9416fcb63282ae30019935d097be1dc16"
+commit = "3f1f444675e6920c7157a43c8f45aac9645ad094"
