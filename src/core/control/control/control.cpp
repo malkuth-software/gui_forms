@@ -2218,7 +2218,7 @@ bool Control::reads_text_class(TextClass text_class) const noexcept {
 }
 
 TextClass Control::text_class_of_font(const FontSpec& font) const noexcept {
-    const ThemeTypographyTokens& tokens = effective_theme().structure().typography;
+    const ThemeTypographyTokens& tokens = product::typography(*this);
     if (font == tokens.caption) {
         return TextClass::caption;
     }
