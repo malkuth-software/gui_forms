@@ -484,8 +484,8 @@ void Panel::repaint_boundary_neighbours() {
 
 void Panel::prepare_write(const decltype(visual_role)&, ControlVisualRole& incoming) {
     require_mutable();
-    if (incoming != ControlVisualRole::window && incoming != ControlVisualRole::panel && incoming != ControlVisualRole::card && incoming != ControlVisualRole::editor && incoming != ControlVisualRole::notice) {
-        throw std::invalid_argument("panel visual role must be window, panel, card, editor, or notice");
+    if (incoming != ControlVisualRole::window && incoming != ControlVisualRole::panel && incoming != ControlVisualRole::card && incoming != ControlVisualRole::editor && incoming != ControlVisualRole::notice && incoming != ControlVisualRole::popup) {
+        throw std::invalid_argument("panel visual role must be window, panel, card, editor, notice, or popup");
     }
 }
 
