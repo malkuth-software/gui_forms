@@ -75,6 +75,9 @@ class FontDialogLayer final : public Panel {
 public:
     explicit FontDialogLayer(StableId stable_id) : Panel(std::move(stable_id)) {
         set_paint_plane(PaintPlane::overlay);
+        // The layer places its popup itself and never scrolls (auto_scroll
+        // is on by default).
+        auto_scroll = false;
         border_style = BorderStyle::none;
         // Fully transparent: the layer has no appearance of its own.
         set_background(Color::rgba(0, 0, 0, 0));

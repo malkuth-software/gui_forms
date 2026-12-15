@@ -143,8 +143,10 @@ struct ContextMenu::Impl final {
         MenuLayer(StableId id, Impl& impl) : Panel(std::move(id)), link_(impl.link) {
             // The menu places its panels itself (Control's clip, not a
             // Windows Forms panel's contain): a panel past the layer is
-            // never scaled.
+            // never scaled, and never scrolled (auto_scroll is on by
+            // default).
             viewport_fit = ViewportFit{OverflowAnswer::clip};
+            auto_scroll = false;
             set_paint_plane(PaintPlane::overlay);
             border_style = BorderStyle::none;
             set_background(Color::rgba(0, 0, 0, 0));
@@ -253,8 +255,11 @@ struct ContextMenu::Impl final {
     public:
         MenuPanel(StableId id, Impl& impl, std::size_t depth)
             : Panel(std::move(id)), link_(impl.link), depth_(depth) {
-            // It places its rows itself and scrolls them: never scaled.
+            // It places its rows itself and scrolls them: never scaled, and
+            // never scrolled by ScrollableControl (auto_scroll is on by
+            // default).
             viewport_fit = ViewportFit{OverflowAnswer::clip};
+            auto_scroll = false;
             focusable = true;
             set_paint_plane(PaintPlane::overlay);
             // The theme's popup family, the one surface every popup
