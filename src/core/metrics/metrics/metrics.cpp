@@ -455,6 +455,13 @@ void Metrics::record_present(std::uint64_t duration, std::uint64_t device_pixels
     values_.retained_pixels_presented += device_pixels;
     values_.retained_rectangles_presented += rectangles;
 }
+void Metrics::record_frame_phases(std::uint64_t settle_nanoseconds, std::uint64_t record_nanoseconds) noexcept {
+    values_.settle_nanoseconds += settle_nanoseconds;
+    values_.record_nanoseconds += record_nanoseconds;
+}
+void Metrics::record_plane_damage(bool overlay, double area) noexcept {
+    (overlay ? values_.overlay_damage_area : values_.content_damage_area) += area;
+}
 void Metrics::record_screen_copy(std::uint64_t nanoseconds) noexcept {
     values_.screen_copy_nanoseconds += nanoseconds;
 }

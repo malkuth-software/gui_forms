@@ -445,7 +445,14 @@ next tick. When one present copies both, the duration is split by the pixels eac
 cover painting and composing as well as the copy; `screen_copy_nanoseconds`
 counts only the copy to the screen (pixel conversion and the native copy),
 retained and live together, so the copy itself compares across hosts. Divide by `frames_presented` or `live_frames_presented`
-for the copy per frame. A host that presents its rectangles separately shows
+for the copy per frame. Before the present, `settle_nanoseconds` sums the
+frames' settles (dirt, resolve, layout and the focus ring) and
+`record_nanoseconds` the recording after them under retained presenting
+(describe, present and the plan). `overlay_damage_area` and
+`content_damage_area` split the declared damage frames took between the
+overlay plane and the backplane and control planes: a window whose only
+change is its focus ring's pulse shows overlay damage and no content damage.
+A host that presents its rectangles separately shows
 `retained_rectangles_presented` above `frames_presented`; one that copies a
 bounding box shows them equal. Both Windows profiles copy each damage
 rectangle (the transactional one still swaps its whole candidate only after

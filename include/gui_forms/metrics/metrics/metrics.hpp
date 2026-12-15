@@ -147,6 +147,12 @@ public:
     void record_occlusion_transition(bool occluded) noexcept;
     void record_occluded_frame_poll() noexcept;
     void record_present(std::uint64_t duration_nanoseconds) noexcept;
+    // One frame's settle and recording phases (settle_nanoseconds,
+    // record_nanoseconds).
+    void record_frame_phases(std::uint64_t settle_nanoseconds, std::uint64_t record_nanoseconds) noexcept;
+    // Declared damage of `area` a frame took from the overlay plane
+    // (`overlay`) or a content plane.
+    void record_plane_damage(bool overlay, double area) noexcept;
     // A retained present that copied `device_pixels` in `rectangles`.
     void record_present(std::uint64_t duration_nanoseconds, std::uint64_t device_pixels,
                         std::uint64_t rectangles) noexcept;
