@@ -399,8 +399,10 @@ ShadedTriangleMade make_shaded_triangle(const std::array<ShadedCorner, 3>& corne
     return ShadedTriangleMade::made;
 }
 
-void order_shaded_triangles(std::span<const ShadedTriangle> triangles, std::vector<std::uint32_t>& order) {
-    order.resize(triangles.size());
+void order_shaded_triangles(std::span<const ShadedTriangle> triangles, std::span<std::uint32_t> order) noexcept {
+    if (order.size() != triangles.size()) {
+        return;
+    }
     for (std::size_t index = 0U; index < order.size(); ++index) {
         order[index] = static_cast<std::uint32_t>(index);
     }
@@ -408,11 +410,11 @@ void order_shaded_triangles(std::span<const ShadedTriangle> triangles, std::vect
     std::sort(order.begin(), order.end(), tops_first);
 }
 
-void draw_shaded_triangles(std::span<const ShadedTriangle> triangles, std::span<const std::uint32_t> order,
+bool draw_shaded_triangles(std::span<const ShadedTriangle> triangles, std::span<const std::uint32_t> order,
                            ShadedPixelBox clip, ShadedSampling sampling, ShadedCompositing compositing,
-                           ShadedTriangleTarget target, ShadedBandScratch& scratch) {
+                           ShadedTriangleTarget target, ShadedBandScratch& scratch) noexcept {
     if (triangles.empty() || clip.right <= clip.left || clip.bottom <= clip.top) {
-        return;
+        return true;
     }
     SampleGrid grid{};
     grid.per_axis = sampling == ShadedSampling::one ? 1 : 4;
@@ -427,11 +429,13 @@ void draw_shaded_triangles(std::span<const ShadedTriangle> triangles, std::span<
     // The band storage, made before any pixel is written, so that a failed
     // allocation leaves the target as it was.
     scratch.active.clear();
-    scratch.active.reserve(triangles.size());
+    if (scratch.active.reserve(triangles.size()).failed()) {
+        return false;
+    }
     const std::size_t band_samples =
         static_cast<std::size_t>(grid.columns) * static_cast<std::size_t>(band_pixel_rows * grid.per_axis);
-    if (scratch.owners.size() < band_samples) {
-        scratch.owners.resize(band_samples);
+    if (scratch.owners.count() < band_samples && scratch.owners.resize(band_samples).failed()) {
+        return false;
     }
 
     std::size_t next = 0U;
@@ -443,22 +447,31 @@ void draw_shaded_triangles(std::span<const ShadedTriangle> triangles, std::span<
         band.first_y = band.top * units_per_pixel + grid.offset;
         const std::int64_t last_y = band.first_y + (band.rows - 1) * grid.spacing;
         while (next < order.size() && triangles[order[next]].top <= last_y) {
-            scratch.active.push_back(order[next]);
+            // Within the capacity reserved above: cannot fail.
+            static_cast<void>(scratch.active.push_copy(order[next]));
             ++next;
         }
         const EndsAbove ends_above{triangles, band.first_y};
-        std::erase_if(scratch.active, ends_above);
+        std::size_t kept = 0U;
+        for (std::size_t at = 0U; at < scratch.active.count(); ++at) {
+            if (!ends_above(scratch.active[at])) {
+                scratch.active[kept] = scratch.active[at];
+                ++kept;
+            }
+        }
+        scratch.active.truncate(kept);
         if (scratch.active.empty()) {
             continue;
         }
         const std::size_t used = static_cast<std::size_t>(grid.columns * band.rows);
-        const std::span<std::uint32_t> owners(scratch.owners.data(), used);
+        const std::span<std::uint32_t> owners(scratch.owners.begin(), used);
         std::fill(owners.begin(), owners.end(), 0U);
         for (const std::uint32_t index : scratch.active) {
             cover_triangle(triangles[index], index + 1U, grid, band, owners);
         }
         resolve_band(triangles, grid, band, owners, compositing, target);
     }
+    return true;
 }
 
 } // namespace gui_forms::raster

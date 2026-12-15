@@ -12,6 +12,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <new>
 #include <span>
 
 namespace gui_drawing::render {
@@ -129,9 +130,15 @@ RasterError draw_shaded_triangles(const DrawingCommand& command, ShadedTriangleT
         return RasterError::none;
     }
     const std::span<const shared::ShadedTriangle> triangles(scratch.triangles.data(), scratch.triangles.size());
-    shared::order_shaded_triangles(triangles, scratch.order);
+    scratch.order.resize(scratch.triangles.size());
+    const std::span<std::uint32_t> ordered(scratch.order.data(), scratch.order.size());
+    shared::order_shaded_triangles(triangles, ordered);
     const std::span<const std::uint32_t> order(scratch.order.data(), scratch.order.size());
-    shared::draw_shaded_triangles(triangles, order, clip, sampling, compositing, target, scratch.band);
+    // The executor's edge for storage stays a throw, as its own scratch's
+    // growth above throws.
+    if (!shared::draw_shaded_triangles(triangles, order, clip, sampling, compositing, target, scratch.band)) {
+        throw std::bad_alloc();
+    }
     return RasterError::none;
 }
 

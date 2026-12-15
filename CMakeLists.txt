@@ -1422,7 +1422,19 @@ target_link_libraries(gui_forms_host_headless PUBLIC gui_forms_core)
 # model, legend layout, signal programs and the batched mark painters.
 # Beside the core and the controls; the controls link it for Sparkline.
 add_library(gui_forms_plot_primitives STATIC
+    # The graphics engine (include/gui_forms/graphics): the retained 2D scene
+    # and its coverage rasterizer, stroker and paint kernels, the 3D scene
+    # over stx_raster3d (the 3D plots' renderer), and the LiveSurface
+    # presenter. The plots draw through the same kernels.
+    src/graphics/graphics_types.cpp
+    src/graphics/coverage/coverage_raster.cpp
+    src/graphics/stroke/stroke_outline.cpp
+    src/graphics/paint/paint_kernels.cpp
+    src/graphics/graphics_scene/graphics_scene.cpp
+    src/graphics/graphics_scene3d/graphics_scene3d.cpp
+    src/graphics/graphics_presenter/graphics_presenter.cpp
     src/plots/axis/axis.cpp
+    src/plots/chart_marks/chart_marks.cpp
     src/plots/colormap/colormap.cpp
     src/plots/mark_painters/mark_painters.cpp
     src/plots/plot3d_scene/plot3d_scene.cpp
@@ -1693,6 +1705,7 @@ add_library(gui_forms_controls STATIC
     src/controls/plots/plot_axis_item/plot_axis_item.cpp
     src/controls/plots/plot_series_item/plot_series_item.cpp
     src/controls/plots/plot_series_item/plot_series_item_custom.cpp
+    src/controls/plots/plot_series_item/plot_series_chart_marks.cpp
     src/controls/plots/plot_annotation_item/plot_annotation_item.cpp
     src/controls/plots/plot_view/plot_engine.cpp
     src/controls/plots/pie_chart/pie_chart.cpp

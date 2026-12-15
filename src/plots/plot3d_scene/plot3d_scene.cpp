@@ -1,4 +1,5 @@
 #include "../../core/collections/array.hpp"
+#include "../../graphics/graphics_scene3d/raster3d_bridge.hpp"
 #include "gui_forms/plots/plot3d_scene/plot3d_scene.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
@@ -170,12 +171,9 @@ namespace {
 
 using State = detail::Plot3DSceneState;
 
+// The colour conversion the graphics engine's 3D scene shares.
 [[nodiscard]] stx_raster3d::Color raster_color(Color color) noexcept {
-    const stx_raster3d::Color converted{static_cast<float>(color.red) / 255.0f,
-                                        static_cast<float>(color.green) / 255.0f,
-                                        static_cast<float>(color.blue) / 255.0f,
-                                        static_cast<float>(color.alpha) / 255.0f};
-    return converted;
+    return gui_forms::graphics::detail::raster3d_color(color);
 }
 
 [[nodiscard]] stx_raster3d::MarkerShape marker_shape(Plot3DMarker marker) noexcept {
@@ -1347,10 +1345,9 @@ Plot3DCheck Plot3DScene::render(const Plot3DFrame& frame, const PartRasterView& 
     }
     // The picture's rows are packed; the destination's may be padded.
     const std::span<const std::uint8_t> picture = state.renderer.picture();
-    const std::size_t row_length = static_cast<std::size_t>(extent.width) * part_raster_bytes_per_pixel;
-    for (std::size_t row = 0U; row < extent.height; ++row) {
-        std::memcpy(destination.pixels.data() + row * destination.row_bytes, picture.data() + row * row_length, row_length);
-    }
+    gui_forms::graphics::detail::copy_raster3d_picture(picture, extent.width, extent.height,
+                                                       destination.pixels.data(),
+                                                       destination.row_bytes);
     state.view = view;
     state.distance = distance;
     state.view_width = frame.width;

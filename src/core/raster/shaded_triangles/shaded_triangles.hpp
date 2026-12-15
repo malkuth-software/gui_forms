@@ -19,6 +19,8 @@
 
 #include "gui_forms/types/paint_types/paint_types.hpp"
 
+#include <stxlib/vector.hpp>
+
 #include <array>
 #include <cstddef>
 #include <cstdint>
@@ -107,8 +109,8 @@ struct ShadedPixelBox final {
 // and, per sample of that band, the number of the triangle that owns it (its
 // index plus one; 0 for none). Cleared, never released, between draws.
 struct ShadedBandScratch final {
-    std::vector<std::uint32_t> active;
-    std::vector<std::uint32_t> owners;
+    stxlib::Vector<std::uint32_t> active;
+    stxlib::Vector<std::uint32_t> owners;
 };
 
 // Whether a corner at (x, y) device pixels can be drawn: both finite and
@@ -123,20 +125,20 @@ struct ShadedBandScratch final {
 [[nodiscard]] ShadedTriangleMade make_shaded_triangle(const std::array<ShadedCorner, 3>& corners,
                                                       ShadedTriangle& triangle) noexcept;
 
-// Fills `order` with the numbers 0 .. triangles.size() - 1 sorted by the top
-// of each triangle's bounding box. Throws std::bad_alloc when `order` cannot
-// grow (it is then unchanged in content, perhaps not in size).
-void order_shaded_triangles(std::span<const ShadedTriangle> triangles, std::vector<std::uint32_t>& order);
+// Fills `order`, as long as `triangles` (the caller's storage), with the
+// numbers 0 .. triangles.size() - 1 sorted by the top of each triangle's
+// bounding box. Writes nothing when the lengths differ.
+void order_shaded_triangles(std::span<const ShadedTriangle> triangles, std::span<std::uint32_t> order) noexcept;
 
 // Draws `triangles` (a later triangle covers an earlier one where both own a
 // sample) inside `clip` into `target`. `order` is order_shaded_triangles'
 // answer for them. Preconditions: `clip` lies inside the target and the
 // target is no wider or taller than maximum_shaded_triangle_coordinate.
 // Grows `scratch` to the triangles and to one band of samples across the
-// clip before writing any pixel; throws std::bad_alloc when it cannot, after
-// which the target is unchanged.
-void draw_shaded_triangles(std::span<const ShadedTriangle> triangles, std::span<const std::uint32_t> order,
+// clip before writing any pixel; false when it cannot, the target then
+// unchanged.
+[[nodiscard]] bool draw_shaded_triangles(std::span<const ShadedTriangle> triangles, std::span<const std::uint32_t> order,
                            ShadedPixelBox clip, ShadedSampling sampling, ShadedCompositing compositing,
-                           ShadedTriangleTarget target, ShadedBandScratch& scratch);
+                           ShadedTriangleTarget target, ShadedBandScratch& scratch) noexcept;
 
 } // namespace gui_forms::raster
