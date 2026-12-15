@@ -4364,9 +4364,11 @@ private:
         FrameTime pulse_start{};
         double gold_share{1.0};
         std::uint64_t pulse_frames{};
-        FrameRequestToken pulse_wake{};
     };
     FocusRingRecord focus_ring_{};
+    // The pulse's next wake. Kept beside the record, which refresh_focus_ring
+    // copies to compare, because a request token moves and never copies.
+    FrameRequestToken focus_ring_pulse_wake_{};
     double scale_{1.0};
     PresentationSettings presentation_settings_{};
     // The window's own settings (from its application, its host or the

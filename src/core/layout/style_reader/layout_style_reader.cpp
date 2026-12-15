@@ -150,7 +150,7 @@ struct PropertyEntry final {
     PropertyId id{PropertyId::display};
 };
 
-inline constexpr std::size_t admitted_property_count = 86U;
+inline constexpr std::size_t admitted_property_count = 84U;
 
 constexpr stx::Array<PropertyEntry, admitted_property_count> admitted_properties{{
     {"display", PropertyId::display},

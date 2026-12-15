@@ -200,7 +200,7 @@ stxlib::Optional<Rect> focus_part_bounds(const Control& control) {
 bool shown_through_ancestors(const Control& control, Rect rect) {
     Rect visible = rect;
     for (Control::Ptr above = control.parent(); above; above = (*above).parent()) {
-        const Rect box = frame_to_outer((*above).committed_window_frame(), (*above).client_rectangle());
+        const Rect box = frame_to_outer(detail::ControlGeometryAccess::committed_window_frame(*above), (*above).client_rectangle());
         visible = Rect::intersection(visible, box);
         if (visible.empty()) {
             return false;
@@ -242,7 +242,7 @@ void SurfaceRoot::refresh_focus_ring() {
         const double offset = geometry.focus_ring_offset / scale;
         const stxlib::Optional<Rect> part = focus_part_bounds(*active);
         const Rect local = part.present() ? *part.value() : (*active).client_rectangle();
-        const Rect placed = frame_to_outer((*active).committed_window_frame(), local);
+        const Rect placed = frame_to_outer(detail::ControlGeometryAccess::committed_window_frame(*active), local);
         if (recipe.focus_width > 0.0 && !placed.empty() && placed.finite() &&
             shown_through_ancestors(*active, placed)) {
             // Snapped to device pixels, so the stroke's edges land on them.
@@ -290,7 +290,7 @@ void SurfaceRoot::refresh_focus_ring() {
     focus_ring_.pulsing = next.pulsing;
     focus_ring_.gold_share = next.gold_share;
     if (!focus_ring_.pulsing) {
-        focus_ring_.pulse_wake.disconnect();
+        focus_ring_pulse_wake_.disconnect();
         return;
     }
     if (started) {
@@ -298,15 +298,15 @@ void SurfaceRoot::refresh_focus_ring() {
         focus_ring_.pulse_start = motion_clock_.now();
         focus_ring_.gold_share = 1.0;
     }
-    if (focus_ring_.pulse_wake.connected()) {
+    if (focus_ring_pulse_wake_.connected()) {
         return;
     }
     // Ambient: the pulse never holds the window from settling.
-    focus_ring_.pulse_wake = request_ambient_wake(motion_clock_.now() + focus_ring_step(), FocusRingWake{this});
+    focus_ring_pulse_wake_ = request_ambient_wake(motion_clock_.now() + focus_ring_step(), FocusRingWake{this});
 }
 
 void SurfaceRoot::focus_ring_due(FrameTime now) {
-    focus_ring_.pulse_wake.disconnect();
+    focus_ring_pulse_wake_.disconnect();
     if (!focus_ring_.shown || !focus_ring_.pulsing) {
         return;
     }
@@ -324,7 +324,7 @@ void SurfaceRoot::focus_ring_due(FrameTime now) {
     focus_ring_.gold_share = focus_ring_gold_low + (1.0 - focus_ring_gold_low) * breath;
     ++focus_ring_.pulse_frames;
     damage_focus_ring_rect(ring_reach(focus_ring_.line, focus_ring_.width));
-    focus_ring_.pulse_wake = request_ambient_wake(now + focus_ring_step(), FocusRingWake{this});
+    focus_ring_pulse_wake_ = request_ambient_wake(now + focus_ring_step(), FocusRingWake{this});
 }
 
 void SurfaceRoot::paint_focus_ring(Painter& candidate, std::span<const Rect> painted) {

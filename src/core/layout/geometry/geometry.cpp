@@ -128,7 +128,7 @@ struct Fold final {
     }
 };
 
-[[nodiscard]] std::uint64_t fold_view(const GeometryLayoutView& view, std::uint64_t edits) noexcept {
+[[nodiscard]] std::uint64_t fold_view(const detail::GeometryLayoutView& view, std::uint64_t edits) noexcept {
     Fold fold{};
     fold.word(edits);
     fold.number(view.content.width);

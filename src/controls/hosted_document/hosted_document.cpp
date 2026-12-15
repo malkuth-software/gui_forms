@@ -38,6 +38,7 @@ namespace gui_forms {
 // The wire's bounds of the controls' enumerations (hosted_wire_codec.hpp),
 // which the core reads as numbers: each follows its enumeration.
 static_assert(detail::hosted_wire::menu_item_kind_last == static_cast<std::uint32_t>(MenuItemKind::submenu));
+static_assert(maximum_hosted_menu_depth == maximum_menu_depth);
 static_assert(detail::hosted_wire::model_tool_error_last ==
               static_cast<std::uint32_t>(automation::ModelToolError::expectation_failed));
 static_assert(detail::hosted_wire::model_tool_error_unknown_tool ==

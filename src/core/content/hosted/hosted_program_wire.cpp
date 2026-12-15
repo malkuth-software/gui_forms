@@ -519,7 +519,7 @@ bool decode_hosted_semantic_action(std::span<const std::byte> payload, HostedSem
 namespace {
 
 // The structure decode_hosted_menu admits: distinct nonempty ids, each
-// parent an earlier item, at most maximum_menu_depth levels below a
+// parent an earlier item, at most maximum_hosted_menu_depth levels below a
 // top-level menu.
 bool menu_structure_valid(const std::vector<HostedMenuItemRecord>& items) {
     std::vector<std::size_t> depths{};
@@ -540,7 +540,7 @@ bool menu_structure_valid(const std::vector<HostedMenuItemRecord>& items) {
                 depth = depths[earlier] + 1U;
             }
         }
-        if (!parent_found || depth > maximum_menu_depth) {
+        if (!parent_found || depth > maximum_hosted_menu_depth) {
             return false;
         }
         depths.push_back(depth);
@@ -610,7 +610,7 @@ bool decode_hosted_menu(std::span<const std::byte> payload, HostedMenuRecord& ou
                 depth = depths[earlier] + 1U;
             }
         }
-        if (!parent_found || depth > maximum_menu_depth) {
+        if (!parent_found || depth > maximum_hosted_menu_depth) {
             return false;
         }
         out.items.push_back(std::move(item));

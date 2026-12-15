@@ -19,6 +19,12 @@ public:
         container.held_geometry_ = &store;
         container.geometry_offset_ = offset;
     }
+    // The control's frame in its window from committed geometry (Control::
+    // committed_window_frame), for the window's focus ring, which places and
+    // clips its ring by committed frames without forcing layout.
+    [[nodiscard]] static ScaleFrame committed_window_frame(const Control& control) noexcept {
+        return control.committed_window_frame();
+    }
     // The container's store, or null for a control that holds no geometry.
     [[nodiscard]] static const GeometryStore* held(const Control& container) noexcept {
         return container.held_geometry_;

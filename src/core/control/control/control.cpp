@@ -2231,6 +2231,13 @@ TextClass Control::text_class_of_font(const FontSpec& font) const noexcept {
     return TextClass::body;
 }
 
+namespace {
+
+// Defined below with admit_font's other helpers.
+FontContext font_context_of(const Control& control) noexcept;
+
+} // namespace
+
 FontSpec Control::classed_font(FontSpec authored, TextClass text_class) const noexcept {
     authored = admit_font(authored, font_context_of(*this));
     const double scale = effective_text_scale(text_class);
@@ -6857,7 +6864,7 @@ void add_semantic_facts(const detail::ControlSemanticFacts& facts, SemanticDescr
 // Whether `text` is a language tag a control may set: letters, digits and
 // '-', not starting or ending with '-', at most maximum_language_tag_bytes.
 // Empty (inherit) passes.
-bool valid_language_tag(std::string_view text) noexcept {
+bool valid_semantic_language(std::string_view text) noexcept {
     if (text.empty()) {
         return true;
     }
@@ -7026,7 +7033,7 @@ detail::ControlSemanticFacts& Control::writable_semantic_facts() {
 }
 
 void Control::set_semantic_language(std::string tag) {
-    if (!valid_language_tag(tag)) {
+    if (!valid_semantic_language(tag)) {
         throw std::invalid_argument("GUI.Forms semantic language must be a BCP 47 tag: letters, digits and '-'");
     }
     if (semantic_facts_ == nullptr && tag.empty()) {

@@ -1080,14 +1080,6 @@ constexpr stx::Array<PlacementAttribute, 11> placement_attributes{{
 
 } // namespace
 
-bool form_geometry_element(std::string_view name) noexcept {
-    return geometry_kind_named(name).has_value();
-}
-
-bool form_operator_element(std::string_view name) noexcept {
-    return name == form_pair_type_name || name == form_run_type_name;
-}
-
 ModelBuilder::OperatorFrame ModelBuilder::read_operator(std::uint32_t index, std::string_view name, ObjectIndex owner,
                                                       OperatorFrame enclosing, FormModel& scratch) {
     const stxlib::xml::NodeRef element{index};
@@ -2503,6 +2495,14 @@ std::string_view ModelBuilder::token_text(std::uint32_t index) const noexcept {
 }
 
 } // namespace
+
+bool form_geometry_element(std::string_view name) noexcept {
+    return geometry_kind_named(name).has_value();
+}
+
+bool form_operator_element(std::string_view name) noexcept {
+    return name == form_pair_type_name || name == form_run_type_name;
+}
 
 bool form_type_flows_children(const FormSchemaType& type) noexcept {
     for (const PropertyDescriptor& provided : type.child_properties) {

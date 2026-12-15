@@ -177,6 +177,9 @@ struct GUI_FORMS_API HostedMenuItemRecord final {
 
 inline constexpr std::uint32_t maximum_hosted_menu_items = 1024U;
 inline constexpr std::size_t maximum_hosted_menu_text_bytes = 1024U;
+// The deepest submenu chain a hosted menu may declare: ContextMenu's maximum_menu_depth
+// (hosted_document.cpp checks the two agree; the wire names no control).
+inline constexpr std::size_t maximum_hosted_menu_depth = 8U;
 
 // The whole main menu, replacing the last one: item count (u32), the items.
 struct GUI_FORMS_API HostedMenuRecord final {
@@ -187,7 +190,7 @@ struct GUI_FORMS_API HostedMenuRecord final {
 // std::invalid_argument for a menu the decoder would refuse.
 GUI_FORMS_API void encode_hosted_menu(std::vector<std::byte>& payload, const HostedMenuRecord& record);
 // At most maximum_hosted_menu_items items with distinct nonempty ids, each
-// parent an earlier item's id (so no cycle), at most maximum_menu_depth
+// parent an earlier item's id (so no cycle), at most maximum_hosted_menu_depth
 // levels, kinds in range.
 [[nodiscard]] GUI_FORMS_API bool decode_hosted_menu(std::span<const std::byte> payload, HostedMenuRecord& out);
 

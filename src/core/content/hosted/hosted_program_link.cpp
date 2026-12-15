@@ -753,7 +753,7 @@ std::uint64_t HostedProgramLink::send_automation_call(HostedAutomationCallRecord
     if (!state_ || !connected()) {
         return 0U;
     }
-    HostedProgramState& state = *state_;
+    detail::HostedProgramState& state = *state_;
     {
         const stxlib::ScopedLock lock(state.mutex);
         call.call = state.next_call;
@@ -784,7 +784,7 @@ bool HostedProgramLink::take_automation_reply(std::uint64_t call, HostedAutomati
     if (!state_) {
         return false;
     }
-    HostedProgramState& state = *state_;
+    detail::HostedProgramState& state = *state_;
     const stxlib::ScopedLock lock(state.mutex);
     stx::Vector<HostedAutomationReplyRecord> kept{};
     bool found = false;
@@ -804,7 +804,7 @@ void HostedProgramLink::forget_automation_call(std::uint64_t call) noexcept {
     if (!state_) {
         return;
     }
-    HostedProgramState& state = *state_;
+    detail::HostedProgramState& state = *state_;
     const stxlib::ScopedLock lock(state.mutex);
     stx::Vector<std::uint64_t> kept{};
     for (const std::uint64_t waiting : state.calls.view()) {
