@@ -751,7 +751,7 @@ gui_forms::ScrollableControl
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ScrollableControl``. Members declared here and by the counterpart: 27 supported, 0 deferred, 1 excluded, 10 unclassified; 19 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ScrollableControl``. Members declared here and by the counterpart: 28 supported, 0 deferred, 1 excluded, 10 unclassified; 20 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -837,6 +837,10 @@ Counterpart: ``ScrollableControl``. Members declared here and by the counterpart
    * - method
      - ``SetScrollState``
      - ``set_scroll_state``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``has_scrollbars``
      - supported
    * - property
      - GUI.Forms-only

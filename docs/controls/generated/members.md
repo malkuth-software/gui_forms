@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 3811 | 694 | 1590 | 999 | 2700 |
+| 3813 | 694 | 1590 | 999 | 2702 |
 
 ## GUI.Forms types
 
@@ -69,7 +69,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `NumericUpDown` | `NumericUpDown` | 20 | 2 | 1 | 3 | 9 |
 | `DomainUpDown` | `DomainUpDown` | 9 | 1 | 1 | 4 | 4 |
 | `ColorPicker` | GUI.Forms-only | 6 | 0 | 0 | 3 | 9 |
-| `ColorValueEditor` | GUI.Forms-only | 7 | 0 | 0 | 4 | 11 |
+| `ColorValueEditor` | GUI.Forms-only | 8 | 0 | 0 | 4 | 12 |
 | `FlagsValueEditor` | GUI.Forms-only | 3 | 0 | 0 | 5 | 8 |
 | `PropertyGrid` | `PropertyGrid` | 26 | 12 | 42 | 12 | 18 |
 | `PropertyList` | GUI.Forms-only | 17 | 0 | 0 | 5 | 22 |
@@ -104,7 +104,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `Splitter` | `Splitter` | 11 | 3 | 10 | 4 | 5 |
 | `CommandOverflowPanel` | GUI.Forms-only | 3 | 0 | 0 | 3 | 6 |
 | `MasterDetailView` | GUI.Forms-only | 11 | 0 | 0 | 1 | 12 |
-| `ScrollableControl` | `ScrollableControl` | 27 | 0 | 1 | 10 | 19 |
+| `ScrollableControl` | `ScrollableControl` | 28 | 0 | 1 | 10 | 20 |
 | `ScrollBar` | `ScrollBar` | 20 | 2 | 10 | 6 | 8 |
 | `HScrollBar` | `HScrollBar` | 1 | 0 | 0 | 0 | 0 |
 | `VScrollBar` | `VScrollBar` | 1 | 0 | 0 | 1 | 0 |

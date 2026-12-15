@@ -2060,6 +2060,8 @@ Related types
 
    .. cpp:member:: stxlib::Optional<double> minimum_inline_size
 
+   .. cpp:member:: stxlib::Optional<double> minimum_block_size
+
    .. cpp:member:: stxlib::Optional<double> padding_inline
 
    .. cpp:member:: stxlib::Optional<double> gap
@@ -11674,6 +11676,8 @@ Enumerations
    .. cpp:enumerator:: block_size
 
    .. cpp:enumerator:: minimum_inline_size
+
+   .. cpp:enumerator:: minimum_block_size
 
    .. cpp:enumerator:: padding_inline
 
