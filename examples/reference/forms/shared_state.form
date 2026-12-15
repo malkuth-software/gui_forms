@@ -6,7 +6,7 @@
     client-size="content">
 
   <flex-panel id="shared.root" padding="12"
-      style="flex-direction: column; align-items: start; row-gap: 12px; min-width: 21em">
+      style="flex-direction: column; align-items: start; row-gap: 12px; min-width: 336px">
     <button id="run" text="Run" item-style="min-width: 120px">
       <bind property="command" to="run"/>
     </button>

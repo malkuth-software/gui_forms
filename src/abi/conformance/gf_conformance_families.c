@@ -66,6 +66,15 @@ static void scrolling(gf_kit* kit) {
     const gf_object panel = gf_kit_create(kit, "panel", "kit.families.scroll");
     const gf_object child = gf_kit_create(kit, "button", "kit.families.scroll.child");
     gf_kit_status(kit, (*kit).objects.insert_child(panel, child, 0u), GF_STATUS_OK, "add the scrolled child");
+    /* A panel auto-scrolls by default and then keeps its own range: the
+     * manual axis below needs auto scroll off. */
+    gf_value manual;
+    memset(&manual, 0, sizeof(manual));
+    manual.struct_size = (uint32_t)sizeof(manual);
+    manual.kind = GF_VALUE_KIND_BOOLEAN;
+    manual.boolean = 0u;
+    gf_kit_status(kit, (*kit).properties.set(panel, gf_kit_text("auto_scroll"), &manual), GF_STATUS_OK,
+                  "turn auto scroll off");
     gf_scroll_axis axis;
     memset(&axis, 0, sizeof(axis));
     axis.enabled = 1u;

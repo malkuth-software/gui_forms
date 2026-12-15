@@ -11,24 +11,28 @@
 
   <grid-panel id="gallery" padding="24"
       style="grid-template-columns: 1fr 1fr; grid-template-rows: auto auto auto auto 1fr auto; gap: 24px 32px">
-    <command-bar id="commands" item-style="grid-column: 1 / 3; height: 40px"/>
-    <track-bar id="volume.first">
+    <span name="commands" anchor="0 0" columns="2"/>
+    <span name="choices" anchor="3 0" columns="2"/>
+    <span name="sections" anchor="4 0" columns="2"/>
+    <span name="status" anchor="5 0" columns="2"/>
+    <command-bar id="commands" area="commands" item-style="height: 40px"/>
+    <track-bar id="volume.first" cell="1 0">
       <bind property="value" to="volume"/>
     </track-bar>
-    <track-bar id="volume.second">
+    <track-bar id="volume.second" cell="1 1">
       <bind property="value" to="volume"/>
     </track-bar>
-    <check-box id="music.left" text="Music - shared command">
+    <check-box id="music.left" text="Music - shared command" cell="2 0">
       <bind property="command" to="music"/>
     </check-box>
-    <check-box id="music.right" text="Music - second presentation">
+    <check-box id="music.right" text="Music - second presentation" cell="2 1">
       <bind property="command" to="music"/>
     </check-box>
-    <choice-group id="choices" item-style="grid-column: 1 / 3; height: 52px"/>
-    <expandable-sections id="sections" item-style="grid-column: 1 / 3; align-self: stretch"/>
+    <choice-group id="choices" area="choices" item-style="height: 52px"/>
+    <expandable-sections id="sections" area="sections" item-style="align-self: stretch"/>
     <label id="status"
         text="Ready - arrows navigate groups; Tab leaves the command bar."
         classes="status"
-        item-style="grid-column: 1 / 3"/>
+        area="status"/>
   </grid-panel>
 </form>
