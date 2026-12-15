@@ -657,12 +657,29 @@ Bidirectional text inside a text control is the GUI.Forms text engine's
 ## Scrolling
 
 `ScrollableControl` is the shared base for `Panel` and `ContainerControl`.
-- `auto_scroll`, `auto_scroll_margin`, `auto_scroll_min_size` and
+It has two scroll settings:
+
+| `auto_scroll` | `has_scrollbars` | Behaviour |
+| --- | --- | --- |
+| true (default) | true (default) | The content scrolls when it overflows; a bar stands beside the viewport on each overflowing axis and on no other. |
+| true | false | Autohide: the bars take no space and show over the content's bottom and right edges while it scrolls, hiding 0.9 s after it stops; a held thumb, arrow or track keeps them. |
+| false | either | Windows Forms' `AutoScroll = false`: no automatic bars; `set_hscroll` and `set_vscroll` show them by hand. |
+
+- Windows Forms' `AutoScroll` is false by default; here it is true. A port
+  that relied on the old default writes `auto_scroll = false` where content
+  must clip instead (see
+  [For Windows Forms developers](for-windows-forms-developers.md)).
+- The anchors are fixed at upper and left. When the content or the
+  viewport changes size the scroll position, measured from the content's
+  top and inline start, is kept, clamped to the new range: the upper-left
+  content point stays put. Right to left the inline start is the right.
+- `auto_scroll_margin`, `auto_scroll_min_size` and
   `auto_scroll_position` determine a two-axis content extent.
 - Child requested bounds stay in content coordinates and never drift as the
   view scrolls.
-- Scroll bars are an overlay outside the child viewport, so descendants
-  cannot paint or receive hits through them.
+- Shown scroll bars are an overlay outside the child viewport, so
+  descendants cannot paint or receive hits through them. Autohide's bars
+  stand over the viewport's edge while they show and take the hits there.
 - Scroll operations that notify report their type, orientation and old and
   new values. Programmatic `scroll_to` and `scroll_by` default to
   `notify = false`.
