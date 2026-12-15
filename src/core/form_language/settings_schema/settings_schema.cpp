@@ -155,22 +155,31 @@ constexpr stx::Array<std::string_view, 8> secret_segments{
     return std::nullopt;
 }
 
+// The channel written as two hexadecimal digits at `offset`.
+[[nodiscard]] std::optional<std::uint8_t> channel_at(std::string_view text, std::size_t offset) noexcept {
+    const std::optional<std::uint8_t> high = nibble(text[offset]);
+    const std::optional<std::uint8_t> low = nibble(text[offset + 1U]);
+    if (!high || !low) {
+        return std::nullopt;
+    }
+    const std::uint8_t result = static_cast<std::uint8_t>((*high << 4U) | *low);
+    return result;
+}
+
 // #RRGGBB (opaque) or #RRGGBBAA.
 [[nodiscard]] std::optional<Color> colour_text(std::string_view text) noexcept {
     if ((text.size() != 7U && text.size() != 9U) || text.front() != '#') {
         return std::nullopt;
     }
-    stx::Array<std::uint8_t, 4> channels{{0U, 0U, 0U, 255U}};
-    const std::size_t count = text.size() == 9U ? 4U : 3U;
-    for (std::size_t index = 0U; index < count; ++index) {
-        const std::optional<std::uint8_t> high = nibble(text[1U + index * 2U]);
-        const std::optional<std::uint8_t> low = nibble(text[2U + index * 2U]);
-        if (!high || !low) {
-            return std::nullopt;
-        }
-        channels[index] = static_cast<std::uint8_t>((*high << 4U) | *low);
+    const std::optional<std::uint8_t> red = channel_at(text, 1U);
+    const std::optional<std::uint8_t> green = channel_at(text, 3U);
+    const std::optional<std::uint8_t> blue = channel_at(text, 5U);
+    const std::optional<std::uint8_t> alpha =
+        text.size() == 9U ? channel_at(text, 7U) : std::optional<std::uint8_t>(std::uint8_t{255U});
+    if (!red || !green || !blue || !alpha) {
+        return std::nullopt;
     }
-    const Color result = Color::rgba(channels[0], channels[1], channels[2], channels[3]);
+    const Color result = Color::rgba(*red, *green, *blue, *alpha);
     return result;
 }
 
