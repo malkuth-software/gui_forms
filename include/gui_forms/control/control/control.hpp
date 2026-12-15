@@ -2120,6 +2120,12 @@ protected:
     // picked up by the next bounded layout pass.
     [[nodiscard]] std::vector<Ptr> snapshot_layout_children() const;
     [[nodiscard]] bool is_current_layout_child(const Ptr& child) const noexcept;
+    // Where the dock and anchor layout puts `child`, an undocked child, in
+    // `client`: its anchor reference carried to `client`, or its requested
+    // bounds before a sized layout took a reference. A scrolling container
+    // measures its content by it, since a child anchored to an edge moves
+    // with that edge and is never overflow, whatever its requested bounds.
+    [[nodiscard]] Rect anchored_child_bounds(const Control& child, Rect client) const noexcept;
     // Publish a parent-owned arranged slot without destroying the child's
     // authored/requested bounds. Every retained layout family uses this seam;
     // it is protected because application absolute positioning is expressed
