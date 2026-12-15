@@ -346,7 +346,13 @@ Size ScrollableControl::content_extent() {
         Rect bounds = (*child).auto_size.read() ? (*child).requested_bounds()
                                                 : anchored_child_bounds(*child, anchor_client);
         if ((*child).auto_size.read()) {
-            const Size preferred = (*child).get_preferred_size({0.0, 0.0});
+            // Measured as the anchor layout measures it (Control's layout of
+            // an auto-size child: the padded client, unconstrained only on a
+            // degenerate side), so the extent is the size the child is given.
+            // A {0, 0} proposal became practical_unbounded_extent on both
+            // sides, and a child that takes the width it is offered (a Ribbon,
+            // a flow panel holding one) reported 1e9 as its width.
+            const Size preferred = (*child).get_preferred_size({anchor_client.width, anchor_client.height});
             if (!is_alive()) {
                 return extent;
             }
@@ -359,14 +365,21 @@ Size ScrollableControl::content_extent() {
             bounds.height = (*child).auto_size_mode.read() == AutoSizeMode::grow_only
                 ? std::max(bounds.height, preferred.height) : preferred.height;
         }
-        const Insets child_margin = (*child).margin.read();
+        // The child's bounds, the auto-scroll margin and the control's own
+        // padding; not the child's margin. The anchor layout does not place
+        // by margins, and Windows Forms' ScrollableControl adds a child's
+        // Margin only under a layout engine other than the default one
+        // (ApplyScrollbarChanges), which here are the layout panels with
+        // their own extents (arrange_scroll_viewport). With the margin, a
+        // child filling the client exactly showed a bar under the default
+        // auto_scroll.
         extent.width = std::max(
             extent.width,
-            std::max(0.0, bounds.x) + bounds.width + child_margin.right +
+            std::max(0.0, bounds.x) + bounds.width +
                 auto_scroll_margin.read().width + own_padding.right);
         extent.height = std::max(
             extent.height,
-            std::max(0.0, bounds.y) + bounds.height + child_margin.bottom +
+            std::max(0.0, bounds.y) + bounds.height +
                 auto_scroll_margin.read().height + own_padding.bottom);
     }
     return extent;
