@@ -74,7 +74,7 @@ The view publishes ``region``, ``column``, ``page`` and ``focus``, and the
 ``item_focus``; hot, pressed, selected, disabled, focus_visible). The page
 paints on the window surface and the column on the card surface; a theme's
 ``backstage-view::part(column)`` and ``part(page)`` rules restyle them. To
-accessibility the view is a group whose
+accessibility the view is a vertical tab list (`tab_group`) whose
 entries are positioned buttons (commands) and tabs (topics, selected while
 shown).
 

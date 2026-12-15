@@ -50,12 +50,14 @@
 #include <functional>
 #include <new>
 #include <optional>
+#include <span>
 #include <stdexcept>
 #include <string>
 #include <string_view>
 #include <stxlib/threads.hpp>
 #include <type_traits>
 #include <unordered_set>
+#include <vector>
 
 namespace gui_forms {
 
@@ -420,6 +422,43 @@ void add_virtual_window_actions(std::vector<SemanticNode>& nodes) {
     }
 }
 
+// Radio buttons are grouped by their container, as in Windows Forms: a
+// container whose direct child controls include radio buttons publishes the
+// radio_group role (append_semantic_nodes). A container with a role of its
+// own keeps it and holds its radio buttons in a radio_group node instead:
+// this one, a virtual node named after the container, put where the first
+// of them was. `radios` holds the positions in `children` of the radio
+// buttons' nodes, ascending.
+void group_radio_buttons(const Control& container, std::span<const std::size_t> radios,
+                         std::vector<SemanticNode>& children, std::size_t& count) {
+    SemanticNode group;
+    const std::string_view container_id = container.stable_id().value();
+    group.stable_id = container_id.empty() ? std::to_string(container.runtime_id().value) : std::string(container_id);
+    group.stable_id += ".radio-group";
+    group.runtime_id = virtual_semantic_runtime_id(group.stable_id);
+    group.role = SemanticRole::radio_group;
+    group.states = SemanticState::visible;
+    if (container.effectively_enabled()) {
+        group.states |= SemanticState::enabled;
+    }
+    group.clipped = true;
+    group.children.reserve(radios.size());
+    for (const std::size_t position : radios) {
+        SemanticNode& radio = children[position];
+        group.bounds = Rect::united(group.bounds, radio.bounds);
+        group.clipped = group.clipped && radio.clipped;
+        group.children.push_back(std::move(radio));
+    }
+    // Moved-from nodes leave from the back, so each position still names
+    // its node when it is erased.
+    for (std::size_t index = radios.size(); index > 1U; --index) {
+        // index: index runs from radios.size() down to 2.
+        children.erase(children.begin() + static_cast<std::ptrdiff_t>(radios[index - 1U]));
+    }
+    children[radios[0]] = std::move(group);
+    ++count;
+}
+
 // Appends `control`'s semantic node, or, for a control that is not exposed,
 // the nodes below it, to `destination`. `hidden` receives the focus held by
 // `control` and the controls below it when they publish no node of their
@@ -452,13 +491,22 @@ void append_semantic_nodes(const Control::Ptr& control,
     const Rect inner_shown = Rect::intersection(shown, frame_to_outer(seen, detail::ControlTreeAccess::child_viewport_rectangle(*control)));
     std::vector<SemanticNode> descendants;
     HiddenFocus inner;
+    // Where in `descendants` the nodes of the direct child radio buttons are.
+    std::vector<std::size_t> radios;
     if (!descriptor.exposed || descriptor.include_descendants) {
         std::uint64_t revision = (*control).children_revision();
         for (std::size_t position = 0U; position < (*control).children().size();) {
             const Control::Ptr child = (*control).children()[position];
             if (current_semantic_identity(child, control.get(), owner)) {
+                const std::size_t before = descendants.size();
                 append_semantic_nodes(child, control.get(), owner, focused,
                                       descendants, count, inner, inner_shown);
+                const bool radio = descendants.size() == before + 1U &&
+                                   descendants.back().runtime_id == (*child).runtime_id().value &&
+                                   descendants.back().role == SemanticRole::radio_button;
+                if (radio) {
+                    radios.push_back(before);
+                }
             }
             position = next_child_position(*control, child.get(), position, revision);
         }
@@ -478,6 +526,18 @@ void append_semantic_nodes(const Control::Ptr& control,
         descendants.insert(descendants.end(),
                             std::make_move_iterator(virtual_children.begin()),
                             std::make_move_iterator(virtual_children.end()));
+    }
+    // The radio buttons' container is their group (group_radio_buttons): it
+    // publishes the radio_group role when it has no role of its own (it
+    // publishes no node, or a generic one), else a radio_group node holds
+    // them below its own.
+    if (!radios.empty() && descriptor.role != SemanticRole::radio_group) {
+        if (!descriptor.exposed || descriptor.role == SemanticRole::generic) {
+            descriptor.exposed = true;
+            descriptor.role = SemanticRole::radio_group;
+        } else {
+            group_radio_buttons(*control, radios, descendants, count);
+        }
     }
     if (!descriptor.exposed) {
         // The nodes take the place of this control's, so its language

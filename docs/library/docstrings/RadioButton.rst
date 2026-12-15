@@ -106,7 +106,11 @@ Each radio button is a separate tab stop, and the arrow keys do not move
 between the buttons of a group. Use a `ChoiceGroup` when the group should
 have a single tab stop and arrow-key navigation.
 
-The control publishes the accessibility role `radio_button`.
+The control publishes the accessibility role `radio_button`. Radio buttons
+are grouped by their container to accessibility too: a container whose
+direct children include radio buttons publishes the role `radio_group`, or,
+when it has a role of its own (a `GroupBox` is a group), holds them in
+a `radio_group` node below its own.
 
 Examples
 --------
