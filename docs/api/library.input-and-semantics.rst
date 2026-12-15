@@ -3498,9 +3498,9 @@ Functions, constants and aliases
 
    The ratio text of ``size`` (window units, as seen) and ``weight`` needs: 3 for large text (at least 18, or at least 14 at weight 700 or more), else 4.5.
 
-.. cpp:function:: void check_text_contrast(const Window& window, const SemanticSnapshot& snapshot, const WindowCapture& capture, std::vector<WindowGuidelineFinding>& findings)
+.. cpp:function:: void check_text_contrast(Window& window, const SemanticSnapshot& snapshot, const WindowCapture& capture, std::vector<WindowGuidelineFinding>& findings)
 
-   Appends a text_contrast finding for each node of ``snapshot`` that shows text whose reading in ``capture`` is below its required ratio. A node's font is its control's (Control::layout_font; a virtual child's, its nearest control's), at the node's effective scale. Writes nothing; a control's layout_font override is the only control code it runs.
+   Appends a text_contrast finding for each node of ``snapshot`` that shows text whose reading in ``capture``, inside the node's text region, is below its required ratio. A node's font is its control's (Control::layout_font; a virtual child's, its nearest control's), at the node's effective scale. The text regions come from the window's visual inspection snapshot (SurfaceRoot::visual_inspection_snapshot), which brings layout to its read barrier and never forces painting; the check writes nothing else, and a control's layout_font override is the only control code it runs.
 
 .. cpp:function:: bool audit_window_guidelines(Window& window, std::vector<WindowGuidelineFinding>& findings)
 
