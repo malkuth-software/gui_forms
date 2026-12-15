@@ -31,10 +31,14 @@ public:
 //
 // Held (WCAG 2.2.1, 2.2.2): while the pointer is over the toast, while
 // focus (the keyboard's or assistive technology's, which moves the same
-// focus) is inside it, or while the window is inactive, the duration does
-// not run: the wake is dropped and the time left is kept, and the wake is
-// armed again for that time when the last hold ends. The window reports
-// the inputs a hold depends on (note_inputs) as they change; nothing polls.
+// focus) is inside it, while the window is inactive, or while assistive
+// technology is active (PresentationSettings::assistive_technology_active),
+// the duration does not run: the wake is dropped and the time left is
+// kept, and the wake is armed again for that time when the last hold ends.
+// So a reader's user never loses a toast to its timer: it stays until it
+// is closed, replaced or acted on. The window reports the inputs a hold
+// depends on (note_inputs) as they change, a presentation change among
+// them; nothing polls.
 //
 // Placed clear of focus: centred above the client area's bottom edge,
 // unless that covers the focused control, when it goes below the top edge
@@ -59,9 +63,10 @@ public:
     void hide();
     // The client area changed size: the toast is placed again.
     void client_resized();
-    // The pointer moved or left, focus moved or the window's activation
-    // changed: the hold is decided again and, when `focus_moved`, the
-    // toast is placed clear of the focused control.
+    // The pointer moved or left, focus moved, the window's activation
+    // changed or assistive technology started or stopped: the hold is
+    // decided again and, when `focus_moved`, the toast is placed clear of
+    // the focused control.
     void note_inputs(bool focus_moved);
     // The layer of the toast that shows, the F6 region the window adds to
     // its own while a toast shows; null otherwise.
@@ -120,8 +125,8 @@ private:
     // Closes the toast that shows; returns its dismissal, or none when
     // nothing showed.
     [[nodiscard]] std::optional<ToastDismissal> close(ToastDismissReason reason);
-    // Whether the pointer, focus or the window's inactivity holds the toast
-    // that shows.
+    // Whether the pointer, focus, the window's inactivity or active
+    // assistive technology holds the toast that shows.
     [[nodiscard]] bool hold_stands() const;
     // Starts or stops the hold to match hold_stands().
     void update_hold(FrameTime now);

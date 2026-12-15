@@ -127,6 +127,8 @@ default is `state`, `layout`, `schema`; without one, `metrics`, `dispatcher`,
 | `events` | The last 128 routed pointer and key events and where each went |
 | `resources` | The window's images and the counted allocations by subsystem |
 | `clipboard` | The clipboard's text, when the program allows a model to read it |
+| `contracts` | Every node of the window that breaks its role's contract ([accessibility](accessibility.md#checks-any-window-runs)), one line each |
+| `guidelines` | The window's undersized targets, unnamed actions and low-contrast text, one line each |
 | `versions`, `frame`, `parts` | Diagnostics ([GUI.Forms AI mode](ai-mode.md#appearance-review-and-diagnostics)) |
 
 A program adds sections of its own ([Add a program's own MCP tools](mcp-program-tools.md)).

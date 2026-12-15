@@ -132,6 +132,11 @@ bool ToastPresenter::hold_stands() const {
     if (!window_.active()) {
         return true;
     }
+    // A screen reader reads at its user's pace, not the toast's: no timer
+    // runs while one is attached.
+    if (window_.presentation_settings().assistive_technology_active) {
+        return true;
+    }
     const Control::Ptr content = (*(*showing_).overlay).content;
     if (!content) {
         return false;

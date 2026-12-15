@@ -383,6 +383,23 @@ struct GUI_FORMS_API FocusedControlChange final {
     std::string stable_id;
 };
 
+// Focus was taken from a control that was disabled, hidden, detached,
+// made unfocusable or began initialization, and moves on at the settle
+// that follows (SurfaceRoot::focus_successor_proposed). `removed_id` and
+// `removed_stable_id` name the control focus left, which may be gone by
+// then. `proposed` is the next focusable control in tab order within the
+// active focus scope, or the previous one when none follows; null when
+// the scope has neither, and focus stays with the window. `successor`
+// starts as `proposed`; a handler may set another live, focusable control
+// in the same scope. A choice that is not one is ignored and `proposed`
+// taken instead.
+struct GUI_FORMS_API FocusSuccession final {
+    RuntimeId removed_id{};
+    std::string removed_stable_id;
+    Control::Ptr proposed;
+    Control::Ptr successor;
+};
+
 struct GUI_FORMS_API ControlAvailabilityChange final {
     RuntimeId control_id{};
     std::string stable_id;
@@ -1690,6 +1707,21 @@ public:
     // may request focus again; that move raises its own event afterwards.
     [[nodiscard]] Event<const FocusedControlChange&>& focused_control_changed() noexcept {
         return focused_control_changed_;
+    }
+    // A focus successor (gui-study item 14). When the focused control is
+    // disabled, hidden, detached, made unfocusable or begins
+    // initialization, focus is dropped at once, as before, and the window
+    // keeps the control's place in tab order. At the next settle, unless
+    // focus was given elsewhere meanwhile, this event names the control and
+    // the proposed successor (FocusSuccession); then focus moves to the
+    // successor. Nothing runs inside the removal itself. A successor that
+    // cannot take focus by then gives way to the next candidate after it,
+    // then those before; focus stays with the window only when the scope
+    // has none. The window's own root withdrawn keeps restore_focus's rule
+    // instead. Root thread; a handler may close the window, which ends the
+    // move.
+    [[nodiscard]] Event<FocusSuccession&>& focus_successor_proposed() noexcept {
+        return focus_successor_proposed_;
     }
     // The window's rules (gui_forms/rules.hpp; notes:planning
     // APP_WINDOW_RULES_DESIGN Part C), made on first use; the window owns
@@ -3212,6 +3244,29 @@ private:
         FocusScopeId scope, FocusScopeCloseReason reason,
         const Control::Ptr& notification_owner);
     void revoke_focus_scopes_for_subtree(const Control::Ptr& control) noexcept;
+    // Builds without NDEBUG: audits each semantic snapshot against the role
+    // contracts (gui_forms/semantics/contracts) and writes each defect not
+    // yet reported by this window to standard error, once.
+    void report_contract_defects(const SemanticSnapshot& snapshot);
+    // The candidates a focus successor is taken from (focus_successor_
+    // proposed): every Tab stop of the traversal root in tab order, the
+    // removed subtree left out, and where it stood.
+    struct SuccessionWalk final {
+        ControlList candidates{};
+        std::size_t removed_at{};
+        bool removed_seen{};
+    };
+    // Focus was revoked from `focused` inside `removed`: keeps its place in
+    // tab order for the next settle. Calls no application code.
+    void plan_focus_succession(const Control::Ptr& removed, const Control::Ptr& focused);
+    void collect_succession_candidates(const Control::Ptr& control, const Control::Ptr& removed,
+                                       SuccessionWalk& walk) const;
+    // Whether `control` may take focus as a successor now: live, in this
+    // window, eligible, focusable and allowed by the active scope.
+    [[nodiscard]] bool succession_target(const Control::Ptr& control) const;
+    // The settle's focus step: raises focus_successor_proposed and moves
+    // focus; false when the window did not survive it.
+    [[nodiscard]] bool settle_focus_succession();
     // Whether closing a subtree's overlays keeps the passive ones (opened
     // without an enabled owner): a disabled owner keeps them, a hidden or
     // detached one does not.
@@ -4332,6 +4387,22 @@ private:
     // The control whose focus a disable or hide took (restore_focus); empty
     // once focus moves elsewhere or it is given back. Observes only.
     Control::WeakPtr withdrawn_focus_;
+    // A focus successor owed at the next settle (focus_successor_proposed):
+    // the control focus left and, observed weakly, the Tab stops to try in
+    // order: those after it, nearest first, then those before it, nearest
+    // first. `owed` false holds no candidates.
+    struct PendingSuccession final {
+        bool owed{};
+        RuntimeId removed_id{};
+        std::string removed_stable_id{};
+        std::vector<Control::WeakPtr> candidates{};
+    };
+    PendingSuccession focus_succession_{};
+    // The role-contract defects report_contract_defects wrote: rule, runtime
+    // and stable ID. Bounded by maximum_reported_contract_defects; past it
+    // nothing more is written.
+    std::unordered_set<std::string> reported_contract_defects_{};
+    static constexpr std::size_t maximum_reported_contract_defects = 4096U;
     // Whether Tab past the last tab stop (or Shift+Tab before the first)
     // wraps around. A sub-surface does not wrap: the key goes back to its
     // parent, whose traversal moves focus past the host (design note
@@ -4430,6 +4501,7 @@ private:
     RelativePointerRecord relative_pointer_{};
     Event<const PointerCaptureChange&> pointer_capture_changed_;
     Event<const FocusedControlChange&> focused_control_changed_;
+    Event<FocusSuccession&> focus_successor_proposed_;
     Event<HelpRequestEvent&> help_requested_;
     Event<KeyEventArgs&> key_down_;
     Event<KeyPressEventArgs&> key_press_;
