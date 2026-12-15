@@ -1107,6 +1107,29 @@ Rect HostedDocument::caret() const noexcept {
     return caret;
 }
 
+namespace {
+
+// The document's own events, in the registry's order (manifests/
+// control-schema.json, hosted_document), after Control's.
+constexpr stx::Array<InteractionDeclaration, 9> hosted_document_interactions{{
+    {.name = "close_requested", .payload = "", .mutable_payload = false},
+    {.name = "recovery_offered", .payload = "HostedRecoveryOffer", .mutable_payload = true},
+    {.name = "title_changed", .payload = "", .mutable_payload = false},
+    {.name = "status_changed", .payload = "ContentSurfaceStatus", .mutable_payload = false},
+    {.name = "close_answered", .payload = "bool", .mutable_payload = false},
+    {.name = "request_raised", .payload = "HostedDocumentRequest", .mutable_payload = true},
+    {.name = "requests_revoked", .payload = "std::vector<std::uint64_t>", .mutable_payload = false},
+    {.name = "unsaved_changed", .payload = "bool", .mutable_payload = false},
+    {.name = "menu_changed", .payload = "", .mutable_payload = false},
+}};
+
+} // namespace
+
+void HostedDocument::append_interactions(std::vector<InteractionDeclaration>& interactions) const {
+    Control::append_interactions(interactions);
+    interactions.insert(interactions.end(), hosted_document_interactions.begin(), hosted_document_interactions.end());
+}
+
 SemanticDescriptor HostedDocument::semantic_descriptor() const {
     SemanticDescriptor descriptor{};
     descriptor.role = SemanticRole::document;

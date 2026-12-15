@@ -235,6 +235,7 @@ public:
     const std::shared_ptr<MenuStrip>& menu_strip() const&& = delete;
     [[nodiscard]] Event<>& menu_changed() noexcept { return menu_changed_; }
 
+    void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
     bool on_semantic_child_action(std::string_view stable_id, SemanticAction action,
