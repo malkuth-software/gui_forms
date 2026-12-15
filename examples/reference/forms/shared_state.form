@@ -6,14 +6,14 @@
     client-size="content">
 
   <flex-panel id="shared.root" padding="12"
-      style="flex-direction: column; align-items: start; row-gap: 12px; min-width: 336px">
+      style="flex-direction: column; align-items: start; row-gap: 12px">
     <button id="run" text="Run" item-style="min-width: 120px">
       <bind property="command" to="run"/>
     </button>
-    <track-bar id="volume.first" item-style="align-self: stretch">
+    <track-bar id="volume.first" item-style="align-self: stretch; min-width: 312px">
       <bind property="value" to="volume"/>
     </track-bar>
-    <track-bar id="volume.second" item-style="align-self: stretch">
+    <track-bar id="volume.second" item-style="align-self: stretch; min-width: 312px">
       <bind property="value" to="volume"/>
     </track-bar>
   </flex-panel>
