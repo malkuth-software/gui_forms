@@ -7395,6 +7395,8 @@
     _ZN9gui_forms26property_value_origin_nameE*;
     _ZN9gui_forms26quarantine_app_font_familyB*;
     _ZN9gui_forms26quarantine_app_font_familyE*;
+    _ZN9gui_forms26read_painted_text_contrastB*;
+    _ZN9gui_forms26read_painted_text_contrastE*;
     _ZN9gui_forms26recipe_declaration_lengthsB*;
     _ZN9gui_forms26recipe_declaration_lengthsE*;
     _ZN9gui_forms26register_dock_site_effectsB*;
