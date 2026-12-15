@@ -48,12 +48,16 @@ struct GUI_FORMS_API BlockFlowItemLayout final {
     ItemPositioning positioning{};
     // An inline item's alignment on its line.
     InlineVerticalAlignment vertical_align{InlineVerticalAlignment::baseline};
+    // `aspect-ratio`, width over height (zero for `auto`): an `auto` size
+    // takes the other, definite one through it (layout study, stage B).
+    double aspect_ratio{};
 
     friend bool operator==(const BlockFlowItemLayout& left, const BlockFlowItemLayout& right) noexcept {
         return left.level == right.level && left.width == right.width && left.height == right.height &&
                left.min_width == right.min_width && left.min_height == right.min_height &&
                left.max_width == right.max_width && left.max_height == right.max_height &&
-               left.auto_margin == right.auto_margin && left.positioning == right.positioning && left.vertical_align == right.vertical_align;
+               left.auto_margin == right.auto_margin && left.positioning == right.positioning &&
+               left.vertical_align == right.vertical_align && left.aspect_ratio == right.aspect_ratio;
     }
 };
 
@@ -102,6 +106,11 @@ public:
     // maximum).
     void set_item_layout(const Control& child, const BlockFlowItemLayout& layout);
     [[nodiscard]] BlockFlowItemLayout item_layout(const Control& child) const;
+    // The record a child without its own has: BlockFlowItemLayout{}, or for
+    // a control that fills its slot (Control::fills_layout_slot) a block
+    // with `height: 100%`, which takes a definite panel height and reads as
+    // auto otherwise. Resetting the item style restores it.
+    [[nodiscard]] BlockFlowItemLayout default_item_layout_for(const Control& child) const noexcept;
     // The child's `position` and insets, without copying its whole record;
     // static for a control that is not a live direct child.
     [[nodiscard]] ItemPositioning item_positioning(const Control& child) const noexcept;
@@ -127,7 +136,16 @@ public:
 
     [[nodiscard]] Size measure(Size available) override;
     void arrange(Rect final_bounds) override;
+    // CSS 2.1 10.8.1 and CSS Align 9.1 for a block container: the first
+    // (last) in-flow line box's baseline, or the first (last) in-flow block
+    // item's own first (last) baseline where that comes before (after) any
+    // line box; none when no item gives one. Answered from one solve at
+    // `width`, offset by the item's place and the padding.
+    [[nodiscard]] stxlib::Optional<double> first_baseline(double width) override;
+    [[nodiscard]] stxlib::Optional<double> last_baseline(double width) override;
     [[nodiscard]] bool measures_children_in_arrange() const noexcept override;
+    // Whether the last layout's item records use `rem`.
+    [[nodiscard]] bool uses_root_font_units() const noexcept override { return uses_rem_; }
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
@@ -192,6 +210,10 @@ private:
 
     std::uint64_t pass_{};
     std::vector<Control::Ptr> children_{};
+    // Per item, parallel to children_: its font basis (zero where no unit
+    // asks for it).
+    std::vector<FontRelativeBasis> item_fonts_{};
+    bool uses_rem_{};
     std::vector<BlockFlowItemInput> inputs_{};
     BlockFlowLayoutWorkspace workspace_{};
     BlockFlowLayoutWorkspace arranged_{};
@@ -204,6 +226,18 @@ private:
     bool registered_dependencies_{};
     BlockFlowSolveOutcome arranged_outcome_{BlockFlowSolveOutcome::solved};
     SharedMarginsEntry shared_entry_{};
+    // The baselines first_baseline and last_baseline answer, for `width`,
+    // while the measure generation is `generation`.
+    struct BaselineEntry final {
+        double width{};
+        std::uint64_t generation{};
+        stxlib::Optional<double> first{};
+        stxlib::Optional<double> last{};
+        bool valid{};
+    };
+    // Fills baseline_entry_ for `width` unless it already holds it.
+    void solve_baselines(double width);
+    BaselineEntry baseline_entry_{};
     // property_codemod begin BlockPanel (tools/property_families/block_panel.json; generated, do not edit)
 public:
     // BlockPanel's property table: ScrollableControl's entries, then its own.

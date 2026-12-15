@@ -7,7 +7,7 @@
   ],
   "abi": {
     "major": 1,
-    "minor": 8
+    "minor": 9
   },
   "targets": [
     "x86_64-w64-windows-gnu",
@@ -24,7 +24,7 @@
     },
     {
       "name": "GF_ABI_MINOR",
-      "value": 8,
+      "value": 9,
       "type": "uint32"
     },
     {
@@ -2163,6 +2163,16 @@
       "type": "uint32"
     },
     {
+      "name": "GF_PUBLICATION_MODE_RETAINED",
+      "value": 0,
+      "type": "uint32"
+    },
+    {
+      "name": "GF_PUBLICATION_MODE_CONTINUAL",
+      "value": 1,
+      "type": "uint32"
+    },
+    {
       "name": "GF_SOURCE_UPDATE_ON_VALIDATION",
       "value": 0,
       "type": "uint32"
@@ -4177,6 +4187,10 @@
     },
     {
       "name": "gf_custom_property_flags",
+      "type": "uint32_t"
+    },
+    {
+      "name": "gf_publication_mode",
       "type": "uint32_t"
     },
     {
@@ -12240,9 +12254,77 @@
       ]
     },
     {
+      "name": "gf_publication_spec",
+      "kind": "extensible",
+      "size": 32,
+      "align": 8,
+      "fields": [
+        {
+          "name": "struct_size",
+          "type": "uint32_t",
+          "offset": 0,
+          "size": 4
+        },
+        {
+          "name": "mode",
+          "type": "gf_publication_mode",
+          "offset": 4,
+          "size": 4
+        },
+        {
+          "name": "context",
+          "type": "void*",
+          "offset": 8,
+          "size": 8
+        },
+        {
+          "name": "grant",
+          "type": "function",
+          "offset": 16,
+          "size": 8,
+          "signature": {
+            "returns": "void",
+            "parameters": [
+              {
+                "name": "context",
+                "type": "void*"
+              },
+              {
+                "name": "control",
+                "type": "gf_object"
+              },
+              {
+                "name": "ticket",
+                "type": "uint64_t"
+              },
+              {
+                "name": "frame_time_ns",
+                "type": "int64_t"
+              }
+            ]
+          }
+        },
+        {
+          "name": "release",
+          "type": "function",
+          "offset": 24,
+          "size": 8,
+          "signature": {
+            "returns": "void",
+            "parameters": [
+              {
+                "name": "context",
+                "type": "void*"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    {
       "name": "gf_custom_controls_table",
       "kind": "table",
-      "size": 56,
+      "size": 96,
       "align": 8,
       "fields": [
         {
@@ -12392,6 +12474,94 @@
             ]
           },
           "since": "1.5"
+        },
+        {
+          "name": "open_publication",
+          "type": "function",
+          "offset": 56,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "control",
+                "type": "gf_object"
+              },
+              {
+                "name": "spec",
+                "type": "const gf_publication_spec*"
+              }
+            ]
+          },
+          "since": "1.9"
+        },
+        {
+          "name": "need_publication",
+          "type": "function",
+          "offset": 64,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "control",
+                "type": "gf_object"
+              }
+            ]
+          },
+          "since": "1.9"
+        },
+        {
+          "name": "withdraw_publication",
+          "type": "function",
+          "offset": 72,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "control",
+                "type": "gf_object"
+              }
+            ]
+          },
+          "since": "1.9"
+        },
+        {
+          "name": "decline_publication",
+          "type": "function",
+          "offset": 80,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "control",
+                "type": "gf_object"
+              },
+              {
+                "name": "ticket",
+                "type": "uint64_t"
+              }
+            ]
+          },
+          "since": "1.9"
+        },
+        {
+          "name": "close_publication",
+          "type": "function",
+          "offset": 88,
+          "size": 8,
+          "signature": {
+            "returns": "gf_status",
+            "parameters": [
+              {
+                "name": "control",
+                "type": "gf_object"
+              }
+            ]
+          },
+          "since": "1.9"
         }
       ]
     },

@@ -8,8 +8,8 @@
 # decision D5, 2026-11-30): their mutual references are reported, never failed.
 format = 1
 
-layers = ["threading", "core", "audio", "drawing", "render", "plots", "controls", "host", "automation", "surface",
-          "runtime", "abi"]
+layers = ["threading", "core", "audio", "drawing", "render", "plots", "controls", "a661", "host", "automation",
+          "surface", "runtime", "abi"]
 
 # The core order (final, structure refactor stage C):
 # - presentation and theme: values and the theme's data and rules; they
@@ -60,6 +60,8 @@ forbidden = [
 "src/render/" = "render"
 "src/plots/" = "plots"
 "src/controls/" = "controls"
+# gui_forms.a661 (cmake/A661.cmake): over the controls, under every host.
+"src/a661/" = "a661"
 "src/host/" = "host"
 "src/runtime/automation/" = "automation"
 "src/runtime/" = "runtime"
@@ -73,10 +75,14 @@ forbidden = [
 "include/gui_forms/threading.hpp" = "threading"
 # The worker pool and higher layers share this standard-only lifetime holder.
 "include/gui_forms/detail/process_static.hpp" = "threading"
+# The borrow attributes, defined with no include, annotate the worker pool too.
+"include/gui_forms/detail/lifetime_attributes.hpp" = "threading"
 "include/gui_forms/audio/" = "audio"
 "include/gui_forms/drawing/" = "drawing"
 "include/gui_forms/plots/" = "plots"
 "include/gui_forms/controls/" = "controls"
+"include/gui_forms/a661/" = "a661"
+"include/gui_forms/a661.hpp" = "a661"
 "include/gui_forms/components/" = "controls"
 "include/gui_forms/composites/" = "controls"
 "include/gui_forms/forms/" = "controls"

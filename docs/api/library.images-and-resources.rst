@@ -77,12 +77,18 @@ Related types
      - An icon's drawing on its grid: layers of curved paths (PaintPath's verbs and points, in grid units with y down), each filled or stroked.
    * - :cpp:class:`VectorColours <gui_forms::VectorColours>`
      - The colors a drawing is played in: ``current_color`` for currentColor, ``slots`` by role name; a role neither names takes the file's fallback.
+   * - :cpp:class:`VectorDocument <gui_forms::VectorDocument>`
+     - An SVG file kept as its source, its whole drawing read once, from which any one item is read on request with the document's text input.
+   * - :cpp:class:`VectorDocumentResult <gui_forms::VectorDocumentResult>`
+     - What VectorDocument::open gave: the document, or null and the refusal's name (as VectorReadResult's).
    * - :cpp:class:`VectorDrawing <gui_forms::VectorDrawing>`
      - An SVG file read once (``read``) into a flat, immutable drawing and played three ways: ``rasterize`` or ``bake`` to premultiplied BGRA pixels at a size; ``role_coverage``, one coverage mask per color role the file leaves open (``currentColor`` and CSS variables), so a theme recolors an icon without baking it again; and ``paint``, through a :cpp:class:`Painter <gui_forms::Painter>`.
    * - :cpp:class:`VectorPack <gui_forms::VectorPack>`
      - A pack of named drawings (stx_svg's pack, DESIGN_OUTPUT_FIRST.md Q1 and Q7): drawings read from SVG once at build time (stx_svg_pack) and opened here with no SVG parse.
    * - :cpp:class:`VectorPaintReport <gui_forms::VectorPaintReport>`
      - What VectorDrawing::paint did besides the painter's own drawing: the groups it baked with the raster emitter because the painter would not draw them as given (a mask or overlapping clip it cannot isolate or say, a group past maximum_paint_group_depth), and the groups it could do neither for (a painter that composites no rasters, or a group too large to bake: drawn as the painter draws them, which may differ).
+   * - :cpp:class:`VectorReadOptions <gui_forms::VectorReadOptions>`
+     - How a read reads.
    * - :cpp:class:`VectorReadResult <gui_forms::VectorReadResult>`
      - What a read gave: the drawing, or null and the refusal's name ("not_svg", "draws_exceeded", "xml at 3:14", ...).
    * - :cpp:class:`VectorRoleCoverage <gui_forms::VectorRoleCoverage>`
@@ -736,6 +742,44 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:class:: VectorDocument final
+
+   ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+   An SVG file kept as its source, its whole drawing read once, from which any one item is read on request with the document's text input. The source and a supplied face are copied in; a document never changes, so a changed file is a new document. Shared as std::shared_ptr<const VectorDocument>.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: const std::shared_ptr<const VectorDrawing>& drawing() const noexcept
+
+      The whole file's drawing.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static VectorDocumentResult open(std::span<const std::byte> svg, const VectorReadOptions& options = {})
+
+      Copies ``svg`` (and ``options.font``) and reads the whole file; a file that does not read is the result's error.
+
+   .. cpp:function:: VectorReadResult item(std::string_view element) const
+
+      One item, as VectorDrawing::read reads ``element`` with this document's options; empty for the whole file.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: VectorDocumentResult final
+
+   ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+   What VectorDocument::open gave: the document, or null and the refusal's name (as VectorReadResult's).
+
+   .. cpp:member:: std::shared_ptr<const VectorDocument> document
+
+   .. cpp:member:: std::string error
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:class:: VectorDrawing final
 
    ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
@@ -777,16 +821,28 @@ Related types
 
       The number of draw records the read produced in the flat drawing.
 
+   .. cpp:function:: Rect content_bounds() const
+
+      The box of what the drawing paints, in the logical units of its intrinsic size (the viewport placed at the origin, as paint and rasterize place it at that size): every fill's curves and every stroke's outline (joins, caps and dashes), cut by the clips over them, widened to whole units so a raster cut there keeps its pixel phase. Masks are not measured. Empty when nothing is painted. For an item read alone, the item's own geometry in its file. Computed on each call, from the paths.
+
 
    .. rubric:: Methods
 
+   .. cpp:function:: static VectorReadResult read(std::span<const std::byte> svg, std::string_view element, const VectorReadOptions& options)
+
+      Reads an SVG file, or one item of it. ``element`` is empty for the whole file, an id without the leading '#', or an element path from the root starting with '/': XPath's child steps, a name and its 1-based position among the siblings of that name ("/svg/g[2]/path", the position 1 when left out). An item keeps the file's viewport and the transforms, styles, clips and masks of the elements holding it; nothing else in the file changes its drawing. Never throws for the file's content: a refusal is the result's error ("missing_element" for an element the file lacks).
+
    .. cpp:function:: static VectorReadResult read(std::span<const std::byte> svg, bool icon = false)
 
-      Reads an SVG file. Never throws for the file's content: a refusal is the result's error.
+      The whole file: text outlined from the bundled faces, or skipped for an icon (VectorText).
 
    .. cpp:function:: static VectorReadResult read_item(std::span<const std::byte> svg, std::string_view element, std::span<const std::byte> font = {}, bool icon = false)
 
-      Select an id without the leading #, or leave it empty for all. A supplied single font overrides family selection for this read only. Otherwise use the active host's bundled faces, or the embedded pack when no host has opened its fonts.
+      One item: text from ``font`` when one is given, otherwise as read().
+
+   .. cpp:function:: bool same_picture(const VectorDrawing& other) const noexcept
+
+      Whether ``other`` is the same picture: the same drawing, byte for byte (two reads of the same bytes with the same options are).
 
    .. cpp:function:: bool rasterize(std::uint32_t width, std::uint32_t height, const VectorColours& colours, std::span<std::byte> pixels) const
 
@@ -845,6 +901,22 @@ Related types
    .. cpp:member:: std::size_t raster_fallbacks
 
    .. cpp:member:: std::size_t unexpressed
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: VectorReadOptions final
+
+   ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+   How a read reads. ``font`` is borrowed for the call (VectorDocument copies it); a ``supplied`` read with no font, or one whose face does not open, skips its text. ``icon`` takes stx_svg's icon limits.
+
+   .. cpp:member:: VectorText text
+
+      Default: ``{VectorText::bundled}``.
+
+   .. cpp:member:: std::span<const std::byte> font
+
+   .. cpp:member:: bool icon
 
 .. cpp:namespace:: gui_forms
 
@@ -1080,6 +1152,18 @@ Enumerations
    .. cpp:enumerator:: replaces_program_sheet
 
    .. cpp:enumerator:: refused
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: VectorText
+
+   ``#include <gui_forms/resources/vector_drawing/vector_drawing.hpp>`` (:src:`source <include/gui_forms/resources/vector_drawing/vector_drawing.hpp>`)
+
+   .. cpp:enumerator:: skipped
+
+   .. cpp:enumerator:: bundled
+
+   .. cpp:enumerator:: supplied
 
 Functions, constants and aliases
 --------------------------------

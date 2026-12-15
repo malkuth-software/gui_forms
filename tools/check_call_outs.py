@@ -40,7 +40,20 @@ Findings, over src/ and include/ with comments and literals masked:
   A tail form inside the condition of an if, while, for or switch is not
   in tail position either: the statement it heads goes on to run.
 
-There is no baseline: every raw site fails. Code that runs no application
+- own: a call-out from a member function of class X that passes a caller
+  other than X's own (the audit's finding 1, 2026-12-10: set_theme ran a
+  handler under a window's token while its own frame belonged to the
+  ApplicationResources the handler could destroy, and read `this` after).
+  The caller must be X's: `CallOutCaller::of(*this)`, a `.with(*this)`,
+  the window's own cell (`CallOutCaller::of_window(`), or a held form. A
+  member that forwards another object's caller says why X cannot be
+  destroyed by the code it runs, on the line or the line before:
+  `// own token: <reason>`. Free functions have no `this` and are not
+  held to it. The sites that stood when the rule came are in
+  manifests/call_out_own_token_baseline.txt (shrink-only, by file, member
+  and caller; seeded with --write-baseline).
+
+There is no baseline for raw and tail: every site fails. Code that runs no application
 code calls detail::call_library_failing_fast (fail_fast_gate.hpp); code
 whose caller cannot be destroyed by the code it runs uses a held form
 (call_out_held...), with a comment saying who holds the caller.
@@ -99,6 +112,16 @@ OVERRIDE_SHIMS: frozenset[str] = frozenset(
 CALL_KEYWORDS: frozenset[str] = frozenset(
     {"return", "else", "case", "throw", "co_return", "co_await", "and", "or", "not", "new", "delete", "do"})
 TAIL: re.Pattern[str] = re.compile(r"\bcall_out_last\w*\s*\(")
+# The forms that take a caller (the tail and held forms take none).
+CALLER_FORMS: re.Pattern[str] = re.compile(
+    r"\bcall_out(?:_delivering|_to|_for|_gated|_gated_for|_relaying|_relaying_for)?\s*\(")
+# A caller that is the member's own object, the window's own lifetime cell,
+# or a held form.
+OWN_CALLER: re.Pattern[str] = re.compile(r"\bthis\b|\bof_window\s*\(|\bheld_by_caller\s*\(")
+OWN_EXEMPTION: re.Pattern[str] = re.compile(r"//\s*own token:")
+BASELINE: str = "manifests/call_out_own_token_baseline.txt"
+MEMBER_HEAD: re.Pattern[str] = re.compile(r"\b([A-Za-z_]\w*)\s*::\s*(~?[A-Za-z_]\w*)\s*\(")
+CLASS_HEAD: re.Pattern[str] = re.compile(r"\b(?:class|struct)\b(?:\s+[A-Z_]{4,})*\s+([A-Za-z_]\w*)")
 # A return of nothing the caller owns: no value, or a literal.
 RETURN_NOTHING_OWNED: re.Pattern[str] = re.compile(
     r"return\s*(?:true|false|nullptr|[0-9][0-9A-Za-z']*|\{\s*\}|(?!this\b)[a-z][A-Za-z0-9]*(?:_[A-Za-z0-9]+)*)?\s*;")
@@ -307,6 +330,87 @@ def tail_ok(masked: str, offset: int) -> bool:
     return False
 
 
+def first_argument(masked: str, opening: int) -> str:
+    """The first argument of the call whose parenthesis opens at `opening`."""
+    depth: int = 0
+    index: int = opening + 1
+    while index < len(masked):
+        character: str = masked[index]
+        if character in "([{":
+            depth += 1
+        elif character in ")]}":
+            if depth == 0:
+                break
+            depth -= 1
+        elif character == "," and depth == 0:
+            break
+        index += 1
+    return " ".join(masked[opening + 1:index].split())
+
+
+def head_of(masked: str, brace: int) -> str:
+    """The text of the head before the block opened at `brace`."""
+    start: int = brace - 1
+    depth: int = 0
+    while start >= 0:
+        character: str = masked[start]
+        if character == ")":
+            depth += 1
+        elif character == "(":
+            depth -= 1
+        elif depth == 0 and character in ";{}":
+            break
+        start -= 1
+    return masked[start + 1:brace]
+
+
+def enclosing_member(masked: str, offset: int) -> str | None:
+    """`Class::member` for the member function around `offset`, or None in a
+    free function (or outside any function)."""
+    stack: list[int] = opened_blocks(masked, offset)
+    kinds: list[str] = [block_kind(masked, brace) for brace in stack]
+    if "function" not in kinds:
+        return None
+    level: int = len(kinds) - 1 - kinds[::-1].index("function")
+    head: str = head_of(masked, stack[level])
+    qualified: list[re.Match[str]] = list(MEMBER_HEAD.finditer(head))
+    if qualified:
+        return f"{qualified[-1].group(1)}::{qualified[-1].group(2)}"
+    outer: int
+    for outer in reversed(range(level)):
+        found: re.Match[str] | None = CLASS_HEAD.search(head_of(masked, stack[outer]))
+        if found is not None:
+            name: re.Match[str] | None = re.search(r"(~?[A-Za-z_]\w*)\s*\([^()]*(?:\([^()]*\)[^()]*)*\)[^()]*$", head)
+            member: str = name.group(1) if name is not None else "?"
+            return f"{found.group(1)}::{member}"
+    return None
+
+
+def own_token_findings(masked: str, lines: list[str]) -> list[tuple[str, str, int]]:
+    """(Class::member, caller, line) for each call-out from a member function
+    that passes a caller not its own and carries no `// own token:` reason."""
+    found: list[tuple[str, str, int]] = []
+    match: re.Match[str]
+    for match in CALLER_FORMS.finditer(masked):
+        prefix: str = masked[max(0, match.start() - 40):match.start()]
+        # The forms' own declarations (`bool call_out_to(`), not calls.
+        if re.search(r"\b(void|bool)\s+$", prefix):
+            continue
+        caller: str = first_argument(masked, match.end() - 1)
+        if OWN_CALLER.search(caller):
+            continue
+        number: int = line_of(masked, match.start())
+        own_line: str = lines[number - 1] if number - 1 < len(lines) else ""
+        before: str = lines[number - 2] if number >= 2 else ""
+        if OWN_EXEMPTION.search(own_line) or OWN_EXEMPTION.search(before):
+            continue
+        member: str | None = enclosing_member(masked, match.start())
+        if member is None:
+            continue
+        found.append((member, caller, number))
+    return found
+
+
 def findings_of(path: Path, relative: str,
                 handlers: dict[str, frozenset[int]] | None = None) -> tuple[list[tuple[str, str]], list[str]]:
     source: str = path.read_text(encoding="utf-8-sig", errors="replace")
@@ -332,6 +436,77 @@ def findings_of(path: Path, relative: str,
             number = line_of(masked, match.start())
             tails.append(f"{relative}:{number}: tail: call_out_last not in tail position: {lines[number - 1].strip()}")
     return raws, tails
+
+
+def own_token_scan(root: Path) -> list[tuple[str, str, str, int]]:
+    """(file, Class::member, caller, line) for every own-token finding."""
+    found: list[tuple[str, str, str, int]] = []
+    top: str
+    for top in SCANNED:
+        base: Path = root / top
+        if not base.exists():
+            continue
+        path: Path
+        for path in sorted(base.rglob("*")):
+            if path.suffix not in EXTENSIONS or not path.is_file():
+                continue
+            relative: str = path.relative_to(root).as_posix()
+            if relative in EXEMPT:
+                continue
+            source: str = path.read_text(encoding="utf-8-sig", errors="replace")
+            member: str
+            caller: str
+            number: int
+            for member, caller, number in own_token_findings(mask(source), source.split("\n")):
+                found.append((relative, member, caller, number))
+    return found
+
+
+def read_baseline(path: Path) -> set[tuple[str, str, str]] | None:
+    """The baseline's (file, Class::member, caller) entries; None when it is missing."""
+    if not path.exists():
+        return None
+    known: set[tuple[str, str, str]] = set()
+    raw: str
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        if not raw.strip() or raw.startswith("#"):
+            continue
+        fields: list[str] = raw.split("\t")
+        if len(fields) >= 3:
+            known.add((fields[0], fields[1], fields[2]))
+    return known
+
+
+def write_baseline(path: Path, found: list[tuple[str, str, str, int]]) -> None:
+    rows: list[str] = sorted({f"{file}\t{member}\t{caller}" for file, member, caller, _ in found})
+    header: str = ("# The call-out own-token baseline (tools/check_call_outs.py, rule own; the 2026-12-10 audit's "
+                   "finding 1): member functions that call out under a caller not their own, as they stood when "
+                   "the rule came. Shrink-only: drop a line when its site passes its own token or says why it "
+                   "need not (`// own token: <reason>`); never add one for new code.\n")
+    path.write_text(header + "".join(row + "\n" for row in rows), encoding="utf-8")
+
+
+def own_token_problems(root: Path, baseline: Path) -> list[str]:
+    known: set[tuple[str, str, str]] | None = read_baseline(baseline)
+    if known is None:
+        return [f"{baseline}: missing; seed it with --write-baseline (rule own)"]
+    found: list[tuple[str, str, str, int]] = own_token_scan(root)
+    problems: list[str] = []
+    seen: set[tuple[str, str, str]] = set()
+    file: str
+    member: str
+    caller: str
+    number: int
+    for file, member, caller, number in found:
+        seen.add((file, member, caller))
+        if (file, member, caller) not in known:
+            problems.append(f"{file}:{number}: own: {member} calls out under a caller not its own ({caller}); "
+                            "pass CallOutCaller::of(*this), or say `// own token: <reason>`")
+    entry: tuple[str, str, str]
+    for entry in sorted(known - seen):
+        problems.append(f"{baseline}: baseline line {entry[0]} {entry[1]} {entry[2]} no longer matches; "
+                        "remove it (shrink-only)")
+    return problems
 
 
 def scan(root: Path) -> list[str]:
@@ -363,8 +538,14 @@ def scan(root: Path) -> list[str]:
 def main() -> int:
     parser: argparse.ArgumentParser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--baseline", type=Path, help=f"the own-token baseline (default {BASELINE} under the root)")
+    parser.add_argument("--write-baseline", action="store_true",
+                        help="write the own-token baseline from the tree as it is, then check")
     arguments: argparse.Namespace = parser.parse_args()
-    problems: list[str] = scan(arguments.root)
+    baseline: Path = arguments.baseline if arguments.baseline is not None else arguments.root / BASELINE
+    if arguments.write_baseline:
+        write_baseline(baseline, own_token_scan(arguments.root))
+    problems: list[str] = scan(arguments.root) + own_token_problems(arguments.root, baseline)
     problem: str
     for problem in problems:
         print(problem)

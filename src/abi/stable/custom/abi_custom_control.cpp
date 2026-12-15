@@ -13,8 +13,10 @@
 #include "gui_forms/window/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <chrono>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <exception>
 #include <optional>
 #include <span>
@@ -34,6 +36,32 @@ constexpr SlotIdentity callback_slot{GF_TABLE_CUSTOM_CONTROLS, 0U};
 constexpr double maximum_surface_side = 16384.0;
 
 constexpr std::string_view paint_frame_name = "paint";
+constexpr std::string_view grant_frame_name = "publication grant";
+constexpr std::string_view publication_release_frame_name = "publication release";
+
+// The 1.9 publication record: two sizes, the context and two callbacks.
+constexpr std::uint32_t publication_spec_size_1_9 = 32U;
+static_assert(sizeof(gf_publication_spec) == publication_spec_size_1_9);
+
+// The grant target of a custom control's publication: the control is
+// observed, and its state lives in it, so a gone control is never granted.
+class CustomPublicationGrant final {
+public:
+    CustomPublicationGrant(std::weak_ptr<Control> control, CustomControlState& state) noexcept
+        : control_(std::move(control)), state_(&state) {}
+
+    void operator()(PublicationGrant grant) const {
+        const std::shared_ptr<Control> control = control_.lock();
+        if (!control) {
+            return;
+        }
+        (*state_).grant_publication(*control, grant);
+    }
+
+private:
+    std::weak_ptr<Control> control_;
+    CustomControlState* state_;
+};
 
 class CustomPropertyGetter final {
 public:
@@ -422,6 +450,9 @@ void CustomControlState::revoke() noexcept {
     if (revoked_) {
         return;
     }
+    // The publication closes first: its release runs before the control's,
+    // and no grant runs after either.
+    static_cast<void>(close_publication());
     revoked_ = true;
     disconnect_wake();
     if (armed_ && callbacks_.release != nullptr) {
@@ -510,6 +541,149 @@ void CustomControlState::describe(const Control& control, SemanticDescriptor& de
     descriptor.description = std::move(described);
 }
 
+void PublicationAttachment::record(const Control& control) {
+    const SurfaceRoot* const root = control.attached_surface_root();
+    root_ = root;
+    window_ = root != nullptr ? (*root).window_ref() : WindowRef{};
+    slot_ = control.surface_slot();
+}
+
+void PublicationAttachment::clear() noexcept {
+    root_ = nullptr;
+    window_.reset();
+    slot_ = detail::tracker::Slot{};
+}
+
+bool PublicationAttachment::current(const Control& control) const noexcept {
+    if (root_ == nullptr || !slot_.assigned() || !control.is_alive()) {
+        return false;
+    }
+    const Window* const window = window_.get();
+    if (window == nullptr) {
+        return false;
+    }
+    const HostLifecyclePhase phase = (*window).host_lifecycle_phase();
+    if (phase == HostLifecyclePhase::close_authorized || phase == HostLifecyclePhase::closed ||
+        phase == HostLifecyclePhase::shutdown) {
+        return false;
+    }
+    const SurfaceRoot* const root = control.attached_surface_root();
+    const bool result = root == root_ && control.surface_slot() == slot_;
+    return result;
+}
+
+gf_status CustomControlState::open_publication(Control& control, const gf_publication_spec& spec) {
+    if (revoked_) {
+        return GF_STATUS_DISPOSED;
+    }
+    static_cast<void>(close_publication());
+    gf_publication_spec copied{};
+    std::memcpy(&copied, &spec, sizeof(gf_publication_spec));
+    copied.struct_size = publication_spec_size_1_9;
+    const PublicationMode mode =
+        copied.mode == GF_PUBLICATION_MODE_CONTINUAL ? PublicationMode::continual : PublicationMode::retained;
+    publication_.bind(control, mode,
+                      PublicationHandle::Grant(CustomPublicationGrant(control.weak_from_this(), *this)));
+    publication_spec_ = copied;
+    publication_open_ = true;
+    return GF_STATUS_OK;
+}
+
+gf_status CustomControlState::need_publication(Control& control) {
+    if (revoked_ || !publication_open_) {
+        return GF_STATUS_INVALID_STATE;
+    }
+    const Window* const window = control.attached_window();
+    if (window == nullptr) {
+        publication_attachment_.clear();
+        publication_.revoke();
+        return GF_STATUS_INVALID_STATE;
+    }
+    if (!publication_attachment_.current(control)) {
+        // A first need, or the control's attachment changed: what was
+        // granted under the old one ends before the new one is recorded.
+        publication_.revoke();
+        publication_attachment_.record(control);
+    }
+    const bool held = publication_.need();
+    if (!held) {
+        publication_attachment_.clear();
+        return GF_STATUS_INVALID_STATE;
+    }
+    return GF_STATUS_OK;
+}
+
+gf_status CustomControlState::withdraw_publication() noexcept {
+    if (revoked_ || !publication_open_) {
+        return GF_STATUS_INVALID_STATE;
+    }
+    publication_.withdraw();
+    return GF_STATUS_OK;
+}
+
+gf_status CustomControlState::decline_publication(std::uint64_t ticket) {
+    if (revoked_ || !publication_open_) {
+        return GF_STATUS_INVALID_STATE;
+    }
+    const bool released = publication_.release(PublicationTicket{ticket});
+    if (!released) {
+        return GF_STATUS_INVALID_ARGUMENT;
+    }
+    return GF_STATUS_OK;
+}
+
+gf_status CustomControlState::close_publication() noexcept {
+    if (!publication_open_) {
+        return GF_STATUS_INVALID_STATE;
+    }
+    publication_.revoke();
+    publication_attachment_.clear();
+    publication_open_ = false;
+    const gf_publication_spec closed = publication_spec_;
+    publication_spec_ = gf_publication_spec{};
+    if (closed.release != nullptr) {
+        void* context = closed.context;
+        const CallbackFrame frame{GF_SHADOW_FRAME_KIND_EVENT_CALLBACK, std::string_view{},
+                                  publication_release_frame_name};
+        call_client(frame, closed.release, context);
+    }
+    return GF_STATUS_OK;
+}
+
+void CustomControlState::note_publication_painted(PublicationTicket seen) {
+    if (revoked_ || !publication_open_) {
+        return;
+    }
+    publication_.note_painted(seen);
+}
+
+void CustomControlState::revoke_publication() noexcept {
+    publication_.revoke();
+    publication_attachment_.clear();
+}
+
+void CustomControlState::grant_publication(Control& control, PublicationGrant grant) {
+    if (revoked_ || !publication_open_) {
+        static_cast<void>(publication_.release(grant.ticket));
+        return;
+    }
+    if (!publication_attachment_.current(control)) {
+        // The window granted, but the control is no longer where its need
+        // was opened (or the window is closing): never hand it out.
+        revoke_publication();
+        return;
+    }
+    void* context = publication_spec_.context;
+    gf_object self = registry().identity_of(&control);
+    std::uint64_t ticket = grant.ticket.value;
+    std::int64_t frame_time_ns =
+        std::chrono::duration_cast<std::chrono::nanoseconds>(grant.frame_time.time_since_epoch()).count();
+    const CallbackFrame frame{GF_SHADOW_FRAME_KIND_EVENT_CALLBACK, control.stable_id().value(), grant_frame_name};
+    // The caller may close the publication or dispose the control in the
+    // grant; nothing of this state is read after it.
+    call_client(frame, publication_spec_.grant, context, self, ticket, frame_time_ns);
+}
+
 template <typename Base>
 CustomControl<Base>::CustomControl(StableId stable_id, const gf_custom_control_callbacks& callbacks,
                                    const gf_custom_layout_callbacks& layout,
@@ -573,8 +747,12 @@ SemanticDescriptor CustomControl<Base>::semantic_descriptor() const {
 
 template <typename Base>
 void CustomControl<Base>::on_paint(Painter& painter, Rect local_damage) {
+    // A grant issued before this paint began is released by it: the paint
+    // callback reads what the grant brought in.
+    const PublicationTicket seen = state_.publication_outstanding();
     Base::on_paint(painter, local_damage);
     state_.paint(*this, painter, local_damage);
+    state_.note_publication_painted(seen);
 }
 
 template <typename Base>
@@ -595,6 +773,7 @@ void CustomControl<Base>::on_attached_to_window() {
 
 template <typename Base>
 void CustomControl<Base>::on_detached_from_window() noexcept {
+    state_.revoke_publication();
     state_.disconnect_wake();
     Base::on_detached_from_window();
 }
@@ -618,6 +797,18 @@ CustomNotifyResult notify_custom_changed(Control& control, std::size_t index) {
         return (*user).notify_changed(index) ? CustomNotifyResult::notified : CustomNotifyResult::not_notifying;
     }
     return CustomNotifyResult::not_custom;
+}
+
+CustomControlState* custom_state(Control& control) noexcept {
+    CustomControl<ScrollableControl>* scrollable = dynamic_cast<CustomControl<ScrollableControl>*>(&control);
+    if (scrollable != nullptr) {
+        return &(*scrollable).state();
+    }
+    CustomControl<UserControl>* user = dynamic_cast<CustomControl<UserControl>*>(&control);
+    if (user != nullptr) {
+        return &(*user).state();
+    }
+    return nullptr;
 }
 
 bool bind_custom_surface(Control& control, std::shared_ptr<LiveSurface> surface) {

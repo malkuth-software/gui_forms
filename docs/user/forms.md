@@ -94,9 +94,9 @@ keeps the `.form` extension.
   `grid-panel`, `block-panel`) take their container declarations as their
   `style` property, and each child its `item-style`:
   `style="grid-template-columns: 1fr 2fr; column-gap: 6px"`. These are
-  layout declarations. A flex or grid panel may bind a gap to a typed
-  theme length, for example `column-gap: var(--column-gap)`. A flex panel
-  can decorate its gaps with solid rules using the panel's text colour.
+  layout declarations, in `px`, `em`, `rem`, `ch` and percentages; a
+  theme sets no lengths. A flex panel can decorate its gaps with solid
+  rules using the panel's text colour.
   See [Layout](layout.md). A grid's named spans are `span`
   elements directly inside it, before or between its children:
   `<span name="head" anchor="0 0" columns="2"/>`, placed with
@@ -219,7 +219,10 @@ runs it.
   properties like any control's. The element's children go into the
   composite's slot, in document order. A composite without a slot refuses
   children (E809). The composite's own children stay private: a form
-  cannot name or reach them.
+  cannot name or reach them. A composite whose children make one visible
+  top-level child docked fill measures as that child does, plus its
+  padding and the child's margin, and answers that child's baselines, so
+  in a CSS container it takes a natural size without `bounds`.
 
 A designer reads the same types from the form schema. `gui_forms_add_form_schema(my_app
 OUTPUT form_schema.json COMPOSITES ...)` runs the form compiler's `--schema` mode at build

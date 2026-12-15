@@ -5,9 +5,12 @@
 #import <IOKit/hid/IOHIDManager.h>
 
 #include "../../../host/touch/touch_contact_rules.hpp"
+#include "../../../host/touch/touch_hold_ring_dispatch.hpp"
 #include "gui_forms/application.hpp"
 #include "gui_forms/window.hpp"
 
+#include <algorithm>
+#include <array>
 #include <chrono>
 #include <cstdio>
 #include <memory>
@@ -41,6 +44,7 @@ public:
         return opened == kIOReturnSuccess && count == 1;
     }
     ~PanelInput() {
+        stop_hold();
         if (manager_) {
             IOHIDManagerUnscheduleFromRunLoop(manager_,CFRunLoopGetMain(),kCFRunLoopCommonModes);
             IOHIDManagerClose(manager_,kIOHIDOptionsTypeNone);
@@ -62,11 +66,69 @@ private:
         PanelInput& self = *static_cast<PanelInput*>(context);
         self.receive(data);
     }
+    static std::uint64_t now_nanoseconds() noexcept {
+        return static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
+    }
+    // The rules' hold wake (TouchReport::arm_hold): a one-shot run-loop
+    // timer at the deadline, replacing any armed before; cancel_hold or a
+    // lost contact stops it.
+    void arm_hold(std::uint64_t deadline_nanoseconds) {
+        stop_hold();
+        const std::uint64_t now = now_nanoseconds();
+        const std::uint64_t left = deadline_nanoseconds > now ? deadline_nanoseconds - now : 0U;
+        CFRunLoopTimerContext context{0, this, nullptr, nullptr, nullptr};
+        hold_timer_ = CFRunLoopTimerCreate(kCFAllocatorDefault,
+                                           CFAbsoluteTimeGetCurrent() + static_cast<double>(left) / 1.0e9,
+                                           0.0, 0, 0, hold_fired, &context);
+        if (hold_timer_) { CFRunLoopAddTimer(CFRunLoopGetMain(), hold_timer_, kCFRunLoopCommonModes); }
+    }
+    void stop_hold() noexcept {
+        if (!hold_timer_) { return; }
+        CFRunLoopTimerInvalidate(hold_timer_);
+        CFRelease(hold_timer_);
+        hold_timer_ = nullptr;
+    }
+    static void hold_fired(CFRunLoopTimerRef, void* context) noexcept {
+        PanelInput& self = *static_cast<PanelInput*>(context);
+        self.stop_hold();
+        const touch::TouchReport held = touch::touch_hold_elapsed(self.tracker_, now_nanoseconds());
+        self.deliver(held);
+    }
+    // One report's events in the rules' order: pointers, gesture, hold
+    // ring, context request; then its hold wake.
+    void deliver(const touch::TouchReport& routed) {
+        gf::Window* const model = window_.get();
+        if (!model) {
+            stop_hold();
+            return;
+        }
+        for (std::size_t i=0; i<routed.pointer_count; ++i) {
+            static_cast<void>((*model).dispatch_pointer(routed.pointers[i]));
+        }
+        if (routed.has_gesture) { static_cast<void>((*model).dispatch_gesture(routed.gesture)); }
+        touch::dispatch_touch_hold_ring(*model, routed);
+        if (routed.has_context) {
+            static_cast<void>((*model).dispatch_context_request(gf::ContextRequestOrigin::pointer,
+                                                                routed.context_position));
+        }
+        if (routed.cancel_hold) { stop_hold(); }
+        if (routed.arm_hold) { arm_hold(routed.hold_deadline_nanoseconds); }
+        if (routed.pointer_count || routed.has_gesture || routed.has_context ||
+            routed.ring_phase != touch::TouchRingPhase::none) {
+            NSView* view = NSApp.keyWindow.contentView;
+            if (view) { [view setNeedsDisplay:YES]; }
+        }
+    }
     void cancel() {
+        stop_hold();
         if (!active_) { return; }
         active_ = false;
         tracker_ = {};
-        if (gf::Window* model = window_.get()) { (*model).release_pointer(); }
+        if (gf::Window* model = window_.get()) {
+            (*model).close_touch_hold_ring();
+            (*model).release_pointer();
+        }
     }
     void receive(const std::uint8_t* bytes) {
         const bool tip = (bytes[0] & 1U) != 0;
@@ -97,25 +159,34 @@ private:
         sample.position = {local.x,view.isFlipped ? local.y : view.bounds.size.height-local.y};
         sample.pointer_id = id;
         sample.in_contact = tip;
-        sample.timestamp_nanoseconds = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(
-            std::chrono::steady_clock::now().time_since_epoch()).count());
+        sample.timestamp_nanoseconds = now_nanoseconds();
         const touch::TouchSampleAction action = !active_ ? touch::TouchSampleAction::down :
             tip ? touch::TouchSampleAction::update : touch::TouchSampleAction::up;
         if (!active_) { std::fprintf(stderr,"WS170120 contact started\n"); }
         contact_ = id;
         active_ = tip;
-        const touch::TouchReport routed = touch::touch_sample(tracker_,{},action,sample,gf::Modifier::none);
-        for (std::size_t i=0; i<routed.pointer_count; ++i) {
-            gf::Window* const model = window_.get();
-            if (!model) { return; }
-            static_cast<void>((*model).dispatch_pointer(routed.pointers[i]));
+        gf::Window* const model = window_.get();
+        // The rules' touch measures, the double tap's interval at least the
+        // platform's double-click interval; the window says whether a pinch
+        // is a magnify gesture.
+        touch::TouchSettings settings{};
+        const std::uint64_t double_click = static_cast<std::uint64_t>(NSEvent.doubleClickInterval * 1.0e9);
+        settings.double_tap_nanoseconds = std::max(touch::touch_double_tap_nanoseconds, double_click);
+        settings.gestures_requested = (*model).gesture_input_requested();
+        // A first contact's touch-action, settled once by the window as it
+        // goes down (SurfaceRoot::settle_touch_action); the rules read it
+        // for the rest of the contact.
+        if (touch::touch_contact_settles(tracker_, action, sample)) {
+            sample.touch_action = (*model).settle_touch_action(sample.position);
         }
-        if (routed.pointer_count) { [view setNeedsDisplay:YES]; }
+        const touch::TouchReport routed = touch::touch_sample(tracker_,settings,action,sample,gf::Modifier::none);
+        deliver(routed);
         if (!tip) { std::fprintf(stderr,"WS170120 lifted, events=%zu\n",routed.pointer_count); }
     }
     gf::WindowRef window_{};
     IOHIDManagerRef manager_{};
     touch::TouchTracker tracker_{};
+    CFRunLoopTimerRef hold_timer_{};
     std::array<bool,256> blocked_{};
     bool active_{};
     unsigned contact_{};

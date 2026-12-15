@@ -1,3 +1,4 @@
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/text/messages/messages.hpp"
 
 #include "gui_forms/text/locale_file/locale_file.hpp"
@@ -340,7 +341,7 @@ bool tag_before(const AvailableLanguage& left, const AvailableLanguage& right) {
     return left.tag < right.tag;
 }
 
-std::string_view primary_of(std::string_view tag) noexcept {
+std::string_view primary_of(std::string_view tag GUI_FORMS_LIFETIMEBOUND) noexcept {
     return text_slice(tag, 0U, tag.find('-'));
 }
 

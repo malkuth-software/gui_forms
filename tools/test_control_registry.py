@@ -159,6 +159,23 @@ class ScanRuleTests(unittest.TestCase):
         for name, reason in cr.ADMITTED_SERVICE_TYPES.items():
             self.assertTrue(reason.strip(), name)
 
+    def test_non_control_types_have_reasons(self) -> None:
+        for (header, name), reason in cr.NON_CONTROL_TYPES.items():
+            self.assertTrue(header.startswith("gui_forms/") and header.endswith(".hpp"), header)
+            self.assertTrue(reason.strip(), name)
+
+    def test_non_control_types_are_left_out(self) -> None:
+        # Each type NON_CONTROL_TYPES names is left out of the scan in its
+        # header, while a Component beside it is still covered.
+        with tempfile.TemporaryDirectory() as temporary:
+            include: Path = Path(temporary) / "include"
+            _write(include, "gui_forms/component/component.hpp", "namespace gui_forms {\nclass Component {\n};\n}\n")
+            _write(include, "gui_forms/other/widget.hpp", "namespace gui_forms {\nclass Widget final : public Component {\n};\n}\n")
+            for header, name in cr.NON_CONTROL_TYPES:
+                _write(include, header, f"namespace gui_forms {{\nclass {name} final : public Component {{\n}};\n}}\n")
+            found: dict[str, str] = cr.scan_public_control_types(include)
+        self.assertEqual(found, {"Widget": "gui_forms/other/widget.hpp"})
+
 
 class ValidatorTests(unittest.TestCase):
     def _registry(self, *records: dict[str, object]) -> cr.Registry:

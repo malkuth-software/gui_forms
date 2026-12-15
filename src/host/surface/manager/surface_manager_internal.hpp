@@ -158,6 +158,10 @@ protected:
     HostServiceStatus write_clipboard_text_impl(std::string_view text) override;
 #endif
     HostDialogResult show_dialog_impl(const HostDialogRequest& request) override;
+    // A model's virtual dialog: the run's thread runs nested turns, as a
+    // message box's loop does, until it settles, the window closes or the
+    // run quits (surface_dialogs.cpp).
+    bool run_nested_turns_impl(NestedTurnCondition settled, const void* context) override;
     HostServiceStatus play_sound_cue_impl(const HostSoundCueRequest& request) override;
 
 private:

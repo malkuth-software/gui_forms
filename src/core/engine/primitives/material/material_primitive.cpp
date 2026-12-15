@@ -1897,7 +1897,7 @@ Unit fill_colour(const ResolvedFill& fill, const MaterialImages& images, std::si
         if (layer.rows[y] == outside_offset || layer.columns[x] == outside_offset) {
             return Unit{};
         }
-        const std::span<const std::uint8_t> pixels = (*layer.variant).pixels();
+        const BorrowedSpan<std::uint8_t> pixels = (*layer.variant).pixels();
         const std::size_t at = layer.rows[y] + layer.columns[x];
         // The variant's bytes to [0, 1], weighted by coverage and opacity.
         const double weight = coverage * fill.opacity / 255.0;
@@ -1912,7 +1912,7 @@ Unit fill_colour(const ResolvedFill& fill, const MaterialImages& images, std::si
             const Unit ground = premultiply(fill.colour, coverage * fill.opacity);
             return ground;
         }
-        const std::span<const std::uint8_t> pixels = (*layer.variant).pixels();
+        const BorrowedSpan<std::uint8_t> pixels = (*layer.variant).pixels();
         const std::size_t at = layer.rows[y] + layer.columns[x];
         const double weight = coverage * fill.opacity / 255.0;
         const Unit pattern{static_cast<double>(pixels[at + 2U]) * weight, static_cast<double>(pixels[at + 1U]) * weight,
@@ -1930,7 +1930,7 @@ Unit fill_colour(const ResolvedFill& fill, const MaterialImages& images, std::si
         // The painted raster has the destination's extent: pixel (x, y) is
         // the destination's own.
         const PartRaster& painted = *layer.variant;
-        const std::span<const std::uint8_t> pixels = painted.pixels();
+        const BorrowedSpan<std::uint8_t> pixels = painted.pixels();
         const std::size_t at = y * painted.row_bytes() + x * part_raster_bytes_per_pixel;
         const double weight = coverage * fill.opacity / 255.0;
         const Unit finish{static_cast<double>(pixels[at + 2U]) * weight, static_cast<double>(pixels[at + 1U]) * weight,
@@ -3599,7 +3599,8 @@ void bake_material(const SurfaceMaterial& authored, const PrimitiveTarget& targe
             const std::size_t columns = static_cast<std::size_t>(destination.extent.width) + grown;
             const std::size_t rows = static_cast<std::size_t>(destination.extent.height) + grown;
             if (backplane_inside(target, columns, rows)) {
-                const std::span<const std::uint8_t> pixels = backplane.pixels();
+                // Plain for the ReflectionSource, which this pass reads while the backplane is lent.
+                const std::span<const std::uint8_t> pixels = unchecked_view(backplane.pixels());
                 const std::size_t start = static_cast<std::size_t>(target.backplane_row) * backplane.row_bytes() +
                                           static_cast<std::size_t>(target.backplane_column) * 4U;
                 source = ReflectionSource{pixels.subspan(start), backplane.row_bytes(), target.backplane_margin};

@@ -50,6 +50,9 @@ bool operator<(const NodeKey& left, const NodeKey& right) {
 constexpr unsigned action_interface = 1U;
 constexpr unsigned value_interface = 2U;
 constexpr unsigned text_interface = 4U;
+constexpr unsigned selection_interface = 8U;
+constexpr unsigned table_interface = 16U;
+constexpr unsigned table_cell_interface = 32U;
 
 struct NodeData {
     LinuxAccessibility::Impl* owner = nullptr;
@@ -277,7 +280,9 @@ AtkRole native_role(SemanticRole role) {
     case SemanticRole::tree_grid: return ATK_ROLE_TREE_TABLE;
     case SemanticRole::dialog: return ATK_ROLE_DIALOG;
     case SemanticRole::status_bar: return ATK_ROLE_STATUSBAR;
-    case SemanticRole::live_region: return ATK_ROLE_PANEL;
+    // A polite live region is a log; an assertive one (answer_role) a
+    // notification.
+    case SemanticRole::live_region: return ATK_ROLE_LOG;
     case SemanticRole::meter: return ATK_ROLE_LEVEL_BAR;
     case SemanticRole::split_pane: return ATK_ROLE_SPLIT_PANE;
     case SemanticRole::date_picker: return ATK_ROLE_DATE_EDITOR;
@@ -346,6 +351,11 @@ StateBits state_bits(const SemanticNode& node) {
         if (has_semantic_state(node.states, mapping.source)) {
             bits |= state_bit(mapping.target);
         }
+    }
+    // A node scrolled wholly out of view (SemanticNode::clipped) is visible
+    // and not showing, as GTK publishes a scrolled-away widget.
+    if (node.clipped) {
+        bits &= ~state_bit(ATK_STATE_SHOWING);
     }
     const SemanticRole acting = semantic_role_fallback(node.role);
     if (acting == SemanticRole::text_box && !has_semantic_state(node.states, SemanticState::read_only)) {
@@ -429,18 +439,32 @@ void order_actions(const std::vector<SemanticAction>& semantic, std::vector<Sema
 // The interfaces a node's object implements: Action when it has actions;
 // Value when it has a numeric value or (other than a text box, whose value
 // is its text) a value string, read through the Value interface's text; Text
-// and EditableText for a text box.
+// and EditableText for a text box; Selection, Table and TableCell as below.
 unsigned interface_flags(const SemanticNode& node) {
     unsigned flags = 0U;
     if (!node.actions.empty()) {
         flags |= action_interface;
     }
-    const bool text = semantic_role_fallback(node.role) == SemanticRole::text_box;
+    const bool text = semantic_node_edits_text(node);
     if (node.numeric_value.present() || (!node.value.empty() && !text)) {
         flags |= value_interface;
     }
     if (text) {
         flags |= text_interface;
+    }
+    // Selection for the containers whose children are chosen; Table for a
+    // table or tree grid; TableCell for its cells and headers.
+    const SemanticRole acting = semantic_role_fallback(node.role);
+    if (acting == SemanticRole::list || acting == SemanticRole::tab_group || acting == SemanticRole::tree ||
+        acting == SemanticRole::table || acting == SemanticRole::tree_grid) {
+        flags |= selection_interface;
+    }
+    if (acting == SemanticRole::table || acting == SemanticRole::tree_grid) {
+        flags |= table_interface;
+    }
+    if (node.role == SemanticRole::cell || node.role == SemanticRole::column_header ||
+        node.role == SemanticRole::row_header) {
+        flags |= table_cell_interface;
     }
     return flags;
 }
@@ -462,7 +486,8 @@ const gchar* name(AtkObject* object) {
     return gui_forms::detail::call_failing_fast("linux.atk.name", &answer_name, object);
 }
 const gchar* answer_description(AtkObject* object) {
-    const gchar* const result = data(object).node.description.c_str();
+    // The validation message of an invalid field, else the description (M9).
+    const gchar* const result = gui_forms::semantic_help_text(data(object).node).c_str();
     return result;
 }
 const gchar* description(AtkObject* object) {
@@ -521,6 +546,9 @@ AtkRole answer_role(AtkObject* object) {
     if (has_semantic_state(value.node.states, SemanticState::protected_content)) {
         return ATK_ROLE_PASSWORD_TEXT;
     }
+    if (value.node.role == SemanticRole::live_region && value.node.assertive) {
+        return ATK_ROLE_NOTIFICATION;
+    }
     const AtkRole result = native_role(value.node.role);
     return result;
 }
@@ -547,18 +575,34 @@ AtkStateSet* states(AtkObject* object) {
     return gui_forms::detail::call_failing_fast("linux.atk.states", &answer_states, object);
 }
 AtkObject* panel_object(const NodeData& value);
+AtkObject* object_with_stable_id(const NodeData& value, const std::string& stable_id);
 // The tab-to-panel relation as ATK's controller-for relation, to the panel's
-// object when the window publishes the panel. A new set per call; the
-// caller releases it.
+// object when the window publishes the panel; a field's label as
+// labelled-by and the label's field as label-for (SemanticNode::labelled_by,
+// label_for). A new set per call; the caller releases it.
 AtkRelationSet* answer_relations(AtkObject* object) {
     AtkRelationSet* set = atk_relation_set_new();
     const NodeData& value = data(object);
-    if (!value.live || value.node.controlled_panel.empty()) {
+    if (!value.live) {
         return set;
     }
-    AtkObject* panel = panel_object(value);
-    if (panel != nullptr) {
-        atk_relation_set_add_relation_by_type(set, ATK_RELATION_CONTROLLER_FOR, panel);
+    if (!value.node.controlled_panel.empty()) {
+        AtkObject* panel = panel_object(value);
+        if (panel != nullptr) {
+            atk_relation_set_add_relation_by_type(set, ATK_RELATION_CONTROLLER_FOR, panel);
+        }
+    }
+    if (!value.node.labelled_by.empty()) {
+        AtkObject* const label = object_with_stable_id(value, value.node.labelled_by);
+        if (label != nullptr) {
+            atk_relation_set_add_relation_by_type(set, ATK_RELATION_LABELLED_BY, label);
+        }
+    }
+    if (!value.node.label_for.empty()) {
+        AtkObject* const target = object_with_stable_id(value, value.node.label_for);
+        if (target != nullptr) {
+            atk_relation_set_add_relation_by_type(set, ATK_RELATION_LABEL_FOR, target);
+        }
     }
     return set;
 }
@@ -568,8 +612,9 @@ AtkRelationSet* relations(AtkObject* object) {
 // The object attributes AT-SPI clients read, as browsers publish them:
 // "posinset" and "setsize" (published together), a tree item's "level", a
 // table's "rowcount" and "colcount", a row's, cell's or header's
-// "rowindex" and "colindex" (all counting from one), and a live region's
-// "live" and "container-live" ("polite").
+// "rowindex" and "colindex" (all counting from one), a live region's
+// "live" and "container-live" ("polite", or "assertive" for an assertive
+// one, SemanticNode::assertive), and a field's "placeholder-text".
 AtkAttributeSet* add_attribute(AtkAttributeSet* set, const char* name, const char* text) {
     AtkAttribute* attribute = g_new(AtkAttribute, 1);
     (*attribute).name = g_strdup(name);
@@ -603,8 +648,12 @@ AtkAttributeSet* answer_attributes(AtkObject* object) {
     set = add_count(set, "rowcount", node.row_count);
     set = add_count(set, "colcount", node.column_count);
     if (node.role == SemanticRole::live_region) {
-        set = add_attribute(set, "live", "polite");
-        set = add_attribute(set, "container-live", "polite");
+        const char* const politeness = node.assertive ? "assertive" : "polite";
+        set = add_attribute(set, "live", politeness);
+        set = add_attribute(set, "container-live", politeness);
+    }
+    if (!node.placeholder.empty()) {
+        set = add_attribute(set, "placeholder-text", node.placeholder.c_str());
     }
     return set;
 }
@@ -615,12 +664,23 @@ AtkAttributeSet* attributes(AtkObject* object) {
 // (DK-51), its new name. ATK 2.46 and later carry the "announcement" signal
 // (AT-SPI object:announcement); it is looked up at run time, so that an
 // older ATK, which has none, publishes the name change alone.
-void announce_live_region(AtkObject* object, const std::string& text) {
+// An assertive region (an error toast) uses ATK 2.50's "notification"
+// signal with the assertive politeness (ATK_LIVE_ASSERTIVE, 2) where ATK has
+// it, so the reader interrupts.
+void announce_live_region(AtkObject* object, const SemanticNode& node) {
+    if (node.assertive) {
+        const guint notification = g_signal_lookup("notification", ATK_TYPE_OBJECT);
+        if (notification != 0U) {
+            constexpr gint assertive_politeness = 2;
+            g_signal_emit(object, notification, 0U, node.name.c_str(), assertive_politeness);
+            return;
+        }
+    }
     const guint signal = g_signal_lookup("announcement", ATK_TYPE_OBJECT);
     if (signal == 0U) {
         return;
     }
-    g_signal_emit(object, signal, 0U, text.c_str());
+    g_signal_emit(object, signal, 0U, node.name.c_str());
 }
 void class_init(gpointer raw, gpointer) noexcept {
     AtkObjectClass& object = *static_cast<AtkObjectClass*>(raw);
@@ -1071,6 +1131,286 @@ void editable_init(gpointer raw, gpointer) noexcept {
     AtkEditableTextIface& face = *static_cast<AtkEditableTextIface*>(raw);
     face.set_text_contents = set_contents;
 }
+// Selection (AtkSelection) over a container's chosen items: its children,
+// and in a tree the items nested below items. A nested container is not
+// walked; its own Selection answers for it.
+bool selection_container(SemanticRole role) noexcept {
+    const SemanticRole acting = semantic_role_fallback(role);
+    const bool container = acting == SemanticRole::list || acting == SemanticRole::tab_group ||
+                           acting == SemanticRole::tree || acting == SemanticRole::table ||
+                           acting == SemanticRole::tree_grid;
+    return container;
+}
+// recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth (80 levels); about 64 bytes of
+// stack per level.
+void collect_selected(AtkObject* at, std::vector<AtkObject*>& selected) {
+    for (AtkObject* child : data(at).children) {
+        const NodeData& value = data(child);
+        if (!value.live) {
+            continue;
+        }
+        if (has_semantic_state(value.node.states, SemanticState::selected)) {
+            selected.push_back(child);
+        }
+        if (!selection_container(value.node.role)) {
+            collect_selected(child, selected);
+        }
+    }
+}
+gint answer_selection_count(AtkSelection* object) {
+    std::vector<AtkObject*> selected;
+    collect_selected(ATK_OBJECT(object), selected);
+    const gint count = static_cast<gint>(selected.size());
+    return count;
+}
+gint selection_count(AtkSelection* object) {
+    return gui_forms::detail::call_failing_fast("linux.atk.selection_count",
+                                                static_cast<gint (*)(AtkSelection*)>(&answer_selection_count), object);
+}
+AtkObject* answer_ref_selection(AtkSelection* object, gint index) {
+    std::vector<AtkObject*> selected;
+    collect_selected(ATK_OBJECT(object), selected);
+    if (index < 0 || static_cast<std::size_t>(index) >= selected.size()) {
+        return nullptr;
+    }
+    AtkObject* const chosen = selected[static_cast<std::size_t>(index)];
+    g_object_ref(chosen);
+    return chosen;
+}
+AtkObject* ref_selection(AtkSelection* object, gint index) {
+    return gui_forms::detail::call_failing_fast("linux.atk.ref_selection", &answer_ref_selection, object, index);
+}
+gboolean answer_is_child_selected(AtkSelection* object, gint index) {
+    const std::vector<AtkObject*>& children = data(object).children;
+    if (index < 0 || static_cast<std::size_t>(index) >= children.size()) {
+        return FALSE;
+    }
+    const NodeData& child = data(children[static_cast<std::size_t>(index)]);
+    const bool selected = child.live && has_semantic_state(child.node.states, SemanticState::selected);
+    return selected ? TRUE : FALSE;
+}
+gboolean is_child_selected(AtkSelection* object, gint index) {
+    return gui_forms::detail::call_failing_fast("linux.atk.is_child_selected", &answer_is_child_selected, object,
+                                                index);
+}
+// Selects child `index` through its select action; a child without one
+// refuses.
+gboolean answer_add_selection(AtkSelection* object, gint index) {
+    const std::vector<AtkObject*>& children = data(object).children;
+    if (index < 0 || static_cast<std::size_t>(index) >= children.size()) {
+        return FALSE;
+    }
+    AtkObject* const child = children[static_cast<std::size_t>(index)];
+    const gboolean done = perform(child, SemanticAction::select);
+    return done;
+}
+gboolean add_selection(AtkSelection* object, gint index) {
+    return gui_forms::detail::call_failing_fast("linux.atk.add_selection", &answer_add_selection, object, index);
+}
+// The semantic model has no deselect action: removing, clearing and
+// selecting all are refused.
+gboolean refuse_selection_change(AtkSelection*, gint) noexcept {
+    return FALSE;
+}
+gboolean refuse_selection_reset(AtkSelection*) noexcept {
+    return FALSE;
+}
+void selection_init(gpointer raw, gpointer) noexcept {
+    AtkSelectionIface& face = *static_cast<AtkSelectionIface*>(raw);
+    face.add_selection = add_selection;
+    face.clear_selection = refuse_selection_reset;
+    face.ref_selection = ref_selection;
+    face.get_selection_count = selection_count;
+    face.is_child_selected = is_child_selected;
+    face.remove_selection = refuse_selection_change;
+    face.select_all_selection = refuse_selection_reset;
+}
+
+// Table (AtkTable) and TableCell (AtkTableCell) from the nodes' row and
+// column indexes, which count from one; ATK's count from zero. Cells and
+// headers are found below the table, not inside a nested table.
+enum class TablePart : std::uint8_t { cell_at, column_header, row_header };
+bool table_part_matches(const SemanticNode& node, TablePart part, std::size_t row, std::size_t column) {
+    const bool cell_like = node.role == SemanticRole::cell || node.role == SemanticRole::column_header ||
+                           node.role == SemanticRole::row_header;
+    if (!cell_like) {
+        return false;
+    }
+    const bool row_matches = node.row_index.present() && *node.row_index.value() == row;
+    const bool column_matches = node.column_index.present() && *node.column_index.value() == column;
+    switch (part) {
+    case TablePart::cell_at: return row_matches && column_matches;
+    case TablePart::column_header: return node.role == SemanticRole::column_header && column_matches;
+    case TablePart::row_header: return node.role == SemanticRole::row_header && row_matches;
+    }
+    return false;
+}
+// recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth (80 levels); about 64 bytes of
+// stack per level.
+void find_table_parts(AtkObject* at, TablePart part, std::size_t row, std::size_t column,
+                      std::vector<AtkObject*>& found) {
+    for (AtkObject* child : data(at).children) {
+        const NodeData& value = data(child);
+        if (!value.live) {
+            continue;
+        }
+        if (table_part_matches(value.node, part, row, column)) {
+            found.push_back(child);
+            continue;
+        }
+        const SemanticRole acting = semantic_role_fallback(value.node.role);
+        if (acting != SemanticRole::table && acting != SemanticRole::tree_grid) {
+            find_table_parts(child, part, row, column, found);
+        }
+    }
+}
+AtkObject* first_table_part(AtkObject* table, TablePart part, std::size_t row, std::size_t column) {
+    std::vector<AtkObject*> found;
+    find_table_parts(table, part, row, column, found);
+    AtkObject* const first = found.empty() ? nullptr : found.front();
+    return first;
+}
+AtkObject* answer_table_ref_at(AtkTable* object, gint row, gint column) {
+    if (row < 0 || column < 0) {
+        return nullptr;
+    }
+    AtkObject* const cell = first_table_part(ATK_OBJECT(object), TablePart::cell_at,
+                                             static_cast<std::size_t>(row) + 1U, static_cast<std::size_t>(column) + 1U);
+    if (cell != nullptr) {
+        g_object_ref(cell);
+    }
+    return cell;
+}
+AtkObject* table_ref_at(AtkTable* object, gint row, gint column) {
+    return gui_forms::detail::call_failing_fast("linux.atk.table_ref_at", &answer_table_ref_at, object, row, column);
+}
+gint answer_table_rows(AtkTable* object) {
+    const gint rows = static_cast<gint>(data(object).node.row_count.value_or(0U));
+    return rows;
+}
+gint table_rows(AtkTable* object) {
+    return gui_forms::detail::call_failing_fast("linux.atk.table_rows", &answer_table_rows, object);
+}
+gint answer_table_columns(AtkTable* object) {
+    const gint columns = static_cast<gint>(data(object).node.column_count.value_or(0U));
+    return columns;
+}
+gint table_columns(AtkTable* object) {
+    return gui_forms::detail::call_failing_fast("linux.atk.table_columns", &answer_table_columns, object);
+}
+// Borrowed, as ATK's get_column_header and get_row_header return.
+AtkObject* answer_table_column_header(AtkTable* object, gint column) {
+    if (column < 0) {
+        return nullptr;
+    }
+    AtkObject* const header = first_table_part(ATK_OBJECT(object), TablePart::column_header, 0U,
+                                               static_cast<std::size_t>(column) + 1U);
+    return header;
+}
+AtkObject* table_column_header(AtkTable* object, gint column) {
+    return gui_forms::detail::call_failing_fast("linux.atk.table_column_header", &answer_table_column_header, object,
+                                                column);
+}
+AtkObject* answer_table_row_header(AtkTable* object, gint row) {
+    if (row < 0) {
+        return nullptr;
+    }
+    AtkObject* const header =
+        first_table_part(ATK_OBJECT(object), TablePart::row_header, static_cast<std::size_t>(row) + 1U, 0U);
+    return header;
+}
+AtkObject* table_row_header(AtkTable* object, gint row) {
+    return gui_forms::detail::call_failing_fast("linux.atk.table_row_header", &answer_table_row_header, object, row);
+}
+void table_init(gpointer raw, gpointer) noexcept {
+    AtkTableIface& face = *static_cast<AtkTableIface*>(raw);
+    face.ref_at = table_ref_at;
+    face.get_n_rows = table_rows;
+    face.get_n_columns = table_columns;
+    face.get_column_header = table_column_header;
+    face.get_row_header = table_row_header;
+}
+// The table a cell lies in: its nearest table or tree grid ancestor.
+AtkObject* cell_table(AtkObject* cell) {
+    AtkObject* at = data(cell).parent;
+    while (at != nullptr && !data(at).application && !data(at).frame) {
+        const SemanticRole acting = semantic_role_fallback(data(at).node.role);
+        if (acting == SemanticRole::table || acting == SemanticRole::tree_grid) {
+            return at;
+        }
+        at = data(at).parent;
+    }
+    return nullptr;
+}
+gboolean answer_cell_position(AtkTableCell* object, gint* row, gint* column) {
+    const SemanticNode& node = data(object).node;
+    if (node.row_index.absent() || node.column_index.absent() || *node.row_index.value() == 0U ||
+        *node.column_index.value() == 0U) {
+        return FALSE;
+    }
+    if (row != nullptr) {
+        *row = static_cast<gint>(*node.row_index.value() - 1U);
+    }
+    if (column != nullptr) {
+        *column = static_cast<gint>(*node.column_index.value() - 1U);
+    }
+    return TRUE;
+}
+gboolean cell_position(AtkTableCell* object, gint* row, gint* column) {
+    return gui_forms::detail::call_failing_fast("linux.atk.cell_position", &answer_cell_position, object, row, column);
+}
+gint cell_span(AtkTableCell*) noexcept {
+    return 1;
+}
+AtkObject* answer_cell_table(AtkTableCell* object) {
+    AtkObject* const table = cell_table(ATK_OBJECT(object));
+    if (table != nullptr) {
+        g_object_ref(table);
+    }
+    return table;
+}
+AtkObject* cell_table_ref(AtkTableCell* object) {
+    return gui_forms::detail::call_failing_fast("linux.atk.cell_table", &answer_cell_table, object);
+}
+// The cell's header cells, each referenced (the array frees them).
+GPtrArray* cell_headers(AtkTableCell* object, TablePart part) {
+    GPtrArray* const result = g_ptr_array_new_with_free_func(g_object_unref);
+    AtkObject* const table = cell_table(ATK_OBJECT(object));
+    const SemanticNode& node = data(object).node;
+    if (table == nullptr || node.role != SemanticRole::cell) {
+        return result;
+    }
+    std::vector<AtkObject*> found;
+    find_table_parts(table, part, node.row_index.value_or(0U), node.column_index.value_or(0U), found);
+    for (AtkObject* header : found) {
+        g_ptr_array_add(result, g_object_ref(header));
+    }
+    return result;
+}
+GPtrArray* answer_cell_column_headers(AtkTableCell* object) {
+    GPtrArray* const headers = cell_headers(object, TablePart::column_header);
+    return headers;
+}
+GPtrArray* cell_column_headers(AtkTableCell* object) {
+    return gui_forms::detail::call_failing_fast("linux.atk.cell_column_headers", &answer_cell_column_headers, object);
+}
+GPtrArray* answer_cell_row_headers(AtkTableCell* object) {
+    GPtrArray* const headers = cell_headers(object, TablePart::row_header);
+    return headers;
+}
+GPtrArray* cell_row_headers(AtkTableCell* object) {
+    return gui_forms::detail::call_failing_fast("linux.atk.cell_row_headers", &answer_cell_row_headers, object);
+}
+void table_cell_init(gpointer raw, gpointer) noexcept {
+    AtkTableCellIface& face = *static_cast<AtkTableCellIface*>(raw);
+    face.get_column_span = cell_span;
+    face.get_row_span = cell_span;
+    face.get_position = cell_position;
+    face.get_table = cell_table_ref;
+    face.get_column_header_cells = cell_column_headers;
+    face.get_row_header_cells = cell_row_headers;
+}
+
 // The object type implementing the interfaces `flags` names (always
 // Component), registered the first time it is asked for. Types are never
 // unregistered; the map holds one entry per flag combination used.
@@ -1102,6 +1442,18 @@ GType object_type(unsigned flags) {
         g_type_add_interface_static(type, ATK_TYPE_TEXT, &text_info);
         const GInterfaceInfo editable_info{editable_init, nullptr, nullptr};
         g_type_add_interface_static(type, ATK_TYPE_EDITABLE_TEXT, &editable_info);
+    }
+    if (flags & selection_interface) {
+        const GInterfaceInfo selection_info{selection_init, nullptr, nullptr};
+        g_type_add_interface_static(type, ATK_TYPE_SELECTION, &selection_info);
+    }
+    if (flags & table_interface) {
+        const GInterfaceInfo table_info{table_init, nullptr, nullptr};
+        g_type_add_interface_static(type, ATK_TYPE_TABLE, &table_info);
+    }
+    if (flags & table_cell_interface) {
+        const GInterfaceInfo table_cell_info{table_cell_init, nullptr, nullptr};
+        g_type_add_interface_static(type, ATK_TYPE_TABLE_CELL, &table_cell_info);
     }
     (*types).emplace(flags, type);
     return type;
@@ -1206,6 +1558,7 @@ struct LinuxAccessibility::Impl {
         // The published node before this update, for the announcements below.
         const StateBits old_states = created ? StateBits{0} : state_bits(value.node);
         const std::string old_value = value.node.value;
+        const stxlib::Optional<double> old_numeric = value.node.numeric_value;
         const std::string old_name = value.node.name;
         const SemanticNode* const before = created ? nullptr : &value.node;
         const bool announce = semantic_announcement_due(before, node);
@@ -1237,10 +1590,16 @@ struct LinuxAccessibility::Impl {
         // live region announces a new name, a new one (a toast) only when it
         // announces on appearance.
         if (announce) {
-            announce_live_region(object, node.name);
+            announce_live_region(object, node);
         }
-        if (!created && old_value != node.value) {
+        // A numeric change alone (a slider, a spin button, a meter) is a
+        // value change too, with AtkValue's value-changed signal.
+        const bool numeric_changed = !created && old_numeric != node.numeric_value;
+        if (!created && (old_value != node.value || numeric_changed)) {
             g_object_notify(G_OBJECT(object), "accessible-value");
+        }
+        if (numeric_changed && (flags & value_interface) != 0U && node.numeric_value.present()) {
+            g_signal_emit_by_name(object, "value-changed", *node.numeric_value.value(), node.value.c_str());
         }
         const StateBits new_states = state_bits(value.node);
         if (!created && old_states != new_states) {
@@ -1321,17 +1680,21 @@ struct LinuxAccessibility::Impl {
 namespace {
 // The live object whose node has the stable identity `value` names as its
 // panel, or none.
-AtkObject* panel_object(const NodeData& value) {
-    if (value.owner == nullptr) {
+AtkObject* object_with_stable_id(const NodeData& value, const std::string& stable_id) {
+    if (value.owner == nullptr || stable_id.empty()) {
         return nullptr;
     }
     for (const std::pair<const NodeKey, AtkObject*>& entry : (*value.owner).objects) {
         const NodeData& candidate = data(entry.second);
-        if (candidate.live && candidate.node.stable_id == value.node.controlled_panel) {
+        if (candidate.live && candidate.node.stable_id == stable_id) {
             return entry.second;
         }
     }
     return nullptr;
+}
+AtkObject* panel_object(const NodeData& value) {
+    AtkObject* const panel = object_with_stable_id(value, value.node.controlled_panel);
+    return panel;
 }
 // Performs a client's action. The published tree is first brought up to the
 // model's generation, so an object whose control was disposed or replaced
@@ -1537,8 +1900,9 @@ gboolean answer_add_selection(AtkText* object, gint start, gint end) {
     return result;
 }
 gboolean add_selection(AtkText* object, gint start, gint end) {
-    return gui_forms::detail::call_failing_fast("linux.atk.add_selection", &answer_add_selection, object, start,
-                                                end);
+    return gui_forms::detail::call_failing_fast("linux.atk.add_selection",
+                                                static_cast<gboolean (*)(AtkText*, gint, gint)>(&answer_add_selection),
+                                                object, start, end);
 }
 // Removing the selection leaves the caret where it was.
 gboolean answer_remove_selection(AtkText* object, gint number) {

@@ -176,6 +176,12 @@ LIBRARY_GROUPS: tuple[Group, ...] = (
     Group("audio", "Audio",
           "PCM clips, Ogg decoding and the audio engine in `GUIForms::Audio`.",
           ("audio",)),
+    Group("a661", "ARINC 661 definition files",
+          "ARINC 661 definition files in `GUIForms::A661`: the indexed model "
+          "with source locations and refusals, the widget map, the "
+          "translation to a form with its address table, and the in-process "
+          "display that addresses the controls by layer and widget.",
+          ("a661",)),
     Group("c-abi", "C ABI",
           "The C function tables for GUI.Forms and GUI.Drawing and the C++ "
           "convenience wrapper over them: the sealed ABI 1 (gui_forms/c/) and "
@@ -222,6 +228,10 @@ HEADER_TO_CATEGORY: dict[str, str] = {
     "include/gui_forms/controls/help_print.hpp": "Information display",
     # ScaledPanel's and ScaledGroupBox's aspect setting sits with them.
     "include/gui_forms/controls/scaled_layout_values.hpp": "Layout",
+    # ScrollSnap, the scroll_snap of ScrollableControl and the list
+    # families, sits with the scrolling controls.
+    "include/gui_forms/controls/scroll_snap_values.hpp": "Scrolling",
+    "include/gui_forms/control/shared_capabilities/scroll_snap_values.hpp": "Scrolling",
     # The input box is a TaskDialog page and sits with the dialogs.
     "include/gui_forms/controls/input_box.hpp": "Dialogs and overlays",
     # The stock specimens (one per anatomy, for captures and the theme

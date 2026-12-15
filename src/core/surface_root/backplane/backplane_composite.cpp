@@ -73,7 +73,7 @@ void composite_raster(const PartRaster& raster, Rect placed, Rect clip, double o
     if (weight == 0U) {
         return;
     }
-    const std::span<const std::uint8_t> pixels = raster.pixels();
+    const BorrowedSpan<std::uint8_t> pixels = raster.pixels();
     // The image's storage and row stride, read once: the byte stores below
     // may alias the view, so read through it every lane would load them again.
     const std::span<std::uint8_t> image_pixels = image.pixels;

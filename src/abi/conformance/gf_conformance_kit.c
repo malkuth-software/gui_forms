@@ -2,7 +2,9 @@
 
 #include "gf_conformance_internal.h"
 
+#include <stddef.h>
 #include <string.h>
+#include <time.h>
 
 void gf_kit_check(gf_kit* kit, int condition, const char* name) {
     ++(*kit).checks;
@@ -138,6 +140,95 @@ static void load_table(gf_kit* kit, gf_table_id table_id, void* table, uint64_t 
     gf_kit_status(kit, loaded, GF_STATUS_OK, name);
 }
 
+/* One part of the run: its name, for the slow-part report, and its entry. */
+typedef struct gf_kit_section {
+    const char* name;
+    void (*run)(gf_kit* kit);
+} gf_kit_section;
+
+/* A part that takes longer than this is named in the report: a test's
+ * budget is one minute, and the run is split across processes by the
+ * window flags, so the name says where a run's time went. */
+#define GF_KIT_SLOW_SECTION_MS 5000u
+
+static uint64_t kit_now_ms(void) {
+    struct timespec now;
+    memset(&now, 0, sizeof(now));
+    /* C11's clock, which every host's C library has; clock_gettime is POSIX's. */
+    (void)timespec_get(&now, TIME_UTC);
+    const uint64_t milliseconds = (uint64_t)now.tv_sec * 1000u + (uint64_t)now.tv_nsec / 1000000u;
+    return milliseconds;
+}
+
+/* Runs each part in order, naming any that is slow. */
+static void run_sections(gf_kit* kit, const gf_kit_section* sections, size_t count) {
+    for (size_t index = 0u; index < count; ++index) {
+        const uint64_t started = kit_now_ms();
+        sections[index].run(kit);
+        const uint64_t ended = kit_now_ms();
+        const uint64_t taken = ended > started ? ended - started : 0u;
+        if (taken > GF_KIT_SLOW_SECTION_MS && (*kit).out != NULL) {
+            /* A failed write to this stream goes unreported: the stream is where the report would go. */
+            (void)fprintf((*kit).out, "gf_conformance: SLOW %s took %llu ms\n", sections[index].name,
+                          (unsigned long long)taken);
+        }
+    }
+}
+
+/* The parts that need no display, in order. The thread handover needs an
+ * idle library, so it runs before the first window: the engine a window
+ * uses binds the UI thread for good. The application is made while the
+ * library holds no object, and after the thread handover: it binds the UI
+ * thread for good, as the engine does. */
+static const gf_kit_section library_sections[] = {
+    {"ownership", &gf_kit_ownership},
+    {"values", &gf_kit_values},
+    {"schema", &gf_kit_schema},
+    {"callbacks", &gf_kit_callbacks},
+    {"threads", &gf_kit_threads},
+    {"application", &gf_kit_application},
+    {"create_with", &gf_kit_create_with},
+    {"events", &gf_kit_events},
+    {"window_events", &gf_kit_window_events},
+    {"themes", &gf_kit_themes},
+    {"proxies", &gf_kit_proxies},
+    {"families", &gf_kit_families},
+    {"custom", &gf_kit_custom},
+    {"bindings", &gf_kit_bindings},
+    {"rules", &gf_kit_rules},
+    {"data_grid", &gf_kit_data_grid},
+    {"list_view", &gf_kit_list_view},
+    {"automation", &gf_kit_automation},
+    {"settings", &gf_kit_settings},
+    {"docking", &gf_kit_docking},
+    {"help", &gf_kit_help},
+    {"content", &gf_kit_content},
+    {"classes", &gf_kit_classes},
+    {"host", &gf_kit_host},
+    {"modal_refusals", &gf_kit_modal_refusals},
+    {"window_properties_refusals", &gf_kit_window_properties_refusals},
+    {"focus_refusals", &gf_kit_focus_refusals},
+    {"relative_pointer", &gf_kit_relative_pointer},
+    {"content_effect", &gf_kit_content_effect},
+    {"band", &gf_kit_band},
+    {"viewport", &gf_kit_viewport},
+    {"splashscreen_refusals", &gf_kit_splashscreen_refusals},
+    {"diagnostics", &gf_kit_diagnostics},
+};
+
+/* The window parts, in order: the splashscreen before the first window,
+ * which would hand a shown splashscreen over. */
+static const gf_kit_section window_sections[] = {
+    {"splashscreen", &gf_kit_splashscreen},
+    {"window", &gf_kit_window},
+    {"window_handle", &gf_kit_window_handle},
+    {"modal", &gf_kit_modal},
+    {"window_properties", &gf_kit_window_properties},
+    {"focus", &gf_kit_focus},
+    {"bindings_running", &gf_kit_bindings_running},
+    {"subsurfaces", &gf_kit_subsurfaces},
+};
+
 uint32_t gf_conformance_run(FILE* out, gf_conformance_flags flags) {
     gf_kit kit;
     memset(&kit, 0, sizeof(kit));
@@ -177,56 +268,11 @@ uint32_t gf_conformance_run(FILE* out, gf_conformance_flags flags) {
     load_table(&kit, GF_TABLE_AUTOMATION, &kit.automation, sizeof(kit.automation), "load the automation table");
     load_table(&kit, GF_TABLE_SETTINGS, &kit.settings, sizeof(kit.settings), "load the settings table");
     if (kit.failures == 0u) {
-        gf_kit_ownership(&kit);
-        gf_kit_values(&kit);
-        gf_kit_schema(&kit);
-        gf_kit_callbacks(&kit);
-        /* The thread handover needs an idle library, so it runs before the
-         * first window: the engine a window uses binds the UI thread for
-         * good. */
-        gf_kit_threads(&kit);
-        /* The application is made while the library holds no object, and
-         * after the thread handover: it binds the UI thread for good, as
-         * the engine does. */
-        gf_kit_application(&kit);
-        gf_kit_create_with(&kit);
-        gf_kit_events(&kit);
-        gf_kit_window_events(&kit);
-        gf_kit_themes(&kit);
-        gf_kit_proxies(&kit);
-        gf_kit_families(&kit);
-        gf_kit_custom(&kit);
-        gf_kit_bindings(&kit);
-        gf_kit_rules(&kit);
-        gf_kit_data_grid(&kit);
-        gf_kit_list_view(&kit);
-        gf_kit_automation(&kit);
-        gf_kit_settings(&kit);
-        gf_kit_docking(&kit);
-        gf_kit_help(&kit);
-        gf_kit_content(&kit);
-        gf_kit_classes(&kit);
-        gf_kit_host(&kit);
-        gf_kit_modal_refusals(&kit);
-        gf_kit_window_properties_refusals(&kit);
-        gf_kit_focus_refusals(&kit);
-        gf_kit_relative_pointer(&kit);
-        gf_kit_content_effect(&kit);
-        gf_kit_band(&kit);
-        gf_kit_viewport(&kit);
-        gf_kit_splashscreen_refusals(&kit);
-        gf_kit_diagnostics(&kit);
-        if ((flags & GF_CONFORMANCE_FLAGS_WINDOW) != 0u) {
-            /* Before the first window, which would hand a shown
-             * splashscreen over. */
-            gf_kit_splashscreen(&kit);
-            gf_kit_window(&kit);
-            gf_kit_window_handle(&kit);
-            gf_kit_modal(&kit);
-            gf_kit_window_properties(&kit);
-            gf_kit_focus(&kit);
-            gf_kit_bindings_running(&kit);
-            gf_kit_subsurfaces(&kit);
+        if ((flags & GF_CONFORMANCE_FLAGS_WINDOW_ONLY) == 0u) {
+            run_sections(&kit, library_sections, sizeof(library_sections) / sizeof(library_sections[0]));
+        }
+        if ((flags & (GF_CONFORMANCE_FLAGS_WINDOW | GF_CONFORMANCE_FLAGS_WINDOW_ONLY)) != 0u) {
+            run_sections(&kit, window_sections, sizeof(window_sections) / sizeof(window_sections[0]));
         }
     }
     if (out != NULL) {

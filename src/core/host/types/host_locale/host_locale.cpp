@@ -1,4 +1,5 @@
 #include "../../../collections/array.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/host/types/host_locale/host_locale.hpp"
 
 #include "../../../json/json_text/json_text.hpp"
@@ -121,7 +122,7 @@ bool region_subtag(std::string_view subtag) noexcept {
 // The region subtag of a normalized tag, lower case as written; empty when
 // none. A region follows the language and an optional script; anything
 // after it (variants, extensions) is ignored.
-std::string_view region_of(const std::vector<std::string_view>& subtags) noexcept {
+std::string_view region_of(const std::vector<std::string_view>& subtags GUI_FORMS_LIFETIMEBOUND) noexcept {
     for (std::size_t index = 1U; index < subtags.size() && index < 3U; ++index) {
         if (region_subtag(subtags[index])) {
             return subtags[index];

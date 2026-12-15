@@ -104,6 +104,11 @@ public:
     }
 
     [[nodiscard]] Size measure(Size available) override;
+    // The first and the last label line's baselines as paint places them
+    // (paint_button_content), in a face `width` wide and the height the
+    // button measures there (layout study, stage A); none without text.
+    [[nodiscard]] stxlib::Optional<double> first_baseline(double width) override;
+    [[nodiscard]] stxlib::Optional<double> last_baseline(double width) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     [[nodiscard]] Insets visual_outsets() const noexcept override;
     // As in WinForms, a button clicks for the primary button only.
@@ -163,6 +168,8 @@ protected:
     };
 
     [[nodiscard]] Rect local_bounds() const noexcept;
+    // first_baseline (`last` false) or last_baseline.
+    [[nodiscard]] stxlib::Optional<double> label_baseline(double width, bool last);
     // The face less its content padding, and the command leading when
     // `command_alignment` is set.
     [[nodiscard]] Rect content_box(Rect face, bool command_alignment) const noexcept;

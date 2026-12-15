@@ -114,9 +114,9 @@
       "declaration_sha256": "74e29cf852f2e75d5a74da0e524becdd5b7df4d6b5824ca3069c2d0d63f44e71",
       "sources": {
         "proofs/genmc/gui_forms_dispatch_post.c": "b58a29d1816b4fa0d22e5a67c42d4b280eb86cb6edd2eaf9f106ea1f47c1fced",
-        "src/core/dispatcher/state/dispatcher_state.hpp": "748b232b8d71cce2fd42aa949dc597c9ee99f9b90c7f13aaa2353123caf8cec8",
-        "src/core/dispatcher/state/post_dispatch.cpp": "387cb05226f985e457c724026591cab014c27d32cd883cd73db42773106bfe0a",
-        "src/core/surface_root/dispatcher/surface_root_dispatcher.cpp": "0ae158a3d5a8c9fbabca4adf479b8bfb911d39c6f2733b91c61ec81829fe3bfe",
+        "src/core/dispatcher/state/dispatcher_state.hpp": "c5a5f6d914e1c434b860667014cabc434f30e3c4888e76504fcf26dd73cd100b",
+        "src/core/dispatcher/state/post_dispatch.cpp": "1b687cfb7397f9db7a84a42fecc0779e39f8bf63dc476530a8c328f9d4f449ad",
+        "src/core/surface_root/dispatcher/surface_root_dispatcher.cpp": "40557a0a7c3abc25d42f0dfad2a015fd69da8a21ef18450bb830c07ba4703e5d",
         "src/core/dispatcher/operation/dispatch_operation.cpp": "2a6fb992a5cf315ccec8929341c8b35ef3820667975196f01624c7217bd33163"
       },
       "level": "model-checked",
@@ -127,7 +127,7 @@
         "two or three posts, one turn, one cancel and one close show every ordering of the protocol's operations on its words",
         "GenMC explores every execution RC11 (the default) and IMM (--imm) allow for the model's bounded loops; a push's retry bound exceeds the other writes to the head in every scenario (asserted)"
       ],
-      "recorded": "2026-12-13",
+      "recorded": "2026-12-14",
       "runs": [
         {
           "command": "genmc --disable-estimation -- -DSCENARIO=1 proofs/genmc/gui_forms_dispatch_post.c",

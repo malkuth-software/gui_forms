@@ -4,12 +4,13 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <string_view>
 
 namespace gui_forms::automation::detail {
 namespace {
 
 struct KeyName final {
-    const char* name{};
+    std::string_view name{};
     std::uint32_t key{};
 };
 
@@ -83,7 +84,7 @@ bool parse_key(std::string_view text, std::uint32_t& key) noexcept {
 }
 
 struct ActionName final {
-    const char* name{};
+    std::string_view name{};
     SemanticAction action{SemanticAction::press};
 };
 

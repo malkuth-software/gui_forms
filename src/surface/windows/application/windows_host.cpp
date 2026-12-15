@@ -25,6 +25,7 @@
 #include "../display/windows_vblank_clock.hpp"
 #include "../input/windows_direct_manipulation.hpp"
 #include "../../../host/touch/touch_contact_rules.hpp"
+#include "../../../host/touch/touch_hold_ring_dispatch.hpp"
 #include "../input/windows_key_translation.hpp"
 #include "../input/windows_message_queue.hpp"
 #include "../locale/windows_locale.hpp"
@@ -154,14 +155,12 @@ constexpr UINT manipulation_timer_milliseconds = 8;
 // touch contact DirectManipulation may take.
 constexpr UINT pointer_hit_test_message = 0x0250;
 // Wakes the window at a touch or pen contact's hold deadline
-// (touch_contact_rules.hpp: a contact held still is a context request).
+// (touch_contact_rules.hpp: a contact held still completes its ring).
 constexpr UINT_PTR touch_hold_timer = 6;
-// The press-and-hold time no SystemParametersInfo value reports: the
-// rules' default, near Windows' own press-and-hold right click.
-constexpr std::uint64_t touch_hold_nanoseconds = 800'000'000U;
 // A finger's contact jitters more than a mouse moves between a press and
 // its release: touch measures its slop and double-tap distance at twice
-// the system's mouse drag and double-click rectangles.
+// the system's mouse drag and double-click rectangles, and at least at the
+// rules' own touch measures.
 constexpr double touch_distance_factor = 2.0;
 // WM_TABLET_QUERYSYSTEMGESTURESTATUS (tpcshrd.h): the tablet service asks
 // which of its own gestures to run over the window. The window turns off
@@ -2862,6 +2861,7 @@ public:
             break;
         case WM_THEMECHANGED:
         case WM_DWMCOMPOSITIONCHANGED:
+        case WM_SYSCOLORCHANGE:
             if (detail::windows_compositor_message(message, wparam, lparam)) {
                 report_compositor_state();
             }
@@ -5483,6 +5483,12 @@ private:
             SetFocus(hwnd_);
         }
         touch_input_taken_ = true;
+        // A first contact's touch-action, settled once by the window as it
+        // goes down (SurfaceRoot::settle_touch_action); the rules read it
+        // for the rest of the contact.
+        if (touch_detail::touch_contact_settles(touch_tracker_, action, sample)) {
+            sample.touch_action = (*model_).settle_touch_action(sample.position);
+        }
         const touch_detail::TouchReport report =
             touch_detail::touch_sample(touch_tracker_, touch_settings(), action, sample, modifiers());
         dispatch_touch(report);
@@ -5501,29 +5507,39 @@ private:
     // The system's measures for the touch rules, read at each contact
     // report so a settings change applies at once: the slop and double-tap
     // distance from the mouse drag and double-click rectangles (scaled by
-    // touch_distance_factor), the double-click time, and whether the
-    // window asks for gestures (a pinch is then a magnify gesture).
+    // touch_distance_factor) and the double-click time, each at least the
+    // rules' touch measure (a fingertip, not a mouse; owner, 2026-12-13:
+    // loosen the double tap), the rules' hold time (no
+    // SystemParametersInfo value reports one; near Windows' own
+    // press-and-hold right click), and whether the window asks for gestures
+    // (a pinch is then a magnify gesture).
     touch_detail::TouchSettings touch_settings() const {
         touch_detail::TouchSettings settings{};
-        settings.hold_nanoseconds = touch_hold_nanoseconds;
+        settings.hold_nanoseconds = touch_detail::touch_hold_nanoseconds;
         const int drag = std::max(GetSystemMetrics(SM_CXDRAG), GetSystemMetrics(SM_CYDRAG));
         const int double_click = std::max(GetSystemMetrics(SM_CXDOUBLECLK), GetSystemMetrics(SM_CYDOUBLECLK));
-        settings.slop = static_cast<double>(drag) * touch_distance_factor / scale_;
-        settings.double_tap_distance = static_cast<double>(double_click) * touch_distance_factor / scale_;
-        settings.double_tap_nanoseconds = static_cast<std::uint64_t>(GetDoubleClickTime()) * 1'000'000U;
+        const double drag_slop = static_cast<double>(drag) * touch_distance_factor / scale_;
+        const double double_click_distance = static_cast<double>(double_click) * touch_distance_factor / scale_;
+        const std::uint64_t double_click_time = static_cast<std::uint64_t>(GetDoubleClickTime()) * 1'000'000U;
+        settings.slop = std::max(touch_detail::touch_tap_slop, drag_slop);
+        settings.double_tap_distance = std::max(touch_detail::touch_double_tap_distance, double_click_distance);
+        settings.double_tap_nanoseconds = std::max(touch_detail::touch_double_tap_nanoseconds, double_click_time);
         settings.gestures_requested = (*model_).gesture_input_requested();
         return settings;
     }
 
     // Dispatches what the touch rules decided, in their order (pointer
-    // events, the gesture, the context request), then sets the hold wake
-    // as they asked.
+    // events, the gesture, the hold ring, the context request), then sets
+    // the hold wake as they asked.
     void dispatch_touch(const touch_detail::TouchReport& report) {
         for (std::size_t index = 0; index < report.pointer_count; ++index) {
             static_cast<void>(dispatch(report.pointers[index]));
         }
         if (report.has_gesture) {
             static_cast<void>(dispatch(report.gesture));
+        }
+        if (model_) {
+            touch_detail::dispatch_touch_hold_ring(*model_, report);
         }
         if (report.has_context) {
             HostContextRequestEvent request{};
@@ -6290,6 +6306,7 @@ HostCapabilities build_windows_capabilities() {
                 HostCapability::window_backdrops |
                 HostCapability::compositor_notifications |
                 HostCapability::presentation_preferences |
+                HostCapability::accessibility_preferences |
                 HostCapability::transient_surfaces |
                 HostCapability::window_corners |
                 HostCapability::window_state_reports |

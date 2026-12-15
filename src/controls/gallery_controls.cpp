@@ -54,47 +54,47 @@ constexpr Color backplane_wash_dark = Color::rgba(34, 42, 50);
 
 [[nodiscard]] std::string metric_text(std::string_view id, const MetricsSnapshot& m)
 {
-    char buffer[256]{};
+    std::array<char, 256> buffer{};
     if (id == "gallery.diagnostics.about") {
         // snprintf terminates the text even when it cuts it; a cut label is harmless here.
-        static_cast<void>(std::snprintf(buffer, sizeof(buffer),
+        static_cast<void>(std::snprintf(buffer.data(), buffer.size(),
                                         "%s %s · %zu pages · %zu registry records · renderer: %s",
                                         std::string(gallery_program_name).c_str(), GUI_FORMS_VERSION_STRING,
                                         gallery_pages.size(), control_catalog.size(), m.renderer_name.c_str()));
     } else if (id == "gallery.diagnostics.renderer") {
-        static_cast<void>(std::snprintf(buffer, sizeof(buffer), "%s", m.renderer_name.c_str()));
+        static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "%s", m.renderer_name.c_str()));
     } else if (id == "gallery.diagnostics.controls") {
-        static_cast<void>(std::snprintf(buffer, sizeof(buffer), "controls %llu / IDs %llu / cache %llu",
+        static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "controls %llu / IDs %llu / cache %llu",
                                         static_cast<unsigned long long>(m.control_count),
                                         static_cast<unsigned long long>(m.stable_id_count),
                                         static_cast<unsigned long long>(m.display_cache_entries)));
     } else if (id == "gallery.diagnostics.layout") {
-        static_cast<void>(std::snprintf(buffer, sizeof(buffer), "measure %llu / arrange %llu",
+        static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "measure %llu / arrange %llu",
                                         static_cast<unsigned long long>(m.measure_passes),
                                         static_cast<unsigned long long>(m.arrange_passes)));
     } else if (id == "gallery.diagnostics.paint") {
-        static_cast<void>(std::snprintf(buffer, sizeof(buffer), "paint %llu / chunks %llu new, %llu reused",
+        static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "paint %llu / chunks %llu new, %llu reused",
                                         static_cast<unsigned long long>(m.paint_passes),
                                         static_cast<unsigned long long>(m.display_chunks_rebuilt),
                                         static_cast<unsigned long long>(m.display_chunks_reused)));
     } else if (id == "gallery.diagnostics.input") {
-        static_cast<void>(std::snprintf(buffer, sizeof(buffer), "input %llu / focus %llu / activate %llu",
+        static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "input %llu / focus %llu / activate %llu",
                                         static_cast<unsigned long long>(m.input_events),
                                         static_cast<unsigned long long>(m.focus_transitions),
                                         static_cast<unsigned long long>(m.activations)));
     } else if (id == "gallery.diagnostics.flush") {
-        static_cast<void>(std::snprintf(buffer, sizeof(buffer), "wake %llu / deadlines %llu / motion %llu",
+        static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "wake %llu / deadlines %llu / motion %llu",
                                         static_cast<unsigned long long>(m.scheduler_wakes),
                                         static_cast<unsigned long long>(m.frame_deadlines_fired),
                                         static_cast<unsigned long long>(m.motion_clock_ticks)));
     } else if (id == "gallery.diagnostics.present") {
-        static_cast<void>(std::snprintf(buffer, sizeof(buffer), "present %llu / worst %.3f ms",
+        static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "present %llu / worst %.3f ms",
                                         static_cast<unsigned long long>(m.frames_presented),
                                         static_cast<double>(m.worst_present_duration_nanoseconds) / 1'000'000.0));
     } else {
         return {};
     }
-    const std::string text(buffer);
+    const std::string text(buffer.data());
     return text;
 }
 
@@ -367,6 +367,11 @@ void arm(RuleSet& rules, const RuleTrigger& trigger, GalleryContext& context,
 
 void GalleryContext::follow_colour_scheme(const PresentationSettings& settings)
 {
+    // The subscription is the context's, not the page's: a disposed page
+    // takes no wash.
+    if (!(*pages.gallery_backplane).is_alive()) {
+        return;
+    }
     const bool dark = settings.colour_scheme == ColourScheme::dark;
     SurfaceMaterial backplane;
     backplane.fills = {MaterialFillLayer::solid(dark ? backplane_wash_dark : backplane_wash)};

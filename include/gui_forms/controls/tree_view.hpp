@@ -97,6 +97,11 @@ public:
     void on_text_input(TextInputEvent& event) override;
     void on_focus_changed(bool focused) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // A finger pans the rows when they overflow (TouchAction); its pan
+    // position is the top row in logical units plus the offset a
+    // precise wheel left in the top row; its snap travel is the way to the
+    // row boundary its scroll_snap rests on (scrollable_control/row_scroll.hpp).
+    [[nodiscard]] TouchDeclaration touch_declaration(Point window_position) const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
     bool on_semantic_child_action(std::string_view stable_id,
                                   SemanticAction action,
@@ -143,6 +148,10 @@ public:
     [[nodiscard]] std::vector<Item> realized_items() const;
 
 protected:
+    // Its natural size (collection_view_natural_size, layout study stage
+    // A), where its container does not stretch it; min-content equals
+    // max-content.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void on_mouse_down(MouseEventArgs& arguments) override;
     void on_mouse_up(MouseEventArgs& arguments) override;
     void on_mouse_move(MouseEventArgs& arguments) override;
@@ -181,6 +190,9 @@ private:
     // off below them. The row count of painting and the realized items;
     // semantics stops at the fully visible rows.
     [[nodiscard]] std::size_t shown_row_end() const noexcept;
+    // How far up a precise wheel left the rows within the top row: the
+    // offset while the top row is the one it was set for, else zero.
+    [[nodiscard]] double top_row_offset() const noexcept;
     void ensure_visible(std::size_t visible_row);
     void select_visible_row(std::size_t visible_row, bool activate);
     void type_select(std::string_view text);
@@ -204,6 +216,12 @@ private:
     std::uint32_t pressed_click_count_{1U};
     bool pressed_expander_{};
     std::size_t top_row_{};
+    // Where a precise wheel left the tree within its top row
+    // (row_scroll.hpp): the rows stand row_offset_ higher while the top row
+    // is row_offset_top_; any other move of the top row leaves them on a
+    // boundary (top_row_offset).
+    double row_offset_{};
+    std::size_t row_offset_top_{};
     std::string type_prefix_;
     IntervalPoint last_type_time_{};
     bool focused_{};

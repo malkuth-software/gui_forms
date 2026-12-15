@@ -9,10 +9,12 @@
     "gui_forms/controls/list_view_values.hpp",
     "gui_forms/image_list.hpp",
     "gui_forms/theme/owner_draw/owner_draw.hpp",
-    "gui_forms/types.hpp"
+    "gui_forms/types.hpp",
+    "gui_forms/controls/shared_property_enums.hpp"
   ],
   "shared": [
-    "FontCapability"
+    "FontCapability",
+    "ScrollSnapCapability"
   ],
   "properties": [
     {
@@ -448,6 +450,40 @@
         "prepare validates the value; written drops the pressed and hot column and bumps the layout revision before invalidating"
       ],
       "sample": "ListViewHeaderStyle::none"
+    },
+    {
+      "name": "scroll_snap",
+      "capability": "ScrollSnap",
+      "value": "ScrollSnap",
+      "initial": "ScrollSnap::none",
+      "comment": "Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).",
+      "getter": null,
+      "setter": null,
+      "clear": null,
+      "field": null,
+      "event": null,
+      "on_changed": false,
+      "localizable": null,
+      "table": {
+        "kind": "enumeration",
+        "category": "Behavior",
+        "description": "Where a precise scroll comes to rest: none, on a row boundary when close to one (proximity) or always (mandatory), as CSS scroll-snap-type.",
+        "default": "PropertyDefault::enumerator(\"scroll_snap\", \"none\", 0)",
+        "effects": "Dirty::none",
+        "subtree": false,
+        "bindable": false,
+        "browsable": true,
+        "nullable": false,
+        "enumeration": "scroll_snap_detail::scroll_snap_enum()",
+        "reset": null,
+        "registry": false
+      },
+      "effects": null,
+      "hooks": "hand",
+      "hand": [
+        "shared ScrollSnapCapability<ListView>; prepare checks the value; written has nothing to touch: the window reads it at a precise scroll's rest through touch_declaration (snap_travel). Written by hand like TextBox columns and rows (layout stage A)"
+      ],
+      "sample": "ScrollSnap::mandatory"
     }
   ],
   "not_properties": [

@@ -9730,7 +9730,7 @@
     "ErrorProviderBlinkRateCapability": {
       "declaration_header": "include/gui_forms/components/error_provider/error_provider_capabilities/error_provider_capabilities.hpp",
       "methods": {
-        "assign": "Writes `blink_rate`; `(*control).blink_rate = value` calls it. The declaring class's `prepare_write` hook checks the value, the cell stores it when it differs from the current value, and the `written` hook applies the change and raises the property's change event. An equal value changes nothing. The blink interval, 50 ms to 1 minute (`std::invalid_argument` otherwise)."
+        "assign": "Writes `blink_rate`; `(*control).blink_rate = value` calls it. The declaring class's `prepare_write` hook checks the value, the cell stores it when it differs from the current value, and the `written` hook applies the change and raises the property's change event. An equal value changes nothing. The blink interval, 167 ms (three flashes a second, minimum_flash_phase) to 1 minute (`std::invalid_argument` otherwise)."
       }
     },
     "ErrorProviderBlinkStyleCapability": {

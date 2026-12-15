@@ -1,5 +1,6 @@
 #include "../../core/binding/property_table/local_entries.hpp"
 #include "../../core/anatomy/field_tables.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/button_text_box.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -345,7 +346,7 @@ std::vector<std::size_t> ButtonTextBox::State::visible_order(const ButtonTextBox
 
 namespace {
 
-std::string_view button_name(const EditButton& button) noexcept {
+std::string_view button_name(const EditButton& button GUI_FORMS_LIFETIMEBOUND) noexcept {
     if (!button.caption.empty()) {
         return button.caption;
     }
@@ -690,6 +691,7 @@ SemanticDescriptor ButtonTextBox::semantic_descriptor() const {
     descriptor.name = accessible_name.read();
     descriptor.description =
         accessible_description.read().empty() ? placeholder_text.read() : accessible_description.read();
+    descriptor.placeholder = placeholder_text.read();
     descriptor.value = text.read();
     if ((*state_).editor_) {
         descriptor.text_selection = (*(*state_).editor_).semantic_descriptor().text_selection;

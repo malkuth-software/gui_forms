@@ -54,6 +54,20 @@ std::uint64_t Window::toast_id() const noexcept {
     return id;
 }
 
+void Window::note_toast_inputs(bool focus_moved) {
+    if (toasts_) {
+        (*toasts_).note_inputs(focus_moved);
+    }
+}
+
+Control::Ptr Window::toast_focus_region() const noexcept {
+    if (!toasts_) {
+        return Control::Ptr{};
+    }
+    Control::Ptr region = (*toasts_).focus_region();
+    return region;
+}
+
 void Window::raise_toast_dismissed(const ToastDismissal& dismissal) {
     gui_forms::detail::call_out_last(toast_dismissed_, dismissal);
 }

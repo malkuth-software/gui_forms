@@ -1,3 +1,4 @@
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/svg_item.hpp"
 #include <array>
 #include <chrono>
@@ -15,7 +16,7 @@ void check(bool condition, const char* reason) {
         std::abort();
     }
 }
-std::span<const std::byte> bytes(std::string_view text) {
+std::span<const std::byte> bytes(std::string_view text GUI_FORMS_LIFETIMEBOUND) {
     return std::as_bytes(std::span<const char>(text.data(), text.size()));
 }
 class Probe final : public Painter {

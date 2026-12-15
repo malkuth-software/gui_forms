@@ -84,6 +84,8 @@ Types
      - The text an inspect section appends to, borrowed for its run.
    * - :cpp:class:`ModelToolCall <gui_forms::automation::ModelToolCall>`
      - One call of a tool, borrowed for the handler's run.
+   * - :cpp:class:`ModelToolRefusal <gui_forms::automation::ModelToolRefusal>`
+     - The registrations refused so far (register_model_tool and register_model_inspect_section), oldest first, the newest 64 kept: the name as given (cut to 64 bytes, empty for null) and why.
    * - :cpp:class:`ModelToolReply <gui_forms::automation::ModelToolReply>`
      - The reply a handler fills, borrowed for its run: text, structured content and images, or one failure with text.
    * - :cpp:class:`ModelToolSpec <gui_forms::automation::ModelToolSpec>`
@@ -126,6 +128,8 @@ Types
      - The selection and caret of a node's text, as UTF-8 byte offsets into the node's value, on grapheme boundaries; with nothing selected the anchor and the caret are the same offset.
    * - :cpp:class:`TextInputEvent <gui_forms::TextInputEvent>`
      - TextInputEvent owns UTF-8 text or composition payload plus replacement range and mutable handled state.
+   * - :cpp:class:`TouchDeclaration <gui_forms::TouchDeclaration>`
+     - What one control says of a touch contact landing on it at a window position (Control::touch_declaration), read once at the settle: allows: its declared TouchAction (automatic to inherit), which the window intersects with every other on the path to the root; pans: the axes the control itself scrolls when a finger pans it (a scrolling control's axes that can move now; automatic for a control that scrolls nothing).
 
 .. cpp:namespace:: gui_forms
 
@@ -1056,6 +1060,20 @@ Types
 
 .. cpp:namespace:: gui_forms::automation
 
+.. cpp:struct:: ModelToolRefusal final
+
+   ``#include <gui_forms/automation/tools/model_tools.hpp>`` (:src:`source <include/gui_forms/automation/tools/model_tools.hpp>`)
+
+   The registrations refused so far (register_model_tool and register_model_inspect_section), oldest first, the newest 64 kept: the name as given (cut to 64 bytes, empty for null) and why. The count is every refusal, kept or not; model_tool_refusal reads refusal ``index`` (numbered from 0 in the order refused) while it is kept. A refused tool is never served; the windows tool tells a connected model of each one, so a refusal cannot pass unseen. Any thread.
+
+   .. cpp:member:: std::array<char, 65> name
+
+   .. cpp:member:: ModelToolRegistration reason
+
+      Default: ``{ModelToolRegistration::invalid_name}``.
+
+.. cpp:namespace:: gui_forms::automation
+
 .. cpp:class:: ModelToolReply final
 
    ``#include <gui_forms/automation/tools/model_tools.hpp>`` (:src:`source <include/gui_forms/automation/tools/model_tools.hpp>`)
@@ -1612,7 +1630,7 @@ Types
 
    .. cpp:function:: bool accepted() const noexcept
 
-      Whether relative pointer input is on: the result is ``granted``, or ``degraded`` (on with less than was asked, as ``raw``, ``cursor_hidden`` and ``host_relative`` say).
+      Whether relative pointer input is on: the result is ``granted``, or ``degraded`` (on with less than was asked, as :cpp:member:`raw <gui_forms::RelativePointerGrant::raw>`, :cpp:member:`cursor_hidden <gui_forms::RelativePointerGrant::cursor_hidden>` and :cpp:member:`host_relative <gui_forms::RelativePointerGrant::host_relative>` say).
 
    .. cpp:member:: RelativePointerResult result
 
@@ -1766,6 +1784,22 @@ Types
 
    .. cpp:member:: bool announces_on_appearance
 
+   .. cpp:member:: std::string unit
+
+   .. cpp:member:: std::string labelled_by
+
+   .. cpp:member:: std::string validation_message
+
+   .. cpp:member:: SemanticDialogButton dialog_button
+
+      Default: ``{SemanticDialogButton::none}``.
+
+   .. cpp:member:: std::string label_for
+
+   .. cpp:member:: std::string placeholder
+
+   .. cpp:member:: bool assertive
+
    .. cpp:member:: SemanticState states
 
       Default: ``{SemanticState::none}``.
@@ -1839,6 +1873,26 @@ Types
    .. cpp:member:: bool multiline
 
    .. cpp:member:: bool announces_on_appearance
+
+   .. cpp:member:: std::string unit
+
+   .. cpp:member:: std::string labelled_by
+
+   .. cpp:member:: std::string validation_message
+
+   .. cpp:member:: SemanticDialogButton dialog_button
+
+      Default: ``{SemanticDialogButton::none}``.
+
+   .. cpp:member:: std::string label_for
+
+   .. cpp:member:: std::string placeholder
+
+   .. cpp:member:: bool assertive
+
+   .. cpp:member:: bool clipped
+
+      The node's bounds lie wholly outside what its ancestors show: a row scrolled out of its list, a control scrolled out of its panel. Hosts publish it as off screen (UI Automation IsOffscreen, AT-SPI without SHOWING); the node stays in the tree.
 
    .. cpp:member:: std::string tool_tip
 
@@ -1967,6 +2021,26 @@ Types
    .. cpp:member:: bool handled
 
       Set by the control that took the text.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: TouchDeclaration final
+
+   ``#include <gui_forms/events/input_events/input_events.hpp>`` (:src:`source <include/gui_forms/events/input_events/input_events.hpp>`)
+
+   What one control says of a touch contact landing on it at a window position (Control::touch_declaration), read once at the settle: allows: its declared TouchAction (automatic to inherit), which the window intersects with every other on the path to the root; pans: the axes the control itself scrolls when a finger pans it (a scrolling control's axes that can move now; automatic for a control that scrolls nothing). The nearest such control on the path is the pan's target; pan_position: where its scrolling stands on those axes (its scroll offset), which a fling reads to stop at the content's edge; snap_travel: the wheel-signed travel (positive toward the start, as wheel deltas are) that would bring its scrolling to rest on a snap point under its scroll_snap (ScrollSnap), zero when it stands on one or does not snap. The window reads it when any precise scroll (a touchpad's, a smooth mouse's, a pan's or a fling's) comes to rest, not only for touch, and glides that far.
+
+   .. cpp:member:: TouchAction allows
+
+      Default: ``{TouchAction::automatic}``.
+
+   .. cpp:member:: TouchAction pans
+
+      Default: ``{TouchAction::automatic}``.
+
+   .. cpp:member:: Point pan_position
+
+   .. cpp:member:: Point snap_travel
 
 Enumerations
 ------------
@@ -2315,22 +2389,6 @@ Enumerations
 
 .. cpp:namespace:: gui_forms::automation
 
-.. cpp:enum-class:: ModelToolRegistration
-
-   ``#include <gui_forms/automation/tools/model_tools.hpp>`` (:src:`source <include/gui_forms/automation/tools/model_tools.hpp>`)
-
-   .. cpp:enumerator:: added
-
-   .. cpp:enumerator:: invalid_name
-
-   .. cpp:enumerator:: duplicate
-
-   .. cpp:enumerator:: full
-
-   .. cpp:enumerator:: invalid_spec
-
-.. cpp:namespace:: gui_forms::automation
-
 .. cpp:enum-class:: ModelToolThread
 
    ``#include <gui_forms/automation/tools/model_tools.hpp>`` (:src:`source <include/gui_forms/automation/tools/model_tools.hpp>`)
@@ -2492,6 +2550,18 @@ Enumerations
    .. cpp:enumerator:: close
 
    .. cpp:enumerator:: count
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: SemanticDialogButton
+
+   ``#include <gui_forms/semantics/types/semantic_types.hpp>`` (:src:`source <include/gui_forms/semantics/types/semantic_types.hpp>`)
+
+   .. cpp:enumerator:: none
+
+   .. cpp:enumerator:: accept
+
+   .. cpp:enumerator:: cancel
 
 .. cpp:namespace:: gui_forms
 
@@ -2693,6 +2763,22 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: TouchAction
+
+   ``#include <gui_forms/events/input_events/input_events.hpp>`` (:src:`source <include/gui_forms/events/input_events/input_events.hpp>`)
+
+   .. cpp:enumerator:: automatic
+
+   .. cpp:enumerator:: none
+
+   .. cpp:enumerator:: pan_x
+
+   .. cpp:enumerator:: pan_y
+
+   .. cpp:enumerator:: pinch_zoom
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: WheelDeltaUnit
 
    ``#include <gui_forms/events/input_events/input_events.hpp>`` (:src:`source <include/gui_forms/events/input_events/input_events.hpp>`)
@@ -2766,9 +2852,13 @@ Functions, constants and aliases
 
 .. cpp:function:: bool set_opens_dialog(const char* stable_id, bool opens, const char* dialog_free_tool)
 
-   The node or command with stable identity ``stable_id`` opens a dialog the user answers (MCP round 1): the snapshot marks it needs_user and its press opens_dialog, and names ``dialog_free_tool`` when the program has a tool that does the same with arguments and no dialog (null or empty for none). A node or command whose name ends in "..." or the ellipsis counts as one without a mark. ``opens`` false removes the mark. False, changing nothing, for an identity or tool name that is null (the identity), empty (the identity), longer than 4096 bytes or not UTF-8.
+   The node or command with stable identity ``stable_id`` opens a dialog (MCP round 1): the snapshot marks its press opens_dialog, and the dialog is answered with the built-in dialogs and dialog_answer tools (the MCP dialogs design: dialog tools belong to GUI.Forms, never to a program). A node or command whose name ends in "..." or the ellipsis counts as one without a mark. ``opens`` false removes the mark. ``dialog_free_tool`` is retired (M7 (b)) and ignored; it is still checked as text. False, changing nothing, for an identity or tool name that is null (the identity), empty (the identity), longer than 4096 bytes or not UTF-8.
 
 .. cpp:function:: bool opens_dialog(const char* stable_id) noexcept
+
+.. cpp:function:: bool add_model_file_root(const char* absolute_folder)
+
+   A folder a model's paths may lie in (the MCP dialogs design, M5 (b)): a path the model gives an Open, Save or folder dialog is accepted inside the dialog's own folder, a folder declared here or a launch's --mcp-files folder, and refused as declined elsewhere. An absolute path; false, adding nothing, for a relative or empty one, text that is not UTF-8, or past 64 folders. Any thread.
 
 .. cpp:function:: void set_clipboard_readable_by_model(bool readable) noexcept
 
@@ -2828,6 +2918,12 @@ Functions, constants and aliases
 
    Declares a tool. In a build without the automation (high-integrity, or GUI_FORMS_MCP off) the tool is recorded and never served.
 
+.. cpp:function:: std::size_t model_tool_refusal_count() noexcept
+
+.. cpp:function:: bool model_tool_refusal(std::size_t index, ModelToolRefusal& refusal) noexcept
+
+   Refusal number ``index``, false when there is none or it is no longer kept.
+
 .. cpp:function:: bool unregister_model_tool(const char* name)
 
    Withdraws the tool ``name``; false when none has it. No call of it starts after this begins; its running calls see ModelToolReply::cancelled turn true, and this waits until those on other threads returned.
@@ -2839,6 +2935,10 @@ Functions, constants and aliases
 .. cpp:function:: bool unregister_model_inspect_section(const char* name)
 
 .. cpp:type:: ModelToolHandler = void (*)(void* context, const ModelToolCall& call, ModelToolReply& reply)
+
+.. cpp:var:: constexpr std::size_t maximum_model_tool_refusals
+
+   Value: ``64U``.
 
 .. cpp:type:: ModelInspectHandler = void (*)(void* context, const ModelInspectRequest& request, ModelInspectText& text)
 
@@ -2904,6 +3004,14 @@ Functions, constants and aliases
 
 .. cpp:function:: constexpr PointerSource pointer_source(std::uint32_t pointer_id) noexcept
 
+.. cpp:function:: constexpr bool has_touch_action(TouchAction actions, TouchAction requested) noexcept
+
+   Whether ``actions`` holds every flag of ``requested`` (automatic holds nothing).
+
+.. cpp:function:: constexpr TouchAction touch_pan_axes(TouchAction actions) noexcept
+
+   The pan flags of ``actions``.
+
 .. cpp:function:: constexpr bool has_drag_effect(DragEffect available, DragEffect requested) noexcept
 
 .. cpp:var:: constexpr std::uint32_t contact_pointer_bit
@@ -2917,6 +3025,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::uint32_t contact_identity_mask
 
    Value: ``0x3FFF'FFFFU``.
+
+.. cpp:var:: constexpr TouchAction touch_action_all
+
+   The flags a declaration can allow: both pans and the pinch. Value: ``TouchAction::pan_x | TouchAction::pan_y | TouchAction::pinch_zoom``.
 
 .. cpp:type:: DragDataItem = std::variant<DragTextData, DragFileListData, DragBinaryData>
 
@@ -2990,11 +3102,21 @@ Functions, constants and aliases
 
 .. cpp:function:: constexpr bool has_semantic_state(SemanticState states, SemanticState requested) noexcept
 
+.. cpp:function:: inline bool semantic_node_edits_text(const SemanticNode& node) noexcept
+
+   Whether a node's value is editable text a host publishes with text ranges (UIA's Text pattern, AppKit's text attributes, ATK's Text): a text box, or an editable combo box, whose editor's text and selection it publishes. Hosts add their own conditions (a control's own node, no protected content).
+
 .. cpp:function:: const char* semantic_role_name(SemanticRole role) noexcept
 
 .. cpp:function:: const char* semantic_action_name(SemanticAction action) noexcept
 
 .. cpp:function:: const char* semantic_orientation_name(SemanticOrientation orientation) noexcept
+
+.. cpp:function:: const char* semantic_dialog_button_name(SemanticDialogButton button) noexcept
+
+.. cpp:function:: const std::string& semantic_help_text(const SemanticNode& node) noexcept
+
+   The help text a host publishes for ``node``: its validation message while it is invalid and has one, else its description. Borrowed from ``node``.
 
 .. cpp:function:: const char* semantic_text_result_name(SemanticTextResult result) noexcept
 

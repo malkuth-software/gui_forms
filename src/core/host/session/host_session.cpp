@@ -5,6 +5,9 @@
 #include "../../failure/fail_fast.hpp"
 #include "../../surface_root/access/surface_host_access.hpp"
 #include "../../surface_root/access/surface_lifetime_access.hpp"
+#include "../../surface_root/access/surface_application_access.hpp"
+#include "../../application/application_state.hpp"
+#include "../../dispatcher/state/dispatcher_state.hpp"
 #include "drag_items.hpp"
 #include "host_session_ic_checks.hpp"
 #include "session_directory.hpp"
@@ -464,6 +467,20 @@ void HostSession::DispatchVisitor::operator()(
         ++(*session).snapshot_.close_requests;
         const bool hide_on_accept = payload.hide_on_accept;
         const bool asked_only = payload.query_only;
+        // A close the model's act asked for (request_close on its path)
+        // asks its closing handler on that path, whether the host delivers
+        // it within the act or at a later turn (M6); any other close on
+        // none.
+        std::uint64_t cause = 0U;
+        if (payload.reason == HostCloseReason::application) {
+            const std::shared_ptr<detail::ApplicationWindowState> state =
+                detail::SurfaceApplicationAccess::application_window(*window).lock();
+            if (state) {
+                cause = (*state).close_cause;
+                (*state).close_cause = 0U;
+            }
+        }
+        const detail::ModelCauseScope close_path(cause);
         // The session outlives the window's close handlers (the host owns
         // it); the window is checked by the visitor's caller: held.
         detail::call_out_held((*session).closing_, payload);

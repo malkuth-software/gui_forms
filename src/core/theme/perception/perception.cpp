@@ -5,12 +5,14 @@
 #include "stxlib/math.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace gui_forms {
@@ -435,7 +437,7 @@ const char* state_name(std::size_t state) noexcept {
     return "state";
 }
 
-void add_row(std::vector<RelationRow>& rows, const char* rule, RelationKind kind, bool dark, std::string subject,
+void add_row(std::vector<RelationRow>& rows, const std::string_view rule, RelationKind kind, bool dark, std::string subject,
              double measured, double minimum, double maximum) {
     RelationRow row{};
     row.rule = rule;
@@ -450,7 +452,7 @@ void add_row(std::vector<RelationRow>& rows, const char* rule, RelationKind kind
     rows.push_back(std::move(row));
 }
 
-std::string plate_subject(const char* what, std::size_t layer, std::size_t state) {
+std::string plate_subject(const std::string_view what, std::size_t layer, std::size_t state) {
     std::string result(what);
     result.append(" on ");
     result.append(layer_name(layer));
@@ -717,10 +719,11 @@ Color with_contrast(Color colour, Color against, double ratio, bool darken) noex
 }
 
 std::string colour_hex(Color colour) {
-    char text[8]{};
+    std::array<char, 8> text{};
     // Seven characters and the terminator always fit: nothing is cut.
-    static_cast<void>(std::snprintf(text, sizeof(text), "#%02x%02x%02x", colour.red, colour.green, colour.blue));
-    const std::string result(text);
+    static_cast<void>(
+        std::snprintf(text.data(), text.size(), "#%02x%02x%02x", colour.red, colour.green, colour.blue));
+    const std::string result(text.data());
     return result;
 }
 
@@ -737,38 +740,38 @@ std::string perceptual_depth_report(const PerceptualPalette& light, const Percep
         for (std::size_t layer = 0U; layer < depth_layer_count; ++layer) {
             const DepthPlate& plate = (*palette).plates[layer][0];
             const double lightness = perceived_lightness(plate.ground);
-            char line[160]{};
+            std::array<char, 160> line{};
             // A report line: snprintf terminates what it cuts, and a cut line
             // is harmless in a report, so the count is not read.
             static_cast<void>(std::snprintf(
-                line, sizeof(line), "%-9s %s  %.3f  %+.3f  %s  %5.2f     %s  %5.2f\n", layer_name(layer),
+                line.data(), line.size(), "%-9s %s  %.3f  %+.3f  %s  %5.2f     %s  %5.2f\n", layer_name(layer),
                 colour_hex(plate.ground).c_str(), lightness, layer == 0U ? 0.0 : lightness - previous,
                 colour_hex(plate.ink).c_str(), detail::contrast_ratio(plate.ink, plate.ground),
                 colour_hex(plate.muted_ink).c_str(), detail::contrast_ratio(plate.muted_ink, plate.ground)));
-            report.append(line);
+            report.append(line.data());
             previous = lightness;
         }
-        char line[256]{};
+        std::array<char, 256> line{};
         // As above: a cut report line is harmless, so the count is not read.
         static_cast<void>(std::snprintf(
-            line, sizeof(line), "accent %s (seed %s%s), on-accent %s; gold %s, on-gold %s; boundary %s; focus %s; link %s\n",
+            line.data(), line.size(), "accent %s (seed %s%s), on-accent %s; gold %s, on-gold %s; boundary %s; focus %s; link %s\n",
             colour_hex((*palette).accent).c_str(), colour_hex((*palette).seed_accent).c_str(),
             (*palette).accent_moved_off_gold ? ", moved off the gold" : "", colour_hex((*palette).on_accent).c_str(),
             colour_hex((*palette).gold).c_str(), colour_hex((*palette).on_gold).c_str(),
             colour_hex((*palette).boundary).c_str(), colour_hex((*palette).focus).c_str(),
             colour_hex((*palette).link).c_str()));
-        report.append(line);
+        report.append(line.data());
         report.append("rule             subject                                measured   bounds          verdict\n");
         for (const RelationRow& row : rows) {
             if (row.dark != (*palette).dark) {
                 continue;
             }
-            char entry[256]{};
+            std::array<char, 256> entry{};
             // As above: a cut report line is harmless, so the count is not read.
-            static_cast<void>(std::snprintf(entry, sizeof(entry), "%-16s %-38s %8.3f   [%.3f, %.3f]  %s\n",
+            static_cast<void>(std::snprintf(entry.data(), entry.size(), "%-16s %-38s %8.3f   [%.3f, %.3f]  %s\n",
                                             row.rule.c_str(), row.subject.c_str(), row.measured, row.minimum,
                                             row.maximum, row.verdict == RelationVerdict::pass ? "ok" : "BROKEN"));
-            report.append(entry);
+            report.append(entry.data());
         }
         report.push_back('\n');
     }

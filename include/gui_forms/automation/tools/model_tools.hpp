@@ -40,6 +40,7 @@
 
 #include "gui_forms/export/application_export.hpp"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 
@@ -193,7 +194,10 @@ private:
 
 using ModelToolHandler = void (*)(void* context, const ModelToolCall& call, ModelToolReply& reply);
 
-enum class ModelToolRegistration : std::uint8_t {
+// [[nodiscard]] on the type: every call returning one must look at it (the
+// MCP dialogs study found three of a program's tools refused and the
+// refusal thrown away). A refusal is also recorded, below.
+enum class [[nodiscard]] ModelToolRegistration : std::uint8_t {
     added,
     // The name is not 1 to 64 bytes of the allowed characters.
     invalid_name,
@@ -214,6 +218,22 @@ enum class ModelToolRegistration : std::uint8_t {
 // GUI_FORMS_MCP off) the tool is recorded and never served.
 [[nodiscard]] GUI_FORMS_API ModelToolRegistration register_model_tool(const ModelToolSpec& spec,
                                                                       ModelToolHandler handler, void* context);
+// The registrations refused so far (register_model_tool and
+// register_model_inspect_section), oldest first, the newest 64 kept: the
+// name as given (cut to 64 bytes, empty for null) and why. The count is
+// every refusal, kept or not; model_tool_refusal reads refusal `index`
+// (numbered from 0 in the order refused) while it is kept. A refused tool
+// is never served; the windows tool tells a connected model of each one, so
+// a refusal cannot pass unseen. Any thread.
+struct GUI_FORMS_API ModelToolRefusal final {
+    std::array<char, 65> name{};
+    ModelToolRegistration reason{ModelToolRegistration::invalid_name};
+};
+inline constexpr std::size_t maximum_model_tool_refusals = 64U;
+[[nodiscard]] GUI_FORMS_API std::size_t model_tool_refusal_count() noexcept;
+// Refusal number `index`, false when there is none or it is no longer kept.
+[[nodiscard]] GUI_FORMS_API bool model_tool_refusal(std::size_t index, ModelToolRefusal& refusal) noexcept;
+
 // Withdraws the tool `name`; false when none has it. No call of it starts
 // after this begins; its running calls see ModelToolReply::cancelled turn
 // true, and this waits until those on other threads returned.

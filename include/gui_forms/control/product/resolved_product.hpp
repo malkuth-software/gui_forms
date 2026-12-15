@@ -43,8 +43,9 @@ class Control;
 // an application role's fallback), or none for a literal or the initial
 // value, as a recipe color carries it: under forced high contrast
 // part_value has already answered `high_contrast_colour(origin,
-// ColourPosition::fill, state, selected)`, and a control drawing the color
-// in another position maps the unforced value itself.
+// ColourPosition::fill, state, selected, palette)` in the part's palette
+// (high_contrast_palette_of), and a control drawing the color in another
+// position maps the unforced value itself.
 struct GUI_FORMS_API StyleValue final {
     StylePropertyKind kind{StylePropertyKind::number};
     double number{};

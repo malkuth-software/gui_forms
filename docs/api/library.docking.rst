@@ -134,7 +134,7 @@ Related types
 
    .. cpp:function:: bool allows_side(DockSide side) const noexcept
 
-      Whether the panel may stand on ``side``: the value of the matching ``left``, ``top``, ``right`` or ``bottom`` field. Applies to the sides of the document area a docked stack may take and to the window edges the panel may be auto-hidden to.
+      Whether the panel may stand on ``side``: the value of the matching :cpp:member:`left <gui_forms::DockAllowedPlacements::left>`, :cpp:member:`top <gui_forms::DockAllowedPlacements::top>`, :cpp:member:`right <gui_forms::DockAllowedPlacements::right>` or :cpp:member:`bottom <gui_forms::DockAllowedPlacements::bottom>` field. Applies to the sides of the document area a docked stack may take and to the window edges the panel may be auto-hidden to.
 
    .. cpp:member:: bool docked
 
@@ -362,7 +362,7 @@ Related types
 
    .. cpp:member:: constexpr double tile
 
-      The cross: tiles of this side and gap, shrunk (not below ``minimum_tile``) to fit a small pane with ``cross_margin`` to spare. Default: ``24.0``.
+      The cross: tiles of this side and gap, shrunk (not below :cpp:member:`minimum_tile <gui_forms::DockDropMetrics::minimum_tile>`) to fit a small pane with :cpp:member:`cross_margin <gui_forms::DockDropMetrics::cross_margin>` to spare. Default: ``24.0``.
 
    .. cpp:member:: constexpr double tile_gap
 
@@ -378,7 +378,7 @@ Related types
 
    .. cpp:member:: constexpr double edge_tile
 
-      The window edges: a tile of this side inset by ``edge_margin`` from each edge's middle, and a band of ``edge_band`` along each edge. Default: ``18.0``.
+      The window edges: a tile of this side inset by :cpp:member:`edge_margin <gui_forms::DockDropMetrics::edge_margin>` from each edge's middle, and a band of :cpp:member:`edge_band <gui_forms::DockDropMetrics::edge_band>` along each edge. Default: ``18.0``.
 
    .. cpp:member:: constexpr double edge_margin
 

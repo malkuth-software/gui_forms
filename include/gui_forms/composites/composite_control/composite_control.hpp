@@ -85,6 +85,7 @@
 // change after it is made).
 
 #include "gui_forms/binding/value/binding_value.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/commands/command/command.hpp"
 #include "gui_forms/controls/user_control.hpp"
 #include "gui_forms/drag/drag_tracker/drag_tracker.hpp"
@@ -174,7 +175,7 @@ struct GUI_FORMS_API CompositeLoadResult final {
     std::string_view file, std::string_view document, std::span<const CompositeChildType> child_types);
 
 // The type's registered (snake case) name.
-[[nodiscard]] GUI_FORMS_API std::string_view composite_type_name(const CompositeDefinition& definition) noexcept;
+[[nodiscard]] GUI_FORMS_API std::string_view composite_type_name(const CompositeDefinition& definition GUI_FORMS_LIFETIMEBOUND) noexcept;
 
 // An event a composite raised (a declared <event>): its name as written,
 // borrowed from the definition, and its payload (null for none).
@@ -296,7 +297,20 @@ public:
 
     [[nodiscard]] const CompositeStatistics& statistics() const noexcept;
 
+    // The composite's size (layout stage A). A definition whose children
+    // make exactly one visible top-level child docked fill, its content
+    // root, measures as that child does under the same query, deflated by
+    // the composite's padding and the child's margin, plus those insets:
+    // a composite of a FlexPanel of labels takes the labels' natural size
+    // in a CSS container, as a stock control does. Any other definition
+    // measures as a UserControl. Either way the parts' own extent is a
+    // floor, a requested extent wins on its axis (without auto_size), and
+    // a definite axis of the query is answered exactly.
     [[nodiscard]] Size measure(Size available) override;
+    // The content root's baselines, offset by the padding and its margin;
+    // none without a content root or when the root has none.
+    [[nodiscard]] stxlib::Optional<double> first_baseline(double width) override;
+    [[nodiscard]] stxlib::Optional<double> last_baseline(double width) override;
     void arrange(Rect final_bounds) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
@@ -315,6 +329,7 @@ protected:
     // thread, inside the paint pass: it may not change properties, the
     // tree or the layout.
     virtual void paint_hook(Painter& painter, const CompositePaintHook& hook);
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
     void publish_part_geometry(std::span<PartGeometry> geometry) const override;
     void on_mouse_down(MouseEventArgs& arguments) override;
@@ -333,6 +348,15 @@ protected:
 private:
     friend class CompositeEvaluator;
     friend class CompositeInstanceAccess;
+
+    // The content root measure() describes: the one visible child, docked
+    // fill; null when there is none or another child is visible.
+    [[nodiscard]] Control* content_root() const noexcept;
+    // The extent the parts take over an empty client.
+    [[nodiscard]] Size parts_extent() const;
+    // The composite's answer to `constraint` through `content`, before a
+    // definite axis is applied.
+    [[nodiscard]] Size measure_through_content(Control& content, const LayoutConstraint& constraint);
 
     // The part geometry, cached between changes: `logical` before the
     // right-to-left mirror (what expressions read), `published` after.

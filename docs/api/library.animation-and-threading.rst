@@ -44,15 +44,15 @@ Related types
    * - :cpp:class:`AtomicThreadPool <gui_forms::AtomicThreadPool>`
      - The owner's threadpool_atomic_fast algorithm: synchronous batches, reusable task storage, STXlib's AtomicPool workers.
    * - :cpp:class:`FramePublication <gui_forms::FramePublication>`
-     - Optional display-driven adapter.
-   * - :cpp:class:`FrameUpdate <gui_forms::FrameUpdate>`
-     - One replaceable value per control operation.
+     - The typed form for a control's preview: the newest Value waits behind at most one outstanding grant, replacing the one before it, and the grant hands it to Owner's apply member.
+   * - :cpp:class:`FramePublication::Grant <gui_forms::FramePublication::Grant>`
+     -  
    * - :cpp:class:`MotionPolicy <gui_forms::MotionPolicy>`
      - MotionPolicy is the resolved environment policy for active/quiescent cadence, speed scaling, and presentation phase.
-   * - :cpp:class:`PublicationSlot <gui_forms::PublicationSlot>`
-     - A single producer and consumer on the owning UI thread.
-   * - :cpp:class:`PublicationSlot::Grant <gui_forms::PublicationSlot::Grant>`
-     - The selected value and the ticket that completes its publication.
+   * - :cpp:class:`PublicationGrant <gui_forms::PublicationGrant>`
+     - One opportunity, as a grant target receives it: its ticket, to release when the content was taken or the producer declines, and the display time of the frame it is for.
+   * - :cpp:class:`PublicationHandle <gui_forms::PublicationHandle>`
+     - The untyped handle.
    * - :cpp:class:`SharedBatch <gui_forms::SharedBatch>`
      - A batch begin_shared published to the shared pool: open until finish, which waits for its last task and gives the pool back.
 
@@ -169,71 +169,50 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: template<class Owner, class Value> FramePublication final
+.. cpp:class:: template <class Owner, class Value> FramePublication final
 
-   ``#include <gui_forms/animation/frame_update/frame_publication.hpp>`` (:src:`source <include/gui_forms/animation/frame_update/frame_publication.hpp>`)
+   ``#include <gui_forms/animation/frame_publication/frame_publication.hpp>`` (:src:`source <include/gui_forms/animation/frame_publication/frame_publication.hpp>`)
 
-   Optional display-driven adapter. The owner may publish, decline by releasing immediately, or keep the grant until its consumer is done. Release only after the relevant content has been read. This says nothing about scanout. Cancel on detach and before applying a terminal event.
+   The typed form for a control's preview: the newest Value waits behind at most one outstanding grant, replacing the one before it, and the grant hands it to Owner's apply member. Value is a self-contained snapshot (trivially copyable, not a pointer): no borrow crosses the grant. Keep the member in its Owner (a Control), call note_painted from on_paint and cancel on detach and before applying a terminal event (press, release, placement) directly. Ordered events (ink samples, key presses) keep their ordinary route.
 
 
    .. rubric:: Construction
 
-   .. cpp:function:: FramePublication(Owner& owner, Apply apply)
+   .. cpp:function:: FramePublication(Owner& owner, Apply apply, PublicationMode mode = PublicationMode::retained)
 
 
    .. rubric:: Properties
 
-   .. cpp:function:: std::uint64_t outstanding() const noexcept
+   .. cpp:function:: PublicationTicket outstanding() const noexcept
 
    .. cpp:function:: bool pending() const noexcept
+
+   .. cpp:function:: std::uint64_t grants() const noexcept
 
 
    .. rubric:: Methods
 
    .. cpp:function:: bool submit(const Value& value)
 
-   .. cpp:function:: void note_painted(std::uint64_t ticket)
+      Offers ``value``, replacing a waiting one. False when no host can grant it (PublicationHandle::need); the value is dropped and the caller applies it directly.
 
-      A hidden owner's timer rests until the next paint. An unrelated paint can resume that timer but cannot release a held result.
+   .. cpp:function:: void note_painted(PublicationTicket seen)
 
-   .. cpp:function:: void release(std::uint64_t ticket)
+   .. cpp:function:: void release(PublicationTicket ticket)
 
    .. cpp:function:: void cancel() noexcept
-
-   .. cpp:type:: Grant = typename PublicationSlot<Value>::Grant
 
    .. cpp:type:: Apply = void (Owner::*)(Grant, FrameTime)
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: template<class Owner, class Value> FrameUpdate final
+.. cpp:struct:: FramePublication::Grant final
 
-   ``#include <gui_forms/animation/frame_update/frame_update.hpp>`` (:src:`source <include/gui_forms/animation/frame_update/frame_update.hpp>`)
+   ``#include <gui_forms/animation/frame_publication/frame_publication.hpp>`` (:src:`source <include/gui_forms/animation/frame_publication/frame_publication.hpp>`)
 
-   One replaceable value per control operation. All calls are on the UI thread. Keep this nonmoving member in its owner, cancel it on detach, and call note_painted when the affected content paints. The owner and its callback must outlive the member. Values are self-contained snapshots. submit never invokes application code synchronously. A burst changes neither the number of scheduled requests nor the display deadline. The display-paced AnimationTimer gates damaging updates on actual paint. When input stops, one empty tick disarms the request. No idle polling. A terminal event with an authoritative value cancels before applying that value synchronously. Keep ordered events (ink samples, key presses, button transitions) on their ordinary route.
+   .. cpp:member:: Value value
 
-
-   .. rubric:: Construction
-
-   .. cpp:function:: explicit FrameUpdate(Owner& owner, Apply apply)
-
-
-   .. rubric:: Properties
-
-   .. cpp:function:: bool pending() const noexcept
-
-
-   .. rubric:: Methods
-
-   .. cpp:function:: bool submit(Value value)
-
-      False means this profile supplies no display ticks (for example, motion disabled). The caller still has its value for direct use.
-
-   .. cpp:function:: void cancel() noexcept
-
-   .. cpp:function:: void note_painted()
-
-   .. cpp:type:: Apply = AnimationTickResult (Owner::*)(Value, FrameTime)
+   .. cpp:member:: PublicationTicket ticket
 
 .. cpp:namespace:: gui_forms
 
@@ -248,7 +227,7 @@ Related types
 
    .. cpp:function:: constexpr bool active() const noexcept
 
-      Whether animations run: ``enabled`` and not ``paused``.
+      Whether animations run: :cpp:member:`enabled <gui_forms::MotionPolicy::enabled>` and not :cpp:member:`paused <gui_forms::MotionPolicy::paused>`.
 
    .. cpp:function:: constexpr bool quiescent() const noexcept
 
@@ -256,18 +235,18 @@ Related types
 
    .. cpp:function:: constexpr double speed_scale() const noexcept
 
-      The factor applied to accumulated animation phase: 0.35 under ``reduced``, else 1.0.
+      The factor applied to accumulated animation phase: 0.35 under :cpp:member:`reduced <gui_forms::MotionPolicy::reduced>`, else 1.0.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: constexpr FrameInterval frame_interval(FrameInterval full_motion_interval) const noexcept
 
-      The frame interval to animate at, given the full-motion interval: under ``reduced``, an interval shorter than 100 ms becomes 100 ms; otherwise the interval is returned unchanged.
+      The frame interval to animate at, given the full-motion interval: under :cpp:member:`reduced <gui_forms::MotionPolicy::reduced>`, an interval shorter than 100 ms becomes 100 ms; otherwise the interval is returned unchanged.
 
    .. cpp:function:: constexpr double presentation_phase(double phase) const noexcept
 
-      Maps a phase in 0 to 1 for drawing: under ``reduced`` it is pulled toward 0.5 so the travel is half the full-motion excursion (``0.5 + (phase - 0.5) * 0.5``); otherwise it is returned unchanged.
+      Maps a phase in 0 to 1 for drawing: under :cpp:member:`reduced <gui_forms::MotionPolicy::reduced>` it is pulled toward 0.5 so the travel is half the full-motion excursion (``0.5 + (phase - 0.5) * 0.5``); otherwise it is returned unchanged.
 
    .. cpp:member:: bool enabled
 
@@ -279,43 +258,74 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: template<class Value> PublicationSlot final
+.. cpp:struct:: PublicationGrant final
 
-   ``#include <gui_forms/animation/frame_update/frame_publication.hpp>`` (:src:`source <include/gui_forms/animation/frame_update/frame_publication.hpp>`)
+   ``#include <gui_forms/animation/frame_publication/frame_publication.hpp>`` (:src:`source <include/gui_forms/animation/frame_publication/frame_publication.hpp>`)
 
-   A single producer and consumer on the owning UI thread. One value can wait behind one outstanding publication. No queue and no spin while the consumer holds the slot. A new value replaces only the waiting value. The ticket identifies the publication, not a display refresh. A delayed acknowledgement after cancellation must not retire a newer publication.
+   One opportunity, as a grant target receives it: its ticket, to release when the content was taken or the producer declines, and the display time of the frame it is for.
+
+   .. cpp:member:: PublicationTicket ticket
+
+   .. cpp:member:: FrameTime frame_time
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: PublicationHandle final
+
+   ``#include <gui_forms/animation/frame_publication/frame_publication.hpp>`` (:src:`source <include/gui_forms/animation/frame_publication/frame_publication.hpp>`)
+
+   The untyped handle. UI thread only.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: PublicationHandle() noexcept
 
 
    .. rubric:: Properties
 
-   .. cpp:function:: bool pending() const noexcept
+   .. cpp:function:: bool bound() const noexcept
 
-   .. cpp:function:: bool available() const noexcept
+   .. cpp:function:: bool needed() const noexcept
 
-   .. cpp:function:: std::uint64_t outstanding() const noexcept
+   .. cpp:function:: PublicationTicket outstanding() const noexcept
+
+   .. cpp:function:: bool scheduled() const noexcept
+
+      An opportunity is requested from the window.
+
+   .. cpp:function:: std::uint64_t grants() const noexcept
+
+      Grants issued since the last bind.
 
 
    .. rubric:: Methods
 
-   .. cpp:function:: void offer(const Value& value) noexcept
+   .. cpp:function:: void bind(Control& owner, PublicationMode mode, Grant grant)
 
-   .. cpp:function:: std::optional<Grant> take() noexcept
+      Binds the handle to ``owner`` (observed, never kept alive) with its mode and grant target, revoking an earlier binding. An empty ``grant`` throws std::invalid_argument and leaves the handle as it was. Call it once the owner is managed (make_control), not from its constructor.
 
-   .. cpp:function:: bool release(std::uint64_t ticket) noexcept
+   .. cpp:function:: bool need()
 
-   .. cpp:function:: void cancel() noexcept
+      Opens the need. True when a host may grant it: the owner is alive and in a window (shown or not: a hidden owner's need waits for its next paint). False, and no need held, for an unbound handle, an owner that is gone or in no window, and a build without motion (GUI_FORMS_HIGH_INTEGRITY); the producer then applies its content directly. Never calls the grant target.
 
-.. cpp:namespace:: gui_forms
+   .. cpp:function:: void withdraw() noexcept
 
-.. cpp:struct:: PublicationSlot::Grant final
+      Closes the need; an outstanding grant stays until released.
 
-   ``#include <gui_forms/animation/frame_update/frame_publication.hpp>`` (:src:`source <include/gui_forms/animation/frame_update/frame_publication.hpp>`)
+   .. cpp:function:: bool release(PublicationTicket ticket)
 
-   The selected value and the ticket that completes its publication.
+      The granted content was taken, or the producer declines the grant. False for any ticket but the outstanding one. An open need is offered the next frame.
 
-   .. cpp:member:: Value value
+   .. cpp:function:: void note_painted(PublicationTicket seen)
 
-   .. cpp:member:: std::uint64_t ticket
+      The owner painted. ``seen`` is the ticket outstanding when the paint began (outstanding() then), so a paint that started before a grant cannot release it. Resumes a need held while the owner was hidden.
+
+   .. cpp:function:: void revoke() noexcept
+
+      Ends the need and the outstanding grant (detach, a terminal event).
+
+   .. cpp:type:: Grant = std::function<void(PublicationGrant)>
 
 .. cpp:namespace:: gui_forms
 

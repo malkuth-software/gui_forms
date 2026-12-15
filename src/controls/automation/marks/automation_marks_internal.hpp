@@ -35,6 +35,7 @@ void take_model_effects(std::vector<std::string>& effects);
 void append_pending_states(std::string& text);
 // The program's note (set_model_app_note), copied.
 [[nodiscard]] std::string app_note_copy();
-[[nodiscard]] bool opens_dialog_mark(std::string_view stable_id, std::string& tool);
+// Whether `stable_id` is marked as opening a dialog (set_opens_dialog).
+[[nodiscard]] bool opens_dialog_mark(std::string_view stable_id);
 
 } // namespace gui_forms::automation::detail

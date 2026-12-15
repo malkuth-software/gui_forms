@@ -133,6 +133,89 @@ double estimated_text_width(std::string_view text, FontSpec font) noexcept {
     return width;
 }
 
+FieldTextMetrics field_text_metrics(const Control& measurer, const FontSpec font) {
+    const TextExtent zero = measurer.measure_text_extent_utf8("0", font);
+    const TextExtent line = measurer.measure_text_extent_utf8("Mg", font);
+    FieldTextMetrics metrics{};
+    metrics.character_advance = zero.logical_size.width > 0.0 ? zero.logical_size.width : font.size * 0.5;
+    const double face_line = line.ascent + line.descent + line.line_gap;
+    metrics.line_height = std::max(1.0, std::max(line.logical_size.height, face_line));
+    return metrics;
+}
+
+namespace {
+
+double leaf_axis_extent(const AvailableExtent axis, const double requested, const double min_content,
+                        const double max_content, const double least, const double most) noexcept {
+    if (axis.kind == AvailableExtentKind::definite) {
+        return axis.extent.value();
+    }
+    double extent = max_content;
+    if (requested > 0.0) {
+        extent = requested;
+    } else if (axis.kind == AvailableExtentKind::min_content) {
+        extent = min_content;
+    } else if (axis.kind == AvailableExtentKind::at_most) {
+        extent = std::min(max_content, std::max(min_content, axis.extent.value()));
+    }
+    if (axis.kind == AvailableExtentKind::at_most) {
+        extent = std::min(extent, axis.extent.value());
+    }
+    extent = std::max(extent, least);
+    if (most > 0.0) {
+        extent = std::min(extent, most);
+    }
+    return std::max(0.0, extent);
+}
+
+} // namespace
+
+Size leaf_intrinsic_size(const Control& control, const LayoutConstraint& constraint, const Size min_content,
+                         const Size max_content) noexcept {
+    const Rect requested = control.requested_bounds();
+    const Size least = control.minimum_size.read();
+    const Size most = control.maximum_size.read();
+    const double width = leaf_axis_extent(constraint.width, requested.width, min_content.width, max_content.width,
+                                          least.width, most.width);
+    const double height = leaf_axis_extent(constraint.height, requested.height, min_content.height,
+                                           max_content.height, least.height, most.height);
+    const Size measured{width, height};
+    return measured;
+}
+
+Size collection_view_natural_size(const Control& measurer, const FontSpec font) {
+    constexpr double columns = 20.0;
+    constexpr double lines = 8.0;
+    constexpr double well_insets = 4.0;
+    constexpr double scroll_bar = 16.0;
+    const FieldTextMetrics metrics = field_text_metrics(measurer, font);
+    const Size natural{columns * metrics.character_advance + well_insets + scroll_bar,
+                       lines * metrics.line_height + well_insets};
+    return natural;
+}
+
+LayoutConstraint width_given_query(const double width) noexcept {
+    const double bounded = std::clamp(width, 0.0, practical_unbounded_extent);
+    const LayoutConstraint constraint{definite_extent(LogicalLength{bounded}), max_content_extent()};
+    return constraint;
+}
+
+double field_text_baseline(const double height, const FontSpec font) noexcept {
+    const double centred = (height + font.size) * 0.5 - 1.0;
+    const double baseline = std::max(font.size, centred);
+    return baseline;
+}
+
+double widest_text_width(const Control& measurer, const std::span<const std::string> texts, const FontSpec font) {
+    const std::size_t count = std::min(texts.size(), maximum_measured_items);
+    double widest = 0.0;
+    for (std::size_t index = 0U; index < count; ++index) {
+        const TextExtent extent = measurer.measure_text_extent_utf8(texts[index], font);
+        widest = std::max(widest, extent.logical_size.width);
+    }
+    return widest;
+}
+
 bool valid_content_alignment(ContentAlignment alignment) noexcept {
     switch (alignment) {
     case ContentAlignment::top_left:

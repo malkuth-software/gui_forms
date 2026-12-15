@@ -1,4 +1,5 @@
 #include "../../collections/array.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/engine/effect_canvas/effect_canvas.hpp"
 #include "gui_forms/engine/effect/effect.hpp"
 #include "stxlib/math.hpp"
@@ -30,7 +31,7 @@ bool finite_point(Point point) noexcept {
 }
 
 // The live stops of `gradient`, or none when its count is out of range.
-std::span<const GradientStop> live_stops(const EffectGradient& gradient) noexcept {
+std::span<const GradientStop> live_stops(const EffectGradient& gradient GUI_FORMS_LIFETIMEBOUND) noexcept {
     if (gradient.count < 2U || gradient.count > gradient.stops.size()) {
         return {};
     }
@@ -41,7 +42,7 @@ std::span<const GradientStop> live_stops(const EffectGradient& gradient) noexcep
 // The live elements of a batch, or none when its count is past its
 // capacity or below `minimum`.
 template <typename Item>
-std::span<const Item> live_batch(const EffectArray<Item, maximum_effect_batch>& batch, std::size_t minimum) noexcept {
+std::span<const Item> live_batch(const EffectArray<Item, maximum_effect_batch>& batch GUI_FORMS_LIFETIMEBOUND, std::size_t minimum) noexcept {
     if (batch.count < minimum || batch.count > batch.items.size()) {
         return {};
     }

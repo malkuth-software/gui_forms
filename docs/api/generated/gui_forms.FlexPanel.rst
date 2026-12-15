@@ -99,7 +99,7 @@ gui_forms::FlexPanel
 
       From :cpp:class:`ContainerControl <gui_forms::ContainerControl>`: properties :cpp:member:`auto_validate <gui_forms::ContainerControl::auto_validate>`, :cpp:func:`active_control <gui_forms::ContainerControl::active_control>`, :cpp:func:`effective_auto_validate <gui_forms::ContainerControl::effective_auto_validate>`; events :cpp:func:`auto_validate_changed <gui_forms::ContainerControl::auto_validate_changed>`; methods :cpp:func:`clear_active_control <gui_forms::ContainerControl::clear_active_control>`, :cpp:func:`contains_descendant <gui_forms::ContainerControl::contains_descendant>`, :cpp:func:`request_active_control <gui_forms::ContainerControl::request_active_control>`, :cpp:func:`validate <gui_forms::ContainerControl::validate>`, :cpp:func:`validate_children <gui_forms::ContainerControl::validate_children>`.
 
-      From :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`: properties :cpp:member:`auto_scroll <gui_forms::ScrollableControl::auto_scroll>`, :cpp:member:`auto_scroll_margin <gui_forms::ScrollableControl::auto_scroll_margin>`, :cpp:member:`auto_scroll_min_size <gui_forms::ScrollableControl::auto_scroll_min_size>`, :cpp:member:`auto_scroll_position <gui_forms::ScrollableControl::auto_scroll_position>`, :cpp:member:`wheel_scrolls <gui_forms::ScrollableControl::wheel_scrolls>`, :cpp:func:`scroll_position <gui_forms::ScrollableControl::scroll_position>`, :cpp:func:`viewport_rectangle <gui_forms::ScrollableControl::viewport_rectangle>`, :cpp:func:`horizontal_scroll <gui_forms::ScrollableControl::horizontal_scroll>`, :cpp:func:`vertical_scroll <gui_forms::ScrollableControl::vertical_scroll>`, :cpp:func:`hscroll <gui_forms::ScrollableControl::hscroll>`, :cpp:func:`vscroll <gui_forms::ScrollableControl::vscroll>`, :cpp:func:`last_scroll_event <gui_forms::ScrollableControl::last_scroll_event>`, :cpp:func:`scroll_event_revision <gui_forms::ScrollableControl::scroll_event_revision>`, :cpp:func:`scroll_snapshot <gui_forms::ScrollableControl::scroll_snapshot>`, :cpp:func:`scroll_target <gui_forms::ScrollableControl::scroll_target>`, :cpp:func:`scrolling_smoothly <gui_forms::ScrollableControl::scrolling_smoothly>`, :cpp:func:`parts <gui_forms::ScrollableControl::parts>`, :cpp:func:`states <gui_forms::ScrollableControl::states>`; events :cpp:func:`scroll <gui_forms::ScrollableControl::scroll>`; methods :cpp:func:`get_scroll_state <gui_forms::ScrollableControl::get_scroll_state>`, :cpp:func:`horizontal_scroll <gui_forms::ScrollableControl::horizontal_scroll>`, :cpp:func:`scroll_by <gui_forms::ScrollableControl::scroll_by>`, :cpp:func:`scroll_control_into_view <gui_forms::ScrollableControl::scroll_control_into_view>`, :cpp:func:`scroll_to <gui_forms::ScrollableControl::scroll_to>`, :cpp:func:`scrollable_control_property_entries <gui_forms::ScrollableControl::scrollable_control_property_entries>`, :cpp:func:`set_scroll_state <gui_forms::ScrollableControl::set_scroll_state>`, :cpp:func:`vertical_scroll <gui_forms::ScrollableControl::vertical_scroll>`.
+      From :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`: properties :cpp:member:`auto_scroll <gui_forms::ScrollableControl::auto_scroll>`, :cpp:member:`auto_scroll_margin <gui_forms::ScrollableControl::auto_scroll_margin>`, :cpp:member:`auto_scroll_min_size <gui_forms::ScrollableControl::auto_scroll_min_size>`, :cpp:member:`auto_scroll_position <gui_forms::ScrollableControl::auto_scroll_position>`, :cpp:member:`wheel_scrolls <gui_forms::ScrollableControl::wheel_scrolls>`, :cpp:member:`scroll_snap <gui_forms::ScrollableControl::scroll_snap>`, :cpp:func:`scroll_position <gui_forms::ScrollableControl::scroll_position>`, :cpp:func:`viewport_rectangle <gui_forms::ScrollableControl::viewport_rectangle>`, :cpp:func:`horizontal_scroll <gui_forms::ScrollableControl::horizontal_scroll>`, :cpp:func:`vertical_scroll <gui_forms::ScrollableControl::vertical_scroll>`, :cpp:func:`hscroll <gui_forms::ScrollableControl::hscroll>`, :cpp:func:`vscroll <gui_forms::ScrollableControl::vscroll>`, :cpp:func:`last_scroll_event <gui_forms::ScrollableControl::last_scroll_event>`, :cpp:func:`scroll_event_revision <gui_forms::ScrollableControl::scroll_event_revision>`, :cpp:func:`scroll_snapshot <gui_forms::ScrollableControl::scroll_snapshot>`, :cpp:func:`scroll_target <gui_forms::ScrollableControl::scroll_target>`, :cpp:func:`scrolling_smoothly <gui_forms::ScrollableControl::scrolling_smoothly>`, :cpp:func:`parts <gui_forms::ScrollableControl::parts>`, :cpp:func:`states <gui_forms::ScrollableControl::states>`; events :cpp:func:`scroll <gui_forms::ScrollableControl::scroll>`; methods :cpp:func:`get_scroll_state <gui_forms::ScrollableControl::get_scroll_state>`, :cpp:func:`horizontal_scroll <gui_forms::ScrollableControl::horizontal_scroll>`, :cpp:func:`scroll_by <gui_forms::ScrollableControl::scroll_by>`, :cpp:func:`scroll_control_into_view <gui_forms::ScrollableControl::scroll_control_into_view>`, :cpp:func:`scroll_to <gui_forms::ScrollableControl::scroll_to>`, :cpp:func:`scrollable_control_property_entries <gui_forms::ScrollableControl::scrollable_control_property_entries>`, :cpp:func:`set_scroll_state <gui_forms::ScrollableControl::set_scroll_state>`, :cpp:func:`vertical_scroll <gui_forms::ScrollableControl::vertical_scroll>`.
 
       It also has every member of :cpp:class:`Control <gui_forms::Control>` and :cpp:class:`Component <gui_forms::Component>`: geometry, layout, visibility, focus, input routing, painting and disposal.
 
@@ -111,6 +111,8 @@ gui_forms::FlexPanel
 
       * - :cpp:func:`item_layout <gui_forms::FlexPanel::item_layout>`
         - The child's item layout, or the default one for a child without its own record or a control that is not a direct child.
+      * - :cpp:func:`default_item_layout_for <gui_forms::FlexPanel::default_item_layout_for>`
+        - The record a child without its own has: FlexItemLayout{}, or for a control that fills its slot (Control::fills_layout_slot) flex-grow 1 and align-self stretch.
       * - :cpp:func:`item_positioning <gui_forms::FlexPanel::item_positioning>`
         - The child's ``position`` and insets, without copying its whole record; static for a control that is not a live direct child.
       * - :cpp:func:`flex_panel_property_entries <gui_forms::FlexPanel::flex_panel_property_entries>`
@@ -293,6 +295,10 @@ gui_forms::FlexPanel
       The child's item layout, or the default one for a child without its
       own record or a control that is not a direct child.
 
+   .. cpp:function:: FlexItemLayout default_item_layout_for(const Control& child) const noexcept
+
+      The record a child without its own has: FlexItemLayout{}, or for a control that fills its slot (Control::fills_layout_slot) flex-grow 1 and align-self stretch. Resetting the item style restores it.
+
    .. cpp:function:: ItemPositioning item_positioning(const Control& child) const noexcept
 
       The child's ``position`` and insets, without copying its whole record; static for a control that is not a live direct child.
@@ -329,6 +335,22 @@ gui_forms::FlexPanel
       Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
       viewport, then moves every anchored child by the scroll position.
 
+   .. cpp:function:: stxlib::Optional<double> first_baseline(double width) override
+
+      CSS Flexbox 8.5: the first line's baseline set (in a row, the shared baseline of its baseline-aligned items, else its startmost item's, synthesized from that item's border box when it has none) and the last line's endmost item's, offset by the item's place and the padding; none with no item. Answered from one solve at ``width``.
+
+   .. cpp:function:: stxlib::Optional<double> last_baseline(double width) override
+
+      Overrides ``Control::last_baseline``: The baseline of the control's last line box at a width, as an offset
+      from its top edge, or none. An inline item in :cpp:class:`BlockPanel <gui_forms::BlockPanel>` aligns by it,
+      as an inline-block does; ``first_baseline`` is the first line's. The base
+      answers none, and the container synthesizes a baseline from the border
+      box.
+
+   .. cpp:function:: DisplayKind inline_display() const noexcept override
+
+      inline_flex: as an inline item of a BlockPanel it sits by its first baseline.
+
    .. cpp:function:: bool measures_children_in_arrange() const noexcept override
 
       The arrange asks each item its max-content size and its height at the flexed width; the window's at-most measure would go unread.
@@ -342,6 +364,10 @@ gui_forms::FlexPanel
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
       Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
+   .. cpp:function:: bool uses_root_font_units() const noexcept override
+
+      Whether the last layout's style or item records use ``rem``.
 
    .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
 
@@ -377,7 +403,7 @@ gui_forms::FlexPanel
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 5 supported, 0 deferred, 0 excluded, 2 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 5 supported, 0 deferred, 0 excluded, 3 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -399,6 +425,10 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 5 su
    * - property
      - GUI.Forms-only
      - ``style``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``default_item_layout_for``
      - unclassified (untested)
    * - method
      - GUI.Forms-only

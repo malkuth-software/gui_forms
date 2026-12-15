@@ -539,6 +539,12 @@
     },
     {
       "type": "gf_abi::custom_controls",
+      "member": "close_publication",
+      "constraints": "Fails invalid_state (code: the control has no open publication), unchanged; wrong_handle_kind (code: the control is not a custom control), unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_custom_controls.ic.toml"
+    },
+    {
+      "type": "gf_abi::custom_controls",
       "member": "composite_child",
       "constraints": "Requires not_null(child), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (code: the composite has no child of that local id), unchanged. Returns gf_object, owned by the caller.",
       "declaration": "include/gui_forms/c/gf_abi_custom_controls.ic.toml"
@@ -557,8 +563,20 @@
     },
     {
       "type": "gf_abi::custom_controls",
+      "member": "decline_publication",
+      "constraints": "Fails invalid_argument (code: the ticket is not the outstanding grant), unchanged; invalid_state (code: the control has no open publication), unchanged; wrong_handle_kind (code: the control is not a custom control), unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_custom_controls.ic.toml"
+    },
+    {
+      "type": "gf_abi::custom_controls",
       "member": "load_composite",
       "constraints": "Fails invalid_argument (code: load_composite needs a gf_composite_spec of at least the 1.5 size and a definition output), unchanged. Returns gf_object, owned by the caller.",
+      "declaration": "include/gui_forms/c/gf_abi_custom_controls.ic.toml"
+    },
+    {
+      "type": "gf_abi::custom_controls",
+      "member": "need_publication",
+      "constraints": "Fails invalid_state (code: the control has no open publication, or is in no window), unchanged; wrong_handle_kind (code: the control is not a custom control), unchanged.",
       "declaration": "include/gui_forms/c/gf_abi_custom_controls.ic.toml"
     },
     {
@@ -569,8 +587,20 @@
     },
     {
       "type": "gf_abi::custom_controls",
+      "member": "open_publication",
+      "constraints": "Fails invalid_argument (code: open_publication needs a gf_publication_spec of at least the 1.9 size, a known mode and a grant callback), unchanged; wrong_handle_kind (code: the control is not a custom control), unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_custom_controls.ic.toml"
+    },
+    {
+      "type": "gf_abi::custom_controls",
       "member": "perform_composite",
       "constraints": "Fails not_found (code: the composite declares no command of that name), unchanged.",
+      "declaration": "include/gui_forms/c/gf_abi_custom_controls.ic.toml"
+    },
+    {
+      "type": "gf_abi::custom_controls",
+      "member": "withdraw_publication",
+      "constraints": "Fails invalid_state (code: the control has no open publication), unchanged; wrong_handle_kind (code: the control is not a custom control), unchanged.",
       "declaration": "include/gui_forms/c/gf_abi_custom_controls.ic.toml"
     },
     {

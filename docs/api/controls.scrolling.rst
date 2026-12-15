@@ -87,7 +87,7 @@ Related types
 
    .. cpp:function:: static void assign(AutoScrollCapability& capability, bool incoming)
 
-      Writes ``auto_scroll``; ``(*control).auto_scroll = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`auto_scroll <gui_forms::AutoScrollCapability::auto_scroll>`; ``(*control).auto_scroll = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, AutoScrollCapability<Declaring>> auto_scroll
 
@@ -106,7 +106,7 @@ Related types
 
    .. cpp:function:: static void assign(AutoScrollMarginCapability& capability, Size incoming)
 
-      Writes ``auto_scroll_margin``; ``(*control).auto_scroll_margin = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`auto_scroll_margin <gui_forms::AutoScrollMarginCapability::auto_scroll_margin>`; ``(*control).auto_scroll_margin = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<Size, AutoScrollMarginCapability<Declaring>> auto_scroll_margin
 
@@ -125,7 +125,7 @@ Related types
 
    .. cpp:function:: static void assign(AutoScrollMinSizeCapability& capability, Size incoming)
 
-      Writes ``auto_scroll_min_size``; ``(*control).auto_scroll_min_size = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`auto_scroll_min_size <gui_forms::AutoScrollMinSizeCapability::auto_scroll_min_size>`; ``(*control).auto_scroll_min_size = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<Size, AutoScrollMinSizeCapability<Declaring>> auto_scroll_min_size
 
@@ -144,11 +144,11 @@ Related types
 
    .. cpp:function:: static void assign(AutoScrollPositionCapability& capability, Point incoming)
 
-      Writes ``auto_scroll_position``; ``(*control).auto_scroll_position = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
+      Writes :cpp:member:`auto_scroll_position <gui_forms::AutoScrollPositionCapability::auto_scroll_position>`; ``(*control).auto_scroll_position = value`` calls it. The cell holds no value: the declaring class's ``write_view`` checks the value and writes it to the state that owns it.
 
    .. cpp:function:: static Point read(const AutoScrollPositionCapability& capability)
 
-      Returns the current ``auto_scroll_position``, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).auto_scroll_position.read()`` calls it.
+      Returns the current :cpp:member:`auto_scroll_position <gui_forms::AutoScrollPositionCapability::auto_scroll_position>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).auto_scroll_position.read()`` calls it.
 
    .. cpp:member:: PropertyView<Point, AutoScrollPositionCapability<Declaring>> auto_scroll_position
 
@@ -162,51 +162,51 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::ScrollableControl::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry viewport
 
-      The ``viewport`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`viewport <gui_forms::ScrollableControl::Parts::viewport>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry horizontal_decrement_arrow
 
-      The ``horizontal_decrement_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`horizontal_decrement_arrow <gui_forms::ScrollableControl::Parts::horizontal_decrement_arrow>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry horizontal_track
 
-      The ``horizontal_track`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`horizontal_track <gui_forms::ScrollableControl::Parts::horizontal_track>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry horizontal_thumb
 
-      The ``horizontal_thumb`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`horizontal_thumb <gui_forms::ScrollableControl::Parts::horizontal_thumb>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry horizontal_increment_arrow
 
-      The ``horizontal_increment_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`horizontal_increment_arrow <gui_forms::ScrollableControl::Parts::horizontal_increment_arrow>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry vertical_decrement_arrow
 
-      The ``vertical_decrement_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`vertical_decrement_arrow <gui_forms::ScrollableControl::Parts::vertical_decrement_arrow>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry vertical_track
 
-      The ``vertical_track`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`vertical_track <gui_forms::ScrollableControl::Parts::vertical_track>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry vertical_thumb
 
-      The ``vertical_thumb`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`vertical_thumb <gui_forms::ScrollableControl::Parts::vertical_thumb>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry vertical_increment_arrow
 
-      The ``vertical_increment_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`vertical_increment_arrow <gui_forms::ScrollableControl::Parts::vertical_increment_arrow>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry scroll_corner
 
-      The ``scroll_corner`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`scroll_corner <gui_forms::ScrollableControl::Parts::scroll_corner>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::ScrollableControl::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -218,35 +218,35 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::ScrollableControl::States::normal>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::ScrollableControl::States::pressed>` state.
 
    .. cpp:member:: bool captured
 
-      Whether the control is in the ``captured`` state.
+      Whether the control is in the :cpp:member:`captured <gui_forms::ScrollableControl::States::captured>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::ScrollableControl::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::ScrollableControl::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::ScrollableControl::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::ScrollableControl::States::focus_visible>` state.
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: template <typename Declaring> ScrollableControlCapabilities : public AutoScrollCapability<Declaring>, public AutoScrollMarginCapability<Declaring>, public AutoScrollMinSizeCapability<Declaring>, public AutoScrollPositionCapability<Declaring>, public WheelScrollsCapability<Declaring>
+.. cpp:struct:: template <typename Declaring> ScrollableControlCapabilities : public AutoScrollCapability<Declaring>, public AutoScrollMarginCapability<Declaring>, public AutoScrollMinSizeCapability<Declaring>, public AutoScrollPositionCapability<Declaring>, public WheelScrollsCapability<Declaring>, public ScrollSnapCapability<Declaring>
 
    ``#include <gui_forms/controls/scrollable_control_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/scrollable_control_capabilities.hpp>`)
 
@@ -274,6 +274,10 @@ Related types
    .. cpp:member:: bool wheel_scrolls
 
       Whether a wheel turn over the control, or bubbling unhandled from a descendant, scrolls the control natively; false leaves the wheel to the consumer (a compatibility layer's OnMouseWheel).
+
+   .. cpp:member:: ScrollSnap scroll_snap
+
+      Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).
 
 .. cpp:namespace:: gui_forms
 
@@ -315,15 +319,15 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::ScrollBar::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry decrement_arrow
 
-      The ``decrement_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`decrement_arrow <gui_forms::ScrollBar::Parts::decrement_arrow>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry increment_arrow
 
-      The ``increment_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`increment_arrow <gui_forms::ScrollBar::Parts::increment_arrow>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry decrement_glyph
 
@@ -331,19 +335,19 @@ Related types
 
    .. cpp:member:: PartGeometry increment_glyph
 
-      The ``increment_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`increment_glyph <gui_forms::ScrollBar::Parts::increment_glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry track
 
-      The ``track`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`track <gui_forms::ScrollBar::Parts::track>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry thumb
 
-      The ``thumb`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`thumb <gui_forms::ScrollBar::Parts::thumb>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::ScrollBar::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -355,31 +359,31 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::ScrollBar::States::normal>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::ScrollBar::States::pressed>` state.
 
    .. cpp:member:: bool captured
 
-      Whether the control is in the ``captured`` state.
+      Whether the control is in the :cpp:member:`captured <gui_forms::ScrollBar::States::captured>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::ScrollBar::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::ScrollBar::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::ScrollBar::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::ScrollBar::States::focus_visible>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -394,7 +398,7 @@ Related types
 
    .. cpp:function:: static void assign(ScrollBarButtonExtentCapability& capability, double incoming)
 
-      Writes ``button_extent``; ``(*control).button_extent = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The arrow buttons' extent along the axis, 8 to 64 pixels (else ``std::invalid_argument``).
+      Writes :cpp:member:`button_extent <gui_forms::ScrollBarButtonExtentCapability::button_extent>`; ``(*control).button_extent = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The arrow buttons' extent along the axis, 8 to 64 pixels (else ``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<double, ScrollBarButtonExtentCapability<Declaring>> button_extent
 
@@ -440,7 +444,7 @@ Related types
 
    .. cpp:function:: static void assign(ScrollBarInitialRepeatDelayCapability& capability, FrameInterval incoming)
 
-      Writes ``initial_repeat_delay``; ``(*control).initial_repeat_delay = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. How long a held part waits before it repeats, 100ms to 2s (else ``std::invalid_argument``).
+      Writes :cpp:member:`initial_repeat_delay <gui_forms::ScrollBarInitialRepeatDelayCapability::initial_repeat_delay>`; ``(*control).initial_repeat_delay = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. How long a held part waits before it repeats, 100ms to 2s (else ``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<FrameInterval, ScrollBarInitialRepeatDelayCapability<Declaring>> initial_repeat_delay
 
@@ -459,7 +463,7 @@ Related types
 
    .. cpp:function:: static void assign(ScrollBarMinimumThumbExtentCapability& capability, double incoming)
 
-      Writes ``minimum_thumb_extent``; ``(*control).minimum_thumb_extent = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The thumb's least extent, 8 to 128 pixels (else ``std::invalid_argument``).
+      Writes :cpp:member:`minimum_thumb_extent <gui_forms::ScrollBarMinimumThumbExtentCapability::minimum_thumb_extent>`; ``(*control).minimum_thumb_extent = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The thumb's least extent, 8 to 128 pixels (else ``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<double, ScrollBarMinimumThumbExtentCapability<Declaring>> minimum_thumb_extent
 
@@ -478,7 +482,7 @@ Related types
 
    .. cpp:function:: static void assign(ScrollBarRepeatIntervalCapability& capability, FrameInterval incoming)
 
-      Writes ``repeat_interval``; ``(*control).repeat_interval = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The interval between a held part's repeats, 16ms to 500ms (else ``std::invalid_argument``).
+      Writes :cpp:member:`repeat_interval <gui_forms::ScrollBarRepeatIntervalCapability::repeat_interval>`; ``(*control).repeat_interval = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing. The interval between a held part's repeats, 16ms to 500ms (else ``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<FrameInterval, ScrollBarRepeatIntervalCapability<Declaring>> repeat_interval
 
@@ -616,7 +620,7 @@ Related types
 
    .. cpp:function:: static void assign(WheelScrollsCapability& capability, bool incoming)
 
-      Writes ``wheel_scrolls``; ``(*control).wheel_scrolls = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
+      Writes :cpp:member:`wheel_scrolls <gui_forms::WheelScrollsCapability::wheel_scrolls>`; ``(*control).wheel_scrolls = value`` calls it. The declaring class's ``prepare_write`` hook checks the value, the cell stores it when it differs from the current value, and the ``written`` hook applies the change and raises the property's change event. An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, WheelScrollsCapability<Declaring>> wheel_scrolls
 

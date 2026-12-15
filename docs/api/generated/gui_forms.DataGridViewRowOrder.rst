@@ -214,7 +214,7 @@ gui_forms::DataGridViewRowOrder
    .. cpp:function:: stxlib::Optional<std::size_t> position_of(std::string_view id) const
 
       The position of an ID now, or none. Edit mode: an index lookup and a
-      search of one chunk, O(log chunks + ``chunk_capacity``). Window mode: the
+      search of one chunk, O(log chunks + :cpp:member:`chunk_capacity <gui_forms::DataGridViewRowOrder::chunk_capacity>`). Window mode: the
       window's index, else one ``row_position`` call to the source; a
       position at or past :cpp:func:`count <gui_forms::DataGridViewRowOrder::count>` counts as none.
 
@@ -244,7 +244,7 @@ gui_forms::DataGridViewRowOrder
 
       Reports IDs the application inserted: they now stand at [position,
       position + ids.size()), and position is at most :cpp:func:`count <gui_forms::DataGridViewRowOrder::count>`. Edit mode costs
-      O(``chunk_capacity`` + log chunks) per row, plus O(chunks) when a chunk
+      O(:cpp:member:`chunk_capacity <gui_forms::DataGridViewRowOrder::chunk_capacity>` + log chunks) per row, plus O(chunks) when a chunk
       splits, and throws ``std::invalid_argument`` for an ID that is repeated,
       invalid or already in the order and ``std::out_of_range`` for a position
       past the end, changing nothing. Window mode trusts the source: it drops

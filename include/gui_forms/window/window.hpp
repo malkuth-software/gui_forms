@@ -607,6 +607,12 @@ private:
     // Raises toast_dismissed.
     friend class detail::ToastPresenter;
     void raise_toast_dismissed(const ToastDismissal& dismissal);
+    // The window (as SurfaceRoot) reports what holds a toast: the pointer
+    // moving or leaving, focus moving, activation changing. `focus_moved`
+    // places the toast clear of the focused control again.
+    void note_toast_inputs(bool focus_moved);
+    // The F6 region of the toast that shows (its layer), or null.
+    [[nodiscard]] Control::Ptr toast_focus_region() const noexcept;
     // The window's one toast presenter; made by the constructor and shut
     // down first in the destructor (it holds an overlay and a wake).
     std::unique_ptr<detail::ToastPresenter> toasts_;

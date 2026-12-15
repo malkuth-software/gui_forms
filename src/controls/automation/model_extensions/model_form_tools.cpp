@@ -9,6 +9,7 @@
 
 #include "gui_forms/window/window.hpp"
 
+#include <array>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -266,10 +267,10 @@ std::size_t register_model_form_tools(ToolRegistry& tools) {
     std::size_t added = 0U;
     const ToolHandler forms_handlers[] = {&reply_tool<&forms_export_tool>, &reply_tool<&forms_validate_tool>,
                                           &reply_tool<&forms_apply_tool>, &reply_tool<&forms_revert_tool>};
-    const char* const forms_titles[] = {"Export a window's form", "Validate a form document", "Apply a form document",
-                                        "Revert a window's form"};
+    const std::array<std::string_view, 4U> forms_titles{"Export a window's form", "Validate a form document",
+                                                       "Apply a form document", "Revert a window's form"};
     for (std::size_t index = 0U; index < model_inspection::forms_tool_specs.size(); ++index) {
-        added = added + add(tools, forms_spec(model_inspection::forms_tool_specs[index], forms_titles[index]),
+        added = added + add(tools, forms_spec(model_inspection::forms_tool_specs[index], std::string(forms_titles[index])),
                             forms_handlers[index]);
     }
     return added;

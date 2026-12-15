@@ -111,6 +111,9 @@ bool NodeCanvas::CandidateNearer::operator()(const LinkCandidate& left, const Li
 
 NodeCanvas::NodeCanvas(StableId stable_id) : Control(std::move(stable_id)) {
     focusable = true;
+    // A finger drags nodes, links and the marquee, never a scrolling
+    // ancestor; two fingers zoom and pan the canvas (TouchAction).
+    set_touch_action(TouchAction::pinch_zoom);
     link_points_.resize(maximum_link_points);
     candidates_.reserve(maximum_drag_targets);
     targets_.reserve(maximum_drag_targets);

@@ -181,8 +181,8 @@ using detail::unite_pixels;
 // Copies the rows of `area` from one BGRA8 buffer to another. Both buffers
 // hold at least area.bottom rows of at least area.right pixels; they do not
 // overlap (two distinct allocations).
-void copy_pixel_rows(std::span<const std::byte> source, std::size_t source_row_bytes,
-                     std::span<std::byte> destination, std::size_t destination_row_bytes,
+void copy_pixel_rows(const BorrowedSpan<std::byte> source, std::size_t source_row_bytes,
+                     const BorrowedMutableSpan<std::byte> destination, std::size_t destination_row_bytes,
                      PixelRectangle area) noexcept {
     const std::size_t row_offset = static_cast<std::size_t>(area.left) * 4U;
     const std::size_t row_length = static_cast<std::size_t>(area.right - area.left) * 4U;

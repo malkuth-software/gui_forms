@@ -116,12 +116,14 @@ inline constexpr std::string_view window_type_id = "window";
 // The schema type id of object: a control's nearest schema type (its
 // anatomy's), a component's exact type; empty for a component of a type
 // the schema does not list.
+// lifetimebound: none, the ids are the static schema catalog
 [[nodiscard]] std::string_view catalog_type_id_of(const Component& object);
 
 // An interaction's payload in the ABI's own words (K2): the event fields its
 // callback receives, from the table abi_event_catalog.py generates for every
 // declaration (static storage). A payload the table lacks (a declaration the
 // generator did not read) is empty rather than its C++ spelling.
+// lifetimebound: none, the fields are the generated static table
 [[nodiscard]] std::string_view interaction_payload_fields(std::string_view payload) noexcept;
 
 } // namespace gui_forms::abi1

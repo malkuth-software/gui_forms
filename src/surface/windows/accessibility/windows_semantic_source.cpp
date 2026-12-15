@@ -406,4 +406,22 @@ bool SemanticSource::perform(const SemanticLocation& location, SemanticAction ac
     return handled;
 }
 
+LONG SemanticSource::event_child_id(SemanticElementId id) noexcept {
+    const std::size_t slot = next_event_child % event_children.size();
+    event_children[slot] = id;
+    next_event_child = slot + 1U;
+    const LONG child = -static_cast<LONG>(slot + 1U);
+    return child;
+}
+
+bool SemanticSource::reveal(const SemanticLocation& location) {
+    Window* const window = model.get();
+    if (window == nullptr || location.scope == nullptr) {
+        return false;
+    }
+    const RuntimeId scope{(*location.scope).runtime_id};
+    const bool revealed = (*window).reveal_semantic_control(scope);
+    return revealed;
+}
+
 } // namespace gui_forms::host

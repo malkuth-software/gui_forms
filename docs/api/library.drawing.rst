@@ -506,13 +506,13 @@ Related types
 
    .. cpp:member:: double radius
 
-      A radial gradient brush's radius about ``center`` and its focus (where position 0 lies); 0 and the origin for every other kind.
+      A radial gradient brush's radius about :cpp:member:`center <gui_drawing::BrushSnapshot::center>` and its focus (where position 0 lies); 0 and the origin for every other kind.
 
    .. cpp:member:: PointF focus
 
    .. cpp:member:: double radius_y
 
-      A radial gradient brush's radius down (equal to ``radius``, the radius across, for a circle); 0 for every other kind.
+      A radial gradient brush's radius down (equal to :cpp:member:`radius <gui_drawing::BrushSnapshot::radius>`, the radius across, for a circle); 0 for every other kind.
 
 .. cpp:namespace:: gui_drawing
 
@@ -1206,15 +1206,15 @@ Related types
 
    .. cpp:member:: MarkerStyle marker
 
-      draw_markers: the style (the centers are in ``points``).
+      draw_markers: the style (the centers are in :cpp:member:`points <gui_drawing::DrawingCommand::points>`).
 
    .. cpp:member:: GridPatternStyle grid
 
-      fill_grid_pattern: the grid (the area is ``rect``).
+      fill_grid_pattern: the grid (the area is :cpp:member:`rect <gui_drawing::DrawingCommand::rect>`).
 
    .. cpp:member:: CornerRadii radii
 
-      fill_proportion: the track's corner radii, the proportion in ``scalar`` and the edge it grows from (the track is ``rect``).
+      fill_proportion: the track's corner radii, the proportion in :cpp:member:`scalar <gui_drawing::DrawingCommand::scalar>` and the edge it grows from (the track is :cpp:member:`rect <gui_drawing::DrawingCommand::rect>`).
 
    .. cpp:member:: double scalar
 
@@ -1224,11 +1224,11 @@ Related types
 
    .. cpp:member:: std::vector<Color> colors
 
-      fill_triangles: one color per point in ``points``, three points (and three colors) per triangle.
+      fill_triangles: one color per point in :cpp:member:`points <gui_drawing::DrawingCommand::points>`, three points (and three colors) per triangle.
 
    .. cpp:member:: bool laid_out
 
-      draw_string: true when the text is laid out in ``rect`` (draw_string_in_rect) rather than placed at ``first``.
+      draw_string: true when the text is laid out in :cpp:member:`rect <gui_drawing::DrawingCommand::rect>` (draw_string_in_rect) rather than placed at :cpp:member:`first <gui_drawing::DrawingCommand::first>`.
 
 .. cpp:namespace:: gui_drawing
 
@@ -2537,12 +2537,12 @@ Related types
 
    ``#include <gui_forms/live_surface/pacer/live_surface_pacer.hpp>`` (:src:`source <include/gui_forms/live_surface/pacer/live_surface_pacer.hpp>`)
 
-   One producer's presentation clock: paces a producer to the display through its presenter's reports (LiveSurface::notify_presented) and never to a free-running sleep, and keeps it going when the presenter stalls. Owned by the producer's thread; only arm() may be called from another. Holds the surface alive.
+   One producer's presentation clock: paces a producer to the display through its presenter's reports (LiveSurface::notify_presented) and never to a free-running sleep, and keeps it going when the presenter stalls. Owned by the producer's thread; only arm() may be called from another. Holds the surface alive. The pacer is the live-surface host of GUI.Forms preview availability (PublicationGate, continual mode): armed is the producer's open need, a frame decision is the grant, and the presenter's report that the frame was shown (or, with nothing published, that a tick passed) releases it. One grant per display frame: a report that arrives inside the refresh already granted leaves the next frame for the next refresh. Idle is a closed need: no grant and no wake.
 
 
    .. rubric:: Construction
 
-   .. cpp:function:: LiveSurfacePacer() = default
+   .. cpp:function:: LiveSurfacePacer() noexcept
 
    .. cpp:function:: explicit LiveSurfacePacer(std::shared_ptr<LiveSurface> surface) noexcept
 

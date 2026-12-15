@@ -1,0 +1,7 @@
+control bridge-heading 1.0
+property caption text
+property heading number
+property heading-text text
+property course-text text
+part face face
+part edge edge

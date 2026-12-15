@@ -32,6 +32,12 @@ public:
     [[nodiscard]] Rect track_bounds() const noexcept;
     [[nodiscard]] Rect thumb_bounds() const noexcept;
     [[nodiscard]] ScrollBarPart part_at(Point local_point) const noexcept;
+    // A finger on the bar moves its thumb along the bar's own axis; a drag
+    // across it pans whatever scrolls it (TouchAction). While
+    // touch_action() is automatic the declaration follows the orientation:
+    // pan_y and pinch_zoom for a horizontal bar, pan_x and pinch_zoom for
+    // a vertical one.
+    [[nodiscard]] TouchDeclaration touch_declaration(Point window_position) const override;
 
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     // The parts it publishes, as dot members (see Control::Parts).

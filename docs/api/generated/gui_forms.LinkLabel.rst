@@ -172,6 +172,18 @@ gui_forms::LinkLabel
 
       Overrides ``Control::anatomy_states``: The active states. Every standard state in the result is one anatomy().states declares, and every custom index is in range.
 
+   .. cpp:function:: stxlib::Optional<double> first_baseline(double width) override
+
+      The one line's baseline as paint places it (text_baseline), at the height the label measures at ``width``; none without text.
+
+   .. cpp:function:: stxlib::Optional<double> last_baseline(double width) override
+
+      Overrides ``Control::last_baseline``: The baseline of the control's last line box at a width, as an offset
+      from its top edge, or none. An inline item in :cpp:class:`BlockPanel <gui_forms::BlockPanel>` aligns by it,
+      as an inline-block does; ``first_baseline`` is the first line's. The base
+      answers none, and the container synthesizes a baseline from the border
+      box.
+
    .. cpp:function:: void publish_part_geometry(std::span<PartGeometry> geometry) const override
 
       *Protected.*

@@ -1,4 +1,5 @@
 #include "../../../core/anatomy/field_tables.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/date_time_picker.hpp"
 #include "gui_forms/detail/weak_member_callback.hpp"
 
@@ -7,6 +8,7 @@
 #include "date_time_utilities.hpp"
 #include "gui_forms/text.hpp"
 #include "../panel_anatomy.hpp"
+#include "../../basic/basic_control_rendering.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
@@ -18,6 +20,8 @@
 #include <cstdint>
 #include <optional>
 #include <stdexcept>
+#include <string>
+#include <string_view>
 #include <utility>
 
 namespace gui_forms {
@@ -169,8 +173,8 @@ namespace {
 
 // The pattern a picker of `format` shows its value in: one of `provider`'s,
 // or `custom`.
-std::string_view format_pattern(DateTimePickerFormat format, const DateTimeFormatProvider& provider,
-                                std::string_view custom) noexcept {
+std::string_view format_pattern(DateTimePickerFormat format, const DateTimeFormatProvider& provider GUI_FORMS_LIFETIMEBOUND,
+                                std::string_view custom GUI_FORMS_LIFETIMEBOUND) noexcept {
     switch (format) {
     case DateTimePickerFormat::long_date: return provider.long_date_pattern;
     case DateTimePickerFormat::short_date: return provider.short_date_pattern;
@@ -187,6 +191,52 @@ std::string DateTimePicker::formatted_value() const {
     const DateTimeFormatProvider& provider = effective_format_provider();
     const std::string_view pattern = format_pattern(format.read(), provider, custom_format.read());
     return format_date_time(value.read(), pattern, provider);
+}
+
+namespace {
+
+// The natural field's parts: the button, the text's start without and with
+// the check box, the 3 it stops short of the button, the line's vertical
+// insets, and the caret's room.
+constexpr double natural_button_width = 24.0;
+constexpr double natural_text_left = 7.0;
+constexpr double natural_checked_text_left = 25.0;
+constexpr double natural_text_end_gap = 3.0;
+constexpr double natural_vertical_insets = 8.0;
+// Wide dates: long month names (September, December), a Wednesday, and
+// two-digit days, hours, minutes and seconds.
+constexpr stx::Array<DateTimeValue, 2U> wide_dates{{
+    {2000, 9U, 27U, 23U, 58U, 58U, 888U},
+    {2000, 12U, 20U, 22U, 48U, 48U, 888U},
+}};
+
+} // namespace
+
+Size DateTimePicker::measure_intrinsic(const LayoutConstraint& constraint) {
+    const FontSpec field_font = text_font(font.read());
+    const FieldTextMetrics metrics = field_text_metrics(*this, field_font);
+    const DateTimeFormatProvider& provider = effective_format_provider();
+    const std::string_view pattern = format_pattern(format.read(), provider, custom_format.read());
+    double text_width = 0.0;
+    for (const DateTimeValue& sample : wide_dates.view()) {
+        const std::string shown = format_date_time(sample, pattern, provider);
+        text_width = std::max(text_width, measure_text_extent_utf8(shown, field_font).logical_size.width);
+    }
+    const double text_left = show_check_box.read() ? natural_checked_text_left : natural_text_left;
+    const Size natural{text_left + text_width + 1.0 + natural_text_end_gap + natural_button_width,
+                       metrics.line_height + natural_vertical_insets};
+    const Size measured = leaf_intrinsic_size(*this, constraint, natural, natural);
+    return measured;
+}
+
+stxlib::Optional<double> DateTimePicker::first_baseline(const double width) {
+    const double height = measure_for_layout(width_given_query(width)).height;
+    return stxlib::Optional<double>::of(field_text_baseline(height, text_font(font.read())));
+}
+
+stxlib::Optional<double> DateTimePicker::last_baseline(const double width) {
+    const stxlib::Optional<double> single = first_baseline(width);
+    return single;
 }
 
 const DateTimeFormatProvider& DateTimePicker::effective_format_provider() const {

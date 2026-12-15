@@ -470,11 +470,17 @@ Size ButtonBase::measure(Size available) {
     const FontSpec resolved_font = text_font(font.read());
     const std::string display = display_text();
     const std::vector<std::string_view> lines = button_text_lines(display);
+    // Measured with the window's text engine (the estimate while detached),
+    // and each line as tall as paint sets it (paint_button_content's line
+    // height).
     double text_width = 0.0;
+    double line_height = resolved_font.size * text_line_spacing.read();
     for (const std::string_view line : lines) {
-        text_width = std::max(text_width, estimated_text_width(line, resolved_font));
+        const TextExtent extent = measure_text_extent_utf8(line, resolved_font);
+        text_width = std::max(text_width, extent.logical_size.width);
+        line_height = std::max(line_height, extent.logical_size.height);
     }
-    const double text_height = static_cast<double>(lines.size()) * resolved_font.size * text_line_spacing.read();
+    const double text_height = static_cast<double>(lines.size()) * line_height;
     Size image_size{};
     if (is_stock_icon_image(image_)) {
         image_size = stock_button_image_size(image_);
@@ -508,6 +514,37 @@ Size ButtonBase::measure(Size available) {
                                      content_padding.read().bottom + 4.0);
     return {std::min(available.width, preferred_width),
             std::min(available.height, preferred_height)};
+}
+
+stxlib::Optional<double> ButtonBase::first_baseline(const double width) {
+    const stxlib::Optional<double> first = label_baseline(width, false);
+    return first;
+}
+
+stxlib::Optional<double> ButtonBase::last_baseline(const double width) {
+    const stxlib::Optional<double> last = label_baseline(width, true);
+    return last;
+}
+
+stxlib::Optional<double> ButtonBase::label_baseline(const double width, const bool last) {
+    const std::string display = display_text();
+    if (display.empty()) {
+        return stxlib::Optional<double>::none();
+    }
+    // The text block's place in a face the height the button measures at
+    // `width`: the check and radio faces beside their wells share the
+    // button's top and height, so only the block's vertical place matters.
+    const double height = measure_for_layout(width_given_query(width)).height;
+    const ContentLayout layout = published_content_layout(Rect{0.0, 0.0, width, height}, false, false);
+    if (layout.text.absent()) {
+        return stxlib::Optional<double>::none();
+    }
+    const FontSpec resolved_font = text_font(font.read());
+    const std::size_t lines = button_text_lines(display).size();
+    const double index = last && lines > 0U ? static_cast<double>(lines - 1U) : 0.0;
+    const double baseline = (*layout.text.value()).y + index * layout.line_height +
+                            std::max(resolved_font.size, layout.line_height * 0.82);
+    return stxlib::Optional<double>::of(baseline);
 }
 
 Rect ButtonBase::local_bounds() const noexcept {

@@ -123,6 +123,9 @@ public:
     // A sample has no steps.
     void up_button() override {}
     void down_button() override {}
+    // A sample shows no text and has no spin column.
+    [[nodiscard]] std::vector<std::string> natural_samples() const override { return {}; }
+    [[nodiscard]] double spin_column_width() const noexcept override { return 0.0; }
 };
 
 } // namespace

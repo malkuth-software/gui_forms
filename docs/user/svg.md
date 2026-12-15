@@ -11,36 +11,52 @@ time and opened with no SVG parse. Windows Forms has no SVG reader; a
 Windows Forms program draws icons from bitmaps or icon resources.
 
 
-## A drawing or one named element
+## A drawing or one item
 
-Use `VectorDrawing::read_item(bytes, {})` for the complete document.
-For an element or group supply its XML id without the leading hash.
-The rest of the document still supplies definitions and inherited style.
-The item keeps the drawing's viewport. For example, the seal in
-{src}`tools/host_audit/trail.svg` stays on the left when drawn alone.
+`VectorDrawing::read(bytes, element, options)` reads the whole file
+(`element` empty) or one item of it: an id without the leading hash, or an
+element path from the root such as `/svg/g[2]/path` (XPath's child steps:
+an element name and its 1-based position among siblings of that name). The
+item keeps the file's viewport and the transforms, styles, clips and masks
+of the elements holding it. Nothing else in the file changes the item's
+drawing: an edit elsewhere gives the same bytes (`same_picture`). An
+unknown element returns `missing_element`.
+
+`content_bounds()` is the box a drawing paints, in its intrinsic units,
+widened to whole units. For an item read alone, it is the item's own
+geometry in its file. The box includes fill curves, stroke outlines with
+joins, caps and dashes, and the clips over them.
+
+`VectorDocument` keeps a file's source and its whole drawing so that items
+can be read on request with the document's options. GUI.Forms `SvgItem`
+shows one item. Its natural size is the item's box, and it paints the item
+exactly as the file shows it:
 
 ```cpp
 #include "gui_forms/controls/svg_item.hpp"
 
 // bytes is a std::span<const std::byte> over the SVG file.
-const gui_forms::VectorReadResult result =
-    gui_forms::VectorDrawing::read_item(bytes, "seal");
-if (result.drawing && !(*result.drawing).skipped_content()) {
+const gui_forms::VectorDocumentResult opened = gui_forms::VectorDocument::open(bytes);
+if (opened.document) {
     const std::shared_ptr<gui_forms::SvgItem> seal =
         gui_forms::make_control<gui_forms::SvgItem>(
-            gui_forms::StableId("trail.seal"), result.drawing);
+            gui_forms::StableId("trail.seal"), opened.document, "seal");
     (*seal).accessible_name = "North Fork Trail";
-    (*seal).set_bounds({0, 0, 800, 300});
     parent.add_child(seal);
 }
 ```
 
-An unknown id returns `missing_element`. Check `result.error` when the
-drawing is empty. Use `skipped_summary()` to inspect omissions. The item
-takes its natural size from the SVG unless given an explicit size.
-`set_drawing` replaces the drawing and requests layout if its size changed.
-`set_colours` changes colour slots for this item and requests paint.
-Several controls can share the same immutable drawing.
+`SvgItem` is retained. `set_document`, `set_item` and `set_drawing` record
+the source and request layout. The next measure reads the item and compares
+it with the picture shown. The control repaints only when the picture or
+its box changed. A new document whose item reads the same causes no
+repaint. `item_error()` gives the refusal of an item that shows nothing. A
+client rectangle of another size scales the item uniformly and centres it.
+
+`set_drawing` shows a whole drawing, such as a pack's two-tone icon, at
+its own viewport, fitted to the client rectangle. `set_colours` sets this
+control's colour slots and requests paint. Several controls can share one
+immutable drawing or document.
 
 ## Text in drawings
 
@@ -49,11 +65,20 @@ unhinted outlines into paths. Painting, baking and role coverage use
 those paths. They need neither the original font nor the XML. Text in a
 drawing is graphical content. Set the item's accessible name explicitly.
 
-`read_item` uses the active host's bundled fonts, or the embedded pack
-before host startup. Pass a font file's bytes as its third argument to
-select one face for the whole import. Keep both inputs alive until the
-call returns. The older `read` entry uses an active font set when one is
-available and counts text as skipped when there is none.
+`VectorReadOptions::text` names the font input:
+
+| `VectorText` | Outlines from |
+|---|---|
+| `skipped` | none; text is counted in `skipped_summary()` |
+| `bundled` | GUI.Forms' bundled faces, chosen by family, weight and style |
+| `supplied` | the one face in `VectorReadOptions::font`, for every run |
+
+The same bytes and options give the same drawing in every process state.
+`bundled` takes a face from the active host's font set when the set holds
+it, and from the embedded pack otherwise. Both sources hold the same
+manifest-checked faces. `read(bytes)` uses `bundled`. An icon read,
+`read(bytes, true)`, skips text, as the theme compiler and stock icons
+read. `read_item(bytes, element, font)` uses `supplied` when given a font.
 
 The reader handles mixed text and `tspan`, inherited font properties,
 letter and word spacing, anchors, position offsets, fill, stroke and
@@ -63,7 +88,8 @@ contour. For paths, distances use chords within 1/64 of a user unit.
 The reader supports a start offset in units or as a percentage.
 
 For exact imports, check the selected fonts and the supported SVG
-features. A run uses one face and direction. Automatic bidirectional
+features. A run uses one face and direction. A run with a character its
+face lacks is skipped whole. Automatic bidirectional
 paragraph layout, vertical layout, mixed spans on a path, downloadable
 fonts and arbitrary filter effects are outside this profile. Diagnostics
 report unsupported elements and failed shaping. They cannot certify that

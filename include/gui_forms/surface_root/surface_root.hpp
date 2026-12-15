@@ -196,6 +196,7 @@ class WindowAlerts;
 class SubSurfaceAlertRequester;
 class MessageBoxHelpRoute;
 class InteractionState;
+class TouchHoldRing;
 // SurfaceRoot's named capabilities (src/core/surface_root/access/).
 class SurfaceTreeAccess;
 class StyleRows;
@@ -1352,9 +1353,10 @@ public:
     // Host-only: the HostSession passes each accepted compositor report
     // here. With `host_preferences` (capability presentation_preferences) a
     // change in the host's high-contrast or reduced-transparency setting
-    // is copied into presentation_settings(); a setting the host did not
-    // change keeps what the application set. Then the backdrop grant is
-    // resolved again.
+    // is copied into presentation_settings(); a change in reduced motion or
+    // text scale (capability accessibility_preferences) is copied whatever
+    // `host_preferences`; a setting the host did not change keeps what the
+    // application set. Then the backdrop grant is resolved again.
     void set_compositor_state(const CompositorState& state, bool host_preferences);
     // Asks for a backdrop and returns
     // the grant now in force: the request's first entry this window may be
@@ -1814,7 +1816,13 @@ public:
     [[nodiscard]] Event<const FocusScopeChange&>& focus_scope_changed() noexcept {
         return focus_scope_changed_;
     }
-    void capture_pointer(const Control::Ptr& control, std::uint64_t pointer_id = 1);
+    // Captures the pointer `pointer_id` to `control`. Zero (the default)
+    // names the pointer the capture is for: the one `control` already
+    // holds, or else the one whose primary press came last (the mouse's 1
+    // before any press). A control that captures while handling a touch
+    // press so keeps that contact's pointer (Control::set_pointer_capture,
+    // the drag engine), and the host never takes a mouse grab for it.
+    void capture_pointer(const Control::Ptr& control, std::uint64_t pointer_id = 0);
     void release_pointer();
     [[nodiscard]] Control::Ptr captured_control() const noexcept { return captured_.lock(); }
     [[nodiscard]] std::uint64_t captured_pointer_id() const noexcept {
@@ -2005,6 +2013,54 @@ public:
     // until one handles it. Returns whether one did. Nothing else is
     // derived from an unhandled gesture. During a paint, as dispatch_pointer.
     bool dispatch_gesture(GestureEvent event);
+    // The touch-action settle (TouchAction, input_events.hpp), called by
+    // the host when a touch or pen contact goes down with no other contact
+    // on the window (touch_detail::touch_contact_settles), before it hands
+    // the contact to the touch rules. Walks from the control under
+    // `position` to the root once: intersects every declaration
+    // (Control::touch_declaration's allows) and records, for each axis the
+    // intersection allows, the nearest control that pans it (its pans),
+    // which the contact's pan wheel then goes to (scroll latching). The
+    // nearest control that takes gestures (Control::gesture_input) and
+    // itself allows pinch_zoom owns the contact's manipulation: no control
+    // above it is recorded to pan, so on it one finger drags (grabs) its
+    // content or pans only what scrolls at or below it. Returns what the
+    // contact may become, for TouchContactSample::touch_action: automatic
+    // when nothing on the path declares or pans anything, else the allowed
+    // pans that have a control to pan, with pinch_zoom only when an owner
+    // exists and the intersection kept it (two fingers elsewhere pan), or
+    // none. A new
+    // contact also ends a running fling, raising nothing: the settle runs
+    // no handler.
+    TouchAction settle_touch_action(Point position);
+    // The press-and-hold ring (touch and pen only; the touch rules ask for
+    // it, TouchReport::ring_phase, and touch_hold_ring_dispatch.hpp brings
+    // their report here): a ring in the theme's accent (the progress
+    // family's arc parts, the value arc selected) around `position`, in
+    // window logical units, that grows from nothing to a whole turn over
+    // `duration` on the window's display-paced frames and stays where it
+    // was shown. An input-transparent overlay of the window, retained:
+    // each frame of its growth invalidates only its own square. Showing
+    // one closes any ring shown before; a window with no visible root
+    // shows none. A mouse never reaches it.
+    void show_touch_hold_ring(Point position, FrameInterval duration);
+    // The hold time passed with the contact still: the ring stands whole,
+    // and lifting now raises the context request. Nothing without a ring.
+    void complete_touch_hold_ring();
+    // Takes the ring away (the contact lifted, moved past the slop, joined
+    // a manipulation or was lost). Never fails; nothing without a ring.
+    void close_touch_hold_ring() noexcept;
+    // A ring shows, and whether it completed.
+    [[nodiscard]] bool touch_hold_ring_shown() const noexcept;
+    [[nodiscard]] bool touch_hold_ring_completed() const noexcept;
+    // A touch fling is running: the momentum of a touch pan, on the
+    // window's display-paced frames (settle_touch_action's notes).
+    [[nodiscard]] bool touch_fling_running() const noexcept;
+    // A scroll snap is waiting for its scroll to rest or gliding to its
+    // snap point (ScrollSnap; touch_pan/window_touch_pan.cpp): the glide of
+    // a precise scroll that came to rest off a snap point of a control whose
+    // scroll_snap asks for one.
+    [[nodiscard]] bool scroll_snap_running() const noexcept;
     // Whether the window wants touchpad gestures: set here (an explicit
     // opt-in), or by a control in its tree that asked with
     // Control::set_gesture_input. A host whose gesture source changes other
@@ -2208,6 +2264,14 @@ public:
     // active focus scope.
     bool perform_semantic_action(RuntimeId control, std::string_view virtual_child,
                                  SemanticAction action, std::string_view value = {});
+    // Scrolls the content of each ancestor of the control with runtime
+    // identity `control` that scrolls (Control::reveal_focused_descendant,
+    // as focus does), innermost first, so the control shows: UI
+    // Automation's ScrollItem pattern and AppKit's scroll-to-visible. Focus
+    // and selection stay. A virtual child is revealed by naming the control
+    // that publishes it. False, changing nothing, for a runtime identity no
+    // attached control holds. UI thread only; while painting it is refused.
+    bool reveal_semantic_control(RuntimeId control);
     // Fills `layout` (caller-owned storage, emptied first and reused) with
     // the text layout of the control with runtime identity `control`: its
     // visual lines, graphemes and word starts, built only now (owner
@@ -2662,6 +2726,46 @@ private:
     // releasing the latch at the gesture's end (wheel_latch_); null to route
     // by hit test.
     [[nodiscard]] Control::Ptr wheel_latch_target(const PointerEvent& event);
+    // Touch pans and flings (touch_pan/window_touch_pan.cpp). The target of
+    // a touch pan's began wheel: the control settle_touch_action recorded
+    // for the pan's dominant axis, else the other axis's, else null (route
+    // by hit test).
+    [[nodiscard]] Control::Ptr touch_pan_target(const PointerEvent& event) const;
+    // A touch-sourced precise wheel was routed: keeps the pan's recent
+    // samples and, at its ended, starts the fling from their velocity.
+    void note_touch_wheel(const PointerEvent& event);
+    // Input that is not the fling's own (a press, a wheel, a touchpad's
+    // fingers resting) ends a running fling at once, raising nothing.
+    void interrupt_touch_fling(const PointerEvent& event) noexcept;
+    // Ends the fling: disconnects its frames, then, when `announce`,
+    // dispatches its momentum_ended to the latched control.
+    void stop_touch_fling(bool announce);
+    // One display-paced frame of the fling (TouchFlingFrame).
+    void touch_fling_frame(FrameTime now);
+    // The fling's frame target: the window's frame request belongs to the
+    // root's schedule, so it never outlives the root it calls.
+    struct TouchFlingFrame final {
+        SurfaceRoot* root{};
+        void operator()(FrameTime now) const;
+    };
+    // Scroll snap (ScrollSnap). A precise wheel was routed to `target`: at
+    // its rest (a momentum_ended, or an ended that no fling follows) asks
+    // the controls from `target` to the root for their snap_travel and
+    // starts a glide for the first that has one. A touchpad's ended waits
+    // scroll_snap_momentum_wait first, since its momentum may follow.
+    void note_scroll_rest(const PointerEvent& event, const Control::Ptr& target);
+    // Input that is not the glide's own (a press, a wheel) ends a waiting or
+    // gliding snap at once, raising nothing.
+    void interrupt_scroll_snap(const PointerEvent& event) noexcept;
+    // Ends the snap: disconnects its frames, then, when `announce` and the
+    // glide moved, dispatches its momentum_ended.
+    void stop_scroll_snap(bool announce);
+    // One display-paced frame of the snap (ScrollSnapFrame).
+    void scroll_snap_frame(FrameTime now);
+    struct ScrollSnapFrame final {
+        SurfaceRoot* root{};
+        void operator()(FrameTime now) const;
+    };
     // The target of a gesture event: the captured control, else the latch
     // (a smart_magnify and a began event replace it), else the hit test.
     [[nodiscard]] Control::Ptr gesture_target(const GestureEvent& event);
@@ -2727,6 +2831,14 @@ private:
     // is raised. Nothing where it is already shown. False when a handler
     // it raised destroyed the window.
     [[nodiscard]] bool show_theme(const std::shared_ptr<const Theme>& shown);
+    // The shown theme's records in the host's high-contrast palette while
+    // high contrast is on and the host reports one, else null
+    // (ControlVisualContext::host_high_contrast).
+    [[nodiscard]] const HostHighContrast* shown_host_high_contrast() const noexcept;
+    // Called by ApplicationResources when the host's high-contrast palette
+    // changed: every part resolves and paints again, taking the records of
+    // the new palette as it asks for them (no layout).
+    void show_host_high_contrast();
     // The application's switch for following the host's color scheme
     // changed (ApplicationResources::set_automatic_colour_scheme): on, the
     // window takes the scheme the host last reported.
@@ -3028,6 +3140,10 @@ private:
     // content (Control::reveal_focused_descendant). Stops at an ancestor
     // that died or left this root during the walk.
     void reveal_focused(const Control::Ptr& control);
+    // Whether the window shows `control` whole: its bounds inside the
+    // client area and every ancestor's child viewport. reveal_focused
+    // moves nothing for such a control.
+    [[nodiscard]] bool shown_whole(const Control& control) const;
     struct FocusScopePublication final {
         SurfaceRoot* root{};
         Control::Ptr owner;
@@ -3203,6 +3319,9 @@ private:
     // owe a layout (Control::settle_style_layout); a layout owed is added
     // to `owed` and marked as mark_dirty marks one.
     void settle_style_layout(Control& control, detail::tracker::PendingTouch& owed);
+    // Marks for layout every control below `root` whose lengths use `rem`
+    // (Control::uses_root_font_units), after the root's font moved.
+    void mark_root_font_users(Control& root);
     // A subtree mark's settle: every control of the subtree takes `kinds`
     // (apply_subtree_dirty, which also forgets the descendants' touches it
     // covers), the ancestors' flags and suspended notes, the layout
@@ -4027,6 +4146,10 @@ private:
     // wash is drawn (begin_content_wash's decision).
     [[nodiscard]] bool content_wash_group(Rect bounds, PaintGroup& group);
     [[nodiscard]] bool move_focus_after(const Control::Ptr& origin);
+    // The control move_focus_after(origin) would focus first: the first Tab
+    // stop after `origin` in focus order within the active focus scope, or
+    // null. Reads only; a Label names it as the control it labels.
+    [[nodiscard]] Control::Ptr focus_target_after(const Control& origin) const;
     void set_focus_cue_visible(bool visible);
     [[nodiscard]] bool validate_command_activation(
         const Control::Ptr& destination);
@@ -4202,6 +4325,15 @@ private:
     std::vector<FocusRegion> focus_regions_;
     void remember_region_focus(const Control::Ptr& control);
     [[nodiscard]] bool focus_into_region(const FocusRegion& region);
+    // The window's toast (Window::show_toast) as a transient F6 region: the
+    // focus F6 left outside it, which F6 from inside returns to when no
+    // regions are declared.
+    Control::WeakPtr toast_return_focus_;
+    // Tells the Window this root presents what holds its toast (pointer,
+    // focus, activation); nothing for a root that is not a Window's.
+    void note_window_toast_inputs(bool focus_moved);
+    // The layer of the window's toast that shows, or null.
+    [[nodiscard]] Control::Ptr window_toast_region() const noexcept;
     bool focus_cue_visible_{};
     Control::WeakPtr accept_button_;
     Control::WeakPtr cancel_button_;
@@ -4241,6 +4373,8 @@ private:
     std::uint64_t next_focus_scope_id_{1U};
     Control::WeakPtr captured_;
     std::uint64_t captured_pointer_id_{};
+    // The pointer whose primary press came last (capture_pointer's default).
+    std::uint64_t pressed_pointer_id_{1U};
     // Relative pointer mode (begin_relative_pointer). owner: observed, the
     // mode ends with it. virtual_position: a locked pointer's position in
     // window units, moved by deltas and clamped to the window (the release
@@ -4322,6 +4456,66 @@ private:
     // The control the current touchpad gesture began over (dispatch_gesture),
     // as wheel_latch_ for scrolling. Observed; empty between gestures.
     Control::WeakPtr gesture_latch_;
+    // The touch pan and its fling (settle_touch_action, note_touch_wheel):
+    // the controls the last settle found to pan each axis (observed), the
+    // pan's recent wheel samples (a ring of touch_pan_sample_capacity, the
+    // newest at next_sample - 1), and the fling in progress.
+    static constexpr std::size_t touch_pan_sample_capacity = 16U;
+    struct TouchPanSample final {
+        std::uint64_t timestamp_nanoseconds{};
+        Point delta{};
+    };
+    struct TouchPanRecord final {
+        Control::WeakPtr pans_x{};
+        Control::WeakPtr pans_y{};
+        std::array<TouchPanSample, touch_pan_sample_capacity> samples{};
+        std::size_t sample_count{};
+        std::size_t next_sample{};
+        // The fling: its target (the latched control), the pointer and
+        // position its wheels carry, its velocity (logical units per second,
+        // as wheel deltas: content follows the finger), the target's pan
+        // position before the last step, and the time of the last frame.
+        bool flinging{};
+        Control::WeakPtr fling_target{};
+        std::uint32_t fling_pointer_id{};
+        Point fling_position{};
+        Point velocity{};
+        bool ticked{};
+        FrameTime last_frame{};
+        FrameRequestToken frames{};
+        // Set while the fling dispatches its own wheel, so that wheel does
+        // not interrupt it.
+        bool dispatching{};
+        std::uint64_t flings{};
+        std::uint64_t fling_frames{};
+    };
+    TouchPanRecord touch_pan_{};
+    // The press-and-hold ring (show_touch_hold_ring): its control, and the
+    // overlay that shows it (declared after it, so it closes first); both
+    // empty while no ring shows.
+    std::shared_ptr<detail::TouchHoldRing> touch_hold_ring_{};
+    OverlayToken touch_hold_ring_overlay_{};
+    // The scroll snap in progress (note_scroll_rest): the control that
+    // snaps (observed), the pointer and position its wheels carry, the
+    // travel still to go (wheel-signed), the earliest frame it may start
+    // (a touchpad's momentum may follow its ended), and its frames.
+    struct ScrollSnapRecord final {
+        bool waiting{};
+        bool gliding{};
+        Control::WeakPtr target{};
+        std::uint32_t pointer_id{};
+        Point position{};
+        Point remaining{};
+        FrameTime not_before{};
+        bool ticked{};
+        FrameTime last_frame{};
+        FrameRequestToken frames{};
+        // Set while the snap dispatches its own wheel, so that wheel does
+        // not interrupt it or start another snap.
+        bool dispatching{};
+        std::uint64_t snaps{};
+    };
+    ScrollSnapRecord scroll_snap_{};
     // The window's own gesture opt-in, and how many attached controls asked
     // (gesture_input_requested).
     bool gesture_input_{};

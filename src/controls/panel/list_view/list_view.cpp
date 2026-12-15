@@ -1,5 +1,6 @@
 #include "../../../core/binding/property_table/local_entries.hpp"
 #include "../../../core/anatomy/field_tables.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/list_view.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -18,6 +19,9 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "../../basic/basic_control_rendering.hpp"
+#include "../../scrollable_control/row_scroll.hpp"
+#include "../../scrollable_control/scroll_snap_property.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -35,6 +39,13 @@
 #include <utility>
 
 namespace gui_forms {
+
+Size ListView::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size natural = collection_view_natural_size(*this, text_font(font.read()));
+    const Size measured = leaf_intrinsic_size(*this, constraint, natural, natural);
+    return measured;
+}
+
 namespace {
 
 // View geometry in logical units at text scale 1. The scroll bar extent is
@@ -145,7 +156,7 @@ bool valid_item_text(const ListViewItem& item) {
 
 // The text an item shows in one column: its text in the first, then its
 // sub-items; empty past the last sub-item.
-std::string_view column_text(const ListViewItem& item, std::size_t column) noexcept {
+std::string_view column_text(const ListViewItem& item GUI_FORMS_LIFETIMEBOUND, std::size_t column) noexcept {
     if (column == 0U) {
         return item.text;
     }
@@ -299,6 +310,18 @@ void ListView::written(const decltype(header_style)&) {
     advance_layout_revision();
     invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
+
+// scroll_snap is read where a precise scroll comes to rest (the window's
+// snap, through touch_declaration's snap_travel); a write has nothing to
+// touch.
+void ListView::prepare_write(const decltype(scroll_snap)&, ScrollSnap& incoming) {
+    require_mutable();
+    if (incoming != ScrollSnap::none && incoming != ScrollSnap::proximity && incoming != ScrollSnap::mandatory) {
+        throw std::invalid_argument("ListView scroll snap is unknown");
+    }
+}
+
+void ListView::written(const decltype(scroll_snap)&) {}
 
 void ListView::set_columns(std::vector<ListViewColumn> columns) {
     require_mutable();
@@ -973,6 +996,12 @@ void ListView::ensure_visible(std::size_t index) {
 void ListView::set_top_line(std::size_t line) {
     const Layout placed = layout();
     const std::size_t clamped = std::min(line, maximum_top_line(placed));
+    // Any move of the top line lands on a line boundary; a precise wheel
+    // sets its offset again after it (row_scroll.hpp).
+    if (clamped != placed.top_line && row_offset_ != 0.0) {
+        row_offset_ = 0.0;
+        advance_layout_revision();
+    }
     if (placed.grouped) {
         if (clamped == placed.top_line) {
             return;
@@ -1002,6 +1031,29 @@ void ListView::set_top_line(std::size_t line) {
     const Layout scrolled = layout();
     place_label_editor(scrolled);
     sync_scroll_bars(scrolled);
+}
+
+TouchDeclaration ListView::touch_declaration(Point window_position) const {
+    TouchDeclaration declaration = Control::touch_declaration(window_position);
+    const Layout& placed = layout();
+    TouchAction pans = TouchAction::automatic;
+    if (view.read() == ListViewView::details && !placed.horizontal_bar.empty()) {
+        pans = pans | TouchAction::pan_x;
+    }
+    // A vertical pan moves the lines, the list view's columns of items
+    // included (its precise wheel's y does the same).
+    const std::size_t maximum = maximum_top_line(placed);
+    if (maximum > 0U) {
+        pans = pans | TouchAction::pan_y;
+    }
+    declaration.pans = pans;
+    declaration.pan_position =
+        Point{placed.horizontal_offset, line_offset(placed, placed.top_line) + placed.line_scroll};
+    const double snap = gui_forms::detail::row_snap_travel(
+        gui_forms::detail::RowScroll{placed.top_line, placed.line_scroll},
+        scroll_line_extent(placed, placed.top_line), maximum, scroll_snap.read());
+    declaration.snap_travel = Point{0.0, snap};
+    return declaration;
 }
 
 void ListView::scroll_lines(std::ptrdiff_t lines) {
@@ -1667,7 +1719,8 @@ ListView::Layout ListView::layout_for(Rect client) const {
         const std::size_t top_line =
             top_header_ && position == band.first ? band.first_line : position_line(placed, position);
         placed.top_line = std::min(top_line, maximum_top_line(placed));
-        const double top = line_offset(placed, placed.top_line);
+        placed.line_scroll = top_line_scroll(placed);
+        const double top = line_offset(placed, placed.top_line) + placed.line_scroll;
         std::size_t lines = 0U;
         while (placed.top_line + lines < placed.line_count &&
                line_offset(placed, placed.top_line + lines) - top < area.height) {
@@ -1675,15 +1728,39 @@ ListView::Layout ListView::layout_for(Rect client) const {
         }
         placed.visible_lines = lines;
     } else {
-        placed.visible_lines = touched_lines(list ? area.width : area.height, line_extent);
         const std::size_t top_line = top_item_ / placed.per_line;
         placed.top_line = std::min(top_line, maximum_top_line(placed));
+        placed.line_scroll = top_line_scroll(placed);
+        // A top line partly scrolled away shows one more line's part below.
+        placed.visible_lines = touched_lines((list ? area.width : area.height) + placed.line_scroll, line_extent);
     }
     if (details) {
         const double maximum_offset = std::max(0.0, (columns_width - area.width) / scale);
         placed.horizontal_offset = std::clamp(horizontal_offset_, 0.0, maximum_offset);
     }
     return placed;
+}
+
+double ListView::scroll_line_extent(const Layout& placed, std::size_t line) const noexcept {
+    const double extent = line_offset(placed, line + 1U) - line_offset(placed, line);
+    return extent;
+}
+
+double ListView::top_line_scroll(const Layout& placed) const noexcept {
+    // The offset a precise wheel left holds while its line is the top one
+    // and the view can still move on from it; anything else that moved the
+    // top line (a key, the bar, a notch, a resize) leaves it on a boundary.
+    if (row_offset_top_ != placed.top_line || placed.top_line >= maximum_top_line(placed)) {
+        return 0.0;
+    }
+    const double extent = scroll_line_extent(placed, placed.top_line);
+    const double offset = std::clamp(row_offset_, 0.0, std::max(0.0, extent));
+    return offset;
+}
+
+double ListView::LineExtent::operator()(std::size_t line) const noexcept {
+    const double extent = (*view).scroll_line_extent(*placed, line);
+    return extent;
 }
 
 std::size_t ListView::maximum_top_line(const Layout& placed) const noexcept {
@@ -1740,7 +1817,8 @@ Rect ListView::item_bounds(const Layout& placed, std::size_t index) const noexce
         const std::size_t position = position_of(placed, index);
         const std::size_t line = position_line(placed, position);
         const double along = static_cast<double>(position - line_first(placed, line));
-        const double y = placed.viewport.y + line_offset(placed, line) - line_offset(placed, placed.top_line);
+        const double y =
+            placed.viewport.y + line_offset(placed, line) - line_offset(placed, placed.top_line) - placed.line_scroll;
         if (view.read() == ListViewView::details) {
             const Rect row{placed.viewport.x - placed.horizontal_offset * placed.scale, y, placed.cell.width,
                            placed.cell.height};
@@ -1754,17 +1832,20 @@ Rect ListView::item_bounds(const Layout& placed, std::size_t index) const noexce
     const double relative = static_cast<double>(line) - static_cast<double>(placed.top_line);
     const double along = static_cast<double>(position);
     const Rect area = placed.viewport;
+    // The lines stand line_scroll higher (further left in the list view)
+    // than a whole-line scroll.
     if (view.read() == ListViewView::details) {
-        const Rect row{area.x - placed.horizontal_offset * placed.scale, area.y + relative * placed.row_height,
-                       placed.cell.width, placed.cell.height};
+        const Rect row{area.x - placed.horizontal_offset * placed.scale,
+                       area.y + relative * placed.row_height - placed.line_scroll, placed.cell.width,
+                       placed.cell.height};
         return row;
     }
     if (view.read() == ListViewView::list) {
-        const Rect cell{area.x + relative * placed.cell.width, area.y + along * placed.cell.height,
+        const Rect cell{area.x + relative * placed.cell.width - placed.line_scroll, area.y + along * placed.cell.height,
                         placed.cell.width, placed.cell.height};
         return cell;
     }
-    const Rect cell{area.x + along * placed.cell.width, area.y + relative * placed.cell.height,
+    const Rect cell{area.x + along * placed.cell.width, area.y + relative * placed.cell.height - placed.line_scroll,
                     placed.cell.width, placed.cell.height};
     return cell;
 }
@@ -2422,7 +2503,8 @@ std::size_t ListView::realized_group_band(const Layout& placed, std::size_t posi
 // in it, and the rule along its foot.
 ListView::GroupParts ListView::group_parts(const Layout& placed, std::size_t band, Rect clip) const {
     const GroupBand& record = placed.bands[band];
-    const double y = placed.viewport.y + line_offset(placed, record.first_line) - line_offset(placed, placed.top_line);
+    const double y = placed.viewport.y + line_offset(placed, record.first_line) -
+                     line_offset(placed, placed.top_line) - placed.line_scroll;
     const Rect area{placed.viewport.x, y, placed.viewport.width, placed.header_extent};
     const double inset = group_caption_inset * placed.scale;
     const double rule = placed.scale;
@@ -2552,8 +2634,11 @@ ListView::Hit ListView::hit_test(const Layout& placed, Point local) const {
     if (placed.viewport.empty() || !placed.viewport.contains(local)) {
         return hit;
     }
-    const double across = local.x - placed.viewport.x;
-    const double down = local.y - placed.viewport.y;
+    // Measured from the lines' own origin, line_scroll above the viewport
+    // (left of it in the list view).
+    const bool list_lines = view.read() == ListViewView::list;
+    const double across = local.x - placed.viewport.x + (list_lines ? placed.line_scroll : 0.0);
+    const double down = local.y - placed.viewport.y + (list_lines ? 0.0 : placed.line_scroll);
     std::size_t index = 0U;
     if (placed.grouped) {
         const std::size_t line = line_at_offset(placed, line_offset(placed, placed.top_line) + down);
@@ -2736,8 +2821,11 @@ stxlib::Optional<ListViewInsertionMark> ListView::insertion_mark_at(Point window
     // The point is clamped into the viewport, so that a drag past an edge
     // names the nearest item there.
     const Rect area = placed.viewport;
-    const double across = std::clamp(local.x - area.x, 0.0, std::max(area.width - 1.0, 0.0));
-    const double down = std::clamp(local.y - area.y, 0.0, std::max(area.height - 1.0, 0.0));
+    const bool list_lines = view.read() == ListViewView::list;
+    const double across = std::clamp(local.x - area.x, 0.0, std::max(area.width - 1.0, 0.0)) +
+                          (list_lines ? placed.line_scroll : 0.0);
+    const double down = std::clamp(local.y - area.y, 0.0, std::max(area.height - 1.0, 0.0)) +
+                        (list_lines ? 0.0 : placed.line_scroll);
     std::size_t index = 0U;
     if (placed.grouped) {
         std::size_t line = line_at_offset(placed, line_offset(placed, placed.top_line) + down);
@@ -2904,12 +2992,53 @@ void ListView::handle_pointer(PointerEvent& event) {
             return;
         }
         cancel_label_click();
+        // A precise device's travel (a trackpad, a touch pan and its fling)
+        // moves both axes at once by its pixels: the details columns, and
+        // the lines to a top line and an offset into it (row_scroll.hpp).
+        const bool precise =
+            event.wheel_unit == WheelDeltaUnit::pixels && !has_modifier(event.modifiers, Modifier::shift);
+        if (precise) {
+            if (event.wheel_delta.x != 0.0 && view.read() == ListViewView::details) {
+                set_horizontal_offset(std::max(0.0, horizontal_offset_ - event.wheel_delta.x));
+            }
+            if (event.wheel_delta.y != 0.0 && is_alive()) {
+                const Layout scrolled = layout();
+                const gui_forms::detail::RowScroll from{scrolled.top_line, scrolled.line_scroll};
+                const gui_forms::detail::RowScroll to = gui_forms::detail::precise_row_scroll(
+                    from, event.wheel_delta.y, LineExtent{this, &scrolled}, 0U, maximum_top_line(scrolled));
+                if (to.top != from.top || to.offset != from.offset) {
+                    // The top line first (which leaves it on a boundary),
+                    // then the offset into it.
+                    set_top_line(to.top);
+                    if (!is_alive()) {
+                        return;
+                    }
+                    row_offset_ = to.offset;
+                    row_offset_top_ = to.top;
+                    advance_layout_revision();
+                    // The lines moved by part of a line: every shown item
+                    // moved.
+                    conceal_cut_off_text();
+                    invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+                    const Layout moved = layout();
+                    place_label_editor(moved);
+                }
+            }
+            event.handled = true;
+            return;
+        }
         const bool sideways = event.wheel_delta.x != 0.0 || has_modifier(event.modifiers, Modifier::shift);
         if (sideways && view.read() == ListViewView::details) {
             const double delta = event.wheel_delta.x != 0.0 ? event.wheel_delta.x : event.wheel_delta.y;
             set_horizontal_offset(std::max(0.0, horizontal_offset_ - delta * horizontal_key_step * 2.0));
         } else {
             const double delta = event.wheel_delta.y != 0.0 ? event.wheel_delta.y : event.wheel_delta.x;
+            // A notch lands on a line boundary, even where the lines end.
+            if (row_offset_ != 0.0) {
+                row_offset_ = 0.0;
+                advance_layout_revision();
+                invalidate(Dirty::paint | Dirty::hit_test | Dirty::semantics);
+            }
             scroll_lines(delta > 0.0 ? -wheel_lines : wheel_lines);
         }
         event.handled = true;
@@ -3748,7 +3877,7 @@ std::vector<SemanticNode> ListView::semantic_virtual_children() const {
             const GroupBand& record = placed.bands[band];
             const std::size_t lines = 1U + ceiling_quotient(record.count, placed.per_line);
             const double top = placed.viewport.y + line_offset(placed, record.first_line) -
-                               line_offset(placed, placed.top_line);
+                               line_offset(placed, placed.top_line) - placed.line_scroll;
             const double height = line_offset(placed, record.first_line + lines) -
                                   line_offset(placed, record.first_line);
             const Rect extent = Rect::intersection({placed.viewport.x, top, placed.viewport.width, height},
@@ -4488,8 +4617,25 @@ ListViewHeaderStyle PropertyValueTraits<ListViewHeaderStyle>::from_binding(const
     return typed;
 }
 
+namespace {
+
+constexpr PropertySpec list_view_scroll_snap_spec{
+    .name = "scroll_snap",
+    .kind = BindingValueKind::enumeration,
+    .category = "Behavior",
+    .description = "Where a precise scroll comes to rest: none, on a row boundary when close to one (proximity) or "
+                   "always (mandatory), as CSS scroll-snap-type.",
+    .default_value = PropertyDefault::enumerator("scroll_snap", "none", 0),
+    .effects = Dirty::none,
+    .enumeration = scroll_snap_detail::scroll_snap_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
+
+} // namespace
+
 const std::array<PropertyEntry, ListView::list_view_property_count>& ListView::list_view_property_entries() noexcept {
-    static constexpr stx::Array<PropertyEntry, 11U> own{{
+    static constexpr stx::Array<PropertyEntry, 12U> own{{
         {"view", &describe_property<list_view_view_spec>,
          &read_cell_entry<ListView, decltype(&ListView::view), &ListView::view>,
          &write_cell_entry<ListView, decltype(&ListView::view), &ListView::view>,
@@ -4543,6 +4689,11 @@ const std::array<PropertyEntry, ListView::list_view_property_count>& ListView::l
         {"header_style", &describe_property<list_view_header_style_spec>,
          &read_cell_entry<ListView, decltype(&ListView::header_style), &ListView::header_style>,
          &write_cell_entry<ListView, decltype(&ListView::header_style), &ListView::header_style>,
+         nullptr, nullptr, nullptr,
+         nullptr},
+        {"scroll_snap", &describe_property<list_view_scroll_snap_spec>,
+         &read_cell_entry<ListView, decltype(&ListView::scroll_snap), &ListView::scroll_snap>,
+         &write_cell_entry<ListView, decltype(&ListView::scroll_snap), &ListView::scroll_snap>,
          nullptr, nullptr, nullptr,
          nullptr},
     }};

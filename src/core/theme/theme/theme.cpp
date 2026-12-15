@@ -1,4 +1,5 @@
 #include "../../collections/array.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/theme.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
@@ -757,71 +758,53 @@ void fill_link_role(ControlRoleRecipes& result, Color text, Color disabled_text)
     }
 }
 
-// GUI.Forms' own high-contrast mode (T2 plan, E4; design language 5.8),
-// from the role model (T4 phase 5d): each colour role's high-contrast pair
-// in one table, and every surface state's palette read from those roles.
-// Under the host's own mode the host palette is meant to win; no host
-// reports one to the core yet.
+// GUI.Forms' high-contrast mode (T2 plan, E4; design language 5.8), from
+// the role model (T4 phase 5d): each colour role's high-contrast pair read
+// from the palette in force (Theme::high_contrast_palette: GUI.Forms' own,
+// or the host's while its high-contrast mode is on), and every surface
+// state's palette read from those roles.
 struct HighContrastPair final {
     Color background{};
     Color foreground{};
 };
 
-constexpr Color high_contrast_black = Color::rgba(0, 0, 0);
-constexpr Color high_contrast_white = Color::rgba(255, 255, 255);
-constexpr Color high_contrast_cyan = Color::rgba(0, 255, 255);
-constexpr Color high_contrast_invalid = Color::rgba(255, 96, 96);
-constexpr Color high_contrast_disabled_ink = Color::rgba(160, 160, 160);
-// Two state colours no colour role names: the pressed edge and the
-// disabled edge.
-constexpr Color high_contrast_pressed_edge = Color::rgba(255, 255, 0);
-constexpr Color high_contrast_disabled_edge = Color::rgba(128, 128, 128);
-
-constexpr HighContrastPair high_contrast_ink{high_contrast_black, high_contrast_white};
-constexpr HighContrastPair high_contrast_inverse{high_contrast_white, high_contrast_black};
-constexpr HighContrastPair high_contrast_plate{high_contrast_black, high_contrast_black};
-constexpr HighContrastPair high_contrast_line{high_contrast_black, high_contrast_white};
-constexpr HighContrastPair high_contrast_cue{high_contrast_black, high_contrast_cyan};
-
-// By ColourRole, in its order. A single role's colour is its foreground;
-// its background is the plate it lies on.
-constexpr std::array<HighContrastPair, colour_role_count> high_contrast_roles{{
-    high_contrast_ink,                                          // ink_on_paper
-    high_contrast_ink,                                          // muted_ink_on_paper
-    high_contrast_ink,                                          // ink_on_soft_paper
-    high_contrast_ink,                                          // ink_on_chrome
-    high_contrast_ink,                                          // ink_on_chrome_low
-    high_contrast_ink,                                          // ink_on_near_white_stock
-    high_contrast_inverse,                                      // selection_ink_on_selection
-    high_contrast_ink,                                          // ink_on_gold
-    high_contrast_inverse,                                      // on_accent_on_accent
-    high_contrast_ink,                                          // signal_on_paper
-    high_contrast_ink,                                          // success_on_paper
-    high_contrast_ink,                                          // pending_ink_on_tint
-    {high_contrast_black, high_contrast_invalid},               // invalid_ink_on_tint
-    {high_contrast_black, high_contrast_disabled_ink},          // disabled_ink_on_chrome
-    {high_contrast_black, high_contrast_disabled_ink},          // disabled_ink_on_paper
-    high_contrast_ink,                                          // phosphor_on_instrument_black
-    high_contrast_ink,                                          // command_link_ink_on_paper
-    high_contrast_plate,                                        // chrome_highlight
-    high_contrast_plate,                                        // chrome
-    high_contrast_plate,                                        // chrome_middle
-    high_contrast_plate,                                        // chrome_low
-    high_contrast_line,                                         // ordinary_line
-    high_contrast_line,                                         // dark_line
-    high_contrast_plate,                                        // shadow
-    high_contrast_cue,                                          // selection_line
-    high_contrast_cue,                                          // focus
-}};
-static_assert(static_cast<std::size_t>(ColourRole::focus) + 1U == colour_role_count,
-              "high_contrast_roles lists every color role");
-
-HighContrastPair high_contrast_role(ColourRole role) noexcept {
-    const std::size_t index = static_cast<std::size_t>(role);
-    if (index >= colour_role_count) {
-        return high_contrast_ink;
+HighContrastPair high_contrast_role(ColourRole role, const HighContrastPalette& palette) noexcept {
+    const HighContrastPair ink{palette.window, palette.window_text};
+    const HighContrastPair chrome_ink{palette.button_face, palette.button_text};
+    const HighContrastPair inverse{palette.highlight, palette.highlight_text};
+    const HighContrastPair plate{palette.button_face, palette.button_face};
+    const HighContrastPair line{palette.window, palette.window_text};
+    const HighContrastPair cue{palette.window, palette.hot_light};
+    switch (role) {
+    case ColourRole::ink_on_chrome:
+    case ColourRole::ink_on_chrome_low: return chrome_ink;
+    case ColourRole::selection_ink_on_selection:
+    case ColourRole::on_accent_on_accent: return inverse;
+    case ColourRole::invalid_ink_on_tint: return HighContrastPair{palette.window, palette.invalid};
+    case ColourRole::disabled_ink_on_chrome: return HighContrastPair{palette.button_face, palette.gray_text};
+    case ColourRole::disabled_ink_on_paper: return HighContrastPair{palette.window, palette.gray_text};
+    case ColourRole::chrome_highlight:
+    case ColourRole::chrome:
+    case ColourRole::chrome_middle:
+    case ColourRole::chrome_low:
+    case ColourRole::shadow: return plate;
+    case ColourRole::ordinary_line:
+    case ColourRole::dark_line: return line;
+    case ColourRole::selection_line:
+    case ColourRole::focus: return cue;
+    case ColourRole::ink_on_paper:
+    case ColourRole::muted_ink_on_paper:
+    case ColourRole::ink_on_soft_paper:
+    case ColourRole::ink_on_near_white_stock:
+    case ColourRole::ink_on_gold:
+    case ColourRole::signal_on_paper:
+    case ColourRole::success_on_paper:
+    case ColourRole::pending_ink_on_tint:
+    case ColourRole::phosphor_on_instrument_black:
+    case ColourRole::command_link_ink_on_paper:
+    case ColourRole::count:
+    default: return ink;
     }
-    return high_contrast_roles[index];
 }
 
 // A surface state's palette: its plate, edge, text and focus ring.
@@ -834,30 +817,30 @@ struct HighContrastColours final {
 
 // Read from the roles: the chrome plate, the ordinary line, the ink on
 // chrome and the focus cue, unless the state says otherwise.
-HighContrastColours high_contrast_colours(ControlSurfaceState state) noexcept {
-    HighContrastColours colours{high_contrast_role(ColourRole::chrome).foreground,
-                                high_contrast_role(ColourRole::ordinary_line).foreground,
-                                high_contrast_role(ColourRole::ink_on_chrome).foreground,
-                                high_contrast_role(ColourRole::focus).foreground};
+HighContrastColours high_contrast_colours(ControlSurfaceState state, const HighContrastPalette& palette) noexcept {
+    HighContrastColours colours{high_contrast_role(ColourRole::chrome, palette).foreground,
+                                high_contrast_role(ColourRole::ordinary_line, palette).foreground,
+                                high_contrast_role(ColourRole::ink_on_chrome, palette).foreground,
+                                high_contrast_role(ColourRole::focus, palette).foreground};
     switch (state) {
     case ControlSurfaceState::hot:
     case ControlSurfaceState::pending:
-        colours.edge = high_contrast_role(ColourRole::focus).foreground;
+        colours.edge = high_contrast_role(ColourRole::focus, palette).foreground;
         return colours;
     case ControlSurfaceState::pressed: {
         // Pressed is drawn inverse, as a selection, with its ink as the
         // focus ring (the cue colour does not show on the light plate).
-        const HighContrastPair selection = high_contrast_role(ColourRole::selection_ink_on_selection);
-        colours = HighContrastColours{selection.background, high_contrast_pressed_edge, selection.foreground,
+        const HighContrastPair selection = high_contrast_role(ColourRole::selection_ink_on_selection, palette);
+        colours = HighContrastColours{selection.background, palette.pressed_edge, selection.foreground,
                                       selection.foreground};
         return colours;
     }
     case ControlSurfaceState::invalid:
-        colours.edge = high_contrast_role(ColourRole::invalid_ink_on_tint).foreground;
+        colours.edge = high_contrast_role(ColourRole::invalid_ink_on_tint, palette).foreground;
         return colours;
     case ControlSurfaceState::disabled:
-        colours.edge = high_contrast_disabled_edge;
-        colours.text = high_contrast_role(ColourRole::disabled_ink_on_chrome).foreground;
+        colours.edge = palette.disabled_edge;
+        colours.text = high_contrast_role(ColourRole::disabled_ink_on_chrome, palette).foreground;
         return colours;
     case ControlSurfaceState::normal:
     case ControlSurfaceState::deactivated:
@@ -889,6 +872,12 @@ ControlVisualRecipe derived_high_contrast(const ControlVisualRecipe& ordinary, C
     result.glyph = text;
     result.muted_text = text;
     result.focus_ring = focus;
+    // Every colour the record draws is the palette's: the default ring is
+    // the state's edge, and no authored text shadow or text-over-fill
+    // colour is kept (text over a fill takes the selected record's text).
+    result.default_ring = edge;
+    result.text_shadow = stxlib::Optional<ControlTextShadow>::none();
+    result.fill_text = stxlib::Optional<Color>::none();
     // High contrast draws no blends: a scrim covers what lies behind in the
     // plate, opaque, and the content's edge sets the content apart. An arc
     // or needle is at least two units thick, and a needle a plain line.
@@ -1080,8 +1069,8 @@ Color mixed_colour(Color ground, Color figure, double weight) noexcept {
 // layer mixed in sRGB (GradientInterpolation::srgb) draws the stops
 // expand_srgb_stops adds, within the stops a gradient holds; any other its
 // own.
-std::span<const GradientStop> painter_stops(const MaterialFillLayer& fill,
-                                            std::array<GradientStop, maximum_gradient_stops>& room) noexcept {
+std::span<const GradientStop> painter_stops(const MaterialFillLayer& fill GUI_FORMS_LIFETIMEBOUND,
+                                            std::array<GradientStop, maximum_gradient_stops>& room GUI_FORMS_LIFETIMEBOUND) noexcept {
     const std::span<const GradientStop> own(fill.stops.data(), fill.stops.size());
     if (fill.interpolation != GradientInterpolation::srgb) {
         return own;
@@ -2065,9 +2054,16 @@ Color foreground_of(const HighContrastColours& colours, ColourPosition position)
 
 Color high_contrast_colour(ColourOrigin origin, ColourPosition position, ControlSurfaceState state,
                            bool selected) noexcept {
-    HighContrastColours colours = high_contrast_colours(state);
+    const Color colour =
+        high_contrast_colour(origin, position, state, selected, gui_forms_high_contrast_palette());
+    return colour;
+}
+
+Color high_contrast_colour(ColourOrigin origin, ColourPosition position, ControlSurfaceState state, bool selected,
+                           const HighContrastPalette& palette) noexcept {
+    HighContrastColours colours = high_contrast_colours(state, palette);
     if (selected) {
-        const HighContrastPair selection = high_contrast_role(ColourRole::selection_ink_on_selection);
+        const HighContrastPair selection = high_contrast_role(ColourRole::selection_ink_on_selection, palette);
         colours.plate = selection.background;
         colours.text = selection.foreground;
         colours.focus = selection.foreground;
@@ -2079,14 +2075,14 @@ Color high_contrast_colour(ColourOrigin origin, ColourPosition position, Control
     // The roles with a colour of their own take it from the role table; the
     // ink, chrome and line roles take the state's palette, so that a pressed
     // or selected part inverts.
-    const HighContrastPair pair = high_contrast_role(origin.role);
+    const HighContrastPair pair = high_contrast_role(origin.role, palette);
     switch (origin.role) {
     case ColourRole::disabled_ink_on_chrome:
     case ColourRole::disabled_ink_on_paper:
         if (!foreground) {
             return colours.plate;
         }
-        return foreground_of(high_contrast_colours(ControlSurfaceState::disabled), position);
+        return foreground_of(high_contrast_colours(ControlSurfaceState::disabled, palette), position);
     case ColourRole::invalid_ink_on_tint:
         if (!foreground) {
             return colours.plate;
@@ -2123,7 +2119,8 @@ Color high_contrast_colour(ColourOrigin origin, ColourPosition position, Control
 namespace detail {
 
 void forced_material_fields(const std::array<const MaterialDeclaration*, material_field_count>& resolved,
-                            ControlSurfaceState state, bool selected, ForcedMaterialFields& result) {
+                            ControlSurfaceState state, bool selected, const HighContrastPalette& palette,
+                            ForcedMaterialFields& result) {
     result.fields = {};
     result.remapped.clear();
     // Every remapped copy fits, so `fields` never points into storage the
@@ -2202,7 +2199,8 @@ void forced_material_fields(const std::array<const MaterialDeclaration*, materia
             continue;
         }
         const Color colour =
-            high_contrast_colour((*declaration).origin, material_field_colour_position(field), state, selected);
+            high_contrast_colour((*declaration).origin, material_field_colour_position(field), state, selected,
+                                 palette);
         result.remapped.push_back(*declaration);
         MaterialDeclaration& copy = result.remapped.back();
         copy.colour = colour;
@@ -2219,6 +2217,13 @@ void forced_material_fields(const std::array<const MaterialDeclaration*, materia
 } // namespace detail
 
 ControlRoleRecipes derive_high_contrast_recipes(ControlRoleRecipes recipes, ControlVisualRole family) {
+    ControlRoleRecipes derived =
+        derive_high_contrast_recipes(std::move(recipes), family, gui_forms_high_contrast_palette());
+    return derived;
+}
+
+ControlRoleRecipes derive_high_contrast_recipes(ControlRoleRecipes recipes, ControlVisualRole family,
+                                                const HighContrastPalette& palette) {
     // Families whose text does not lie on a plate of their own never invert
     // (T4 phase 5e): a container's children paint over its plate in their
     // own states (a pressed or toggled card's white plate hid its
@@ -2230,12 +2235,12 @@ ControlRoleRecipes derive_high_contrast_recipes(ControlRoleRecipes recipes, Cont
     const bool container = family == ControlVisualRole::window || family == ControlVisualRole::panel ||
                            family == ControlVisualRole::card || family == ControlVisualRole::choice ||
                            family == ControlVisualRole::editor;
-    const HighContrastPair selection = high_contrast_role(ColourRole::selection_ink_on_selection);
+    const HighContrastPair selection = high_contrast_role(ColourRole::selection_ink_on_selection, palette);
     for (std::size_t index = 0; index < control_surface_state_count; ++index) {
         const ControlSurfaceState state = static_cast<ControlSurfaceState>(index);
-        HighContrastColours colours = high_contrast_colours(state);
+        HighContrastColours colours = high_contrast_colours(state, palette);
         if (container && state == ControlSurfaceState::pressed) {
-            const HighContrastColours plain = high_contrast_colours(ControlSurfaceState::normal);
+            const HighContrastColours plain = high_contrast_colours(ControlSurfaceState::normal, palette);
             colours.plate = plain.plate;
             colours.text = plain.text;
             colours.focus = plain.focus;
@@ -2244,7 +2249,7 @@ ControlRoleRecipes derive_high_contrast_recipes(ControlRoleRecipes recipes, Cont
         recipes.high_contrast[index] = derived_high_contrast(ordinary, colours.plate, colours.edge, colours.text,
                                                              colours.focus);
         if (container) {
-            const Color line = high_contrast_role(ColourRole::selection_line).foreground;
+            const Color line = high_contrast_role(ColourRole::selection_line, palette).foreground;
             recipes.high_contrast_selected[index] =
                 derived_high_contrast(ordinary, colours.plate, line, colours.text, colours.focus);
             continue;
@@ -2302,6 +2307,13 @@ std::shared_ptr<const StockIconVectors> Theme::stock_icon_replacement(const Stoc
 
 stxlib::Optional<ThemeRoleColours> Theme::application_role(std::string_view name,
                                                            const MediaFacts& facts) const noexcept {
+    const stxlib::Optional<ThemeRoleColours> colours =
+        application_role(name, facts, gui_forms_high_contrast_palette());
+    return colours;
+}
+
+stxlib::Optional<ThemeRoleColours> Theme::application_role(std::string_view name, const MediaFacts& facts,
+                                                           const HighContrastPalette& palette) const noexcept {
     const std::vector<ApplicationColourRole>& roles = definition_.rules.application_roles;
     const ApplicationColourRole* found = nullptr;
     for (const ApplicationColourRole& role : roles) {
@@ -2327,9 +2339,9 @@ stxlib::Optional<ThemeRoleColours> Theme::application_role(std::string_view name
         forced_declared = forced_declared || variant.media.forced_colours.value_or(false);
     }
     if (facts.forced_colours && !forced_declared) {
-        // GUI.Forms' own high contrast remaps a role by its meaning, as it
-        // does the colours rules read from the role.
-        const HighContrastPair pair = high_contrast_role((*found).fallback);
+        // High contrast remaps a role by its meaning in `palette`,
+        // as it does the colours rules read from the role.
+        const HighContrastPair pair = high_contrast_role((*found).fallback, palette);
         colours.foreground = pair.foreground;
         colours.background = pair.background;
         chosen = true;
@@ -2449,8 +2461,13 @@ const ControlVisualRecipe& Theme::resolve(
     }
     const ControlRoleRecipes& recipes = definition_.roles[role_index];
     if (context.high_contrast) {
-        return context.selected ? recipes.high_contrast_selected[state_index]
-                                : recipes.high_contrast[state_index];
+        // In the host's palette where the context carries this theme's
+        // records in it (ApplicationResources::host_high_contrast).
+        const HostHighContrast* const host = context.host_high_contrast;
+        const bool in_host_palette = host != nullptr && (*host).theme == this;
+        const ControlRoleRecipes& contrast = in_host_palette ? (*host).roles[role_index] : recipes;
+        return context.selected ? contrast.high_contrast_selected[state_index]
+                                : contrast.high_contrast[state_index];
     }
     if (context.dark) {
         return context.selected ? recipes.dark_selected[state_index] : recipes.dark[state_index];

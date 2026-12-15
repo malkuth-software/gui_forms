@@ -432,6 +432,107 @@
       ],
       "sample": "HorizontalAlignment::end",
       "table": null
+    },
+    {
+      "name": "columns",
+      "capability": "TextBoxColumns",
+      "value": "std::uint32_t",
+      "initial": "20U",
+      "comment": "The natural width of the field in characters of the font's ch advance (HTML's size and cols); 1 to 1000, 20 by default. A multi-line box uses it only where its container has no definite width.",
+      "getter": "columns",
+      "setter": "set_columns",
+      "clear": null,
+      "field": "columns_",
+      "event": null,
+      "on_changed": false,
+      "localizable": null,
+      "table": {
+        "kind": "unsigned_integer",
+        "range": "PropertyRange::between(1.0, 1000.0)",
+        "category": "Layout",
+        "description": "The natural width in characters of the font's ch advance (HTML's size and cols); a multi-line box uses it only where its container has no definite width.",
+        "default": "BindingValue{std::uint64_t{20U}}",
+        "effects": "Dirty::measure",
+        "subtree": false,
+        "bindable": false,
+        "browsable": true,
+        "nullable": false,
+        "enumeration": null,
+        "reset": null,
+        "registry": false
+      },
+      "hooks": "hand",
+      "hand": [
+        "prepare checks the range; written marks measure (layout study, stage A)"
+      ],
+      "sample": "std::uint32_t{30U}"
+    },
+    {
+      "name": "rows",
+      "capability": "TextBoxRows",
+      "value": "std::uint32_t",
+      "initial": "2U",
+      "comment": "The natural height of a multi-line box in lines (HTML's rows), used only where its container has no definite height; 1 to 1000, 2 by default.",
+      "getter": "rows",
+      "setter": "set_rows",
+      "clear": null,
+      "field": "rows_",
+      "event": null,
+      "on_changed": false,
+      "localizable": null,
+      "table": {
+        "kind": "unsigned_integer",
+        "range": "PropertyRange::between(1.0, 1000.0)",
+        "category": "Layout",
+        "description": "The natural height of a multi-line box in lines (HTML's rows), used only where its container has no definite height.",
+        "default": "BindingValue{std::uint64_t{2U}}",
+        "effects": "Dirty::measure",
+        "subtree": false,
+        "bindable": false,
+        "browsable": true,
+        "nullable": false,
+        "enumeration": null,
+        "reset": null,
+        "registry": false
+      },
+      "hooks": "hand",
+      "hand": [
+        "prepare checks the range; written marks measure (layout study, stage A)"
+      ],
+      "sample": "std::uint32_t{5U}"
+    },
+    {
+      "name": "field_sizing",
+      "capability": "TextBoxFieldSizing",
+      "value": "FieldSizing",
+      "initial": "FieldSizing::fixed",
+      "comment": "Whether the natural size follows the columns and rows hints (fixed, the default) or what the box shows (content).",
+      "getter": "field_sizing",
+      "setter": "set_field_sizing",
+      "clear": null,
+      "field": "field_sizing_",
+      "event": null,
+      "on_changed": false,
+      "localizable": null,
+      "table": {
+        "kind": "enumeration",
+        "category": "Layout",
+        "description": "Whether the natural size follows the columns and rows (fixed) or what the box shows (content; CSS field-sizing).",
+        "default": "BindingValue{PropertyEnumValue{\"field_sizing\", \"fixed\", 0}}",
+        "effects": "Dirty::measure",
+        "subtree": false,
+        "bindable": false,
+        "browsable": true,
+        "nullable": false,
+        "enumeration": "field_sizing_enum()",
+        "reset": null,
+        "registry": false
+      },
+      "hooks": "hand",
+      "hand": [
+        "prepare checks the range; written marks measure (layout study, stage A)"
+      ],
+      "sample": "FieldSizing::content"
     }
   ],
   "not_properties": [

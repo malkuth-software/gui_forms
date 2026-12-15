@@ -16,27 +16,41 @@ namespace gui_forms {
 // BlockPanel apply it to their children; which box is the containing
 // block, and the conversion into the parent's coordinates, are theirs.
 
-// The inset `auto`, every side's default.
-inline constexpr AutoLengthPercentage automatic_inset{true, {}};
+// The inset `auto`, every side's default. Not constexpr: a length may
+// hold a shared expression (layout_style.hpp).
+inline const AutoLengthPercentage automatic_inset{true, {}};
 
 // An item's `position` and its insets, `auto` by default. A positioned item
 // (relative or absolute) is a containing block for its absolutely
-// positioned descendants.
+// positioned descendants. `inset_inline` holds the sides
+// `inset-inline-start` and `inset-inline-end` wrote, mapped onto left and
+// right by the containing block's direction where the item is placed
+// (used_insets).
 struct GUI_FORMS_API ItemPositioning final {
     PositionKind position{PositionKind::static_position};
-    BoxSides<AutoLengthPercentage> inset{automatic_inset, automatic_inset, automatic_inset, automatic_inset};
+    BoxSides<AutoLengthPercentage> inset{AutoLengthPercentage{true, {}}, AutoLengthPercentage{true, {}},
+                                         AutoLengthPercentage{true, {}}, AutoLengthPercentage{true, {}}};
+    InlineSides<AutoLengthPercentage> inset_inline{};
 
     friend bool operator==(const ItemPositioning& left, const ItemPositioning& right) noexcept {
-        return left.position == right.position && left.inset == right.inset;
+        return left.position == right.position && left.inset == right.inset &&
+               left.inset_inline == right.inset_inline;
     }
 };
 
+// The physical insets an item takes in a containing block laid out in
+// `direction`: its inset with the logical inline sides mapped on.
+[[nodiscard]] GUI_FORMS_API BoxSides<AutoLengthPercentage> used_insets(const ItemPositioning& positioning,
+                                                                       LayoutDirection direction);
+
 // `position: relative`'s offset (CSS 2.1 9.4.3), with percentages of the
-// containing block's width and height. Of left and right, the start side
-// wins when both are set (left for left to right, right for right to left);
-// of top and bottom, top. A static or absolute item has none.
+// containing block's width and height and font-relative units of the
+// item's `font` basis. Of left and right, the start side wins when both are
+// set (left for left to right, right for right to left); of top and
+// bottom, top. A static or absolute item has none.
 [[nodiscard]] GUI_FORMS_API Point relative_position_offset(const ItemPositioning& positioning, Size containing_block,
-                                             LayoutDirection direction) noexcept;
+                                                           LayoutDirection direction,
+                                                           const FontRelativeBasis& font = FontRelativeBasis{});
 
 // One axis of an absolutely positioned box in its containing block's
 // padding box: left and right with the width, or top and bottom with the
@@ -73,6 +87,8 @@ struct GUI_FORMS_API AbsoluteAxisInput final {
     // The vertical axis: auto margins share what is left even when it is
     // negative (10.6.4).
     bool vertical{};
+    // What the insets' font-relative units are worth: the item's basis.
+    FontRelativeBasis font{};
 };
 
 struct GUI_FORMS_API AbsoluteAxisResult final {

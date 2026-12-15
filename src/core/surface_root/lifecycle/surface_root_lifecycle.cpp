@@ -94,6 +94,12 @@ SurfaceRoot::~SurfaceRoot() {
     if (root_ && detail::ControlTreeAccess::indexed_by(*root_, segment())) {
         forget_destroyed_subtree(*root_);
     }
+    // A hold ring still shown was forgotten with the other overlays: its
+    // token, a member destroyed after this body, must not close it through
+    // a window that is going (revoked, its disconnect does nothing).
+    if (touch_hold_ring_overlay_.attachment_) {
+        (*touch_hold_ring_overlay_.attachment_).revoke(false);
+    }
 }
 
 void SurfaceRoot::shutdown_dispatcher() noexcept {
@@ -163,6 +169,7 @@ void SurfaceRoot::apply_client_resize(Rect old_bounds, Rect new_bounds, bool wid
     ControlVisualContext base_context;
     base_context.surface = active_ ? ControlSurfaceState::normal : ControlSurfaceState::deactivated;
     base_context.high_contrast = presentation_settings_.high_contrast;
+    base_context.host_high_contrast = shown_host_high_contrast();
     const stxlib::Optional<double> base_band = surface_material_resize_band(backplane_base(base_context));
     if (base_band.present()) {
         // The outer band moves with the edges too, its rounded corners
@@ -275,6 +282,13 @@ void SurfaceRoot::set_chrome_insets(Insets insets) {
 // that axis. Those controls, and only those, are marked for measure. The
 // reached set contains each reached control's ancestors, so their subtree
 // flags already cover it.
+//
+// A parent that measures its children in its arrange (the CSS panels:
+// type_constants().measures_children_in_arrange) asks each child by a
+// constraint, and the child's measure cache is keyed by that constraint
+// (measure_for_layout), so the marking stops at such a parent: a child
+// asked a question it answered before answers from its cache, and only a
+// child whose constraint changed measures again (layout study, stage A).
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
 // recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
@@ -283,6 +297,9 @@ void SurfaceRoot::mark_resized_measure(Control& control, bool width_reaches, boo
     // cached measure answers (measure_for_layout) are not answered again.
     detail::ControlTreeAccess::add_dirty(control, Dirty::measure);
     detail::ControlTreeAccess::root_subtree_dirty(control) |= Dirty::measure;
+    if (detail::ControlTreeAccess::type_constants(control).measures_children_in_arrange) {
+        return;
+    }
     const bool child_width_reaches = width_reaches && detail::ControlTreeAccess::requested_bounds_(control).width <= 0.0;
     const bool child_height_reaches = height_reaches && detail::ControlTreeAccess::requested_bounds_(control).height <= 0.0;
     if (!child_width_reaches && !child_height_reaches) {
@@ -687,6 +704,34 @@ bool SurfaceRoot::show_theme(const std::shared_ptr<const Theme>& shown) {
     return survived;
 }
 
+const HostHighContrast* SurfaceRoot::shown_host_high_contrast() const noexcept {
+    if (!presentation_settings_.high_contrast || !resources_ || !theme_) {
+        return nullptr;
+    }
+    const HostHighContrast* const host = (*resources_).host_high_contrast(*theme_);
+    return host;
+}
+
+void SurfaceRoot::show_host_high_contrast() {
+    // The host's high-contrast palette changed (a contrast theme chosen,
+    // edited or left) and the resources dropped every record in the old
+    // one. Each part resolves again (the style mark clears the kept
+    // resolutions, whose contexts named the old records) and is drawn
+    // again; the new records are made as the parts ask for them. Nothing is
+    // laid out again: the palette changes colours only.
+    engine_parts_.invalidate_rasters();
+    damage_backplane_readers(nullptr);
+    refresh_band();
+    if (root_) {
+        mark_subtree_dirty(*root_, Dirty::style | Dirty::paint);
+    }
+    for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
+        if (const Control::Ptr overlay_root = (*overlay).overlay()) {
+            mark_subtree_dirty(*overlay_root, Dirty::style | Dirty::paint);
+        }
+    }
+}
+
 void SurfaceRoot::report_frame_moved() {
     require_root_thread("frame report");
     detail::call_out_last(frame_moved_);
@@ -751,6 +796,8 @@ void SurfaceRoot::set_active(bool active) {
                                detail::tracker::StateOnlyMark::activity);
         }
     }
+    // An inactive window holds its toast's duration (WCAG 2.2.1).
+    note_window_toast_inputs(false);
     if (!detail::call_out(call_out_caller(), active_changed_, active_)) {
         return;
     }

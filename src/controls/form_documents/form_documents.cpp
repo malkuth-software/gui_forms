@@ -1,3 +1,4 @@
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/forms/form_documents/form_documents.hpp"
 
 #include "form_documents_detail.hpp"
@@ -24,13 +25,13 @@ namespace gui_forms {
 
 namespace {
 
-[[nodiscard]] stxlib::View<char> view_of(std::string_view text) noexcept {
+[[nodiscard]] stxlib::View<char> view_of(std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept {
     const stxlib::View<char> view(text.data(), static_cast<stxlib::usize>(text.size()));
     return view;
 }
 
 template <typename Element>
-[[nodiscard]] stxlib::View<Element> view_of(const std::vector<Element>& elements) noexcept {
+[[nodiscard]] stxlib::View<Element> view_of(const std::vector<Element>& elements GUI_FORMS_LIFETIMEBOUND) noexcept {
     const stxlib::View<Element> view(elements.data(), static_cast<stxlib::usize>(elements.size()));
     return view;
 }

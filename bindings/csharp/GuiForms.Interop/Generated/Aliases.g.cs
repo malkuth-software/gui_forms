@@ -71,6 +71,7 @@ global using gf_tool_tips_setting = uint;
 global using gf_custom_base = uint;
 global using gf_custom_control_flags = uint;
 global using gf_custom_property_flags = uint;
+global using gf_publication_mode = uint;
 global using gf_source_update_mode = uint;
 global using gf_control_update_mode = uint;
 global using gf_binding_sort_direction = uint;

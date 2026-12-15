@@ -90,6 +90,7 @@ void XSettingsWatch::read_settings() {
   pointer_settings_ = PointerSettings{};
   caret_settings_ = CaretSettings{};
   xft_dpi_ = XSettingsInteger{};
+  reduced_motion_ = false;
   if (owner_ == None) {
     update_scale();
     return;
@@ -113,6 +114,7 @@ void XSettingsWatch::read_settings() {
   XSettingsInteger drag{};
   XSettingsInteger blink{};
   XSettingsInteger blink_cycle{};
+  XSettingsInteger animations{};
   if (usable) {
     const std::span<const std::uint8_t> bytes(reinterpret_cast<const std::uint8_t *>(data),
                                               static_cast<std::size_t>(items));
@@ -122,7 +124,9 @@ void XSettingsWatch::read_settings() {
     blink = find_xsettings_integer(bytes, "Net/CursorBlink");
     blink_cycle = find_xsettings_integer(bytes, "Net/CursorBlinkTime");
     xft_dpi_ = find_xsettings_integer(bytes, "Xft/DPI");
+    animations = find_xsettings_integer(bytes, "Gtk/EnableAnimations");
   }
+  reduced_motion_ = animations.lookup == XSettingsLookup::found && animations.value == 0;
   if (data != nullptr) {
         XFree(data);
     }

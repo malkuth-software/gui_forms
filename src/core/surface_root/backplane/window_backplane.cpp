@@ -40,7 +40,7 @@ enum class FramebufferCopy : std::uint8_t {
 // `rows` rows of `image`, against the framebuffer's rows from `first_row` on.
 void copy_framebuffer_rows(const PartRasterView& image, PaintFramebuffer& framebuffer, std::uint32_t width,
                            std::uint32_t rows, std::uint32_t first_row, FramebufferCopy direction) noexcept {
-    const std::span<std::byte> pixels = framebuffer.pixels();
+    const BorrowedMutableSpan<std::byte> pixels = framebuffer.pixels();
     const std::size_t framebuffer_row = framebuffer.row_bytes();
     const std::size_t row_length = static_cast<std::size_t>(width) * 4U;
     // The direction picks which buffer is written, and each buffer's row pitch.
@@ -201,7 +201,7 @@ bool SurfaceRoot::remake_backplane_bands(const BackplaneRegion& region) {
             return false;
         }
         const PartRasterView to = (*image).view();
-        const std::span<const std::uint8_t> from = (*held.image).pixels();
+        const BorrowedSpan<std::uint8_t> from = (*held.image).pixels();
         const std::size_t from_row = (*held.image).row_bytes();
         const std::size_t length = static_cast<std::size_t>(region.extent.width) * 4U;
         if (to.row_bytes < length || from_row < length) {
@@ -266,6 +266,7 @@ std::uint64_t SurfaceRoot::backplane_facts() const {
         context.surface = active_ ? ControlSurfaceState::normal : ControlSurfaceState::deactivated;
         context.high_contrast = presentation_settings_.high_contrast;
         context.dark = presentation_settings_.colour_scheme == ColourScheme::dark;
+        context.host_high_contrast = shown_host_high_contrast();
         const SurfaceMaterial material = backplane_base(context);
         bool reads_images = !material.masks.empty();
         for (const MaterialFillLayer& layer : material.fills) {
@@ -311,6 +312,7 @@ bool SurfaceRoot::paint_backplane_into(const BackplaneRegion& region, const Back
     context.surface = active_ ? ControlSurfaceState::normal : ControlSurfaceState::deactivated;
     context.high_contrast = presentation_settings_.high_contrast;
     context.dark = presentation_settings_.colour_scheme == ColourScheme::dark;
+    context.host_high_contrast = shown_host_high_contrast();
     const SurfaceMaterial material = backplane_base(context);
     const std::uint64_t awaits = engine_parts_.unrecorded_awaits();
     engine_parts_.bake_backplane_material(material, client_extent_.size(), region, &image_resources(), image,

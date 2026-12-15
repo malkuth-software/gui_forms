@@ -4,6 +4,7 @@
 // their interactions, and load_composite_definition.
 
 #include "../../core/collections/vector.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/composites/composite_control/composite_control.hpp"
 
 #include "composite_forms.hpp"
@@ -322,7 +323,7 @@ void CompositeInstanceAccess::child_property_fired(CompositeControl& control, co
 
 // -- loading -----------------------------------------------------------------------
 
-std::string_view composite_type_name(const CompositeDefinition& definition) noexcept {
+std::string_view composite_type_name(const CompositeDefinition& definition GUI_FORMS_LIFETIMEBOUND) noexcept {
     return definition.registered;
 }
 

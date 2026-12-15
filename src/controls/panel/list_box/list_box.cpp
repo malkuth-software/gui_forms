@@ -8,6 +8,7 @@
 
 #include "../input_control_utilities.hpp"
 #include "../text_items_property.hpp"
+#include "../../basic/basic_control_rendering.hpp"
 #include "gui_forms/detail/bound_member_function.hpp"
 #include "gui_forms/detail/property_binding_adapters.hpp"
 #include "gui_forms/detail/algorithm/binary_search.hpp"
@@ -16,6 +17,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "list_box_ic_checks.hpp"
+#include "../../scrollable_control/row_scroll.hpp"
 
 #include <algorithm>
 #include <array>
@@ -24,7 +26,9 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <stdexcept>
+#include <string>
 #include <utility>
 
 namespace gui_forms {
@@ -329,6 +333,9 @@ void ListBox::write_view(const decltype(top_index)&, std::size_t incoming) {
     }
     const bool hot_row = hovered_index_.present();
     top_index_ = incoming;
+    // Any move of the top row lands on a row boundary; a precise wheel sets
+    // its offset again after it (row_scroll.hpp).
+    row_offset_ = 0.0;
     // The hot item is the one under the pointer, which the scroll moved
     // away: it is found again at the next pointer move.
     hovered_index_.reset();
@@ -340,6 +347,35 @@ void ListBox::write_view(const decltype(top_index)&, std::size_t incoming) {
         invalidate(Dirty::semantics);
         mark_items_moved();
     }
+}
+
+TouchDeclaration ListBox::touch_declaration(Point window_position) const {
+    TouchDeclaration declaration = ListControl::touch_declaration(window_position);
+    const double row_extent = item_height.read() * effective_text_scale();
+    const double offset = top_row_offset();
+    if (last_top_index() > 0U) {
+        declaration.pans = declaration.pans | TouchAction::pan_y;
+    }
+    declaration.pan_position =
+        Point{declaration.pan_position.x, static_cast<double>(top_index_) * row_extent + offset};
+    const double snap = gui_forms::detail::row_snap_travel(gui_forms::detail::RowScroll{top_index_, offset},
+                                                           row_extent, last_top_index(), scroll_snap.read());
+    declaration.snap_travel = Point{0.0, snap};
+    return declaration;
+}
+
+std::size_t ListBox::last_top_index() const noexcept {
+    // The wheel stops where the last item reaches the bottom: the list
+    // never scrolls past its end, leaving empty rows below.
+    const std::size_t count = items.read().size();
+    const std::size_t visible = std::max<std::size_t>(1U, visible_row_count());
+    const std::size_t last_top = count > visible ? count - visible : 0U;
+    return last_top;
+}
+
+double ListBox::top_row_offset() const noexcept {
+    const double offset = row_offset_top_ == top_index_ ? row_offset_ : 0.0;
+    return offset;
 }
 
 std::size_t ListBox::visible_row_count() const noexcept {
@@ -363,9 +399,11 @@ void ListBox::ensure_visible(std::size_t index) {
     } else if (index >= top_index_ + visible) {
         top_index_ = index - visible + 1U;
     }
-    // A scroll moves the items under the pointer (write_view's rule).
+    // A scroll moves the items under the pointer (write_view's rule), and
+    // lands on a row boundary.
     if (top_index_ != previous_top) {
         hovered_index_.reset();
+        row_offset_ = 0.0;
     }
 }
 
@@ -401,11 +439,11 @@ void ListBox::settle_items_damage(bool window_moved) {
     const double row_height = item_height.read() * effective_text_scale();
     const double row_width = std::max(0.0, bounds.width - well_insets);
     const double content_bottom = std::max(well_inset, bounds.height - well_inset);
-    const std::size_t window_end = top_index_ + visible_row_count() + 1U;
+    const std::size_t window_end = top_index_ + visible_row_count() + 2U;
     std::size_t replaced_end = window_end;
     if (structural_from.present() && *structural_from.value() < window_end) {
         const std::size_t first = std::max(*structural_from.value(), top_index_);
-        const double top = well_inset + static_cast<double>(first - top_index_) * row_height;
+        const double top = well_inset + static_cast<double>(first - top_index_) * row_height - top_row_offset();
         if (top < content_bottom) {
             invalidate(Rect{well_inset, top, row_width, content_bottom - top});
         }
@@ -429,7 +467,7 @@ void ListBox::invalidate_row(std::size_t index) {
     if (index < top_index_) {
         return;
     }
-    const std::size_t shown = visible_row_count() + 1U;
+    const std::size_t shown = visible_row_count() + 2U;
     if (index - top_index_ >= shown) {
         return;
     }
@@ -438,7 +476,7 @@ void ListBox::invalidate_row(std::size_t index) {
         return;
     }
     const double row_height = item_height.read() * effective_text_scale();
-    const double top = well_inset + static_cast<double>(index - top_index_) * row_height;
+    const double top = well_inset + static_cast<double>(index - top_index_) * row_height - top_row_offset();
     invalidate(Rect{well_inset, top, std::max(0.0, bounds.width - well_insets), row_height});
 }
 
@@ -456,8 +494,10 @@ stxlib::Optional<std::size_t> ListBox::index_at(Point absolute) const noexcept {
         return stxlib::Optional<std::size_t>::none();
     }
     const double row_height = item_height.read() * effective_text_scale();
+    // The rows stand top_row_offset() higher than a whole-row scroll.
+    const double content_y = local_y + top_row_offset();
     const std::size_t index = top_index_ +
-        gui_forms::detail::saturating_cast<std::size_t>(std::floor(local_y / row_height));
+        gui_forms::detail::saturating_cast<std::size_t>(std::floor(content_y / row_height));
     return index < items.read().size() ? stxlib::Optional<std::size_t>::of(index)
                                        : stxlib::Optional<std::size_t>::none();
 }
@@ -486,8 +526,7 @@ void ListBox::on_paint(Painter& painter, Rect) {
                        std::max(0.0, bounds.height - well_insets)});
     // Each realized row's plate, text and focus ring at the rectangles and
     // in the states its item declaration gives them (list_item_parts).
-    const std::size_t visible = visible_row_count() + 1U;
-    const std::size_t end = std::min(items.read().size(), top_index_ + visible);
+    const std::size_t end = std::min(items.read().size(), top_index_ + realized_item_count());
     const std::uint64_t items_revision = TextItemsCapability<ListBox>::items_revision(*this);
     for (std::size_t index = top_index_; index < end; ++index) {
         const bool selected = detail::binary_search_contains(
@@ -552,6 +591,28 @@ double ListBox::row_text_left() const noexcept {
     return row_text_inset;
 }
 
+Size ListBox::measure_intrinsic(const LayoutConstraint& constraint) {
+    const FontSpec label_font = text_font(font.read());
+    const std::span<const std::string> shown = items.read();
+    double text_width = widest_text_width(*this, shown, label_font);
+    if (text_width <= 0.0) {
+        text_width = 20.0 * field_text_metrics(*this, label_font).character_advance;
+    }
+    const double row_height = item_height.read() * effective_text_scale();
+    const Size natural{well_insets + row_text_left() + text_width + row_text_inset,
+                       well_insets + static_cast<double>(natural_rows) * row_height};
+    const Size measured = leaf_intrinsic_size(*this, constraint, natural, natural);
+    return measured;
+}
+
+stxlib::Optional<double> ListBox::first_baseline(const double width) {
+    static_cast<void>(width);
+    const FontSpec label_font = text_font(font.read());
+    const double row_height = item_height.read() * effective_text_scale();
+    const double baseline = well_inset + std::max(label_font.size, row_height * 0.5 + baseline_below_middle);
+    return stxlib::Optional<double>::of(baseline);
+}
+
 void ListBox::paint_row_adornment(Painter&, std::size_t, Rect, bool,
                                   bool) const {}
 
@@ -608,17 +669,43 @@ void ListBox::list_pointer(MouseEventArgs& arguments) {
     }
     if (arguments.action == PointerAction::wheel) {
         if (!items.read().empty() && arguments.wheel_delta.y != 0.0) {
-            const std::int32_t direction = arguments.wheel_delta.y > 0.0 ? -1 : 1;
-            // The wheel stops where the last item reaches the bottom: the
-            // list never scrolls past its end, leaving empty rows below.
             const std::size_t count = items.read().size();
-            const std::size_t visible = std::max<std::size_t>(1U, visible_row_count());
-            const std::size_t last_top = count > visible ? count - visible : 0U;
-            const std::ptrdiff_t next = std::clamp<std::ptrdiff_t>(
-                static_cast<std::ptrdiff_t>(top_index_) + direction * 3,
-                0, static_cast<std::ptrdiff_t>(std::max(last_top, std::min(top_index_, count - 1U))));
+            const std::size_t last_top = last_top_index();
             const stxlib::Optional<std::size_t> previous_hot = hovered_index_;
-            top_index = static_cast<std::size_t>(next);
+            if (gui_forms::detail::precise_wheel(arguments.wheel_unit)) {
+                // A precise device's pixels move the rows that far
+                // (row_scroll.hpp): the top row and the offset into it.
+                const double row_extent = item_height.read() * effective_text_scale();
+                const gui_forms::detail::RowScroll from{top_index_, top_row_offset()};
+                const gui_forms::detail::RowScroll to = gui_forms::detail::precise_row_scroll(
+                    from, arguments.wheel_delta.y, gui_forms::detail::UniformRowExtent{row_extent}, 0U, last_top);
+                const bool moved = to.top != from.top || to.offset != from.offset;
+                top_index = std::min(to.top, count - 1U);
+                if (!is_alive()) {
+                    return;
+                }
+                row_offset_ = to.offset;
+                row_offset_top_ = to.top;
+                // The rows moved by part of a row: every shown row moved.
+                if (moved) {
+                    invalidate(Dirty::paint | Dirty::semantics);
+                }
+            } else {
+                // A notch is three rows, and lands on a row boundary.
+                const std::ptrdiff_t rows = gui_forms::detail::wheel_notch_rows(arguments.wheel_delta.y, 3);
+                const std::ptrdiff_t next = std::clamp<std::ptrdiff_t>(
+                    static_cast<std::ptrdiff_t>(top_index_) + rows,
+                    0, static_cast<std::ptrdiff_t>(std::max(last_top, std::min(top_index_, count - 1U))));
+                const bool offset = top_row_offset() > 0.0;
+                row_offset_ = 0.0;
+                top_index = static_cast<std::size_t>(next);
+                if (!is_alive()) {
+                    return;
+                }
+                if (offset) {
+                    invalidate(Dirty::paint | Dirty::semantics);
+                }
+            }
             // The pointer is where the wheel turned: the item now under it
             // is hot. When that changes the hot row, only the old and the
             // new hot rows are repainted.
@@ -750,8 +837,8 @@ std::vector<SemanticNode> ListBox::semantic_virtual_children() const {
     const std::size_t first = std::min(top_index_, count);
     const std::size_t visible_count = visible_row_count();
     const std::size_t visible_end = std::min(count, first + visible_count);
-    // Paint realizes one row past the fully visible ones; so does this.
-    const std::size_t end = std::min(count, first + visible_count + 1U);
+    // Paint realizes the rows it shows partly too; so does this.
+    const std::size_t end = std::min(count, first + realized_item_count());
     nodes.reserve(end - first);
     const ScaleFrame list_frame = window_frame();
     const Rect list_area = client_rectangle();
@@ -767,7 +854,7 @@ std::vector<SemanticNode> ListBox::semantic_virtual_children() const {
         node.set_size.set(count);
         const double row_y = well_inset +
             (static_cast<double>(index) - static_cast<double>(top_index_)) *
-                row_height;
+                row_height - top_row_offset();
         const Rect row = Rect::intersection(
             {well_inset, row_y, std::max(0.0, list_area.width - well_insets), row_height}, list_area);
         node.bounds = frame_to_outer(list_frame, row);
@@ -938,8 +1025,10 @@ std::size_t ListBox::realized_item_count() const {
     if (top_index_ >= items.read().size()) {
         return 0U;
     }
-    // Paint realizes one row past the fully visible ones.
-    const std::size_t end = std::min(items.read().size(), top_index_ + visible_row_count() + 1U);
+    // Paint realizes one row past the fully visible ones, and one more
+    // while a precise scroll leaves the top row partly shown.
+    const std::size_t partly = top_row_offset() > 0.0 ? 2U : 1U;
+    const std::size_t end = std::min(items.read().size(), top_index_ + visible_row_count() + partly);
     const std::size_t count = end - top_index_;
     return count;
 }
@@ -965,7 +1054,7 @@ ListBox::ItemParts ListBox::list_item_parts(std::size_t item) const {
     const Rect content{well_inset, well_inset, std::max(0.0, bounds.width - well_insets),
                        std::max(0.0, bounds.height - well_insets)};
     const double row_height = item_height.read() * effective_text_scale();
-    const double y = well_inset + static_cast<double>(item) * row_height;
+    const double y = well_inset + static_cast<double>(item) * row_height - top_row_offset();
     const Rect row{well_inset, y, std::max(0.0, bounds.width - well_insets), row_height};
     const std::size_t index = realized_item_index(item);
     const FontSpec label_font = text_font(font.read());

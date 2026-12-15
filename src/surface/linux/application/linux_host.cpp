@@ -10,6 +10,7 @@
 #include "../../../runtime/automation/automation_run.hpp"
 #endif
 #include "../../../host/offscreen_font_lookup.hpp"
+#include "../../../host/touch/touch_hold_ring_dispatch.hpp"
 #if defined(GUI_FORMS_PREPARED_TEXT)
 #include "../../../core/text/prepared/prepared_storage.hpp"
 #endif
@@ -1703,7 +1704,8 @@ void NativeWindow::report_compositor_state() {
   const bool present = (*runtime.compositor).compositor_present();
   // Read by the copy path's host scroll (X11CopyPath::scrolls).
   compositor_running = present;
-  const CompositorState state = x11_compositor_state(present, argb, next);
+  const bool reduced_motion = runtime.input_settings && (*runtime.input_settings).reduced_motion();
+  const CompositorState state = x11_compositor_state(present, argb, reduced_motion, next);
   CompositorState unchanged = state;
   unchanged.generation = (*entry.model).compositor_state().generation;
   if (compositor_generation.value != 0U && unchanged == (*entry.model).compositor_state()) {
@@ -2044,12 +2046,14 @@ void NativeWindow::pinch_event(LinuxPinchStage stage, bool cancelled, Point devi
     }
     static_cast<void>(dispatch(std::move(gesture)));
 }
-// The touch rules' measures from the desktop's settings: the drag
-// rectangle and double-click distance (twice the mouse's, for a finger's
-// jitter), the double-click time, and whether the window asks for
-// gestures (a pinch is then a magnify gesture).
+// The touch rules' measures: the slop from the desktop's drag rectangle
+// (twice the mouse's, for a finger's jitter) and the double-tap time from
+// its double-click time, each at least the rules' touch measure, and the
+// double-tap distance the rules' fingertip width, never the X mouse
+// double-click distance (owner, 2026-12-13: loosen the double tap); then
+// whether the window asks for gestures (a pinch is then a magnify
+// gesture).
 namespace {
-constexpr std::uint64_t linux_touch_hold_nanoseconds = 800'000'000U;
 constexpr double linux_touch_distance_factor = 2.0;
 } // namespace
 void NativeWindow::touch_event(touch_detail::TouchSampleAction action, std::uint32_t touch_id,
@@ -2061,29 +2065,54 @@ void NativeWindow::touch_event(touch_detail::TouchSampleAction action, std::uint
   sample.position = Point{device_position.x / scale(), device_position.y / scale()};
   sample.timestamp_nanoseconds = runtime.server_time_nanoseconds(time);
   touch_detail::TouchSettings settings{};
-  settings.hold_nanoseconds = linux_touch_hold_nanoseconds;
+  settings.hold_nanoseconds = touch_detail::touch_hold_nanoseconds;
   const HostInputSettingsEvent settled = input_settings_event();
   const double drag_side = std::max(settled.pointer.drag_width, settled.pointer.drag_height);
-  settings.slop = (drag_side > 0.0 ? drag_side : 4.0) * linux_touch_distance_factor;
-  settings.double_tap_distance = runtime.double_click_distance() / scale() * linux_touch_distance_factor;
-  settings.double_tap_nanoseconds = static_cast<std::uint64_t>(runtime.double_click_milliseconds()) * 1'000'000U;
+  settings.slop = std::max(touch_detail::touch_tap_slop, drag_side * linux_touch_distance_factor);
+  settings.double_tap_distance = touch_detail::touch_double_tap_distance;
+  const std::uint64_t double_click = static_cast<std::uint64_t>(runtime.double_click_milliseconds()) * 1'000'000U;
+  settings.double_tap_nanoseconds = std::max(touch_detail::touch_double_tap_nanoseconds, double_click);
   settings.gestures_requested = (*entry.model).gesture_input_requested();
-  // The rules follow every contact even while a modal window disables
+  // A first contact's touch-action, settled once by the window as it goes
+  // down (SurfaceRoot::settle_touch_action); the rules read it for the rest
+  // of the contact. A window a modal disables settles nothing: its
+  // contact's events are dropped anyway.
+  if (!modal && touch_detail::touch_contact_settles(touch_tracker, action, sample)) {
+        sample.touch_action = (*entry.model).settle_touch_action(sample.position);
+    }
+    // The rules follow every contact even while a modal window disables
   // this one; only their events are dropped, as pointer input's are.
   const touch_detail::TouchReport report =
       touch_detail::touch_sample(touch_tracker, settings, action, sample, modifiers(modifier_state));
   if (modal) {
-        return;
+    // A modal window drops the contact's events; a ring shown before it
+    // still closes.
+    if (report.ring_phase == touch_detail::TouchRingPhase::closed) {
+      (*entry.model).close_touch_hold_ring();
     }
-    for (std::size_t index = 0; index < report.pointer_count; ++index) {
+    return;
+  }
+  for (std::size_t index = 0; index < report.pointer_count; ++index) {
         static_cast<void>(dispatch(report.pointers[index]));
     }
     if (report.has_gesture) {
         static_cast<void>(dispatch(report.gesture));
     }
+    touch_detail::dispatch_touch_hold_ring(*entry.model, report);
     if (report.has_context) {
         static_cast<void>(dispatch(HostContextRequestEvent{ContextRequestOrigin::pointer, report.context_position}));
     }
+}
+void NativeWindow::lose_touch_contacts() {
+  const Time time = static_cast<Time>(runtime.last_server_time);
+  for (const touch_detail::TouchContact &contact : touch_tracker.contacts) {
+    if (contact.active) {
+      // touch_event reads the identity before the rules forget the contact.
+      const std::uint32_t touch_id = contact.pointer_id;
+      touch_event(touch_detail::TouchSampleAction::capture_lost, touch_id,
+                  Point{contact.position.x * scale(), contact.position.y * scale()}, 0U, time);
+    }
+  }
 }
 int NativeWindow::touch_hold_service(std::uint64_t now_nanoseconds) {
   if (!touch_tracker.hold_pending) {
@@ -2096,6 +2125,9 @@ int NativeWindow::touch_hold_service(std::uint64_t now_nanoseconds) {
                                                                       std::numeric_limits<int>::max())));
   }
   const touch_detail::TouchReport report = touch_detail::touch_hold_elapsed(touch_tracker, now_nanoseconds);
+  if (!modal) {
+    touch_detail::dispatch_touch_hold_ring(*entry.model, report);
+  }
   if (report.has_context && !modal) {
         static_cast<void>(dispatch(HostContextRequestEvent{ContextRequestOrigin::pointer, report.context_position}));
     }
@@ -2193,6 +2225,10 @@ void NativeWindow::event(XEvent &event) {
       return;
     }
     visible = event.type == MapNotify;
+    if (!visible) {
+      // An unmapped window hears no more of its contacts.
+      lose_touch_contacts();
+    }
     // The first map sets the position later moves compare against. Without
     // a window manager (Xvfb) a mapped window gets no ConfigureNotify until
     // it is first moved or resized, so the first ConfigureNotify cannot be
@@ -2976,6 +3012,12 @@ void Runtime::dispatch(XEvent &event) {
     }
     if (input_settings && (*input_settings).settings_event(event)) {
     report_input_settings();
+    // Gtk/EnableAnimations rides in the compositor state; an unchanged
+    // state is not sent again.
+    const std::vector<std::shared_ptr<NativeWindow>> reporting = windows;
+    for (std::size_t i = 0; i < reporting.size(); ++i) {
+      (*reporting[i]).report_compositor_state();
+    }
     // A new Xft.dpi gives every monitor a new scale (audit N66).
     const bool rescaled = device_monitors.empty() || device_monitors.front().scale != desktop_scale();
     if (rescaled) {
@@ -3701,6 +3743,9 @@ HostCapabilities linux_capabilities() {
               HostCapability::window_ordering |
               HostCapability::transparent_windows |
               HostCapability::compositor_notifications |
+              // Reduced motion only (Gtk/EnableAnimations); text size is
+              // the Xft.dpi scale.
+              HostCapability::accessibility_preferences |
               HostCapability::transient_surfaces |
               HostCapability::opaque_transient_surfaces |
               HostCapability::window_state_reports |

@@ -4,11 +4,14 @@
 #include "../../../core/failure/proven_calls.hpp"
 #include "../../../core/json/json_reader/json_reader.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+
 #include <stxlib/casts.hpp>
 
 #include <algorithm>
 #include <cstddef>
 #include <iterator>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -32,18 +35,18 @@ namespace guide_index {
 // <published_guide><name>.html.
 constexpr std::string_view published_guide = "https://gui-forms.readthedocs.io/en/latest/user/";
 
-std::string_view embedded_text(const unsigned char* bytes, std::size_t size) noexcept {
-    // The array ends with a zero the text does not include.
-    const std::string_view text(stxlib::byte_view<const char>(bytes), size - 1U);
+std::string_view embedded_text(const std::span<const unsigned char> bytes GUI_FORMS_LIFETIMEBOUND) noexcept {
+    // The array ends with a zero the text does not include (never empty).
+    const std::string_view text(stxlib::byte_view<const char>(bytes.data()), bytes.size() - 1U);
     return text;
 }
 
 std::string_view talk_text() noexcept {
-    return embedded_text(talk_document::embedded_source_bytes, sizeof(talk_document::embedded_source_bytes));
+    return embedded_text(talk_document::embedded_source_bytes);
 }
 
 std::string_view index_text() noexcept {
-    return embedded_text(guide_index::embedded_source_bytes, sizeof(guide_index::embedded_source_bytes));
+    return embedded_text(guide_index::embedded_source_bytes);
 }
 
 // A topic answered by one section of talk-to-a-program.md, by its heading.
@@ -65,7 +68,7 @@ constexpr SectionTopic section_topics[] = {
     {"help", "Help"},
 };
 
-std::string_view trimmed(std::string_view text) noexcept {
+std::string_view trimmed(std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept {
     std::size_t first = 0U;
     while (first < text.size() && (text[first] == ' ' || text[first] == '\t' || text[first] == '\r')) {
         ++first;
@@ -169,7 +172,7 @@ std::string plain_text(std::string_view markdown) {
 
 // The section of `markdown` under the level-two heading `heading`, the
 // heading included; empty when there is none.
-std::string_view section_of(std::string_view markdown, std::string_view heading) {
+std::string_view section_of(std::string_view markdown GUI_FORMS_LIFETIMEBOUND, std::string_view heading) {
     const std::string wanted = "\n## " + std::string(heading) + "\n";
     const std::size_t found = markdown.find(wanted);
     if (found == std::string_view::npos) {

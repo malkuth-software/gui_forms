@@ -1,0 +1,8 @@
+control bridge-attitude 1.0
+property caption text
+property pitch number
+property roll number
+property pitch-text text
+property roll-text text
+part face face
+part edge edge

@@ -1,5 +1,6 @@
 #include "../../core/collections/vector.hpp"
 #include "../../core/anatomy/field_tables.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/task_dialog.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../frame_chrome/frame_chrome.hpp"
@@ -157,7 +158,7 @@ constexpr stx::Array<StandardButtonName, 11> standard_buttons{{
 
 // The stable-ID segment of the control for a button named `button_id`: a
 // standard name's segment, otherwise the name itself.
-std::string_view button_segment(std::string_view button_id) noexcept {
+std::string_view button_segment(std::string_view button_id GUI_FORMS_LIFETIMEBOUND) noexcept {
     for (const StandardButtonName& name : standard_buttons.view()) {
         if (name.stable_id == button_id) {
             return name.segment;
@@ -507,6 +508,13 @@ void TaskDialog::rebuild_children() {
         (*control).enabled = definition.enabled;
         if (definition.stable_id == preferred) {
             (*control).visual_style = ButtonVisualStyle::accent;
+        }
+        // Enter presses the preferred button and Escape the cancel one:
+        // published as the dialog's accept and cancel (M9).
+        if (definition.stable_id == preferred) {
+            (*control).set_semantic_dialog_button(SemanticDialogButton::accept);
+        } else if (definition.standard == TaskDialogStandardButton::cancel) {
+            (*control).set_semantic_dialog_button(SemanticDialogButton::cancel);
         }
         add_child(control);
         state.child_tokens_.push_back((*control).clicked().subscribe(

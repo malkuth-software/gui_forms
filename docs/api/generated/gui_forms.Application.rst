@@ -338,7 +338,7 @@ gui_forms::Application
 
       ``run(std::unique_ptr<Window>, ApplicationWindowOptions)`` presents one
       window, with the stable ID ``"main"``. ``run(std::vector<ApplicationWindow>)``
-      presents up to ``maximum_windows`` (64) windows: exactly one primary window
+      presents up to :cpp:member:`maximum_windows <gui_forms::Application::maximum_windows>` (64) windows: exactly one primary window
       with no owner, plus owned and tool windows. It returns when the primary
       window has closed. The window models are consumed even when :cpp:func:`run <gui_forms::Application::run>`
       fails.
@@ -347,7 +347,7 @@ gui_forms::Application
 
       ``run(std::unique_ptr<Window>, ApplicationWindowOptions)`` presents one
       window, with the stable ID ``"main"``. ``run(std::vector<ApplicationWindow>)``
-      presents up to ``maximum_windows`` (64) windows: exactly one primary window
+      presents up to :cpp:member:`maximum_windows <gui_forms::Application::maximum_windows>` (64) windows: exactly one primary window
       with no owner, plus owned and tool windows. It returns when the primary
       window has closed. The window models are consumed even when :cpp:func:`run <gui_forms::Application::run>`
       fails.

@@ -1082,9 +1082,19 @@ public static unsafe class Layout
             failures += expect(output, "gf_composite_spec.child_type_count offset", (long)((byte*)&value.child_type_count - start), 48);
         }
         {
+            gf_publication_spec value = default;
+            byte* start = (byte*)&value;
+            failures += expect(output, "gf_publication_spec size", sizeof(gf_publication_spec), 32);
+            failures += expect(output, "gf_publication_spec.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
+            failures += expect(output, "gf_publication_spec.mode offset", (long)((byte*)&value.mode - start), 4);
+            failures += expect(output, "gf_publication_spec.context offset", (long)((byte*)&value.context - start), 8);
+            failures += expect(output, "gf_publication_spec.grant offset", (long)((byte*)&value.grant - start), 16);
+            failures += expect(output, "gf_publication_spec.release offset", (long)((byte*)&value.release - start), 24);
+        }
+        {
             gf_custom_controls_table value = default;
             byte* start = (byte*)&value;
-            failures += expect(output, "gf_custom_controls_table size", sizeof(gf_custom_controls_table), 56);
+            failures += expect(output, "gf_custom_controls_table size", sizeof(gf_custom_controls_table), 96);
             failures += expect(output, "gf_custom_controls_table.struct_size offset", (long)((byte*)&value.struct_size - start), 0);
             failures += expect(output, "gf_custom_controls_table.abi_minor offset", (long)((byte*)&value.abi_minor - start), 4);
             failures += expect(output, "gf_custom_controls_table.create offset", (long)((byte*)&value.create - start), 8);
@@ -1093,6 +1103,11 @@ public static unsafe class Layout
             failures += expect(output, "gf_custom_controls_table.create_composite offset", (long)((byte*)&value.create_composite - start), 32);
             failures += expect(output, "gf_custom_controls_table.perform_composite offset", (long)((byte*)&value.perform_composite - start), 40);
             failures += expect(output, "gf_custom_controls_table.composite_child offset", (long)((byte*)&value.composite_child - start), 48);
+            failures += expect(output, "gf_custom_controls_table.open_publication offset", (long)((byte*)&value.open_publication - start), 56);
+            failures += expect(output, "gf_custom_controls_table.need_publication offset", (long)((byte*)&value.need_publication - start), 64);
+            failures += expect(output, "gf_custom_controls_table.withdraw_publication offset", (long)((byte*)&value.withdraw_publication - start), 72);
+            failures += expect(output, "gf_custom_controls_table.decline_publication offset", (long)((byte*)&value.decline_publication - start), 80);
+            failures += expect(output, "gf_custom_controls_table.close_publication offset", (long)((byte*)&value.close_publication - start), 88);
         }
         {
             gf_binding_arguments value = default;

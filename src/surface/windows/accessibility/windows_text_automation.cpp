@@ -1151,8 +1151,7 @@ void raise_text_event(const std::shared_ptr<SemanticSource>& source, SemanticEle
 } // namespace
 
 bool text_pattern(const SemanticNode& node) noexcept {
-    const bool text = semantic_role_fallback(node.role) == SemanticRole::text_box &&
-                      node.text_selection.present() &&
+    const bool text = semantic_node_edits_text(node) && node.text_selection.present() &&
                       control_backed(node) &&
                       !has_semantic_state(node.states, SemanticState::protected_content);
     return text;

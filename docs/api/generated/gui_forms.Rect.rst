@@ -100,11 +100,11 @@ gui_forms::Rect
 
    .. cpp:function:: constexpr double left() const noexcept
 
-      ``x``.
+      :cpp:member:`x <gui_forms::Rect::x>`.
 
    .. cpp:function:: constexpr double top() const noexcept
 
-      ``y``.
+      :cpp:member:`y <gui_forms::Rect::y>`.
 
    .. cpp:function:: constexpr double right() const noexcept
 

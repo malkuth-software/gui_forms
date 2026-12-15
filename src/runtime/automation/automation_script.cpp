@@ -119,7 +119,14 @@ std::unique_ptr<ScriptRunner> ScriptRunner::start(AutomationRun& run, const std:
     std::string line{};
     std::size_t bytes = 0U;
     std::size_t number = 0U;
-    while (std::getline(file, line)) {
+    // The stream is tested by name (file.fail()), not through the istream&
+    // getline returns: that test converts through basic_ios, a virtual base
+    // (STXC virtual-base).
+    while (true) {
+        static_cast<void>(std::getline(file, line));
+        if (file.fail()) {
+            break;
+        }
         ++number;
         bytes += line.size() + 1U;
         if (bytes > maximum_script_bytes) {

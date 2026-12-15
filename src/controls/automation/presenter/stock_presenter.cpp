@@ -14,11 +14,13 @@
 #include "../../../core/surface_root/access/surface_request_access.hpp"
 #include "../../../core/surface_root/access/surface_schedule_access.hpp"
 #include "gui_forms/control/product/resolved_product.hpp"
+#include "../../../core/failure/fail_fast.hpp"
 
 #include <algorithm>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <string>
 #include <utility>
 
@@ -58,6 +60,7 @@ const char* dialog_id(PresenterDialog dialog) noexcept {
     case PresenterDialog::take: return "automation.take";
     case PresenterDialog::take_back: return "automation.take-back";
     case PresenterDialog::consent: return "automation.question";
+    case PresenterDialog::model_dialog: return "automation.model-dialog";
     }
     return "automation.question";
 }
@@ -67,6 +70,7 @@ const char* dialog_title(PresenterDialog dialog) noexcept {
     case PresenterDialog::take: return "Allow a model to take control?";
     case PresenterDialog::take_back: return "Take back control?";
     case PresenterDialog::consent: return "Allow destructive acts?";
+    case PresenterDialog::model_dialog: return "A model is answering a dialog";
     }
     return "Allow destructive acts?";
 }
@@ -101,7 +105,7 @@ public:
             (*warning_label_).text_wrapping = TextWrapping::word;
             add_child(warning_label_);
         }
-        const bool take_back = dialog_ == PresenterDialog::take_back;
+        const bool take_back = dialog_ == PresenterDialog::take_back || dialog_ == PresenterDialog::model_dialog;
         decline_ = make_control<Button>(StableId(base + ".decline"), take_back ? "Keep Waiting" : "Don't Allow");
         on((*decline_).clicked(), *this, &PresenterPanel::decline_clicked);
         add_child(decline_);
@@ -230,6 +234,7 @@ StockPresenter::~StockPresenter() {
     close_dialog_now(PresenterDialog::take);
     close_dialog_now(PresenterDialog::take_back);
     close_dialog_now(PresenterDialog::consent);
+    close_dialog_now(PresenterDialog::model_dialog);
     disconnected();
     console_.hide();
 }
@@ -609,7 +614,66 @@ void StockPresenter::user_step_needed(Window& window, const SemanticNode& node, 
     }
 }
 
+void StockPresenter::model_dialog_shown(std::uint64_t dialog, std::string_view title, std::string_view summary) {
+    // A shared launch only (M4 (a)); a first-come or script launch shows nothing.
+    if (!shared_ || unsigned_ || !connected_ || title.empty()) {
+        return;
+    }
+    model_dialog_closed(model_dialog_);
+    model_dialog_ = dialog;
+    for (BandWindow& entry : windows_) {
+        Window* const window = entry.window.get();
+        if (window == nullptr) {
+            continue;
+        }
+        const Control::Ptr root = (*window).root();
+        if (!root) {
+            continue;
+        }
+        ToolTipRequest request{};
+        request.text = std::string(title);
+        request.description = client_label(client_) + " is answering this dialog";
+        if (!summary.empty()) {
+            request.description += ": " + std::string(summary);
+        }
+        // Shown until the dialog closes (model_dialog_closed withdraws it).
+        request.duration = stxlib::Optional<std::chrono::milliseconds>::of(std::chrono::milliseconds{0});
+        try {
+            model_notice_ = (*window).request_tool_tip(root, std::move(request));
+            model_notice_window_ = (*window).window_ref();
+        } catch (const std::invalid_argument&) {
+            // Text that is not valid UTF-8: the model's reply still names the dialog.
+        }
+        break;
+    }
+    update_console();
+}
+
+void StockPresenter::model_dialog_closed(std::uint64_t dialog) noexcept {
+    if (dialog == 0U || dialog != model_dialog_) {
+        return;
+    }
+    model_dialog_ = 0U;
+    Window* const window = model_notice_window_.get();
+    // A notice the root already dropped changes nothing (an ID that is not
+    // current is ignored).
+    if (window != nullptr && model_notice_ != 0U) {
+        // The presenter runs on the root thread, so the withdrawal's thread
+        // check holds; anything it throws is a defect, which ends here
+        // (STXC-EXC's fail-fast edge).
+        try {
+            (*window).withdraw_tool_tip_request(model_notice_);
+        } catch (const std::exception& error) {
+            gui_forms::detail::fail_fast("stock_presenter.model_dialog_closed", error.what());
+        }
+    }
+    model_notice_ = 0U;
+    model_notice_window_ = WindowRef{};
+    update_console();
+}
+
 void StockPresenter::disconnected() noexcept {
+    model_dialog_closed(model_dialog_);
     connected_ = false;
     in_control_ = false;
     countdown_tick_.disconnect();
@@ -816,6 +880,8 @@ void StockPresenter::dialog_chosen(PresenterDialog dialog, bool accepted) {
         (*control_).answer_take(accepted);
         return;
     case PresenterDialog::take_back:
+    case PresenterDialog::model_dialog:
+        // Taking back ends the model's questions, cancelling its dialog.
         if (accepted) {
             (*control_).user_took_back();
         }

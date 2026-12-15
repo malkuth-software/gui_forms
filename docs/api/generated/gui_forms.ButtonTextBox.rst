@@ -169,7 +169,7 @@ gui_forms::ButtonTextBox
 
       The buttons, in the order given; :cpp:func:`set_buttons <gui_forms::ButtonTextBox::set_buttons>` replaces them and throws
       ``std::invalid_argument`` for an empty, invalid or repeated ID, invalid
-      UTF-8, or more than ``maximum_buttons`` buttons, the old buttons then
+      UTF-8, or more than :cpp:member:`maximum_buttons <gui_forms::ButtonTextBox::maximum_buttons>` buttons, the old buttons then
       staying.
 
    .. cpp:function:: void set_buttons(std::vector<EditButton> buttons)

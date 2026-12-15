@@ -164,6 +164,10 @@ Related types
      - Whether the control may receive focus; turning it off while attached gives up eligibility (focus moves on).
    * - :cpp:class:`FontCapability <gui_forms::FontCapability>`
      - The font of the control's text (Font).
+   * - :cpp:class:`FontRelativeBasis <gui_forms::FontRelativeBasis>`
+     - What a length's font-relative units are worth for one element (layout study, stage B), read at arrange from the fonts the settle resolved, never at the write: ``em`` is the element's layout font size (Control::layout_font, the text scale applied), ``rem`` the root's (the topmost ancestor's layout font size) and ``ch`` the advance of "0" in the element's layout font.
+   * - :cpp:class:`FontUnitUse <gui_forms::FontUnitUse>`
+     - Which font-relative units some lengths use: what a container must resolve before it lays out, and whether a root font change owes it a layout (rem).
    * - :cpp:class:`ForeColorCapability <gui_forms::ForeColorCapability>`
      - The own text color; empty takes the parent's.
    * - :cpp:class:`FormDocumentCheck <gui_forms::FormDocumentCheck>`
@@ -212,6 +216,8 @@ Related types
      - A track's sizing function with percentages resolved, as the track sizing algorithm reads it (CSS Grid section 12.4): the ``minimum`` and ``maximum`` breadth kinds and their values (the fixed maximum, the fraction, or the ``fit-content()`` limit).
    * - :cpp:class:`GridLine <gui_forms::GridLine>`
      - One grid line reference: ``auto``, a line ``number`` (one-based, negative counting from the end, never zero), ``span <n>``, or the edge of the named ``area``.
+   * - :cpp:class:`GridLineName <gui_forms::GridLineName>`
+     - One name a track list gives a line (``[label-start]``; layout study, stage B).
    * - :cpp:class:`GridMargin <gui_forms::GridMargin>`
      - One margin as the solver reads it: a resolved length, or ``auto``.
    * - :cpp:class:`GridNamedArea <gui_forms::GridNamedArea>`
@@ -234,6 +240,8 @@ Related types
      - Whether pointer hit testing passes through the control to what is under it.
    * - :cpp:class:`HoldsGridSpans <gui_forms::HoldsGridSpans>`
      - A grid container type that holds spans opts in by specializing this to true beside its declaration (GridPanel does).
+   * - :cpp:class:`InlineSides <gui_forms::InlineSides>`
+     - The inline-axis sides of a box as logical properties wrote them (``margin-inline-start``, ``inset-inline-end``, ...; layout study, stage B): inline-start and inline-end, which a container maps onto left and right by its effective direction when it lays out, never at the write (physical_sides).
    * - :cpp:class:`InteractionDeclaration <gui_forms::InteractionDeclaration>`
      - One interaction.
    * - :cpp:class:`InteractionValidation <gui_forms::InteractionValidation>`
@@ -260,8 +268,14 @@ Related types
      - The typed CSS layout style of one element of a form document or fixture: ``display``, ``position`` and the insets, width and height with their minimums and maximums, margin, padding, row and column gaps, box alignment, flex container and item properties, grid container and item properties, ``text-align`` and ``vertical-align``.
    * - :cpp:class:`LayoutTransactionState <gui_forms::LayoutTransactionState>`
      - LayoutTransactionState exposes suspension depth, deferred work, and requested-versus-committed revisions without leaking a host layout engine.
+   * - :cpp:class:`LengthExpression <gui_forms::LengthExpression>`
+     - A bounded length's expression: ``count`` live nodes of the fixed array, in postfix order, leaving exactly one value.
+   * - :cpp:class:`LengthExpressionHandle <gui_forms::LengthExpressionHandle>`
+     - A bounded length's expression (LengthExpression, below), by handle: an entry of the table the layout style reader interns expressions into when it reads a value, never in a layout pass.
+   * - :cpp:class:`LengthExpressionNode <gui_forms::LengthExpressionNode>`
+     -  
    * - :cpp:class:`LengthPercentage <gui_forms::LengthPercentage>`
-     - A length and a percentage of the box CSS names for the property, summed: ``24px`` is {24, 0}, ``50%`` is {0, 50}, ``calc(100% - 24px)`` is {-24, 100}.
+     - A length, a percentage of the box CSS names for the property and the font-relative units, summed: ``24px`` is {24, 0}, ``50%`` is {0, 50}, ``calc(100% - 24px)`` is {-24, 100}, ``calc(2em + 4px)`` is {4, 0, 2}.
    * - :cpp:class:`LineStrut <gui_forms::LineStrut>`
      - The strut every line box starts with (10.8.1): the container's ascent and descent above and below the baseline, as its font and line height give them, and the x-height ``vertical-align: middle`` aligns to.
    * - :cpp:class:`LogicalLength <gui_forms::LogicalLength>`
@@ -306,6 +320,8 @@ Related types
      - One placed item: its box, its anchor and direction, and the sector of directions that picks it, from ``sweep_start`` to ``sweep_start + sweep`` degrees (sweep = 360 / count, centered on the direction).
    * - :cpp:class:`SafeInsets <gui_forms::SafeInsets>`
      - The edges of a window's client area that the host or the device hides (a notch, rounded corners, a television's overscan, a browser's toolbar over the canvas), in logical units.
+   * - :cpp:class:`ScrollSnapCapability <gui_forms::ScrollSnapCapability>`
+     - Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).
    * - :cpp:class:`SizeValue <gui_forms::SizeValue>`
      - A CSS size (``width``, ``height``, their minimums and maximums, and ``flex-basis``): its ``kind`` (``auto``, ``none``, a length-percentage, ``min-content``, ``max-content``, ``fit-content()`` or ``content``) and the length-percentage ``value``, read for the length-percentage and ``fit-content()`` kinds.
    * - :cpp:class:`StableIdLiteral <gui_forms::StableIdLiteral>`
@@ -400,6 +416,10 @@ Related types
    .. cpp:member:: bool vertical
 
       The vertical axis: auto margins share what is left even when it is negative (10.6.4).
+
+   .. cpp:member:: FontRelativeBasis font
+
+      What the insets' font-relative units are worth: the item's basis.
 
 .. cpp:namespace:: gui_forms
 
@@ -643,7 +663,7 @@ Related types
 
    .. cpp:member:: std::size_t item_system
 
-      The item system an item defect concerns; zero otherwise. A style property defect's ``index`` is the property's position among ControlAnatomy::style_properties.
+      The item system an item defect concerns; zero otherwise. A style property defect's :cpp:member:`index <gui_forms::AnatomyValidation::index>` is the property's position among ControlAnatomy::style_properties.
 
 .. cpp:namespace:: gui_forms
 
@@ -1050,11 +1070,11 @@ Related types
 
    .. cpp:function:: void adjoin(double margin) noexcept
 
-      Adds one margin, or every margin of another set, to the set: ``positive`` keeps the larger and ``negative`` the smaller value.
+      Adds one margin, or every margin of another set, to the set: :cpp:member:`positive <gui_forms::CollapsedMargin::positive>` keeps the larger and :cpp:member:`negative <gui_forms::CollapsedMargin::negative>` the smaller value.
 
    .. cpp:function:: void adjoin(const CollapsedMargin& other) noexcept
 
-      Adds one margin, or every margin of another set, to the set: ``positive`` keeps the larger and ``negative`` the smaller value.
+      Adds one margin, or every margin of another set, to the set: :cpp:member:`positive <gui_forms::CollapsedMargin::positive>` keeps the larger and :cpp:member:`negative <gui_forms::CollapsedMargin::negative>` the smaller value.
 
    .. cpp:member:: double positive
 
@@ -1166,11 +1186,11 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::Control::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::Control::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1182,23 +1202,23 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::Control::States::normal>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::Control::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::Control::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::Control::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::Control::States::focus_visible>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1224,7 +1244,7 @@ Related types
 
    .. cpp:member:: std::span<const StylePropertyDeclaration> style_properties
 
-      The typed custom properties the type registers, at most maximum_style_properties. The flex and grid panels register gaps.
+      The typed custom properties the type registers, at most maximum_style_properties. No stock control registers a length: a theme sets no lengths.
 
 .. cpp:namespace:: gui_forms
 
@@ -1892,6 +1912,39 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: FontRelativeBasis final
+
+   ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
+
+   What a length's font-relative units are worth for one element (layout study, stage B), read at arrange from the fonts the settle resolved, never at the write: ``em`` is the element's layout font size (Control::layout_font, the text scale applied), ``rem`` the root's (the topmost ancestor's layout font size) and ``ch`` the advance of "0" in the element's layout font. A container resolves its own style against its own basis and an item style against the item's.
+
+   .. cpp:member:: double em
+
+   .. cpp:member:: double rem
+
+   .. cpp:member:: double ch
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: FontUnitUse final
+
+   ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
+
+   Which font-relative units some lengths use: what a container must resolve before it lays out, and whether a root font change owes it a layout (rem).
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: constexpr bool any() const noexcept
+
+   .. cpp:member:: bool em
+
+   .. cpp:member:: bool rem
+
+   .. cpp:member:: bool ch
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: template <typename Declaring> ForeColorCapability
 
    ``#include <gui_forms/control/control_capabilities/control_capabilities.hpp>`` (:src:`source <include/gui_forms/control/control_capabilities/control_capabilities.hpp>`)
@@ -2293,6 +2346,10 @@ Related types
 
       left_to_right or right_to_left (an ``inherit`` is resolved by the caller): mirrors the columns at output (PLAN section 4). Default: ``{LayoutDirection::left_to_right}``.
 
+   .. cpp:member:: FontRelativeBasis font
+
+      What the track sizes' font-relative units are worth: the container's basis (layout study, stage B).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: GridContainerStyle final
@@ -2396,6 +2453,10 @@ Related types
    .. cpp:member:: SizeValue max_height
 
       Default: ``{SizeKind::none, {}}``.
+
+   .. cpp:member:: FontRelativeBasis font
+
+      What the sizes' font-relative units are worth: the item's basis.
 
 .. cpp:namespace:: gui_forms
 
@@ -2537,6 +2598,22 @@ Related types
 
    .. cpp:member:: std::string area
 
+      The name, for :cpp:member:`area <gui_forms::GridLine::area>` and ``named``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: GridLineName final
+
+   ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
+
+   One name a track list gives a line (``[label-start]``; layout study, stage B). ``line`` counts the lines of the written list from zero, with ``repeat(<n>, ...)`` expanded and an automatic repeat counted as no tracks; the line at auto_repeat_index is the one before the automatic repeat unless ``after_auto_repeat``, which follows its tracks. Names inside an automatic repeat are refused when read (E405).
+
+   .. cpp:member:: std::string name
+
+   .. cpp:member:: std::uint32_t line
+
+   .. cpp:member:: bool after_auto_repeat
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: GridMargin final
@@ -2617,7 +2694,7 @@ Related types
 
    .. cpp:member:: double base
 
-      The track sizing algorithm's base size and growth limit (infinity while unbounded); ``size`` is the final base size.
+      The track sizing algorithm's base size and growth limit (infinity while unbounded); :cpp:member:`size <gui_forms::GridTrack::size>` is the final base size.
 
    .. cpp:member:: double growth_limit
 
@@ -2641,7 +2718,7 @@ Related types
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
 
-   A grid-template-columns or -rows value. ``repeat(<n>, ...)`` is expanded into ``tracks`` when read; the one ``repeat(auto-fill | auto-fit, ...)`` a list may hold is kept apart, to be repeated against the container's size, and is inserted before ``tracks[auto_repeat_index]``.
+   A grid-template-columns or -rows value. ``repeat(<n>, ...)`` is expanded into ``tracks`` when read; the one ``repeat(auto-fill | auto-fit, ...)`` a list may hold is kept apart, to be repeated against the container's size, and is inserted before ``tracks[auto_repeat_index]``. ``line_names`` are the names written in brackets, in the order written.
 
    .. cpp:member:: std::vector<GridTrackSize> tracks
 
@@ -2652,6 +2729,8 @@ Related types
    .. cpp:member:: std::uint32_t auto_repeat_index
 
    .. cpp:member:: std::vector<GridTrackSize> auto_repeat_tracks
+
+   .. cpp:member:: std::vector<GridLineName> line_names
 
 .. cpp:namespace:: gui_forms
 
@@ -2740,6 +2819,30 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: template <typename Value> InlineSides final
+
+   ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
+
+   The inline-axis sides of a box as logical properties wrote them (``margin-inline-start``, ``inset-inline-end``, ...; layout study, stage B): inline-start and inline-end, which a container maps onto left and right by its effective direction when it lays out, never at the write (physical_sides). The block axis needs none: with horizontal-tb the only writing mode, block-start is top and block-end bottom, so those properties are read as top and bottom. As in CSS's cascade, the side written last wins: for each logical side and each physical side it can map onto, whether the logical one was written after it (a side never written counts as first).
+
+   .. cpp:member:: Value start
+
+   .. cpp:member:: Value end
+
+   .. cpp:member:: bool start_written
+
+   .. cpp:member:: bool end_written
+
+   .. cpp:member:: bool start_after_left
+
+   .. cpp:member:: bool start_after_right
+
+   .. cpp:member:: bool end_after_left
+
+   .. cpp:member:: bool end_after_right
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: InteractionDeclaration final
 
    ``#include <gui_forms/schema/types/schema_types.hpp>`` (:src:`source <include/gui_forms/schema/types/schema_types.hpp>`)
@@ -2772,7 +2875,7 @@ Related types
 
    ``#include <gui_forms/layout/positioning/positioning.hpp>`` (:src:`source <include/gui_forms/layout/positioning/positioning.hpp>`)
 
-   An item's ``position`` and its insets, ``auto`` by default. A positioned item (relative or absolute) is a containing block for its absolutely positioned descendants.
+   An item's ``position`` and its insets, ``auto`` by default. A positioned item (relative or absolute) is a containing block for its absolutely positioned descendants. ``inset_inline`` holds the sides ``inset-inline-start`` and ``inset-inline-end`` wrote, mapped onto left and right by the containing block's direction where the item is placed (used_insets).
 
    .. cpp:member:: PositionKind position
 
@@ -2780,7 +2883,9 @@ Related types
 
    .. cpp:member:: BoxSides<AutoLengthPercentage> inset
 
-      Default: ``{automatic_inset, automatic_inset, automatic_inset, automatic_inset}``.
+      Default: ``{AutoLengthPercentage{true, {}}, AutoLengthPercentage{true, {}}, AutoLengthPercentage{true, {}}, AutoLengthPercentage{true, {}}}``.
+
+   .. cpp:member:: InlineSides<AutoLengthPercentage> inset_inline
 
 .. cpp:namespace:: gui_forms
 
@@ -2965,17 +3070,23 @@ Related types
 
    .. cpp:member:: BoxSides<LengthPercentage> padding
 
+   .. cpp:member:: InlineSides<AutoLengthPercentage> inset_inline
+
+      The inline-axis sides logical properties wrote (InlineSides): the inset's, the margin's and the padding's.
+
+   .. cpp:member:: InlineSides<AutoLengthPercentage> margin_inline
+
+   .. cpp:member:: InlineSides<LengthPercentage> padding_inline
+
+   .. cpp:member:: double aspect_ratio
+
+      ``aspect-ratio``: width over height, zero for ``auto`` (stage B).
+
    .. cpp:member:: LengthPercentage row_gap
 
-      row-gap and column-gap; ``normal`` is zero.
+      row-gap and column-gap; ``normal`` is zero. Literal in the form: a theme sets no length (owner ruling, 2026-12-13).
 
    .. cpp:member:: LengthPercentage column_gap
-
-   .. cpp:member:: bool theme_row_gap
-
-      Typed theme bindings are opt-in. A literal gap, including zero, clears its binding and keeps the numeric value above.
-
-   .. cpp:member:: bool theme_column_gap
 
    .. cpp:member:: BoxAlignment alignment
 
@@ -3019,17 +3130,76 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: LengthExpression final
+
+   ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
+
+   A bounded length's expression: ``count`` live nodes of the fixed array, in postfix order, leaving exactly one value. Made by the layout style reader, interned, and never changed after.
+
+   .. cpp:member:: std::array<LengthExpressionNode, maximum_length_expression_nodes> nodes
+
+   .. cpp:member:: std::uint8_t count
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: LengthExpressionHandle final
+
+   ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
+
+   A bounded length's expression (LengthExpression, below), by handle: an entry of the table the layout style reader interns expressions into when it reads a value, never in a layout pass. An entry never changes or moves, so the handle is a plain index that stays valid wherever the length is copied. Index zero is none: a linear value.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: constexpr bool present() const noexcept
+
+   .. cpp:member:: std::uint32_t index
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: LengthExpressionNode final
+
+   ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
+
+   .. cpp:member:: LengthExpressionOperation operation
+
+      Default: ``{LengthExpressionOperation::term}``.
+
+   .. cpp:member:: std::uint8_t operands
+
+      minimum and maximum: the operand count, 1 to maximum_length_expression_nodes.
+
+   .. cpp:member:: double factor
+
+      scale: the factor.
+
+   .. cpp:member:: LengthPercentage term
+
+      term: the linear length.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: LengthPercentage final
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
 
-   A length and a percentage of the box CSS names for the property, summed: ``24px`` is {24, 0}, ``50%`` is {0, 50}, ``calc(100% - 24px)`` is {-24, 100}.
+   A length, a percentage of the box CSS names for the property and the font-relative units, summed: ``24px`` is {24, 0}, ``50%`` is {0, 50}, ``calc(100% - 24px)`` is {-24, 100}, ``calc(2em + 4px)`` is {4, 0, 2}. A value bounded by min(), max() or clamp() adds ``expression``, the handle of its interned expression, read by resolve_length; none for a linear value. Trivially copyable: copying a length copies six numbers and allocates nothing.
 
    .. cpp:member:: LogicalLength length
 
    .. cpp:member:: double percent
 
       Percent, not a fraction: 50 means half.
+
+   .. cpp:member:: double em
+
+      Multiples of the font-relative units (FontRelativeBasis).
+
+   .. cpp:member:: double rem
+
+   .. cpp:member:: double ch
+
+   .. cpp:member:: LengthExpressionHandle expression
 
 .. cpp:namespace:: gui_forms
 
@@ -3307,18 +3477,18 @@ Related types
 
    .. cpp:function:: Rect drawn_bounds() const noexcept
 
-      The rectangle the routine draws the part at: ``drawn`` when set, else ``bounds``.
+      The rectangle the routine draws the part at: :cpp:member:`drawn <gui_forms::PartGeometry::drawn>` when set, else :cpp:member:`bounds <gui_forms::PartGeometry::bounds>`.
 
    .. cpp:function:: AnatomyStateSet drawn_state_set() const noexcept
 
-      The states the routine draws the part with: ``drawn_states`` when set, else ``states``.
+      The states the routine draws the part with: :cpp:member:`drawn_states <gui_forms::PartGeometry::drawn_states>` when set, else :cpp:member:`states <gui_forms::PartGeometry::states>`.
 
 
    .. rubric:: Methods
 
    .. cpp:function:: static constexpr PartGeometry from_bounds(Rect bounds) noexcept
 
-      A part that is present exactly when ``bounds`` is not empty.
+      A part that is present exactly when :cpp:member:`bounds <gui_forms::PartGeometry::bounds>` is not empty.
 
    .. cpp:member:: Rect bounds
 
@@ -3359,7 +3529,7 @@ Related types
 
    .. cpp:function:: std::span<const PartGeometry> parts() const noexcept
 
-      The first ``count`` records of ``geometry``, one per declared part in declaration order, as a read-only span over the buffer.
+      The first :cpp:member:`count <gui_forms::PartGeometryBuffer::count>` records of :cpp:member:`geometry <gui_forms::PartGeometryBuffer::geometry>`, one per declared part in declaration order, as a read-only span over the buffer.
 
    .. cpp:member:: std::array<PartGeometry, maximum_control_parts> geometry
 
@@ -3479,6 +3649,32 @@ Related types
    .. cpp:member:: double right
 
    .. cpp:member:: double bottom
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> ScrollSnapCapability
+
+   ``#include <gui_forms/control/shared_capabilities/shared_capabilities.hpp>`` (:src:`source <include/gui_forms/control/shared_capabilities/shared_capabilities.hpp>`)
+
+   Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: ScrollSnapCapability() = default
+
+   .. cpp:function:: explicit ScrollSnapCapability(ScrollSnap initial)
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static void assign(ScrollSnapCapability& capability, ScrollSnap incoming)
+
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
+
+   .. cpp:member:: PropertyCell<ScrollSnap, ScrollSnapCapability<Declaring>> scroll_snap
+
+      Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).
 
 .. cpp:namespace:: gui_forms
 
@@ -3615,7 +3811,7 @@ Related types
 
    ``#include <gui_forms/control/product/resolved_product.hpp>`` (:src:`source <include/gui_forms/control/product/resolved_product.hpp>`)
 
-   The resolved value of a style property a control type registered (StylePropertyDeclaration; product::part_value). ``kind`` is the declaration's; the field it names holds the value: ``number`` for number, length (logical units), angle (degrees) and integer (a whole number), ``colour`` for color, ``choice`` (a position among the declaration's keywords) for choice, ``boolean`` for boolean. The other fields are zero. A color's ``origin`` is the color role it was written with (``role()``, an application role's fallback), or none for a literal or the initial value, as a recipe color carries it: under forced high contrast part_value has already answered ``high_contrast_colour(origin, ColourPosition::fill, state, selected)``, and a control drawing the color in another position maps the unforced value itself.
+   The resolved value of a style property a control type registered (StylePropertyDeclaration; product::part_value). ``kind`` is the declaration's; the field it names holds the value: ``number`` for number, length (logical units), angle (degrees) and integer (a whole number), ``colour`` for color, ``choice`` (a position among the declaration's keywords) for choice, ``boolean`` for boolean. The other fields are zero. A color's ``origin`` is the color role it was written with (``role()``, an application role's fallback), or none for a literal or the initial value, as a recipe color carries it: under forced high contrast part_value has already answered ``high_contrast_colour(origin, ColourPosition::fill, state, selected, palette)`` in the part's palette (high_contrast_palette_of), and a control drawing the color in another position maps the unforced value itself.
 
    .. cpp:member:: StylePropertyKind kind
 
@@ -3820,7 +4016,7 @@ Related types
 
    .. cpp:member:: Rect destination
 
-      The scaled content's rectangle in the viewport's coordinates. It lies inside the viewport when ``fits``; a cover, a clip or a scroll of larger content reaches past it.
+      The scaled content's rectangle in the viewport's coordinates. It lies inside the viewport when :cpp:member:`fits <gui_forms::ViewportPlacement::fits>`; a cover, a clip or a scroll of larger content reaches past it.
 
    .. cpp:member:: bool fits
 
@@ -4251,6 +4447,12 @@ Enumerations
 
    .. cpp:enumerator:: none
 
+   .. cpp:enumerator:: inline_flex
+
+   .. cpp:enumerator:: inline_grid
+
+   .. cpp:enumerator:: contents
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:enum-class:: DockStyle
@@ -4423,6 +4625,8 @@ Enumerations
 
    .. cpp:enumerator:: area
 
+   .. cpp:enumerator:: named
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:enum-class:: GridSizingKind
@@ -4580,6 +4784,24 @@ Enumerations
    .. cpp:enumerator:: left_to_right
 
    .. cpp:enumerator:: right_to_left
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: LengthExpressionOperation
+
+   ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
+
+   .. cpp:enumerator:: term
+
+   .. cpp:enumerator:: sum
+
+   .. cpp:enumerator:: scale
+
+   .. cpp:enumerator:: minimum
+
+   .. cpp:enumerator:: maximum
+
+   .. cpp:enumerator:: clamp
 
 .. cpp:namespace:: gui_forms
 
@@ -4788,6 +5010,18 @@ Enumerations
    .. cpp:enumerator:: yes
 
    .. cpp:enumerator:: inherit
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: ScrollSnap
+
+   ``#include <gui_forms/control/shared_capabilities/scroll_snap_values.hpp>`` (:src:`source <include/gui_forms/control/shared_capabilities/scroll_snap_values.hpp>`)
+
+   .. cpp:enumerator:: none
+
+   .. cpp:enumerator:: proximity
+
+   .. cpp:enumerator:: mandatory
 
 .. cpp:namespace:: gui_forms
 
@@ -5073,6 +5307,8 @@ Functions, constants and aliases
    The plain view of ``view``, valid in both builds: the checked build checks the stamp once here and the result is not tracked. For a callee that takes the plain view and returns before the owner can change.
 
 .. cpp:function:: inline std::string_view unchecked_view(const BorrowedText& view) noexcept
+
+   lifetimebound: none, the result borrows what the view borrows, not the view
 
 .. cpp:function:: template <typename Target> Target* unchecked_view(const BorrowedPointer<Target>& pointer) noexcept
 
@@ -5454,9 +5690,13 @@ Functions, constants and aliases
 
 ``#include <gui_forms/layout/positioning/positioning.hpp>`` (:src:`source <include/gui_forms/layout/positioning/positioning.hpp>`)
 
-.. cpp:function:: Point relative_position_offset(const ItemPositioning& positioning, Size containing_block, LayoutDirection direction) noexcept
+.. cpp:function:: BoxSides<AutoLengthPercentage> used_insets(const ItemPositioning& positioning, LayoutDirection direction)
 
-   ``position: relative``'s offset (CSS 2.1 9.4.3), with percentages of the containing block's width and height. Of left and right, the start side wins when both are set (left for left to right, right for right to left); of top and bottom, top. A static or absolute item has none.
+   The physical insets an item takes in a containing block laid out in ``direction``: its inset with the logical inline sides mapped on.
+
+.. cpp:function:: Point relative_position_offset(const ItemPositioning& positioning, Size containing_block, LayoutDirection direction, const FontRelativeBasis& font = FontRelativeBasis{})
+
+   ``position: relative``'s offset (CSS 2.1 9.4.3), with percentages of the containing block's width and height and font-relative units of the item's ``font`` basis. Of left and right, the start side wins when both are set (left for left to right, right for right to left); of top and bottom, top. A static or absolute item has none.
 
 .. cpp:function:: AbsoluteAxisResult resolve_absolute_axis(const AbsoluteAxisInput& input) noexcept
 
@@ -5464,9 +5704,9 @@ Functions, constants and aliases
 
    Whether the axis's size comes from the content: neither the item's own size nor both insets fix it. A caller measures the content only then.
 
-.. cpp:var:: constexpr AutoLengthPercentage automatic_inset
+.. cpp:var:: const AutoLengthPercentage automatic_inset
 
-   The inset ``auto``, every side's default. Value: ``{true, {}}``.
+   The inset ``auto``, every side's default. Not constexpr: a length may hold a shared expression (layout_style.hpp). Value: ``{true, {}}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5508,13 +5748,53 @@ Functions, constants and aliases
 
 ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
 
+.. cpp:function:: bool same_representation(const LengthPercentage& left, const LengthPercentage& right) noexcept
+
+   Bit-equal fields (same_representation.hpp): a compare-and-skip test.
+
+.. cpp:function:: FontUnitUse font_units(const LengthPercentage& value) noexcept
+
+   The font-relative units ``value`` uses, its expression's terms included.
+
+.. cpp:function:: void add_font_units(FontUnitUse& use, const LengthPercentage& value) noexcept
+
+   Adds the units ``value`` uses to ``use``.
+
+.. cpp:function:: bool depends_on_percent(const LengthPercentage& value) noexcept
+
+   Whether ``value`` reads its percentage basis: a percent coefficient, in its linear part or a term. A value that does not is definite against an indefinite basis.
+
+.. cpp:function:: bool finite_length(const LengthPercentage& value) noexcept
+
+   Whether every coefficient, and every expression term and factor, is finite.
+
+.. cpp:function:: bool nonnegative_length(const LengthPercentage& value) noexcept
+
+   Whether the linear coefficients are nonnegative: what a gap, a padding or a size admits as written. An expression may still resolve below zero; its user clamps the resolved value, as CSS does.
+
+.. cpp:function:: double resolve_length(const LengthPercentage& value, double percent_basis, const FontRelativeBasis& font) noexcept
+
+   The value in logical units against ``percent_basis`` (the extent the property's percentage is of; pass zero when it is indefinite) and the element's font basis. An expression is evaluated on a fixed stack of maximum_length_expression_nodes doubles, allocating nothing.
+
+.. cpp:function:: template <typename Value> BoxSides<Value> physical_sides(const BoxSides<Value>& sides, const InlineSides<Value>& logical, LayoutDirection direction)
+
+   ``sides`` with the logical inline sides mapped on for ``direction``: left to right, inline-start is left and inline-end right; right to left the reverse. A logical side replaces the physical one only where it was written after it.
+
 .. cpp:function:: constexpr bool balances_lines(FlexWrap wrap) noexcept
 
 .. cpp:function:: constexpr bool reverses_lines(FlexWrap wrap) noexcept
 
+.. cpp:var:: constexpr std::size_t maximum_length_expression_nodes
+
+   The most nodes one bounded length holds; the reader refuses a longer expression (E403), so the evaluation stack is a fixed array. Value: ``16U``.
+
 .. cpp:var:: constexpr std::size_t maximum_grid_tracks
 
    The most tracks one grid-template-columns or -rows value may expand to, ``repeat()`` counted, and the most sizes one grid-auto-columns or -rows value may list (PLAN section 5). Value: ``10'000U``.
+
+.. cpp:var:: constexpr std::size_t maximum_grid_line_names
+
+   The most names one track list may give its lines. Value: ``1'024U``.
 
 .. cpp:namespace:: gui_forms
 

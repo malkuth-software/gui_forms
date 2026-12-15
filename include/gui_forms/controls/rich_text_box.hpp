@@ -112,6 +112,12 @@ public:
     static constexpr std::size_t maximum_bytes = 1024U * 1024U;
 
     void arrange(Rect final_bounds) override;
+    // A document box fills the space its container assigns, as a
+    // multi-line TextBox does (layout study, stage A; owner, 2026-12-13).
+    [[nodiscard]] bool fills_layout_slot() const noexcept override;
+    // Its first line's baseline: below the formatting bar and the top
+    // inset, by the body font's ascent.
+    [[nodiscard]] stxlib::Optional<double> first_baseline(double width) override;
     [[nodiscard]] Point scroll_offset() const noexcept {
         if (auto_scroll.read()) {
             return scroll_position();
@@ -238,6 +244,10 @@ public:
     [[nodiscard]] std::vector<Item> realized_items() const;
 
 protected:
+    // The floor it contributes where its container has no definite size:
+    // two body lines of twenty ch below the bar, with the text insets (and
+    // a scroll bar with auto scroll); min-content one line one ch wide.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void on_mouse_down(MouseEventArgs& arguments) override;
     void on_mouse_up(MouseEventArgs& arguments) override;
     void on_mouse_move(MouseEventArgs& arguments) override;

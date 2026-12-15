@@ -98,3 +98,54 @@ requires = [
 fails = [
   { failure = "not_found", when = "code: the composite has no child of that local id" },
 ]
+
+[[call]]
+name = "open_publication"
+declarations = ["gf_status (GF_CALL* open_publication)("]
+kind = "member"
+thread = "ui"
+fails = [
+  { failure = "invalid_argument", when = "code: open_publication needs a gf_publication_spec of at least the 1.9 size, a known mode and a grant callback" },
+  { failure = "wrong_handle_kind", when = "code: the control is not a custom control" },
+]
+
+[[call]]
+name = "need_publication"
+declarations = ["gf_status (GF_CALL* need_publication)("]
+kind = "member"
+thread = "ui"
+fails = [
+  { failure = "invalid_state", when = "code: the control has no open publication, or is in no window" },
+  { failure = "wrong_handle_kind", when = "code: the control is not a custom control" },
+]
+
+[[call]]
+name = "withdraw_publication"
+declarations = ["gf_status (GF_CALL* withdraw_publication)("]
+kind = "member"
+thread = "ui"
+fails = [
+  { failure = "invalid_state", when = "code: the control has no open publication" },
+  { failure = "wrong_handle_kind", when = "code: the control is not a custom control" },
+]
+
+[[call]]
+name = "decline_publication"
+declarations = ["gf_status (GF_CALL* decline_publication)("]
+kind = "member"
+thread = "ui"
+fails = [
+  { failure = "invalid_argument", when = "code: the ticket is not the outstanding grant" },
+  { failure = "invalid_state", when = "code: the control has no open publication" },
+  { failure = "wrong_handle_kind", when = "code: the control is not a custom control" },
+]
+
+[[call]]
+name = "close_publication"
+declarations = ["gf_status (GF_CALL* close_publication)("]
+kind = "member"
+thread = "ui"
+fails = [
+  { failure = "invalid_state", when = "code: the control has no open publication" },
+  { failure = "wrong_handle_kind", when = "code: the control is not a custom control" },
+]

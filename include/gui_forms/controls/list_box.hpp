@@ -54,8 +54,15 @@ public:
 
     void on_paint(Painter& painter, Rect local_damage) override;
     void arrange(Rect final_bounds) override;
+    // The first row's label baseline, as paint places it.
+    [[nodiscard]] stxlib::Optional<double> first_baseline(double width) override;
     void on_focus_changed(bool focused) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // A finger pans the rows when they overflow (TouchAction); its pan
+    // position is the top row in logical units plus the offset a precise
+    // wheel left in it, and its snap travel is the way to the row boundary
+    // its scroll_snap rests on (scrollable_control/row_scroll.hpp).
+    [[nodiscard]] TouchDeclaration touch_declaration(Point window_position) const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
     bool on_semantic_child_action(std::string_view stable_id,
                                   SemanticAction action,
@@ -100,6 +107,14 @@ public:
     [[nodiscard]] std::vector<Item> realized_items() const;
 
 protected:
+    // The list's natural size (layout study, stage A), like an HTML
+    // `<select size>`: natural_rows rows of item_height tall and the widest
+    // item (twenty ch of the font without items) wide, with the well and
+    // the row text's insets; min-content equals max-content.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
+    // The rows a list is tall by nature, as `<select>` with no size shows
+    // as a list box.
+    static constexpr std::size_t natural_rows = 4U;
     void on_mouse_down(MouseEventArgs& arguments) override;
     void on_mouse_up(MouseEventArgs& arguments) override;
     void on_mouse_move(MouseEventArgs& arguments) override;
@@ -166,6 +181,11 @@ private:
                          stxlib::Optional<std::size_t> active);
     void ensure_visible(std::size_t index);
     [[nodiscard]] std::size_t visible_row_count() const noexcept;
+    // The lowest top row: the last item at the bottom, no empty rows below.
+    [[nodiscard]] std::size_t last_top_index() const noexcept;
+    // How far up a precise wheel left the rows within the top row: the
+    // offset while the top row is the one it was set for, else zero.
+    [[nodiscard]] double top_row_offset() const noexcept;
     // Repaints one shown row; nothing for a row outside the shown window.
     void invalidate_row(std::size_t index);
     // The index of an authored stable item ID, or none.
@@ -198,6 +218,12 @@ private:
     stxlib::Optional<std::size_t> anchor_index_;
     stxlib::Optional<std::size_t> hovered_index_;
     std::size_t top_index_{};
+    // Where a precise wheel left the list within its top row
+    // (row_scroll.hpp): the rows stand row_offset_ higher while the top row
+    // is row_offset_top_; any other move of the top row leaves them on a
+    // boundary (top_row_offset).
+    double row_offset_{};
+    std::size_t row_offset_top_{};
     bool focused_{};
     Event<const ListSelectionChange&> selection_changed_;
     Event<std::size_t> item_activated_;

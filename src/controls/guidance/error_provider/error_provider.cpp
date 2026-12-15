@@ -10,6 +10,7 @@
 #include "gui_forms/control.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/presentation/presentation_types.hpp"
 #include "../../../core/binding/binding_source/binding_source_access.hpp"
 #include "../../../core/control/control/control_provider_access.hpp"
 #include "../../../core/surface_root/access/surface_lifetime_access.hpp"
@@ -89,24 +90,36 @@ ErrorProvider::~ErrorProvider() {
     }
 }
 
+// The window's events reach a live provider only: dispose revokes the
+// subscriptions it owns, and these return for one raised while it goes.
 void ErrorProvider::control_availability_changed(
     const ControlAvailabilityChange&) {
+    if (!is_alive()) {
+        return;
+    }
     refresh_all_visuals(false);
 }
 
 void ErrorProvider::presentation_settings_changed(
     const PresentationSettings&) {
+    if (!is_alive()) {
+        return;
+    }
     refresh_all_visuals(false);
 }
 
 void ErrorProvider::root_bounds_changed(Rect) {
     Window* owner = bound_window();
-    if (owner == nullptr) {
+    if (owner == nullptr || !is_alive()) {
         return;
     }
     for (std::pair<const std::uint64_t, std::unique_ptr<Entry>>& mapped_entry :
          entries_) {
         std::unique_ptr<Entry>& entry = mapped_entry.second;
+        if (!visual_live(*entry)) {
+            close_visual(*entry);
+            continue;
+        }
         if ((*entry).layer) {
             (*(*entry).layer).set_requested_bounds(
                 {0.0, 0.0, (*owner).client_size().width,
@@ -291,10 +304,10 @@ void ErrorProvider::written(const decltype(icon_size)&) {
 
 void ErrorProvider::prepare_write(const decltype(blink_rate)&, std::chrono::milliseconds& incoming) {
     require_access("ErrorProvider blink-rate mutation");
-    if (incoming < std::chrono::milliseconds(50) ||
+    if (incoming < minimum_flash_phase ||
         incoming > std::chrono::minutes(1)) {
         throw std::invalid_argument(
-            "GUI.Forms ErrorProvider blink rate must be between 50 ms and 1 minute");
+            "GUI.Forms ErrorProvider blink rate must be between 167 ms (three flashes a second) and 1 minute");
     }
 }
 
@@ -623,8 +636,17 @@ Rect ErrorProvider::icon_bounds(const Entry& entry) const noexcept {
     return {x, y, icon_size.read(), icon_size.read()};
 }
 
+// Whether the entry's visual can still be changed: its overlay connected and
+// its layer and glyph not disposed (the window disposes an overlay's
+// controls with the overlay's owner).
+bool ErrorProvider::visual_live(const Entry& entry) noexcept {
+    const bool live = entry.overlay && (*entry.overlay).connected() && entry.layer && (*entry.layer).is_alive() &&
+                      entry.glyph && (*entry.glyph).is_alive();
+    return live;
+}
+
 void ErrorProvider::position_visual(Entry& entry) {
-    if (entry.glyph && entry.overlay && (*entry.overlay).connected()) {
+    if (visual_live(entry)) {
         (*entry.glyph).set_requested_bounds(icon_bounds(entry));
     }
 }
@@ -650,7 +672,7 @@ void ErrorProvider::refresh_visual(Entry& entry, bool error_changed) {
         return;
     }
 
-    if (entry.overlay && !(*entry.overlay).connected()) {
+    if (entry.overlay && !visual_live(entry)) {
         close_visual(entry);
     }
     if (!entry.overlay) {
@@ -685,7 +707,7 @@ void ErrorProvider::refresh_all_visuals(bool restart_blink) {
          entries_) {
         std::unique_ptr<Entry>& entry = mapped_entry.second;
         refresh_visual(*entry, restart_blink);
-        if ((*entry).glyph) {
+        if (visual_live(*entry)) {
             (*(*entry).glyph).refresh_motion_policy();
         }
     }

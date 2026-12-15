@@ -1,0 +1,6 @@
+control bridge-mode-key 1.0
+property text text
+property lamp-state enumeration
+event invoked none
+part face face
+part edge edge

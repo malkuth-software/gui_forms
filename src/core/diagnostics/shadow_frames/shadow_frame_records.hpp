@@ -5,6 +5,7 @@
 // public header names no STXlib type, so these live here; exported for the C
 // ABI library, whose callback gates copy their frame texts through them.
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/diagnostics/shadow_frames/shadow_frames.hpp"
 #include "gui_forms/export/application_export.hpp"
 
@@ -28,7 +29,7 @@ namespace gui_forms::detail {
 // text as STXlib text (frame texts, the fail-fast report's lines): all of
 // it when it is well-formed UTF-8, else its well-formed prefix (the bytes
 // before the first ill-formed one). The view borrows text.
-[[nodiscard]] GUI_FORMS_API stxlib::TextView well_formed_text(std::string_view text) noexcept;
+[[nodiscard]] GUI_FORMS_API stxlib::TextView well_formed_text(std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept;
 
 // What copy_record_frames read: the frames the record holds (which may
 // exceed the number copied), the depth at the capture, recorded or not, and

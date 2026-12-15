@@ -324,6 +324,8 @@ Types
      - GF_TABLE_PROPERTIES: properties by name, as the control schema (manifests/control-schema.json) spells them.
    * - :cpp:class:`gf_property_grid_table <gf_property_grid_table>`
      - GF_TABLE_PROPERTY_GRID: a property grid's selection and its editing operations (PropertyGrid).
+   * - :cpp:class:`gf_publication_spec <gf_publication_spec>`
+     -  
    * - :cpp:class:`gf_radio_button_class <gf_radio_button_class>`
      - A class table for RadioButton (GF_CLASS_RADIO_BUTTON): header.segment_count is 2.
    * - :cpp:class:`gf_radio_button_hooks <gf_radio_button_hooks>`
@@ -1175,6 +1177,26 @@ Types
    .. cpp:function:: gf_status composite_child(gf_object control, gf_utf8_view local_id, gf_object* child) const noexcept
 
       Requires not_null(child), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (code: the composite has no child of that local id), unchanged. Returns gf_object, owned by the caller. Calls ``gf_custom_controls_table.composite_child``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status open_publication(gf_object control, const gf_publication_spec* spec) const noexcept
+
+      Since 1.9. Preview availability (open_publication to close_publication; gf_publication_spec, above). open_publication binds the control's publication; need_publication opens its need; withdraw_publication closes it (an outstanding grant stays until the control paints); decline_publication releases a grant the caller has nothing for; close_publication ends the publication and calls its release. Another control gives WRONG_HANDLE_KIND; a call without an open publication gives INVALID_STATE. Calls ``gf_custom_controls_table.open_publication``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status need_publication(gf_object control) const noexcept
+
+      Fails invalid_state (code: the control has no open publication, or is in no window), unchanged; wrong_handle_kind (code: the control is not a custom control), unchanged. Calls ``gf_custom_controls_table.need_publication``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status withdraw_publication(gf_object control) const noexcept
+
+      Fails invalid_state (code: the control has no open publication), unchanged; wrong_handle_kind (code: the control is not a custom control), unchanged. Calls ``gf_custom_controls_table.withdraw_publication``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status decline_publication(gf_object control, uint64_t ticket) const noexcept
+
+      Fails invalid_argument (code: the ticket is not the outstanding grant), unchanged; invalid_state (code: the control has no open publication), unchanged; wrong_handle_kind (code: the control is not a custom control), unchanged. Calls ``gf_custom_controls_table.decline_publication``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
+
+   .. cpp:function:: gf_status close_publication(gf_object control) const noexcept
+
+      Fails invalid_state (code: the control has no open publication), unchanged; wrong_handle_kind (code: the control is not a custom control), unchanged. Calls ``gf_custom_controls_table.close_publication``, or answers ``GF_STATUS_UNSUPPORTED_VERSION`` when the library did not serve that slot.
 
 .. cpp:namespace:: gui_forms::abi
 
@@ -4819,6 +4841,26 @@ Types
 
       Requires not_null(child), else returns GF_STATUS_INVALID_ARGUMENT, unchanged. Fails not_found (code: the composite has no child of that local id), unchanged. Returns gf_object, owned by the caller.
 
+   .. cpp:member:: gf_status (*open_publication)(gf_object control, const gf_publication_spec* spec)
+
+      Since 1.9. Preview availability (open_publication to close_publication; gf_publication_spec, above). open_publication binds the control's publication; need_publication opens its need; withdraw_publication closes it (an outstanding grant stays until the control paints); decline_publication releases a grant the caller has nothing for; close_publication ends the publication and calls its release. Another control gives WRONG_HANDLE_KIND; a call without an open publication gives INVALID_STATE.
+
+   .. cpp:member:: gf_status (*need_publication)(gf_object control)
+
+      Fails invalid_state (code: the control has no open publication, or is in no window), unchanged; wrong_handle_kind (code: the control is not a custom control), unchanged.
+
+   .. cpp:member:: gf_status (*withdraw_publication)(gf_object control)
+
+      Fails invalid_state (code: the control has no open publication), unchanged; wrong_handle_kind (code: the control is not a custom control), unchanged.
+
+   .. cpp:member:: gf_status (*decline_publication)(gf_object control, uint64_t ticket)
+
+      Fails invalid_argument (code: the ticket is not the outstanding grant), unchanged; invalid_state (code: the control has no open publication), unchanged; wrong_handle_kind (code: the control is not a custom control), unchanged.
+
+   .. cpp:member:: gf_status (*close_publication)(gf_object control)
+
+      Fails invalid_state (code: the control has no open publication), unchanged; wrong_handle_kind (code: the control is not a custom control), unchanged.
+
    .. cpp:member:: uint32_t struct_size
 
       the bytes gf_abi_get_table wrote
@@ -7450,6 +7492,35 @@ Types
    .. cpp:member:: uint32_t abi_minor
 
       the library's minor, set by gf_abi_get_table
+
+.. cpp:namespace:: 0
+
+.. cpp:struct:: gf_publication_spec
+
+   ``#include <gui_forms/c/gf_abi.h>`` (:src:`source <include/gui_forms/c/gf_abi.h>`)
+
+
+   .. rubric:: Methods
+
+   .. cpp:member:: void (*grant)(void* context, gf_object control, uint64_t ticket, int64_t frame_time_ns)
+
+      One opportunity: ticket is nonzero and never reused. Required.
+
+   .. cpp:member:: void (*release)(void* context)
+
+      Called once when the publication closes; may be null.
+
+   .. cpp:member:: uint32_t struct_size
+
+      the caller's sizeof this record; at least the 1.9 size
+
+   .. cpp:member:: gf_publication_mode mode
+
+      GF_PUBLICATION_MODE_RETAINED or GF_PUBLICATION_MODE_CONTINUAL
+
+   .. cpp:member:: void* context
+
+      passed to grant and release
 
 .. cpp:namespace:: 0
 

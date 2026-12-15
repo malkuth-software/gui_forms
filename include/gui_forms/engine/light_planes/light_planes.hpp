@@ -170,6 +170,7 @@ inline constexpr std::uint32_t light_plane_store_version = 1U;
 // keys (dialog_ok_up, dialog_ok_down, dialog_cancel_up, dialog_cancel_down),
 // the legend-free key and bezel (key_up, key_down, bezel_up) and its
 // indicator jewels (indicator_backed_up, indicator_clear_up).
+// lifetimebound: none, the stores are the program's static bakes
 [[nodiscard]] GUI_FORMS_API std::span<const std::byte> shipped_light_plane_store(std::string_view name) noexcept;
 
 // The jewel lamp's bake: the study's backed jewel (a mirror behind a clear

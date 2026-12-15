@@ -162,6 +162,13 @@ public:
     // A window that is the presenter's own (the dialogs). The automation
     // never attaches, reads or drives one; its input is never held.
     [[nodiscard]] virtual bool presenter_window(const SurfaceRoot& window) const noexcept = 0;
+    // A host dialog the program raised under a model's call waits for the
+    // model's answer (the MCP dialogs design, M3 and M4): `dialog` numbers
+    // it ("host:<n>" to the model), `title` and `summary` say what it asks.
+    // A presenter shows it as the model's in AI mode, or not at all; the
+    // default shows nothing. Closed: answered, cancelled, or taken back.
+    virtual void model_dialog_shown(std::uint64_t dialog, std::string_view title, std::string_view summary);
+    virtual void model_dialog_closed(std::uint64_t dialog) noexcept;
 };
 
 // The launch's control settings.

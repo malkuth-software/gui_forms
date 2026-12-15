@@ -395,9 +395,9 @@ SkPaint make_paint(Color color) {
 sk_sp<SkShader> linear_gradient_shader(const Point start, const Point end, const std::span<const GradientStop> stops,
                                        const GradientSpreadMode spread) {
     const SkGradientData data = to_sk_gradient(stops);
-    const SkPoint points[2]{{static_cast<SkScalar>(start.x), static_cast<SkScalar>(start.y)},
-                            {static_cast<SkScalar>(end.x), static_cast<SkScalar>(end.y)}};
-    SkGradientShaderResult made = SkShaders::LinearGradient(points, make_sk_gradient(data, spread));
+    const std::array<SkPoint, 2> points{{{static_cast<SkScalar>(start.x), static_cast<SkScalar>(start.y)},
+                                         {static_cast<SkScalar>(end.x), static_cast<SkScalar>(end.y)}}};
+    SkGradientShaderResult made = SkShaders::LinearGradient(points.data(), make_sk_gradient(data, spread));
     if (made.rejection != SkGradientRejection::kNone) {
         return nullptr;
     }
@@ -4227,7 +4227,8 @@ bool SkiaRaster::Impl::composite_part(SkCanvas& target, const PartRaster& raster
     const DeviceExtent extent = raster.extent();
     // A proved opaque interior is copied at full opacity (blend study).
     const PartRasterInterior interior = raster.opaque_interior();
-    const detail::PartRasterSource source{.pixels = raster.pixels(), .width = extent.width, .height = extent.height,
+    const detail::PartRasterSource source{.pixels = unchecked_view(raster.pixels()),
+                                          .width = extent.width, .height = extent.height,
                                           .row_bytes = raster.row_bytes(),
                                           .left = std::llround(static_cast<double>(device.x())),
                                           .top = std::llround(static_cast<double>(device.y())),
@@ -4261,7 +4262,8 @@ bool SkiaRaster::Impl::composite_part_scaled(SkCanvas& target, const PartRaster&
         return true;
     }
     const DeviceExtent extent = raster.extent();
-    const detail::PartRasterSource source{.pixels = raster.pixels(), .width = extent.width, .height = extent.height,
+    const detail::PartRasterSource source{.pixels = unchecked_view(raster.pixels()),
+                                          .width = extent.width, .height = extent.height,
                                           .row_bytes = raster.row_bytes(), .left = left, .top = top,
                                           .shown_width = static_cast<std::uint32_t>(right - left),
                                           .shown_height = static_cast<std::uint32_t>(bottom - top)};

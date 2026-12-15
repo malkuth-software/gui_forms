@@ -128,6 +128,16 @@ bool grid_item_pattern(const SemanticNode& node) noexcept {
     return item;
 }
 
+// A grid whose cells have headers: a table, a tree grid or a property
+// grid (TablePattern); its cells are table items (TableItemPattern).
+bool table_pattern(const SemanticNode& node) noexcept {
+    const SemanticRole role = node.role;
+    const bool table = grid_pattern(node) &&
+                       (role == SemanticRole::table || role == SemanticRole::tree_grid ||
+                        role == SemanticRole::property_grid);
+    return table;
+}
+
 bool expand_collapse_pattern(const SemanticNode& node) noexcept {
     const bool expands = semantic_has_action(node, SemanticAction::expand) ||
                          semantic_has_action(node, SemanticAction::collapse) ||
@@ -146,6 +156,11 @@ bool supports_pattern(const SemanticNode& node, PATTERNID pattern) noexcept {
     case UIA_ExpandCollapsePatternId: return expand_collapse_pattern(node);
     case UIA_GridPatternId: return grid_pattern(node);
     case UIA_GridItemPatternId: return grid_item_pattern(node);
+    case UIA_TablePatternId: return table_pattern(node);
+    case UIA_TableItemPatternId: return grid_item_pattern(node);
+    // Every node below the client can be scrolled into view; a node that
+    // already shows stays where it is.
+    case UIA_ScrollItemPatternId: return true;
     case UIA_TextPatternId:
     case UIA_TextPattern2Id: return text_pattern(node);
     default: return false;
@@ -333,6 +348,9 @@ class UiaElement final : public IRawElementProviderSimple,
                          public ISelectionProvider,
                          public IGridProvider,
                          public IGridItemProvider,
+                         public ITableProvider,
+                         public ITableItemProvider,
+                         public IScrollItemProvider,
                          public ITextProvider2 {
 public:
     UiaElement(std::shared_ptr<SemanticSource> source, SemanticElementId id) noexcept
@@ -418,6 +436,21 @@ public:
     HRESULT STDMETHODCALLTYPE get_ColumnSpan(int* out) override;
     HRESULT STDMETHODCALLTYPE get_ContainingGrid(IRawElementProviderSimple** out) override;
 
+    // ITableProvider: the table's row and column headers, in tree order,
+    // row-major.
+    HRESULT STDMETHODCALLTYPE GetRowHeaders(SAFEARRAY** out) override;
+    HRESULT STDMETHODCALLTYPE GetColumnHeaders(SAFEARRAY** out) override;
+    HRESULT STDMETHODCALLTYPE get_RowOrColumnMajor(RowOrColumnMajor* out) override;
+
+    // ITableItemProvider: the headers of a cell's row and column, matched
+    // by index within its containing grid.
+    HRESULT STDMETHODCALLTYPE GetRowHeaderItems(SAFEARRAY** out) override;
+    HRESULT STDMETHODCALLTYPE GetColumnHeaderItems(SAFEARRAY** out) override;
+
+    // IScrollItemProvider: scrolls the node's control into view
+    // (SemanticSource::reveal).
+    HRESULT STDMETHODCALLTYPE ScrollIntoView() override;
+
     // ITextProvider and ITextProvider2 (windows_text_automation.hpp). Text
     // holds no embedded objects or annotations.
     HRESULT STDMETHODCALLTYPE GetVisibleRanges(SAFEARRAY** out) override;
@@ -447,6 +480,17 @@ private:
                            PROPERTYID property, VARIANT* out) noexcept;
     HRESULT controller_for(const SemanticNode& client, const SemanticNode& tab,
                            VARIANT* out) noexcept;
+    // LabeledBy: the element of the node's label, found by stable ID.
+    HRESULT labelled_by(const SemanticNode& client, const SemanticNode& node, VARIANT* out) noexcept;
+    // The headers of `role` (row_header or column_header) below the grid at
+    // `grid`, all of them or only those whose index matches `index`, as a
+    // VT_UNKNOWN array of elements.
+    HRESULT header_array(const SemanticLocation& grid, SemanticRole role, stxlib::Optional<std::size_t> index,
+                         SAFEARRAY** out) noexcept;
+    // The table headers (ITableProvider) or a cell's headers
+    // (ITableItemProvider) of `role`.
+    HRESULT table_headers(SemanticRole role, SAFEARRAY** out);
+    HRESULT item_headers(SemanticRole role, SAFEARRAY** out);
     // ISelectionProvider::GetSelection for the located node.
     HRESULT item_selection(const SemanticLocation& self, SAFEARRAY** out) noexcept;
 
@@ -511,6 +555,12 @@ private:
     HRESULT answer_get_RowSpan(int* out);
     HRESULT answer_get_ColumnSpan(int* out);
     HRESULT answer_get_ContainingGrid(IRawElementProviderSimple** out);
+    HRESULT answer_GetRowHeaders(SAFEARRAY** out);
+    HRESULT answer_GetColumnHeaders(SAFEARRAY** out);
+    HRESULT answer_get_RowOrColumnMajor(RowOrColumnMajor* out);
+    HRESULT answer_GetRowHeaderItems(SAFEARRAY** out);
+    HRESULT answer_GetColumnHeaderItems(SAFEARRAY** out);
+    HRESULT answer_ScrollIntoView();
 };
 
 // Performs a press posted by IInvokeProvider::Invoke on the window's next
@@ -625,6 +675,12 @@ HRESULT UiaElement::answer_QueryInterface(REFIID iid, void** out) {
         *out = static_cast<IGridProvider*>(this);
     } else if (iid == IID_IGridItemProvider) {
         *out = static_cast<IGridItemProvider*>(this);
+    } else if (iid == IID_ITableProvider) {
+        *out = static_cast<ITableProvider*>(this);
+    } else if (iid == IID_ITableItemProvider) {
+        *out = static_cast<ITableItemProvider*>(this);
+    } else if (iid == IID_IScrollItemProvider) {
+        *out = static_cast<IScrollItemProvider*>(this);
     } else if (iid == IID_ITextProvider) {
         *out = static_cast<ITextProvider*>(this);
     } else if (iid == IID_ITextProvider2) {
@@ -720,6 +776,21 @@ HRESULT UiaElement::controller_for(const SemanticNode& client, const SemanticNod
     return S_OK;
 }
 
+HRESULT UiaElement::labelled_by(const SemanticNode& client, const SemanticNode& node, VARIANT* out) noexcept {
+    SemanticLocation label;
+    const SemanticLocation client_at = client_location(client);
+    if (!find_control_location(client_at, node.labelled_by, label)) {
+        return S_OK;
+    }
+    IRawElementProviderSimple* element = make_automation_element(source_, label.id);
+    if (element == nullptr) {
+        return E_OUTOFMEMORY;
+    }
+    (*out).vt = VT_UNKNOWN;
+    (*out).punkVal = static_cast<IUnknown*>(element);
+    return S_OK;
+}
+
 HRESULT UiaElement::property_value(const SemanticNode& client, const SemanticLocation& self,
                                    PROPERTYID property, VARIANT* out) noexcept {
     const SemanticNode& node = *self.node;
@@ -749,7 +820,8 @@ HRESULT UiaElement::property_value(const SemanticNode& client, const SemanticLoc
         return S_OK;
     case UIA_NamePropertyId: return set_text(out, node.name);
     case UIA_AutomationIdPropertyId: return set_text(out, node.stable_id);
-    case UIA_HelpTextPropertyId: return set_text(out, node.description);
+    // The validation message of an invalid field, else the description (M9).
+    case UIA_HelpTextPropertyId: return set_text(out, semantic_help_text(node));
     case UIA_FullDescriptionPropertyId: return set_text(out, node.description);
     case UIA_FrameworkIdPropertyId: return set_wide_text(out, framework_id);
     case UIA_IsEnabledPropertyId:
@@ -761,9 +833,27 @@ HRESULT UiaElement::property_value(const SemanticNode& client, const SemanticLoc
     case UIA_HasKeyboardFocusPropertyId:
         set_bool(out, has_semantic_state(states, SemanticState::focused));
         return S_OK;
+    // Off screen while hidden or scrolled out of what its ancestors show.
     case UIA_IsOffscreenPropertyId:
-        set_bool(out, !has_semantic_state(states, SemanticState::visible));
+        set_bool(out, !has_semantic_state(states, SemanticState::visible) || node.clipped);
         return S_OK;
+    case UIA_LabeledByPropertyId:
+        if (node.labelled_by.empty()) {
+            return S_OK;
+        }
+        return labelled_by(client, node, out);
+#if defined(UIA_HeadingLevelPropertyId) && defined(HeadingLevel_None)
+    // A heading's level, one to nine (HeadingLevel1 to HeadingLevel9);
+    // deeper levels read as nine. Narrator and NVDA navigate by it.
+    case UIA_HeadingLevelPropertyId: {
+        if (node.role != SemanticRole::heading) {
+            return S_OK;
+        }
+        const std::size_t level = node.level.present() ? std::clamp<std::size_t>(*node.level.value(), 1U, 9U) : 0U;
+        set_int(out, HeadingLevel_None + static_cast<int>(level));
+        return S_OK;
+    }
+#endif
     case UIA_IsPasswordPropertyId:
         set_bool(out, has_semantic_state(states, SemanticState::protected_content));
         return S_OK;
@@ -823,7 +913,7 @@ HRESULT UiaElement::property_value(const SemanticNode& client, const SemanticLoc
         if (node.role != SemanticRole::live_region) {
             return S_OK;
         }
-        set_int(out, Polite);
+        set_int(out, node.assertive ? Assertive : Polite);
         return S_OK;
     default: return S_OK;
     }
@@ -1867,6 +1957,164 @@ HRESULT STDMETHODCALLTYPE UiaElement::get_ContainingGrid(IRawElementProviderSimp
     return gui_forms::detail::call_failing_fast("windows.UiaElement.get_ContainingGrid", &UiaElement::answer_get_ContainingGrid, *this, out);
 }
 
+// -- tables and scrolling --------------------------------------------------
+
+// Appends to `found` every node of `role` at or below `at` whose index (the
+// column index for column headers, the row index for row headers) is
+// `index`, or every one when `index` is absent. Does not descend into a
+// cell: headers are never inside cells.
+// Recurses once per semantic level: at most the control nesting limit
+// (64) plus maximum_virtual_semantic_depth (16) levels, both enforced
+// before a snapshot is published (semantic_types.hpp).
+void collect_headers(const SemanticLocation& at, SemanticRole role, stxlib::Optional<std::size_t> index,
+                     std::vector<SemanticElementId>& found) {
+    const SemanticNode& node = *at.node;
+    if (node.role == role) {
+        const stxlib::Optional<std::size_t>& own =
+            role == SemanticRole::column_header ? node.column_index : node.row_index;
+        if (index.absent() || own == index) {
+            found.push_back(at.id);
+        }
+        return;
+    }
+    if (node.role == SemanticRole::cell) {
+        return;
+    }
+    const std::size_t count = node.children.size();
+    for (std::size_t child = 0; child < count; ++child) {
+        collect_headers(child_location(at, child), role, index, found);
+    }
+}
+
+HRESULT UiaElement::header_array(const SemanticLocation& grid, SemanticRole role,
+                                 stxlib::Optional<std::size_t> index, SAFEARRAY** out) noexcept {
+    std::vector<SemanticElementId> found;
+    try {
+        collect_headers(grid, role, index, found);
+    } catch (const std::bad_alloc&) {
+        return E_OUTOFMEMORY;
+    }
+    SAFEARRAY* array = SafeArrayCreateVector(VT_UNKNOWN, 0, static_cast<ULONG>(found.size()));
+    if (array == nullptr) {
+        return E_OUTOFMEMORY;
+    }
+    for (std::size_t position = 0; position < found.size(); ++position) {
+        IRawElementProviderSimple* element = make_automation_element(source_, found[position]);
+        if (element == nullptr) {
+            SafeArrayDestroy(array);
+            return E_OUTOFMEMORY;
+        }
+        const HRESULT put = put_element(array, static_cast<LONG>(position), element);
+        if (FAILED(put)) {
+            SafeArrayDestroy(array);
+            return put;
+        }
+    }
+    *out = array;
+    return S_OK;
+}
+
+HRESULT UiaElement::table_headers(SemanticRole role, SAFEARRAY** out) {
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
+    *out = nullptr;
+    SemanticTreeRef client;
+    SemanticLocation self;
+    const HRESULT status = resolve_pattern(UIA_TablePatternId, client, self);
+    if (FAILED(status)) {
+        return status;
+    }
+    return header_array(self, role, stxlib::Optional<std::size_t>::none(), out);
+}
+
+HRESULT UiaElement::item_headers(SemanticRole role, SAFEARRAY** out) {
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
+    *out = nullptr;
+    SemanticTreeRef client;
+    SemanticLocation self;
+    const HRESULT status = resolve_pattern(UIA_TableItemPatternId, client, self);
+    if (FAILED(status)) {
+        return status;
+    }
+    // The headers live in the containing grid, matched by the cell's index.
+    SemanticLocation at = self;
+    SemanticLocation parent;
+    while (parent_semantic_location(*client, at, parent)) {
+        if (grid_pattern(*parent.node)) {
+            const stxlib::Optional<std::size_t> index =
+                role == SemanticRole::column_header ? (*self.node).column_index : (*self.node).row_index;
+            return header_array(parent, role, index, out);
+        }
+        at = parent;
+    }
+    *out = SafeArrayCreateVector(VT_UNKNOWN, 0, 0U);
+    if (*out == nullptr) {
+        return E_OUTOFMEMORY;
+    }
+    return S_OK;
+}
+
+HRESULT UiaElement::answer_GetRowHeaders(SAFEARRAY** out) {
+    return table_headers(SemanticRole::row_header, out);
+}
+HRESULT STDMETHODCALLTYPE UiaElement::GetRowHeaders(SAFEARRAY** out) {
+    return gui_forms::detail::call_failing_fast("windows.UiaElement.GetRowHeaders", &UiaElement::answer_GetRowHeaders, *this, out);
+}
+
+HRESULT UiaElement::answer_GetColumnHeaders(SAFEARRAY** out) {
+    return table_headers(SemanticRole::column_header, out);
+}
+HRESULT STDMETHODCALLTYPE UiaElement::GetColumnHeaders(SAFEARRAY** out) {
+    return gui_forms::detail::call_failing_fast("windows.UiaElement.GetColumnHeaders", &UiaElement::answer_GetColumnHeaders, *this, out);
+}
+
+HRESULT UiaElement::answer_get_RowOrColumnMajor(RowOrColumnMajor* out) {
+    if (out == nullptr) {
+        return E_INVALIDARG;
+    }
+    // Rows hold their cells.
+    *out = RowOrColumnMajor_RowMajor;
+    SemanticTreeRef client;
+    SemanticLocation self;
+    return resolve_pattern(UIA_TablePatternId, client, self);
+}
+HRESULT STDMETHODCALLTYPE UiaElement::get_RowOrColumnMajor(RowOrColumnMajor* out) {
+    return gui_forms::detail::call_failing_fast("windows.UiaElement.get_RowOrColumnMajor", &UiaElement::answer_get_RowOrColumnMajor, *this, out);
+}
+
+HRESULT UiaElement::answer_GetRowHeaderItems(SAFEARRAY** out) {
+    return item_headers(SemanticRole::row_header, out);
+}
+HRESULT STDMETHODCALLTYPE UiaElement::GetRowHeaderItems(SAFEARRAY** out) {
+    return gui_forms::detail::call_failing_fast("windows.UiaElement.GetRowHeaderItems", &UiaElement::answer_GetRowHeaderItems, *this, out);
+}
+
+HRESULT UiaElement::answer_GetColumnHeaderItems(SAFEARRAY** out) {
+    return item_headers(SemanticRole::column_header, out);
+}
+HRESULT STDMETHODCALLTYPE UiaElement::GetColumnHeaderItems(SAFEARRAY** out) {
+    return gui_forms::detail::call_failing_fast("windows.UiaElement.GetColumnHeaderItems", &UiaElement::answer_GetColumnHeaderItems, *this, out);
+}
+
+HRESULT UiaElement::answer_ScrollIntoView() {
+    SemanticTreeRef client;
+    SemanticLocation self;
+    const HRESULT status = resolve_pattern(UIA_ScrollItemPatternId, client, self);
+    if (FAILED(status)) {
+        return status;
+    }
+    if (!(*source_).reveal(self)) {
+        return invalid_operation;
+    }
+    return S_OK;
+}
+HRESULT STDMETHODCALLTYPE UiaElement::ScrollIntoView() {
+    return gui_forms::detail::call_failing_fast("windows.UiaElement.ScrollIntoView", &UiaElement::answer_ScrollIntoView, *this);
+}
+
 // -- events ----------------------------------------------------------------
 
 // One node of a published tree, by identity, for comparing two trees.
@@ -1994,12 +2242,41 @@ bool children_changed_at(const std::vector<PublishedNode>& before, const std::ve
 // differ. `before` and `after` are VARIANTs the call clears.
 // Raises the live-region event on the node `id`, whose name a reader then
 // speaks at the polite LiveSetting the node publishes.
-void raise_live_region_changed(const std::shared_ptr<SemanticSource>& source, SemanticElementId id) noexcept {
+// An assertive live region (an error toast) also raises the Notification
+// event (Windows 10 1709 and later), which readers speak at once, ahead of
+// what they were saying; `node` is the region as published now.
+void raise_live_region_changed(const std::shared_ptr<SemanticSource>& source, SemanticElementId id,
+                               const SemanticNode& node) noexcept {
     IRawElementProviderSimple* element = make_automation_element(source, id);
     if (element == nullptr) {
         return;
     }
     UiaRaiseAutomationEvent(element, UIA_LiveRegionChangedEventId);
+#if defined(NTDDI_WIN10_RS3) && NTDDI_VERSION >= NTDDI_WIN10_RS3
+    if (node.assertive) {
+        BSTR spoken = nullptr;
+        BSTR activity = SysAllocString(L"GUI.Forms.LiveRegion");
+        if (SUCCEEDED(utf8_to_bstr(node.name, &spoken)) && spoken != nullptr && activity != nullptr) {
+            UiaRaiseNotificationEvent(element, NotificationKind_Other, NotificationProcessing_ImportantMostRecent,
+                                      spoken, activity);
+        }
+        SysFreeString(spoken);
+        SysFreeString(activity);
+    }
+#else
+    static_cast<void>(node);
+#endif
+    (*element).Release();
+}
+
+// A menu appeared or went: MenuOpened on the new menu, MenuClosed on the one
+// that went (readers announce a menu by these, not by focus alone).
+void raise_menu_event(const std::shared_ptr<SemanticSource>& source, SemanticElementId id, EVENTID event) noexcept {
+    IRawElementProviderSimple* element = make_automation_element(source, id);
+    if (element == nullptr) {
+        return;
+    }
+    UiaRaiseAutomationEvent(element, event);
     (*element).Release();
 }
 
@@ -2075,7 +2352,7 @@ void raise_node_changes(const std::shared_ptr<SemanticSource>& source, SemanticE
     // A live region's name is its latest announcement (DK-51): a reader
     // speaks it on the live-region event.
     if (semantic_announcement_due(&before, after)) {
-        raise_live_region_changed(source, id);
+        raise_live_region_changed(source, id, after);
     }
     const bool enabled_before = has_semantic_state(before.states, SemanticState::enabled);
     const bool enabled_after = has_semantic_state(after.states, SemanticState::enabled);
@@ -2122,6 +2399,15 @@ void raise_automation_events(const std::shared_ptr<SemanticSource>& source,
             (*parent).Release();
         }
     }
+    // Menus that went are closed before anything that came is announced.
+    for (const PublishedNode& entry : before) {
+        if ((*entry.node).role != SemanticRole::menu || entry.id == SemanticElementId{}) {
+            continue;
+        }
+        if (find_published(after_sorted, entry.id) == nullptr) {
+            raise_menu_event(source, entry.id, UIA_MenuClosedEventId);
+        }
+    }
     SemanticElementId focus_before{};
     bool had_focus = false;
     for (const PublishedNode& entry : before) {
@@ -2141,7 +2427,10 @@ void raise_automation_events(const std::shared_ptr<SemanticSource>& source,
         // A new node that announces on appearance (a toast) is spoken
         // as it appears.
         if (!both && entry.id != SemanticElementId{} && semantic_announcement_due(nullptr, *entry.node)) {
-            raise_live_region_changed(source, entry.id);
+            raise_live_region_changed(source, entry.id, *entry.node);
+        }
+        if (!both && entry.id != SemanticElementId{} && (*entry.node).role == SemanticRole::menu) {
+            raise_menu_event(source, entry.id, UIA_MenuOpenedEventId);
         }
         const bool focused = has_semantic_state((*entry.node).states, SemanticState::focused);
         if (focused && (!had_focus || focus_before != entry.id)) {

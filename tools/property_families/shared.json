@@ -2,7 +2,8 @@
   "family": "Shared",
   "step": "M3",
   "includes": [
-    "gui_forms/types.hpp"
+    "gui_forms/types.hpp",
+    "gui_forms/control/shared_capabilities/scroll_snap_values.hpp"
   ],
   "enumerations": [
     {
@@ -28,6 +29,12 @@
       "value_header": "gui_forms/controls/lcd_values.hpp",
       "enumeration": "lcd_detail::lcd_backlight_enum()",
       "enumeration_header": "src/controls/instruments/lcd/lcd_backlight_property.hpp"
+    },
+    {
+      "value": "ScrollSnap",
+      "value_header": "gui_forms/controls/scroll_snap_values.hpp",
+      "enumeration": "scroll_snap_detail::scroll_snap_enum()",
+      "enumeration_header": "src/controls/scrollable_control/scroll_snap_property.hpp"
     }
   ],
   "properties": [
@@ -49,6 +56,17 @@
       "value": "FontSpec",
       "initial": null,
       "comment": "The font of the control's text (Font).",
+      "hooks": "hand",
+      "hand": [
+        "a shared template: each declaring class writes its hooks or generates them from its own config"
+      ]
+    },
+    {
+      "name": "scroll_snap",
+      "capability": "ScrollSnap",
+      "value": "ScrollSnap",
+      "initial": null,
+      "comment": "Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).",
       "hooks": "hand",
       "hand": [
         "a shared template: each declaring class writes its hooks or generates them from its own config"

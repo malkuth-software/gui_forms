@@ -15,6 +15,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 
 namespace gui_forms {
 namespace {
@@ -181,7 +182,7 @@ ImageAtlas::~ImageAtlas() {
     }
 }
 
-std::shared_ptr<ApplicationResources> ImageAtlas::require_access(const char* operation) const {
+std::shared_ptr<ApplicationResources> ImageAtlas::require_access(const std::string_view operation) const {
     std::shared_ptr<ApplicationResources> resources = resources_.lock();
     if (!resources) {
         std::string message = "GUI.Forms ";

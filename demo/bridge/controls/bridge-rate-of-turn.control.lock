@@ -1,0 +1,7 @@
+control bridge-rate-of-turn 1.0
+property caption text
+property rate number
+property rate-text text
+property unit text
+part face face
+part edge edge

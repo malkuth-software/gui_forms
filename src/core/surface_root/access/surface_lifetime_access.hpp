@@ -4,7 +4,8 @@
 // named capabilities): an observing reference to the root's lifetime record,
 // and for a background worker a share of the root's dispatcher queue state.
 //
-// Holders: Timer, AnimationTimer, BackgroundWorker, BindingSource,
+// Holders: Timer, AnimationTimer, PublicationHandle (the window a need is
+// bound to), BackgroundWorker, BindingSource,
 // BindingContext, ImageList, Application, ToolTip, RibbonToolTip,
 // ErrorProvider, HelpProvider, NotifyIcon, OpenFileDialog, SaveFileDialog and
 // the message box's help route. Each takes what it needs while

@@ -2,6 +2,7 @@
 #include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/combo_box.hpp"
 #include "gui_forms/detail/fail_fast_gate.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 
 #include "drop_down_layer.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -12,6 +13,7 @@
 #include "gui_forms/detail/weak_member_callback.hpp"
 #include "gui_forms/text.hpp"
 #include "../panel_anatomy.hpp"
+#include "../../basic/basic_control_rendering.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/binding/property_index/property_index.hpp"
 #include "gui_forms/binding/property_type/property_type.hpp"
@@ -25,6 +27,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <span>
+#include <string>
 #include <stdexcept>
 #include <utility>
 
@@ -656,7 +660,8 @@ void ComboBox::written(const decltype(placeholder_text)&) {
     if (editor_) {
         (*editor_).placeholder_text = placeholder_text.read();
     }
-    invalidate(Dirty::paint | Dirty::semantics);
+    // The natural width counts the placeholder.
+    invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
 }
 
 void ComboBox::prepare_write(const decltype(maximum_drop_down_items)&, std::size_t& incoming) {
@@ -1074,6 +1079,43 @@ void ComboBox::on_paint(Painter& painter, Rect) {
     }
 }
 
+namespace {
+
+// The natural field's parts: the drop-down button, the text's insets (it
+// starts 7 in and stops 3 short of the button), the line's vertical insets,
+// and the characters an empty box is wide.
+constexpr double natural_button_width = 24.0;
+constexpr double natural_text_insets = 10.0;
+constexpr double natural_vertical_insets = 8.0;
+constexpr double empty_field_columns = 20.0;
+
+} // namespace
+
+Size ComboBox::measure_intrinsic(const LayoutConstraint& constraint) {
+    const FontSpec field_font = text_font(font.read());
+    const FieldTextMetrics metrics = field_text_metrics(*this, field_font);
+    const std::span<const std::string> shown = items.read();
+    double text_width = widest_text_width(*this, shown, field_font);
+    text_width = std::max(text_width, measure_text_extent_utf8(placeholder_text.read(), field_font).logical_size.width);
+    if (text_width <= 0.0) {
+        text_width = empty_field_columns * metrics.character_advance;
+    }
+    const Size natural{text_width + natural_text_insets + natural_button_width,
+                       metrics.line_height + natural_vertical_insets};
+    const Size measured = leaf_intrinsic_size(*this, constraint, natural, natural);
+    return measured;
+}
+
+stxlib::Optional<double> ComboBox::first_baseline(const double width) {
+    const double height = measure_for_layout(width_given_query(width)).height;
+    return stxlib::Optional<double>::of(field_text_baseline(height, text_font(font.read())));
+}
+
+stxlib::Optional<double> ComboBox::last_baseline(const double width) {
+    const stxlib::Optional<double> single = first_baseline(width);
+    return single;
+}
+
 void ComboBox::arrange(Rect final_bounds) {
     if (!editor_) {
         Panel::arrange(final_bounds);
@@ -1186,6 +1228,7 @@ SemanticDescriptor ComboBox::semantic_descriptor() const {
     descriptor.value = text.read();
     descriptor.description = accessible_description.read().empty()
         ? placeholder_text.read() : accessible_description.read();
+    descriptor.placeholder = placeholder_text.read();
     if (presentation_.is_open()) {
         descriptor.states |= SemanticState::expanded;
     }
@@ -1196,9 +1239,30 @@ SemanticDescriptor ComboBox::semantic_descriptor() const {
         // DomainUpDown's is.
         descriptor.actions.push_back(SemanticAction::set_value);
         descriptor.include_descendants = false;
+        // The editor's selection and caret, so hosts publish the field's
+        // text ranges as a text box's (semantic_node_edits_text); its
+        // layout and selection are the editor's (on_semantic_text_layout).
+        if (!(*editor_).password_protected()) {
+            const TextSelection selection = (*editor_).selection();
+            descriptor.text_selection.set(SemanticTextSelection{.anchor = selection.anchor, .caret = selection.caret});
+        }
     }
     descriptor.exposed = true;
     return descriptor;
+}
+
+SemanticTextResult ComboBox::on_semantic_text_layout(SemanticTextLayout& layout) {
+    if (!editor_) {
+        return SemanticTextResult::no_text;
+    }
+    return detail::call_out_last_to(&Control::on_semantic_text_layout, *editor_, layout);
+}
+
+SemanticTextResult ComboBox::on_set_semantic_text_selection(SemanticTextSelection selection) {
+    if (!editor_) {
+        return SemanticTextResult::no_text;
+    }
+    return detail::call_out_last_to(&Control::on_set_semantic_text_selection, *editor_, selection);
 }
 
 bool ComboBox::on_semantic_action(SemanticAction action, std::string_view value) {

@@ -73,8 +73,10 @@ enum class PresenterDialog : std::uint8_t {
     take,
     take_back,
     consent,
+    // A host dialog the model answers (M4 (a)): shown in shared launches.
+    model_dialog,
 };
-inline constexpr std::size_t presenter_dialog_count = 3U;
+inline constexpr std::size_t presenter_dialog_count = 4U;
 
 // Where a presenter dialog's client area goes (1.0.5 console review: the
 // questions opened at the screen's upper right, one half under a
@@ -128,6 +130,14 @@ public:
     void user_step_needed(Window& window, const SemanticNode& node, std::string_view what) override;
     void disconnected() noexcept override;
     [[nodiscard]] bool presenter_window(const SurfaceRoot& window) const noexcept override;
+    // A shared launch shows the model's host dialog, so the user sees what
+    // it answers and may take control back (cancelling it); a first-come
+    // or script launch, and an appearance review, show nothing (M4 (a)).
+    void model_dialog_shown(std::uint64_t dialog, std::string_view title, std::string_view summary) override;
+    void model_dialog_closed(std::uint64_t dialog) noexcept override;
+    // The launch shares control (--mcp-shared). Before the first window
+    // attaches.
+    void set_shared(bool shared) noexcept { shared_ = shared; }
 
     // ---- MCP 1.0.5 ----
 
@@ -198,6 +208,12 @@ private:
     ControlHook control_hook_{};
     void* control_context_{};
     bool unsigned_{};
+    bool shared_{};
+    // The model's host dialog shown (0: none).
+    std::uint64_t model_dialog_{};
+    // The notice that says a model is answering it, and the window it shows on.
+    WindowRef model_notice_window_{};
+    std::uint64_t model_notice_{};
     std::vector<BandWindow> windows_{};
     std::array<WindowRef, presenter_dialog_count> dialogs_{};
     std::array<ApplicationWindowHandle, presenter_dialog_count> dialog_handles_{};

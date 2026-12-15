@@ -69,6 +69,47 @@ because most controls cannot rewrap. `Label` overrides it:
 - its min-content width is its widest word;
 - its max-content width is its widest unwrapped paragraph.
 
+### Natural sizes of the stock controls
+
+A stock control placed in a CSS container with no `bounds` takes a natural
+size measured with the window's text engine, as the equivalent HTML
+element does. A requested extent wins on its axis.
+
+| Control | Natural width | Natural height |
+|---|---|---|
+| `TextBox`, single line | `columns` (default 20) × the font's `ch` advance, plus insets | one line plus insets |
+| `TextBox`, multi-line | fills the space its container assigns; where the container has no definite size, `columns` × `rows` (default 20 × 2) | as for width |
+| `MaskedTextBox` | the mask's positions in `ch`, or the editor's columns | one line |
+| `RichTextBox` | fills, like a multi-line `TextBox`; otherwise 20 `ch` | otherwise two lines below the bar |
+| `ComboBox` | the widest item or placeholder, or 20 `ch`, plus the button | one line |
+| `NumericUpDown`, `DomainUpDown` | the widest of the range's ends as shown, or of the items, plus the spin column | one line |
+| `DateTimePicker` | the widest of a few wide dates in its format, plus the check box and button | one line |
+| `ListBox`, `CheckedListBox` | the widest item, or 20 `ch` | four rows of `item_height` |
+| `TreeView`, `ListView`, `TreeListView`, `DataGridView`, `ObjectView` | 20 `ch` and a scroll bar | eight lines |
+| `Button`, `CheckBox`, `RadioButton`, `LinkLabel` | the measured text and image, plus padding | the measured lines |
+
+`TextBox.field_sizing` selects the rule. `fixed`, the default, sizes the box
+from `columns` and `rows`, so typing never resizes it. `content` sizes it to
+the text it shows, or to the placeholder while it is empty (CSS
+`field-sizing: content`).
+
+A multi-line `TextBox` and a `RichTextBox` fill their slot when the child
+has no item record of its own (`Control::fills_layout_slot()`):
+- `FlexPanel` gives the child `flex-grow: 1` and `align-self: stretch`;
+- `GridPanel` stretches it on both axes where its self alignment is `auto`;
+- `BlockPanel` gives it `height: 100%`, which takes a definite panel height
+  and reads as `auto` otherwise.
+
+An item style set for the child replaces this default. The min-content size
+is a floor of one line and one `ch` plus the insets, so the box never
+collapses to nothing.
+
+A window resize marks for measure the controls whose available extent
+changes: each control reached on a changed axis through ancestors that
+request no extent on that axis. The marking stops at a CSS container, which
+asks its children by constraint, so below it only a child whose constraint
+changed misses its cache and measures again.
+
 Two predicates bound how far a change travels. Both are `true` by default,
 so by default a measure change reaches every ancestor:
 - `size_depends_on_content()`;
@@ -88,6 +129,38 @@ when the child leaves. A child's own `margin` is its CSS margin, and its
 Percentages are of the container's content box, and `calc()` of a length
 and a percentage is exact.
 
+Units and functions:
+
+- `px`, logical pixels.
+- `em`, the element's own font size: a child's for its item record, the
+  panel's for its gaps and tracks.
+- `rem`, the font size of the window's root control. Density follows the
+  root font size: a form written in `rem` scales with it, and a change of
+  the root font size lays out again only the panels whose records use
+  `rem`.
+- `ch`, the advance of `0` in the element's font.
+- `calc()` sums and scales these and percentages; `min()`, `max()` and
+  `clamp(lo, value, hi)` bound them. `clamp()` is `max(lo, min(value,
+  hi))`, so `lo` wins over `hi`. A bounded length holds at most 16 terms.
+- `aspect-ratio: <w> / <h>` gives an `auto` width or height the other,
+  definite size through the ratio.
+- The logical sizes, insets, margins and paddings (`inline-size`,
+  `inset-inline-start`, `margin-block`, ...) map to the physical ones in
+  horizontal writing; the inline sides follow the panel's layout
+  direction, so `inset-inline-start` is the right inset right to left.
+
+`display: contents` on a child's `item-style` (a `FlexPanel`,
+`GridPanel` or `BlockPanel` child of a flex or grid panel) removes the
+child's box: its visible children are the outer panel's items in its
+place. It keeps its place in the semantic tree and paints nothing of its
+own; hit testing passes through it to its children.
+
+Grid track lists name their lines: `grid-template-columns: [side] 10rem
+[main-start] 1fr [main-end]`. An item is placed by `grid-column: main`,
+`main-start / main-end`, or `side 1 / 2` for the first line named
+`side`; `area="main"` on a child takes the lines `main-start` and
+`main-end` where the template names them.
+
 `FlexPanel`
 : CSS Flexbox, as in Flexbox section 9.
   - Container properties: `flex_direction`, `flex_wrap`, `justify_content`,
@@ -97,6 +170,10 @@ and a percentage is exact.
     maximums, and `auto` margins.
   - An item's automatic minimum size is its content's minimum.
   - Items align on their first baseline with `align-items: baseline`.
+    Every stock control that shows text answers a baseline from the text
+    it paints, and a nested `FlexPanel`, `GridPanel` or `BlockPanel`
+    answers its first baseline-bearing item's, as CSS defines for each
+    container.
 
 `GridPanel`
 : CSS Grid.
@@ -123,6 +200,11 @@ and a percentage is exact.
     an atomic inline item. Runs of inline items break into line boxes and
     align by `text_align`, with `vertical_align` of `baseline`, `middle`,
     `top` or `bottom` against the container's `line_strut`.
+  - An inline item sits on its line by its last baseline. In an item style,
+    `display: inline-flex` on a `FlexPanel` child and `display: inline-grid`
+    on a `GridPanel` child make it an inline item that sits by its first
+    baseline, as in CSS. The element chooses the container, so each display
+    is admitted only on its own panel.
   - `auto` horizontal margins share the free space.
 
 ```cpp
@@ -157,7 +239,7 @@ uses a flex row that can wrap and puts a rule between neighbouring items.
 
 ```xml
 <flex-panel id="actions" classes="divided"
-    style="flex-wrap: balance; row-gap: 6px; column-gap: var(--column-gap); place-content: start center; column-rule: 1px solid currentColor">
+    style="flex-wrap: balance; row-gap: 0.375rem; column-gap: 0.5rem; place-content: start center; column-rule: 1px solid currentColor">
   <button id="actions.back" text="Back" bounds="0 0 90 28" margin="0"/>
   <button id="actions.next" text="Next" bounds="0 0 90 28" margin="0"/>
 </flex-panel>
@@ -165,27 +247,14 @@ uses a flex row that can wrap and puts a rule between neighbouring items.
 
 ```css
 flex-panel.divided {
-  --column-gap: 8px;
   color: role(muted-ink-on-paper);
 }
 ```
 
-`FlexPanel` and `GridPanel` can each read two typed theme lengths.
-Write `row-gap: var(--row-gap)` or `column-gap: var(--column-gap)` on
-the form and define the matching name on a type selector in the sheet.
-Use a type plus a class to vary the spacing between groups of panels.
-A value of `0`, a pixel length or an `em` length is resolved by the
-existing theme engine. Its initial value is zero. The control reads the
-result in logical pixels when it solves layout. An arrangement property
-in a state selector is dropped with W107, so a hover cannot move its own
-hit target.
-
-A literal gap in the form or a direct assignment to the corresponding
-property cell, even zero, replaces that binding. Setting the complete
-`style` again can restore it. A bound cell holds the numeric default,
-and reading back `style` preserves the reference. These two exact
-longhands are the only theme references in layout declarations. Arbitrary
-variable names, fallback expressions and references in `gap` are refused.
+Spacing is the form's. A gap is written in `px`, `em` or `rem`; a theme
+sets no lengths, so density follows the theme's root font size through
+`rem`. A theme rule that defines `--row-gap` or `--column-gap` is dropped
+with W107, and a `var()` in a gap is refused with E405.
 
 Use `flex-wrap: balance` for a wrapping toolbar. It keeps the ordinary
 number of lines and chooses breaks that minimize the sum of squared
@@ -562,18 +631,17 @@ is in `tests/layout_corpus/` in the `malkuth-software/gui_forms_tests` repositor
 
 ## Not provided
 
-- **Baselines of nested containers.** A `FlexPanel`, `GridPanel` or
-  `BlockPanel` inside another container does not answer its first item's
-  baseline; it is aligned by the bottom of its border box, as a box with
-  no text is.
 - **CSS properties outside the subset.** These are not provided:
   - floats;
-  - `display: contents`, inline flex and inline grid;
+  - `inline-flex` or `inline-grid` outside a `BlockPanel` item style;
   - `subgrid` and masonry;
-  - named grid lines;
+  - `span <name>` in grid placement, and named lines inside an automatic
+    `repeat()`;
+  - vertical writing modes;
   - `position: fixed` and `sticky`;
-  - `min()`, `max()` and `clamp()`;
-  - units other than `px` and `fr` (an imported `em` is resolved to px).
+  - `var()`, `env()` and `attr()`: a theme sets no lengths, so a gap or
+    a size is written in the form;
+  - units other than `px`, `em`, `rem`, `ch`, `%` and `fr`.
 
   Reading a style refuses each of these by name, with a diagnostic.
 - **Virtualizing containers.** A container lays out every child. Large data
@@ -583,8 +651,6 @@ is in `tests/layout_corpus/` in the `malkuth-software/gui_forms_tests` repositor
   count alone ([Working with controls](controls.md#large-row-sets)).
 - **Per-monitor DPI policy inside the core.** The scale is a host fact the
   window is told.
-- **Window resizes and the measure cache.** Resizing the window
-  measures the whole tree again, even when the root is a CSS container.
 - **Flow layout and Dock and Anchor.** `FlowLayoutPanelCompat` uses its own
   packing policy rather than the base Dock and Anchor rules. Table cells do
   support Dock and Anchor.

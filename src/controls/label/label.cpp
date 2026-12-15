@@ -91,6 +91,11 @@ Label::Label(StableId stable_id, std::string initial_text) : Control(std::move(s
     text = std::move(initial_text);
 }
 
+FontSpec Label::layout_font() const noexcept {
+    const FontSpec font_used = text_font(resolved_font());
+    return font_used;
+}
+
 FontSpec Label::resolved_font() const noexcept {
     const FontSpec* own = font.read().value();
     if (own != nullptr) {
@@ -344,6 +349,38 @@ std::string Label::display_text() const {
 Label::TextLayout Label::layout_label_text(const std::string_view shown,
                                            Painter* painter) const {
     const Rect arranged = committed_arranged_bounds();
+    TextLayout layout = layout_label_text_in(shown, painter, Size{arranged.width, arranged.height});
+    return layout;
+}
+
+stxlib::Optional<double> Label::first_baseline(const double width) {
+    const std::string shown = display_text();
+    if (shown.empty()) {
+        return stxlib::Optional<double>::none();
+    }
+    const double height = measure_for_layout(width_given_query(width)).height;
+    const TextLayout layout = layout_label_text_in(shown, nullptr, Size{width, height});
+    if (layout.origins.empty()) {
+        return stxlib::Optional<double>::none();
+    }
+    return stxlib::Optional<double>::of(layout.origins.front().y);
+}
+
+stxlib::Optional<double> Label::last_baseline(const double width) {
+    const std::string shown = display_text();
+    if (shown.empty()) {
+        return stxlib::Optional<double>::none();
+    }
+    const double height = measure_for_layout(width_given_query(width)).height;
+    const TextLayout layout = layout_label_text_in(shown, nullptr, Size{width, height});
+    if (layout.origins.empty()) {
+        return stxlib::Optional<double>::none();
+    }
+    return stxlib::Optional<double>::of(layout.origins.back().y);
+}
+
+Label::TextLayout Label::layout_label_text_in(const std::string_view shown, Painter* painter,
+                                              const Size arranged) const {
     const FontSpec face = text_font(resolved_font());
     const TextWidthResolver resolve = painter != nullptr
         ? TextWidthResolver{PainterLabelWidth{*painter, face}}
@@ -493,6 +530,22 @@ bool Label::hit_test_local(Point) const {
     return false;
 }
 
+void Label::set_labelled_control(const Control::Ptr& control) {
+    if (control.get() == this) {
+        throw std::invalid_argument("GUI.Forms Label cannot label itself");
+    }
+    if (labelled_control_.lock() == control) {
+        return;
+    }
+    labelled_control_ = control;
+    invalidate(Dirty::semantics);
+}
+
+Control::Ptr Label::labelled_control() const noexcept {
+    Control::Ptr control = labelled_control_.lock();
+    return control;
+}
+
 SemanticDescriptor Label::semantic_descriptor() const {
     SemanticDescriptor descriptor;
     descriptor.role = SemanticRole::static_text;
@@ -506,6 +559,14 @@ SemanticDescriptor Label::semantic_descriptor() const {
         descriptor.access_key = mnemonic_access_key(text.read());
     }
     descriptor.exposed = !descriptor.name.empty();
+    // The control it labels: the one set, else the one its mnemonic focuses.
+    Control::Ptr labelled = labelled_control_.lock();
+    if (!labelled && use_mnemonic.read() && descriptor.exposed) {
+        labelled = focus_target_after_self();
+    }
+    if (labelled && (*labelled).is_alive()) {
+        descriptor.label_for.assign((*labelled).stable_id().value());
+    }
     return descriptor;
 }
 

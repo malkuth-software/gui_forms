@@ -1,6 +1,7 @@
 #include "gallery_instrument.hpp"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <cstdint>
@@ -53,10 +54,10 @@ void Instrument::on_paint(Painter& painter, Rect) {
     const Rect sweep = sweep_bounds(sweep_phase_);
     const double sweep_x = sweep.x + 1.0;
     painter.draw_line({sweep_x, 25.0}, {sweep_x, bounds.height - 8.0}, sweep_ink, 1.0);
-    char percent[32]{};
+    std::array<char, 32> percent{};
     // snprintf terminates the text even when it cuts it; a cut label is harmless here.
-    static_cast<void>(std::snprintf(percent, sizeof(percent), "LEVEL %3.0f%%", value_ * 100.0));
-    painter.draw_text_utf8({12.0, 17.0}, percent, {FontRole::monospace, 12.0, 600, false}, cyan);
+    static_cast<void>(std::snprintf(percent.data(), percent.size(), "LEVEL %3.0f%%", value_ * 100.0));
+    painter.draw_text_utf8({12.0, 17.0}, percent.data(), {FontRole::monospace, 12.0, 600, false}, cyan);
 }
 
 bool Instrument::hit_test_local(Point) const {

@@ -1,0 +1,18 @@
+{
+  "format": "gui-forms-theme/1",
+  "name": "euclid",
+  "version": "1.0.0",
+  "engine": ">=0.3",
+  "floor": {
+    "path": "floor.css",
+    "sha256": "239d00282617235bc7361bf7d0f94c674acd82ad817d7f09285783a2b7c84a33"
+  },
+  "sheet": {
+    "path": "parts.css",
+    "sha256": "2fc61426db814ade3a316f2d943435818e12f0da51d053624fbbfa7c6b941660"
+  },
+  "floor-dark": {
+    "path": "floor-dark.css",
+    "sha256": "2563fe876d35ac392acd7f5891d085df733efb827ec15f7253fcd1ee3608d1a8"
+  }
+}

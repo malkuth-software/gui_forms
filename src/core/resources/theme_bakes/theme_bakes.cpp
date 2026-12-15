@@ -3,6 +3,8 @@
 #include "../../failure/fail_fast.hpp"
 #include "../../failure/proven_calls.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+
 #include <atomic>
 #include <cstddef>
 #include <cstdio>
@@ -16,7 +18,7 @@ namespace {
 
 // `name` without a variant's "-<digits>" and a store's "_up" or "_down": the
 // stem the left-out list names.
-std::string_view bake_stem(std::string_view name) noexcept {
+std::string_view bake_stem(std::string_view name GUI_FORMS_LIFETIMEBOUND) noexcept {
     for (const std::string_view suffix : {std::string_view("_up"), std::string_view("_down")}) {
         if (name.size() > suffix.size() && name.ends_with(suffix)) {
             return text_slice(name, 0U, name.size() - suffix.size());

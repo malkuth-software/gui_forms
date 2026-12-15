@@ -1,4 +1,5 @@
 #include "../../collections/array.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
@@ -158,7 +159,7 @@ std::int32_t stroke_thickness(const InvalidationOutlineStyle& style, double scal
 }
 
 // The label an outline shows: its source, else its cause's name.
-std::string_view label_of(const InvalidationOutline& outline) noexcept {
+std::string_view label_of(const InvalidationOutline& outline GUI_FORMS_LIFETIMEBOUND) noexcept {
     if (!outline.source.empty()) {
         return outline.source;
     }

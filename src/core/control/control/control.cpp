@@ -58,11 +58,86 @@
 #include <limits>
 #include <new>
 #include <stdexcept>
+#include <string>
 #include <string_view>
 #include <type_traits>
 #include <typeinfo>
+#include <unordered_map>
+
+#include "gui_forms/detail/process_static.hpp"
+#include "../../diagnostics/stack_text/stack_text.hpp"
+#include <stxlib/threads.hpp>
 
 namespace gui_forms {
+
+namespace {
+
+// A debugging aid behind GUI_FORMS_TRACE_DISPOSE=1 in a debug build: each
+// control's dispose records its stack, and the DisposedError a later
+// mutation raises names the control, that stack and the mutating one.
+// Release and high-integrity builds trace nothing (a high-integrity build
+// reads no environment variable, cmake/HighIntegrity.cmake).
+bool dispose_trace_requested() noexcept {
+#if defined(NDEBUG) || defined(GUI_FORMS_HIGH_INTEGRITY)
+    return false;
+#else
+    const char* const value = std::getenv("GUI_FORMS_TRACE_DISPOSE");
+    const bool requested = value != nullptr && value[0] != '\0' && !(value[0] == '0' && value[1] == '\0');
+    return requested;
+#endif
+}
+
+bool dispose_trace_on() noexcept {
+    static const bool on = dispose_trace_requested();
+    return on;
+}
+
+struct DisposeTraceTable final {
+    stxlib::Mutex mutex{};
+    std::unordered_map<std::uint64_t, std::string> stacks{};
+};
+
+// The traces kept: the most recent disposals, cleared when full.
+constexpr std::size_t maximum_dispose_traces = 4096U;
+
+DisposeTraceTable& dispose_traces() noexcept {
+    // Never destroyed: a control disposed as the process exits finds it.
+    static detail::ProcessStatic<DisposeTraceTable> table{};
+    return table.get();
+}
+
+void record_dispose_stack(const std::uint64_t runtime_id) {
+    std::string stack = detail::current_stack_text();
+    DisposeTraceTable& table = dispose_traces();
+    const stxlib::ScopedLock lock(table.mutex);
+    if (table.stacks.size() >= maximum_dispose_traces) {
+        table.stacks.clear();
+    }
+    table.stacks[runtime_id] = std::move(stack);
+}
+
+std::string disposed_message(const Control& control) {
+    std::string message = "GUI.Forms cannot mutate a disposed control";
+    if (!dispose_trace_on()) {
+        return message;
+    }
+    message += " (";
+    message += control.stable_id().value();
+    message += ")\ndisposed at:\n";
+    {
+        DisposeTraceTable& table = dispose_traces();
+        const stxlib::ScopedLock lock(table.mutex);
+        const std::unordered_map<std::uint64_t, std::string>::const_iterator found =
+            table.stacks.find(control.runtime_id().value);
+        message += found == table.stacks.end() ? std::string("  (not recorded: disposing, or traced out)\n")
+                                               : (*found).second;
+    }
+    message += "mutated at:\n";
+    message += detail::current_stack_text();
+    return message;
+}
+
+} // namespace
 namespace ic = detail::ic::control;
 
 namespace {
@@ -2225,7 +2300,8 @@ stxlib::Optional<ThemeRoleColours> Control::theme_role_colours(std::string_view 
     if (&chosen == &effective) {
         return stxlib::Optional<ThemeRoleColours>::none();
     }
-    const stxlib::Optional<ThemeRoleColours> from_chosen = chosen.application_role(name, facts);
+    const HighContrastPalette palette = high_contrast_palette_of(visual_context());
+    const stxlib::Optional<ThemeRoleColours> from_chosen = chosen.application_role(name, facts, palette);
     return from_chosen;
 }
 
@@ -2746,6 +2822,11 @@ ControlVisualContext Control::visual_context(VisualInteraction interaction) cons
     const detail::tracker::SurfaceFacts* const facts = surface_facts();
     result.high_contrast = facts != nullptr && (*facts).presentation.high_contrast;
     result.dark = facts != nullptr && (*facts).presentation.colour_scheme == ColourScheme::dark;
+    // The theme's records in the palette the host reports now, made on
+    // first ask: a control attached or created under it takes it at once.
+    if (result.high_contrast && (*facts).resources != nullptr) {
+        result.host_high_contrast = (*(*facts).resources).host_high_contrast(product::theme_of(*this));
+    }
     if (!effectively_enabled() || shown_disabled) {
         result.surface = ControlSurfaceState::disabled;
     } else if (visual_status_ == ControlVisualStatus::invalid) {
@@ -3591,6 +3672,8 @@ void Control::attach_child(Ptr child, std::size_t index) {
 
     (*child).parent_ = weak_from_this();
     (*child).parent_link_ = this;
+    // A new parent lays the child out afresh: no longer as contents.
+    (*child).laid_out_as_contents_ = false;
     // The child's ancestors changed: every kept resolution may read them,
     // and the places below it are made again.
     detail::advance_style_epoch();
@@ -3996,6 +4079,71 @@ void Control::set_child_layout(const Ptr& child, Rect bounds) {
         }
     }
 }
+
+namespace {
+
+// Whether `item` is a direct child of `container`, or reached from one
+// through controls laid out as contents. Bounded by the tree depth.
+bool reached_through_contents(const Control& container, const Control& item) noexcept {
+    const Control* parent = item.parent().get();
+    for (std::size_t depth = 0U; parent != nullptr && depth < maximum_control_tree_depth; ++depth) {
+        if (parent == &container) {
+            return true;
+        }
+        if (!(*parent).laid_out_as_contents()) {
+            return false;
+        }
+        parent = (*parent).parent().get();
+    }
+    return false;
+}
+
+} // namespace
+
+void Control::mark_laid_out_as_contents(const Ptr& item, bool contents) {
+    require_mutable();
+    if (!item || !(*item).is_alive() || !reached_through_contents(*this, *item)) {
+        throw std::invalid_argument("GUI.Forms contents layout requires a live item of this container");
+    }
+    if ((*item).laid_out_as_contents_ == contents) {
+        return;
+    }
+    (*item).laid_out_as_contents_ = contents;
+    // Its measure answers change (nothing as contents, its box otherwise):
+    // what it cached under the other answer is stale.
+    (*item).advance_measure_generation();
+    // Its layout inputs change too: the pass arranges it again, even into a
+    // slot of the size it had (set_child_layout would read that as a move),
+    // so a box again places its own children, which its parent placed as
+    // contents.
+    constexpr Dirty effects = Dirty::arrange | Dirty::hit_test | Dirty::semantics | Dirty::accessibility;
+    if ((*item).attached_root() != nullptr) {
+        detail::SurfaceTreeAccess::mark_child_layout_slot(*(*item).attached_root(), *item, false);
+    } else {
+        detail::ControlTreeAccess::root_dirty(*item) |= effects;
+        detail::ControlTreeAccess::root_subtree_dirty(*item) |= effects;
+        for (Control* ancestor = (*item).parent_link_; ancestor != nullptr; ancestor = (*ancestor).parent_link_) {
+            detail::ControlTreeAccess::root_subtree_dirty(*ancestor) |= effects;
+        }
+    }
+}
+
+void Control::set_contents_item_layout(const Ptr& item, Rect bounds) {
+    require_mutable();
+    if (!item || !(*item).is_alive() || !reached_through_contents(*this, *item)) {
+        throw std::invalid_argument("GUI.Forms contents layout requires a live item of this container");
+    }
+    const Ptr parent = (*item).parent();
+    (*parent).set_child_layout(item, bounds);
+}
+
+FontSpec Control::layout_font() const noexcept {
+    const FontSpec own = last_text_font_.answered ? last_text_font_.own : product::typography(*this).control;
+    const FontSpec font = text_font(own);
+    return font;
+}
+
+bool Control::uses_root_font_units() const noexcept { return false; }
 
 void Control::note_containing_block(const Control& child, const Control& ancestor) {
     SurfaceRoot* const owning_root = attached_root();
@@ -5925,6 +6073,20 @@ stxlib::Optional<double> Control::last_baseline(double width) {
     return stxlib::Optional<double>::none();
 }
 
+DisplayKind Control::inline_display() const noexcept { return DisplayKind::inline_block; }
+
+// recursion-bound: maximum_control_tree_depth; stack 32 bytes per level
+stxlib::Optional<double> Control::inline_baseline(double width) {
+    if (inline_display() == DisplayKind::inline_block) {
+        const stxlib::Optional<double> last = last_baseline(width);
+        return last;
+    }
+    const stxlib::Optional<double> first = first_baseline(width);
+    return first;
+}
+
+bool Control::fills_layout_slot() const noexcept { return false; }
+
 // recursion-bound: maximum_control_tree_depth; stack 32 bytes per level
 Size Control::measure_intrinsic(const LayoutConstraint& constraint) {
     const Size available = measure_available_size(constraint);
@@ -6349,6 +6511,11 @@ ResizeAxes Control::layout_resize_response() const noexcept {
 }
 
 bool Control::hit_test_local(Point local_point) const {
+    // A control laid out as contents has no box to hit; its children are
+    // tested on their own.
+    if (laid_out_as_contents_) {
+        return false;
+    }
     return Rect{0.0, 0.0, arranged_bounds_.width, arranged_bounds_.height}.contains(local_point);
 }
 
@@ -6421,6 +6588,15 @@ bool Control::focus_next_after_self() {
            detail::SurfaceTreeAccess::move_focus_after(*owning_root, shared_from_this());
 }
 
+Control::Ptr Control::focus_target_after_self() const {
+    const SurfaceRoot* const owning_root = attached_root();
+    if (owning_root == nullptr) {
+        return Ptr{};
+    }
+    Ptr target = detail::SurfaceTreeAccess::focus_target_after(*owning_root, *this);
+    return target;
+}
+
 bool Control::perform_dialog_command() { return false; }
 bool Control::supports_dialog_command() const noexcept { return false; }
 DialogResult Control::command_dialog_result() const noexcept {
@@ -6451,12 +6627,28 @@ void Control::apply_provider_semantics(SemanticDescriptor& descriptor) const {
         const std::string& error = provider_error.second;
         append_semantic_description(descriptor, "Error: ", error);
         descriptor.states |= SemanticState::invalid;
+        // The first error is why it is invalid (M9: one source for screen
+        // readers and models).
+        if (descriptor.validation_message.empty()) {
+            descriptor.validation_message = error;
+        }
+    }
+    if (semantic_dialog_button_ != SemanticDialogButton::none) {
+        descriptor.dialog_button = semantic_dialog_button_;
     }
     for (const std::pair<const std::uint64_t, std::string>& provider_help :
          provider_help_) {
         const std::string& description = provider_help.second;
         append_semantic_description(descriptor, {}, description);
     }
+}
+
+void Control::set_semantic_dialog_button(SemanticDialogButton button) noexcept {
+    if (semantic_dialog_button_ == button) {
+        return;
+    }
+    semantic_dialog_button_ = button;
+    invalidate_if_alive(Dirty::semantics);
 }
 
 std::vector<SemanticNode> Control::tool_tip_items() const {
@@ -6544,6 +6736,12 @@ void Control::set_gesture_input(bool requested) noexcept {
     if (owning_root != nullptr) {
         detail::SurfaceTreeAccess::note_gesture_input_change(*owning_root, *this);
     }
+}
+
+TouchDeclaration Control::touch_declaration(Point) const {
+    TouchDeclaration declaration{};
+    declaration.allows = touch_action_;
+    return declaration;
 }
 
 void Control::on_gesture(GestureEventArgs& arguments) {
@@ -7033,7 +7231,7 @@ bool Control::initialization_blocked() const noexcept {
 
 void Control::require_mutable() const {
     if (!is_alive()) {
-        throw DisposedError("GUI.Forms cannot mutate a disposed control");
+        throw DisposedError(disposed_message(*this));
     }
     if (attached_root() != nullptr) {
         detail::SurfaceTreeAccess::require_root_thread(*attached_root(), "control mutation");
@@ -7052,6 +7250,11 @@ void Control::verify_dispose_thread() {
 }
 
 void Control::on_dispose() noexcept {
+    // Allocation failure recording the trace ends the process (MEM52
+    // deviation, the fail-fast gate), in the debug builds that trace.
+    if (dispose_trace_on()) {
+        detail::call_failing_fast("control.dispose_trace", &record_dispose_stack, runtime_id().value);
+    }
     // The control is no longer alive, and its parent and override go.
     advance_inherited_generation();
     if (data_bindings_) {

@@ -111,6 +111,8 @@ Related types
      - FrameRequestToken is move-only revocable ownership of one Window frame request, with destruction providing deterministic cancellation.
    * - :cpp:class:`HeldKey <gui_forms::HeldKey>`
      - One held physical key (a USB HID usage, PhysicalKey) and when it went down, in the window's input time (InputTimeSource).
+   * - :cpp:class:`HighContrastPalette <gui_forms::HighContrastPalette>`
+     - The palette GUI.Forms' high-contrast mode draws with (forced high contrast, PresentationSettings::high_contrast), named after the Win32 system colours a host fills it from.
    * - :cpp:class:`InputTimeSource <gui_forms::InputTimeSource>`
      - Where the window's input state reads the time of an input event (a held key's press time, the start of a hover).
    * - :cpp:class:`InteractionSnapshot <gui_forms::InteractionSnapshot>`
@@ -181,6 +183,10 @@ Related types
      - The screen area one presentation copied: device pixels, the rectangles they were copied in, and the time spent only copying them (pixel conversion and the native copy, not painting).
    * - :cpp:class:`PressTrace <gui_forms::PressTrace>`
      - The last primary press: where it landed and how the route treated it.
+   * - :cpp:class:`PublicationGate <gui_forms::PublicationGate>`
+     -  
+   * - :cpp:class:`PublicationTicket <gui_forms::PublicationTicket>`
+     - One grant's identity: issued by PublicationGate::grant, never zero, never reused, so a late release of an earlier grant cannot end a newer one.
    * - :cpp:class:`RefreshCounterTiming <gui_forms::RefreshCounterTiming>`
      - Display timing from a presenter's completion stamps that count the display's refreshes (X11 Present's ust and msc; design note frame-source, section 3): each stamp is the time a frame was shown and the refresh it was shown on.
    * - :cpp:class:`ScrollCopy <gui_forms::ScrollCopy>`
@@ -345,7 +351,7 @@ Related types
 
    .. cpp:member:: HostDialogChoice default_choice
 
-      The button Enter chooses, one of ``buttons``; none for the first. Default: ``{HostDialogChoice::none}``.
+      The button Enter chooses, one of :cpp:member:`buttons <gui_forms::AlertRequest::buttons>`; none for the first. Default: ``{HostDialogChoice::none}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -501,7 +507,7 @@ Related types
 
    .. cpp:function:: static BackdropOperation tint(Color colour) noexcept
 
-      A tint of ``colour`` (straight alpha), composited source-over. Under reduced transparency or without a compositor the chain collapses to its tints as one opaque color.
+      A tint of :cpp:member:`colour <gui_forms::BackdropOperation::colour>` (straight alpha), composited source-over. Under reduced transparency or without a compositor the chain collapses to its tints as one opaque color.
 
    .. cpp:member:: BackdropOperationKind kind
 
@@ -692,7 +698,7 @@ Related types
 
    .. cpp:function:: constexpr bool contains(ColourScheme scheme) const noexcept
 
-      Whether the theme has a variant for ``scheme``: ``dark`` for the dark scheme, ``light`` for the light one.
+      Whether the theme has a variant for ``scheme``: :cpp:member:`dark <gui_forms::ColourSchemeSet::dark>` for the dark scheme, :cpp:member:`light <gui_forms::ColourSchemeSet::light>` for the light one.
 
    .. cpp:member:: bool light
 
@@ -919,7 +925,7 @@ Related types
 
    .. cpp:member:: std::uint64_t teardown_refusals
 
-      Posts refused, already cancelled, because they reached a shut-down dispatcher while its window was being destroyed (counted in ``cancelled`` too).
+      Posts refused, already cancelled, because they reached a shut-down dispatcher while its window was being destroyed (counted in :cpp:member:`cancelled <gui_forms::DispatcherSnapshot::cancelled>` too).
 
    .. cpp:member:: bool accepting
 
@@ -1024,7 +1030,7 @@ Related types
 
    .. cpp:function:: static DisplayTiming reported(DisplayTimingSource source, FrameInterval period, FrameTime presentation) noexcept
 
-      A host's report: ``source`` timing with frames every ``period`` and one shown at ``presentation``.
+      A host's report: :cpp:member:`source <gui_forms::DisplayTiming::source>` timing with frames every ``period`` and one shown at ``presentation``.
 
    .. cpp:member:: FrameInterval refresh_period
 
@@ -1172,7 +1178,7 @@ Related types
 
    .. cpp:member:: bool through_plan
 
-      The window's plan, Gather and Generate (drawing plan, sub-plans 2, 5, 10 and 12). ``through_plan``: the root's planes were gathered from the plan (every frame at the window's own scale); a frame that takes the transaction keeps today's walk and counts none of what follows.
+      The window's plan, Gather and Generate (drawing plan, sub-plans 2, 5, 10 and 12). :cpp:member:`through_plan <gui_forms::FrameDrawCounts::through_plan>`: the root's planes were gathered from the plan (every frame at the window's own scale); a frame that takes the transaction keeps today's walk and counts none of what follows.
 
    .. cpp:member:: std::array<std::uint64_t, 16> items_by_kind
 
@@ -1328,6 +1334,36 @@ Related types
    .. cpp:member:: std::uint32_t physical_key
 
    .. cpp:member:: FrameTime pressed_at
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HighContrastPalette final
+
+   ``#include <gui_forms/presentation/colour_scheme.hpp>`` (:src:`source <include/gui_forms/presentation/colour_scheme.hpp>`)
+
+   The palette GUI.Forms' high-contrast mode draws with (forced high contrast, PresentationSettings::high_contrast), named after the Win32 system colours a host fills it from. ``window`` and ``window_text`` are the paper and its ink and lines; ``button_face`` and ``button_text`` the chrome plates and their ink; ``highlight`` and ``highlight_text`` a selection (and a pressed part); ``gray_text`` disabled ink; ``hot_light`` the focus cue and a hot or pending edge. Three state colours the system has no names for are kept apart: the pressed edge, the disabled edge and the invalid edge. gui_forms_high_contrast_palette() is GUI.Forms' own; a host whose platform has a high-contrast palette reports it in SystemColourHints:: high_contrast while that mode is on.
+
+   .. cpp:member:: Color window
+
+   .. cpp:member:: Color window_text
+
+   .. cpp:member:: Color button_face
+
+   .. cpp:member:: Color button_text
+
+   .. cpp:member:: Color highlight
+
+   .. cpp:member:: Color highlight_text
+
+   .. cpp:member:: Color gray_text
+
+   .. cpp:member:: Color hot_light
+
+   .. cpp:member:: Color pressed_edge
+
+   .. cpp:member:: Color disabled_edge
+
+   .. cpp:member:: Color invalid
 
 .. cpp:namespace:: gui_forms
 
@@ -2082,7 +2118,7 @@ Related types
 
    .. cpp:function:: std::string to_json() const
 
-      The record as one JSON object: ``contract_version``, ``extensions`` with its four flags, and ``lease`` with the content, rendered and presented revisions, the surface epoch, and the presentation receipts accepted and rejected.
+      The record as one JSON object: :cpp:member:`contract_version <gui_forms::PresentationAvailability::contract_version>`, :cpp:member:`extensions <gui_forms::PresentationAvailability::extensions>` with its four flags, and :cpp:member:`lease <gui_forms::PresentationAvailability::lease>` with the content, rendered and presented revisions, the surface epoch, and the presentation receipts accepted and rejected.
 
    .. cpp:member:: std::uint32_t contract_version
 
@@ -2185,7 +2221,7 @@ Related types
 
    .. cpp:member:: std::uint32_t double_click_milliseconds
 
-      The system's double-click interval, a perceptual duration in milliseconds: the longest gap between two clicks that the platform counts as one double-click. A control that tells a slow second click from a double-click (a list's label edit) compares against it. The host reports it at attach and again when the system setting changes (HostInputSettingsEvent); each host's source is listed under "Input settings" in docs/user/hosts-and-capabilities.md. ``double_click_origin`` says whether it is that host value or the stated default. Between 1 and maximum_double_click_milliseconds. Default: ``{default_double_click_milliseconds}``.
+      The system's double-click interval, a perceptual duration in milliseconds: the longest gap between two clicks that the platform counts as one double-click. A control that tells a slow second click from a double-click (a list's label edit) compares against it. The host reports it at attach and again when the system setting changes (HostInputSettingsEvent); each host's source is listed under "Input settings" in docs/user/hosts-and-capabilities.md. :cpp:member:`double_click_origin <gui_forms::PresentationSettings::double_click_origin>` says whether it is that host value or the stated default. Between 1 and maximum_double_click_milliseconds. Default: ``{default_double_click_milliseconds}``.
 
    .. cpp:member:: SettingOrigin double_click_origin
 
@@ -2250,6 +2286,73 @@ Related types
    .. cpp:member:: PressOutcome outcome
 
       Default: ``{PressOutcome::none}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: PublicationGate final
+
+   ``#include <gui_forms/scheduler/publication_gate/publication_gate.hpp>`` (:src:`source <include/gui_forms/scheduler/publication_gate/publication_gate.hpp>`)
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: explicit PublicationGate(PublicationMode mode = PublicationMode::retained) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: PublicationMode mode() const noexcept
+
+   .. cpp:function:: bool needed() const noexcept
+
+   .. cpp:function:: bool wants_opportunity() const noexcept
+
+      The host should offer an opportunity at its next frame: a need is open and no grant is outstanding. False at rest, so an idle producer costs no wake.
+
+   .. cpp:function:: PublicationTicket outstanding() const noexcept
+
+   .. cpp:function:: std::uint64_t grants() const noexcept
+
+      How many grants the gate issued, and the display frame of the last.
+
+   .. cpp:function:: FrameTime last_granted_frame() const noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: void need() noexcept
+
+      Opens the need (or keeps it open). Any thread; nothing is called.
+
+   .. cpp:function:: void withdraw() noexcept
+
+      Closes the need: the producer has nothing more to show. An outstanding grant stays until it is released.
+
+   .. cpp:function:: bool frame_taken(FrameTime frame) const noexcept
+
+      ``frame`` already had its grant: one grant per display frame, however fast the producer changes or the host asks.
+
+   .. cpp:function:: PublicationTicket grant(FrameTime frame) noexcept
+
+      The host's one opportunity for the display frame shown at ``frame``: a ticket when a need is open, nothing is outstanding and ``frame`` has not had one; an empty ticket otherwise, the gate unchanged. A retained need closes with the grant.
+
+   .. cpp:function:: bool release(PublicationTicket ticket) noexcept
+
+      The granted content was taken (painted, or reported shown), or the producer declined the grant. False, and nothing changed, for any ticket but the outstanding one.
+
+   .. cpp:function:: void revoke() noexcept
+
+      Ends the need and the outstanding grant: the producer's owner left its window, or a terminal event supersedes what was waiting. Tickets issued before stay unreleasable; the frame guard stays.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: PublicationTicket final
+
+   ``#include <gui_forms/scheduler/publication_gate/publication_gate.hpp>`` (:src:`source <include/gui_forms/scheduler/publication_gate/publication_gate.hpp>`)
+
+   One grant's identity: issued by PublicationGate::grant, never zero, never reused, so a late release of an earlier grant cannot end a newer one.
+
+   .. cpp:member:: std::uint64_t value
 
 .. cpp:namespace:: gui_forms
 
@@ -2454,6 +2557,10 @@ Related types
 
    .. cpp:member:: stxlib::Optional<Color> highlight
 
+   .. cpp:member:: stxlib::Optional<HighContrastPalette> high_contrast
+
+      The platform's high-contrast palette while its high-contrast mode is on (Windows: GetSysColor, the active contrast theme, edited or not); none otherwise and on hosts without one. Every window of the resources then draws high contrast in it (ApplicationResources).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: ThemeFallback final
@@ -2532,7 +2639,7 @@ Related types
 
    ``#include <gui_forms/surface_root/tool_tips/tool_tips.hpp>`` (:src:`source <include/gui_forms/surface_root/tool_tips/tool_tips.hpp>`)
 
-   How a window's one tooltip presenter behaves. Every window has one presenter; it shows the plain tooltip text of controls (Control::tool_tip_text) and of authored parts (the semantic tool_tip of a strip item or a tab header). The ToolTip component sets these through the window it was made for. - initial_delay: how long the pointer rests over a thing, or keyboard focus stays on it, before its tooltip shows. - reshow_delay: the rest that shows the next tooltip while the pointer moves on from one that showed, within initial_delay of its closing. - auto_pop_delay: how long a tooltip stays; zero keeps it until the pointer leaves its thing, a press, or focus moves. - maximum_width: the widest a tooltip's text may wrap to, in logical units, from 80 to 2048. Below it every tooltip's width follows its text (owner, 2026-11-22): text whose widest paragraph fits 24 ems of the tooltip's font stays on one line per paragraph, and longer text wraps to the measured width, no narrower than 16 ems, whose face comes nearest a golden-ratio box (width about 1.618 times height), within the work area. The default leaves the width to that rule. - show_on_hover and show_on_focus: whether a resting pointer, and keyboard focus, show tooltips. - show_when_disabled: whether a disabled control's or item's tooltip shows.
+   How a window's one tooltip presenter behaves. Every window has one presenter; it shows the plain tooltip text of controls (Control::tool_tip_text) and of authored parts (the semantic tool_tip of a strip item or a tab header). The ToolTip component sets these through the window it was made for. - initial_delay: how long the pointer rests over a thing, or keyboard focus stays on it, before its tooltip shows. - reshow_delay: the rest that shows the next tooltip while the pointer moves on from one that showed, within initial_delay of its closing. - auto_pop_delay: how long a pointer tooltip stays; zero, the default, keeps it until the pointer leaves its thing and its bubble, a press, or Escape (WCAG 1.4.13: dismissible, hoverable, persistent; Windows Forms' default is 5 s). A keyboard tooltip never pops by itself: it stays until focus moves or Escape. - maximum_width: the widest a tooltip's text may wrap to, in logical units, from 80 to 2048. Below it every tooltip's width follows its text (owner, 2026-11-22): text whose widest paragraph fits 24 ems of the tooltip's font stays on one line per paragraph, and longer text wraps to the measured width, no narrower than 16 ems, whose face comes nearest a golden-ratio box (width about 1.618 times height), within the work area. The default leaves the width to that rule. - show_on_hover and show_on_focus: whether a resting pointer, and keyboard focus, show tooltips. - show_when_disabled: whether a disabled control's or item's tooltip shows.
 
    .. cpp:member:: std::chrono::milliseconds initial_delay
 
@@ -2544,7 +2651,7 @@ Related types
 
    .. cpp:member:: std::chrono::milliseconds auto_pop_delay
 
-      Default: ``{5000}``.
+      Default: ``{0}``.
 
    .. cpp:member:: double maximum_width
 
@@ -2638,7 +2745,7 @@ Related types
 
    .. cpp:member:: double width
 
-      The width asked for on every side, in logical units, before it is snapped to whole device pixels: 0 takes the theme's ``band-width``, or one logical unit where the theme declares none. Finite, from 0 to maximum_band_width. Not read while ``edges`` is set.
+      The width asked for on every side, in logical units, before it is snapped to whole device pixels: 0 takes the theme's ``band-width``, or one logical unit where the theme declares none. Finite, from 0 to maximum_band_width. Not read while :cpp:member:`edges <gui_forms::WindowBandOptions::edges>` is set.
 
    .. cpp:member:: WindowBandFullScreen full_screen
 
@@ -2664,7 +2771,7 @@ Related types
 
    .. cpp:member:: double width
 
-      The widest reserved edge; ``edges`` holds each.
+      The widest reserved edge; :cpp:member:`edges <gui_forms::WindowBandSnapshot::edges>` holds each.
 
    .. cpp:member:: Insets edges
 
@@ -2920,7 +3027,7 @@ Related types
 
    .. cpp:function:: static void assign(WindowControlBoxCapability& capability, bool incoming)
 
-      Writes ``control_box``; ``window.control_box = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing.
+      Writes :cpp:member:`control_box <gui_forms::WindowControlBoxCapability::control_box>`; ``window.control_box = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, WindowControlBoxCapability<Declaring>> control_box
 
@@ -3078,7 +3185,7 @@ Related types
 
    .. cpp:function:: static void assign(WindowFormBorderStyleCapability& capability, FormBorderStyle incoming)
 
-      Writes ``form_border_style``; ``window.form_border_style = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. An undefined value is ``std::invalid_argument``.
+      Writes :cpp:member:`form_border_style <gui_forms::WindowFormBorderStyleCapability::form_border_style>`; ``window.form_border_style = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. An undefined value is ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<FormBorderStyle, WindowFormBorderStyleCapability<Declaring>> form_border_style
 
@@ -3097,7 +3204,7 @@ Related types
 
    .. cpp:function:: static void assign(WindowIconCapability& capability, ImageId incoming)
 
-      Writes ``icon``; ``window.icon = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. An image the registry does not hold is ``std::invalid_argument``.
+      Writes :cpp:member:`icon <gui_forms::WindowIconCapability::icon>`; ``window.icon = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. An image the registry does not hold is ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<ImageId, WindowIconCapability<Declaring>> icon
 
@@ -3116,7 +3223,7 @@ Related types
 
    .. cpp:function:: static void assign(WindowMaximizeBoxCapability& capability, bool incoming)
 
-      Writes ``maximize_box``; ``window.maximize_box = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing.
+      Writes :cpp:member:`maximize_box <gui_forms::WindowMaximizeBoxCapability::maximize_box>`; ``window.maximize_box = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, WindowMaximizeBoxCapability<Declaring>> maximize_box
 
@@ -3135,7 +3242,7 @@ Related types
 
    .. cpp:function:: static void assign(WindowMinimizeBoxCapability& capability, bool incoming)
 
-      Writes ``minimize_box``; ``window.minimize_box = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing.
+      Writes :cpp:member:`minimize_box <gui_forms::WindowMinimizeBoxCapability::minimize_box>`; ``window.minimize_box = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, WindowMinimizeBoxCapability<Declaring>> minimize_box
 
@@ -3154,7 +3261,7 @@ Related types
 
    .. cpp:function:: static void assign(WindowMinimumSizeCapability& capability, Size incoming)
 
-      Writes ``minimum_size``; ``window.minimum_size = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. Each extent finite, 0 to 32768 (else ``std::invalid_argument``).
+      Writes :cpp:member:`minimum_size <gui_forms::WindowMinimumSizeCapability::minimum_size>`; ``window.minimum_size = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. Each extent finite, 0 to 32768 (else ``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<Size, WindowMinimumSizeCapability<Declaring>> minimum_size
 
@@ -3173,7 +3280,7 @@ Related types
 
    .. cpp:function:: static void assign(WindowOpacityCapability& capability, double incoming)
 
-      Writes ``opacity``; ``window.opacity = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. The whole window's opacity (Form.Opacity), from 0 (invisible) to 1 (opaque). Outside that range or not finite is ``std::invalid_argument``.
+      Writes :cpp:member:`opacity <gui_forms::WindowOpacityCapability::opacity>`; ``window.opacity = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. The whole window's opacity (Form.Opacity), from 0 (invisible) to 1 (opaque). Outside that range or not finite is ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<double, WindowOpacityCapability<Declaring>> opacity
 
@@ -3276,7 +3383,7 @@ Related types
 
    .. cpp:function:: static void assign(WindowShowInTaskbarCapability& capability, bool incoming)
 
-      Writes ``show_in_taskbar``; ``window.show_in_taskbar = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing.
+      Writes :cpp:member:`show_in_taskbar <gui_forms::WindowShowInTaskbarCapability::show_in_taskbar>`; ``window.show_in_taskbar = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, WindowShowInTaskbarCapability<Declaring>> show_in_taskbar
 
@@ -3295,7 +3402,7 @@ Related types
 
    .. cpp:function:: static void assign(WindowStartPositionCapability& capability, FormStartPosition incoming)
 
-      Writes ``start_position``; ``window.start_position = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. An undefined value is ``std::invalid_argument``.
+      Writes :cpp:member:`start_position <gui_forms::WindowStartPositionCapability::start_position>`; ``window.start_position = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. An undefined value is ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<FormStartPosition, WindowStartPositionCapability<Declaring>> start_position
 
@@ -3314,7 +3421,7 @@ Related types
 
    .. cpp:function:: static void assign(WindowTextCapability& capability, std::string incoming)
 
-      Writes ``text``; ``window.text = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. UTF-8, at most 65536 bytes, no NUL (else ``std::invalid_argument``).
+      Writes :cpp:member:`text <gui_forms::WindowTextCapability::text>`; ``window.text = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. UTF-8, at most 65536 bytes, no NUL (else ``std::invalid_argument``).
 
    .. cpp:member:: PropertyCell<std::string, WindowTextCapability<Declaring>> text
 
@@ -3333,7 +3440,7 @@ Related types
 
    .. cpp:function:: static void assign(WindowTopMostCapability& capability, bool incoming)
 
-      Writes ``top_most``; ``window.top_most = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing.
+      Writes :cpp:member:`top_most <gui_forms::WindowTopMostCapability::top_most>`; ``window.top_most = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing.
 
    .. cpp:member:: PropertyCell<bool, WindowTopMostCapability<Declaring>> top_most
 
@@ -3352,7 +3459,7 @@ Related types
 
    .. cpp:function:: static void assign(WindowWindowStateCapability& capability, FormWindowState incoming)
 
-      Writes ``window_state``; ``window.window_state = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. An undefined value is ``std::invalid_argument``.
+      Writes :cpp:member:`window_state <gui_forms::WindowWindowStateCapability::window_state>`; ``window.window_state = value`` calls it. :cpp:class:`Window <gui_forms::Window>`'s ``prepare_write`` checks the value (a refusal throws ``std::invalid_argument`` and changes nothing), the cell stores it when it differs from the current value, and the ``written`` hook sends it to the window's host while one is attached (``Window::apply_window_chrome``). An equal value changes nothing. An undefined value is ``std::invalid_argument``.
 
    .. cpp:member:: PropertyCell<FormWindowState, WindowWindowStateCapability<Declaring>> window_state
 
@@ -3724,6 +3831,16 @@ Enumerations
    .. cpp:enumerator:: focus_refused
 
    .. cpp:enumerator:: delivered
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: PublicationMode
+
+   ``#include <gui_forms/scheduler/publication_gate/publication_gate.hpp>`` (:src:`source <include/gui_forms/scheduler/publication_gate/publication_gate.hpp>`)
+
+   .. cpp:enumerator:: retained
+
+   .. cpp:enumerator:: continual
 
 .. cpp:namespace:: gui_forms
 
@@ -4314,6 +4431,10 @@ Functions, constants and aliases
 
 .. cpp:function:: constexpr std::string_view colour_scheme_name(ColourScheme scheme) noexcept
 
+.. cpp:function:: constexpr HighContrastPalette gui_forms_high_contrast_palette() noexcept
+
+   GUI.Forms' own high-contrast palette: white ink and lines on black, cyan cues, an inverse (white) selection, yellow pressed edges. Used on every host that reports no palette.
+
 .. cpp:namespace:: gui_forms
 
 ``#include <gui_forms/presentation/input_settings.hpp>`` (:src:`source <include/gui_forms/presentation/input_settings.hpp>`)
@@ -4374,6 +4495,10 @@ Functions, constants and aliases
 
 ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
 
+.. cpp:function:: inline Rect pointer_target_around(Rect drawn) noexcept
+
+   ``drawn`` grown about its centre to at least minimum_pointer_target each way; a box already that large is returned as it is.
+
 .. cpp:function:: void validate_presentation_settings(const PresentationSettings& settings)
 
    Throws std::invalid_argument for settings no window takes: a text scale outside 0.5 to 4.0 or not finite, a minimum content scale not above 0 or above 1, a double-click interval outside 1 to maximum_double_click_milliseconds, pointer settings that are not valid_pointer_settings, caret settings that are not valid_caret_settings, or an origin or scheme outside its enum.
@@ -4381,6 +4506,14 @@ Functions, constants and aliases
 .. cpp:function:: PresentationSettings overridden_presentation(PresentationSettings settings, const PresentationOverrides& overrides) noexcept
 
    ``settings`` with each field ``overrides`` sets replaced.
+
+.. cpp:var:: constexpr std::chrono::milliseconds minimum_flash_phase
+
+   The shortest phase anything that blinks or flashes may hold, lit or dark: with two phases a cycle, at most three flashes in any second (WCAG 2.3.1, EN 301 549 9.2.3.1). Every blink interval GUI.Forms takes (ErrorProvider's blink_rate among them) is refused or raised to it; caret blink, a thin line, is outside the rule and follows the host. Value: ``{167}``.
+
+.. cpp:var:: constexpr double minimum_pointer_target
+
+   The smallest pointer target, in device-independent units (WCAG 2.5.8, minimum). A mark drawn smaller (a toast's, banner's or callout's close mark) takes the pointer in pointer_target_around its drawn box. Value: ``24.0``.
 
 .. cpp:var:: constexpr std::uint32_t paint_contract_version
 

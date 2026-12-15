@@ -12,6 +12,7 @@
 #include <charconv>
 #include <cstddef>
 #include <cstdint>
+#include <string_view>
 #include <system_error>
 #include <unordered_map>
 
@@ -66,8 +67,17 @@ FlatNode flat_node_of(const SemanticNode& node, std::size_t depth, std::size_t p
     if (const std::size_t* const size = node.set_size.value()) {
         flat.set_size = *size;
     }
-    flat.opens_dialog = (!node.stable_id.empty() && opens_dialog_mark(node.stable_id, flat.dialog_tool)) ||
+    flat.opens_dialog = (!node.stable_id.empty() && opens_dialog_mark(node.stable_id)) ||
                         (!node.has_popup && names_an_opener(node.name));
+    flat.default_button = node.dialog_button == SemanticDialogButton::accept;
+    flat.cancel_button = node.dialog_button == SemanticDialogButton::cancel;
+    flat.unit = node.unit;
+    flat.labelled_by = node.labelled_by;
+    flat.validation_message = node.validation_message;
+    if (const double* const step = node.small_step.value()) {
+        flat.has_step = true;
+        flat.small_step = *step;
+    }
     flat.depth = depth;
     flat.parent = parent;
     return flat;
@@ -154,7 +164,7 @@ void append_quoted(std::string_view value, std::string& text) {
 // usual case): their absence is named instead.
 struct StateName final {
     SemanticState state{SemanticState::none};
-    const char* name{};
+    std::string_view name{};
 };
 constexpr stx::Array<StateName, 11> listed_states{{
     {SemanticState::selected, "selected"},
@@ -204,11 +214,6 @@ void append_states(const FlatNode& node, std::string& text) {
     if (node.pressed) {
         text += " pressed";
     }
-    // An opener needs the user (MCP round 1): the dialog it opens is the
-    // user's to answer.
-    if (node.opens_dialog) {
-        text += " needs_user";
-    }
 }
 
 // The node's actions beyond focus (focusable says that), and what its
@@ -230,10 +235,8 @@ void append_actions(const FlatNode& node, std::string& text) {
     const bool presses = std::find(node.actions.begin(), node.actions.end(), SemanticAction::press) !=
                          node.actions.end();
     if (node.opens_dialog) {
+        // The dialog it opens is answered with dialog_answer.
         text += presses ? " press=opens_dialog" : " opens=dialog";
-        if (!node.dialog_tool.empty()) {
-            text += " instead=" + node.dialog_tool;
-        }
     } else if (node.has_popup) {
         text += presses ? " press=opens_popup" : " opens=popup";
     }
@@ -304,7 +307,7 @@ std::size_t focused_node(std::span<const FlatNode> nodes) noexcept {
 
 // Appends the subtrees of `nodes` whose keys `other` lacks (and whose
 // parents it has), as added or removed lines.
-void append_subtree_changes(std::span<const FlatNode> nodes, const NodeIndex& other, const char* label,
+void append_subtree_changes(std::span<const FlatNode> nodes, const NodeIndex& other, const std::string_view label,
                             std::size_t maximum_entries, bool terse, std::string& text) {
     std::size_t shown = 0U;
     std::size_t more = 0U;
@@ -663,8 +666,8 @@ void append_diff(std::span<const FlatNode> before, std::span<const FlatNode> aft
     // obscured, not removed; when it closes, the hidden nodes come back
     // (MCP round 1).
     const bool scoped = options.scope_before != options.scope_after;
-    const char* removed_label = "removed: ";
-    const char* added_label = "added: ";
+    std::string_view removed_label = "removed: ";
+    std::string_view added_label = "added: ";
     if (scoped && !options.scope_after.empty()) {
         text += "a modal now scopes the tree: [" + options.scope_after +
                 "]; the nodes behind it are obscured, not removed\n";

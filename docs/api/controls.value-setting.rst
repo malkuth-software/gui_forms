@@ -347,31 +347,31 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::CheckBox::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::CheckBox::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry well
 
-      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`well <gui_forms::CheckBox::Parts::well>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry indicator
 
-      The ``indicator`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`indicator <gui_forms::CheckBox::Parts::indicator>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry icon
 
-      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`icon <gui_forms::CheckBox::Parts::icon>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry label
 
-      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`label <gui_forms::CheckBox::Parts::label>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::CheckBox::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -383,47 +383,47 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::CheckBox::States::normal>` state.
 
    .. cpp:member:: bool hot
 
-      Whether the control is in the ``hot`` state.
+      Whether the control is in the :cpp:member:`hot <gui_forms::CheckBox::States::hot>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::CheckBox::States::pressed>` state.
 
    .. cpp:member:: bool checked
 
-      Whether the control is in the ``checked`` state.
+      Whether the control is in the :cpp:member:`checked <gui_forms::CheckBox::States::checked>` state.
 
    .. cpp:member:: bool indeterminate
 
-      Whether the control is in the ``indeterminate`` state.
+      Whether the control is in the :cpp:member:`indeterminate <gui_forms::CheckBox::States::indeterminate>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::CheckBox::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::CheckBox::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::CheckBox::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::CheckBox::States::focus_visible>` state.
 
    .. cpp:member:: bool open
 
-      Whether the control is in the ``open`` state.
+      Whether the control is in the :cpp:member:`open <gui_forms::CheckBox::States::open>` state.
 
    .. cpp:member:: bool closed
 
-      Whether the control is in the ``closed`` state.
+      Whether the control is in the :cpp:member:`closed <gui_forms::CheckBox::States::closed>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -438,7 +438,7 @@ Related types
 
    .. cpp:function:: static void assign(CheckBoxAppearanceStyleCapability& capability, CheckBoxAppearance incoming)
 
-      Writes ``appearance``; ``(*control).appearance = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`appearance <gui_forms::CheckBoxAppearanceStyleCapability::appearance>`; ``(*control).appearance = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<CheckBoxAppearance, CheckBoxAppearanceStyleCapability<Declaring>> appearance
 
@@ -457,7 +457,7 @@ Related types
 
    .. cpp:function:: static void assign(CheckBoxAutoCheckCapability& capability, bool incoming)
 
-      Writes ``auto_check``; ``(*control).auto_check = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`auto_check <gui_forms::CheckBoxAutoCheckCapability::auto_check>`; ``(*control).auto_check = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, CheckBoxAutoCheckCapability<Declaring>> auto_check
 
@@ -511,11 +511,11 @@ Related types
 
    .. cpp:function:: static void assign(CheckBoxCheckedCapability& capability, bool incoming)
 
-      Writes ``checked``; ``(*control).checked = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`checked <gui_forms::CheckBoxCheckedCapability::checked>`; ``(*control).checked = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static bool read(const CheckBoxCheckedCapability& capability)
 
-      Returns the current ``checked`` from the declaring control's ``read_view`` hook; ``(*control).checked.read()`` calls it.
+      Returns the current :cpp:member:`checked <gui_forms::CheckBoxCheckedCapability::checked>` from the declaring control's ``read_view`` hook; ``(*control).checked.read()`` calls it.
 
    .. cpp:member:: PropertyView<bool, CheckBoxCheckedCapability<Declaring>> checked
 
@@ -532,11 +532,11 @@ Related types
 
    .. cpp:function:: static void assign(CheckBoxCheckStateCapability& capability, CheckState incoming)
 
-      Writes ``check_state``; ``(*control).check_state = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`check_state <gui_forms::CheckBoxCheckStateCapability::check_state>`; ``(*control).check_state = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static CheckState read(const CheckBoxCheckStateCapability& capability)
 
-      Returns the current ``check_state`` from the declaring control's ``read_view`` hook; ``(*control).check_state.read()`` calls it.
+      Returns the current :cpp:member:`check_state <gui_forms::CheckBoxCheckStateCapability::check_state>` from the declaring control's ``read_view`` hook; ``(*control).check_state.read()`` calls it.
 
    .. cpp:member:: PropertyView<CheckState, CheckBoxCheckStateCapability<Declaring>> check_state
 
@@ -553,7 +553,7 @@ Related types
 
    .. cpp:function:: static void assign(CheckBoxIndicatorStyleCapability& capability, ChoiceIndicatorStyle incoming)
 
-      Writes ``indicator_style``; ``(*control).indicator_style = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`indicator_style <gui_forms::CheckBoxIndicatorStyleCapability::indicator_style>`; ``(*control).indicator_style = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<ChoiceIndicatorStyle, CheckBoxIndicatorStyleCapability<Declaring>> indicator_style
 
@@ -572,7 +572,7 @@ Related types
 
    .. cpp:function:: static void assign(CheckBoxThreeStateCapability& capability, bool incoming)
 
-      Writes ``three_state``; ``(*control).three_state = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`three_state <gui_forms::CheckBoxThreeStateCapability::three_state>`; ``(*control).three_state = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, CheckBoxThreeStateCapability<Declaring>> three_state
 
@@ -588,39 +588,39 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::ColorPicker::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry field
 
-      The ``field`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`field <gui_forms::ColorPicker::Parts::field>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry field_thumb
 
-      The ``field_thumb`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`field_thumb <gui_forms::ColorPicker::Parts::field_thumb>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry hue_track
 
-      The ``hue_track`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`hue_track <gui_forms::ColorPicker::Parts::hue_track>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry hue_thumb
 
-      The ``hue_thumb`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`hue_thumb <gui_forms::ColorPicker::Parts::hue_thumb>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry alpha_track
 
-      The ``alpha_track`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`alpha_track <gui_forms::ColorPicker::Parts::alpha_track>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry alpha_thumb
 
-      The ``alpha_thumb`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`alpha_thumb <gui_forms::ColorPicker::Parts::alpha_thumb>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry swatch
 
-      The ``swatch`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`swatch <gui_forms::ColorPicker::Parts::swatch>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::ColorPicker::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -632,31 +632,31 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::ColorPicker::States::normal>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::ColorPicker::States::pressed>` state.
 
    .. cpp:member:: bool captured
 
-      Whether the control is in the ``captured`` state.
+      Whether the control is in the :cpp:member:`captured <gui_forms::ColorPicker::States::captured>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::ColorPicker::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::ColorPicker::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::ColorPicker::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::ColorPicker::States::focus_visible>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -671,7 +671,7 @@ Related types
 
    .. cpp:function:: static void assign(ColorPickerAlphaEnabledCapability& capability, bool incoming)
 
-      Writes ``alpha_enabled``; ``(*control).alpha_enabled = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`alpha_enabled <gui_forms::ColorPickerAlphaEnabledCapability::alpha_enabled>`; ``(*control).alpha_enabled = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, ColorPickerAlphaEnabledCapability<Declaring>> alpha_enabled
 
@@ -723,7 +723,7 @@ Related types
 
    .. cpp:function:: static void assign(ColorPickerValueCapability& capability, Color incoming)
 
-      Writes ``value``; ``(*control).value = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`value <gui_forms::ColorPickerValueCapability::value>`; ``(*control).value = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<Color, ColorPickerValueCapability<Declaring>> value
 
@@ -743,11 +743,11 @@ Related types
 
    .. cpp:member:: PartGeometry swatch
 
-      The ``swatch`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`swatch <gui_forms::ColorValueEditor::Parts::swatch>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry field
 
-      The ``field`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`field <gui_forms::ColorValueEditor::Parts::field>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -759,39 +759,39 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::ColorValueEditor::States::normal>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::ColorValueEditor::States::pressed>` state.
 
    .. cpp:member:: bool captured
 
-      Whether the control is in the ``captured`` state.
+      Whether the control is in the :cpp:member:`captured <gui_forms::ColorValueEditor::States::captured>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::ColorValueEditor::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::ColorValueEditor::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::ColorValueEditor::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::ColorValueEditor::States::focus_visible>` state.
 
    .. cpp:member:: bool invalid
 
-      Whether the control is in the ``invalid`` state.
+      Whether the control is in the :cpp:member:`invalid <gui_forms::ColorValueEditor::States::invalid>` state.
 
    .. cpp:member:: bool pending
 
-      Whether the control is in the ``pending`` state.
+      Whether the control is in the :cpp:member:`pending <gui_forms::ColorValueEditor::States::pending>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -825,7 +825,7 @@ Related types
 
    .. cpp:function:: static void assign(ColorValueEditorSwatchWidthCapability& capability, double incoming)
 
-      Writes ``swatch_width``; ``(*control).swatch_width = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`swatch_width <gui_forms::ColorValueEditorSwatchWidthCapability::swatch_width>`; ``(*control).swatch_width = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, ColorValueEditorSwatchWidthCapability<Declaring>> swatch_width
 
@@ -844,11 +844,11 @@ Related types
 
    .. cpp:function:: static void assign(ColorValueEditorValueCapability& capability, Color incoming)
 
-      Writes ``value``; ``(*control).value = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`value <gui_forms::ColorValueEditorValueCapability::value>`; ``(*control).value = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static Color read(const ColorValueEditorValueCapability& capability)
 
-      Returns the current ``value`` from the declaring control's ``read_view`` hook; ``(*control).value.read()`` calls it.
+      Returns the current :cpp:member:`value <gui_forms::ColorValueEditorValueCapability::value>` from the declaring control's ``read_view`` hook; ``(*control).value.read()`` calls it.
 
    .. cpp:member:: PropertyView<Color, ColorValueEditorValueCapability<Declaring>> value
 
@@ -862,31 +862,31 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::Dial::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry track
 
-      The ``track`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`track <gui_forms::Dial::Parts::track>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry value_arc
 
-      The ``value_arc`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`value_arc <gui_forms::Dial::Parts::value_arc>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry graticule
 
-      The ``graticule`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`graticule <gui_forms::Dial::Parts::graticule>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry thumb
 
-      The ``thumb`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`thumb <gui_forms::Dial::Parts::thumb>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry needle
 
-      The ``needle`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`needle <gui_forms::Dial::Parts::needle>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::Dial::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -920,7 +920,7 @@ Related types
 
    .. cpp:function:: static void assign(DialShowArcCapability& capability, bool incoming)
 
-      Writes ``show_arc``; ``(*control).show_arc = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`show_arc <gui_forms::DialShowArcCapability::show_arc>`; ``(*control).show_arc = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, DialShowArcCapability<Declaring>> show_arc
 
@@ -939,7 +939,7 @@ Related types
 
    .. cpp:function:: static void assign(DialTickFrequencyCapability& capability, double incoming)
 
-      Writes ``tick_frequency``; ``(*control).tick_frequency = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`tick_frequency <gui_forms::DialTickFrequencyCapability::tick_frequency>`; ``(*control).tick_frequency = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, DialTickFrequencyCapability<Declaring>> tick_frequency
 
@@ -959,31 +959,31 @@ Related types
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::DomainUpDown::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
-      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`edge <gui_forms::DomainUpDown::Parts::edge>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry field
 
-      The ``field`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`field <gui_forms::DomainUpDown::Parts::field>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry up_arrow
 
-      The ``up_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`up_arrow <gui_forms::DomainUpDown::Parts::up_arrow>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry down_arrow
 
-      The ``down_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`down_arrow <gui_forms::DomainUpDown::Parts::down_arrow>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry up_glyph
 
-      The ``up_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`up_glyph <gui_forms::DomainUpDown::Parts::up_glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry down_glyph
 
-      The ``down_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`down_glyph <gui_forms::DomainUpDown::Parts::down_glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -995,43 +995,43 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::DomainUpDown::States::normal>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::DomainUpDown::States::pressed>` state.
 
    .. cpp:member:: bool captured
 
-      Whether the control is in the ``captured`` state.
+      Whether the control is in the :cpp:member:`captured <gui_forms::DomainUpDown::States::captured>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::DomainUpDown::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::DomainUpDown::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::DomainUpDown::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::DomainUpDown::States::focus_visible>` state.
 
    .. cpp:member:: bool read_only
 
-      Whether the control is in the ``read_only`` state.
+      Whether the control is in the :cpp:member:`read_only <gui_forms::DomainUpDown::States::read_only>` state.
 
    .. cpp:member:: bool invalid
 
-      Whether the control is in the ``invalid`` state.
+      Whether the control is in the :cpp:member:`invalid <gui_forms::DomainUpDown::States::invalid>` state.
 
    .. cpp:member:: bool pending
 
-      Whether the control is in the ``pending`` state.
+      Whether the control is in the :cpp:member:`pending <gui_forms::DomainUpDown::States::pending>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1046,7 +1046,7 @@ Related types
 
    .. cpp:function:: static void assign(DomainUpDownButtonWidthCapability& capability, double incoming)
 
-      Writes ``button_width``; ``(*control).button_width = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`button_width <gui_forms::DomainUpDownButtonWidthCapability::button_width>`; ``(*control).button_width = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, DomainUpDownButtonWidthCapability<Declaring>> button_width
 
@@ -1100,7 +1100,7 @@ Related types
 
    .. cpp:function:: static void assign(DomainUpDownReadOnlyCapability& capability, bool incoming)
 
-      Writes ``read_only``; ``(*control).read_only = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`read_only <gui_forms::DomainUpDownReadOnlyCapability::read_only>`; ``(*control).read_only = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, DomainUpDownReadOnlyCapability<Declaring>> read_only
 
@@ -1119,11 +1119,11 @@ Related types
 
    .. cpp:function:: static void assign(DomainUpDownSelectedIndexCapability& capability, stxlib::Optional<std::size_t> incoming)
 
-      Writes ``selected_index``; ``(*control).selected_index = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`selected_index <gui_forms::DomainUpDownSelectedIndexCapability::selected_index>`; ``(*control).selected_index = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static stxlib::Optional<std::size_t> read(const DomainUpDownSelectedIndexCapability& capability)
 
-      Returns the current ``selected_index`` from the declaring control's ``read_view`` hook; ``(*control).selected_index.read()`` calls it.
+      Returns the current :cpp:member:`selected_index <gui_forms::DomainUpDownSelectedIndexCapability::selected_index>` from the declaring control's ``read_view`` hook; ``(*control).selected_index.read()`` calls it.
 
    .. cpp:member:: PropertyView<stxlib::Optional<std::size_t>, DomainUpDownSelectedIndexCapability<Declaring>> selected_index
 
@@ -1140,7 +1140,7 @@ Related types
 
    .. cpp:function:: static void assign(DomainUpDownSortedCapability& capability, bool incoming)
 
-      Writes ``sorted``; ``(*control).sorted = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`sorted <gui_forms::DomainUpDownSortedCapability::sorted>`; ``(*control).sorted = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, DomainUpDownSortedCapability<Declaring>> sorted
 
@@ -1159,11 +1159,11 @@ Related types
 
    .. cpp:function:: static void assign(DomainUpDownTextCapability& capability, std::string incoming)
 
-      Writes ``text``; ``(*control).text = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`text <gui_forms::DomainUpDownTextCapability::text>`; ``(*control).text = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static std::string read(const DomainUpDownTextCapability& capability)
 
-      Returns the current ``text`` from the declaring control's ``read_view`` hook; ``(*control).text.read()`` calls it.
+      Returns the current :cpp:member:`text <gui_forms::DomainUpDownTextCapability::text>` from the declaring control's ``read_view`` hook; ``(*control).text.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::string, DomainUpDownTextCapability<Declaring>> text
 
@@ -1180,7 +1180,7 @@ Related types
 
    .. cpp:function:: static void assign(DomainUpDownWrapCapability& capability, bool incoming)
 
-      Writes ``wrap``; ``(*control).wrap = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`wrap <gui_forms::DomainUpDownWrapCapability::wrap>`; ``(*control).wrap = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, DomainUpDownWrapCapability<Declaring>> wrap
 
@@ -1200,27 +1200,27 @@ Related types
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::FlagsValueEditor::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
-      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`edge <gui_forms::FlagsValueEditor::Parts::edge>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry content
 
-      The ``content`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`content <gui_forms::FlagsValueEditor::Parts::content>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry divider
 
-      The ``divider`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`divider <gui_forms::FlagsValueEditor::Parts::divider>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry drop_down
 
-      The ``drop_down`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`drop_down <gui_forms::FlagsValueEditor::Parts::drop_down>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry disclosure
 
-      The ``disclosure`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`disclosure <gui_forms::FlagsValueEditor::Parts::disclosure>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1232,47 +1232,47 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::FlagsValueEditor::States::normal>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::FlagsValueEditor::States::pressed>` state.
 
    .. cpp:member:: bool captured
 
-      Whether the control is in the ``captured`` state.
+      Whether the control is in the :cpp:member:`captured <gui_forms::FlagsValueEditor::States::captured>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::FlagsValueEditor::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::FlagsValueEditor::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::FlagsValueEditor::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::FlagsValueEditor::States::focus_visible>` state.
 
    .. cpp:member:: bool open
 
-      Whether the control is in the ``open`` state.
+      Whether the control is in the :cpp:member:`open <gui_forms::FlagsValueEditor::States::open>` state.
 
    .. cpp:member:: bool closed
 
-      Whether the control is in the ``closed`` state.
+      Whether the control is in the :cpp:member:`closed <gui_forms::FlagsValueEditor::States::closed>` state.
 
    .. cpp:member:: bool invalid
 
-      Whether the control is in the ``invalid`` state.
+      Whether the control is in the :cpp:member:`invalid <gui_forms::FlagsValueEditor::States::invalid>` state.
 
    .. cpp:member:: bool pending
 
-      Whether the control is in the ``pending`` state.
+      Whether the control is in the :cpp:member:`pending <gui_forms::FlagsValueEditor::States::pending>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1314,11 +1314,11 @@ Related types
 
    .. cpp:function:: static void assign(FlagsValueEditorDescriptorCapability& capability, PropertyEnumDescriptor incoming)
 
-      Writes ``descriptor``; ``(*control).descriptor = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`descriptor <gui_forms::FlagsValueEditorDescriptorCapability::descriptor>`; ``(*control).descriptor = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static PropertyEnumDescriptor read(const FlagsValueEditorDescriptorCapability& capability)
 
-      Returns the current ``descriptor`` from the declaring control's ``read_view`` hook; ``(*control).descriptor.read()`` calls it.
+      Returns the current :cpp:member:`descriptor <gui_forms::FlagsValueEditorDescriptorCapability::descriptor>` from the declaring control's ``read_view`` hook; ``(*control).descriptor.read()`` calls it.
 
    .. cpp:member:: PropertyView<PropertyEnumDescriptor, FlagsValueEditorDescriptorCapability<Declaring>> descriptor
 
@@ -1335,11 +1335,11 @@ Related types
 
    .. cpp:function:: static void assign(FlagsValueEditorDroppedDownCapability& capability, bool incoming)
 
-      Writes ``dropped_down``; ``(*control).dropped_down = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`dropped_down <gui_forms::FlagsValueEditorDroppedDownCapability::dropped_down>`; ``(*control).dropped_down = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static bool read(const FlagsValueEditorDroppedDownCapability& capability)
 
-      Returns the current ``dropped_down`` from the declaring control's ``read_view`` hook; ``(*control).dropped_down.read()`` calls it.
+      Returns the current :cpp:member:`dropped_down <gui_forms::FlagsValueEditorDroppedDownCapability::dropped_down>` from the declaring control's ``read_view`` hook; ``(*control).dropped_down.read()`` calls it.
 
    .. cpp:member:: PropertyView<bool, FlagsValueEditorDroppedDownCapability<Declaring>> dropped_down
 
@@ -1356,7 +1356,7 @@ Related types
 
    .. cpp:function:: static void assign(FlagsValueEditorOverlayWidthCapability& capability, double incoming)
 
-      Writes ``overlay_width``; ``(*control).overlay_width = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`overlay_width <gui_forms::FlagsValueEditorOverlayWidthCapability::overlay_width>`; ``(*control).overlay_width = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, FlagsValueEditorOverlayWidthCapability<Declaring>> overlay_width
 
@@ -1375,11 +1375,11 @@ Related types
 
    .. cpp:function:: static void assign(FlagsValueEditorValueCapability& capability, PropertyEnumValue incoming)
 
-      Writes ``value``; ``(*control).value = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`value <gui_forms::FlagsValueEditorValueCapability::value>`; ``(*control).value = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static PropertyEnumValue read(const FlagsValueEditorValueCapability& capability)
 
-      Returns the current ``value`` from the declaring control's ``read_view`` hook; ``(*control).value.read()`` calls it.
+      Returns the current :cpp:member:`value <gui_forms::FlagsValueEditorValueCapability::value>` from the declaring control's ``read_view`` hook; ``(*control).value.read()`` calls it.
 
    .. cpp:member:: PropertyView<PropertyEnumValue, FlagsValueEditorValueCapability<Declaring>> value
 
@@ -1509,31 +1509,31 @@ Related types
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::NumericUpDown::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry edge
 
-      The ``edge`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`edge <gui_forms::NumericUpDown::Parts::edge>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry field
 
-      The ``field`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`field <gui_forms::NumericUpDown::Parts::field>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry increment_arrow
 
-      The ``increment_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`increment_arrow <gui_forms::NumericUpDown::Parts::increment_arrow>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry decrement_arrow
 
-      The ``decrement_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`decrement_arrow <gui_forms::NumericUpDown::Parts::decrement_arrow>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry increment_glyph
 
-      The ``increment_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`increment_glyph <gui_forms::NumericUpDown::Parts::increment_glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry decrement_glyph
 
-      The ``decrement_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`decrement_glyph <gui_forms::NumericUpDown::Parts::decrement_glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1545,39 +1545,39 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::NumericUpDown::States::normal>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::NumericUpDown::States::pressed>` state.
 
    .. cpp:member:: bool captured
 
-      Whether the control is in the ``captured`` state.
+      Whether the control is in the :cpp:member:`captured <gui_forms::NumericUpDown::States::captured>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::NumericUpDown::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::NumericUpDown::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::NumericUpDown::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::NumericUpDown::States::focus_visible>` state.
 
    .. cpp:member:: bool invalid
 
-      Whether the control is in the ``invalid`` state.
+      Whether the control is in the :cpp:member:`invalid <gui_forms::NumericUpDown::States::invalid>` state.
 
    .. cpp:member:: bool pending
 
-      Whether the control is in the ``pending`` state.
+      Whether the control is in the :cpp:member:`pending <gui_forms::NumericUpDown::States::pending>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1592,7 +1592,7 @@ Related types
 
    .. cpp:function:: static void assign(NumericUpDownButtonWidthCapability& capability, double incoming)
 
-      Writes ``button_width``; ``(*control).button_width = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`button_width <gui_forms::NumericUpDownButtonWidthCapability::button_width>`; ``(*control).button_width = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, NumericUpDownButtonWidthCapability<Declaring>> button_width
 
@@ -1662,7 +1662,7 @@ Related types
 
    .. cpp:function:: static void assign(NumericUpDownDecimalPlacesCapability& capability, std::uint8_t incoming)
 
-      Writes ``decimal_places``; ``(*control).decimal_places = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`decimal_places <gui_forms::NumericUpDownDecimalPlacesCapability::decimal_places>`; ``(*control).decimal_places = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<std::uint8_t, NumericUpDownDecimalPlacesCapability<Declaring>> decimal_places
 
@@ -1681,7 +1681,7 @@ Related types
 
    .. cpp:function:: static void assign(NumericUpDownHexadecimalCapability& capability, bool incoming)
 
-      Writes ``hexadecimal``; ``(*control).hexadecimal = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`hexadecimal <gui_forms::NumericUpDownHexadecimalCapability::hexadecimal>`; ``(*control).hexadecimal = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, NumericUpDownHexadecimalCapability<Declaring>> hexadecimal
 
@@ -1700,7 +1700,7 @@ Related types
 
    .. cpp:function:: static void assign(NumericUpDownIncrementCapability& capability, double incoming)
 
-      Writes ``increment``; ``(*control).increment = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`increment <gui_forms::NumericUpDownIncrementCapability::increment>`; ``(*control).increment = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, NumericUpDownIncrementCapability<Declaring>> increment
 
@@ -1719,7 +1719,7 @@ Related types
 
    .. cpp:function:: static void assign(NumericUpDownMaximumCapability& capability, double incoming)
 
-      Writes ``maximum``; ``(*control).maximum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`maximum <gui_forms::NumericUpDownMaximumCapability::maximum>`; ``(*control).maximum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, NumericUpDownMaximumCapability<Declaring>> maximum
 
@@ -1738,7 +1738,7 @@ Related types
 
    .. cpp:function:: static void assign(NumericUpDownMinimumCapability& capability, double incoming)
 
-      Writes ``minimum``; ``(*control).minimum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`minimum <gui_forms::NumericUpDownMinimumCapability::minimum>`; ``(*control).minimum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, NumericUpDownMinimumCapability<Declaring>> minimum
 
@@ -1757,7 +1757,7 @@ Related types
 
    .. cpp:function:: static void assign(NumericUpDownScrubCapability& capability, bool incoming)
 
-      Writes ``scrub``; ``(*control).scrub = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`scrub <gui_forms::NumericUpDownScrubCapability::scrub>`; ``(*control).scrub = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, NumericUpDownScrubCapability<Declaring>> scrub
 
@@ -1776,7 +1776,7 @@ Related types
 
    .. cpp:function:: static void assign(NumericUpDownTextAlignmentCapability& capability, HorizontalAlignment incoming)
 
-      Writes ``text_alignment``; ``(*control).text_alignment = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`text_alignment <gui_forms::NumericUpDownTextAlignmentCapability::text_alignment>`; ``(*control).text_alignment = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<HorizontalAlignment, NumericUpDownTextAlignmentCapability<Declaring>> text_alignment
 
@@ -1795,7 +1795,7 @@ Related types
 
    .. cpp:function:: static void assign(NumericUpDownThousandsSeparatorCapability& capability, bool incoming)
 
-      Writes ``thousands_separator``; ``(*control).thousands_separator = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`thousands_separator <gui_forms::NumericUpDownThousandsSeparatorCapability::thousands_separator>`; ``(*control).thousands_separator = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, NumericUpDownThousandsSeparatorCapability<Declaring>> thousands_separator
 
@@ -1814,7 +1814,7 @@ Related types
 
    .. cpp:function:: static void assign(NumericUpDownValueCapability& capability, double incoming)
 
-      Writes ``value``; ``(*control).value = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`value <gui_forms::NumericUpDownValueCapability::value>`; ``(*control).value = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, NumericUpDownValueCapability<Declaring>> value
 
@@ -1965,11 +1965,11 @@ Related types
 
    .. cpp:function:: static void assign(PropertyGridConverterRegistryCapability& capability, std::shared_ptr<PropertyValueConverterRegistry> incoming)
 
-      Writes ``converter_registry``; ``(*control).converter_registry = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`converter_registry <gui_forms::PropertyGridConverterRegistryCapability::converter_registry>`; ``(*control).converter_registry = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static std::shared_ptr<PropertyValueConverterRegistry> read(const PropertyGridConverterRegistryCapability& capability)
 
-      Returns the current ``converter_registry`` from the declaring control's ``read_view`` hook; ``(*control).converter_registry.read()`` calls it.
+      Returns the current :cpp:member:`converter_registry <gui_forms::PropertyGridConverterRegistryCapability::converter_registry>` from the declaring control's ``read_view`` hook; ``(*control).converter_registry.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::shared_ptr<PropertyValueConverterRegistry>, PropertyGridConverterRegistryCapability<Declaring>> converter_registry
 
@@ -2000,11 +2000,11 @@ Related types
 
    .. cpp:function:: static void assign(PropertyGridEditorRegistryCapability& capability, std::shared_ptr<PropertyEditorRegistry> incoming)
 
-      Writes ``editor_registry``; ``(*control).editor_registry = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`editor_registry <gui_forms::PropertyGridEditorRegistryCapability::editor_registry>`; ``(*control).editor_registry = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static std::shared_ptr<PropertyEditorRegistry> read(const PropertyGridEditorRegistryCapability& capability)
 
-      Returns the current ``editor_registry`` from the declaring control's ``read_view`` hook; ``(*control).editor_registry.read()`` calls it.
+      Returns the current :cpp:member:`editor_registry <gui_forms::PropertyGridEditorRegistryCapability::editor_registry>` from the declaring control's ``read_view`` hook; ``(*control).editor_registry.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::shared_ptr<PropertyEditorRegistry>, PropertyGridEditorRegistryCapability<Declaring>> editor_registry
 
@@ -2021,11 +2021,11 @@ Related types
 
    .. cpp:function:: static void assign(PropertyGridPropertySortCapability& capability, PropertySort incoming)
 
-      Writes ``property_sort``; ``(*control).property_sort = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`property_sort <gui_forms::PropertyGridPropertySortCapability::property_sort>`; ``(*control).property_sort = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static PropertySort read(const PropertyGridPropertySortCapability& capability)
 
-      Returns the current ``property_sort`` from the declaring control's ``read_view`` hook; ``(*control).property_sort.read()`` calls it.
+      Returns the current :cpp:member:`property_sort <gui_forms::PropertyGridPropertySortCapability::property_sort>` from the declaring control's ``read_view`` hook; ``(*control).property_sort.read()`` calls it.
 
    .. cpp:member:: PropertyView<PropertySort, PropertyGridPropertySortCapability<Declaring>> property_sort
 
@@ -2111,39 +2111,39 @@ Related types
 
    .. cpp:member:: PartGeometry group_header
 
-      The ``group_header`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`group_header <gui_forms::PropertyList::ItemParts::group_header>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry group_expander
 
-      The ``group_expander`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`group_expander <gui_forms::PropertyList::ItemParts::group_expander>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry group_title
 
-      The ``group_title`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`group_title <gui_forms::PropertyList::ItemParts::group_title>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry property_row
 
-      The ``property_row`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`property_row <gui_forms::PropertyList::ItemParts::property_row>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry property_name
 
-      The ``property_name`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`property_name <gui_forms::PropertyList::ItemParts::property_name>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry property_value
 
-      The ``property_value`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`property_value <gui_forms::PropertyList::ItemParts::property_value>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry row_expander
 
-      The ``row_expander`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`row_expander <gui_forms::PropertyList::ItemParts::row_expander>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry validation
 
-      The ``validation`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`validation <gui_forms::PropertyList::ItemParts::validation>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry row_divider
 
-      The ``row_divider`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`row_divider <gui_forms::PropertyList::ItemParts::row_divider>` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2155,27 +2155,27 @@ Related types
 
    .. cpp:member:: bool open
 
-      Whether one realized item is in the ``open`` state.
+      Whether one realized item is in the :cpp:member:`open <gui_forms::PropertyList::ItemStates::open>` state.
 
    .. cpp:member:: bool closed
 
-      Whether one realized item is in the ``closed`` state.
+      Whether one realized item is in the :cpp:member:`closed <gui_forms::PropertyList::ItemStates::closed>` state.
 
    .. cpp:member:: bool invalid
 
-      Whether one realized item is in the ``invalid`` state.
+      Whether one realized item is in the :cpp:member:`invalid <gui_forms::PropertyList::ItemStates::invalid>` state.
 
    .. cpp:member:: bool read_only
 
-      Whether one realized item is in the ``read_only`` state.
+      Whether one realized item is in the :cpp:member:`read_only <gui_forms::PropertyList::ItemStates::read_only>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether one realized item is in the ``disabled`` state.
+      Whether one realized item is in the :cpp:member:`disabled <gui_forms::PropertyList::ItemStates::disabled>` state.
 
    .. cpp:member:: bool group_header
 
-      Whether one realized item is in the ``group_header`` state.
+      Whether one realized item is in the :cpp:member:`group_header <gui_forms::PropertyList::ItemStates::group_header>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -2191,7 +2191,7 @@ Related types
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::PropertyList::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2237,11 +2237,11 @@ Related types
 
    .. cpp:function:: static void assign(PropertyListFontCapability& capability, FontSpec incoming)
 
-      Writes ``font``; ``(*control).font = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`font <gui_forms::PropertyListFontCapability::font>`; ``(*control).font = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static FontSpec read(const PropertyListFontCapability& capability)
 
-      Returns the current ``font`` from the declaring control's ``read_view`` hook; ``(*control).font.read()`` calls it.
+      Returns the current :cpp:member:`font <gui_forms::PropertyListFontCapability::font>` from the declaring control's ``read_view`` hook; ``(*control).font.read()`` calls it.
 
    .. cpp:member:: PropertyView<FontSpec, PropertyListFontCapability<Declaring>> font
 
@@ -2258,11 +2258,11 @@ Related types
 
    .. cpp:function:: static void assign(PropertyListHeaderHeightCapability& capability, double incoming)
 
-      Writes ``header_height``; ``(*control).header_height = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`header_height <gui_forms::PropertyListHeaderHeightCapability::header_height>`; ``(*control).header_height = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static double read(const PropertyListHeaderHeightCapability& capability)
 
-      Returns the current ``header_height`` from the declaring control's ``read_view`` hook; ``(*control).header_height.read()`` calls it.
+      Returns the current :cpp:member:`header_height <gui_forms::PropertyListHeaderHeightCapability::header_height>` from the declaring control's ``read_view`` hook; ``(*control).header_height.read()`` calls it.
 
    .. cpp:member:: PropertyView<double, PropertyListHeaderHeightCapability<Declaring>> header_height
 
@@ -2279,11 +2279,11 @@ Related types
 
    .. cpp:function:: static void assign(PropertyListLabelWidthCapability& capability, double incoming)
 
-      Writes ``label_width``; ``(*control).label_width = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`label_width <gui_forms::PropertyListLabelWidthCapability::label_width>`; ``(*control).label_width = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static double read(const PropertyListLabelWidthCapability& capability)
 
-      Returns the current ``label_width`` from the declaring control's ``read_view`` hook; ``(*control).label_width.read()`` calls it.
+      Returns the current :cpp:member:`label_width <gui_forms::PropertyListLabelWidthCapability::label_width>` from the declaring control's ``read_view`` hook; ``(*control).label_width.read()`` calls it.
 
    .. cpp:member:: PropertyView<double, PropertyListLabelWidthCapability<Declaring>> label_width
 
@@ -2300,11 +2300,11 @@ Related types
 
    .. cpp:function:: static void assign(PropertyListRowHeightCapability& capability, double incoming)
 
-      Writes ``row_height``; ``(*control).row_height = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`row_height <gui_forms::PropertyListRowHeightCapability::row_height>`; ``(*control).row_height = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static double read(const PropertyListRowHeightCapability& capability)
 
-      Returns the current ``row_height`` from the declaring control's ``read_view`` hook; ``(*control).row_height.read()`` calls it.
+      Returns the current :cpp:member:`row_height <gui_forms::PropertyListRowHeightCapability::row_height>` from the declaring control's ``read_view`` hook; ``(*control).row_height.read()`` calls it.
 
    .. cpp:member:: PropertyView<double, PropertyListRowHeightCapability<Declaring>> row_height
 
@@ -2321,11 +2321,11 @@ Related types
 
    .. cpp:function:: static void assign(PropertyListScrollOffsetCapability& capability, double incoming)
 
-      Writes ``scroll_offset``; ``(*control).scroll_offset = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`scroll_offset <gui_forms::PropertyListScrollOffsetCapability::scroll_offset>`; ``(*control).scroll_offset = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static double read(const PropertyListScrollOffsetCapability& capability)
 
-      Returns the current ``scroll_offset`` from the declaring control's ``read_view`` hook; ``(*control).scroll_offset.read()`` calls it.
+      Returns the current :cpp:member:`scroll_offset <gui_forms::PropertyListScrollOffsetCapability::scroll_offset>` from the declaring control's ``read_view`` hook; ``(*control).scroll_offset.read()`` calls it.
 
    .. cpp:member:: PropertyView<double, PropertyListScrollOffsetCapability<Declaring>> scroll_offset
 
@@ -2512,27 +2512,27 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::RadioButton::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry well
 
-      The ``well`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`well <gui_forms::RadioButton::Parts::well>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry indicator
 
-      The ``indicator`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`indicator <gui_forms::RadioButton::Parts::indicator>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry icon
 
-      The ``icon`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`icon <gui_forms::RadioButton::Parts::icon>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry label
 
-      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`label <gui_forms::RadioButton::Parts::label>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::RadioButton::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2544,43 +2544,43 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::RadioButton::States::normal>` state.
 
    .. cpp:member:: bool hot
 
-      Whether the control is in the ``hot`` state.
+      Whether the control is in the :cpp:member:`hot <gui_forms::RadioButton::States::hot>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::RadioButton::States::pressed>` state.
 
    .. cpp:member:: bool checked
 
-      Whether the control is in the ``checked`` state.
+      Whether the control is in the :cpp:member:`checked <gui_forms::RadioButton::States::checked>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::RadioButton::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::RadioButton::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::RadioButton::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::RadioButton::States::focus_visible>` state.
 
    .. cpp:member:: bool open
 
-      Whether the control is in the ``open`` state.
+      Whether the control is in the :cpp:member:`open <gui_forms::RadioButton::States::open>` state.
 
    .. cpp:member:: bool closed
 
-      Whether the control is in the ``closed`` state.
+      Whether the control is in the :cpp:member:`closed <gui_forms::RadioButton::States::closed>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -2595,7 +2595,7 @@ Related types
 
    .. cpp:function:: static void assign(RadioButtonAutoCheckCapability& capability, bool incoming)
 
-      Writes ``auto_check``; ``(*control).auto_check = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`auto_check <gui_forms::RadioButtonAutoCheckCapability::auto_check>`; ``(*control).auto_check = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, RadioButtonAutoCheckCapability<Declaring>> auto_check
 
@@ -2645,11 +2645,11 @@ Related types
 
    .. cpp:function:: static void assign(RadioButtonCheckedCapability& capability, bool incoming)
 
-      Writes ``checked``; ``(*control).checked = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`checked <gui_forms::RadioButtonCheckedCapability::checked>`; ``(*control).checked = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static bool read(const RadioButtonCheckedCapability& capability)
 
-      Returns the current ``checked`` from the declaring control's ``read_view`` hook; ``(*control).checked.read()`` calls it.
+      Returns the current :cpp:member:`checked <gui_forms::RadioButtonCheckedCapability::checked>` from the declaring control's ``read_view`` hook; ``(*control).checked.read()`` calls it.
 
    .. cpp:member:: PropertyView<bool, RadioButtonCheckedCapability<Declaring>> checked
 
@@ -2666,7 +2666,7 @@ Related types
 
    .. cpp:function:: static void assign(RadioButtonGroupNameCapability& capability, std::string incoming)
 
-      Writes ``group_name``; ``(*control).group_name = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`group_name <gui_forms::RadioButtonGroupNameCapability::group_name>`; ``(*control).group_name = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<std::string, RadioButtonGroupNameCapability<Declaring>> group_name
 
@@ -2685,7 +2685,7 @@ Related types
 
    .. cpp:function:: static void assign(RadioButtonIndicatorStyleCapability& capability, ChoiceIndicatorStyle incoming)
 
-      Writes ``indicator_style``; ``(*control).indicator_style = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`indicator_style <gui_forms::RadioButtonIndicatorStyleCapability::indicator_style>`; ``(*control).indicator_style = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<ChoiceIndicatorStyle, RadioButtonIndicatorStyleCapability<Declaring>> indicator_style
 
@@ -2704,7 +2704,7 @@ Related types
 
    .. cpp:function:: static void assign(RadioButtonLampColorCapability& capability, stxlib::Optional<Color> incoming)
 
-      Writes ``lamp_color``; ``(*control).lamp_color = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`lamp_color <gui_forms::RadioButtonLampColorCapability::lamp_color>`; ``(*control).lamp_color = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<Color>, RadioButtonLampColorCapability<Declaring>> lamp_color
 
@@ -2720,11 +2720,11 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::RangeControl::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::RangeControl::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2736,23 +2736,23 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::RangeControl::States::normal>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::RangeControl::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::RangeControl::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::RangeControl::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::RangeControl::States::focus_visible>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -2802,7 +2802,7 @@ Related types
 
    .. cpp:function:: static void assign(RangeControlLargeChangeCapability& capability, double incoming)
 
-      Writes ``large_change``; ``(*control).large_change = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`large_change <gui_forms::RangeControlLargeChangeCapability::large_change>`; ``(*control).large_change = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, RangeControlLargeChangeCapability<Declaring>> large_change
 
@@ -2821,11 +2821,11 @@ Related types
 
    .. cpp:function:: static void assign(RangeControlMaximumCapability& capability, double incoming)
 
-      Writes ``maximum``; ``(*control).maximum = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`maximum <gui_forms::RangeControlMaximumCapability::maximum>`; ``(*control).maximum = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static double read(const RangeControlMaximumCapability& capability)
 
-      Returns the current ``maximum`` from the declaring control's ``read_view`` hook; ``(*control).maximum.read()`` calls it.
+      Returns the current :cpp:member:`maximum <gui_forms::RangeControlMaximumCapability::maximum>` from the declaring control's ``read_view`` hook; ``(*control).maximum.read()`` calls it.
 
    .. cpp:member:: PropertyView<double, RangeControlMaximumCapability<Declaring>> maximum
 
@@ -2842,11 +2842,11 @@ Related types
 
    .. cpp:function:: static void assign(RangeControlMinimumCapability& capability, double incoming)
 
-      Writes ``minimum``; ``(*control).minimum = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`minimum <gui_forms::RangeControlMinimumCapability::minimum>`; ``(*control).minimum = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static double read(const RangeControlMinimumCapability& capability)
 
-      Returns the current ``minimum`` from the declaring control's ``read_view`` hook; ``(*control).minimum.read()`` calls it.
+      Returns the current :cpp:member:`minimum <gui_forms::RangeControlMinimumCapability::minimum>` from the declaring control's ``read_view`` hook; ``(*control).minimum.read()`` calls it.
 
    .. cpp:member:: PropertyView<double, RangeControlMinimumCapability<Declaring>> minimum
 
@@ -2863,7 +2863,7 @@ Related types
 
    .. cpp:function:: static void assign(RangeControlOrientationCapability& capability, Orientation incoming)
 
-      Writes ``orientation``; ``(*control).orientation = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`orientation <gui_forms::RangeControlOrientationCapability::orientation>`; ``(*control).orientation = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<Orientation, RangeControlOrientationCapability<Declaring>> orientation
 
@@ -2882,7 +2882,7 @@ Related types
 
    .. cpp:function:: static void assign(RangeControlSmallChangeCapability& capability, double incoming)
 
-      Writes ``small_change``; ``(*control).small_change = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`small_change <gui_forms::RangeControlSmallChangeCapability::small_change>`; ``(*control).small_change = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, RangeControlSmallChangeCapability<Declaring>> small_change
 
@@ -2901,11 +2901,11 @@ Related types
 
    .. cpp:function:: static void assign(RangeControlValueCapability& capability, double incoming)
 
-      Writes ``value``; ``(*control).value = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`value <gui_forms::RangeControlValueCapability::value>`; ``(*control).value = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static double read(const RangeControlValueCapability& capability)
 
-      Returns the current ``value`` from the declaring control's ``read_view`` hook; ``(*control).value.read()`` calls it.
+      Returns the current :cpp:member:`value <gui_forms::RangeControlValueCapability::value>` from the declaring control's ``read_view`` hook; ``(*control).value.read()`` calls it.
 
    .. cpp:member:: PropertyView<double, RangeControlValueCapability<Declaring>> value
 
@@ -2956,27 +2956,27 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::ToggleSwitch::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry track
 
-      The ``track`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`track <gui_forms::ToggleSwitch::Parts::track>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry thumb
 
-      The ``thumb`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`thumb <gui_forms::ToggleSwitch::Parts::thumb>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry label
 
-      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`label <gui_forms::ToggleSwitch::Parts::label>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry state
 
-      The ``state`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`state <gui_forms::ToggleSwitch::Parts::state>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::ToggleSwitch::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -3014,7 +3014,7 @@ Related types
 
    .. cpp:function:: static void assign(ToggleSwitchCheckedCapability& capability, bool incoming)
 
-      Writes ``checked``; ``(*control).checked = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`checked <gui_forms::ToggleSwitchCheckedCapability::checked>`; ``(*control).checked = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, ToggleSwitchCheckedCapability<Declaring>> checked
 
@@ -3033,7 +3033,7 @@ Related types
 
    .. cpp:function:: static void assign(ToggleSwitchOffTextCapability& capability, std::string incoming)
 
-      Writes ``off_text``; ``(*control).off_text = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`off_text <gui_forms::ToggleSwitchOffTextCapability::off_text>`; ``(*control).off_text = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<std::string, ToggleSwitchOffTextCapability<Declaring>> off_text
 
@@ -3052,7 +3052,7 @@ Related types
 
    .. cpp:function:: static void assign(ToggleSwitchOnTextCapability& capability, std::string incoming)
 
-      Writes ``on_text``; ``(*control).on_text = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`on_text <gui_forms::ToggleSwitchOnTextCapability::on_text>`; ``(*control).on_text = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<std::string, ToggleSwitchOnTextCapability<Declaring>> on_text
 
@@ -3068,27 +3068,27 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::TrackBar::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry track
 
-      The ``track`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`track <gui_forms::TrackBar::Parts::track>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry fill
 
-      The ``fill`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`fill <gui_forms::TrackBar::Parts::fill>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry ticks
 
-      The ``ticks`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`ticks <gui_forms::TrackBar::Parts::ticks>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry thumb
 
-      The ``thumb`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`thumb <gui_forms::TrackBar::Parts::thumb>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::TrackBar::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -3100,31 +3100,31 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::TrackBar::States::normal>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::TrackBar::States::pressed>` state.
 
    .. cpp:member:: bool captured
 
-      Whether the control is in the ``captured`` state.
+      Whether the control is in the :cpp:member:`captured <gui_forms::TrackBar::States::captured>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::TrackBar::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::TrackBar::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::TrackBar::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::TrackBar::States::focus_visible>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -3166,7 +3166,7 @@ Related types
 
    .. cpp:function:: static void assign(TrackBarShowTicksCapability& capability, bool incoming)
 
-      Writes ``show_ticks``; ``(*control).show_ticks = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`show_ticks <gui_forms::TrackBarShowTicksCapability::show_ticks>`; ``(*control).show_ticks = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, TrackBarShowTicksCapability<Declaring>> show_ticks
 
@@ -3185,7 +3185,7 @@ Related types
 
    .. cpp:function:: static void assign(TrackBarThumbExtentCapability& capability, double incoming)
 
-      Writes ``thumb_extent``; ``(*control).thumb_extent = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`thumb_extent <gui_forms::TrackBarThumbExtentCapability::thumb_extent>`; ``(*control).thumb_extent = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, TrackBarThumbExtentCapability<Declaring>> thumb_extent
 
@@ -3204,7 +3204,7 @@ Related types
 
    .. cpp:function:: static void assign(TrackBarTickFrequencyCapability& capability, double incoming)
 
-      Writes ``tick_frequency``; ``(*control).tick_frequency = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`tick_frequency <gui_forms::TrackBarTickFrequencyCapability::tick_frequency>`; ``(*control).tick_frequency = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, TrackBarTickFrequencyCapability<Declaring>> tick_frequency
 
@@ -3223,7 +3223,7 @@ Related types
 
    .. cpp:function:: static void assign(TrackBarVisualStyleChoiceCapability& capability, TrackBarVisualStyle incoming)
 
-      Writes ``visual_style``; ``(*control).visual_style = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`visual_style <gui_forms::TrackBarVisualStyleChoiceCapability::visual_style>`; ``(*control).visual_style = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<TrackBarVisualStyle, TrackBarVisualStyleChoiceCapability<Declaring>> visual_style
 
@@ -3271,51 +3271,51 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::ValueBar::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry track
 
-      The ``track`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`track <gui_forms::ValueBar::Parts::track>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry fill
 
-      The ``fill`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`fill <gui_forms::ValueBar::Parts::fill>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry label
 
-      The ``label`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`label <gui_forms::ValueBar::Parts::label>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry value
 
-      The ``value`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`value <gui_forms::ValueBar::Parts::value>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry decrement_arrow
 
-      The ``decrement_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`decrement_arrow <gui_forms::ValueBar::Parts::decrement_arrow>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry increment_arrow
 
-      The ``increment_arrow`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`increment_arrow <gui_forms::ValueBar::Parts::increment_arrow>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry decrement_glyph
 
-      The ``decrement_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`decrement_glyph <gui_forms::ValueBar::Parts::decrement_glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry increment_glyph
 
-      The ``increment_glyph`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`increment_glyph <gui_forms::ValueBar::Parts::increment_glyph>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry overrange
 
-      The ``overrange`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`overrange <gui_forms::ValueBar::Parts::overrange>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry validation
 
-      The ``validation`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`validation <gui_forms::ValueBar::Parts::validation>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::ValueBar::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -3327,39 +3327,39 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::ValueBar::States::normal>` state.
 
    .. cpp:member:: bool hot
 
-      Whether the control is in the ``hot`` state.
+      Whether the control is in the :cpp:member:`hot <gui_forms::ValueBar::States::hot>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::ValueBar::States::pressed>` state.
 
    .. cpp:member:: bool captured
 
-      Whether the control is in the ``captured`` state.
+      Whether the control is in the :cpp:member:`captured <gui_forms::ValueBar::States::captured>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::ValueBar::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::ValueBar::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::ValueBar::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::ValueBar::States::focus_visible>` state.
 
    .. cpp:member:: bool invalid
 
-      Whether the control is in the ``invalid`` state.
+      Whether the control is in the :cpp:member:`invalid <gui_forms::ValueBar::States::invalid>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -3437,7 +3437,7 @@ Related types
 
    .. cpp:function:: static void assign(ValueBarDefaultValueCapability& capability, double incoming)
 
-      Writes ``default_value``; ``(*control).default_value = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`default_value <gui_forms::ValueBarDefaultValueCapability::default_value>`; ``(*control).default_value = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, ValueBarDefaultValueCapability<Declaring>> default_value
 
@@ -3456,7 +3456,7 @@ Related types
 
    .. cpp:function:: static void assign(ValueBarLabelCapability& capability, std::string incoming)
 
-      Writes ``label``; ``(*control).label = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`label <gui_forms::ValueBarLabelCapability::label>`; ``(*control).label = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<std::string, ValueBarLabelCapability<Declaring>> label
 
@@ -3475,7 +3475,7 @@ Related types
 
    .. cpp:function:: static void assign(ValueBarPrecisionCapability& capability, std::int32_t incoming)
 
-      Writes ``precision``; ``(*control).precision = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`precision <gui_forms::ValueBarPrecisionCapability::precision>`; ``(*control).precision = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<std::int32_t, ValueBarPrecisionCapability<Declaring>> precision
 
@@ -3494,7 +3494,7 @@ Related types
 
    .. cpp:function:: static void assign(ValueBarPresentationCapability& capability, ValueBarStyle incoming)
 
-      Writes ``presentation``; ``(*control).presentation = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`presentation <gui_forms::ValueBarPresentationCapability::presentation>`; ``(*control).presentation = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<ValueBarStyle, ValueBarPresentationCapability<Declaring>> presentation
 
@@ -3513,7 +3513,7 @@ Related types
 
    .. cpp:function:: static void assign(ValueBarScrubRateCapability& capability, stxlib::Optional<double> incoming)
 
-      Writes ``scrub_rate``; ``(*control).scrub_rate = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`scrub_rate <gui_forms::ValueBarScrubRateCapability::scrub_rate>`; ``(*control).scrub_rate = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<double>, ValueBarScrubRateCapability<Declaring>> scrub_rate
 
@@ -3532,7 +3532,7 @@ Related types
 
    .. cpp:function:: static void assign(ValueBarSnapStepCapability& capability, stxlib::Optional<double> incoming)
 
-      Writes ``snap_step``; ``(*control).snap_step = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`snap_step <gui_forms::ValueBarSnapStepCapability::snap_step>`; ``(*control).snap_step = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<double>, ValueBarSnapStepCapability<Declaring>> snap_step
 
@@ -3551,7 +3551,7 @@ Related types
 
    .. cpp:function:: static void assign(ValueBarSoftMaximumCapability& capability, stxlib::Optional<double> incoming)
 
-      Writes ``soft_maximum``; ``(*control).soft_maximum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`soft_maximum <gui_forms::ValueBarSoftMaximumCapability::soft_maximum>`; ``(*control).soft_maximum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<double>, ValueBarSoftMaximumCapability<Declaring>> soft_maximum
 
@@ -3570,7 +3570,7 @@ Related types
 
    .. cpp:function:: static void assign(ValueBarSoftMinimumCapability& capability, stxlib::Optional<double> incoming)
 
-      Writes ``soft_minimum``; ``(*control).soft_minimum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`soft_minimum <gui_forms::ValueBarSoftMinimumCapability::soft_minimum>`; ``(*control).soft_minimum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<double>, ValueBarSoftMinimumCapability<Declaring>> soft_minimum
 
@@ -3589,7 +3589,7 @@ Related types
 
    .. cpp:function:: static void assign(ValueBarUnitCapability& capability, ValueUnit incoming)
 
-      Writes ``unit``; ``(*control).unit = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`unit <gui_forms::ValueBarUnitCapability::unit>`; ``(*control).unit = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<ValueUnit, ValueBarUnitCapability<Declaring>> unit
 

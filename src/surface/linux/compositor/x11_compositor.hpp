@@ -59,7 +59,10 @@ private:
 // while a compositor runs, no_compositor while none does, host_unsupported
 // for any other window; no material (owner decision T5-Q10). X11 has no
 // transparency, reduced-transparency or high-contrast setting to report.
-[[nodiscard]] CompositorState x11_compositor_state(bool compositor_present, bool argb_window,
+// `reduced_motion` is the settings manager's (XSettingsWatch::
+// reduced_motion); text size reaches the window as the Xft.dpi scale, so
+// text_scale stays 1.
+[[nodiscard]] CompositorState x11_compositor_state(bool compositor_present, bool argb_window, bool reduced_motion,
                                                    CompositorGeneration generation) noexcept;
 
 } // namespace gui_forms::host::linux_detail

@@ -218,11 +218,7 @@
       "sample": "LengthPercentage{LogicalLength{4.0}, 0.0}",
       "effects": "invalidation::bounds",
       "prepare": [
-        "if (!admitted_length(incoming)) throw std::invalid_argument(\"GridPanel row gap must be finite and nonnegative\");",
-        "if (theme_row_gap_) {",
-        "    theme_row_gap_ = false;",
-        "    invalidate(invalidation::bounds);",
-        "}"
+        "if (!admitted_length(incoming)) throw std::invalid_argument(\"GridPanel row gap must be finite and nonnegative\");"
       ]
     },
     {
@@ -243,11 +239,7 @@
       "sample": "LengthPercentage{LogicalLength{4.0}, 0.0}",
       "effects": "invalidation::bounds",
       "prepare": [
-        "if (!admitted_length(incoming)) throw std::invalid_argument(\"GridPanel column gap must be finite and nonnegative\");",
-        "if (theme_column_gap_) {",
-        "    theme_column_gap_ = false;",
-        "    invalidate(invalidation::bounds);",
-        "}"
+        "if (!admitted_length(incoming)) throw std::invalid_argument(\"GridPanel column gap must be finite and nonnegative\");"
       ]
     }
   ],

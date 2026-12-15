@@ -34,7 +34,8 @@
         "nullable": false,
         "enumeration": null,
         "reset": null,
-        "registry": false
+        "registry": false,
+        "binding_direction": "two_way"
       },
       "hooks": "hand",
       "hand": [

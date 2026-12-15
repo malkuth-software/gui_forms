@@ -85,6 +85,18 @@ presentation only: without a picture, with no icon, or when a step fails, the bo
 the system icon, and the result is the same. `gui_forms_windows_message_box_tests` shows
 real boxes and reads the icon control's pixels.
 
+## Under a model's call
+
+A host dialog raised while a model's call runs is never shown as the native panel.
+`HostServices::show_dialog` gives it to the model: an answer the call carried
+(`on_unsaved`, `on_dialog`) answers it at once; otherwise it becomes a virtual dialog
+that the model reads with `dialogs` and answers with `dialog_answer`. The dialog holds
+the program's windows as the native panel would, and the host turns its loop nested
+until the answer comes (`HostServices::run_nested_turns_impl`). The program's code reads
+the same `HostDialogResult` either way. A path the model gives must lie in the dialog's
+own folder or a declared one. A user who takes control back cancels the dialog. See
+[GUI.Forms MCP limits and failures](mcp-limits-and-failures.md).
+
 ## Coming from Windows Forms
 
 | Need | Windows Forms | GUI.Forms |

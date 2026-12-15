@@ -4,6 +4,7 @@
 
 #include "../../../core/layout/style_reader/layout_style_reader.hpp"
 
+#include <algorithm>
 #include <span>
 #include <stdexcept>
 
@@ -78,6 +79,67 @@ BoxSides<bool> keep_auto_margins(const LayoutStyle& read, LayoutStyle& kept) {
     automatic.left = read.margin.left.automatic;
     kept.margin = auto_margin_sides(automatic);
     return automatic;
+}
+
+FontRelativeBasis font_relative_basis(const Control& element, const FontUnitUse& use) {
+    FontRelativeBasis basis{};
+    if (!use.any()) {
+        return basis;
+    }
+    if (use.em || use.ch) {
+        const FontSpec font = element.layout_font();
+        basis.em = font.size;
+        if (use.ch) {
+            const TextExtent zero = element.measure_text_extent_utf8("0", font);
+            basis.ch = zero.logical_size.width > 0.0 ? zero.logical_size.width : font.size * 0.5;
+        }
+    }
+    if (use.rem) {
+        // The topmost ancestor, within the tree depth.
+        const Control* root = &element;
+        for (std::size_t depth = 0U; depth < maximum_control_tree_depth; ++depth) {
+            const Control* const parent = (*root).parent().get();
+            if (parent == nullptr) {
+                break;
+            }
+            root = parent;
+        }
+        basis.rem = (*root).layout_font().size;
+    }
+    return basis;
+}
+
+void add_size_units(FontUnitUse& use, const SizeValue& size) noexcept {
+    if (size.kind == SizeKind::length_percentage || size.kind == SizeKind::fit_content) {
+        add_font_units(use, size.value);
+    }
+}
+
+namespace {
+
+bool definite_against(const SizeValue& size, bool basis_definite) noexcept {
+    return size.kind == SizeKind::length_percentage && (!depends_on_percent(size.value) || basis_definite);
+}
+
+} // namespace
+
+void transfer_aspect_ratio(double ratio, SizeValue& width, SizeValue& height, double width_basis,
+                           bool width_basis_definite, double height_basis, bool height_basis_definite,
+                           const FontRelativeBasis& font) {
+    if (!(ratio > 0.0) || !std::isfinite(ratio)) {
+        return;
+    }
+    const bool width_automatic = width.kind == SizeKind::automatic;
+    const bool height_automatic = height.kind == SizeKind::automatic;
+    if (width_automatic && definite_against(height, height_basis_definite)) {
+        const double used = std::max(0.0, resolve_length(height.value, height_basis, font));
+        width = SizeValue{SizeKind::length_percentage, LengthPercentage{LogicalLength{used * ratio}, 0.0}};
+        return;
+    }
+    if (height_automatic && definite_against(width, width_basis_definite)) {
+        const double used = std::max(0.0, resolve_length(width.value, width_basis, font));
+        height = SizeValue{SizeKind::length_percentage, LengthPercentage{LogicalLength{used / ratio}, 0.0}};
+    }
 }
 
 BoxSides<AutoLengthPercentage> auto_margin_sides(const BoxSides<bool>& auto_margin) noexcept {

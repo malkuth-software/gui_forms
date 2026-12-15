@@ -498,6 +498,37 @@ protected:
     }
 #endif
 
+    // A model's virtual dialog: the thread's messages are pumped nested, as
+    // a dialog's own loop pumps them, so posted work (the model's answer),
+    // timers and paint go on; the user's input to the program's windows is
+    // held as over a message box (a press offers the take-back dialog while
+    // the gate holds, and is otherwise refused as the owner of a modal
+    // dialog refuses it), and a window outside modality (the presenter's)
+    // gets its input. A WM_QUIT is posted again for the outer loop.
+    bool run_nested_turns_impl(NestedTurnCondition settled, const void* context) override {
+        MSG message{};
+        while (!settled(context)) {
+            const BOOL got = GetMessageW(&message, nullptr, 0, 0);
+            if (got == 0) {
+                PostQuitMessage(static_cast<int>(message.wParam));
+                return true;
+            }
+            if (got == -1) {
+                return true;
+            }
+            if (user_input_message(message.message) && !outside_modality_window(message.hwnd)) {
+                const bool press = press_message(message);
+                if (!gui_forms::detail::native_input_held(press) && press) {
+                    static_cast<void>(MessageBeep(MB_OK));
+                }
+                continue;
+            }
+            static_cast<void>(TranslateMessage(&message));
+            static_cast<void>(DispatchMessageW(&message));
+        }
+        return true;
+    }
+
     HostDialogResult show_dialog_impl(const HostDialogRequest& request) override {
         if (std::holds_alternative<HostMessageDialogRequest>(request.payload)) {
             // WM_HELP reaches the owner window while the box is open

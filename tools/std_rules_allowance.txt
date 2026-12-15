@@ -16,10 +16,10 @@ numeric-text src/controls/binding_navigator/binding_navigator.cpp 1
 numeric-text src/controls/gallery/pages/authoring-pieces.cpp 6
 numeric-text src/controls/gallery/pages/collections-and-overlays.cpp 3
 numeric-text src/controls/gallery/pages/dashboard-pieces.cpp 1
-numeric-text src/controls/gallery/pages/dialogs-and-host-services.cpp 5
+numeric-text src/controls/gallery/pages/dialogs-and-host-services.cpp 4
 numeric-text src/controls/gallery/pages/docking-panels.cpp 2
 numeric-text src/controls/gallery/pages/docking-workspace.cpp 1
-numeric-text src/controls/gallery/pages/input-and-rules.cpp 3
+numeric-text src/controls/gallery/pages/input-and-rules.cpp 2
 iostreams src/controls/gallery/pages/instruments.cpp 2
 numeric-text src/controls/gallery/pages/live-surfaces.cpp 1
 numeric-text src/controls/gallery/pages/lookups-and-pickers.cpp 1

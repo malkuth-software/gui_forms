@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- bridge-heading.control: a heading tape from 0 to 360 degrees with the
+     heading and course readouts, the OpenBridge heading indicator, composed
+     of a LinearGauge and labels. -->
+<control xmlns="urn:gui-forms:control:1" name="bridge-heading" version="1.0"
+         base="user-control" family="card">
+
+  <property name="caption" kind="text" default="" bindable="one-way" category="Appearance" localizable="yes"/>
+  <property name="heading" kind="number" default="0" bindable="one-way" category="Behavior" affects="paint semantics"/>
+  <property name="heading-text" kind="text" default="" bindable="one-way" category="Appearance"/>
+  <property name="course-text" kind="text" default="" bindable="one-way" category="Appearance"/>
+
+  <part name="face" role="face" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+  <part name="edge" role="edge" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+
+  <children>
+    <flex-panel id="@content" dock="fill" padding="8 10" margin="0"
+                style="flex-direction: column; row-gap: 4px">
+      <label id="@caption" classes="bridge-caption" margin="0">
+        <bind property="text" to="self.caption" mode="one-way"/>
+      </label>
+      <linear-gauge id="@tape" margin="0" bounds="0 0 208 30" maximum="360" minimum="0"
+          tick-frequency="30" show-value="false">
+        <bind property="value" to="self.heading" mode="one-way"/>
+      </linear-gauge>
+      <flex-panel id="@reading" margin="0" style="flex-direction: row; align-items: baseline; column-gap: 4px">
+        <label id="@reading-value" classes="bridge-value" margin="0">
+          <bind property="text" to="self.heading-text" mode="one-way"/>
+        </label>
+        <label id="@reading-unit" classes="bridge-unit" margin="0">
+          <bind property="text" to="self.course-text" mode="one-way"/>
+        </label>
+      </flex-panel>
+    </flex-panel>
+  </children>
+
+  <focus target="none"/>
+
+  <semantics role="group" name="property(accessible-name) or @caption.text" children="exposed"/>
+</control>

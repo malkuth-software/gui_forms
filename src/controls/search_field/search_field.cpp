@@ -483,6 +483,7 @@ SemanticDescriptor SearchField::semantic_descriptor() const {
     descriptor.name = accessible_name.read();
     descriptor.description =
         accessible_description.read().empty() ? placeholder_text.read() : accessible_description.read();
+    descriptor.placeholder = placeholder_text.read();
     descriptor.value = text.read();
     // The editor shows the value, so its selection and caret index it.
     if (editor_) {

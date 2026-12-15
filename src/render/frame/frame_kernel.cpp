@@ -2364,7 +2364,7 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
             break;
         }
         const PartRaster& raster = *drawn;
-        input.source = raster.pixels();
+        input.source = unchecked_view(raster.pixels());
         input.source_width = raster.extent().width;
         input.source_height = raster.extent().height;
         input.source_row_bytes = raster.row_bytes();
@@ -2583,11 +2583,11 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
     const std::int64_t bottom = std::min<std::int64_t>(
         {static_cast<std::int64_t>(std::ceil(bounds.bottom())), static_cast<std::int64_t>(std::ceil(band_bottom)),
          static_cast<std::int64_t>(target.height)});
-    const std::int64_t area[4] = {left, top, right, bottom};
+    const std::array<std::int64_t, 4> area{left, top, right, bottom};
     const detail::PaintMap& kept = scratch.clip_map;
     const bool same = input.clip_identity != nullptr && scratch.clip_identity == input.clip_identity &&
                       kept.a == map.a && kept.b == map.b && kept.c == map.c && kept.d == map.d && kept.e == map.e &&
-                      kept.f == map.f && std::equal(area, area + 4, scratch.clip_area);
+                      kept.f == map.f && area == scratch.clip_area;
     if (same) {
         return scratch.clip_empty ? Generated::nothing : Generated::blend;
     }
@@ -2607,7 +2607,7 @@ void fill_payload(const detail::PaintList& list, const detail::PaintItem& paint,
     }
     scratch.clip_identity = input.clip_identity;
     scratch.clip_map = map;
-    std::copy(area, area + 4, scratch.clip_area);
+    scratch.clip_area = area;
     scratch.clip_empty = made == Generated::nothing;
     if (scratch.clip_empty) {
         return made;

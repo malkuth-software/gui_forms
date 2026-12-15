@@ -1,6 +1,7 @@
 #include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/toast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/presentation/presentation_types.hpp"
 
 #include "gui_forms/controls/button.hpp"
 #include "gui_forms/text/types/text_types.hpp"
@@ -335,7 +336,10 @@ void Toast::on_mouse_up(MouseEventArgs& arguments) {
 bool Toast::over_close(Point window_position) const {
     const Rect client = client_rectangle();
     const Placement placed = placement(Size{client.width, client.height});
-    return placed.close.contains(window_position);
+    // The mark draws at close_side and takes the pointer at the minimum
+    // target size.
+    const bool over = pointer_target_around(placed.close).contains(window_position);
+    return over;
 }
 
 void Toast::set_hot_close(bool hot) {
@@ -358,8 +362,23 @@ SemanticDescriptor Toast::semantic_descriptor() const {
     // UI Automation's live-region event, AppKit's announcement request and
     // AT-SPI's object:announcement (semantic_announcement_due).
     descriptor.announces_on_appearance = true;
+    // An error interrupts: assistive technology speaks it at once.
+    descriptor.assertive = content_.severity == NoticeSeverity::error;
     descriptor.exposed = true;
     return descriptor;
+}
+
+// Escape inside the toast (on its action button, the one Tab stop it has)
+// closes it as the close mark does, while it is closable.
+void Toast::on_key_bubble(KeyEvent& event) {
+    Control::on_key_bubble(event);
+    if (event.handled || event.action != KeyAction::down || event.physical_key != PhysicalKey::escape ||
+        event.modifiers != Modifier::none || !content_.closable) {
+        return;
+    }
+    if (dismiss(ToastDismissReason::closed)) {
+        event.handled = true;
+    }
 }
 
 bool Toast::on_semantic_action(SemanticAction action, std::string_view value) {

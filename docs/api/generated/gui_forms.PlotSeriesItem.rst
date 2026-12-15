@@ -186,7 +186,7 @@ gui_forms::PlotSeriesItem
       ``signal(sine, frequency 2Hz, amplitude 1)``
       (``plots::parse_signal_source``); empty for data written in C++. A
       declaration that does not parse throws ``std::invalid_argument``. The
-      program fills a ring of ``signal_ring_capacity`` points.
+      program fills a ring of :cpp:member:`signal_ring_capacity <gui_forms::PlotSeriesItem::signal_ring_capacity>` points.
 
    .. cpp:member:: bool hidden
 
@@ -239,7 +239,7 @@ gui_forms::PlotSeriesItem
    .. cpp:function:: const plots::EnvelopePyramid* pyramid() const noexcept
 
       The envelope pyramid when it matches the columns (a growable, monotone,
-      gap-free series of at least ``pyramid_threshold`` points), else null.
+      gap-free series of at least :cpp:member:`pyramid_threshold <gui_forms::PlotSeriesItem::pyramid_threshold>` points), else null.
 
    .. cpp:function:: const stxlib::Optional<plots::SignalProgram>& signal() const noexcept
 

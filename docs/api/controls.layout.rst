@@ -371,6 +371,10 @@ Related types
 
       An inline item's alignment on its line. Default: ``{InlineVerticalAlignment::baseline}``.
 
+   .. cpp:member:: double aspect_ratio
+
+      ``aspect-ratio``, width over height (zero for ``auto``): an ``auto`` size takes the other, definite one through it (layout study, stage B).
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: BlockFlowSharedMargins final
@@ -427,7 +431,7 @@ Related types
 
    .. cpp:function:: static void assign(BlockPanelFontCapability& capability, stxlib::Optional<FontSpec> incoming)
 
-      Writes ``font``; ``(*control).font = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`font <gui_forms::BlockPanelFontCapability::font>`; ``(*control).font = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<FontSpec>, BlockPanelFontCapability<Declaring>> font
 
@@ -446,7 +450,7 @@ Related types
 
    .. cpp:function:: static void assign(BlockPanelLineStrutCapability& capability, stxlib::Optional<LineStrut> incoming)
 
-      Writes ``line_strut``; ``(*control).line_strut = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`line_strut <gui_forms::BlockPanelLineStrutCapability::line_strut>`; ``(*control).line_strut = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<LineStrut>, BlockPanelLineStrutCapability<Declaring>> line_strut
 
@@ -465,7 +469,7 @@ Related types
 
    .. cpp:function:: static void assign(BlockPanelTextAlignCapability& capability, TextAlignment incoming)
 
-      Writes ``text_align``; ``(*control).text_align = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`text_align <gui_forms::BlockPanelTextAlignCapability::text_align>`; ``(*control).text_align = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<TextAlignment, BlockPanelTextAlignCapability<Declaring>> text_align
 
@@ -505,7 +509,7 @@ Related types
 
    .. cpp:function:: static void assign(CommandOverflowGroupGapCapability& capability, double incoming)
 
-      Writes ``group_gap``; ``(*control).group_gap = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`group_gap <gui_forms::CommandOverflowGroupGapCapability::group_gap>`; ``(*control).group_gap = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, CommandOverflowGroupGapCapability<Declaring>> group_gap
 
@@ -684,11 +688,11 @@ Related types
 
    .. cpp:member:: PartGeometry entry_face
 
-      The ``entry_face`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`entry_face <gui_forms::DockNavigator::ItemParts::entry_face>` part of one realized item: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry entry_label
 
-      The ``entry_label`` part of one realized item: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`entry_label <gui_forms::DockNavigator::ItemParts::entry_label>` part of one realized item: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -700,11 +704,11 @@ Related types
 
    .. cpp:member:: bool hot
 
-      Whether one realized item is in the ``hot`` state.
+      Whether one realized item is in the :cpp:member:`hot <gui_forms::DockNavigator::ItemStates::hot>` state.
 
    .. cpp:member:: bool selected
 
-      Whether one realized item is in the ``selected`` state.
+      Whether one realized item is in the :cpp:member:`selected <gui_forms::DockNavigator::ItemStates::selected>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -716,23 +720,23 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::DockNavigator::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::DockNavigator::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry tool_heading
 
-      The ``tool_heading`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`tool_heading <gui_forms::DockNavigator::Parts::tool_heading>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry document_heading
 
-      The ``document_heading`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`document_heading <gui_forms::DockNavigator::Parts::document_heading>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::DockNavigator::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -788,7 +792,7 @@ Related types
 
    .. cpp:function:: static void assign(DockNavigatorReleaseModifierCapability& capability, Modifier incoming)
 
-      Writes ``release_modifier``; ``(*control).release_modifier = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`release_modifier <gui_forms::DockNavigatorReleaseModifierCapability::release_modifier>`; ``(*control).release_modifier = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<Modifier, DockNavigatorReleaseModifierCapability<Declaring>> release_modifier
 
@@ -804,7 +808,7 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::DockSite::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry document_area
 
@@ -812,7 +816,7 @@ Related types
 
    .. cpp:member:: PartGeometry focus
 
-      The ``focus`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`focus <gui_forms::DockSite::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry drag_stamp
 
@@ -820,7 +824,7 @@ Related types
 
    .. cpp:member:: PartGeometry drag_stamp_label
 
-      The ``drag_stamp_label`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`drag_stamp_label <gui_forms::DockSite::Parts::drag_stamp_label>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry drag_stamp_image
 
@@ -828,11 +832,11 @@ Related types
 
    .. cpp:member:: PartGeometry drop_area
 
-      The ``drop_area`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`drop_area <gui_forms::DockSite::Parts::drop_area>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry drop_cue
 
-      The ``drop_cue`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`drop_cue <gui_forms::DockSite::Parts::drop_cue>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry flyout_shadow
 
@@ -840,11 +844,11 @@ Related types
 
    .. cpp:member:: PartGeometry flyout_face
 
-      The ``flyout_face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`flyout_face <gui_forms::DockSite::Parts::flyout_face>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry flyout_grip
 
-      The ``flyout_grip`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`flyout_grip <gui_forms::DockSite::Parts::flyout_grip>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -882,11 +886,11 @@ Related types
 
    .. cpp:member:: PartGeometry seam_bar
 
-      The ``seam_bar`` part of one realized seam: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`seam_bar <gui_forms::DockSite::SeamParts::seam_bar>` part of one realized seam: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry seam_grip
 
-      The ``seam_grip`` part of one realized seam: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`seam_grip <gui_forms::DockSite::SeamParts::seam_grip>` part of one realized seam: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -898,19 +902,19 @@ Related types
 
    .. cpp:member:: bool hot
 
-      Whether one realized seam is in the ``hot`` state.
+      Whether one realized seam is in the :cpp:member:`hot <gui_forms::DockSite::SeamStates::hot>` state.
 
    .. cpp:member:: bool captured
 
-      Whether one realized seam is in the ``captured`` state.
+      Whether one realized seam is in the :cpp:member:`captured <gui_forms::DockSite::SeamStates::captured>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether one realized seam is in the ``focus_visible`` state.
+      Whether one realized seam is in the :cpp:member:`focus_visible <gui_forms::DockSite::SeamStates::focus_visible>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether one realized seam is in the ``disabled`` state.
+      Whether one realized seam is in the :cpp:member:`disabled <gui_forms::DockSite::SeamStates::disabled>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -952,23 +956,23 @@ Related types
 
    .. cpp:member:: PartGeometry stack_area
 
-      The ``stack_area`` part of one realized stack: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`stack_area <gui_forms::DockSite::StackParts::stack_area>` part of one realized stack: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption
 
-      The ``caption`` part of one realized stack: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`caption <gui_forms::DockSite::StackParts::caption>` part of one realized stack: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption_accent
 
-      The ``caption_accent`` part of one realized stack: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`caption_accent <gui_forms::DockSite::StackParts::caption_accent>` part of one realized stack: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption_key
 
-      The ``caption_key`` part of one realized stack: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`caption_key <gui_forms::DockSite::StackParts::caption_key>` part of one realized stack: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption_label
 
-      The ``caption_label`` part of one realized stack: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`caption_label <gui_forms::DockSite::StackParts::caption_label>` part of one realized stack: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption_grip
 
@@ -976,27 +980,27 @@ Related types
 
    .. cpp:member:: PartGeometry caption_menu
 
-      The ``caption_menu`` part of one realized stack: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`caption_menu <gui_forms::DockSite::StackParts::caption_menu>` part of one realized stack: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption_menu_glyph
 
-      The ``caption_menu_glyph`` part of one realized stack: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`caption_menu_glyph <gui_forms::DockSite::StackParts::caption_menu_glyph>` part of one realized stack: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption_pin
 
-      The ``caption_pin`` part of one realized stack: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`caption_pin <gui_forms::DockSite::StackParts::caption_pin>` part of one realized stack: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption_pin_glyph
 
-      The ``caption_pin_glyph`` part of one realized stack: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`caption_pin_glyph <gui_forms::DockSite::StackParts::caption_pin_glyph>` part of one realized stack: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption_close
 
-      The ``caption_close`` part of one realized stack: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`caption_close <gui_forms::DockSite::StackParts::caption_close>` part of one realized stack: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry caption_close_glyph
 
-      The ``caption_close_glyph`` part of one realized stack: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`caption_close_glyph <gui_forms::DockSite::StackParts::caption_close_glyph>` part of one realized stack: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1012,7 +1016,7 @@ Related types
 
    .. cpp:member:: bool disabled
 
-      Whether one realized stack is in the ``disabled`` state.
+      Whether one realized stack is in the :cpp:member:`disabled <gui_forms::DockSite::StackStates::disabled>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1054,11 +1058,11 @@ Related types
 
    .. cpp:member:: PartGeometry tile
 
-      The ``tile`` part of one realized tile: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`tile <gui_forms::DockSite::TileParts::tile>` part of one realized tile: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry tile_glyph
 
-      The ``tile_glyph`` part of one realized tile: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`tile_glyph <gui_forms::DockSite::TileParts::tile_glyph>` part of one realized tile: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -1070,15 +1074,15 @@ Related types
 
    .. cpp:member:: bool selected
 
-      Whether one realized tile is in the ``selected`` state.
+      Whether one realized tile is in the :cpp:member:`selected <gui_forms::DockSite::TileStates::selected>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether one realized tile is in the ``disabled`` state.
+      Whether one realized tile is in the :cpp:member:`disabled <gui_forms::DockSite::TileStates::disabled>` state.
 
    .. cpp:member:: bool expanding
 
-      Whether one realized tile is in the ``expanding`` state.
+      Whether one realized tile is in the :cpp:member:`expanding <gui_forms::DockSite::TileStates::expanding>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -1112,7 +1116,7 @@ Related types
 
    .. cpp:function:: static void assign(DockSiteDragThresholdCapability& capability, double incoming)
 
-      Writes ``drag_threshold``; ``(*control).drag_threshold = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`drag_threshold <gui_forms::DockSiteDragThresholdCapability::drag_threshold>`; ``(*control).drag_threshold = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, DockSiteDragThresholdCapability<Declaring>> drag_threshold
 
@@ -1131,7 +1135,7 @@ Related types
 
    .. cpp:function:: static void assign(DockSiteKeyboardIncrementCapability& capability, double incoming)
 
-      Writes ``keyboard_increment``; ``(*control).keyboard_increment = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`keyboard_increment <gui_forms::DockSiteKeyboardIncrementCapability::keyboard_increment>`; ``(*control).keyboard_increment = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, DockSiteKeyboardIncrementCapability<Declaring>> keyboard_increment
 
@@ -1200,6 +1204,14 @@ Related types
 
       ``position`` and the insets (PLAN section 2.5): a relative item is offset after layout without moving its neighbors; an absolute item leaves the flow and is placed in its containing block after the in-flow items. Either makes the child a positioned box, the containing block of absolute children below it.
 
+   .. cpp:member:: double aspect_ratio
+
+      ``aspect-ratio``, width over height (zero for ``auto``): an ``auto`` size takes the other, definite one through it (layout study, stage B).
+
+   .. cpp:member:: bool contents
+
+      ``display: contents`` (stage B): the child, a FlexPanel, GridPanel or BlockPanel, has no box; its visible children are this panel's items in its place, with the records it keeps for them when it is a FlexPanel and the defaults otherwise.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> FlexPanelAlignContentCapability
@@ -1213,7 +1225,7 @@ Related types
 
    .. cpp:function:: static void assign(FlexPanelAlignContentCapability& capability, LayoutAlignment incoming)
 
-      Writes ``align_content``; ``(*control).align_content = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`align_content <gui_forms::FlexPanelAlignContentCapability::align_content>`; ``(*control).align_content = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<LayoutAlignment, FlexPanelAlignContentCapability<Declaring>> align_content
 
@@ -1232,7 +1244,7 @@ Related types
 
    .. cpp:function:: static void assign(FlexPanelAlignItemsCapability& capability, LayoutAlignment incoming)
 
-      Writes ``align_items``; ``(*control).align_items = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`align_items <gui_forms::FlexPanelAlignItemsCapability::align_items>`; ``(*control).align_items = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<LayoutAlignment, FlexPanelAlignItemsCapability<Declaring>> align_items
 
@@ -1290,7 +1302,7 @@ Related types
 
    .. cpp:function:: static void assign(FlexPanelColumnGapCapability& capability, LengthPercentage incoming)
 
-      Writes ``column_gap``; ``(*control).column_gap = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`column_gap <gui_forms::FlexPanelColumnGapCapability::column_gap>`; ``(*control).column_gap = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<LengthPercentage, FlexPanelColumnGapCapability<Declaring>> column_gap
 
@@ -1309,7 +1321,7 @@ Related types
 
    .. cpp:function:: static void assign(FlexPanelDirectionCapability& capability, FlexDirection incoming)
 
-      Writes ``flex_direction``; ``(*control).flex_direction = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`flex_direction <gui_forms::FlexPanelDirectionCapability::flex_direction>`; ``(*control).flex_direction = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<FlexDirection, FlexPanelDirectionCapability<Declaring>> flex_direction
 
@@ -1328,7 +1340,7 @@ Related types
 
    .. cpp:function:: static void assign(FlexPanelJustifyContentCapability& capability, LayoutAlignment incoming)
 
-      Writes ``justify_content``; ``(*control).justify_content = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`justify_content <gui_forms::FlexPanelJustifyContentCapability::justify_content>`; ``(*control).justify_content = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<LayoutAlignment, FlexPanelJustifyContentCapability<Declaring>> justify_content
 
@@ -1347,7 +1359,7 @@ Related types
 
    .. cpp:function:: static void assign(FlexPanelRowGapCapability& capability, LengthPercentage incoming)
 
-      Writes ``row_gap``; ``(*control).row_gap = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`row_gap <gui_forms::FlexPanelRowGapCapability::row_gap>`; ``(*control).row_gap = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<LengthPercentage, FlexPanelRowGapCapability<Declaring>> row_gap
 
@@ -1366,7 +1378,7 @@ Related types
 
    .. cpp:function:: static void assign(FlexPanelWrapCapability& capability, FlexWrap incoming)
 
-      Writes ``flex_wrap``; ``(*control).flex_wrap = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`flex_wrap <gui_forms::FlexPanelWrapCapability::flex_wrap>`; ``(*control).flex_wrap = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<FlexWrap, FlexPanelWrapCapability<Declaring>> flex_wrap
 
@@ -1406,7 +1418,7 @@ Related types
 
    .. cpp:function:: static void assign(FlowLayoutCrossAlignmentCapability& capability, FlowCrossAlignment incoming)
 
-      Writes ``cross_alignment``; ``(*control).cross_alignment = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`cross_alignment <gui_forms::FlowLayoutCrossAlignmentCapability::cross_alignment>`; ``(*control).cross_alignment = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<FlowCrossAlignment, FlowLayoutCrossAlignmentCapability<Declaring>> cross_alignment
 
@@ -1425,7 +1437,7 @@ Related types
 
    .. cpp:function:: static void assign(FlowLayoutDirectionCapability& capability, FlowDirection incoming)
 
-      Writes ``flow_direction``; ``(*control).flow_direction = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`flow_direction <gui_forms::FlowLayoutDirectionCapability::flow_direction>`; ``(*control).flow_direction = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<FlowDirection, FlowLayoutDirectionCapability<Declaring>> flow_direction
 
@@ -1444,7 +1456,7 @@ Related types
 
    .. cpp:function:: static void assign(FlowLayoutItemSpacingCapability& capability, Size incoming)
 
-      Writes ``item_spacing``; ``(*control).item_spacing = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`item_spacing <gui_forms::FlowLayoutItemSpacingCapability::item_spacing>`; ``(*control).item_spacing = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<Size, FlowLayoutItemSpacingCapability<Declaring>> item_spacing
 
@@ -1463,7 +1475,7 @@ Related types
 
    .. cpp:function:: static void assign(FlowLayoutMainAlignmentCapability& capability, FlowMainAlignment incoming)
 
-      Writes ``main_alignment``; ``(*control).main_alignment = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`main_alignment <gui_forms::FlowLayoutMainAlignmentCapability::main_alignment>`; ``(*control).main_alignment = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<FlowMainAlignment, FlowLayoutMainAlignmentCapability<Declaring>> main_alignment
 
@@ -1513,7 +1525,7 @@ Related types
 
    .. cpp:function:: static void assign(FlowLayoutWrapContentsCapability& capability, bool incoming)
 
-      Writes ``wrap_contents``; ``(*control).wrap_contents = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`wrap_contents <gui_forms::FlowLayoutWrapContentsCapability::wrap_contents>`; ``(*control).wrap_contents = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, FlowLayoutWrapContentsCapability<Declaring>> wrap_contents
 
@@ -1559,7 +1571,7 @@ Related types
 
    .. cpp:function:: static void assign(FormLayoutCaptionAlignmentCapability& capability, HorizontalAlignment incoming)
 
-      Writes ``caption_alignment``; ``(*control).caption_alignment = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`caption_alignment <gui_forms::FormLayoutCaptionAlignmentCapability::caption_alignment>`; ``(*control).caption_alignment = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<HorizontalAlignment, FormLayoutCaptionAlignmentCapability<Declaring>> caption_alignment
 
@@ -1578,7 +1590,7 @@ Related types
 
    .. cpp:function:: static void assign(FormLayoutCaptionWidthCapability& capability, double incoming)
 
-      Writes ``caption_width``; ``(*control).caption_width = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`caption_width <gui_forms::FormLayoutCaptionWidthCapability::caption_width>`; ``(*control).caption_width = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, FormLayoutCaptionWidthCapability<Declaring>> caption_width
 
@@ -1597,7 +1609,7 @@ Related types
 
    .. cpp:function:: static void assign(FormLayoutColumnSpacingCapability& capability, double incoming)
 
-      Writes ``column_spacing``; ``(*control).column_spacing = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`column_spacing <gui_forms::FormLayoutColumnSpacingCapability::column_spacing>`; ``(*control).column_spacing = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, FormLayoutColumnSpacingCapability<Declaring>> column_spacing
 
@@ -1616,7 +1628,7 @@ Related types
 
    .. cpp:function:: static void assign(FormLayoutRowSpacingCapability& capability, double incoming)
 
-      Writes ``row_spacing``; ``(*control).row_spacing = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`row_spacing <gui_forms::FormLayoutRowSpacingCapability::row_spacing>`; ``(*control).row_spacing = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, FormLayoutRowSpacingCapability<Declaring>> row_spacing
 
@@ -1710,6 +1722,14 @@ Related types
 
       ``position`` and the insets (PLAN section 2.5): a relative item is offset after layout without moving its neighbors; an absolute item leaves the flow and is placed in its containing block after the in-flow items. Either makes the child a positioned box, the containing block of absolute children below it.
 
+   .. cpp:member:: double aspect_ratio
+
+      ``aspect-ratio``, width over height (zero for ``auto``): an ``auto`` size takes the other, definite one through it (layout study, stage B).
+
+   .. cpp:member:: bool contents
+
+      ``display: contents`` (stage B): the child, a FlexPanel, GridPanel or BlockPanel, has no box; its visible children are this grid's items in its place. A GridPanel child's records for them apply, their area and cell placed against this grid; other children's take the defaults.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: template <typename Declaring> GridPanelAlignContentCapability
@@ -1723,7 +1743,7 @@ Related types
 
    .. cpp:function:: static void assign(GridPanelAlignContentCapability& capability, LayoutAlignment incoming)
 
-      Writes ``align_content``; ``(*control).align_content = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`align_content <gui_forms::GridPanelAlignContentCapability::align_content>`; ``(*control).align_content = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<LayoutAlignment, GridPanelAlignContentCapability<Declaring>> align_content
 
@@ -1742,7 +1762,7 @@ Related types
 
    .. cpp:function:: static void assign(GridPanelAlignItemsCapability& capability, LayoutAlignment incoming)
 
-      Writes ``align_items``; ``(*control).align_items = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`align_items <gui_forms::GridPanelAlignItemsCapability::align_items>`; ``(*control).align_items = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<LayoutAlignment, GridPanelAlignItemsCapability<Declaring>> align_items
 
@@ -1761,11 +1781,11 @@ Related types
 
    .. cpp:function:: static void assign(GridPanelAutoColumnsCapability& capability, std::vector<GridTrackSize> incoming)
 
-      Writes ``auto_columns``; ``(*control).auto_columns = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`auto_columns <gui_forms::GridPanelAutoColumnsCapability::auto_columns>`; ``(*control).auto_columns = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static std::vector<GridTrackSize> read(const GridPanelAutoColumnsCapability& capability)
 
-      Returns the current ``auto_columns`` from the declaring control's ``read_view`` hook; ``(*control).auto_columns.read()`` calls it.
+      Returns the current :cpp:member:`auto_columns <gui_forms::GridPanelAutoColumnsCapability::auto_columns>` from the declaring control's ``read_view`` hook; ``(*control).auto_columns.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::vector<GridTrackSize>, GridPanelAutoColumnsCapability<Declaring>> auto_columns
 
@@ -1782,11 +1802,11 @@ Related types
 
    .. cpp:function:: static void assign(GridPanelAutoFlowCapability& capability, GridAutoFlow incoming)
 
-      Writes ``auto_flow``; ``(*control).auto_flow = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`auto_flow <gui_forms::GridPanelAutoFlowCapability::auto_flow>`; ``(*control).auto_flow = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static GridAutoFlow read(const GridPanelAutoFlowCapability& capability)
 
-      Returns the current ``auto_flow`` from the declaring control's ``read_view`` hook; ``(*control).auto_flow.read()`` calls it.
+      Returns the current :cpp:member:`auto_flow <gui_forms::GridPanelAutoFlowCapability::auto_flow>` from the declaring control's ``read_view`` hook; ``(*control).auto_flow.read()`` calls it.
 
    .. cpp:member:: PropertyView<GridAutoFlow, GridPanelAutoFlowCapability<Declaring>> auto_flow
 
@@ -1803,11 +1823,11 @@ Related types
 
    .. cpp:function:: static void assign(GridPanelAutoRowsCapability& capability, std::vector<GridTrackSize> incoming)
 
-      Writes ``auto_rows``; ``(*control).auto_rows = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`auto_rows <gui_forms::GridPanelAutoRowsCapability::auto_rows>`; ``(*control).auto_rows = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static std::vector<GridTrackSize> read(const GridPanelAutoRowsCapability& capability)
 
-      Returns the current ``auto_rows`` from the declaring control's ``read_view`` hook; ``(*control).auto_rows.read()`` calls it.
+      Returns the current :cpp:member:`auto_rows <gui_forms::GridPanelAutoRowsCapability::auto_rows>` from the declaring control's ``read_view`` hook; ``(*control).auto_rows.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::vector<GridTrackSize>, GridPanelAutoRowsCapability<Declaring>> auto_rows
 
@@ -1879,7 +1899,7 @@ Related types
 
    .. cpp:function:: static void assign(GridPanelColumnGapCapability& capability, LengthPercentage incoming)
 
-      Writes ``column_gap``; ``(*control).column_gap = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`column_gap <gui_forms::GridPanelColumnGapCapability::column_gap>`; ``(*control).column_gap = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<LengthPercentage, GridPanelColumnGapCapability<Declaring>> column_gap
 
@@ -1898,7 +1918,7 @@ Related types
 
    .. cpp:function:: static void assign(GridPanelJustifyContentCapability& capability, LayoutAlignment incoming)
 
-      Writes ``justify_content``; ``(*control).justify_content = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`justify_content <gui_forms::GridPanelJustifyContentCapability::justify_content>`; ``(*control).justify_content = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<LayoutAlignment, GridPanelJustifyContentCapability<Declaring>> justify_content
 
@@ -1917,7 +1937,7 @@ Related types
 
    .. cpp:function:: static void assign(GridPanelJustifyItemsCapability& capability, LayoutAlignment incoming)
 
-      Writes ``justify_items``; ``(*control).justify_items = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`justify_items <gui_forms::GridPanelJustifyItemsCapability::justify_items>`; ``(*control).justify_items = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<LayoutAlignment, GridPanelJustifyItemsCapability<Declaring>> justify_items
 
@@ -1936,7 +1956,7 @@ Related types
 
    .. cpp:function:: static void assign(GridPanelRowGapCapability& capability, LengthPercentage incoming)
 
-      Writes ``row_gap``; ``(*control).row_gap = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`row_gap <gui_forms::GridPanelRowGapCapability::row_gap>`; ``(*control).row_gap = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<LengthPercentage, GridPanelRowGapCapability<Declaring>> row_gap
 
@@ -1955,11 +1975,11 @@ Related types
 
    .. cpp:function:: static void assign(GridPanelTemplateColumnsCapability& capability, GridTrackList incoming)
 
-      Writes ``template_columns``; ``(*control).template_columns = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`template_columns <gui_forms::GridPanelTemplateColumnsCapability::template_columns>`; ``(*control).template_columns = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static GridTrackList read(const GridPanelTemplateColumnsCapability& capability)
 
-      Returns the current ``template_columns`` from the declaring control's ``read_view`` hook; ``(*control).template_columns.read()`` calls it.
+      Returns the current :cpp:member:`template_columns <gui_forms::GridPanelTemplateColumnsCapability::template_columns>` from the declaring control's ``read_view`` hook; ``(*control).template_columns.read()`` calls it.
 
    .. cpp:member:: PropertyView<GridTrackList, GridPanelTemplateColumnsCapability<Declaring>> template_columns
 
@@ -1976,11 +1996,11 @@ Related types
 
    .. cpp:function:: static void assign(GridPanelTemplateRowsCapability& capability, GridTrackList incoming)
 
-      Writes ``template_rows``; ``(*control).template_rows = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`template_rows <gui_forms::GridPanelTemplateRowsCapability::template_rows>`; ``(*control).template_rows = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static GridTrackList read(const GridPanelTemplateRowsCapability& capability)
 
-      Returns the current ``template_rows`` from the declaring control's ``read_view`` hook; ``(*control).template_rows.read()`` calls it.
+      Returns the current :cpp:member:`template_rows <gui_forms::GridPanelTemplateRowsCapability::template_rows>` from the declaring control's ``read_view`` hook; ``(*control).template_rows.read()`` calls it.
 
    .. cpp:member:: PropertyView<GridTrackList, GridPanelTemplateRowsCapability<Declaring>> template_rows
 
@@ -2115,7 +2135,7 @@ Related types
 
    .. cpp:function:: static void assign(MasterDetailViewCompactDetailVisibleCapability& capability, bool incoming)
 
-      Writes ``compact_detail_visible``; ``(*control).compact_detail_visible = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`compact_detail_visible <gui_forms::MasterDetailViewCompactDetailVisibleCapability::compact_detail_visible>`; ``(*control).compact_detail_visible = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, MasterDetailViewCompactDetailVisibleCapability<Declaring>> compact_detail_visible
 
@@ -2134,7 +2154,7 @@ Related types
 
    .. cpp:function:: static void assign(MasterDetailViewDisplayModeCapability& capability, MasterDetailDisplayMode incoming)
 
-      Writes ``display_mode``; ``(*control).display_mode = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`display_mode <gui_forms::MasterDetailViewDisplayModeCapability::display_mode>`; ``(*control).display_mode = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<MasterDetailDisplayMode, MasterDetailViewDisplayModeCapability<Declaring>> display_mode
 
@@ -2171,7 +2191,7 @@ Related types
 
    .. cpp:function:: static void assign(ResponsiveTrackAxisCapability& capability, ResponsiveTrackOrientation incoming)
 
-      Writes ``orientation``; ``(*control).orientation = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`orientation <gui_forms::ResponsiveTrackAxisCapability::orientation>`; ``(*control).orientation = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<ResponsiveTrackOrientation, ResponsiveTrackAxisCapability<Declaring>> orientation
 
@@ -2190,7 +2210,7 @@ Related types
 
    .. cpp:function:: static void assign(ResponsiveTrackGapCapability& capability, double incoming)
 
-      Writes ``track_gap``; ``(*control).track_gap = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`track_gap <gui_forms::ResponsiveTrackGapCapability::track_gap>`; ``(*control).track_gap = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, ResponsiveTrackGapCapability<Declaring>> track_gap
 
@@ -2256,7 +2276,7 @@ Related types
 
    .. cpp:function:: bool collapsed() const noexcept
 
-      Whether the track is collapsed: true for any ``collapse_reason`` other than ``none`` (hidden by its spec, or collapsed for lack of room).
+      Whether the track is collapsed: true for any :cpp:member:`collapse_reason <gui_forms::ResponsiveTrackResult::collapse_reason>` other than ``none`` (hidden by its spec, or collapsed for lack of room).
 
    .. cpp:member:: double measured_content
 
@@ -2321,7 +2341,7 @@ Related types
 
    .. cpp:function:: static void assign(ScaledPanelAspectCapability& capability, ScaledAspect incoming)
 
-      Writes ``aspect``; ``(*control).aspect = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`aspect <gui_forms::ScaledPanelAspectCapability::aspect>`; ``(*control).aspect = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<ScaledAspect, ScaledPanelAspectCapability<Declaring>> aspect
 
@@ -2376,11 +2396,11 @@ Related types
 
    .. cpp:member:: PartGeometry seam
 
-      The ``seam`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`seam <gui_forms::SplitContainer::Parts::seam>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry grip
 
-      The ``grip`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`grip <gui_forms::SplitContainer::Parts::grip>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2392,43 +2412,43 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::SplitContainer::States::normal>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::SplitContainer::States::pressed>` state.
 
    .. cpp:member:: bool captured
 
-      Whether the control is in the ``captured`` state.
+      Whether the control is in the :cpp:member:`captured <gui_forms::SplitContainer::States::captured>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::SplitContainer::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::SplitContainer::States::disabled>` state.
 
    .. cpp:member:: bool focused
 
-      Whether the control is in the ``focused`` state.
+      Whether the control is in the :cpp:member:`focused <gui_forms::SplitContainer::States::focused>` state.
 
    .. cpp:member:: bool focus_visible
 
-      Whether the control is in the ``focus_visible`` state.
+      Whether the control is in the :cpp:member:`focus_visible <gui_forms::SplitContainer::States::focus_visible>` state.
 
    .. cpp:member:: bool hot
 
-      Whether the control is in the ``hot`` state.
+      Whether the control is in the :cpp:member:`hot <gui_forms::SplitContainer::States::hot>` state.
 
    .. cpp:member:: bool open
 
-      Whether the control is in the ``open`` state.
+      Whether the control is in the :cpp:member:`open <gui_forms::SplitContainer::States::open>` state.
 
    .. cpp:member:: bool closed
 
-      Whether the control is in the ``closed`` state.
+      Whether the control is in the :cpp:member:`closed <gui_forms::SplitContainer::States::closed>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -2443,7 +2463,7 @@ Related types
 
    .. cpp:function:: static void assign(SplitContainerAutomaticCollapseThresholdCapability& capability, double incoming)
 
-      Writes ``automatic_collapse_threshold``; ``(*control).automatic_collapse_threshold = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`automatic_collapse_threshold <gui_forms::SplitContainerAutomaticCollapseThresholdCapability::automatic_collapse_threshold>`; ``(*control).automatic_collapse_threshold = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, SplitContainerAutomaticCollapseThresholdCapability<Declaring>> automatic_collapse_threshold
 
@@ -2533,7 +2553,7 @@ Related types
 
    .. cpp:function:: static void assign(SplitContainerCollapsePanelCapability& capability, SplitFixedPanel incoming)
 
-      Writes ``collapse_panel``; ``(*control).collapse_panel = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`collapse_panel <gui_forms::SplitContainerCollapsePanelCapability::collapse_panel>`; ``(*control).collapse_panel = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<SplitFixedPanel, SplitContainerCollapsePanelCapability<Declaring>> collapse_panel
 
@@ -2552,7 +2572,7 @@ Related types
 
    .. cpp:function:: static void assign(SplitContainerFirstMaximumCapability& capability, stxlib::Optional<double> incoming)
 
-      Writes ``first_maximum``; ``(*control).first_maximum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`first_maximum <gui_forms::SplitContainerFirstMaximumCapability::first_maximum>`; ``(*control).first_maximum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<double>, SplitContainerFirstMaximumCapability<Declaring>> first_maximum
 
@@ -2571,7 +2591,7 @@ Related types
 
    .. cpp:function:: static void assign(SplitContainerFirstMinimumCapability& capability, double incoming)
 
-      Writes ``first_minimum``; ``(*control).first_minimum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`first_minimum <gui_forms::SplitContainerFirstMinimumCapability::first_minimum>`; ``(*control).first_minimum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, SplitContainerFirstMinimumCapability<Declaring>> first_minimum
 
@@ -2590,7 +2610,7 @@ Related types
 
    .. cpp:function:: static void assign(SplitContainerFixedPanelCapability& capability, SplitFixedPanel incoming)
 
-      Writes ``fixed_panel``; ``(*control).fixed_panel = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`fixed_panel <gui_forms::SplitContainerFixedPanelCapability::fixed_panel>`; ``(*control).fixed_panel = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<SplitFixedPanel, SplitContainerFixedPanelCapability<Declaring>> fixed_panel
 
@@ -2609,7 +2629,7 @@ Related types
 
    .. cpp:function:: static void assign(SplitContainerKeyboardIncrementCapability& capability, double incoming)
 
-      Writes ``keyboard_increment``; ``(*control).keyboard_increment = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`keyboard_increment <gui_forms::SplitContainerKeyboardIncrementCapability::keyboard_increment>`; ``(*control).keyboard_increment = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, SplitContainerKeyboardIncrementCapability<Declaring>> keyboard_increment
 
@@ -2628,7 +2648,7 @@ Related types
 
    .. cpp:function:: static void assign(SplitContainerOrientationCapability& capability, Orientation incoming)
 
-      Writes ``orientation``; ``(*control).orientation = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`orientation <gui_forms::SplitContainerOrientationCapability::orientation>`; ``(*control).orientation = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<Orientation, SplitContainerOrientationCapability<Declaring>> orientation
 
@@ -2647,7 +2667,7 @@ Related types
 
    .. cpp:function:: static void assign(SplitContainerSecondMaximumCapability& capability, stxlib::Optional<double> incoming)
 
-      Writes ``second_maximum``; ``(*control).second_maximum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`second_maximum <gui_forms::SplitContainerSecondMaximumCapability::second_maximum>`; ``(*control).second_maximum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<stxlib::Optional<double>, SplitContainerSecondMaximumCapability<Declaring>> second_maximum
 
@@ -2666,7 +2686,7 @@ Related types
 
    .. cpp:function:: static void assign(SplitContainerSecondMinimumCapability& capability, double incoming)
 
-      Writes ``second_minimum``; ``(*control).second_minimum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`second_minimum <gui_forms::SplitContainerSecondMinimumCapability::second_minimum>`; ``(*control).second_minimum = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, SplitContainerSecondMinimumCapability<Declaring>> second_minimum
 
@@ -2685,11 +2705,11 @@ Related types
 
    .. cpp:function:: static void assign(SplitContainerSplitterDistanceCapability& capability, double incoming)
 
-      Writes ``splitter_distance``; ``(*control).splitter_distance = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`splitter_distance <gui_forms::SplitContainerSplitterDistanceCapability::splitter_distance>`; ``(*control).splitter_distance = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static double read(const SplitContainerSplitterDistanceCapability& capability)
 
-      Returns the current ``splitter_distance`` from the declaring control's ``read_view`` hook; ``(*control).splitter_distance.read()`` calls it.
+      Returns the current :cpp:member:`splitter_distance <gui_forms::SplitContainerSplitterDistanceCapability::splitter_distance>` from the declaring control's ``read_view`` hook; ``(*control).splitter_distance.read()`` calls it.
 
    .. cpp:member:: PropertyView<double, SplitContainerSplitterDistanceCapability<Declaring>> splitter_distance
 
@@ -2706,7 +2726,7 @@ Related types
 
    .. cpp:function:: static void assign(SplitContainerSplitterFixedCapability& capability, bool incoming)
 
-      Writes ``splitter_fixed``; ``(*control).splitter_fixed = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`splitter_fixed <gui_forms::SplitContainerSplitterFixedCapability::splitter_fixed>`; ``(*control).splitter_fixed = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<bool, SplitContainerSplitterFixedCapability<Declaring>> splitter_fixed
 
@@ -2725,7 +2745,7 @@ Related types
 
    .. cpp:function:: static void assign(SplitContainerSplitterGeometryCapability& capability, SplitSeamGeometry incoming)
 
-      Writes ``splitter_geometry``; ``(*control).splitter_geometry = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`splitter_geometry <gui_forms::SplitContainerSplitterGeometryCapability::splitter_geometry>`; ``(*control).splitter_geometry = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<SplitSeamGeometry, SplitContainerSplitterGeometryCapability<Declaring>> splitter_geometry
 
@@ -2744,11 +2764,11 @@ Related types
 
    .. cpp:function:: static void assign(SplitContainerSplitterHitWidthCapability& capability, double incoming)
 
-      Writes ``splitter_hit_width``; ``(*control).splitter_hit_width = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`splitter_hit_width <gui_forms::SplitContainerSplitterHitWidthCapability::splitter_hit_width>`; ``(*control).splitter_hit_width = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static double read(const SplitContainerSplitterHitWidthCapability& capability)
 
-      Returns the current ``splitter_hit_width`` from the declaring control's ``read_view`` hook; ``(*control).splitter_hit_width.read()`` calls it.
+      Returns the current :cpp:member:`splitter_hit_width <gui_forms::SplitContainerSplitterHitWidthCapability::splitter_hit_width>` from the declaring control's ``read_view`` hook; ``(*control).splitter_hit_width.read()`` calls it.
 
    .. cpp:member:: PropertyView<double, SplitContainerSplitterHitWidthCapability<Declaring>> splitter_hit_width
 
@@ -2765,11 +2785,11 @@ Related types
 
    .. cpp:function:: static void assign(SplitContainerSplitterTransitionDurationCapability& capability, FrameInterval incoming)
 
-      Writes ``splitter_transition_duration``; ``(*control).splitter_transition_duration = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`splitter_transition_duration <gui_forms::SplitContainerSplitterTransitionDurationCapability::splitter_transition_duration>`; ``(*control).splitter_transition_duration = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static FrameInterval read(const SplitContainerSplitterTransitionDurationCapability& capability)
 
-      Returns the current ``splitter_transition_duration`` from the declaring control's ``read_view`` hook; ``(*control).splitter_transition_duration.read()`` calls it.
+      Returns the current :cpp:member:`splitter_transition_duration <gui_forms::SplitContainerSplitterTransitionDurationCapability::splitter_transition_duration>` from the declaring control's ``read_view`` hook; ``(*control).splitter_transition_duration.read()`` calls it.
 
    .. cpp:member:: PropertyView<FrameInterval, SplitContainerSplitterTransitionDurationCapability<Declaring>> splitter_transition_duration
 
@@ -2786,11 +2806,11 @@ Related types
 
    .. cpp:function:: static void assign(SplitContainerSplitterWidthCapability& capability, double incoming)
 
-      Writes ``splitter_width``; ``(*control).splitter_width = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`splitter_width <gui_forms::SplitContainerSplitterWidthCapability::splitter_width>`; ``(*control).splitter_width = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static double read(const SplitContainerSplitterWidthCapability& capability)
 
-      Returns the current ``splitter_width`` from the declaring control's ``read_view`` hook; ``(*control).splitter_width.read()`` calls it.
+      Returns the current :cpp:member:`splitter_width <gui_forms::SplitContainerSplitterWidthCapability::splitter_width>` from the declaring control's ``read_view`` hook; ``(*control).splitter_width.read()`` calls it.
 
    .. cpp:member:: PropertyView<double, SplitContainerSplitterWidthCapability<Declaring>> splitter_width
 
@@ -2886,11 +2906,11 @@ Related types
 
    .. cpp:member:: PartGeometry region
 
-      The ``region`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`region <gui_forms::Splitter::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::Splitter::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -2902,27 +2922,27 @@ Related types
 
    .. cpp:member:: bool normal
 
-      Whether the control is in the ``normal`` state.
+      Whether the control is in the :cpp:member:`normal <gui_forms::Splitter::States::normal>` state.
 
    .. cpp:member:: bool hot
 
-      Whether the control is in the ``hot`` state.
+      Whether the control is in the :cpp:member:`hot <gui_forms::Splitter::States::hot>` state.
 
    .. cpp:member:: bool pressed
 
-      Whether the control is in the ``pressed`` state.
+      Whether the control is in the :cpp:member:`pressed <gui_forms::Splitter::States::pressed>` state.
 
    .. cpp:member:: bool captured
 
-      Whether the control is in the ``captured`` state.
+      Whether the control is in the :cpp:member:`captured <gui_forms::Splitter::States::captured>` state.
 
    .. cpp:member:: bool enabled
 
-      Whether the control is in the ``enabled`` state.
+      Whether the control is in the :cpp:member:`enabled <gui_forms::Splitter::States::enabled>` state.
 
    .. cpp:member:: bool disabled
 
-      Whether the control is in the ``disabled`` state.
+      Whether the control is in the :cpp:member:`disabled <gui_forms::Splitter::States::disabled>` state.
 
 .. cpp:namespace:: gui_forms
 
@@ -2956,7 +2976,7 @@ Related types
 
    .. cpp:function:: static void assign(SplitterMinExtraCapability& capability, double incoming)
 
-      Writes ``min_extra``; ``(*control).min_extra = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`min_extra <gui_forms::SplitterMinExtraCapability::min_extra>`; ``(*control).min_extra = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, SplitterMinExtraCapability<Declaring>> min_extra
 
@@ -2975,7 +2995,7 @@ Related types
 
    .. cpp:function:: static void assign(SplitterMinSizeCapability& capability, double incoming)
 
-      Writes ``min_size``; ``(*control).min_size = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`min_size <gui_forms::SplitterMinSizeCapability::min_size>`; ``(*control).min_size = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<double, SplitterMinSizeCapability<Declaring>> min_size
 
@@ -3007,7 +3027,7 @@ Related types
 
    .. cpp:member:: PartGeometry face
 
-      The ``face`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`face <gui_forms::SplitterPanel::Parts::face>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -3022,7 +3042,7 @@ Related types
 
    .. cpp:function:: static void assign(SplitterPanelBackgroundCapability& capability, Color incoming)
 
-      Writes ``background``; ``(*control).background = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`background <gui_forms::SplitterPanelBackgroundCapability::background>`; ``(*control).background = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<Color, SplitterPanelBackgroundCapability<Declaring>> background
 
@@ -3098,7 +3118,7 @@ Related types
 
    .. cpp:function:: static void assign(TableLayoutCellBorderCapability& capability, TableCellBorderStyle incoming)
 
-      Writes ``cell_border_style``; ``(*control).cell_border_style = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`cell_border_style <gui_forms::TableLayoutCellBorderCapability::cell_border_style>`; ``(*control).cell_border_style = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<TableCellBorderStyle, TableLayoutCellBorderCapability<Declaring>> cell_border_style
 
@@ -3129,11 +3149,11 @@ Related types
 
    .. cpp:function:: static void assign(TableLayoutColumnCountCapability& capability, std::size_t incoming)
 
-      Writes ``column_count``; ``(*control).column_count = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`column_count <gui_forms::TableLayoutColumnCountCapability::column_count>`; ``(*control).column_count = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static std::size_t read(const TableLayoutColumnCountCapability& capability)
 
-      Returns the current ``column_count`` from the declaring control's ``read_view`` hook; ``(*control).column_count.read()`` calls it.
+      Returns the current :cpp:member:`column_count <gui_forms::TableLayoutColumnCountCapability::column_count>` from the declaring control's ``read_view`` hook; ``(*control).column_count.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::size_t, TableLayoutColumnCountCapability<Declaring>> column_count
 
@@ -3150,7 +3170,7 @@ Related types
 
    .. cpp:function:: static void assign(TableLayoutGrowCapability& capability, TableLayoutGrowStyle incoming)
 
-      Writes ``grow_style``; ``(*control).grow_style = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`grow_style <gui_forms::TableLayoutGrowCapability::grow_style>`; ``(*control).grow_style = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<TableLayoutGrowStyle, TableLayoutGrowCapability<Declaring>> grow_style
 
@@ -3170,7 +3190,7 @@ Related types
 
    .. cpp:member:: PartGeometry cell_grid
 
-      The ``cell_grid`` part of the control: its bounds, presence and states (PartGeometry).
+      The :cpp:member:`cell_grid <gui_forms::TableLayoutPanelCompat::Parts::cell_grid>` part of the control: its bounds, presence and states (PartGeometry).
 
 .. cpp:namespace:: gui_forms
 
@@ -3216,11 +3236,11 @@ Related types
 
    .. cpp:function:: static void assign(TableLayoutRowCountCapability& capability, std::size_t incoming)
 
-      Writes ``row_count``; ``(*control).row_count = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
+      Writes :cpp:member:`row_count <gui_forms::TableLayoutRowCountCapability::row_count>`; ``(*control).row_count = value`` calls it. The property is a view: the declaring control owns the value, and its ``write_view`` hook checks and applies the write.
 
    .. cpp:function:: static std::size_t read(const TableLayoutRowCountCapability& capability)
 
-      Returns the current ``row_count`` from the declaring control's ``read_view`` hook; ``(*control).row_count.read()`` calls it.
+      Returns the current :cpp:member:`row_count <gui_forms::TableLayoutRowCountCapability::row_count>` from the declaring control's ``read_view`` hook; ``(*control).row_count.read()`` calls it.
 
    .. cpp:member:: PropertyView<std::size_t, TableLayoutRowCountCapability<Declaring>> row_count
 
@@ -3251,7 +3271,7 @@ Related types
 
    .. cpp:function:: static void assign(TableLayoutTrackSpacingCapability& capability, Size incoming)
 
-      Writes ``track_spacing``; ``(*control).track_spacing = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
+      Writes :cpp:member:`track_spacing <gui_forms::TableLayoutTrackSpacingCapability::track_spacing>`; ``(*control).track_spacing = value`` calls it. The declaring control's ``prepare_write`` hook runs first: it throws :cpp:class:`DisposedError <gui_forms::DisposedError>` for a disposed control, refuses a write off the thread of the surface root the control is attached to, then checks the value (a refused value throws and changes nothing). An equal value does nothing. Otherwise the value is stored and the ``written`` hook invalidates what the property affects and raises its change event, where the property has one.
 
    .. cpp:member:: PropertyCell<Size, TableLayoutTrackSpacingCapability<Declaring>> track_spacing
 

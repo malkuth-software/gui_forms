@@ -93,6 +93,7 @@ private:
 // scope of that callback's answer, which ends before the next callback. In
 // the checked build a use after the scope fails; the library copies the
 // text inside it. Empty for text whose size has no data.
+// lifetimebound: none, the result borrows the caller's bytes; the scope only stamps them
 BorrowedText lend_caller_text(const detail::BorrowScope& answer, gf_utf8_view view) {
     if (view.data == nullptr || view.size == 0U) {
         return BorrowedText();

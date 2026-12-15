@@ -13,6 +13,7 @@
 // under, as gui_forms_atomic_pool_thread_ending did here before.
 
 #include "gui_forms/threading.hpp"
+#include "gui_forms/detail/lifetime_attributes.hpp"
 #include "gui_forms/detail/process_static.hpp"
 
 
@@ -27,6 +28,7 @@
 #include <stxlib/view.hpp>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
@@ -112,7 +114,7 @@ namespace {
 
 // A batch checked and laid into `tasks` (State::tasks), as STXlib takes it;
 // throws as run documents.
-stxlib::View<stxlib::PoolTask> lay_batch(std::vector<stxlib::PoolTask>& table, const bool running,
+stxlib::View<stxlib::PoolTask> lay_batch(std::vector<stxlib::PoolTask>& table GUI_FORMS_LIFETIMEBOUND, const bool running,
                                          const bool on_worker, const std::span<const AtomicTask> tasks) {
     if (tasks.size() > std::numeric_limits<std::uint32_t>::max()) {
         throw std::length_error("atomic pool batch exceeds uint32_t");
@@ -191,12 +193,12 @@ enum SharedPhase : std::uint32_t {
 // code at exit and the workers are never joined there.
 struct SharedPool final {
     std::atomic<std::uint32_t> phase{shared_unmade};
-    alignas(stxlib::AtomicPool) std::byte bytes[sizeof(stxlib::AtomicPool)]{};
+    alignas(stxlib::AtomicPool) std::array<std::byte, sizeof(stxlib::AtomicPool)> bytes{};
     stxlib::AtomicPool* made{nullptr};
 
     [[nodiscard]] stxlib::AtomicPool& pool() noexcept { return *made; }
     void make(stxlib::AtomicPool&& created) noexcept {
-        made = ::new (static_cast<void*>(bytes)) stxlib::AtomicPool(static_cast<stxlib::AtomicPool&&>(created));
+        made = ::new (static_cast<void*>(bytes.data())) stxlib::AtomicPool(static_cast<stxlib::AtomicPool&&>(created));
     }
     void close() noexcept {
         if (made == nullptr) {

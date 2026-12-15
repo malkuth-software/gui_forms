@@ -13,6 +13,9 @@
 #include "../../engine/theme_compiler/control_inline_style.hpp"
 #include "../../theme_language/diagnostics/theme_diagnostics.hpp"
 #include "../../surface_root/access/surface_resource_access.hpp"
+#include "../../failure/fail_fast.hpp"
+#include "gui_forms/engine/theme_engine/theme_engine.hpp"
+#include "gui_forms/engine/theme_rules/theme_rules.hpp"
 #include "gui_forms/resources/image_atlas/image_atlas.hpp"
 #include "gui_forms/resources/stock_icons/stock_icons.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
@@ -26,6 +29,7 @@
 
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -45,6 +49,23 @@ struct ResourcesLifetime final {
 } // namespace detail
 
 namespace {
+// `theme`'s high-contrast records in `palette`, added to `made`.
+const HostHighContrast* made_host_high_contrast(std::vector<std::shared_ptr<const HostHighContrast>>& made,
+                                                const Theme& theme, const HighContrastPalette& palette) {
+    std::shared_ptr<HostHighContrast> host = gui_forms::detail::make_library_shared<HostHighContrast>();
+    (*host).theme = &theme;
+    (*host).rules_serial = theme.engine().rules().serial();
+    (*host).palette = palette;
+    (*host).roles = theme.definition().roles;
+    for (std::size_t index = 0U; index < (*host).roles.size(); ++index) {
+        ControlRoleRecipes& role = (*host).roles[index];
+        role = derive_high_contrast_recipes(std::move(role), static_cast<ControlVisualRole>(index), palette);
+    }
+    const HostHighContrast* const result = host.get();
+    made.push_back(std::move(host));
+    return result;
+}
+
 // Whether `window` is in `windows`.
 bool listed(const std::vector<SurfaceRoot*>& windows, const SurfaceRoot* window) noexcept {
     for (std::size_t index = 0U; index < windows.size(); ++index) {
@@ -89,7 +110,7 @@ void ApplicationResources::relayout_for_arrived_content() {
     }
 }
 
-void ApplicationResources::require_access(const char* operation) const {
+void ApplicationResources::require_access(const std::string_view operation) const {
     if (check_access()) {
         return;
     }
@@ -160,6 +181,8 @@ void ApplicationResources::set_theme(std::shared_ptr<const Theme> theme) {
 
 bool ApplicationResources::install_theme(std::shared_ptr<const Theme> theme) {
     require_access("theme mutation");
+    // Records of the themes it replaces are made again when asked for.
+    host_high_contrast_.clear();
     if (!theme) {
         throw std::invalid_argument("application theme may not be null");
     }
@@ -234,12 +257,44 @@ void ApplicationResources::note_system_colour_hints(const SystemColourHints& hin
     if (system_colour_hints_ == hints) {
         return;
     }
+    const bool palette_changed = !(system_colour_hints_.high_contrast == hints.high_contrast);
     system_colour_hints_ = hints;
     const SystemColourHints current = system_colour_hints_;
+    if (palette_changed) {
+        // Every window draws in the new palette (or GUI.Forms' own when the
+        // host left high contrast). No handler runs here.
+        host_high_contrast_.clear();
+        // Each window resolves again: its records are made in the new
+        // palette as its parts ask for them.
+        for (SurfaceRoot* const window : windows_) {
+            detail::SurfaceResourceAccess::show_host_high_contrast(*window);
+        }
+    }
     if (install_host_accent_theme() && !show_theme_in_windows()) {
         return;
     }
     gui_forms::detail::call_out_last(system_colour_hints_changed_, current);
+}
+
+const HostHighContrast* ApplicationResources::host_high_contrast(const Theme& theme) const noexcept {
+    const HighContrastPalette* const palette = system_colour_hints_.high_contrast.value();
+    if (palette == nullptr) {
+        return nullptr;
+    }
+    const std::uint64_t serial = theme.engine().rules().serial();
+    for (const std::shared_ptr<const HostHighContrast>& host : host_high_contrast_) {
+        if ((*host).theme == &theme && (*host).rules_serial == serial) {
+            return host.get();
+        }
+    }
+    // First asked for in this palette: made now, on the UI thread only (the
+    // cache is the UI thread's); allocation failure ends the process.
+    if (!check_access()) {
+        return nullptr;
+    }
+    const HostHighContrast* const made = gui_forms::detail::call_failing_fast(
+        "resources.host_high_contrast", &made_host_high_contrast, host_high_contrast_, theme, *palette);
+    return made;
 }
 
 // A program theme derived from an accent that follows the host (lodestone,

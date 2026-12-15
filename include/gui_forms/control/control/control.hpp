@@ -25,6 +25,7 @@
 #include "gui_forms/event.hpp"
 #include "gui_forms/events.hpp"
 #include "gui_forms/host/types/host_locale/host_locale.hpp"
+#include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/semantics.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
@@ -1116,7 +1117,13 @@ public:
     // The touchpad gestures (gesture_events.hpp: pinch to magnify, rotate,
     // smart magnify, swipe), raised by on_gesture's base. Kept with the
     // mouse events, in their record.
-    [[nodiscard]] Event<const GestureEventArgs&>& gesture() { return mouse_events().gesture; }
+    // Reaching the event to subscribe is the opt-in: it sets gesture input
+    // (below), so the window asks its host for gestures and a touch pinch
+    // arrives as magnify with its turn, not as Ctrl+wheel lines.
+    [[nodiscard]] Event<const GestureEventArgs&>& gesture() {
+        set_gesture_input(true);
+        return mouse_events().gesture;
+    }
     // Whether this control handles touchpad gestures: a control that
     // overrides on_gesture or subscribes to gesture() sets it, so that its
     // window asks its host for them (SurfaceRoot::gesture_input_requested;
@@ -1124,6 +1131,21 @@ public:
     // gesture handler never does).
     void set_gesture_input(bool requested) noexcept;
     [[nodiscard]] bool gesture_input() const noexcept { return gesture_input_; }
+    // What a touch-screen finger landing on this control may become
+    // (TouchAction, input_events.hpp): automatic (the default) inherits
+    // what the ancestors allow; any other value is this control's
+    // declaration, which the window intersects with the rest of the path
+    // when the first contact goes down. A change applies from the next
+    // contact; one already down keeps what was settled for it.
+    void set_touch_action(TouchAction action) noexcept { touch_action_ = action; }
+    [[nodiscard]] TouchAction touch_action() const noexcept { return touch_action_; }
+    // This control's part of the settle for a contact at `window_position`
+    // (TouchDeclaration): by default touch_action() and no pan of its own.
+    // A scrolling control adds the axes it scrolls and its position on
+    // them; a control whose default depends on its state (a track bar's
+    // orientation) answers it here while touch_action() is automatic. Read
+    // once per contact, at its settle, and by a fling at each step.
+    [[nodiscard]] virtual TouchDeclaration touch_declaration(Point window_position) const;
     [[nodiscard]] ControlBindingsCollection& data_bindings();
     [[nodiscard]] const ControlBindingsCollection& data_bindings() const;
     // Keeps `link`, a form binding's link of one of this control's
@@ -1213,14 +1235,41 @@ public:
     [[nodiscard]] Size measure_for_layout(const LayoutConstraint& constraint);
     // The baselines a layout container aligns this control by (stage L,
     // PLAN.md section 12.3): its first and last line boxes' baselines, as
-    // offsets from the top of its border box when laid out at `width`. None
-    // means it has no line box; the container then synthesizes one from the
-    // border box, as CSS does. The defaults answer none. Text that lays out
-    // in lines (TextBlock) and the CSS containers override them. Flex and
-    // grid alignment use the first baseline; an inline item in BlockPanel
-    // uses the last, as an inline-block does.
+    // offsets from the top of its border box when laid out at `width` (and
+    // at the height it measures at that width). None means it has no line
+    // box; the container then synthesizes one from the border box, as CSS
+    // does. The defaults answer none. Every stock control that shows text
+    // answers from the text it paints (Label, TextBlock, the buttons, check
+    // boxes and radio buttons, LinkLabel, the text fields, the up-down
+    // controls, DateTimePicker, ComboBox and ListBox), and FlexPanel,
+    // GridPanel and BlockPanel answer their first baseline-bearing item's,
+    // offset by its place, as CSS defines for flex, grid and block
+    // containers (layout study, stage A). Flex and grid alignment use the
+    // first baseline; an inline item in BlockPanel uses inline_baseline.
     [[nodiscard]] virtual stxlib::Optional<double> first_baseline(double width);
     [[nodiscard]] virtual stxlib::Optional<double> last_baseline(double width);
+    // The display a BlockPanel item style may give this control as an
+    // atomic inline box, and so the baseline it sits on a line by: by
+    // default DisplayKind::inline_block, which sits by its last baseline;
+    // FlexPanel answers inline_flex and GridPanel inline_grid, which sit by
+    // their first, as CSS's inline-flex and inline-grid do. In GUI.Forms the
+    // element chooses the container, so `display: inline-flex` is a
+    // FlexPanel laid out inline.
+    [[nodiscard]] virtual DisplayKind inline_display() const noexcept;
+    // The baseline inline_display gives: last_baseline for inline_block,
+    // first_baseline otherwise.
+    [[nodiscard]] stxlib::Optional<double> inline_baseline(double width);
+    // Whether a CSS container fills the space it assigns this control while
+    // the control has no item record of its own (layout study, stage A, as
+    // the owner amended it on 2026-12-13): FlexPanel grows it on the main
+    // axis and stretches it on the cross axis, GridPanel stretches it in
+    // both directions in its area, and BlockPanel gives it the panel's
+    // definite height. Its measure then answers only a floor and the
+    // contribution it makes where the container has no definite size. The
+    // default is false; a multi-line TextBox answers true, as a form wants
+    // a text area filled. An item record set for the child replaces the
+    // filling default whole.
+    [[nodiscard]] virtual bool fills_layout_slot() const noexcept;
     // Advances whenever this control becomes measure-dirty; a cache entry
     // stored under an earlier generation is never answered. Settles first
     // (see dirty()): a descendant's touch advances it at the settle.
@@ -1236,6 +1285,27 @@ public:
     // only when it can state the answer for every configuration.
     [[nodiscard]] virtual bool size_depends_on_content() const noexcept;
     [[nodiscard]] virtual bool sizes_children_from_content() const noexcept;
+    // Whether this control's parent lays it out as `display: contents`
+    // (mark_laid_out_as_contents): it has no box of its own. It paints
+    // nothing, takes no hits (its children do), measures as nothing, and
+    // passes a child's measure mark on to its parent as if the child were
+    // the parent's own; it stays in the semantic tree with its children.
+    // Cleared when the control is given a parent.
+    [[nodiscard]] bool laid_out_as_contents() const noexcept { return laid_out_as_contents_; }
+    // The font this control's font-relative lengths are measured in
+    // (layout study, stage B): `em` is its size and `ch` the advance of
+    // "0" in it, and the root control's size is every descendant's `rem`.
+    // By default the primary text font the control last asked for
+    // (text_font), or, for a control that shows no text, the theme's
+    // control typography through text_font, so a theme's root font size
+    // reaches every container. A control whose primary font is not its
+    // last asked overrides it.
+    [[nodiscard]] virtual FontSpec layout_font() const noexcept;
+    // Whether this control's layout reads the root's font through `rem`
+    // lengths: then a root font change lays it out again. The CSS
+    // containers answer from their last layout's styles and item records;
+    // the default is false.
+    [[nodiscard]] virtual bool uses_root_font_units() const noexcept;
     // The container's invalidation policy (property-capabilities study,
     // decision 9): the kinds of a descendant's touch that escalate to this
     // control's subtree mark instead of staying with the descendant (for
@@ -1394,6 +1464,12 @@ public:
     // and help metadata from depending on every subclass remembering to call a
     // particular base implementation.
     void apply_provider_semantics(SemanticDescriptor& descriptor) const;
+    // The control's part in the dialog that holds it, published as its
+    // node's dialog_button (the MCP dialogs design, M9): a dialog whose
+    // buttons are not Button::default_button or a cancel dialog result (a
+    // task dialog's) names them here. none leaves the control's own.
+    void set_semantic_dialog_button(SemanticDialogButton button) noexcept;
+    [[nodiscard]] SemanticDialogButton semantic_dialog_button() const noexcept { return semantic_dialog_button_; }
     [[nodiscard]] virtual std::vector<SemanticNode> semantic_virtual_children() const;
     // Enters the control's keyboard drag mode (the window's drag engine,
     // roadmap 2.1) on its subject: the begin_keyboard_drag rule action and
@@ -1869,6 +1945,16 @@ protected:
     // through requested bounds or a public layout control.
     void set_child_layout(const Ptr& child, Rect bounds);
     void set_child_layout_collapsed(const Ptr& child, bool collapsed);
+    // `display: contents` (layout study, stage B). A CSS container whose
+    // item style lays a child out as contents marks it so (each layout,
+    // before publishing slots) and lays out the child's children as its
+    // own items, publishing their slots through it. `item` is a direct
+    // child, or a descendant whose every ancestor below this control is
+    // laid out as contents; both throw std::invalid_argument for any other
+    // control. set_contents_item_layout sets the slot in `item`'s parent's
+    // coordinates, as that parent's set_child_layout would.
+    void mark_laid_out_as_contents(const Ptr& item, bool contents);
+    void set_contents_item_layout(const Ptr& item, Rect bounds);
     // Containing blocks of absolutely positioned children (stage L, phase
     // L5; PLAN sections 2.5 and 3.3). A container reports each such child's
     // resolution (the window records containing_block_not_parent once per
@@ -1897,6 +1983,9 @@ protected:
     }
     [[nodiscard]] bool prepare_command_activation();
     [[nodiscard]] bool focus_next_after_self();
+    // The control focus_next_after_self would focus, without moving focus:
+    // null when this control is not attached or nothing follows it.
+    [[nodiscard]] Control::Ptr focus_target_after_self() const;
     [[nodiscard]] virtual bool perform_dialog_command();
     [[nodiscard]] virtual bool supports_dialog_command() const noexcept;
     [[nodiscard]] virtual DialogResult command_dialog_result() const noexcept;
@@ -2456,6 +2545,8 @@ private:
     bool gesture_input_{};
     // decline_enablement_following was called.
     bool enablement_declined_{};
+    // Control::set_touch_action: packs beside the two bools above.
+    TouchAction touch_action_{TouchAction::automatic};
     // dispatcher_mutex_ guards dispatcher_state_: BeginInvoke reads it from a
     // worker while the UI thread attaches or detaches this control.
     mutable Mutex dispatcher_mutex_;
@@ -2533,6 +2624,8 @@ private:
     };
     mutable LastTextFont last_text_font_{};
     bool font_from_code_{};
+    // Laid out as `display: contents` by its parent (laid_out_as_contents).
+    bool laid_out_as_contents_{};
     std::vector<OwnerDecorationRecipe> owned_decorations_;
     std::unique_ptr<ActiveBorderState> active_border_{};
     ControlVisualStatus visual_status_{ControlVisualStatus::normal};
@@ -2545,6 +2638,7 @@ private:
     // deterministic when multiple nonvisual providers extend one control.
     ProviderTextMap provider_errors_;
     ProviderTextMap provider_help_;
+    SemanticDialogButton semantic_dialog_button_{SemanticDialogButton::none};
     Event<Dirty, bool> initialization_completed_;
     Event<const std::string&> name_changed_;
     Event<const std::string&> tool_tip_text_changed_;

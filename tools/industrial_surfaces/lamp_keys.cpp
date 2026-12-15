@@ -1384,8 +1384,8 @@ bool write_buffers(const std::string& path, const Image& image) {
     }
     // width, height, lamp count, then base, each lamp, and the coverage
     // plane; colour planes are premultiplied by coverage
-    const std::int32_t header[3] = {image.width, image.height, image.lamps};
-    bool ok = std::fwrite(header, sizeof(header), 1U, file) == 1U;
+    const std::array<std::int32_t, 3> header{image.width, image.height, image.lamps};
+    bool ok = std::fwrite(header.data(), sizeof(std::int32_t), header.size(), file) == header.size();
     ok = ok && std::fwrite(image.base.data(), sizeof(float), image.base.size(), file) == image.base.size();
     for (std::int32_t i = 0; i < image.lamps; ++i) {
         const std::vector<float>& glow = image.glow[static_cast<std::size_t>(i)];
@@ -1525,12 +1525,12 @@ Scene make_indicator() {
 }
 
 struct Style final {
-    const char* name{};
+    std::string_view name{};
     Grade grade{};
     Legend legend{Legend::none};
     bool blocked{};
-    const char* upper{""};
-    const char* lower{""};
+    std::string_view upper{""};
+    std::string_view lower{""};
     bool coil_at_back{};  // long horizontal coils just above a frosted back
     double sidewall{0.12};  // the lens's height above the panel
     bool one_coil{};        // one large, sparse coil across the middle (the dialog's OK)
@@ -1831,7 +1831,8 @@ std::int32_t run_program(std::int32_t argc, char** argv) {
         static_cast<void>(std::fprintf(stderr, "lamps: the embedded font pack holds no Portsmouth Mono (PortsmouthMono.ttf)\n"));
         return 1;
     }
-    if (argc == 2 && std::string(argv[1]) == "--legend-test") {
+    const char* const first = argc > 1 ? argv[1] : nullptr;
+    if (argc == 2 && first != nullptr && std::string_view(first) == "--legend-test") {
         return lamps::legend_test(writer);
     }
     if (argc < 4) {
@@ -1839,9 +1840,14 @@ std::int32_t run_program(std::int32_t argc, char** argv) {
                                                "       gui_forms_lamp_keys --legend-test\n"));
         return 2;
     }
-    const std::string directory = argv[1];
+    const char* const directory_text = argv[1];
+    const char* const family_text = argv[3];
+    if (directory_text == nullptr || family_text == nullptr) {
+        return 2;
+    }
+    const std::string directory = directory_text;
     const std::int32_t size = std::clamp(std::atoi(argv[2]), 16, 2048);
-    const std::string family = argv[3];
+    const std::string family = family_text;
     lamps::room_light = lamps::room_on_upward_surface();
     // name, σ per channel, albedo, glow reach, room source, silvered back, glow gain
     const lamps::Grade clear{"clear", lamps::Vec3{0.05, 0.05, 0.05}, 0.9, 0.03, 0.02, 0.0, 1.0};
@@ -1920,8 +1926,11 @@ std::int32_t run_program(std::int32_t argc, char** argv) {
     }
     const std::array<lamps::Vec3, lamps::max_lamps> colours = {lamps::Vec3{1.0, 0.55, 0.10}, lamps::Vec3{1.0, 0.16, 0.05}};
     for (const lamps::Style& style : styles) {
+        // The style's name as text the reports below print.
+        const std::string name(style.name);
         const bool keyed = family == "annunciator" || family == "dialog" || family == "lit";
-        lamps::Scene shape = keyed ? lamps::make_annunciator(writer, style.upper, style.lower, style.sidewall)
+        lamps::Scene shape = keyed ? lamps::make_annunciator(writer, std::string(style.upper), std::string(style.lower),
+                                                             style.sidewall)
                              : family == "indicator" ? lamps::make_indicator()
                                                      : lamps::make_keycap();
         shape.grade = style.grade;
@@ -1969,10 +1978,10 @@ std::int32_t run_program(std::int32_t argc, char** argv) {
             const std::array<double, 4> needed = lamps::required_slices(shape);
             const std::array<double, 4>& declared =
                 style.bezel                                 ? gui_forms::engine_light::bezel_bake_slices
-                : std::string_view(style.name) == "candy"   ? gui_forms::engine_light::candy_bake_slices
+                : style.name == "candy"                     ? gui_forms::engine_light::candy_bake_slices
                                                             : gui_forms::engine_light::key_bake_slices;
             std::printf("%-12s %-22s slices needed %.3f %.3f %.3f %.3f (declared %.3f %.3f %.3f %.3f)\n", family.c_str(),
-                        style.name, needed[0], needed[1], needed[2], needed[3], declared[0], declared[1], declared[2],
+                        name.c_str(), needed[0], needed[1], needed[2], needed[3], declared[0], declared[1], declared[2],
                         declared[3]);
             for (std::size_t side = 0U; side < needed.size(); ++side) {
                 if (needed[side] > declared[side]) {
@@ -1980,7 +1989,7 @@ std::int32_t run_program(std::int32_t argc, char** argv) {
                     static_cast<void>(std::fprintf(stderr,
                                                    "lamps: %s needs a nine-slice margin of %.3f on side %zu, past "
                                                    "the %.3f declared in light_planes.hpp; widen it there\n",
-                                                   style.name, needed[side], side, declared[side]));
+                                                   name.c_str(), needed[side], side, declared[side]));
                     return 1;
                 }
             }
@@ -1992,13 +2001,13 @@ std::int32_t run_program(std::int32_t argc, char** argv) {
                 lamps::Scene sunk = shape;
                 sunk.press = pressed != 0 ? 0.04 : 0.0;
                 const std::array<double, 5> top = lamps::key_top_shares(sunk);
-                const bool candy = std::string_view(style.name) == "candy";
+                const bool candy = style.name == "candy";
                 const std::array<double, 4>& declared =
                     candy ? (pressed != 0 ? gui_forms::engine_light::candy_top_down
                                           : gui_forms::engine_light::candy_top_up)
                           : (pressed != 0 ? gui_forms::engine_light::key_top_down
                                           : gui_forms::engine_light::key_top_up);
-                std::printf("%-12s %-22s top %s %.4f %.4f %.4f %.4f radius %.4f\n", family.c_str(), style.name,
+                std::printf("%-12s %-22s top %s %.4f %.4f %.4f %.4f radius %.4f\n", family.c_str(), name.c_str(),
                             pressed != 0 ? "down" : "up", top[0], top[1], top[2], top[3], top[4]);
                 for (std::size_t side = 0U; side < declared.size(); ++side) {
                     if (std::abs(top[side] - declared[side]) > 0.002) {
@@ -2006,7 +2015,7 @@ std::int32_t run_program(std::int32_t argc, char** argv) {
                         static_cast<void>(std::fprintf(stderr,
                                                        "lamps: %s's top is %.4f on side %zu, not the %.4f declared "
                                                        "in light_planes.hpp; set it there\n",
-                                                       style.name, top[side], side, declared[side]));
+                                                       name.c_str(), top[side], side, declared[side]));
                         return 1;
                     }
                 }
@@ -2028,11 +2037,11 @@ std::int32_t run_program(std::int32_t argc, char** argv) {
             const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
             // The lit family's stems are the light_map primitive's bake names.
             const std::string prefix = family == "lit" ? std::string() : family + "_";
-            const std::string stem = directory + "/" + prefix + style.name + (pressed != 0 ? "_down" : "_up");
+            const std::string stem = directory + "/" + prefix + name + (pressed != 0 ? "_down" : "_up");
             const bool written = lamps::write_buffers(stem + ".f32", image) &&
                                  lamps::write_preview(stem + "_off.bmp", image, colours, 0.0) &&
                                  lamps::write_preview(stem + "_on.bmp", image, colours, 1.0);
-            std::printf("%-12s %-22s %-4s %dx%d  %.2f s%s\n", family.c_str(), style.name, pressed != 0 ? "down" : "up", width, height,
+            std::printf("%-12s %-22s %-4s %dx%d  %.2f s%s\n", family.c_str(), name.c_str(), pressed != 0 ? "down" : "up", width, height,
                         seconds, written ? "" : "  (write failed)");
             if (!written) {
                 return 1;

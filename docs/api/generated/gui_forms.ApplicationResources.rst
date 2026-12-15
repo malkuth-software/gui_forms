@@ -143,6 +143,8 @@ gui_forms::ApplicationResources
 
       * - :cpp:func:`relayout_for_arrived_content <gui_forms::ApplicationResources::relayout_for_arrived_content>`
         - Content arrived after the windows were shown (a page file such as a fallback face fetched on demand, page_files.hpp): every window sharing these resources is measured, arranged and painted again at its next settle, so text that drew a missing face is shaped again.
+      * - :cpp:func:`host_high_contrast <gui_forms::ApplicationResources::host_high_contrast>`
+        - :cpp:func:`theme <gui_forms::ApplicationResources::theme>`'s high-contrast records in the host's palette (SystemColour Hints::high_contrast), the palette in force now: null while the host reports none.
       * - :cpp:func:`theme_variant_missing_reported <gui_forms::ApplicationResources::theme_variant_missing_reported>`
         - Whether the warning W403 ``theme_variant_missing`` has been written for ``theme_id`` in ``scheme`` by these resources' windows.
       * - :cpp:func:`compile_user_theme <gui_forms::ApplicationResources::compile_user_theme>`
@@ -356,6 +358,10 @@ gui_forms::ApplicationResources
    .. cpp:function:: void relayout_for_arrived_content()
 
       Content arrived after the windows were shown (a page file such as a fallback face fetched on demand, page_files.hpp): every window sharing these resources is measured, arranged and painted again at its next settle, so text that drew a missing face is shaped again. GUI.Forms calls it when the host announces an arrival.
+
+   .. cpp:function:: const HostHighContrast* host_high_contrast(const Theme& theme) const noexcept
+
+      :cpp:func:`theme <gui_forms::ApplicationResources::theme>`'s high-contrast records in the host's palette (SystemColour Hints::high_contrast), the palette in force now: null while the host reports none. Made the first time any context asks for the theme (a window, dialog or control created or attached while the palette is in force takes it at once), on the UI thread; another thread gets only records already made. Control::visual_context and the window's own contexts carry them (ControlVisualContext::host_high_contrast).
 
    .. cpp:function:: bool theme_variant_missing_reported(std::string_view theme_id, ColourScheme scheme) const noexcept
 

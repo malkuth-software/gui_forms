@@ -42,6 +42,9 @@ Two rules apply to the call:
 - **Pick the window flag.** `GF_CONFORMANCE_FLAGS_NONE` runs the checks
   that need no display, for headless CI. `GF_CONFORMANCE_FLAGS_WINDOW` adds
   the window checks, which show a window briefly and need a display.
+  `GF_CONFORMANCE_FLAGS_WINDOW_ONLY` runs the window checks alone: run it
+  and `GF_CONFORMANCE_FLAGS_NONE` as two test processes to keep each test
+  short. A part that takes over five seconds is named on a `SLOW` line.
 
 Without a display the kit checks, on created windows and controls:
 

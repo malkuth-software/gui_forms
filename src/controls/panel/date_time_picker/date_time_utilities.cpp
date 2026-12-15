@@ -72,10 +72,10 @@ bool civil_in_range(DateTimeValue value, DateTimeValue minimum,
 }
 
 [[nodiscard]] std::string padded(std::uint32_t value, std::uint32_t digits) {
-    char buffer[32]{};
+    std::array<char, 32> buffer{};
     // The buffer fits the longest text this format writes.
-    static_cast<void>(std::snprintf(buffer, sizeof(buffer), digits == 2U ? "%02u" : "%04u", value));
-    return buffer;
+    static_cast<void>(std::snprintf(buffer.data(), buffer.size(), digits == 2U ? "%02u" : "%04u", value));
+    return buffer.data();
 }
 
 [[nodiscard]] std::string format_date_time(

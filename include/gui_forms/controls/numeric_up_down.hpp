@@ -107,9 +107,15 @@ public:
 protected:
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
     void publish_part_geometry(std::span<PartGeometry> geometry) const override;
+    // The minimum and the maximum, formatted as the field shows them: the
+    // widest the value can be, so typing never resizes the control.
+    [[nodiscard]] std::vector<std::string> natural_samples() const override;
+    [[nodiscard]] double spin_column_width() const noexcept override;
 
 private:
     friend struct NumericUpDownScrub;
+    // `number` formatted as the field shows a value.
+    [[nodiscard]] std::string formatted_number(double number) const;
     friend struct detail::StateFlipAccess;
 
     struct EditorChangeCallback final {

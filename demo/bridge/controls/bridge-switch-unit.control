@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- bridge-switch-unit.control: a commanded unit (a pump, a valve, a breaker, a
+     fan): its command switch and the feedback lamp beside it, the
+     OpenBridge pump, valve and motor symbols in their faceplate form. The
+     command is two-way; the feedback is the program's. -->
+<control xmlns="urn:gui-forms:control:1" name="bridge-switch-unit" version="1.0"
+         base="user-control" family="card">
+
+  <property name="caption" kind="text" default="" bindable="one-way" category="Appearance" localizable="yes"/>
+  <property name="command-on" kind="boolean" default="false" bindable="two-way" category="Behavior" changed="command-changed" affects="paint semantics"/>
+  <property name="feedback" kind="enumeration" default="off" bindable="one-way" category="Appearance" affects="paint semantics">
+    <choice name="off"/>
+    <choice name="on"/>
+    <choice name="error"/>
+    <choice name="fault"/>
+  </property>
+  <property name="feedback-text" kind="text" default="" bindable="one-way" category="Appearance"/>
+
+  <event name="command-changed" payload="boolean"/>
+
+  <part name="face" role="face" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+  <part name="edge" role="edge" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+
+  <children>
+    <flex-panel id="@content" dock="fill" padding="8 10" margin="0"
+                style="flex-direction: column; row-gap: 4px">
+      <label id="@caption" classes="bridge-caption" margin="0">
+        <bind property="text" to="self.caption" mode="one-way"/>
+      </label>
+      <flex-panel id="@line" margin="0" style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
+        <toggle-switch id="@command" margin="0" on-text="ON" off-text="OFF" accessible-name="Command">
+          <bind property="checked" to="self.command-on" mode="two-way"/>
+        </toggle-switch>
+        <indicator-lamp id="@feedback" margin="0">
+          <bind property="state" to="self.feedback" mode="one-way"/>
+          <bind property="text" to="self.feedback-text" mode="one-way"/>
+        </indicator-lamp>
+      </flex-panel>
+    </flex-panel>
+  </children>
+
+  <focus target="none"/>
+
+  <semantics role="group" name="property(accessible-name) or @caption.text" children="exposed"/>
+</control>

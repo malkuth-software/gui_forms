@@ -2900,6 +2900,14 @@ bool CompilePass::lower_declarations(std::size_t rule_index, bool important, con
             continue;
         }
         PropertyClass kind = classify(folded_);
+        // A theme sets no lengths (layout study, stage B): the panels' gaps
+        // are the form's, in px, em or rem, and density follows the root
+        // font size through rem.
+        if (kind == PropertyClass::custom && (folded_ == "--row-gap" || folded_ == "--column-gap")) {
+            report(DiagnosticCode::property_not_admitted, property,
+                   property_ + ": a theme sets no gap; set it in the form");
+            continue;
+        }
         if (kind == PropertyClass::custom && registered_anywhere(token_text(property))) {
             style_nodes_.push_back(static_cast<std::uint32_t>(child));
         }
@@ -4482,6 +4490,7 @@ bool skipped_token(TokenKind kind) noexcept {
 }
 
 // The family registered as `written` (kebab case), or empty.
+// lifetimebound: none, the family names are static
 std::string_view family_named(std::string_view written) {
     const std::string registered = registered_name_from_kebab(written);
     std::string_view family{};

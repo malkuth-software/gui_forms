@@ -32,5 +32,6 @@ strict_forms
 assurance
 arinc-661
 openbridge
+openbridge-mapping
 control-capabilities
 ```

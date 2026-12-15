@@ -26,9 +26,6 @@
 namespace gui_forms {
 namespace {
 
-// The largest file the page hands over.
-constexpr std::size_t maximum_page_file_bytes = 64U * 1024U * 1024U;
-
 // Whether `path` is plainly relative to the page: not empty, no leading `/`,
 // no `..` part, and only ASCII letters, digits, `.`, `_`, `-` and `/` (so no
 // scheme, query or escape).
@@ -256,8 +253,6 @@ PageFileAnswer request_page_file(std::string_view path) {
     if (started != 0U) {
         detail::start_page_fetch(started, started_path, 0);
     }
-#else
-    static_cast<void>(maximum_page_file_bytes);
 #endif
     return answer;
 }

@@ -5,6 +5,7 @@
 // and column; the shown tree stays) and a repaired one (shown in its place).
 
 #include <gui_forms/application.hpp>
+#include <gui_forms/borrow/lifetimebound/lifetimebound.hpp>
 #include <gui_forms/controls/button.hpp>
 #include <gui_forms/controls/check_box.hpp>
 #include <gui_forms/controls/panel.hpp>
@@ -49,7 +50,7 @@ constexpr std::string_view broken_text = R"(<?xml version="1.0" encoding="UTF-8"
 </form>
 )";
 
-stxlib::View<char> view_of(std::string_view text) {
+stxlib::View<char> view_of(std::string_view text GUI_FORMS_LIFETIMEBOUND) {
     return stxlib::View<char>(text.data(), text.size());
 }
 

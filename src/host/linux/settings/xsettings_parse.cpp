@@ -1,5 +1,7 @@
 #include "xsettings_parse.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+
 #include <cstddef>
 #include <optional>
 
@@ -74,13 +76,13 @@ bool resource_blank(char character) noexcept {
 // inside `text` (first <= size, count <= size - first). Unlike substr, it
 // has no out_of_range to throw, so the noexcept parsers here cannot let one
 // escape (CERT tidy bugprone-exception-escape).
-std::string_view slice(std::string_view text, std::size_t first, std::size_t count) noexcept {
+std::string_view slice(std::string_view text GUI_FORMS_LIFETIMEBOUND, std::size_t first, std::size_t count) noexcept {
   const std::string_view part(text.data() + first, count);
   return part;
 }
 
 // `line` without its leading and trailing blanks.
-std::string_view trim_blanks(std::string_view line) noexcept {
+std::string_view trim_blanks(std::string_view line GUI_FORMS_LIFETIMEBOUND) noexcept {
   std::size_t first = 0U;
   while (first < line.size() && resource_blank(line[first])) {
         ++first;

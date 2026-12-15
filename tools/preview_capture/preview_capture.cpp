@@ -106,7 +106,8 @@ const char* option_value(std::int32_t argc, char** argv, std::int32_t index) {
 std::optional<CaptureOptions> parse_options(std::int32_t argc, char** argv) {
     CaptureOptions options{};
     for (std::int32_t index = 1; index < argc; index = index + 2) {
-        const std::string_view name(argv[index]);
+        const char* const given = argv[index];
+        const std::string_view name = given != nullptr ? std::string_view(given) : std::string_view{};
         const char* const value = option_value(argc, argv, index);
         if (value == nullptr) {
             print_usage();

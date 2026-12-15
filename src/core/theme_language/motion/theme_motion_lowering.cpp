@@ -4,6 +4,8 @@
 
 #include "../source_text/theme_source_text.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <array>
@@ -1194,7 +1196,7 @@ struct LaterPosition final {
 };
 
 // The primitive a rule selects by name, or empty when it selects none.
-std::string_view selected_primitive(const ThemeRule& rule) noexcept {
+std::string_view selected_primitive(const ThemeRule& rule GUI_FORMS_LIFETIMEBOUND) noexcept {
     for (const RuleDeclaration& declaration : rule.declarations) {
         if (declaration.property == primitive_property) {
             return declaration.name;

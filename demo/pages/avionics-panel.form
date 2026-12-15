@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The Gallery's avionics-panel page: a flight deck panel: heading,
+   attitude, air data, an engine gauge, autopilot mode keys and an alert.
+   gui_forms_add_form() compiles this document into avionics-panel_form.hpp
+   at build time, with the bridge composites (demo/bridge/controls) listed
+   in COMPOSITES.
+
+   One panel holds both styles side by side: the OpenBridge-style
+   composites and the ARINC 661-style widgets (stock controls until the
+   ARINC 661 importer supplies them). The panel is a CSS flex row that
+   wraps its two halves, and each half wraps its items, so a larger text
+   scale reflows the panel and, past its height, scrolls it; nothing in
+   it has a fixed position. The page sets the Lodestar theme
+   (demo/themes/lodestar) on the panel and keeps the behaviour: the
+   readouts' formatted texts and the answers to the keys and levers.
+
+   gallery.avionics.document is a declared boundary only: the page
+   moves its children into the shell's page body (a 1000 x 760
+   design surface). -->
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.avionics.document"
+    design-size="1000 760">
+
+  <label id="gallery.avionics.heading"
+      text="AVIONICS PANEL"
+      classes="heading page-title"
+      bounds="24 18 620 34"/>
+  <label id="gallery.avionics.lead"
+      text="A flight deck page in both styles: OpenBridge-style composites and ARINC 661-style widgets, in the Lodestar palette."
+      classes="muted body"
+      bounds="26 52 920 24"/>
+
+  <panel id="gallery.avionics.panel"
+      accessible-name="Avionics panel"
+      classes="bridge-ground"
+      border-style="line"
+      bounds="24 84 952 652">
+    <flex-panel id="gallery.avionics.layout"
+        dock="fill"
+        margin="0"
+        padding="12"
+        auto-scroll="true"
+        style="flex-direction: row; flex-wrap: wrap; align-items: flex-start; column-gap: 16px; row-gap: 16px">
+      <flex-panel id="gallery.avionics.ob"
+          accessible-name="OpenBridge style"
+          margin="0"
+          item-style="flex: 1 1 440px"
+          style="flex-direction: row; flex-wrap: wrap; align-items: flex-start; column-gap: 10px; row-gap: 10px">
+        <label id="gallery.avionics.ob.title"
+            text="OpenBridge style"
+            classes="bridge-section-title"
+            margin="0"
+            item-style="flex: 1 1 100%"/>
+        <bridge-top-bar id="gallery.avionics.ob.top-bar"
+            title="FLIGHT DECK"
+            context="FL350 · CRUISE"
+            time-text="14:32Z"
+            alert-count="1"
+            accessible-name="Flight deck top bar"
+            item-style="flex: 1 1 100%"
+            classes="bridge-card"
+            margin="0"/>
+        <bridge-heading id="gallery.avionics.ob.heading"
+            caption="HEADING"
+            heading="274"
+            heading-text="274°"
+            course-text="TRK 276°"
+            classes="bridge-card"
+            margin="0"/>
+        <bridge-attitude id="gallery.avionics.ob.attitude"
+            caption="ATTITUDE"
+            pitch="2.5"
+            roll="-8"
+            pitch-text="+2.5°"
+            roll-text="8° L"
+            classes="bridge-card"
+            margin="0"/>
+        <bridge-setpoint-readout id="gallery.avionics.ob.airspeed"
+            caption="AIRSPEED"
+            value-text="280"
+            setpoint-text="SEL 285"
+            unit="kt"
+            classes="bridge-card"
+            margin="0"/>
+        <bridge-readout id="gallery.avionics.ob.altitude"
+            caption="ALTITUDE"
+            value-text="35 000"
+            unit="ft"
+            classes="bridge-card"
+            margin="0"/>
+        <bridge-radial-gauge id="gallery.avionics.ob.n1"
+            caption="ENGINE 1 N1"
+            value="86"
+            value-text="86.0"
+            unit="%"
+            classes="bridge-card"
+            margin="0"/>
+        <flex-panel id="gallery.avionics.ob.modes"
+            accessible-name="Autopilot modes"
+            margin="0"
+            style="flex-direction: row; flex-wrap: wrap; column-gap: 6px; row-gap: 6px">
+          <bridge-mode-key id="gallery.avionics.ob.mode.hdg" text="HDG" lamp-state="on" margin="0"/>
+          <bridge-mode-key id="gallery.avionics.ob.mode.nav" text="NAV" lamp-state="off" margin="0"/>
+          <bridge-mode-key id="gallery.avionics.ob.mode.alt" text="ALT" lamp-state="on" margin="0"/>
+        </flex-panel>
+        <bridge-alert-row id="gallery.avionics.ob.alert"
+            lamp-state="on"
+            title="FUEL IMBALANCE"
+            detail="Left tank 420 kg above right"
+            time-text="14:29Z"
+            item-style="flex: 1 1 100%"
+            classes="bridge-card"
+            margin="0"/>
+      </flex-panel>
+      <flex-panel id="gallery.avionics.a661"
+          accessible-name="ARINC 661 style"
+          margin="0"
+          item-style="flex: 1 1 360px"
+          style="flex-direction: column; align-items: stretch; row-gap: 10px">
+        <label id="gallery.avionics.a661.title"
+            text="ARINC 661 style"
+            classes="a661-title"
+            margin="0"/>
+        <flex-panel id="gallery.avionics.a661.fcu"
+            margin="0"
+            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
+          <label id="gallery.avionics.a661.fcu.speed-caption"
+              text="SPD"
+              classes="a661-label"
+              margin="0"/>
+          <numeric-up-down id="gallery.avionics.a661.fcu.speed"
+              accessible-name="Selected speed"
+              maximum="350"
+              minimum="100"
+              value="285"
+              increment="1"
+              classes="a661-setpoint"
+              margin="0"/>
+          <label id="gallery.avionics.a661.fcu.heading-caption"
+              text="HDG"
+              classes="a661-label"
+              margin="0"/>
+          <numeric-up-down id="gallery.avionics.a661.fcu.heading"
+              accessible-name="Selected heading"
+              maximum="360"
+              minimum="0"
+              value="274"
+              increment="1"
+              classes="a661-setpoint"
+              margin="0"/>
+        </flex-panel>
+        <flex-panel id="gallery.avionics.a661.keys"
+            margin="0"
+            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
+          <button id="gallery.avionics.a661.key.hdg-sel"
+              text="HDG SEL"
+              classes="a661-key"
+              margin="0"/>
+          <button id="gallery.avionics.a661.key.alt-hold"
+              text="ALT HOLD"
+              classes="a661-key"
+              margin="0"/>
+          <button id="gallery.avionics.a661.key.vnav"
+              text="VNAV"
+              classes="a661-key"
+              margin="0"/>
+          <toggle-switch id="gallery.avionics.a661.key.athr"
+              text="A/THR"
+              checked="true"
+              on-text="ON"
+              off-text="OFF"
+              classes="a661-label"
+              margin="0"/>
+        </flex-panel>
+        <flex-panel id="gallery.avionics.a661.annunciators"
+            margin="0"
+            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
+          <label id="gallery.avionics.a661.fma.thrust"
+              text="SPEED"
+              classes="a661-active"
+              margin="0"/>
+          <label id="gallery.avionics.a661.fma.vertical"
+              text="VNAV PTH"
+              classes="a661-active"
+              margin="0"/>
+          <label id="gallery.avionics.a661.fma.lateral"
+              text="LNAV"
+              classes="a661-active"
+              margin="0"/>
+          <label id="gallery.avionics.a661.fma.armed"
+              text="APP"
+              classes="a661-select"
+              margin="0"/>
+        </flex-panel>
+        <flex-panel id="gallery.avionics.a661.gauges"
+            margin="0"
+            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
+          <radial-gauge id="gallery.avionics.a661.n1"
+              accessible-name="Engine 1 N1"
+              bounds="0 0 112 112"
+              maximum="110"
+              minimum="0"
+              value="86"
+              units="%N1"
+              tick-frequency="10"
+              show-value="true"
+              margin="0"/>
+          <radial-gauge id="gallery.avionics.a661.egt"
+              accessible-name="Engine 1 EGT"
+              bounds="0 0 112 112"
+              maximum="1000"
+              minimum="0"
+              value="612"
+              units="°C"
+              tick-frequency="100"
+              show-value="true"
+              margin="0"/>
+        </flex-panel>
+        <flex-panel id="gallery.avionics.a661.messages"
+            margin="0"
+            style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
+          <label id="gallery.avionics.a661.message.fuel"
+              text="FUEL IMBAL"
+              classes="a661-caution"
+              margin="0"/>
+          <check-box id="gallery.avionics.a661.message.ack"
+              text="ACK"
+              classes="a661-select"
+              margin="0"/>
+          <indicator-lamp id="gallery.avionics.a661.message.master"
+              text="MASTER CAUT"
+              state="on"
+              margin="0"/>
+        </flex-panel>
+      </flex-panel>
+    </flex-panel>
+  </panel>
+</scaled-panel>

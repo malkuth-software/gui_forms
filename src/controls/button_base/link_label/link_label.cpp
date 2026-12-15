@@ -80,9 +80,21 @@ const ControlAnatomy& LinkLabel::anatomy() const noexcept {
 
 double LinkLabel::text_baseline() const noexcept {
     const Rect bounds = local_bounds();
-    const double size = text_font(font.read()).size;
-    const double baseline = std::max(size, (bounds.height + size) * 0.5 - 1.0);
+    const double baseline = field_text_baseline(bounds.height, text_font(font.read()));
     return baseline;
+}
+
+stxlib::Optional<double> LinkLabel::first_baseline(const double width) {
+    if (display_text().empty()) {
+        return stxlib::Optional<double>::none();
+    }
+    const double height = measure_for_layout(width_given_query(width)).height;
+    return stxlib::Optional<double>::of(field_text_baseline(height, text_font(font.read())));
+}
+
+stxlib::Optional<double> LinkLabel::last_baseline(const double width) {
+    const stxlib::Optional<double> single = first_baseline(width);
+    return single;
 }
 
 // The text's measured advance: the window's text metrics, which the host

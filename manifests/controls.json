@@ -233,7 +233,7 @@
       "type": "SvgItem",
       "header": "gui_forms/controls/svg_item.hpp",
       "category": "Information display",
-      "purpose": "Displays a retained SVG drawing or a selected element in the drawing's original coordinates.",
+      "purpose": "Displays a retained SVG drawing, or one item of an SVG document at the item's own geometry.",
       "winforms": "GUI.Forms-only",
       "status": "provisional",
       "gallery_page": null,

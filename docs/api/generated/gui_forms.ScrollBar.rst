@@ -277,6 +277,10 @@ gui_forms::ScrollBar
 
    .. rubric:: Extension points
 
+   .. cpp:function:: TouchDeclaration touch_declaration(Point window_position) const override
+
+      A finger on the bar moves its thumb along the bar's own axis; a drag across it pans whatever scrolls it (TouchAction). While touch_action() is automatic the declaration follows the orientation: pan_y and pinch_zoom for a horizontal bar, pan_x and pinch_zoom for a vertical one.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
       Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.

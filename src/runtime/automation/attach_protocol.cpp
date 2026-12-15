@@ -7,6 +7,8 @@
 
 #include "attach_endpoint.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+
 #include <stxlib/clocks.hpp>
 #include <stxlib/io.hpp>
 #include <stxlib/json.hpp>
@@ -57,7 +59,7 @@ std::string clean_field(std::string_view text, std::size_t limit) {
 // requirement failure. This file is compiled into the gui-forms-attach
 // bridge too, which links only STXlib, so it uses STXlib's requirement
 // rather than GUI.Forms' proven calls.
-std::string_view slice_within(const std::string_view text, const std::size_t offset,
+std::string_view slice_within(const std::string_view text GUI_FORMS_LIFETIMEBOUND, const std::size_t offset,
                               const std::size_t count) noexcept {
     STXLIB_REQUIRE(offset <= text.size() && count <= text.size() - offset,
                    "attach protocol: slice outside the scanned text");
@@ -69,7 +71,7 @@ bool is_space(char character) noexcept {
     return character == ' ' || character == '\t' || character == '\r' || character == '\n';
 }
 
-std::string_view trimmed(std::string_view text) noexcept {
+std::string_view trimmed(std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept {
     std::size_t start = 0U;
     while (start < text.size() && is_space(text[start])) {
         ++start;
@@ -107,7 +109,7 @@ std::string member_string(const stxlib::JsonDocument& document, stxlib::JsonRef 
 
 // The first word of `text` from `start`, which moves past it and the
 // spaces after it.
-std::string_view next_word(std::string_view text, std::size_t& start) noexcept {
+std::string_view next_word(std::string_view text GUI_FORMS_LIFETIMEBOUND, std::size_t& start) noexcept {
     while (start < text.size() && is_space(text[start])) {
         ++start;
     }

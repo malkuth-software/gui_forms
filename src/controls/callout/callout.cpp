@@ -2,6 +2,7 @@
 #include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/callout.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/presentation/presentation_types.hpp"
 #include "../dialog_presentation/provisional_child.hpp"
 
 #include "gui_forms/controls/button.hpp"
@@ -357,7 +358,7 @@ void Callout::on_mouse_move(MouseEventArgs& arguments) {
     if (eligible_for_input()) {
         const Rect client = client_rectangle();
         const Placement placed = placement(Size{client.width, client.height});
-        const bool hot = placed.close.contains(arguments.location);
+        const bool hot = pointer_target_around(placed.close).contains(arguments.location);
         if (hot != hot_close_) {
             hot_close_ = hot;
             invalidate(Dirty::paint);
@@ -386,7 +387,7 @@ void Callout::on_mouse_down(MouseEventArgs& arguments) {
         arguments.handled = true;
         const Rect client = client_rectangle();
         const Placement placed = placement(Size{client.width, client.height});
-        if (placed.close.contains(arguments.location)) {
+        if (pointer_target_around(placed.close).contains(arguments.location)) {
             pressed_close_ = true;
             set_pointer_capture(true);
             invalidate(Dirty::paint);
@@ -404,7 +405,7 @@ void Callout::on_mouse_up(MouseEventArgs& arguments) {
             pressed_close_ = false;
             set_pointer_capture(false);
             invalidate(Dirty::paint);
-            if (placed.close.contains(arguments.location)) {
+            if (pointer_target_around(placed.close).contains(arguments.location)) {
                 finish(CalloutCloseReason::close_button);
             }
         }

@@ -167,6 +167,10 @@ DispatchDrainResult SurfaceRoot::drain_posted_work(std::size_t maximum_callbacks
             // callable, or what it owns, alive.
             std::function<void()> callback = std::move((*work).callback);
             (*work).callback = {};
+            // The work runs on the path it was posted on, and only that
+            // one (M6): a post made by the model's act is the model's, any
+            // other post the program's, even inside the act's nested loop.
+            const detail::ModelCauseScope cause((*work).model_cause);
             callback();
             (*work).state.store(DispatchOperationState::completed,
                               stxlib::MemoryOrder::release);

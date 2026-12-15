@@ -420,6 +420,17 @@ gui_forms::SurfaceRoot
       **hovered_control** : ``Control::Ptr``, read-only
          The control the pointer is over, or null.
 
+      **touch_hold_ring_shown** : ``bool``, read-only
+         A ring shows, and whether it completed.
+
+      **touch_hold_ring_completed** : ``bool``, read-only
+
+      **touch_fling_running** : ``bool``, read-only
+         A touch fling is running: the momentum of a touch pan, on the window's display-paced frames (settle_touch_action's notes).
+
+      **scroll_snap_running** : ``bool``, read-only
+         A scroll snap is waiting for its scroll to rest or gliding to its snap point (ScrollSnap; touch_pan/window_touch_pan.cpp): the glide of a precise scroll that came to rest off a snap point of a control whose scroll_snap asks for one.
+
       **gesture_input_requested** : ``bool``, read-only
          Whether the window asks its host for touchpad gestures: set by the window
          itself (:cpp:func:`set_gesture_input <gui_forms::SurfaceRoot::set_gesture_input>`) or by a control in its tree
@@ -796,6 +807,14 @@ gui_forms::SurfaceRoot
         - Delivers a key event and returns whether anything handled it: the focused control, an accelerator, a dialog key or Tab traversal.
       * - :cpp:func:`dispatch_gesture <gui_forms::SurfaceRoot::dispatch_gesture>`
         - A touchpad gesture (gesture_events.hpp gives the routing): to the captured control, else the control its gesture began over (the latch), else the control under ``event.position``; then its ancestors, until one handles it.
+      * - :cpp:func:`settle_touch_action <gui_forms::SurfaceRoot::settle_touch_action>`
+        - The touch-action settle (TouchAction, input_events.hpp), called by the host when a touch or pen contact goes down with no other contact on the window (touch_detail::touch_contact_settles), before it hands the contact to the touch rules.
+      * - :cpp:func:`show_touch_hold_ring <gui_forms::SurfaceRoot::show_touch_hold_ring>`
+        - The press-and-hold ring (touch and pen only; the touch rules ask for it, TouchReport::ring_phase, and touch_hold_ring_dispatch.hpp brings their report here): a ring in the theme's accent (the progress family's arc parts, the value arc selected) around ``position``, in window logical units, that grows from nothing to a whole turn over ``duration`` on the window's display-paced frames and stays where it was shown.
+      * - :cpp:func:`complete_touch_hold_ring <gui_forms::SurfaceRoot::complete_touch_hold_ring>`
+        - The hold time passed with the contact still: the ring stands whole, and lifting now raises the context request.
+      * - :cpp:func:`close_touch_hold_ring <gui_forms::SurfaceRoot::close_touch_hold_ring>`
+        - Takes the ring away (the contact lifted, moved past the slop, joined a manipulation or was lost).
       * - :cpp:func:`dispatch_context_request <gui_forms::SurfaceRoot::dispatch_context_request>`
         - Offers a context-menu request (:cpp:class:`ContextMenuRequest <gui_forms::ContextMenuRequest>`) from the host's :cpp:class:`HostContextRequestEvent <gui_forms::HostContextRequestEvent>`: a pointer request to the control under the position (the captured control while one is), a keyboard request to the focused control, then to each ancestor until one handles it, through ``Control::on_context_menu_requested`` and its ``context_menu_requested`` subscribers.
       * - :cpp:func:`dispatch_host_hover <gui_forms::SurfaceRoot::dispatch_host_hover>`
@@ -836,6 +855,8 @@ gui_forms::SurfaceRoot
         - The cursor the window shows wherever the pointer is, over every control's own: the automation's X cursor while the AI-mode veil shows (Window::set_model_veil), drawn by GUI.Forms with ``fallback`` for a host that cannot show an image.
       * - :cpp:func:`perform_semantic_action <gui_forms::SurfaceRoot::perform_semantic_action>`
         - Performs an automation action, such as focus or press, and returns whether it was performed.
+      * - :cpp:func:`reveal_semantic_control <gui_forms::SurfaceRoot::reveal_semantic_control>`
+        - Scrolls the content of each ancestor of the control with runtime identity :cpp:func:`control <gui_forms::SurfaceRoot::control>` that scrolls (Control::reveal_focused_descendant, as focus does), innermost first, so the control shows: UI Automation's ScrollItem pattern and AppKit's scroll-to-visible.
       * - :cpp:func:`semantic_text_layout <gui_forms::SurfaceRoot::semantic_text_layout>`
         - Fills ``layout`` (caller-owned storage, emptied first and reused) with the text layout of the control with runtime identity :cpp:func:`control <gui_forms::SurfaceRoot::control>`: its visual lines, graphemes and word starts, built only now (owner decision A-T1, 12.13).
       * - :cpp:func:`set_dispatch_wake_handler <gui_forms::SurfaceRoot::set_dispatch_wake_handler>`
@@ -1120,7 +1141,7 @@ gui_forms::SurfaceRoot
 
    .. cpp:function:: void set_compositor_state(const CompositorState& state, bool host_preferences)
 
-      Host-only: the HostSession passes each accepted compositor report here. With ``host_preferences`` (capability presentation_preferences) a change in the host's high-contrast or reduced-transparency setting is copied into presentation_settings(); a setting the host did not change keeps what the application set. Then the backdrop grant is resolved again.
+      Host-only: the HostSession passes each accepted compositor report here. With ``host_preferences`` (capability presentation_preferences) a change in the host's high-contrast or reduced-transparency setting is copied into presentation_settings(); a change in reduced motion or text scale (capability accessibility_preferences) is copied whatever ``host_preferences``; a setting the host did not change keeps what the application set. Then the backdrop grant is resolved again.
 
    .. cpp:function:: const WindowBackdropRequest& backdrop_request() const noexcept
 
@@ -1441,6 +1462,20 @@ gui_forms::SurfaceRoot
    .. cpp:function:: Control::Ptr hovered_control() const noexcept
 
       The control the pointer is over, or null.
+
+   .. cpp:function:: bool touch_hold_ring_shown() const noexcept
+
+      A ring shows, and whether it completed.
+
+   .. cpp:function:: bool touch_hold_ring_completed() const noexcept
+
+   .. cpp:function:: bool touch_fling_running() const noexcept
+
+      A touch fling is running: the momentum of a touch pan, on the window's display-paced frames (settle_touch_action's notes).
+
+   .. cpp:function:: bool scroll_snap_running() const noexcept
+
+      A scroll snap is waiting for its scroll to rest or gliding to its snap point (ScrollSnap; touch_pan/window_touch_pan.cpp): the glide of a precise scroll that came to rest off a snap point of a control whose scroll_snap asks for one.
 
    .. cpp:function:: bool gesture_input_requested() const noexcept
 
@@ -2078,7 +2113,7 @@ gui_forms::SurfaceRoot
       Returns false, leaving focus alone, when no other region can take focus
       or an overlay or dialog focus scope is active.
 
-   .. cpp:function:: void capture_pointer(const Control::Ptr& control, std::uint64_t pointer_id = 1)
+   .. cpp:function:: void capture_pointer(const Control::Ptr& control, std::uint64_t pointer_id = 0)
 
       Routes pointer input to a control until :cpp:func:`release_pointer <gui_forms::SurfaceRoot::release_pointer>`, wherever the
       pointer goes. Throws ``std::logic_error`` if the control is not eligible
@@ -2187,6 +2222,22 @@ gui_forms::SurfaceRoot
    .. cpp:function:: bool dispatch_gesture(GestureEvent event)
 
       A touchpad gesture (gesture_events.hpp gives the routing): to the captured control, else the control its gesture began over (the latch), else the control under ``event.position``; then its ancestors, until one handles it. Returns whether one did. Nothing else is derived from an unhandled gesture. During a paint, as dispatch_pointer.
+
+   .. cpp:function:: TouchAction settle_touch_action(Point position)
+
+      The touch-action settle (TouchAction, input_events.hpp), called by the host when a touch or pen contact goes down with no other contact on the window (touch_detail::touch_contact_settles), before it hands the contact to the touch rules. Walks from the control under ``position`` to the root once: intersects every declaration (Control::touch_declaration's allows) and records, for each axis the intersection allows, the nearest control that pans it (its pans), which the contact's pan wheel then goes to (scroll latching). The nearest control that takes gestures (Control::gesture_input) and itself allows pinch_zoom owns the contact's manipulation: no control above it is recorded to pan, so on it one finger drags (grabs) its content or pans only what scrolls at or below it. Returns what the contact may become, for TouchContactSample::touch_action: automatic when nothing on the path declares or pans anything, else the allowed pans that have a control to pan, with pinch_zoom only when an owner exists and the intersection kept it (two fingers elsewhere pan), or none. A new contact also ends a running fling, raising nothing: the settle runs no handler.
+
+   .. cpp:function:: void show_touch_hold_ring(Point position, FrameInterval duration)
+
+      The press-and-hold ring (touch and pen only; the touch rules ask for it, TouchReport::ring_phase, and touch_hold_ring_dispatch.hpp brings their report here): a ring in the theme's accent (the progress family's arc parts, the value arc selected) around ``position``, in window logical units, that grows from nothing to a whole turn over ``duration`` on the window's display-paced frames and stays where it was shown. An input-transparent overlay of the window, retained: each frame of its growth invalidates only its own square. Showing one closes any ring shown before; a window with no visible root shows none. A mouse never reaches it.
+
+   .. cpp:function:: void complete_touch_hold_ring()
+
+      The hold time passed with the contact still: the ring stands whole, and lifting now raises the context request. Nothing without a ring.
+
+   .. cpp:function:: void close_touch_hold_ring() noexcept
+
+      Takes the ring away (the contact lifted, moved past the slop, joined a manipulation or was lost). Never fails; nothing without a ring.
 
    .. cpp:function:: bool dispatch_context_request(ContextRequestOrigin origin, Point position)
 
@@ -2312,6 +2363,10 @@ gui_forms::SurfaceRoot
       The overload native accessibility hosts use names a published node by
       its control's runtime ID and, for a virtual child, the child's stable
       ID; a disposed or replaced control's runtime ID is refused.
+
+   .. cpp:function:: bool reveal_semantic_control(RuntimeId control)
+
+      Scrolls the content of each ancestor of the control with runtime identity :cpp:func:`control <gui_forms::SurfaceRoot::control>` that scrolls (Control::reveal_focused_descendant, as focus does), innermost first, so the control shows: UI Automation's ScrollItem pattern and AppKit's scroll-to-visible. Focus and selection stay. A virtual child is revealed by naming the control that publishes it. False, changing nothing, for a runtime identity no attached control holds. UI thread only; while painting it is refused.
 
    .. cpp:function:: SemanticTextResult semantic_text_layout(RuntimeId control, SemanticTextLayout& layout)
 

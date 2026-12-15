@@ -53,6 +53,7 @@ mouse-events
 relative-pointer
 focus-key-and-press-order
 host-input-settings
+accessibility
 ```
 
 ```{toctree}
@@ -65,6 +66,7 @@ converting-an-app
 values-commands-and-binding
 rules
 data-binding
+a661-definition-files
 ```
 
 ```{toctree}

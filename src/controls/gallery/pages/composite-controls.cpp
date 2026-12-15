@@ -41,6 +41,7 @@ private:
 namespace {
 
 // "on" or "off" for one pill's registered checked property.
+// lifetimebound: none, the result is static data
 std::string_view checked_word(const composites::TogglePill& pill) {
     const bool checked = pill.read_checked();
     if (checked) {

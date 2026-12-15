@@ -4,6 +4,7 @@
 // result is known, so a refused merge or revert changes nothing.
 
 #include "../../core/collections/vector.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/tool_strip_manager.hpp"
 
 #include "strip_merge.hpp"
@@ -81,14 +82,14 @@ bool equal_ignoring_ascii_case(std::string_view left, std::string_view right) no
 }
 
 // The text an item shows: its own, else its command's.
-std::string_view displayed_text(const ToolStripItemSpec& item) noexcept {
+std::string_view displayed_text(const ToolStripItemSpec& item GUI_FORMS_LIFETIMEBOUND) noexcept {
     if (!item.text.empty() || !item.command) {
         return item.text;
     }
     return (*item.command).state().text;
 }
-std::string_view displayed_text(const MenuStripItemSpec& item) noexcept { return item.text; }
-std::string_view displayed_text(const MenuItemSpec& item) noexcept {
+std::string_view displayed_text(const MenuStripItemSpec& item GUI_FORMS_LIFETIMEBOUND) noexcept { return item.text; }
+std::string_view displayed_text(const MenuItemSpec& item GUI_FORMS_LIFETIMEBOUND) noexcept {
     if (!item.text.empty() || !item.command) {
         return item.text;
     }

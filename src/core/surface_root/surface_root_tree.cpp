@@ -1,6 +1,7 @@
 #include "../collections/vector.hpp"
 #include "../collections/array.hpp"
 #include "../control/control/control_tree_access.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../failure/fail_fast.hpp"
 #include "model_sign/model_sign_state.hpp"
@@ -9,6 +10,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "tool_tips/tool_tip_presenter.hpp"
+#include "../semantics/relations/semantic_relations.hpp"
 #include "gui_forms/host/services/host_services.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/live_surface.hpp"
@@ -378,21 +380,38 @@ void note_hidden_subtree(const Control::Ptr& control, const Control::Ptr& focuse
     }
 }
 
+// Marks every node of `nodes` (a control's virtual children) and below whose
+// bounds lie wholly outside `shown`, the window region the publishing
+// control shows its content in. Bounded by maximum_virtual_semantic_depth,
+// which validate_virtual_children checked.
+// recursion-bound: maximum_virtual_semantic_depth; stack 96 bytes per level
+void mark_clipped_virtual_nodes(std::vector<SemanticNode>& nodes, Rect shown) noexcept {
+    for (SemanticNode& node : nodes) {
+        if (!node.bounds.empty() && Rect::intersection(node.bounds, shown).empty()) {
+            node.clipped = true;
+        }
+        mark_clipped_virtual_nodes(node.children, shown);
+    }
+}
+
 // Appends `control`'s semantic node, or, for a control that is not exposed,
 // the nodes below it, to `destination`. `hidden` receives the focus held by
 // `control` and the controls below it when they publish no node of their
 // own, for the nearest exposed ancestor's node; an exposed control's node
 // takes the focus of its own hidden controls and reports nothing upward.
+// `shown` is the window region the ancestors leave visible (their child
+// viewports, intersected); a node wholly outside it is clipped.
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
-// recursion-bound: maximum_control_tree_depth; stack 1136 bytes per level
+// recursion-bound: maximum_control_tree_depth; stack 1200 bytes per level
 void append_semantic_nodes(const Control::Ptr& control,
                            const Control* expected_parent,
                            const SurfaceRoot* owner,
                            const Control::Ptr& focused,
                            std::vector<SemanticNode>& destination,
                            std::size_t& count,
-                           HiddenFocus& hidden) {
+                           HiddenFocus& hidden,
+                           Rect shown) {
     if (!current_semantic_identity(control, expected_parent, owner) ||
         !(*control).effectively_visible()) {
         return;
@@ -402,6 +421,9 @@ void append_semantic_nodes(const Control::Ptr& control,
         return;
     }
     (*control).apply_provider_semantics(descriptor);
+    const ScaleFrame seen = (*control).window_frame();
+    const Rect own_bounds = frame_to_outer(seen, (*control).client_rectangle());
+    const Rect inner_shown = Rect::intersection(shown, frame_to_outer(seen, detail::ControlTreeAccess::child_viewport_rectangle(*control)));
     std::vector<SemanticNode> descendants;
     HiddenFocus inner;
     if (!descriptor.exposed || descriptor.include_descendants) {
@@ -410,7 +432,7 @@ void append_semantic_nodes(const Control::Ptr& control,
             const Control::Ptr child = (*control).children()[position];
             if (current_semantic_identity(child, control.get(), owner)) {
                 append_semantic_nodes(child, control.get(), owner, focused,
-                                      descendants, count, inner);
+                                      descendants, count, inner, inner_shown);
             }
             position = next_child_position(*control, child.get(), position, revision);
         }
@@ -423,6 +445,7 @@ void append_semantic_nodes(const Control::Ptr& control,
             return;
         }
         validate_virtual_children(*control, virtual_children);
+        mark_clipped_virtual_nodes(virtual_children, inner_shown);
         count += virtual_children.size();
         descendants.insert(descendants.end(),
                             std::make_move_iterator(virtual_children.begin()),
@@ -471,10 +494,26 @@ void append_semantic_nodes(const Control::Ptr& control,
     node.text_selection = descriptor.text_selection;
     node.multiline = descriptor.multiline;
     node.announces_on_appearance = descriptor.announces_on_appearance;
+    node.unit = descriptor.unit;
+    node.labelled_by = descriptor.labelled_by;
+    node.validation_message = descriptor.validation_message;
+    node.dialog_button = descriptor.dialog_button;
+    node.label_for = descriptor.label_for;
+    node.placeholder = descriptor.placeholder;
+    node.assertive = descriptor.assertive;
+    // The window's accept and cancel buttons are its dialog's, whatever
+    // their control publishes (M9: the core no longer walks the controls).
+    if (owner != nullptr && node.dialog_button == SemanticDialogButton::none) {
+        if (control == (*owner).accept_button()) {
+            node.dialog_button = SemanticDialogButton::accept;
+        } else if (control == (*owner).cancel_button()) {
+            node.dialog_button = SemanticDialogButton::cancel;
+        }
+    }
     node.tool_tip = (*control).tool_tip_text.read();
-    const ScaleFrame seen = (*control).window_frame();
-    node.bounds = frame_to_outer(seen, (*control).client_rectangle());
+    node.bounds = own_bounds;
     node.effective_scale = seen.scale;
+    node.clipped = !own_bounds.empty() && Rect::intersection(own_bounds, shown).empty();
     if (!current_semantic_identity(control, expected_parent, owner)) {
         return;
     }
@@ -671,6 +710,14 @@ void SurfaceRoot::FocusChangePublication::operator()() const {
 }
 
 void SurfaceRoot::reveal_focused(const Control::Ptr& control) {
+    // A control the window already shows whole is revealed: no pane moves.
+    // Without this, the walk below hands each outer scroller the inner
+    // scroller it found (so a tap on a button inside a pane scrolled to its
+    // corner brought the whole pane into an outer view), and a control
+    // larger than a viewport was glided to its start.
+    if (shown_whole(*control)) {
+        return;
+    }
     Control::Ptr revealed = control;
     for (Control::Ptr ancestor = (*control).parent(); ancestor; ancestor = (*ancestor).parent()) {
         if (!(*ancestor).is_alive() || !detail::ControlTreeAccess::indexed_by(*ancestor, segment())) {
@@ -1370,6 +1417,8 @@ bool SurfaceRoot::request_focus(const Control::Ptr& control) {
         moved.current_id = (*current).runtime_id();
         moved.stable_id = std::string((*current).stable_id().value());
     }
+    // A toast holds while focus is inside it and moves clear of focus.
+    note_window_toast_inputs(true);
     // The presenter's tooltip event may destroy the window.
     if (tool_tips_) {
         (*tool_tips_).focus_changed(current);
@@ -1572,6 +1621,26 @@ bool SurfaceRoot::move_focus_after(const Control::Ptr& origin) {
         }
     }
     return false;
+}
+
+Control::Ptr SurfaceRoot::focus_target_after(const Control& origin) const {
+    if (detail::ControlTreeAccess::surface_root(origin) != this) {
+        return Control::Ptr{};
+    }
+    const Control::Ptr scope = active_focus_scope_root();
+    const Control::Ptr traversal_root = scope ? scope : root_;
+    ControlList ordered;
+    collect_focus_candidates(traversal_root, ordered, false);
+    bool after_origin = false;
+    for (const Control::Ptr& candidate : ordered) {
+        if (after_origin && (*candidate).focusable.read() && (*candidate).tab_stop.read()) {
+            return candidate;
+        }
+        if (candidate.get() == &origin) {
+            after_origin = true;
+        }
+    }
+    return Control::Ptr{};
 }
 
 bool SurfaceRoot::validate_command_activation(const Control::Ptr& destination) {
@@ -1914,6 +1983,9 @@ FocusScopeId SurfaceRoot::begin_focus_scope(const Control::Ptr& root,
     state.root_id = (*root).runtime_id();
     state.options = options;
     focus_scopes_.push_back(state);
+    // Whose dialog it is (M6): the model's only when its own call path
+    // began the scope.
+    detail::note_focus_scope_cause(root);
     ++semantic_generation_;
     // Every raiser below may close and destroy this window: nothing of it is
     // read after that (the scope's identity is the caller's own copy).
@@ -2248,21 +2320,63 @@ bool SurfaceRoot::focus_into_region(const FocusRegion& entry) {
     return false;
 }
 
+void SurfaceRoot::note_window_toast_inputs(bool focus_moved) {
+    Window* const window = (*lifetime_).window;
+    if (window == nullptr || static_cast<SurfaceRoot*>(window) != this) {
+        return;
+    }
+    (*window).note_toast_inputs(focus_moved);
+}
+
+Control::Ptr SurfaceRoot::window_toast_region() const noexcept {
+    const Window* const window = (*lifetime_).window;
+    if (window == nullptr || static_cast<const SurfaceRoot*>(window) != this) {
+        return Control::Ptr{};
+    }
+    Control::Ptr region = (*window).toast_focus_region();
+    return region;
+}
+
 bool SurfaceRoot::move_focus_region(bool forward) {
     require_root_thread("focus region traversal");
-    if (!focus_scopes_.empty() || focus_regions_.empty()) {
+    if (!focus_scopes_.empty()) {
         return false;
     }
     // The regions as declared when the traversal starts: each attempt's
     // request_focus runs application handlers, which may declare other
     // regions (set_focus_regions swaps the list), so the walk keeps its own
     // copy and never indexes the live list past a handler (A-gf-core-17-F2).
-    const std::vector<FocusRegion> regions = focus_regions_;
-    const std::size_t count = regions.size();
-    // The region holding the focused control, if any.
+    std::vector<FocusRegion> regions = focus_regions_;
+    // The toast that shows is a region after the declared ones, so its
+    // action is reachable from the keyboard (WCAG 2.1.1). With none
+    // declared, the rest of the window is the other region, entered at the
+    // control focus left for the toast.
     const Control::Ptr focused = focused_.lock();
+    const Control::Ptr toast = window_toast_region();
+    const bool focus_in_toast = toast && focused && region_holds(*toast, *focused);
+    if (toast) {
+        if (regions.empty() && root_) {
+            FocusRegion rest{};
+            rest.region = root_;
+            rest.remembered = toast_return_focus_;
+            regions.push_back(std::move(rest));
+        }
+        FocusRegion entry{};
+        entry.region = toast;
+        regions.push_back(std::move(entry));
+        if (!focus_in_toast) {
+            toast_return_focus_ = focused;
+        }
+    }
+    if (regions.empty()) {
+        return false;
+    }
+    const std::size_t count = regions.size();
+    // The region holding the focused control, if any: searched from the
+    // last, so the toast's layer is found before a region that may hold it.
     std::optional<std::size_t> current{};
-    for (std::size_t index = 0; index < count && focused; ++index) {
+    for (std::size_t remaining = count; remaining > 0U && focused; --remaining) {
+        const std::size_t index = remaining - 1U;
         const Control::Ptr region = regions[index].region.lock();
         if (region && region_holds(*region, *focused)) {
             current = index;
@@ -2294,7 +2408,11 @@ void SurfaceRoot::capture_pointer(const Control::Ptr& control, std::uint64_t poi
     if (control && !eligible(control)) {
         throw std::logic_error("GUI.Forms cannot capture pointer to a foreign control");
     }
-    change_pointer_capture(control, pointer_id == 0 ? 1 : pointer_id, false);
+    std::uint64_t pointer = pointer_id;
+    if (pointer == 0) {
+        pointer = control && captured_.lock() == control ? captured_pointer_id_ : pressed_pointer_id_;
+    }
+    change_pointer_capture(control, pointer == 0 ? 1 : pointer, false);
 }
 
 void SurfaceRoot::release_pointer() {
@@ -2404,6 +2522,14 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
         event.timestamp_nanoseconds = static_cast<std::uint64_t>(
             std::chrono::duration_cast<std::chrono::nanoseconds>(stamped.time_since_epoch()).count());
     }
+    // A press or a wheel that is not the fling's own ends a running touch
+    // fling before it is routed (window_touch_pan.cpp).
+    if (touch_pan_.flinging && !touch_pan_.dispatching) {
+        interrupt_touch_fling(event);
+    }
+    if ((scroll_snap_.waiting || scroll_snap_.gliding) && !scroll_snap_.dispatching) {
+        interrupt_scroll_snap(event);
+    }
     // A confined or locked relative pointer takes buttons and the wheel as
     // its samples (no routing, no derived clicks); free mode routes on.
     if (relative_pointer_.active && relative_pointer_takes_pointer(event)) {
@@ -2471,6 +2597,7 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
         } else {
             interaction.hover_moved(event.position, input_time, pointer_settings);
         }
+        note_window_toast_inputs(false);
         if (tool_tips_) {
             (*tool_tips_).pointer_moved(event.position, hovered_.lock(), FrameClock::now());
             if (window_destroyed(*lifetime, presenting)) {
@@ -2499,6 +2626,7 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
         }
         hovered_.reset();
         interaction.hover_entered({}, event.position, input_time, pointer_settings);
+        note_window_toast_inputs(false);
         if (tool_tips_) {
             (*tool_tips_).pointer_left();
         }
@@ -2514,6 +2642,15 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
     const bool handled = route_pointer(event, pressed_for_release, target, hit, click_suppressed);
     if (window_destroyed(*lifetime, presenting)) {
         return true;
+    }
+    // A touch pan's wheel feeds its fling (window_touch_pan.cpp).
+    if (event.action == PointerAction::wheel && pointer_source(event.pointer_id) == PointerSource::touch) {
+        note_touch_wheel(event);
+    }
+    // A precise scroll at rest may snap (ScrollSnap, window_touch_pan.cpp);
+    // the note reads declarations and schedules frames, running no handler.
+    if (event.action == PointerAction::wheel && !scroll_snap_.dispatching) {
+        note_scroll_rest(event, target);
     }
     if (detail::route_observed()) {
         report_route(true, static_cast<std::uint8_t>(event.action),
@@ -2551,6 +2688,11 @@ bool SurfaceRoot::route_pointer(PointerEvent& event, Control::Ptr& pressed_for_r
     Control::Ptr target = captured_.lock();
     if (!target && event.action == PointerAction::wheel) {
         target = wheel_latch_target(event);
+    }
+    // A touch pan's first wheel goes to the control its settle found to
+    // pan that axis (settle_touch_action), which the latch then keeps.
+    if (!target && event.action == PointerAction::wheel && event.wheel_phase == WheelPhase::began) {
+        target = touch_pan_target(event);
     }
     if (!target) {
         target = reuse_pointer_hit(hit, event.position);
@@ -2643,7 +2785,8 @@ bool SurfaceRoot::route_pointer(PointerEvent& event, Control::Ptr& pressed_for_r
         }
         if (eligible(target)) {
             pressed_ = target;
-            capture_pointer(target, event.pointer_id == 0 ? 1 : event.pointer_id);
+            pressed_pointer_id_ = event.pointer_id == 0 ? 1 : event.pointer_id;
+            capture_pointer(target, pressed_pointer_id_);
         }
     }
     if (other_button && event.action == PointerAction::down) {
@@ -4593,7 +4736,16 @@ void SurfaceRoot::settle_style_layout(Control& control, detail::tracker::Pending
     // from the control's final state and always taken, so the record ends
     // here; a layout owed is marked as a write marks it (mark_dirty).
     const Dirty decided = detail::ControlTreeAccess::settle_style_layout(control);
-    if (decided == Dirty::none || (owed.requested & Dirty::layout) == Dirty::layout) {
+    if (decided == Dirty::none) {
+        return;
+    }
+    // The root's font is every descendant's `rem` (layout study, stage B):
+    // when it moves, the containers whose lengths use rem lay out again,
+    // and only they. The walk runs on a root font change alone.
+    if (!control.parent()) {
+        mark_root_font_users(control);
+    }
+    if ((owed.requested & Dirty::layout) == Dirty::layout) {
         return;
     }
     detail::ControlTreeAccess::add_dirty(control, Dirty::layout);
@@ -4605,6 +4757,30 @@ void SurfaceRoot::settle_style_layout(Control& control, detail::tracker::Pending
     }
     owed.requested |= Dirty::layout;
     owed.marks_layout_ancestors = true;
+}
+
+void SurfaceRoot::mark_root_font_users(Control& root) {
+    detail::SubtreeWalk walk(root);
+    for (Control* current = walk.next(); current != nullptr; current = walk.next()) {
+        if (current == &root || !(*current).uses_root_font_units()) {
+            continue;
+        }
+        // Marked as a write marks a layout (mark_dirty): the control, the
+        // subtree flags up to the root, and the ancestors its size reaches.
+        detail::ControlTreeAccess::add_dirty(*current, Dirty::layout);
+        detail::ControlTreeAccess::root_subtree_dirty(*current) |= Dirty::layout;
+        for (Control* ancestor = detail::ControlTreeAccess::parent_link_(*current); ancestor != nullptr;
+             ancestor = detail::ControlTreeAccess::parent_link_(*ancestor)) {
+            detail::ControlTreeAccess::root_subtree_dirty(*ancestor) |= Dirty::layout;
+        }
+        mark_layout_ancestors(*current);
+        note_suspended_layout_request(*current);
+        ++mutation_sequence_;
+        layout_dirty_ = true;
+        if (laying_out()) {
+            second_layout_pass_requested_ = true;
+        }
+    }
 }
 
 void SurfaceRoot::note_content_gather(Control& control) {
@@ -4814,10 +4990,16 @@ SemanticSnapshot SurfaceRoot::semantic_snapshot() {
             // Focus held by unexposed controls at the top of the tree has no
             // node above it to belong to.
             HiddenFocus unowned;
+            // Overlays may lie anywhere in the client area; nothing above a
+            // root clips it.
+            const Rect unclipped{-1.0e9, -1.0e9, 2.0e9, 2.0e9};
             append_semantic_nodes(root, root == scoped ? (*root).parent().get() : nullptr, this, focused, snapshot.roots,
-                                  snapshot.node_count, unowned);
+                                  snapshot.node_count, unowned, unclipped);
         }
         append_drag_announcements(snapshot);
+        // Labels name their fields and tooltips name what has no name
+        // (accessibility fit for 1.0.9, F1 and F2).
+        detail::complete_semantic_relations(snapshot.roots);
         if (generation == semantic_generation_) {
             // The stable pass covered every control of the walked trees: their
             // semantics and accessibility dirt is settled (stage C, 2.11 fix 1).
@@ -4902,6 +5084,19 @@ bool SurfaceRoot::perform_semantic_action(std::string_view stable_id,
         return inside;
     }
     return detail::call_out_last_to(&Control::on_semantic_action, *control, action, value);
+}
+
+bool SurfaceRoot::reveal_semantic_control(RuntimeId control_id) {
+    require_root_thread("semantic reveal");
+    if (routines_running()) {
+        return false;
+    }
+    const Control::Ptr control = find_runtime_control(control_id);
+    if (!control || !eligible(control)) {
+        return false;
+    }
+    reveal_focused(control);
+    return true;
 }
 
 bool SurfaceRoot::perform_semantic_action(RuntimeId control_id,
@@ -5432,7 +5627,7 @@ namespace {
 // The card's font shows letters, digits and `. - : / ( ) # , ?` only.
 using CounterLine = std::array<char, maximum_overlay_counter_characters + 1U>;
 
-std::string_view counter_text(const CounterLine& line, std::int32_t written) noexcept {
+std::string_view counter_text(const CounterLine& line GUI_FORMS_LIFETIMEBOUND, std::int32_t written) noexcept {
     if (written <= 0) {
         return std::string_view{};
     }
@@ -6867,7 +7062,11 @@ void SurfaceRoot::mark_layout_ancestors(Control& control) noexcept {
     Control::Ptr ancestor = control.parent();
     while (ancestor) {
         Control::Ptr placing_parent = (*ancestor).parent();
+        // A control laid out as contents has no box: its children are its
+        // parent's items, so their measure marks pass on to the parent
+        // (layout study, stage B).
         const bool size_can_change =
+            (*ancestor).laid_out_as_contents() ||
             detail::ControlTreeAccess::type_constants(*ancestor).size_depends_on_content ||
             (placing_parent && detail::ControlTreeAccess::type_constants(*placing_parent).sizes_children_from_content);
         if (!size_can_change) {
@@ -7508,6 +7707,29 @@ void SurfaceRoot::paint_from_cover(const std::span<const Control::Ptr> path,
                             painted_controls, consumed_invalidations, chunks_rebuilt, chunks_reused);
         }
     }
+}
+
+bool SurfaceRoot::shown_whole(const Control& control) const {
+    if (!detail::ControlTreeAccess::indexed_by(control, segment()) || !control.effectively_visible()) {
+        return false;
+    }
+    const Rect bounds = absolute_bounds_of(control);
+    if (bounds.empty()) {
+        return false;
+    }
+    // A hundredth of a logical unit: the rounding of a scroll offset to
+    // whole device pixels is not a part hidden.
+    constexpr double tolerance = 0.01;
+    Rect shown{0.0, 0.0, client_extent_.width(), client_extent_.height()};
+    for (Control::Ptr ancestor = control.parent(); ancestor; ancestor = (*ancestor).parent()) {
+        if (!(*ancestor).is_alive() || !detail::ControlTreeAccess::indexed_by(*ancestor, segment())) {
+            return false;
+        }
+        shown = Rect::intersection(shown, absolute_child_viewport_of(*ancestor));
+    }
+    const bool whole = bounds.x >= shown.x - tolerance && bounds.y >= shown.y - tolerance &&
+                       bounds.right() <= shown.right() + tolerance && bounds.bottom() <= shown.bottom() + tolerance;
+    return whole;
 }
 
 Rect SurfaceRoot::absolute_child_viewport_of(const Control& control) const {

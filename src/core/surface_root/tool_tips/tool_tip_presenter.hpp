@@ -36,7 +36,9 @@ class TransientWindow;
 // - Settled: the pointer rested over a region with nothing to show; nothing
 //   waits until it leaves `region`.
 // - Showing: a bubble shows; a wake is armed for its auto-pop when it has
-//   one.
+//   one. A pointer tooltip stays while the pointer is on its thing, on the
+//   bubble or between them; a keyboard tooltip has no auto-pop and stays
+//   until focus moves or Escape (WCAG 1.4.13).
 // Any input a state does not name is ignored for that state.
 //
 // Every entry point runs on the window's UI thread. The visibility event is
@@ -130,6 +132,9 @@ private:
         ToolTipOrigin origin{ToolTipOrigin::pointer};
         ToolTipSubject subject{};
         std::unique_ptr<Overlay> overlay{};
+        // The bubble's face in window coordinates, as position() placed it;
+        // empty before then.
+        Rect bubble{};
     };
     using State = std::variant<Idle, Waiting, Settled, Showing>;
 
@@ -196,6 +201,11 @@ private:
                  stxlib::Optional<std::chrono::milliseconds> duration);
     // Places the bubble that shows; false when the Splash window refused it.
     bool position(Showing& showing);
+    // Where the pointer may go without closing a pointer tooltip besides
+    // its thing and the bubble: the gap between them, as wide as they
+    // overlap, so the pointer can cross onto the bubble while the thing's
+    // neighbours stay outside. Empty before the bubble is placed.
+    [[nodiscard]] static Rect hover_corridor(const Showing& showing) noexcept;
     // The width the work area leaves for a bubble of `subject`, in logical
     // units (the tooltip width rule's room; tool_tip_width.hpp).
     [[nodiscard]] double wrap_room(const ToolTipSubject& subject);

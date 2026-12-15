@@ -28,9 +28,10 @@ void append_string(std::string& out, const std::string_view text) {
             out += '\\';
             out += character;
         } else if (byte < 0x20U) {
-            char escaped[8] = {};
-            static_cast<void>(std::snprintf(escaped, sizeof(escaped), "\\u%04x", static_cast<std::uint32_t>(byte)));
-            out += escaped;
+            std::array<char, 8> escaped{};
+            static_cast<void>(
+                std::snprintf(escaped.data(), escaped.size(), "\\u%04x", static_cast<std::uint32_t>(byte)));
+            out += escaped.data();
         } else {
             out += character;
         }
@@ -64,6 +65,7 @@ std::string_view value_kind_name(const BindingValueKind kind) {
     }
 }
 
+// lifetimebound: none, the words are static
 std::string_view type_kind(const FormSchemaType& type) {
     if (type.name == form_root_type_name) {
         return "form";
@@ -77,6 +79,7 @@ std::string_view type_kind(const FormSchemaType& type) {
     return "component";
 }
 
+// lifetimebound: none, the words are static
 std::string_view children_word(const FormSchemaType& type) {
     if (!type.holds_children || type.name == form_root_type_name) {
         return "none";
@@ -138,11 +141,11 @@ void append_number(std::string& out, const double value) {
 }
 
 void append_colour(std::string& out, const Color colour) {
-    char text[16] = {};
-    static_cast<void>(std::snprintf(text, sizeof(text), "#%02x%02x%02x%02x", static_cast<std::uint32_t>(colour.red),
+    std::array<char, 16> text{};
+    static_cast<void>(std::snprintf(text.data(), text.size(), "#%02x%02x%02x%02x", static_cast<std::uint32_t>(colour.red),
                                     static_cast<std::uint32_t>(colour.green), static_cast<std::uint32_t>(colour.blue),
                                     static_cast<std::uint32_t>(colour.alpha)));
-    append_string(out, text);
+    append_string(out, text.data());
 }
 
 void append_style_properties(std::string& out, const std::span<const StylePropertyDeclaration> properties) {

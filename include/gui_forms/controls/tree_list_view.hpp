@@ -385,6 +385,11 @@ public:
     void on_text_input(TextInputEvent& event) override;
     void on_focus_changed(bool focused) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // A finger pans the rows when they overflow (TouchAction); its pan
+    // position is the top row in logical units plus the offset a
+    // precise wheel left in the top row; its snap travel is the way to the
+    // row boundary its scroll_snap rests on (scrollable_control/row_scroll.hpp).
+    [[nodiscard]] TouchDeclaration touch_declaration(Point window_position) const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
     bool on_semantic_child_action(std::string_view stable_id, SemanticAction action,
                                   std::string_view value) override;
@@ -495,6 +500,10 @@ public:
     [[nodiscard]] std::vector<Column> realized_columns() const;
 
 protected:
+    // Its natural size (collection_view_natural_size, layout study stage
+    // A), where its container does not stretch it; min-content equals
+    // max-content.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void on_mouse_down(MouseEventArgs& arguments) override;
     void on_mouse_up(MouseEventArgs& arguments) override;
     void on_mouse_move(MouseEventArgs& arguments) override;
@@ -529,6 +538,10 @@ private:
         std::size_t page_rows{1U};  // fully visible rows
         std::size_t visible_rows{}; // rows at least partly visible
         std::size_t top_row{};      // clamped
+        // How far the top row stands scrolled up, in the viewport's units,
+        // where a precise wheel left it (top_row_scroll); zero on a row
+        // boundary.
+        double row_scroll{};
     };
     // Which part of the view a point is on.
     enum class HitZone : std::uint8_t { none, row, expander, check_box, header, divider };
@@ -556,6 +569,15 @@ private:
     // there, scaled here), lazy measuring, and splices.
     [[nodiscard]] double row_top(const Layout& placed, std::size_t row) const noexcept;
     [[nodiscard]] double row_extent(const Layout& placed, std::size_t row) const noexcept;
+    // The part of the top row a precise wheel left scrolled away for
+    // `placed` (Layout::row_scroll).
+    [[nodiscard]] double top_row_scroll(const Layout& placed) const noexcept;
+    // The row extents row_scroll.hpp's precise_row_scroll walks.
+    struct RowExtent final {
+        const TreeListView* view{};
+        const Layout* placed{};
+        [[nodiscard]] double operator()(std::size_t row) const noexcept;
+    };
     void measure_rows(std::size_t top, double viewport_height, double scale, double estimate) const;
     void measure_rows_above(std::size_t row, double viewport_height, double scale) const;
     void measure_row(std::size_t row, double estimate) const;
@@ -735,6 +757,11 @@ private:
     double resize_start_width_{};
     std::size_t top_row_{};
     double horizontal_offset_{};
+    // Where a precise wheel left the rows within the top row
+    // (row_scroll.hpp): Layout::row_scroll while the top row is
+    // row_offset_top_ (top_row_scroll), else on a boundary.
+    double row_offset_{};
+    std::size_t row_offset_top_{};
     stxlib::Optional<std::size_t> sort_column_{};
     TreeListSortOrder sort_order_{TreeListSortOrder::none};
     bool focused_{};
@@ -763,7 +790,7 @@ private:
     // property_codemod begin TreeListView (tools/property_families/tree_list_view.json; generated, do not edit)
 public:
     // TreeListView's property table: Control's entries, then its own.
-    static constexpr std::size_t tree_list_view_property_count = Control::control_property_count + 2U;
+    static constexpr std::size_t tree_list_view_property_count = Control::control_property_count + 3U;
     [[nodiscard]] static const std::array<PropertyEntry, tree_list_view_property_count>& tree_list_view_property_entries() noexcept;
     [[nodiscard]] std::span<const PropertyEntry> property_table() const noexcept override;
 
@@ -781,6 +808,7 @@ private:
     friend struct TreeListViewSelectedIdCapability<TreeListView>;
     friend struct TreeListViewCheckBoxesCapability<TreeListView>;
     friend struct TreeListViewCascadingChecksCapability<TreeListView>;
+    friend struct ScrollSnapCapability<TreeListView>;
     // The capabilities' hooks, chosen by the cell's type (study section 14).
     // ic: Requires finite(incoming) and incoming >= indentation_least and incoming <= indentation_most, else failure
     // ic: invalid_argument, unchanged.
@@ -796,6 +824,8 @@ private:
     void written(const decltype(check_boxes)& cell);
     void prepare_write(const decltype(cascading_checks)& cell, bool& incoming);
     void written(const decltype(cascading_checks)& cell);
+    void prepare_write(const decltype(scroll_snap)& cell, ScrollSnap& incoming);
+    void written(const decltype(scroll_snap)& cell);
     // property_codemod end TreeListView
 };
 

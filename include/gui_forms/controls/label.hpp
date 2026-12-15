@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -27,14 +28,35 @@ public:
     // The font the label measures and paints with: its own `font` when set,
     // otherwise the theme typography of `text_style_role`.
     [[nodiscard]] FontSpec resolved_font() const noexcept;
+    // The font its em and ch lengths are measured in: the resolved font,
+    // scaled as text_font, before the label has measured any text.
+    [[nodiscard]] FontSpec layout_font() const noexcept override;
     // The color the text paints in: Control's `fore_color` when set,
     // otherwise the theme's text color for a label.
     [[nodiscard]] Color foreground() const;
     [[nodiscard]] Event<const std::string&>& text_changed() noexcept {
         return text_changed_;
     }
+    // The control this label names for assistive technology (UI Automation
+    // LabeledBy, AppKit's title UI element, AT-SPI LABELLED_BY and
+    // LABEL_FOR). Set, it is that control while it lives; unset (null), it
+    // is the control the label's mnemonic focuses, the next Tab stop after
+    // the label, while use_mnemonic is on. The window relates the two when
+    // it assembles its semantic snapshot: the control's node gets the
+    // label as its labelled_by, and takes the label's name when its own
+    // is empty. A control that has a name of its own and is not a field (a
+    // button with text) keeps it and is not related. UI thread.
+    void set_labelled_control(const Control::Ptr& control);
+    // The control set by set_labelled_control, or null when none is set or
+    // it is gone; the mnemonic's default is not reported here.
+    [[nodiscard]] Control::Ptr labelled_control() const noexcept;
 
     [[nodiscard]] Size measure(Size available) override;
+    // The first and the last line's baselines, as paint places them, when
+    // the label is laid out at `width` and the height it measures there
+    // (layout study, stage A); none without text.
+    [[nodiscard]] stxlib::Optional<double> first_baseline(double width) override;
+    [[nodiscard]] stxlib::Optional<double> last_baseline(double width) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     [[nodiscard]] bool hit_test_local(Point local_point) const override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
@@ -77,6 +99,8 @@ protected:
     // text metrics, which the host's raster painter provides.
     [[nodiscard]] TextLayout layout_label_text(std::string_view shown,
                                                Painter* painter) const;
+    // The same, in bounds of size `arranged` rather than the arranged ones.
+    [[nodiscard]] TextLayout layout_label_text_in(std::string_view shown, Painter* painter, Size arranged) const;
     void publish_part_geometry(std::span<PartGeometry> geometry) const override;
 
 private:
@@ -104,6 +128,8 @@ private:
         char32_t character) const noexcept override;
     bool process_mnemonic_self(char32_t character) override;
     Event<const std::string&> text_changed_;
+    // Observes only: the labelled control belongs to its own parent.
+    std::weak_ptr<Control> labelled_control_{};
     // property_codemod begin Label (tools/property_families/label.json; generated, do not edit)
 public:
     // Label's property table: Control's entries, then its own.

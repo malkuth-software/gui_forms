@@ -1,0 +1,160 @@
+/* Lodestar: the Gallery's theme for its four bridge and cockpit panels
+   (demo/pages/avionics-panel.form and its three siblings). GUI.Forms'
+   own palette for panels in the OpenBridge and ARINC 661 styles; neither
+   design system's colours or code are used.
+
+   The palette is the two `:root` blocks of custom properties below, one
+   per colour scheme. Every rule reads it through var() or through a
+   colour role. A role is resolved once for its scheme and cannot read a
+   custom property that varies by scheme (E416), so the role blocks
+   restate the palette's values for each scheme: a palette change is made
+   in the palette and in the role block of its scheme. Forced high
+   contrast replaces each role by meaning. The sheet sets no lengths: geometry belongs to the
+   forms and the composites.
+
+   Both styles follow the window's colour scheme: dark ink on a light
+   ground by day, light ink on a near-black ground by night. Light grounds
+   carry ink near 7:1 and never under 4.5:1; dark grounds carry ink no
+   brighter than about 0.38 relative luminance; disabled ink sits near
+   2.5:1. Signal colours appear as ink, lamps and outlines, never as a
+   large face. The ARINC 661 widgets are told apart by their ink coding
+   (cyan selectable, green active, magenta setpoint, amber caution, red
+   warning) and their monospace type, not by a different ground. */
+
+:root {
+  color-scheme: light dark;
+  /* Grounds and faces. */
+  --lodestar-ground: #eef0f2;
+  --lodestar-face: #ffffff;
+  --lodestar-key: #e3e6e9;
+  --lodestar-chrome-low: #d5d9de;
+  --lodestar-chrome-middle: #dce0e4;
+  --lodestar-chrome-high: #ffffff;
+  /* Ink. */
+  --lodestar-ink: #4b5560;
+  --lodestar-muted: #67707a;
+  --lodestar-disabled: #9aa1a8;
+  /* Lines. */
+  --lodestar-edge: #c3c8ce;
+  --lodestar-dark-edge: #9aa1a8;
+  /* Signals: selectable, active, setpoint, caution, warning. */
+  --lodestar-select: #00758a;
+  --lodestar-active: #2e7d32;
+  --lodestar-setpoint: #a3249b;
+  --lodestar-caution: #8a5a00;
+  --lodestar-warning: #b3261e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --lodestar-ground: #14181c;
+    --lodestar-face: #1c2127;
+    --lodestar-key: #262c33;
+    --lodestar-chrome-low: #20252b;
+    --lodestar-chrome-middle: #2a3037;
+    --lodestar-chrome-high: #3a424a;
+    --lodestar-ink: #a0a6ab;
+    --lodestar-muted: #838a91;
+    --lodestar-disabled: #5c636a;
+    --lodestar-edge: #353c44;
+    --lodestar-dark-edge: #4a525a;
+    --lodestar-select: #4fb3c8;
+    --lodestar-active: #6db56f;
+    --lodestar-setpoint: #d17acb;
+    --lodestar-caution: #d29a3a;
+    --lodestar-warning: #e0675b;
+  }
+}
+
+/* The roles: the built-in ones the stock controls draw with, and the
+   panels' own, each from the palette. */
+:root {
+  color-roles: bridge-ink from ink-on-paper, bridge-muted from muted-ink-on-paper,
+    bridge-select from signal-on-paper, bridge-active from success-on-paper,
+    bridge-setpoint from command-link-ink-on-paper, bridge-caution from pending-ink-on-tint,
+    bridge-warning from invalid-ink-on-tint, bridge-key-ink from ink-on-chrome;
+  ink-on-paper: #4b5560 on #ffffff;
+  muted-ink-on-paper: #67707a on #ffffff;
+  ink-on-soft-paper: #4b5560 on #eef0f2;
+  ink-on-chrome: #4b5560 on #e3e6e9;
+  ink-on-chrome-low: #4b5560 on #d5d9de;
+  disabled-ink-on-chrome: #9aa1a8 on #e3e6e9;
+  disabled-ink-on-paper: #9aa1a8 on #ffffff;
+  phosphor-on-instrument-black: #2e7d32 on #ffffff;
+  signal-on-paper: #00758a on #ffffff;
+  success-on-paper: #2e7d32 on #ffffff;
+  chrome: #e3e6e9;
+  chrome-low: #d5d9de;
+  chrome-middle: #dce0e4;
+  chrome-highlight: #ffffff;
+  ordinary-line: #c3c8ce;
+  dark-line: #9aa1a8;
+  focus: #00758a;
+  bridge-ink: #4b5560 on #ffffff;
+  bridge-muted: #67707a on #ffffff;
+  bridge-select: #00758a on #ffffff;
+  bridge-active: #2e7d32 on #ffffff;
+  bridge-setpoint: #a3249b on #ffffff;
+  bridge-caution: #8a5a00 on #ffffff;
+  bridge-warning: #b3261e on #ffffff;
+  bridge-key-ink: #00758a on #e3e6e9;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    ink-on-paper: #a0a6ab on #1c2127;
+    muted-ink-on-paper: #838a91 on #1c2127;
+    ink-on-soft-paper: #a0a6ab on #14181c;
+    ink-on-chrome: #a0a6ab on #262c33;
+    ink-on-chrome-low: #a0a6ab on #20252b;
+    disabled-ink-on-chrome: #5c636a on #262c33;
+    disabled-ink-on-paper: #5c636a on #1c2127;
+    phosphor-on-instrument-black: #6db56f on #1c2127;
+    signal-on-paper: #4fb3c8 on #1c2127;
+    success-on-paper: #6db56f on #1c2127;
+    chrome: #262c33;
+    chrome-low: #20252b;
+    chrome-middle: #2a3037;
+    chrome-highlight: #3a424a;
+    ordinary-line: #353c44;
+    dark-line: #4a525a;
+    focus: #4fb3c8;
+    bridge-ink: #a0a6ab on #1c2127;
+    bridge-muted: #838a91 on #1c2127;
+    bridge-select: #4fb3c8 on #1c2127;
+    bridge-active: #6db56f on #1c2127;
+    bridge-setpoint: #d17acb on #1c2127;
+    bridge-caution: #d29a3a on #1c2127;
+    bridge-warning: #e0675b on #1c2127;
+    bridge-key-ink: #4fb3c8 on #262c33;
+  }
+}
+
+/* Grounds: the panel behind both styles, and the cards the composites
+   draw. */
+.bridge-ground::part(face) { background: var(--lodestar-ground); }
+.bridge-card::part(face) { background: var(--lodestar-face); }
+.bridge-card::part(edge) { background: var(--lodestar-edge); }
+
+/* The OpenBridge-style composites' text: a caption over a value and its
+   unit, a setpoint beside them. */
+.bridge-section-title { color: role(bridge-ink); font: heading; font-weight: 600; }
+.bridge-caption { color: role(bridge-muted); font: caption; }
+.bridge-value { color: role(bridge-ink); font: title; font-weight: 600; }
+.bridge-unit { color: role(bridge-muted); font: caption; }
+.bridge-setpoint { color: role(bridge-setpoint); font: field; font-weight: 600; }
+.bridge-note { color: role(bridge-muted); font: field; }
+.bridge-caution { color: role(bridge-caution); font: field; font-weight: 600; }
+.bridge-warning { color: role(bridge-warning); font: field; font-weight: 600; }
+
+/* The ARINC 661-style widgets: monospace type in the ink code. */
+.a661-label { color: role(bridge-ink); font: field; font-family: Cousine; }
+.a661-select { color: role(bridge-select); font: field; font-family: Cousine; }
+.a661-active { color: role(bridge-active); font: field; font-family: Cousine; font-weight: 700; }
+.a661-setpoint { color: role(bridge-setpoint); font: field; font-family: Cousine; font-weight: 700; }
+.a661-caution { color: role(bridge-caution); font: field; font-family: Cousine; font-weight: 700; }
+.a661-warning { color: role(bridge-warning); font: field; font-family: Cousine; font-weight: 700; }
+.a661-title { color: role(bridge-ink); font: heading; font-family: Cousine; font-weight: 700; }
+.a661-key { font: field; font-family: Cousine; font-weight: 700; }
+.a661-key::part(face) { background: var(--lodestar-key); }
+.a661-key::part(label) { color: role(bridge-key-ink); }

@@ -112,6 +112,9 @@ gui_forms::ListView
          header row, and the items start at the top of the view. Throws
          ``std::invalid_argument`` for an unknown value.
 
+      **scroll_snap** : ``ScrollSnap``
+         Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).
+
       **columns** : ``std::span<const ListViewColumn>``
          The details view's columns. :cpp:func:`set_columns <gui_forms::ListView::set_columns>` replaces them and throws
          ``std::invalid_argument`` for a repeated ID or one that breaks the
@@ -474,7 +477,7 @@ gui_forms::ListView
       168 units of text, and as tall as the icon or three lines of text,
       whichever is taller. A write throws ``std::invalid_argument``
       unless both sides are zero, or both are finite and between
-      ``minimum_tile_side`` and ``maximum_tile_side``.
+      :cpp:member:`minimum_tile_side <gui_forms::ListView::minimum_tile_side>` and :cpp:member:`maximum_tile_side <gui_forms::ListView::maximum_tile_side>`.
 
    .. cpp:member:: ItemDrawMode draw_mode
 
@@ -518,13 +521,17 @@ gui_forms::ListView
       header row, and the items start at the top of the view. Throws
       ``std::invalid_argument`` for an unknown value.
 
+   .. cpp:member:: ScrollSnap scroll_snap
+
+      Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).
+
    .. cpp:function:: std::span<const ListViewColumn> columns() const& noexcept
 
       The details view's columns. :cpp:func:`set_columns <gui_forms::ListView::set_columns>` replaces them and throws
       ``std::invalid_argument`` for a repeated ID or one that breaks the
       :cpp:class:`StableId <gui_forms::StableId>` segment rule, invalid UTF-8, a width outside
-      ``minimum_column_width`` and ``maximum_column_width``, or more than
-      ``maximum_columns`` columns. The details view shows nothing without columns.
+      :cpp:member:`minimum_column_width <gui_forms::ListView::minimum_column_width>` and :cpp:member:`maximum_column_width <gui_forms::ListView::maximum_column_width>`, or more than
+      :cpp:member:`maximum_columns <gui_forms::ListView::maximum_columns>` columns. The details view shows nothing without columns.
 
    .. cpp:function:: void set_columns(std::vector<ListViewColumn> columns)
 
@@ -553,7 +560,7 @@ gui_forms::ListView
       name their group in ``ListViewItem::group``. :cpp:func:`set_groups <gui_forms::ListView::set_groups>` throws
       ``std::invalid_argument`` for a repeated ID or one that breaks the
       :cpp:class:`StableId <gui_forms::StableId>` segment rule, invalid UTF-8, an unknown alignment, or more than
-      ``maximum_groups`` groups.
+      :cpp:member:`maximum_groups <gui_forms::ListView::maximum_groups>` groups.
 
    .. cpp:function:: void set_groups(std::vector<ListViewGroup> groups)
 
@@ -875,6 +882,10 @@ gui_forms::ListView
       value and states. The base version reports only ``accessible_name`` and
       ``accessible_description``.
 
+   .. cpp:function:: TouchDeclaration touch_declaration(Point window_position) const override
+
+      A finger pans the rows when they overflow (TouchAction); its pan position is the top row in logical units plus the offset a precise wheel left in the top row; its snap travel is the way to the row boundary its scroll_snap rests on (scrollable_control/row_scroll.hpp).
+
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
       Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
@@ -904,6 +915,12 @@ gui_forms::ListView
       realized (visible) item. Throws ``std::out_of_range`` past
       ``realized_item_count``; an override keeps that rule. The base reports no
       states.
+
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      *Protected.*
+
+      Its natural size (collection_view_natural_size, layout study stage A), where its container does not stretch it; min-content equals max-content.
 
    .. cpp:function:: void on_key_down(KeyEventArgs& arguments) override
 
@@ -1032,11 +1049,11 @@ gui_forms::ListView
 
    .. cpp:member:: constexpr std::size_t list_view_property_count
 
-      ListView's property table: Control's entries, then its own. Default: ``Control::control_property_count + 11U``.
+      ListView's property table: Control's entries, then its own. Default: ``Control::control_property_count + 12U``.
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ListView``. Members declared here and by the counterpart: 78 supported, 25 deferred, 33 excluded, 7 unclassified; 31 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ListView``. Members declared here and by the counterpart: 78 supported, 25 deferred, 33 excluded, 8 unclassified; 32 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -1527,6 +1544,10 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 78 supp
      - GUI.Forms-only
      - ``realized_sub_items``
      - supported
+   * - property
+     - GUI.Forms-only
+     - ``scroll_snap``
+     - unclassified (untested)
    * - property
      - GUI.Forms-only
      - ``selected_count``

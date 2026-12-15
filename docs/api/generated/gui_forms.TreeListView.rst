@@ -69,6 +69,9 @@ gui_forms::TreeListView
          checked or unchecked when all its children are and indeterminate
          otherwise. On by default; turning it on does not recompute the states.
 
+      **scroll_snap** : ``ScrollSnap``
+         Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).
+
       **columns** : ``std::span<const TreeListColumn>``
          The columns, column 0 first. :cpp:func:`set_columns <gui_forms::TreeListView::set_columns>` replaces them, resets the
          display order and throws ``std::invalid_argument`` for a repeated ID or one
@@ -327,7 +330,7 @@ gui_forms::TreeListView
    .. cpp:member:: double indentation
 
       The step of each tree level in logical units, also the width of the
-      expander's slot, from ``minimum_indentation`` to ``maximum_indentation``; a
+      expander's slot, from :cpp:member:`minimum_indentation <gui_forms::TreeListView::minimum_indentation>` to :cpp:member:`maximum_indentation <gui_forms::TreeListView::maximum_indentation>`; a
       write outside them throws ``std::invalid_argument``.
 
    .. cpp:member:: std::shared_ptr<ImageList> image_list
@@ -359,13 +362,17 @@ gui_forms::TreeListView
       checked or unchecked when all its children are and indeterminate
       otherwise. On by default; turning it on does not recompute the states.
 
+   .. cpp:member:: ScrollSnap scroll_snap
+
+      Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).
+
    .. cpp:function:: std::span<const TreeListColumn> columns() const& noexcept
 
       The columns, column 0 first. :cpp:func:`set_columns <gui_forms::TreeListView::set_columns>` replaces them, resets the
       display order and throws ``std::invalid_argument`` for a repeated ID or one
       that breaks the :cpp:class:`StableId <gui_forms::StableId>` segment rule, invalid UTF-8, a width outside
-      ``minimum_column_width`` and ``maximum_column_width``, or more than
-      ``maximum_columns`` columns. The view shows no rows without columns.
+      :cpp:member:`minimum_column_width <gui_forms::TreeListView::minimum_column_width>` and :cpp:member:`maximum_column_width <gui_forms::TreeListView::maximum_column_width>`, or more than
+      :cpp:member:`maximum_columns <gui_forms::TreeListView::maximum_columns>` columns. The view shows no rows without columns.
 
    .. cpp:function:: void set_columns(std::vector<TreeListColumn> columns)
 
@@ -382,7 +389,7 @@ gui_forms::TreeListView
       them, keeps the selection and the current node on their IDs, and throws
       ``std::invalid_argument`` for a repeated ID or one that breaks the
       :cpp:class:`StableId <gui_forms::StableId>` segment rule, invalid UTF-8, an image key longer than 256
-      bytes, more than ``maximum_nodes`` nodes, or a depth sequence that is not a
+      bytes, more than :cpp:member:`maximum_nodes <gui_forms::TreeListView::maximum_nodes>` nodes, or a depth sequence that is not a
       preorder (the first node at depth 0, each next node at most one level
       deeper); the old nodes then stay.
 
@@ -593,7 +600,7 @@ gui_forms::TreeListView
       Shows a source's rows instead of nodes; a null source returns to an
       empty node model. Drops the nodes, the selection (raising
       :cpp:func:`selection_changed <gui_forms::TreeListView::selection_changed>` when there was one) and the scroll. Throws
-      ``std::invalid_argument`` when the source has more than ``maximum_nodes``
+      ``std::invalid_argument`` when the source has more than :cpp:member:`maximum_nodes <gui_forms::TreeListView::maximum_nodes>`
       rows. The view holds the source by shared pointer until it is replaced.
 
    .. cpp:function:: void set_sort(stxlib::Optional<std::size_t> column, TreeListSortOrder order)
@@ -637,6 +644,10 @@ gui_forms::TreeListView
       value and states. The base version reports only ``accessible_name`` and
       ``accessible_description``.
 
+   .. cpp:function:: TouchDeclaration touch_declaration(Point window_position) const override
+
+      A finger pans the rows when they overflow (TouchAction); its pan position is the top row in logical units plus the offset a precise wheel left in the top row; its snap travel is the way to the row boundary its scroll_snap rests on (scrollable_control/row_scroll.hpp).
+
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
       Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such
@@ -666,6 +677,12 @@ gui_forms::TreeListView
       realized (visible) item. Throws ``std::out_of_range`` past
       ``realized_item_count``; an override keeps that rule. The base reports no
       states.
+
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      *Protected.*
+
+      Its natural size (collection_view_natural_size, layout study stage A), where its container does not stretch it; min-content equals max-content.
 
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
@@ -790,11 +807,11 @@ gui_forms::TreeListView
 
    .. cpp:member:: constexpr std::size_t tree_list_view_property_count
 
-      TreeListView's property table: Control's entries, then its own. Default: ``Control::control_property_count + 2U``.
+      TreeListView's property table: Control's entries, then its own. Default: ``Control::control_property_count + 3U``.
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 37 supported, 0 deferred, 0 excluded, 5 unclassified; 42 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 37 supported, 0 deferred, 0 excluded, 6 unclassified; 43 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -849,6 +866,10 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 37 s
      - GUI.Forms-only
      - ``row_count``
      - supported
+   * - property
+     - GUI.Forms-only
+     - ``scroll_snap``
+     - unclassified (untested)
    * - property
      - GUI.Forms-only
      - ``sort_column``

@@ -25,7 +25,9 @@
 #include <cstdint>
 #include <memory>
 #include <stdexcept>
+#include <string>
 #include <utility>
+#include <vector>
 
 namespace gui_forms {
 namespace ic = detail::ic::numeric_up_down;
@@ -234,7 +236,8 @@ void NumericUpDown::written(const decltype(minimum)&) {
         maximum = minimum.read();
     }
     clamp_value();
-    invalidate(Dirty::paint | Dirty::semantics);
+    // The natural width is the widest of the range's ends as shown.
+    invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
 }
 
 void NumericUpDown::prepare_write(const decltype(maximum)&, double& incoming) {
@@ -249,7 +252,8 @@ void NumericUpDown::written(const decltype(maximum)&) {
         minimum = maximum.read();
     }
     clamp_value();
-    invalidate(Dirty::paint | Dirty::semantics);
+    // The natural width is the widest of the range's ends as shown.
+    invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
 }
 
 void NumericUpDown::clamp_value() {
@@ -288,7 +292,8 @@ void NumericUpDown::written(const decltype(decimal_places)&) {
         hexadecimal = false;
     }
     synchronize_editor();
-    invalidate(Dirty::paint | Dirty::semantics);
+    // The natural width is the widest of the range's ends as shown.
+    invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
 }
 
 void NumericUpDown::prepare_write(const decltype(hexadecimal)&, bool&) {
@@ -300,7 +305,7 @@ void NumericUpDown::written(const decltype(hexadecimal)&) {
         decimal_places = std::uint8_t{0U};
     }
     synchronize_editor();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
 }
 
 // The digits are written in the C locale's form whatever locale the program
@@ -308,15 +313,30 @@ void NumericUpDown::written(const decltype(hexadecimal)&) {
 // decimal mark reached localized_decimal, which expects C digits
 // (A-gf-controls-08-F5). The host locale's separators are applied after.
 std::string NumericUpDown::formatted_value() const {
+    std::string written = formatted_number(value.read());
+    return written;
+}
+
+std::string NumericUpDown::formatted_number(const double number) const {
     std::string digits;
     if (hexadecimal.read()) {
-        number_text::append_hexadecimal_integer(digits, static_cast<std::int64_t>(std::llround(value.read())));
+        number_text::append_hexadecimal_integer(digits, static_cast<std::int64_t>(std::llround(number)));
         return digits;
     }
-    number_text::append_number_text(digits, value.read(), std::chars_format::fixed, decimal_places.read());
+    number_text::append_number_text(digits, number, std::chars_format::fixed, decimal_places.read());
     const std::string written = localized_decimal(digits, effective_locale(), thousands_separator.read());
     return written;
 }
+
+std::vector<std::string> NumericUpDown::natural_samples() const {
+    std::vector<std::string> samples{};
+    samples.reserve(2U);
+    samples.push_back(formatted_number(minimum.read()));
+    samples.push_back(formatted_number(maximum.read()));
+    return samples;
+}
+
+double NumericUpDown::spin_column_width() const noexcept { return button_width.read(); }
 
 void NumericUpDown::synchronize_editor() {
     if (!editor_) {
@@ -935,7 +955,7 @@ void NumericUpDown::prepare_write(const decltype(thousands_separator)&, bool&) {
 
 void NumericUpDown::written(const decltype(thousands_separator)&) {
     synchronize_editor();
-    invalidate(Dirty::paint | Dirty::semantics);
+    invalidate(Dirty::measure | Dirty::paint | Dirty::semantics);
 }
 
 void NumericUpDown::prepare_write(const decltype(text_alignment)&, HorizontalAlignment& incoming) {

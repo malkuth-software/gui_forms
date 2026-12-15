@@ -31,6 +31,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <span>
 
 namespace gui_forms {
 
@@ -117,7 +118,8 @@ public:
 
 // The site of these frames: found, or added; no_site when the table is
 // full. Under the lock.
-[[nodiscard]] std::uint32_t site_of(const stxlib::uptr* const frames, const std::uint32_t count) noexcept {
+[[nodiscard]] std::uint32_t site_of(const std::span<const stxlib::uptr> frames) noexcept {
+    const std::uint32_t count = static_cast<std::uint32_t>(frames.size());
     std::uint64_t key = count;
     for (std::uint32_t index = 0; index < count; ++index) {
         key = mixed(key ^ frames[index]);
@@ -154,7 +156,7 @@ void note_allocation(const void* const block, const std::size_t size) noexcept {
     std::uint32_t frame_count = 0;
     if (after) {
         const stxlib::usize taken =
-            stxlib::capture_stack_trace(stxlib::MutableView<stxlib::uptr>(captured, site_frames + skipped_frames));
+            stxlib::capture_stack_trace(stxlib::MutableView<stxlib::uptr>(captured));
         frame_count = taken > skipped_frames ? static_cast<std::uint32_t>(taken - skipped_frames) : 0U;
     }
     const TablesLock scope;
@@ -166,7 +168,7 @@ void note_allocation(const void* const block, const std::size_t size) noexcept {
     if (after) {
         tables.allocations_after = tables.allocations_after + 1U;
         tables.bytes_after = tables.bytes_after + size;
-        site = site_of(captured + skipped_frames, frame_count);
+        site = site_of(std::span<const stxlib::uptr>(captured).subspan(skipped_frames, frame_count));
         if (site != no_site) {
             Site& record = tables.sites[site];
             record.count = record.count + 1U;

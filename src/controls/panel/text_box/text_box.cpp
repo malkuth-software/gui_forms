@@ -16,6 +16,7 @@
 #include "gui_forms/host.hpp"
 #include "gui_forms/window.hpp"
 #include "../panel_anatomy.hpp"
+#include "../../basic/basic_control_rendering.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 
@@ -28,6 +29,8 @@
 #include <vector>
 #include <optional>
 #include <stdexcept>
+#include <string>
+#include <string_view>
 #include <utility>
 
 namespace gui_forms {
@@ -418,6 +421,103 @@ double TextBox::boundary_x(Utf8Offset offset) const noexcept {
         ? layout_offsets_.size() - 1U
         : found;
     return layout_positions_[index];
+}
+
+namespace {
+
+// The field's text insets (paint's: the text starts text_left_ in and
+// stops 4 short of the right edge; the line sits 4 below the top and above
+// the bottom), the caret's room after content-sized text, and the scroll
+// bar a multi-line box with auto scroll reserves (ScrollableControl's
+// thickness).
+constexpr double field_horizontal_insets = 10.0;
+constexpr double field_vertical_insets = 8.0;
+constexpr double field_top_inset = 4.0;
+constexpr double caret_room = 1.0;
+constexpr double multiline_scroll_bar_extent = 16.0;
+
+} // namespace
+
+bool TextBox::fills_layout_slot() const noexcept { return multiline.read(); }
+
+Size TextBox::natural_field_size(const bool minimum) const {
+    const FontSpec face = text_font(font.read());
+    const FieldTextMetrics metrics = field_text_metrics(*this, face);
+    const bool many = multiline.read();
+    const double bar = many && auto_scroll.read() ? multiline_scroll_bar_extent : 0.0;
+    double width = 0.0;
+    double height = metrics.line_height;
+    if (field_sizing.read() == FieldSizing::content) {
+        std::string shown = many ? text.read() : display_text();
+        if (shown.empty()) {
+            shown = placeholder_text.read();
+        }
+        // Each line's width; a wrapped multi-line box may narrow to one
+        // character per line.
+        std::size_t lines = 0U;
+        std::size_t start = 0U;
+        while (start <= shown.size()) {
+            const std::size_t found = many ? shown.find('\n', start) : std::string::npos;
+            const std::size_t end = found == std::string::npos ? shown.size() : found;
+            const std::string_view line = std::string_view(shown).substr(start, end - start);
+            width = std::max(width, measure_text_extent_utf8(line, face).logical_size.width);
+            ++lines;
+            if (found == std::string::npos) {
+                break;
+            }
+            start = found + 1U;
+        }
+        width += caret_room;
+        if (many) {
+            height = static_cast<double>(lines) * metrics.line_height;
+            if (minimum) {
+                width = word_wrap.read() ? metrics.character_advance + caret_room : width;
+                height = metrics.line_height;
+            }
+        }
+    } else if (many && minimum) {
+        width = metrics.character_advance;
+    } else {
+        width = static_cast<double>(columns.read()) * metrics.character_advance;
+        if (many) {
+            height = static_cast<double>(rows.read()) * metrics.line_height;
+        }
+    }
+    const Size natural{width + field_horizontal_insets + bar, height + field_vertical_insets};
+    return natural;
+}
+
+Size TextBox::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size largest = natural_field_size(false);
+    const Size smallest = multiline.read() ? natural_field_size(true) : largest;
+    const Size measured = leaf_intrinsic_size(*this, constraint, smallest, largest);
+    return measured;
+}
+
+stxlib::Optional<double> TextBox::first_baseline(const double width) {
+    const FontSpec face = text_font(font.read());
+    if (multiline.read()) {
+        const TextExtent line = measure_text_extent_utf8("Mg", face);
+        return stxlib::Optional<double>::of(field_top_inset + line.ascent);
+    }
+    const double height = measure_for_layout(width_given_query(width)).height;
+    return stxlib::Optional<double>::of(field_text_baseline(height, face));
+}
+
+stxlib::Optional<double> TextBox::last_baseline(const double width) {
+    if (!multiline.read()) {
+        const stxlib::Optional<double> single = first_baseline(width);
+        return single;
+    }
+    // The last row the box shows at the height it measures at `width`.
+    const FontSpec face = text_font(font.read());
+    const FieldTextMetrics metrics = field_text_metrics(*this, face);
+    const TextExtent line = measure_text_extent_utf8("Mg", face);
+    const double height = measure_for_layout(width_given_query(width)).height;
+    const double room = std::max(metrics.line_height, height - field_vertical_insets);
+    const double shown_rows = std::max(1.0, std::floor(room / metrics.line_height));
+    const double baseline = field_top_inset + (shown_rows - 1.0) * metrics.line_height + line.ascent;
+    return stxlib::Optional<double>::of(baseline);
 }
 
 std::string TextBox::display_text() const {
@@ -1667,6 +1767,7 @@ SemanticDescriptor TextBox::semantic_descriptor() const {
     descriptor.value = password_protected() ? std::string{} : std::string((*editing_).text());
     descriptor.description = accessible_description.read().empty()
         ? placeholder_text.read() : accessible_description.read();
+    descriptor.placeholder = placeholder_text.read();
     if ((*editing_).read_only()) {
         descriptor.states |= SemanticState::read_only;
     }
@@ -2051,10 +2152,67 @@ constexpr PropertySpec text_box_multiline_spec{
     .assignable_member = true,
 };
 
+constexpr PropertySpec text_box_columns_spec{
+    .name = "columns",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Layout",
+    .description = "The natural width in characters of the font's ch advance (HTML's size and cols); a multi-line "
+                   "box uses it only where its container has no definite width.",
+    .default_value = PropertyDefault::unsigned_integer(20U),
+    .effects = Dirty::measure,
+    .range = PropertyRange::between(1.0, 1000.0),
+    .bindable = false,
+    .assignable_member = true,
+};
+
+constexpr PropertySpec text_box_rows_spec{
+    .name = "rows",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Layout",
+    .description = "The natural height of a multi-line box in lines (HTML's rows), used only where its container "
+                   "has no definite height.",
+    .default_value = PropertyDefault::unsigned_integer(2U),
+    .effects = Dirty::measure,
+    .range = PropertyRange::between(1.0, 1000.0),
+    .bindable = false,
+    .assignable_member = true,
+};
+
+constexpr stx::Array<PropertyEnumChoiceSpec, 2U> field_sizing_enum_choices{{{"fixed", 0}, {"content", 1}}};
+constexpr PropertyEnumerationSpec field_sizing_enum_spec{"field_sizing", field_sizing_enum_choices, false};
+constexpr PropertyEnumerationSource field_sizing_enum = &property_enumeration<field_sizing_enum_spec>;
+
+constexpr PropertySpec text_box_field_sizing_spec{
+    .name = "field_sizing",
+    .kind = BindingValueKind::enumeration,
+    .category = "Layout",
+    .description = "Whether the natural size follows the columns and rows (fixed) or what the box shows (content; "
+                   "CSS field-sizing).",
+    .default_value = PropertyDefault::enumerator("field_sizing", "fixed", 0),
+    .effects = Dirty::measure,
+    .enumeration = field_sizing_enum,
+    .bindable = false,
+    .assignable_member = true,
+};
+
 } // namespace
 
+PropertyType PropertyValueTraits<FieldSizing>::type() {
+    return PropertyType{BindingValueKind::enumeration, false, field_sizing_enum()};
+}
+
+BindingValue PropertyValueTraits<FieldSizing>::to_binding(FieldSizing value) {
+    BindingValue general = enumeration_value_to_binding(value, field_sizing_enum());
+    return general;
+}
+
+FieldSizing PropertyValueTraits<FieldSizing>::from_binding(const BindingValue& value) {
+    const FieldSizing typed = enumeration_value_from_binding<FieldSizing>(value);
+    return typed;
+}
+
 const std::array<PropertyEntry, TextBox::text_box_property_count>& TextBox::text_box_property_entries() noexcept {
-    static constexpr stx::Array<PropertyEntry, 4U> own{{
+    static constexpr stx::Array<PropertyEntry, 7U> own{{
         {"text", &describe_property<text_box_text_spec>,
          &read_cell_entry<TextBox, decltype(&TextBox::text), &TextBox::text>,
          &write_cell_entry<TextBox, decltype(&TextBox::text), &TextBox::text>,
@@ -2073,6 +2231,21 @@ const std::array<PropertyEntry, TextBox::text_box_property_count>& TextBox::text
         {"multiline", &describe_property<text_box_multiline_spec>,
          &read_cell_entry<TextBox, decltype(&TextBox::multiline), &TextBox::multiline>,
          &write_cell_entry<TextBox, decltype(&TextBox::multiline), &TextBox::multiline>,
+         nullptr, nullptr, nullptr,
+         nullptr},
+        {"columns", &describe_property<text_box_columns_spec>,
+         &read_cell_entry<TextBox, decltype(&TextBox::columns), &TextBox::columns>,
+         &write_cell_entry<TextBox, decltype(&TextBox::columns), &TextBox::columns>,
+         nullptr, nullptr, nullptr,
+         nullptr},
+        {"rows", &describe_property<text_box_rows_spec>,
+         &read_cell_entry<TextBox, decltype(&TextBox::rows), &TextBox::rows>,
+         &write_cell_entry<TextBox, decltype(&TextBox::rows), &TextBox::rows>,
+         nullptr, nullptr, nullptr,
+         nullptr},
+        {"field_sizing", &describe_property<text_box_field_sizing_spec>,
+         &read_cell_entry<TextBox, decltype(&TextBox::field_sizing), &TextBox::field_sizing>,
+         &write_cell_entry<TextBox, decltype(&TextBox::field_sizing), &TextBox::field_sizing>,
          nullptr, nullptr, nullptr,
          nullptr},
     }};
@@ -2099,7 +2272,9 @@ void TextBox::prepare_write(const decltype(placeholder_text)&, std::string& inco
 }
 
 void TextBox::written(const decltype(placeholder_text)&) {
-    invalidate(Dirty::paint | Dirty::semantics);
+    // A box sized to its content measures the placeholder while empty.
+    const Dirty measure = field_sizing.read() == FieldSizing::content ? Dirty::measure : Dirty::none;
+    invalidate(measure | Dirty::paint | Dirty::semantics);
 }
 
 void TextBox::on_read_only_changed() {
@@ -2150,6 +2325,39 @@ void TextBox::prepare_write(const decltype(text_alignment)&, HorizontalAlignment
 
 void TextBox::written(const decltype(text_alignment)&) {
     invalidate(Dirty::paint | Dirty::semantics);
+}
+
+void TextBox::prepare_write(const decltype(columns)&, std::uint32_t& incoming) {
+    require_mutable();
+    if (incoming < 1U || incoming > 1000U) {
+        throw std::invalid_argument("TextBox columns must be 1 to 1000");
+    }
+}
+
+void TextBox::written(const decltype(columns)&) {
+    invalidate(Dirty::measure);
+}
+
+void TextBox::prepare_write(const decltype(rows)&, std::uint32_t& incoming) {
+    require_mutable();
+    if (incoming < 1U || incoming > 1000U) {
+        throw std::invalid_argument("TextBox rows must be 1 to 1000");
+    }
+}
+
+void TextBox::written(const decltype(rows)&) {
+    invalidate(Dirty::measure);
+}
+
+void TextBox::prepare_write(const decltype(field_sizing)&, FieldSizing& incoming) {
+    require_mutable();
+    if (incoming > FieldSizing::content) {
+        throw std::invalid_argument("TextBox field sizing is unknown");
+    }
+}
+
+void TextBox::written(const decltype(field_sizing)&) {
+    invalidate(Dirty::measure);
 }
 
 // property_codemod end TextBox

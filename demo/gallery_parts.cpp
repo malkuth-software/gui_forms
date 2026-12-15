@@ -1,7 +1,9 @@
 #include "gallery_parts.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/label.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdio>
 #include <string>
@@ -64,7 +66,7 @@ std::string shortened(std::string_view text, std::size_t limit) {
 }
 
 // The last part of a path, after its last '/' or '\\'.
-std::string_view file_name(std::string_view path) {
+std::string_view file_name(std::string_view path GUI_FORMS_LIFETIMEBOUND) {
     const std::size_t slash = path.find_last_of("/\\");
     const std::string_view name = slash == std::string_view::npos ? path : path.substr(slash + 1U);
     return name.empty() ? path : name;
@@ -140,12 +142,12 @@ void LifecycleCard::on_attached_to_window() {
         if (!status) {
             continue;
         }
-        char value[96]{};
+        std::array<char, 96> value{};
         // snprintf terminates the text even when it cuts it; a cut label is harmless here.
-        static_cast<void>(std::snprintf(value, sizeof(value), "Load 1 · attach %llu · init %llu",
+        static_cast<void>(std::snprintf(value.data(), value.size(), "Load 1 · attach %llu · init %llu",
                                         static_cast<unsigned long long>(attachment_count() + 1),
                                         static_cast<unsigned long long>(initialization_batches_)));
-        (*status).text = value;
+        (*status).text = value.data();
     }
 }
 
@@ -205,11 +207,11 @@ void CollectionList::on_drag(DragEvent& event) {
         std::visit(DroppedRowLabels(labels), item);
     }
     add_dropped_rows(std::move(labels));
-    char status[128]{};
+    std::array<char, 128> status{};
     // snprintf terminates the text even when it cuts it; a cut label is harmless here.
-    static_cast<void>(std::snprintf(status, sizeof(status), "Drop received · %zu file%s · %zu text · %zu data", files,
-                                    files == 1U ? "" : "s", text_items, binary_items));
-    const std::string summary(status);
+    static_cast<void>(std::snprintf(status.data(), status.size(), "Drop received · %zu file%s · %zu text · %zu data",
+                                    files, files == 1U ? "" : "s", text_items, binary_items));
+    const std::string summary(status.data());
     dropped_.emit(summary);
 }
 

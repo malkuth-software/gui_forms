@@ -2082,6 +2082,46 @@ public:
         return called;
     }
 
+    [[nodiscard]] gf_status open_publication(gf_object control, const gf_publication_spec* spec) const noexcept {
+        if (table_.struct_size < 64u || table_.open_publication == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.open_publication(control, spec);
+        return called;
+    }
+
+    [[nodiscard]] gf_status need_publication(gf_object control) const noexcept {
+        if (table_.struct_size < 72u || table_.need_publication == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.need_publication(control);
+        return called;
+    }
+
+    [[nodiscard]] gf_status withdraw_publication(gf_object control) const noexcept {
+        if (table_.struct_size < 80u || table_.withdraw_publication == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.withdraw_publication(control);
+        return called;
+    }
+
+    [[nodiscard]] gf_status decline_publication(gf_object control, uint64_t ticket) const noexcept {
+        if (table_.struct_size < 88u || table_.decline_publication == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.decline_publication(control, ticket);
+        return called;
+    }
+
+    [[nodiscard]] gf_status close_publication(gf_object control) const noexcept {
+        if (table_.struct_size < 96u || table_.close_publication == nullptr) {
+            return GF_STATUS_UNSUPPORTED_VERSION;
+        }
+        const gf_status called = table_.close_publication(control);
+        return called;
+    }
+
 private:
     gf_custom_controls_table table_;
 };

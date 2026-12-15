@@ -7,7 +7,8 @@
 //
 // Holders: ToolTipPresenter and ToastPresenter (one-shot wakes), MotionClock
 // (its single frame request), AnimationTimer (its display-paced timer and
-// the cancellation count),
+// the cancellation count), PublicationHandle (one display-paced
+// opportunity per open need, FramePublication),
 // CaretBlinkSchedule (the text controls' resting caret timer), ContentSurface
 // (its watchdog's resting check timer), the automation's StockPresenter (the
 // end of its band's glint, an ambient wake).

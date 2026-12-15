@@ -59,7 +59,7 @@ bool SpecifiedParts::append_part(const PartPaint& part, Slot subject, std::size_
     entry.subject = subject;
     // The borrowed views become arena runs; the copy's views are cleared so
     // that nothing in the block points at the routine's memory.
-    const std::string_view text = part.text;
+    const std::string_view text = unchecked_view(part.text);
     entry.text = copy_text(text);
     entry.part.text = BorrowedText{};
     entry.control_type = copy_text(part.control_type);

@@ -1,5 +1,6 @@
 // Each thread's shadow stack, kept by STXlib. See shadow_frames.hpp.
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/diagnostics/shadow_frames/shadow_frames.hpp"
 
 #include "shadow_frame_records.hpp"
@@ -22,7 +23,7 @@
 namespace gui_forms {
 namespace detail {
 
-stxlib::TextView well_formed_text(const std::string_view text) noexcept {
+stxlib::TextView well_formed_text(const std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept {
     if (text.empty()) {
         const stxlib::TextView none{};
         return none;
@@ -73,11 +74,15 @@ ShadowFrame frame_of_record(const stxlib::ShadowFrameRecord& record) noexcept {
     const std::size_t name_size = std::min<std::size_t>(record.name_count, shadow_frame_name_capacity);
     frame.subject_size = static_cast<std::uint32_t>(subject_size);
     frame.name_size = static_cast<std::uint32_t>(name_size);
+    // The record's own views carry its arrays' bytes; min() above keeps the
+    // copy inside both.
     if (subject_size != 0U) {
-        std::memcpy(frame.subject.data(), record.subject, subject_size);
+        const stxlib::TextView subject = record.subject_text();
+        std::memcpy(frame.subject.data(), subject.data(), subject_size);
     }
     if (name_size != 0U) {
-        std::memcpy(frame.name.data(), record.name, name_size);
+        const stxlib::TextView name = record.name_text();
+        std::memcpy(frame.name.data(), name.data(), name_size);
     }
     return frame;
 }

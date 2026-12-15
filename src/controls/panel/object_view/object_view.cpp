@@ -1,4 +1,5 @@
 #include "../../../core/anatomy/field_tables.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/object_view.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -25,6 +26,13 @@
 #include <unordered_set>
 
 namespace gui_forms {
+
+Size ObjectView::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size natural = collection_view_natural_size(*this, text_font(font.read()));
+    const Size measured = leaf_intrinsic_size(*this, constraint, natural, natural);
+    return measured;
+}
+
 namespace ic = detail::ic::object_view;
 
 namespace {
@@ -68,7 +76,7 @@ bool ascii_space(const char value) noexcept {
     return value == ' ' || value == '\t' || value == '\n' || value == '\r';
 }
 
-std::string_view trim_ascii_space(std::string_view value) noexcept {
+std::string_view trim_ascii_space(std::string_view value GUI_FORMS_LIFETIMEBOUND) noexcept {
     while (!value.empty() && ascii_space(value.front())) {
         value.remove_prefix(1U);
     }

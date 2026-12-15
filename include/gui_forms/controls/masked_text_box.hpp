@@ -93,6 +93,9 @@ public:
     }
 
     void arrange(Rect final_bounds) override;
+    // The editor's baselines: it fills the box.
+    [[nodiscard]] stxlib::Optional<double> first_baseline(double width) override;
+    [[nodiscard]] stxlib::Optional<double> last_baseline(double width) override;
     void on_key_preview(KeyEvent& event) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     bool on_semantic_action(SemanticAction action, std::string_view value) override;
@@ -125,6 +128,11 @@ public:
     [[nodiscard]] States states() const;
 
 protected:
+    // A single-line field's natural size (layout study, stage A): as wide
+    // as the mask's positions in the editor font's ch advance, or the
+    // editor's columns without a mask, and one line tall, with the
+    // editor's insets.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
     void publish_part_geometry(std::span<PartGeometry> geometry) const override;
     // TextBoxBase's hooks: the field's engine (null before

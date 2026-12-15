@@ -5,6 +5,7 @@
 // on_key_preview and the mouse raisers select and remove tokens.
 
 #include "../../../core/anatomy/field_tables.hpp"
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/token_box.hpp"
 
 #include "../../../core/failure/proven_calls.hpp"
@@ -53,7 +54,7 @@ bool space(char byte) noexcept {
 }
 
 // The text without its leading and trailing ASCII spaces.
-std::string_view trimmed(std::string_view text) noexcept {
+std::string_view trimmed(std::string_view text GUI_FORMS_LIFETIMEBOUND) noexcept {
     std::size_t first = 0U;
     while (first < text.size() && space(text[first])) {
         ++first;

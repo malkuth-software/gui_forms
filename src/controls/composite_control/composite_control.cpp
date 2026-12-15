@@ -717,8 +717,7 @@ void CompositeControl::ensure_geometry() const {
     ++statistics_.geometry_passes;
 }
 
-Size CompositeControl::measure(const Size available) {
-    const Size base = UserControl::measure(available);
+Size CompositeControl::parts_extent() const {
     // The parts' own extent: their boxes evaluated over an empty client,
     // where only fixed widths, heights and text extents take room.
     Geometry probe{};
@@ -739,8 +738,129 @@ Size CompositeControl::measure(const Size available) {
         bottom = std::max(bottom, box.bottom());
     }
     const Size parts{right - left, bottom - top};
+    return parts;
+}
+
+Control* CompositeControl::content_root() const noexcept {
+    Control* found = nullptr;
+    for (const Control::Ptr& child : children()) {
+        if (!(*child).visible.read()) {
+            continue;
+        }
+        if (found != nullptr || (*child).dock.read() != DockStyle::fill) {
+            return nullptr;
+        }
+        found = child.get();
+    }
+    return found;
+}
+
+namespace {
+
+// One axis of a query with `inset` taken off a definite or at-most extent;
+// the content kinds pass through.
+AvailableExtent deflated_extent(const AvailableExtent extent, const double inset) noexcept {
+    if (extent.kind != AvailableExtentKind::definite && extent.kind != AvailableExtentKind::at_most) {
+        return extent;
+    }
+    const AvailableExtent deflated{extent.kind, LogicalLength{std::max(0.0, extent.extent.value() - inset)}};
+    return deflated;
+}
+
+// A measure(Size) extent as a finite at-most extent.
+AvailableExtent at_most_of(const double available) noexcept {
+    const double finite = std::isfinite(available) ? std::clamp(available, 0.0, practical_unbounded_extent)
+                                                   : practical_unbounded_extent;
+    return at_most_extent(LogicalLength{finite});
+}
+
+} // namespace
+
+// recursion-bound: maximum_control_tree_depth; stack 160 bytes per level
+Size CompositeControl::measure_through_content(Control& content, const LayoutConstraint& constraint) {
+    const Insets own = padding.read();
+    const Insets margin = content.margin.read();
+    const double horizontal = own.left + own.right + margin.left + margin.right;
+    const double vertical = own.top + own.bottom + margin.top + margin.bottom;
+    const LayoutConstraint inner{deflated_extent(constraint.width, horizontal),
+                                 deflated_extent(constraint.height, vertical)};
+    const Size measured = content.measure_for_layout(inner);
+    const Size parts = parts_extent();
+    Size result{std::max(measured.width + horizontal, parts.width),
+                std::max(measured.height + vertical, parts.height)};
+    const Rect requested = requested_bounds();
+    if (!auto_size.read() && requested.width > 0.0) {
+        result.width = requested.width;
+    }
+    if (!auto_size.read() && requested.height > 0.0) {
+        result.height = requested.height;
+    }
+    return result;
+}
+
+// recursion-bound: maximum_control_tree_depth; stack 96 bytes per level
+Size CompositeControl::measure(const Size available) {
+    Control* const content = content_root();
+    if (content != nullptr) {
+        const LayoutConstraint constraint{at_most_of(available.width), at_most_of(available.height)};
+        const Size through = measure_through_content(*content, constraint);
+        return through;
+    }
+    const Size base = UserControl::measure(available);
+    const Size parts = parts_extent();
     const Size measured{std::max(base.width, parts.width), std::max(base.height, parts.height)};
     return measured;
+}
+
+// recursion-bound: maximum_control_tree_depth; stack 96 bytes per level
+Size CompositeControl::measure_intrinsic(const LayoutConstraint& constraint) {
+    Control* const content = content_root();
+    if (content == nullptr) {
+        const Size base = UserControl::measure_intrinsic(constraint);
+        return base;
+    }
+    Size measured = measure_through_content(*content, constraint);
+    if (constraint.width.kind == AvailableExtentKind::definite) {
+        measured.width = constraint.width.extent.value();
+    }
+    if (constraint.height.kind == AvailableExtentKind::definite) {
+        measured.height = constraint.height.extent.value();
+    }
+    return measured;
+}
+
+// recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
+stxlib::Optional<double> CompositeControl::first_baseline(const double width) {
+    stxlib::Optional<double> baseline{};
+    Control* const content = content_root();
+    if (content == nullptr) {
+        return baseline;
+    }
+    const Insets own = padding.read();
+    const Insets margin = (*content).margin.read();
+    const double inner = std::max(0.0, width - own.left - own.right - margin.left - margin.right);
+    const stxlib::Optional<double> inside = (*content).first_baseline(inner);
+    if (inside.present()) {
+        baseline.set(own.top + margin.top + *inside.value());
+    }
+    return baseline;
+}
+
+// recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
+stxlib::Optional<double> CompositeControl::last_baseline(const double width) {
+    stxlib::Optional<double> baseline{};
+    Control* const content = content_root();
+    if (content == nullptr) {
+        return baseline;
+    }
+    const Insets own = padding.read();
+    const Insets margin = (*content).margin.read();
+    const double inner = std::max(0.0, width - own.left - own.right - margin.left - margin.right);
+    const stxlib::Optional<double> inside = (*content).last_baseline(inner);
+    if (inside.present()) {
+        baseline.set(own.top + margin.top + *inside.value());
+    }
+    return baseline;
 }
 
 void CompositeControl::arrange(const Rect final_bounds) {

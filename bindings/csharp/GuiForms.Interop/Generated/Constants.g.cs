@@ -7,7 +7,7 @@ namespace GuiForms.Interop;
 public static class Constants
 {
     public const uint GF_ABI_MAJOR = 1u;
-    public const uint GF_ABI_MINOR = 8u;
+    public const uint GF_ABI_MINOR = 9u;
     public const int GF_STATUS_OK = 0;
     public const int GF_STATUS_INVALID_ARGUMENT = 1;
     public const int GF_STATUS_STALE_HANDLE = 2;
@@ -435,6 +435,8 @@ public static class Constants
     public const uint GF_CUSTOM_PROPERTY_CHANGE_NOTIFICATIONS = 4u;
     public const uint GF_CUSTOM_MAXIMUM_PROPERTIES = 256u;
     public const uint GF_COMPOSITE_MAXIMUM_CHILD_TYPES = 64u;
+    public const uint GF_PUBLICATION_MODE_RETAINED = 0u;
+    public const uint GF_PUBLICATION_MODE_CONTINUAL = 1u;
     public const uint GF_SOURCE_UPDATE_ON_VALIDATION = 0u;
     public const uint GF_SOURCE_UPDATE_ON_PROPERTY_CHANGED = 1u;
     public const uint GF_SOURCE_UPDATE_NEVER = 2u;

@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- bridge-command-lever.control: an order the operator sets and the response
+     beside it, the OpenBridge thruster, propeller and engine telegraph
+     levers, composed of a TrackBar (the order, two-way), a LinearGauge (the
+     response) and labels. Both are shares from 0 to 100. -->
+<control xmlns="urn:gui-forms:control:1" name="bridge-command-lever" version="1.0"
+         base="user-control" family="card">
+
+  <property name="caption" kind="text" default="" bindable="one-way" category="Appearance" localizable="yes"/>
+  <property name="order" kind="number" default="0" bindable="two-way" category="Behavior" changed="order-changed" affects="paint semantics"/>
+  <property name="response" kind="number" default="0" bindable="one-way" category="Behavior" affects="paint semantics"/>
+  <property name="order-text" kind="text" default="" bindable="one-way" category="Appearance"/>
+  <property name="response-text" kind="text" default="" bindable="one-way" category="Appearance"/>
+
+  <event name="order-changed" payload="number"/>
+
+  <part name="face" role="face" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+  <part name="edge" role="edge" shape="rounded-rectangle" corner-radius="4" box="inset(region, 0)"/>
+
+  <children>
+    <flex-panel id="@content" dock="fill" padding="8 10" margin="0"
+                style="flex-direction: column; row-gap: 4px">
+      <label id="@caption" classes="bridge-caption" margin="0">
+        <bind property="text" to="self.caption" mode="one-way"/>
+      </label>
+      <label id="@order-caption" classes="bridge-unit" margin="0" text="ORDER"/>
+      <track-bar id="@lever" margin="0" bounds="0 0 208 30" maximum="100" minimum="0" tick-frequency="10"
+          accessible-name="Order">
+        <bind property="value" to="self.order" mode="two-way"/>
+      </track-bar>
+      <label id="@order-reading" classes="bridge-setpoint" margin="0">
+        <bind property="text" to="self.order-text" mode="one-way"/>
+      </label>
+      <label id="@response-caption" classes="bridge-unit" margin="0" text="RESPONSE"/>
+      <linear-gauge id="@response" margin="0" bounds="0 0 208 26" maximum="100" minimum="0"
+          tick-frequency="10" show-value="false">
+        <bind property="value" to="self.response" mode="one-way"/>
+      </linear-gauge>
+      <label id="@response-reading" classes="bridge-value" margin="0">
+        <bind property="text" to="self.response-text" mode="one-way"/>
+      </label>
+    </flex-panel>
+  </children>
+
+  <focus target="none"/>
+
+  <semantics role="group" name="property(accessible-name) or @caption.text" children="exposed"/>
+</control>

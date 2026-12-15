@@ -66,10 +66,18 @@ public:
     [[nodiscard]] Event<const std::string&>& text_changed() noexcept { return text_changed_; }
 
     void arrange(Rect final_bounds) override;
+    // The field's baseline as paint places it (centred, field_text_baseline)
+    // at the height the box measures at `width`.
+    [[nodiscard]] stxlib::Optional<double> first_baseline(double width) override;
+    [[nodiscard]] stxlib::Optional<double> last_baseline(double width) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     void on_key_preview(KeyEvent& event) override;
     void on_focus_changed(bool focused) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // An editable box's text ranges are its editor's (the field publishes
+    // the editor's text and selection); a drop-down list has none.
+    [[nodiscard]] SemanticTextResult on_semantic_text_layout(SemanticTextLayout& layout) override;
+    [[nodiscard]] SemanticTextResult on_set_semantic_text_selection(SemanticTextSelection selection) override;
     bool on_semantic_action(SemanticAction action,
                             std::string_view value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
@@ -107,6 +115,11 @@ public:
     [[nodiscard]] bool agrees_with_itself() const noexcept;
 
 protected:
+    // A single-line field's natural size (layout study, stage A): the
+    // widest item or placeholder (twenty ch of the font without either) and
+    // the field insets beside the drop-down button, one line tall with the
+    // field insets; min-content equals max-content.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void on_key_down(KeyEventArgs& arguments) override;
 
     void on_mouse_down(MouseEventArgs& arguments) override;

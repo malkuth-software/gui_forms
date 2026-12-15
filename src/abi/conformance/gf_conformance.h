@@ -25,11 +25,16 @@ typedef uint32_t gf_conformance_flags;
 #define GF_CONFORMANCE_FLAGS_NONE 0u
 /* Runs the window checks, which show a window on the host briefly. */
 #define GF_CONFORMANCE_FLAGS_WINDOW 1u
+/* Runs the window checks alone, without the checks that need no display:
+ * with a GF_CONFORMANCE_FLAGS_NONE run in another process, the whole kit in
+ * two shorter runs. */
+#define GF_CONFORMANCE_FLAGS_WINDOW_ONLY 2u
 
 /*
  * Runs the kit on the calling thread, which becomes the library's UI thread
  * (no object may exist when it starts). Writes one line per failed check and
- * a summary to out (null for none). Returns the number of failed checks.
+ * a summary to out (null for none), and a SLOW line naming any part that
+ * took over five seconds. Returns the number of failed checks.
  */
 uint32_t gf_conformance_run(FILE* out, gf_conformance_flags flags);
 

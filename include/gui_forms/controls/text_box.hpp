@@ -76,6 +76,16 @@ public:
     // Multiline opt-in: document extent drives the inherited scrollbars and
     // scroll_position. Wrapped documents expose only vertical overflow.
     void arrange(Rect final_bounds) override;
+    // The baseline the box paints its first line on, at `width` and the
+    // height it measures there: a single-line box centres its line
+    // (field_text_baseline), a multi-line box sets its first line below its
+    // top inset. last_baseline answers the same for a single line and the
+    // last row of the hint floor for a multi-line box.
+    [[nodiscard]] stxlib::Optional<double> first_baseline(double width) override;
+    [[nodiscard]] stxlib::Optional<double> last_baseline(double width) override;
+    // A multi-line box fills the space its container assigns (owner, 2026-12-13);
+    // a single-line box sizes from its columns like an HTML input.
+    [[nodiscard]] bool fills_layout_slot() const noexcept override;
     // Development bounds on a multiline document, set by the cost of
     // measuring text by prefixes. Validation and refusal never truncate the
     // source text.
@@ -233,6 +243,16 @@ public:
     [[nodiscard]] States states() const;
 
 protected:
+    // The field's natural size (layout study, stage A), with a requested
+    // extent winning on its axis and a definite one answered exactly. A
+    // single-line box: `columns` times the font's ch advance and the text
+    // insets wide, one line and the insets tall; min-content equals
+    // max-content, as an HTML input's does. A multi-line box: max-content is
+    // the columns-by-rows hint floor, min-content one line wide and tall,
+    // plus the insets and, with auto scroll, a scroll bar. With
+    // `field_sizing: content` both follow the shown text (the placeholder
+    // while empty) instead, with room for the caret.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void on_mouse_down(MouseEventArgs& arguments) override;
     void on_mouse_up(MouseEventArgs& arguments) override;
     void on_mouse_move(MouseEventArgs& arguments) override;
@@ -387,6 +407,10 @@ private:
     [[nodiscard]] Utf8Offset position_at(double local_x) const noexcept;
     [[nodiscard]] double boundary_x(Utf8Offset offset) const noexcept;
     [[nodiscard]] std::string display_text() const;
+    // The natural content-box extent measure_intrinsic answers from: the
+    // hint floor or the shown text's extent (field_sizing), and, for
+    // `minimum`, a multi-line box's one-line floor.
+    [[nodiscard]] Size natural_field_size(bool minimum) const;
     void reset_caret_blink();
     void schedule_caret_blink();
     // The caret blink timer's target. Observes the box; a destroyed one is
@@ -507,7 +531,7 @@ private:
     // property_codemod begin TextBox (tools/property_families/text_box.json; generated, do not edit)
 public:
     // TextBox's property table: Panel's entries, then its own.
-    static constexpr std::size_t text_box_property_count = Panel::panel_property_count + 4U;
+    static constexpr std::size_t text_box_property_count = Panel::panel_property_count + 7U;
     [[nodiscard]] static const std::array<PropertyEntry, text_box_property_count>& text_box_property_entries() noexcept;
     [[nodiscard]] std::span<const PropertyEntry> property_table() const noexcept override;
 
@@ -528,6 +552,8 @@ private:
     // The target phase in the routed form, from the mouse raisers.
     void handle_pointer(PointerEvent& event);
     friend struct TextBoxTextCapability<TextBox>;
+    // An editable ComboBox publishes its editor's text ranges as its own.
+    friend class ComboBox;
     friend struct TextBoxPlaceholderTextCapability<TextBox>;
     friend struct TextBoxReadOnlyCapability<TextBox>;
     friend struct TextBoxMultilineCapability<TextBox>;
@@ -545,6 +571,9 @@ private:
     friend struct TextBoxAutoCompleteCustomSourceCapability<TextBox>;
     friend struct TextBoxAutoCompleteCaseSensitiveCapability<TextBox>;
     friend struct TextBoxTextAlignmentCapability<TextBox>;
+    friend struct TextBoxColumnsCapability<TextBox>;
+    friend struct TextBoxRowsCapability<TextBox>;
+    friend struct TextBoxFieldSizingCapability<TextBox>;
     // The capabilities' hooks, chosen by the cell's type (study section 14).
     void write_view(const decltype(text)& cell, std::string incoming);
     [[nodiscard]] std::string read_view(const decltype(text)& cell) const;
@@ -582,6 +611,12 @@ private:
     void written(const decltype(auto_complete_case_sensitive)& cell);
     void prepare_write(const decltype(text_alignment)& cell, HorizontalAlignment& incoming);
     void written(const decltype(text_alignment)& cell);
+    void prepare_write(const decltype(columns)& cell, std::uint32_t& incoming);
+    void written(const decltype(columns)& cell);
+    void prepare_write(const decltype(rows)& cell, std::uint32_t& incoming);
+    void written(const decltype(rows)& cell);
+    void prepare_write(const decltype(field_sizing)& cell, FieldSizing& incoming);
+    void written(const decltype(field_sizing)& cell);
     // property_codemod end TextBox
 };
 

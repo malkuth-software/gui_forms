@@ -1995,7 +1995,8 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
         if ((resolution.materials_authored || part.content_color.present()) && context.high_contrast) {
             // Forced high contrast's material fields, for this paint only.
             detail::ForcedMaterialFields forced{};
-            detail::forced_material_fields(resolution.materials, context.surface, context.selected, forced);
+            detail::forced_material_fields(resolution.materials, context.surface, context.selected,
+                                           high_contrast_palette_of(context), forced);
             MaterialAssemblyContext relative{};
             if (material_fields_read_em(forced.fields)) {
                 relative.em = text_role_em(control, resolved_text_role(control, resolution.font));

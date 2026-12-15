@@ -6,6 +6,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/types/string/string.hpp"
+#include "../../basic/basic_control_rendering.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -417,6 +418,37 @@ double RichTextBox::document_height() const noexcept {
     }
     const double height = rows_.back().y + rows_.back().height;
     return height;
+}
+
+namespace {
+
+// The hint floor's size in body characters and lines, and the scroll bar a
+// box with auto scroll reserves (ScrollableControl's thickness).
+constexpr double floor_columns = 20.0;
+constexpr double floor_lines = 2.0;
+constexpr double document_scroll_bar_extent = 16.0;
+
+} // namespace
+
+bool RichTextBox::fills_layout_slot() const noexcept { return true; }
+
+Size RichTextBox::measure_intrinsic(const LayoutConstraint& constraint) {
+    const FontSpec body = text_font(font.read());
+    const FieldTextMetrics metrics = field_text_metrics(*this, body);
+    const double bar = auto_scroll.read() ? document_scroll_bar_extent : 0.0;
+    const double horizontal = text_left_ + 4.0 + bar;
+    const double vertical = bar_height() + 2.0 * text_top_;
+    const Size largest{floor_columns * metrics.character_advance + horizontal, floor_lines * metrics.line_height + vertical};
+    const Size smallest{metrics.character_advance + horizontal, metrics.line_height + vertical};
+    const Size measured = leaf_intrinsic_size(*this, constraint, smallest, largest);
+    return measured;
+}
+
+stxlib::Optional<double> RichTextBox::first_baseline(const double width) {
+    static_cast<void>(width);
+    const FontSpec body = text_font(font.read());
+    const TextExtent line = measure_text_extent_utf8("Mg", body);
+    return stxlib::Optional<double>::of(bar_height() + text_top_ + line.ascent);
 }
 
 Rect RichTextBox::text_rectangle() const noexcept {

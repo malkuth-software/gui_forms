@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/controls/scrollable_control.hpp"
 #include "gui_forms/event.hpp"
@@ -399,7 +400,7 @@ private:
     [[nodiscard]] FontSpec heading_font(std::size_t level) const noexcept;
     [[nodiscard]] double text_width(std::string_view text, FontSpec font) const;
     [[nodiscard]] const HelpBookImage* find_image(std::string_view name) const noexcept;
-    [[nodiscard]] std::string_view piece_text(const LaidOut& laid, std::size_t piece) const noexcept;
+    [[nodiscard]] std::string_view piece_text(const LaidOut& laid GUI_FORMS_LIFETIMEBOUND, std::size_t piece) const noexcept GUI_FORMS_LIFETIMEBOUND;
     void paint_laid(Painter& painter, const LaidOut& laid, Point offset, LayoutMode mode) const;
     // Lays the page out now (the page or what shows of it changed). Outside
     // arrange, a layout whose size changed states the new scroll range at

@@ -92,7 +92,7 @@ struct BackplaneWindow final {
 inline void copy_backplane_lanes(const PrimitiveTarget& target, const std::size_t columns, const std::size_t rows,
                                  const std::span<std::uint32_t> out, const std::size_t stride) noexcept {
     const PartRaster& image = *target.backplane;
-    const std::span<const std::uint8_t> bytes = image.pixels();
+    const BorrowedSpan<std::uint8_t> bytes = image.pixels();
     const BackplaneWindow window = backplane_window(image, target.backplane_column, target.backplane_row);
     for (std::size_t row = 0U; row < rows; ++row) {
         const std::size_t write = row * stride;
@@ -111,7 +111,7 @@ inline void copy_backplane_lanes(const PrimitiveTarget& target, const std::size_
 inline void copy_backplane_bytes(const PrimitiveTarget& target, const std::size_t columns, const std::size_t rows,
                                  const std::span<std::uint8_t> out, const std::size_t stride) noexcept {
     const PartRaster& image = *target.backplane;
-    const std::span<const std::uint8_t> bytes = image.pixels();
+    const BorrowedSpan<std::uint8_t> bytes = image.pixels();
     const BackplaneWindow window = backplane_window(image, target.backplane_column, target.backplane_row);
     for (std::size_t row = 0U; row < rows; ++row) {
         const std::size_t write = row * stride;

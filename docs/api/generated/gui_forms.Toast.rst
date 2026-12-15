@@ -235,6 +235,12 @@ gui_forms::Toast
       ``suppress_click`` to cancel the clicks and the activation that would
       follow; ``handled`` only ends the route.
 
+   .. cpp:function:: void on_key_bubble(KeyEvent& event) override
+
+      *Protected.*
+
+      Escape with focus inside the toast closes it, while closable.
+
    .. cpp:function:: void on_mouse_move(MouseEventArgs& arguments) override
 
       *Protected.*

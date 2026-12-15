@@ -31,7 +31,7 @@ void assemble_slices(const PartRaster& reference, const PrimitiveSlicePlan& plan
                      const PartRasterView& destination) noexcept {
     const DeviceExtent from = reference.extent();
     const DeviceExtent to = destination.extent;
-    const std::span<const std::uint8_t> source = reference.pixels();
+    const BorrowedSpan<std::uint8_t> source = reference.pixels();
     const std::size_t pixel = part_raster_bytes_per_pixel;
     const std::size_t row_length = static_cast<std::size_t>(to.width) * pixel;
     const SliceAxis across = plan.across;

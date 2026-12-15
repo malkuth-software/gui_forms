@@ -157,11 +157,11 @@ double SweepScope::graticule_y(std::int32_t line) const noexcept {
 }
 
 std::string SweepScope::caption_text() const {
-    char percent[32]{};
+    std::array<char, 32> percent{};
     // snprintf terminates the text even when it cuts it; a cut label is harmless here.
-    static_cast<void>(std::snprintf(percent, sizeof(percent), " %.0f%%", normalized_value() * 100.0));
+    static_cast<void>(std::snprintf(percent.data(), percent.size(), " %.0f%%", normalized_value() * 100.0));
     std::string text = caption.read();
-    text += percent;
+    text += percent.data();
     return text;
 }
 
@@ -366,7 +366,9 @@ bool SweepScope::hit_test_local(Point) const {
 
 SemanticDescriptor SweepScope::semantic_descriptor() const {
     SemanticDescriptor descriptor;
-    descriptor.role = SemanticRole::progress_bar;
+    // It measures a signal within a known range; it reports no task's
+    // progress, so it is a meter, as a gauge is.
+    descriptor.role = SemanticRole::meter;
     descriptor.name = accessible_name.read().empty() ? caption.read() : accessible_name.read();
     descriptor.description = accessible_description.read();
     descriptor.value = caption_text();

@@ -24,6 +24,7 @@
 #include <span>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <stxlib/atomic_word.hpp>
 #include <stxlib/casts.hpp>
 #include <stxlib/files.hpp>
@@ -395,6 +396,7 @@ std::span<const BundledFaceCoverage> bundled_face_coverages() noexcept {
     return coverages;
 }
 
+// lifetimebound: none, the coverage is generated static data
 std::optional<std::span<const CodepointRange>> bundled_face_coverage(
     std::string_view file_name) noexcept {
     for (const BundledFaceCoverage& coverage : generated_coverages) {
@@ -1147,7 +1149,9 @@ void BundledFontSet::decode_group_with(const std::uint32_t group, CoreDecodeCrew
     DecodedGroup decoded;
     const stx_fontpack::Allocator allocator = stx_fontpack::standard_allocator();
     if (!stx_fontpack::pack_load_group(*index_, group, allocator, executor, decoded.group)) {
-        refuse_group(group, stx_fontpack::refusal_name(decoded.group.refusal));
+        // stx_fontpack's name table is in its own unit: checked here.
+        const char* const reason = stx_fontpack::refusal_name(decoded.group.refusal);
+        refuse_group(group, reason != nullptr ? std::string_view(reason) : std::string_view("refused"));
         return;
     }
     for (std::uint32_t font = 0U; font < decoded.group.font_count; ++font) {

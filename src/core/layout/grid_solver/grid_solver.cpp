@@ -3,6 +3,7 @@
 // are computed flow-relative (inline-start to inline-end) and mirrored
 // once, at output, for right-to-left.
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/layout/grid_solver/grid_solver.hpp"
 
 #include <algorithm>
@@ -10,6 +11,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <span>
+#include <string>
+#include <string_view>
 
 namespace gui_forms {
 
@@ -34,25 +37,28 @@ struct ResolvedLength final {
 
 // A length-percentage against an axis: a percentage of an indefinite axis
 // is unresolvable (CSS Grid 7.2: treated as `auto` for track sizing).
-ResolvedLength resolve_length(const LengthPercentage& length, const GridAvailableExtent& extent) noexcept {
+// Font-relative units take the container's basis.
+ResolvedLength resolve_track_length(const LengthPercentage& length, const GridAvailableExtent& extent,
+                                    const FontRelativeBasis& font) noexcept {
     ResolvedLength resolved{};
-    if (length.percent == 0.0) {
-        resolved.value = length.length.value();
+    if (!depends_on_percent(length)) {
+        resolved.value = resolve_length(length, 0.0, font);
         resolved.definite = true;
         return resolved;
     }
     if (extent.kind != GridSizingKind::definite) {
         return resolved;
     }
-    resolved.value = length.length.value() + length.percent * extent.extent / 100.0;
+    resolved.value = resolve_length(length, extent.extent, font);
     resolved.definite = true;
     return resolved;
 }
 
-TrackFunction track_function(const GridTrackSize& size, const GridAvailableExtent& extent) noexcept {
+TrackFunction track_function(const GridTrackSize& size, const GridAvailableExtent& extent,
+                             const FontRelativeBasis& font) noexcept {
     TrackFunction function{};
     if (size.fit_content) {
-        const ResolvedLength limit = resolve_length(size.fit_content_limit, extent);
+        const ResolvedLength limit = resolve_track_length(size.fit_content_limit, extent, font);
         function.minimum = Breadth::automatic;
         function.maximum = limit.definite ? Breadth::fit_content : Breadth::max_content;
         function.maximum_value = std::max(0.0, limit.value);
@@ -60,7 +66,7 @@ TrackFunction track_function(const GridTrackSize& size, const GridAvailableExten
     }
     switch (size.minimum.kind) {
     case TrackBreadthKind::length_percentage: {
-        const ResolvedLength minimum = resolve_length(size.minimum.length, extent);
+        const ResolvedLength minimum = resolve_track_length(size.minimum.length, extent, font);
         function.minimum = minimum.definite ? Breadth::fixed : Breadth::automatic;
         function.minimum_value = std::max(0.0, minimum.value);
         break;
@@ -81,7 +87,7 @@ TrackFunction track_function(const GridTrackSize& size, const GridAvailableExten
     }
     switch (size.maximum.kind) {
     case TrackBreadthKind::length_percentage: {
-        const ResolvedLength maximum = resolve_length(size.maximum.length, extent);
+        const ResolvedLength maximum = resolve_track_length(size.maximum.length, extent, font);
         function.maximum = maximum.definite ? Breadth::fixed : Breadth::automatic;
         function.maximum_value = std::max(0.0, maximum.value);
         break;
@@ -131,12 +137,14 @@ struct AxisView final {
     std::vector<TrackFunction>* functions{};
     GridAvailableExtent extent{};
     double gap{};
+    FontRelativeBasis font{};
 };
 
 AxisView axis_view(GridAxis axis, const GridContainerInput& container, std::vector<GridTrack>& columns,
                    std::vector<GridTrack>& rows, std::vector<TrackFunction>& column_functions,
                    std::vector<TrackFunction>& row_functions) noexcept {
     AxisView view{};
+    view.font = container.font;
     if (axis == GridAxis::columns) {
         view.tracks = &columns;
         view.functions = &column_functions;
@@ -798,11 +806,11 @@ bool baseline_aligned(const GridContainerInput& container, const GridItemInput& 
     return used == LayoutAlignment::baseline;
 }
 
-double resolve_size(const SizeValue& size, double basis, double fallback) noexcept {
+double resolve_size(const SizeValue& size, double basis, double fallback, const FontRelativeBasis& font) noexcept {
     if (size.kind != SizeKind::length_percentage) {
         return fallback;
     }
-    return size.value.length.value() + size.value.percent * basis / 100.0;
+    return resolve_length(size.value, basis, font);
 }
 
 struct AxisSizes final {
@@ -841,6 +849,8 @@ struct SelfPlacementInput final {
     double automatic_minimum{};
     double baseline_shim{};
     bool row_axis{};
+    // The item's font basis, for its sizes.
+    FontRelativeBasis font{};
 };
 
 // An item's size and offset within its area on one axis (CSS Box Alignment
@@ -854,7 +864,7 @@ PlacedSpan place_in_area(const SelfPlacementInput& input) noexcept {
     const SelfPacking packing = self_packing(input.self, input.items, definite, automatic_margin, input.row_axis);
     double used = 0.0;
     if (definite) {
-        used = resolve_size(*input.sizes.size, input.area, 0.0);
+        used = resolve_size(*input.sizes.size, input.area, 0.0, input.font);
     } else if (packing == SelfPacking::stretch) {
         used = available;
     } else if (input.row_axis) {
@@ -865,11 +875,16 @@ PlacedSpan place_in_area(const SelfPlacementInput& input) noexcept {
         used = std::min(largest, std::max(smallest, available));
     }
     const double maximum = (*input.sizes.maximum).kind == SizeKind::length_percentage
-                               ? resolve_size(*input.sizes.maximum, input.area, infinity)
+                               ? resolve_size(*input.sizes.maximum, input.area, infinity, input.font)
                                : infinity;
+    // An automatic minimum is content-based (6.6); with a definite preferred
+    // size (a percentage of the now-known area included) it is no larger
+    // than that size: the specified size suggestion.
+    const double automatic_minimum =
+        definite ? std::min(input.automatic_minimum, std::max(0.0, used)) : input.automatic_minimum;
     const double minimum = (*input.sizes.minimum).kind == SizeKind::length_percentage
-                               ? resolve_size(*input.sizes.minimum, input.area, 0.0)
-                               : input.automatic_minimum;
+                               ? resolve_size(*input.sizes.minimum, input.area, 0.0, input.font)
+                               : automatic_minimum;
     used = std::max(minimum, std::min(used, maximum));
     used = std::max(0.0, used);
     const double start_margin = margins.start.automatic ? 0.0 : margins.start.length;
@@ -922,32 +937,190 @@ double inner_automatic_minimum(const GridItemContribution& contribution, const s
 // ---------------------------------------------------------------------------
 // Placement (8.5)
 
+// An axis's named lines as placement reads them: the track list's names
+// and the automatic repeat's expanded track count, which moves the lines
+// after it (layout study, stage B).
+struct AxisLineNames final {
+    const GridTrackList* list{};
+    std::size_t repeated_tracks{};
+};
+
+// A written line's index in the expanded explicit grid.
+std::int64_t expanded_line(const GridLineName& name, const AxisLineNames& names) noexcept {
+    const GridTrackList& list = *names.list;
+    const bool after = list.auto_repeat != AutoRepeatKind::none &&
+                       (name.line > list.auto_repeat_index ||
+                        (name.line == list.auto_repeat_index && name.after_auto_repeat));
+    const std::size_t moved = after ? names.repeated_tracks : 0U;
+    return static_cast<std::int64_t>(name.line) + static_cast<std::int64_t>(moved);
+}
+
+// `name` without `suffix` when it is longer and ends with it, else empty:
+// the area an implicit `<area>-start` or `<area>-end` line names. With
+// ends_with and remove_suffix, which never throw (substr's range check could,
+// from the noexcept readers below).
+std::string_view area_stem(const std::string_view name GUI_FORMS_LIFETIMEBOUND, const std::string_view suffix) noexcept {
+    std::string_view stem{};
+    if (name.size() > suffix.size() && name.ends_with(suffix)) {
+        stem = name;
+        stem.remove_suffix(suffix.size());
+    }
+    return stem;
+}
+
+// The edge `name` gives a named area on this axis, when one is named so.
+bool area_edge(const GridTemplateAreas& areas, std::string_view name, GridAxis axis, bool start_side,
+               std::int64_t& edge) noexcept {
+    for (const GridNamedArea& area : areas.areas) {
+        if (area.name != name) {
+            continue;
+        }
+        if (axis == GridAxis::columns) {
+            edge = start_side ? area.column_start : area.column_end;
+        } else {
+            edge = start_side ? area.row_start : area.row_end;
+        }
+        return true;
+    }
+    return false;
+}
+
+// The `nth` (one-based; negative counts from the end) explicit line named
+// `name`: a track list's names, and the implicit `<area>-start` and
+// `<area>-end` lines of the named areas. Past the lines so named, every
+// implicit line bears the name (CSS Grid 8.3.1), so the count goes on
+// after the explicit grid's end, or before its start for a negative nth.
+std::int64_t nth_named_line(std::string_view name, std::int32_t nth, std::uint32_t explicit_count,
+                            const GridTemplateAreas& areas, GridAxis axis, const AxisLineNames& names) noexcept {
+    // The area-derived line, if `name` is `<area>-start` or `<area>-end`.
+    std::int64_t derived = -1;
+    constexpr std::string_view start_suffix = "-start";
+    constexpr std::string_view end_suffix = "-end";
+    const std::string_view start_area = area_stem(name, start_suffix);
+    const std::string_view end_area = area_stem(name, end_suffix);
+    if (!start_area.empty()) {
+        static_cast<void>(area_edge(areas, start_area, axis, true, derived));
+    } else if (!end_area.empty()) {
+        static_cast<void>(area_edge(areas, end_area, axis, false, derived));
+    }
+    // Two passes over the names, in line order (the reader keeps them so):
+    // the count of distinct lines so named, then the one wanted.
+    std::int64_t count = 0;
+    std::int64_t previous = -1;
+    bool derived_counted = derived < 0;
+    const std::vector<GridLineName>& written = (*names.list).line_names;
+    for (const GridLineName& entry : written) {
+        if (entry.name != name) {
+            continue;
+        }
+        const std::int64_t line = expanded_line(entry, names);
+        if (!derived_counted && derived <= line) {
+            if (derived != previous) {
+                ++count;
+                previous = derived;
+            }
+            derived_counted = true;
+        }
+        if (line != previous) {
+            ++count;
+            previous = line;
+        }
+    }
+    if (!derived_counted && derived != previous) {
+        ++count;
+    }
+    const std::int64_t wanted = nth > 0 ? nth : count + 1 + nth;
+    if (nth > 0 && wanted > count) {
+        return static_cast<std::int64_t>(explicit_count) + (wanted - count);
+    }
+    if (nth < 0 && wanted < 1) {
+        return wanted - 1;
+    }
+    std::int64_t seen = 0;
+    previous = -1;
+    derived_counted = derived < 0;
+    for (const GridLineName& entry : written) {
+        if (entry.name != name) {
+            continue;
+        }
+        const std::int64_t line = expanded_line(entry, names);
+        if (!derived_counted && derived <= line) {
+            if (derived != previous) {
+                ++seen;
+                previous = derived;
+                if (seen == wanted) {
+                    return derived;
+                }
+            }
+            derived_counted = true;
+        }
+        if (line != previous) {
+            ++seen;
+            previous = line;
+            if (seen == wanted) {
+                return line;
+            }
+        }
+    }
+    return derived;
+}
+
+// Whether a track list or the named areas give some line `name`.
+bool line_named(std::string_view name, const GridTemplateAreas& areas, GridAxis axis,
+                const AxisLineNames& names) noexcept {
+    for (const GridLineName& entry : (*names.list).line_names) {
+        if (entry.name == name) {
+            return true;
+        }
+    }
+    std::int64_t edge = 0;
+    constexpr std::string_view start_suffix = "-start";
+    constexpr std::string_view end_suffix = "-end";
+    const std::string_view start_area = area_stem(name, start_suffix);
+    if (!start_area.empty()) {
+        return area_edge(areas, start_area, axis, true, edge);
+    }
+    const std::string_view end_area = area_stem(name, end_suffix);
+    if (!end_area.empty()) {
+        return area_edge(areas, end_area, axis, false, edge);
+    }
+    return false;
+}
+
 // One line reference resolved against an explicit grid of `explicit_count`
-// tracks: lines 0 to explicit_count are explicit.
+// tracks: lines 0 to explicit_count are explicit. A single name is, in
+// CSS Grid 8.3.1's order, a named area's edge, the first line named
+// `<name>-start` (or `-end` on the end side), the first line named
+// `<name>`, else the first implicit line after the explicit grid.
 std::int64_t line_index(const GridLine& line, std::uint32_t explicit_count, const GridTemplateAreas& areas,
-                        GridAxis axis, bool start_side) noexcept {
+                        GridAxis axis, bool start_side, const AxisLineNames& names) {
     if (line.kind == GridLineKind::line) {
         if (line.number > 0) {
             return static_cast<std::int64_t>(line.number) - 1;
         }
         return static_cast<std::int64_t>(explicit_count) + 1 + static_cast<std::int64_t>(line.number);
     }
-    for (const GridNamedArea& area : areas.areas) {
-        if (area.name != line.area) {
-            continue;
-        }
-        if (axis == GridAxis::columns) {
-            return start_side ? area.column_start : area.column_end;
-        }
-        return start_side ? area.row_start : area.row_end;
+    if (line.kind == GridLineKind::named) {
+        return nth_named_line(line.area, line.number, explicit_count, areas, axis, names);
     }
-    // No such area: every implicit line bears the name, so the first one
-    // after the explicit grid is meant (CSS Grid 8.3.1).
+    std::int64_t edge = 0;
+    if (area_edge(areas, line.area, axis, start_side, edge)) {
+        return edge;
+    }
+    const std::string side_name = line.area + (start_side ? "-start" : "-end");
+    if (line_named(side_name, areas, axis, names)) {
+        return nth_named_line(side_name, 1, explicit_count, areas, axis, names);
+    }
+    if (line_named(line.area, areas, axis, names)) {
+        return nth_named_line(line.area, 1, explicit_count, areas, axis, names);
+    }
+    // No such area or line: every implicit line bears the name, so the
+    // first one after the explicit grid is meant (CSS Grid 8.3.1).
     return static_cast<std::int64_t>(explicit_count) + 1;
 }
 
 bool names_line(const GridLine& line) noexcept {
-    return line.kind == GridLineKind::line || line.kind == GridLineKind::area;
+    return line.kind == GridLineKind::line || line.kind == GridLineKind::area || line.kind == GridLineKind::named;
 }
 
 std::uint32_t span_of(const GridLine& line) noexcept {
@@ -955,13 +1128,13 @@ std::uint32_t span_of(const GridLine& line) noexcept {
 }
 
 AxisPlacement resolve_axis(const GridLine& start, const GridLine& end, std::uint32_t explicit_count,
-                           const GridTemplateAreas& areas, GridAxis axis) noexcept {
+                           const GridTemplateAreas& areas, GridAxis axis, const AxisLineNames& names) {
     AxisPlacement placement{};
     const bool start_named = names_line(start);
     const bool end_named = names_line(end);
     if (start_named && end_named) {
-        std::int64_t first = line_index(start, explicit_count, areas, axis, true);
-        std::int64_t last = line_index(end, explicit_count, areas, axis, false);
+        std::int64_t first = line_index(start, explicit_count, areas, axis, true, names);
+        std::int64_t last = line_index(end, explicit_count, areas, axis, false, names);
         if (last < first) {
             std::swap(first, last);
         }
@@ -974,14 +1147,14 @@ AxisPlacement resolve_axis(const GridLine& start, const GridLine& end, std::uint
         return placement;
     }
     if (start_named) {
-        placement.start = line_index(start, explicit_count, areas, axis, true);
+        placement.start = line_index(start, explicit_count, areas, axis, true, names);
         placement.span = span_of(end);
         placement.definite = true;
         return placement;
     }
     if (end_named) {
         placement.span = span_of(start);
-        placement.start = line_index(end, explicit_count, areas, axis, false) - placement.span;
+        placement.start = line_index(end, explicit_count, areas, axis, false, names) - placement.span;
         placement.definite = true;
         return placement;
     }
@@ -990,7 +1163,8 @@ AxisPlacement resolve_axis(const GridLine& start, const GridLine& end, std::uint
 }
 
 // The number of repetitions of the list's automatic repeat (7.2.3.2).
-std::size_t repetitions(const GridTrackList& list, const GridAvailableExtent& extent, double gap) noexcept {
+std::size_t repetitions(const GridTrackList& list, const GridAvailableExtent& extent, double gap,
+                        const FontRelativeBasis& font) noexcept {
     if (list.auto_repeat == AutoRepeatKind::none || list.auto_repeat_tracks.empty()) {
         return 0U;
     }
@@ -999,7 +1173,7 @@ std::size_t repetitions(const GridTrackList& list, const GridAvailableExtent& ex
     }
     double fixed_sum = 0.0;
     for (const GridTrackSize& size : list.tracks) {
-        const TrackFunction function = track_function(size, extent);
+        const TrackFunction function = track_function(size, extent, font);
         if (function.maximum == Breadth::fixed) {
             fixed_sum += function.maximum_value;
         } else if (function.minimum == Breadth::fixed) {
@@ -1008,7 +1182,7 @@ std::size_t repetitions(const GridTrackList& list, const GridAvailableExtent& ex
     }
     double repeat_sum = 0.0;
     for (const GridTrackSize& size : list.auto_repeat_tracks) {
-        const TrackFunction function = track_function(size, extent);
+        const TrackFunction function = track_function(size, extent, font);
         if (function.maximum == Breadth::fixed) {
             repeat_sum += function.maximum_value;
         } else if (function.minimum == Breadth::fixed) {
@@ -1243,8 +1417,10 @@ GridSolveOutcome place_grid_items(const GridContainerStyle& style, const GridCon
 
     // The explicit grid: the template lists with any automatic repeat
     // counted, widened to the template areas.
-    const std::size_t column_repetitions = repetitions(style.template_columns, container.width, container.column_gap);
-    const std::size_t row_repetitions = repetitions(style.template_rows, container.height, container.row_gap);
+    const std::size_t column_repetitions =
+        repetitions(style.template_columns, container.width, container.column_gap, container.font);
+    const std::size_t row_repetitions =
+        repetitions(style.template_rows, container.height, container.row_gap, container.font);
     if (expansion_too_large(style.template_columns, column_repetitions) ||
         expansion_too_large(style.template_rows, row_repetitions)) {
         workspace.explicit_columns_.clear();
@@ -1262,7 +1438,12 @@ GridSolveOutcome place_grid_items(const GridContainerStyle& style, const GridCon
     workspace.explicit_column_count_ = explicit_columns;
     workspace.explicit_row_count_ = explicit_rows;
 
-    // Line-based placement on both axes.
+    // Line-based placement on both axes; named lines move past an
+    // automatic repeat by its expanded tracks.
+    const AxisLineNames column_names{&style.template_columns,
+                                     column_repetitions * style.template_columns.auto_repeat_tracks.size()};
+    const AxisLineNames row_names{&style.template_rows,
+                                  row_repetitions * style.template_rows.auto_repeat_tracks.size()};
     const std::size_t count = items.size();
     workspace.column_placements_.resize(count);
     workspace.row_placements_.resize(count);
@@ -1273,9 +1454,9 @@ GridSolveOutcome place_grid_items(const GridContainerStyle& style, const GridCon
         AxisPlacement& column = workspace.column_placements_[index];
         AxisPlacement& row = workspace.row_placements_[index];
         column = resolve_axis(placement.column_start, placement.column_end, explicit_columns, style.template_areas,
-                              GridAxis::columns);
+                              GridAxis::columns, column_names);
         row = resolve_axis(placement.row_start, placement.row_end, explicit_rows, style.template_areas,
-                           GridAxis::rows);
+                           GridAxis::rows, row_names);
         if (column.definite) {
             lowest_column = std::min(lowest_column, column.start);
         }
@@ -1520,7 +1701,7 @@ GridSolveOutcome size_grid_tracks(GridAxis axis, const GridContainerInput& conta
         if (track.collapsed) {
             function = TrackFunction{Breadth::fixed, 0.0, Breadth::fixed, 0.0};
         } else {
-            function = track_function(track.sizing, view.extent);
+            function = track_function(track.sizing, view.extent, view.font);
         }
         track.base = function.minimum == Breadth::fixed ? function.minimum_value : 0.0;
         track.growth_limit = function.maximum == Breadth::fixed ? function.maximum_value : infinity;
@@ -1780,6 +1961,7 @@ double grid_item_column_size(const GridContainerInput& container, const GridItem
                                                       workspace.columns_, range, workspace.column_gap_,
                                                       fixed_margins(margins));
     input.row_axis = false;
+    input.font = item.font;
     const PlacedSpan placed = place_in_area(input);
     return placed.size;
 }
@@ -1825,6 +2007,7 @@ GridSolveOutcome arrange_grid_items(const GridContainerInput& container, std::sp
         column_input.automatic_minimum = inner_automatic_minimum(
             column_contributions[index], workspace.column_functions_, workspace.columns_, columns,
             container.column_gap, fixed_margins(column_margins));
+        column_input.font = item.font;
         const PlacedSpan horizontal = place_in_area(column_input);
 
         const MarginPair row_margins = axis_margins(item, GridAxis::rows, mirrored);
@@ -1840,6 +2023,7 @@ GridSolveOutcome arrange_grid_items(const GridContainerInput& container, std::sp
                                     container.row_gap, fixed_margins(row_margins));
         row_input.baseline_shim = index < workspace.baseline_shims_.size() ? workspace.baseline_shims_[index] : 0.0;
         row_input.row_axis = true;
+        row_input.font = item.font;
         const PlacedSpan vertical = place_in_area(row_input);
 
         double x = area_x + horizontal.offset;

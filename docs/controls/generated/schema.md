@@ -47,7 +47,7 @@ Semantic actions: `focus`, `press`, `select`, `increment`, `decrement`, `expand`
 
 Semantic states: `enabled`, `visible`, `focusable`, `focused`, `selected`, `checked`, `mixed`, `read_only`, `expanded`, `busy`, `protected_content`, `invalid`, `checkable`, `multiselectable`.
 
-Semantic node fields: `position_in_set`, `set_size`, `has_popup`, `controlled_panel`, `orientation`, `level`, `modal`, `row_index`, `column_index`, `row_count`, `column_count`, `access_key`, `small_step`, `large_step`, `text_selection`, `multiline`, `tool_tip`, `announces_on_appearance`.
+Semantic node fields: `position_in_set`, `set_size`, `has_popup`, `controlled_panel`, `orientation`, `level`, `modal`, `row_index`, `column_index`, `row_count`, `column_count`, `access_key`, `small_step`, `large_step`, `text_selection`, `multiline`, `tool_tip`, `announces_on_appearance`, `unit`, `labelled_by`, `validation_message`, `dialog_button`, `label_for`, `placeholder`, `assertive`, `clipped`.
 
 ## Engine
 
@@ -188,7 +188,7 @@ Properties beyond every control's: `content_padding` (insets), `font` (font), `i
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -241,7 +241,7 @@ Properties beyond every control's: none.
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`, `read_only`, `invalid`, `pending`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `multiline` (boolean), `placeholder_text` (text), `read_only` (boolean), `text` (text), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `columns` (unsigned_integer), `field_sizing` (enumeration), `multiline` (boolean), `placeholder_text` (text), `read_only` (boolean), `rows` (unsigned_integer), `scroll_snap` (enumeration), `text` (text), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -355,7 +355,7 @@ Properties beyond every control's: `placeholder_text` (text), `read_only` (boole
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`, `read_only`, `invalid`, `pending`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `mask` (text), `text` (text), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `mask` (text), `scroll_snap` (enumeration), `text` (text), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -402,7 +402,7 @@ Item system `bar_button`:
 
 Item states: `hot`, `pressed`, `checked`, `indeterminate`, `disabled`, `open`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `text` (text), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `scroll_snap` (enumeration), `text` (text), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -549,7 +549,7 @@ Properties beyond every control's: none.
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `image` (image), `image_opacity` (number), `size_mode` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `image` (image), `image_opacity` (number), `scroll_snap` (enumeration), `size_mode` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -804,7 +804,7 @@ Item system `item`:
 
 Item states: `selected`, `hot`, `current`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `items` (collection), `selection_mode` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `items` (collection), `scroll_snap` (enumeration), `selection_mode` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -848,7 +848,7 @@ Item system `item`:
 
 Item states: `selected`, `hot`, `current`, `checked`, `indeterminate`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `items` (collection), `selection_mode` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `items` (collection), `scroll_snap` (enumeration), `selection_mode` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -885,7 +885,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `hot`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`, `open`, `closed`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `drop_down_filter` (enumeration), `drop_down_style` (enumeration), `items` (collection), `placeholder_text` (text), `selected_index` (signed_integer), `text` (text), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `drop_down_filter` (enumeration), `drop_down_style` (enumeration), `items` (collection), `placeholder_text` (text), `scroll_snap` (enumeration), `selected_index` (signed_integer), `text` (text), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -929,7 +929,7 @@ Item system `item`:
 
 Item states: `selected`, `hot`, `current`, `open`, `closed`, `disabled`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -985,7 +985,7 @@ Item system `column`:
 
 Item states: `pressed`, `captured`, `current`. Application-defined: `sorted_ascending`, `sorted_descending`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -1056,7 +1056,7 @@ Item system `group`:
 
 Item states: `disabled`.
 
-Properties beyond every control's: `activation` (enumeration), `check_boxes` (boolean), `default_group_header` (text), `font` (font), `full_row_select` (boolean), `header_style` (enumeration), `label_edit` (boolean), `multi_select` (boolean), `show_groups` (boolean), `tile_size` (size), `view` (enumeration).
+Properties beyond every control's: `activation` (enumeration), `check_boxes` (boolean), `default_group_header` (text), `font` (font), `full_row_select` (boolean), `header_style` (enumeration), `label_edit` (boolean), `multi_select` (boolean), `scroll_snap` (enumeration), `show_groups` (boolean), `tile_size` (size), `view` (enumeration).
 
 | Interaction | Payload |
 |---|---|
@@ -1120,7 +1120,7 @@ Item system `column`:
 
 Item states: `hot`, `pressed`, `captured`. Application-defined: `sorted_ascending`, `sorted_descending`.
 
-Properties beyond every control's: `cascading_checks` (boolean), `check_boxes` (boolean).
+Properties beyond every control's: `cascading_checks` (boolean), `check_boxes` (boolean), `scroll_snap` (enumeration).
 
 | Interaction | Payload |
 |---|---|
@@ -1244,7 +1244,7 @@ Item system `column`:
 
 Item states: `hot`, `pressed`, `captured`. Application-defined: `sorted_ascending`, `sorted_descending`.
 
-Properties beyond every control's: `allow_user_to_add_rows` (boolean), `multi_select` (boolean), `read_only` (boolean), `selection_mode` (enumeration).
+Properties beyond every control's: `allow_user_to_add_rows` (boolean), `multi_select` (boolean), `read_only` (boolean), `scroll_snap` (enumeration), `selection_mode` (enumeration).
 
 | Interaction | Payload |
 |---|---|
@@ -1325,7 +1325,7 @@ Properties beyond every control's: `allow_user_to_add_rows` (boolean), `multi_se
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`. Application-defined: `segmented`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `presentation` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `presentation` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -1365,7 +1365,7 @@ Item system `item`:
 
 Item states: `hot`, `current`, `disabled`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -1537,7 +1537,7 @@ Properties beyond every control's: `default_value` (number), `label` (text), `ma
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`, `invalid`, `pending`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `decimal_places` (unsigned_integer), `increment` (number), `maximum` (number), `minimum` (number), `scrub` (boolean), `text_alignment` (enumeration), `thousands_separator` (boolean), `value` (number), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `decimal_places` (unsigned_integer), `increment` (number), `maximum` (number), `minimum` (number), `scroll_snap` (enumeration), `scrub` (boolean), `text_alignment` (enumeration), `thousands_separator` (boolean), `value` (number), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -1570,7 +1570,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`, `read_only`, `invalid`, `pending`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `items` (collection), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `items` (collection), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -1621,7 +1621,7 @@ Properties beyond every control's: `alpha_enabled` (boolean), `value` (color).
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`, `invalid`, `pending`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -1654,7 +1654,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`, `open`, `closed`, `invalid`, `pending`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `checked_flags` (collection), `enumeration_name` (text), `flag_names` (collection), `none_name` (text), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `checked_flags` (collection), `enumeration_name` (text), `flag_names` (collection), `none_name` (text), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -1683,7 +1683,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `property_sort` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `property_sort` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -1728,7 +1728,7 @@ Item system `item`:
 
 Item states: `open`, `closed`, `invalid`, `read_only`, `disabled`. Application-defined: `group_header`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -1767,7 +1767,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`, `open`, `closed`, `checked`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -1855,7 +1855,7 @@ Properties beyond every control's: none.
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -1883,7 +1883,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `font` (font), `text` (text), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `font` (font), `scroll_snap` (enumeration), `text` (text), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -1912,7 +1912,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `aspect` (enumeration), `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `font` (font), `text` (text), `wheel_scrolls` (boolean).
+Properties beyond every control's: `aspect` (enumeration), `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `font` (font), `scroll_snap` (enumeration), `text` (text), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -1940,7 +1940,7 @@ Properties beyond every control's: `aspect` (enumeration), `auto_scroll` (boolea
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -1968,7 +1968,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `hot`, `pressed`, `captured`, `selected`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -1997,7 +1997,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -2024,7 +2024,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -2051,7 +2051,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -2096,7 +2096,7 @@ Item system `item`:
 
 Item states: `selected`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -2340,7 +2340,7 @@ Properties beyond every control's: none.
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `text` (text), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `scroll_snap` (enumeration), `text` (text), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -2365,7 +2365,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `style` (text), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `scroll_snap` (enumeration), `style` (text), `wheel_scrolls` (boolean).
 
 Properties it provides to its children: `item_style` (text).
 
@@ -2393,7 +2393,7 @@ Properties it provides to its children: `item_style` (text).
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `style` (text), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `scroll_snap` (enumeration), `style` (text), `wheel_scrolls` (boolean).
 
 Properties it provides to its children: `area` (text), `cell` (point), `item_style` (text).
 
@@ -2421,7 +2421,7 @@ Properties it provides to its children: `area` (text), `cell` (point), `item_sty
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `style` (text), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `scroll_snap` (enumeration), `style` (text), `wheel_scrolls` (boolean).
 
 Properties it provides to its children: `item_style` (text).
 
@@ -2449,7 +2449,7 @@ Properties it provides to its children: `item_style` (text).
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `cross_alignment` (enumeration), `flow_direction` (enumeration), `item_spacing` (size), `main_alignment` (enumeration), `wheel_scrolls` (boolean), `wrap_contents` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `cross_alignment` (enumeration), `flow_direction` (enumeration), `item_spacing` (size), `main_alignment` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean), `wrap_contents` (boolean).
 
 Properties it provides to its children: `flow_break` (boolean).
 
@@ -2536,7 +2536,7 @@ Properties it provides to its children: `child_track` (unsigned_integer).
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `caption_alignment` (enumeration), `caption_width` (number), `column_spacing` (number), `row_spacing` (number), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `caption_alignment` (enumeration), `caption_width` (number), `column_spacing` (number), `row_spacing` (number), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -2563,7 +2563,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `aspect` (enumeration), `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `aspect` (enumeration), `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -2591,7 +2591,7 @@ Properties beyond every control's: `aspect` (enumeration), `auto_scroll` (boolea
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`, `hot`, `open`, `closed`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -2623,7 +2623,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -2697,7 +2697,7 @@ Properties it provides to its children: `group_spec` (text).
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -2725,7 +2725,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -3289,7 +3289,7 @@ Properties beyond every control's: none.
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -3319,7 +3319,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -3570,7 +3570,7 @@ Properties beyond every control's: `back_text` (text), `cancel_text` (text), `cu
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `can_advance` (boolean), `description` (text), `title` (text), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `can_advance` (boolean), `description` (text), `scroll_snap` (enumeration), `title` (text), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -3824,7 +3824,7 @@ Properties beyond every control's: none.
 
 States: `normal`, `enabled`, `disabled`, `focused`, `focus_visible`, `read_only`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `draws_selection` (boolean), `multiline` (boolean), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `draws_selection` (boolean), `multiline` (boolean), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -3973,7 +3973,7 @@ Item system `link`:
 
 Item states: `hot`, `pressed`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -4066,7 +4066,7 @@ Properties beyond every control's: none.
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -4093,7 +4093,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -4121,7 +4121,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
-Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `wheel_scrolls` (boolean).
+Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin` (size), `auto_scroll_min_size` (size), `auto_scroll_position` (point), `border_style` (enumeration), `scroll_snap` (enumeration), `wheel_scrolls` (boolean).
 
 | Interaction | Payload |
 |---|---|
@@ -4205,3 +4205,227 @@ Slot: none, children are refused.
 Declared properties: `checked` (boolean), `text` (text).
 Events: `checked-changed` (bool).
 Commands: `toggle`.
+
+### `bridge_alert_row` (`bridge-alert-row` 1.0)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `focus` | focus |  |  |
+| `face` | face |  |  |
+| `edge` | edge |  |  |
+
+Slot: none, children are refused.
+Declared properties: `lamp_state` (enumeration), `title` (text), `detail` (text), `time_text` (text).
+Events: `acknowledged`.
+Commands: none.
+
+### `bridge_bar_gauge` (`bridge-bar-gauge` 1.0)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `focus` | focus |  |  |
+| `face` | face |  |  |
+| `edge` | edge |  |  |
+
+Slot: none, children are refused.
+Declared properties: `caption` (text), `value` (number), `value_text` (text), `unit` (text).
+Events: none.
+Commands: none.
+
+### `bridge_switch_unit` (`bridge-switch-unit` 1.0)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `focus` | focus |  |  |
+| `face` | face |  |  |
+| `edge` | edge |  |  |
+
+Slot: none, children are refused.
+Declared properties: `caption` (text), `command_on` (boolean), `feedback` (enumeration), `feedback_text` (text).
+Events: `command-changed` (bool).
+Commands: none.
+
+### `bridge_radial_gauge` (`bridge-radial-gauge` 1.0)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `focus` | focus |  |  |
+| `face` | face |  |  |
+| `edge` | edge |  |  |
+
+Slot: none, children are refused.
+Declared properties: `caption` (text), `value` (number), `value_text` (text), `unit` (text).
+Events: none.
+Commands: none.
+
+### `bridge_command_lever` (`bridge-command-lever` 1.0)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `focus` | focus |  |  |
+| `face` | face |  |  |
+| `edge` | edge |  |  |
+
+Slot: none, children are refused.
+Declared properties: `caption` (text), `order` (number), `response` (number), `order_text` (text), `response_text` (text).
+Events: `order-changed` (double).
+Commands: none.
+
+### `bridge_top_bar` (`bridge-top-bar` 1.0)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `focus` | focus |  |  |
+| `face` | face |  |  |
+| `edge` | edge |  |  |
+
+Slot: none, children are refused.
+Declared properties: `title` (text), `context` (text), `time_text` (text), `alert_count` (unsigned_integer).
+Events: `menu-invoked`, `alerts-invoked`.
+Commands: none.
+
+### `bridge_alert_button` (`bridge-alert-button` 1.0)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `focus` | focus |  |  |
+| `face` | face |  |  |
+| `edge` | edge |  |  |
+
+Slot: none, children are refused.
+Declared properties: `text` (text), `count` (unsigned_integer).
+Events: `invoked`.
+Commands: none.
+
+### `bridge_mode_key` (`bridge-mode-key` 1.0)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `focus` | focus |  |  |
+| `face` | face |  |  |
+| `edge` | edge |  |  |
+
+Slot: none, children are refused.
+Declared properties: `text` (text), `lamp_state` (enumeration).
+Events: `invoked`.
+Commands: none.
+
+### `bridge_readout` (`bridge-readout` 1.0)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `focus` | focus |  |  |
+| `face` | face |  |  |
+| `edge` | edge |  |  |
+
+Slot: none, children are refused.
+Declared properties: `caption` (text), `value_text` (text), `unit` (text).
+Events: none.
+Commands: none.
+
+### `bridge_frequency` (`bridge-frequency` 1.0)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `focus` | focus |  |  |
+| `face` | face |  |  |
+| `edge` | edge |  |  |
+
+Slot: none, children are refused.
+Declared properties: `caption` (text), `active_text` (text), `standby_text` (text).
+Events: `swapped`, `tuned-up`, `tuned-down`.
+Commands: none.
+
+### `bridge_brilliance` (`bridge-brilliance` 1.0)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `focus` | focus |  |  |
+| `face` | face |  |  |
+| `edge` | edge |  |  |
+
+Slot: none, children are refused.
+Declared properties: `caption` (text), `level` (number), `level_text` (text).
+Events: `level-changed` (double), `day-chosen`, `dusk-chosen`, `night-chosen`.
+Commands: none.
+
+### `bridge_setpoint_readout` (`bridge-setpoint-readout` 1.0)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `focus` | focus |  |  |
+| `face` | face |  |  |
+| `edge` | edge |  |  |
+
+Slot: none, children are refused.
+Declared properties: `caption` (text), `value_text` (text), `setpoint_text` (text), `unit` (text).
+Events: none.
+Commands: none.
+
+### `bridge_rate_of_turn` (`bridge-rate-of-turn` 1.0)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `focus` | focus |  |  |
+| `face` | face |  |  |
+| `edge` | edge |  |  |
+
+Slot: none, children are refused.
+Declared properties: `caption` (text), `rate` (number), `rate_text` (text), `unit` (text).
+Events: none.
+Commands: none.
+
+### `bridge_rudder` (`bridge-rudder` 1.0)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `focus` | focus |  |  |
+| `face` | face |  |  |
+| `edge` | edge |  |  |
+
+Slot: none, children are refused.
+Declared properties: `caption` (text), `angle` (number), `angle_text` (text), `order_text` (text).
+Events: none.
+Commands: none.
+
+### `bridge_heading` (`bridge-heading` 1.0)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `focus` | focus |  |  |
+| `face` | face |  |  |
+| `edge` | edge |  |  |
+
+Slot: none, children are refused.
+Declared properties: `caption` (text), `heading` (number), `heading_text` (text), `course_text` (text).
+Events: none.
+Commands: none.
+
+### `bridge_attitude` (`bridge-attitude` 1.0)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `focus` | focus |  |  |
+| `face` | face |  |  |
+| `edge` | edge |  |  |
+
+Slot: none, children are refused.
+Declared properties: `caption` (text), `pitch` (number), `roll` (number), `pitch_text` (text), `roll_text` (text).
+Events: none.
+Commands: none.

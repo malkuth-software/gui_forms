@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/detail/lifetime_attributes.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/text/types/text_types.hpp"
 #include "gui_forms/types.hpp"
@@ -143,6 +144,13 @@ inline constexpr std::size_t semantic_action_count = static_cast<std::size_t>(Se
 // DK-40).
 enum class SemanticOrientation : std::uint8_t { horizontal, vertical };
 
+// A button's part in its dialog (the MCP dialogs design, M9 (b)): accept is
+// the button Enter presses (a default button, the window's accept button),
+// cancel the one Escape presses (a button whose dialog result is cancel,
+// the window's cancel button). Hosts publish them as the dialog's default
+// and cancel buttons; a model answers a dialog by them.
+enum class SemanticDialogButton : std::uint8_t { none, accept, cancel };
+
 // The selection and caret of a node's text, as
 // UTF-8 byte offsets into the node's value, on grapheme boundaries; with
 // nothing selected the anchor and the caret are the same offset.
@@ -251,6 +259,30 @@ enum class SemanticTextUnit : std::uint8_t {
 //   (absent for protected content) and whether its text runs over several
 //   lines.
 //
+// The form fields (the MCP dialogs design, M9 (b): one source for screen
+// readers and models):
+// - `unit`: what a number or range counts in ("px", "%", "pt"), as the
+//   control shows it beside the value; empty for none;
+// - `labelled_by`: the stable identity of the node that labels this one (a
+//   label beside a field), when the node's own name is not its label;
+// - `validation_message`: why the node is invalid, with
+//   SemanticState::invalid; hosts give it as the node's help text;
+// - `dialog_button`: a button's part in its dialog (SemanticDialogButton).
+//
+// The relation and announcement fields (accessibility fit for 1.0.9):
+// - `label_for`: on a label, the stable identity of the control it labels
+//   (Label::labelled_control: its explicit target, else the control its
+//   mnemonic focuses); empty for none. The window turns it into the
+//   target's `labelled_by` when it assembles the snapshot, and a target
+//   with an empty name takes the label's name.
+// - `placeholder`: a text field's hint text shown while it is empty
+//   (TextBox::placeholder_text); hosts publish it as the placeholder
+//   (AppKit) or the help text (UI Automation, AT-SPI description).
+// - `assertive`: a live region whose announcements interrupt (urgent
+//   status, an error toast) rather than wait; hosts publish it as UI
+//   Automation's Assertive live setting and Notification event, AppKit's
+//   high announcement priority and AT-SPI's live "assertive".
+//
 // `announces_on_appearance` (owner ruling, 2026-11-08: a toast is a polite
 // live region): a live region whose name is spoken when its node first
 // appears, not only when its name changes later (semantic_announcement_due).
@@ -281,6 +313,13 @@ struct GUI_FORMS_API SemanticDescriptor final {
     stxlib::Optional<SemanticTextSelection> text_selection;
     bool multiline{};
     bool announces_on_appearance{};
+    std::string unit;
+    std::string labelled_by;
+    std::string validation_message;
+    SemanticDialogButton dialog_button{SemanticDialogButton::none};
+    std::string label_for;
+    std::string placeholder;
+    bool assertive{};
     SemanticState states{SemanticState::none};
     std::vector<SemanticAction> actions;
     bool exposed{};
@@ -329,6 +368,18 @@ struct GUI_FORMS_API SemanticNode final {
     stxlib::Optional<SemanticTextSelection> text_selection;
     bool multiline{};
     bool announces_on_appearance{};
+    std::string unit;
+    std::string labelled_by;
+    std::string validation_message;
+    SemanticDialogButton dialog_button{SemanticDialogButton::none};
+    std::string label_for;
+    std::string placeholder;
+    bool assertive{};
+    // The node's bounds lie wholly outside what its ancestors show: a row
+    // scrolled out of its list, a control scrolled out of its panel. Hosts
+    // publish it as off screen (UI Automation IsOffscreen, AT-SPI without
+    // SHOWING); the node stays in the tree.
+    bool clipped{};
     // The thing's plain tooltip text: a control's
     // Control::tool_tip_text, or an authored part's, such as a strip item's
     // or a tab header's. Data items never carry one. Empty for none.
@@ -345,6 +396,17 @@ struct GUI_FORMS_API SemanticNode final {
     std::vector<SemanticNode> children;
 };
 
+// Whether a node's value is editable text a host publishes with text ranges
+// (UIA's Text pattern, AppKit's text attributes, ATK's Text): a text box, or
+// an editable combo box, whose editor's text and selection it publishes.
+// Hosts add their own conditions (a control's own node, no protected
+// content).
+[[nodiscard]] inline bool semantic_node_edits_text(const SemanticNode& node) noexcept {
+    const bool text_box = semantic_role_fallback(node.role) == SemanticRole::text_box;
+    const bool editable_combo = node.role == SemanticRole::combo_box && node.text_selection.present();
+    return text_box || editable_combo;
+}
+
 struct GUI_FORMS_API SemanticSnapshot final {
     std::uint64_t generation{};
     std::size_t node_count{};
@@ -352,9 +414,15 @@ struct GUI_FORMS_API SemanticSnapshot final {
     [[nodiscard]] std::string to_json() const;
 };
 
-[[nodiscard]] GUI_FORMS_API const char* semantic_role_name(SemanticRole role) noexcept;
-[[nodiscard]] GUI_FORMS_API const char* semantic_action_name(SemanticAction action) noexcept;
-[[nodiscard]] GUI_FORMS_API const char* semantic_orientation_name(SemanticOrientation orientation) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* semantic_role_name(SemanticRole role) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* semantic_action_name(SemanticAction action) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* semantic_orientation_name(
+    SemanticOrientation orientation) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* semantic_dialog_button_name(
+    SemanticDialogButton button) noexcept;
+// The help text a host publishes for `node`: its validation message while it
+// is invalid and has one, else its description. Borrowed from `node`.
+[[nodiscard]] GUI_FORMS_API const std::string& semantic_help_text(const SemanticNode& node) noexcept;
 [[nodiscard]] GUI_FORMS_API const char* semantic_text_result_name(SemanticTextResult result) noexcept;
 [[nodiscard]] GUI_FORMS_API const char* semantic_text_unit_name(SemanticTextUnit unit) noexcept;
 
@@ -372,7 +440,7 @@ struct GUI_FORMS_API SemanticSnapshot final {
 GUI_FORMS_API void fill_semantic_text_boundaries(const SemanticTextLayout& layout, std::string_view value,
                                    SemanticTextUnit unit, std::vector<Utf8Offset>& boundaries);
 // The name of one state bit (`state` holds exactly one of semantic_states).
-[[nodiscard]] GUI_FORMS_API const char* semantic_state_name(SemanticState state) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* semantic_state_name(SemanticState state) noexcept;
 // The node fields the vocabulary admits, by name, for the schema export.
 [[nodiscard]] GUI_FORMS_API std::span<const char* const> semantic_field_names() noexcept;
 

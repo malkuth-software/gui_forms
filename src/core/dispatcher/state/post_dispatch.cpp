@@ -21,6 +21,10 @@ namespace {
 // only its own.
 thread_local RevocableInvokes* thread_revocable_invokes = nullptr;
 
+// The calling thread's model cause (current_model_cause): a plain number,
+// trivially destructible (owner rule 2).
+thread_local std::uint64_t thread_model_cause = 0U;
+
 // An operation that is already cancelled and holds no callback: what a
 // refused post returns.
 DispatchOperation refused_operation(const std::shared_ptr<DispatcherState>& state) {
@@ -57,6 +61,14 @@ void revoke_invokes(RevocableInvokes& invokes) noexcept {
 void set_thread_revocable_invokes(RevocableInvokes* invokes) noexcept {
     thread_revocable_invokes = invokes;
 }
+
+std::uint64_t current_model_cause() noexcept { return thread_model_cause; }
+
+ModelCauseScope::ModelCauseScope(const std::uint64_t cause) noexcept : previous_(thread_model_cause) {
+    thread_model_cause = cause;
+}
+
+ModelCauseScope::~ModelCauseScope() { thread_model_cause = previous_; }
 
 // ---- DispatchPostQueue -----------------------------------------------------------------
 
@@ -347,6 +359,9 @@ PostOutcome post_dispatch_outcome(const std::shared_ptr<DispatcherState>& state,
         (*revocable).waiting = work;
     }
     (*work).sequence = (*state).sequences.next();
+    // On another thread the cause is that thread's: a worker's post is
+    // never on the model's path.
+    (*work).model_cause = thread_model_cause;
     (*work).callback = std::move(callback);
     (*work).owner = std::move(owner);
     (*work).requires_owner = requires_owner;

@@ -13,6 +13,7 @@
 // spans written as span blocks (a grid's style refuses
 // grid-template-areas and an item style the placement lines).
 
+#include "gui_forms/control/control/control.hpp"
 #include "gui_forms/layout/style/layout_style.hpp"
 
 #include <string>
@@ -51,6 +52,44 @@ void require_admitted(const LayoutStyle& read, const LayoutStyle& kept, std::str
 // `auto` margins, `position` and the insets. keep_item_box copies them from
 // `read` into `item` and `kept`; describe_item_box writes `item`'s into
 // `style`.
+// What `element`'s font-relative units are worth (layout study, stage B):
+// `em` its layout font's size, `ch` the advance of "0" in that font, `rem`
+// its root's layout font size (the topmost ancestor's, the element itself
+// at the top). Only the units `use` names are measured; the rest are zero.
+// Read at layout from the fonts the settle resolved.
+[[nodiscard]] FontRelativeBasis font_relative_basis(const Control& element, const FontUnitUse& use);
+// The units a size uses (a length's or a fit-content limit's).
+void add_size_units(FontUnitUse& use, const SizeValue& size) noexcept;
+// The units an item record's box fields use: sizes and insets.
+template <typename ItemLayout> [[nodiscard]] FontUnitUse item_box_units(const ItemLayout& item) noexcept {
+    FontUnitUse use{};
+    add_size_units(use, item.width);
+    add_size_units(use, item.height);
+    add_size_units(use, item.min_width);
+    add_size_units(use, item.min_height);
+    add_size_units(use, item.max_width);
+    add_size_units(use, item.max_height);
+    add_font_units(use, item.positioning.inset.top.value);
+    add_font_units(use, item.positioning.inset.right.value);
+    add_font_units(use, item.positioning.inset.bottom.value);
+    add_font_units(use, item.positioning.inset.left.value);
+    add_font_units(use, item.positioning.inset_inline.start.value);
+    add_font_units(use, item.positioning.inset_inline.end.value);
+    return use;
+}
+template <typename ItemLayout> [[nodiscard]] FontUnitUse absolute_item_units(const ItemLayout& item) noexcept {
+    const FontUnitUse use = item_box_units(item);
+    return use;
+}
+// `size` with an aspect ratio's transfer (CSS Sizing 4, 5.1): with
+// `ratio` above zero, an `auto` width takes the definite height times the
+// ratio, else an `auto` height takes the definite width over it. A size is
+// definite when it is a length without a percentage, or with one against a
+// definite basis. Width and height come back as lengths when transferred.
+void transfer_aspect_ratio(double ratio, SizeValue& width, SizeValue& height, double width_basis,
+                           bool width_basis_definite, double height_basis, bool height_basis_definite,
+                           const FontRelativeBasis& font);
+
 template <typename ItemLayout>
 void keep_item_box(const LayoutStyle& read, LayoutStyle& kept, ItemLayout& item) {
     item.width = read.width;
@@ -62,6 +101,8 @@ void keep_item_box(const LayoutStyle& read, LayoutStyle& kept, ItemLayout& item)
     item.auto_margin = keep_auto_margins(read, kept);
     item.positioning.position = read.position;
     item.positioning.inset = read.inset;
+    item.positioning.inset_inline = read.inset_inline;
+    item.aspect_ratio = read.aspect_ratio;
     kept.width = read.width;
     kept.height = read.height;
     kept.min_width = read.min_width;
@@ -70,6 +111,8 @@ void keep_item_box(const LayoutStyle& read, LayoutStyle& kept, ItemLayout& item)
     kept.max_height = read.max_height;
     kept.position = read.position;
     kept.inset = read.inset;
+    kept.inset_inline = read.inset_inline;
+    kept.aspect_ratio = read.aspect_ratio;
 }
 
 template <typename ItemLayout>
@@ -83,6 +126,8 @@ void describe_item_box(const ItemLayout& item, LayoutStyle& style) {
     style.margin = auto_margin_sides(item.auto_margin);
     style.position = item.positioning.position;
     style.inset = item.positioning.inset;
+    style.inset_inline = item.positioning.inset_inline;
+    style.aspect_ratio = item.aspect_ratio;
 }
 
 } // namespace gui_forms::layout_style_property

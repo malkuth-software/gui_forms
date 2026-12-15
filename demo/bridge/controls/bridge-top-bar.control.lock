@@ -1,0 +1,9 @@
+control bridge-top-bar 1.0
+property title text
+property context text
+property time-text text
+property alert-count unsigned-integer
+event menu-invoked none
+event alerts-invoked none
+part face face
+part edge edge

@@ -168,7 +168,7 @@ gui_forms::CheckedComboBox
 
       The items, in order; :cpp:func:`set_items <gui_forms::CheckedComboBox::set_items>` replaces them (an open list closes
       first) and throws ``std::invalid_argument`` for an empty, invalid or
-      repeated ID, invalid UTF-8, or more than ``maximum_items`` items, the old
+      repeated ID, invalid UTF-8, or more than :cpp:member:`maximum_items <gui_forms::CheckedComboBox::maximum_items>` items, the old
       items then staying.
 
    .. cpp:function:: void set_items(std::vector<CheckedComboItem> items)

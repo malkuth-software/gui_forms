@@ -26,17 +26,19 @@
 // state, and posts any further work (a held press offers the take-back
 // dialog at the next turn) rather than doing it inside the dispatch.
 
+#include <cstddef>
 #include <cstdint>
-
-#include <cstdint>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <vector>
 
 #include "gui_forms/host/types/host_types.hpp"
+#include "model_dialogs.hpp"
 
 namespace gui_forms {
 class ApplicationWindowHandle;
+class Control;
 class HostSession;
 class SurfaceRoot;
 } // namespace gui_forms
@@ -76,8 +78,20 @@ inline constexpr std::uint32_t model_pointer_id = 0x4D4F444CU;
 // root's role, and whether or not the host reports the owner blocked).
 // Kept with the window's session entry, so a destroyed window's flag goes
 // with it. UI thread of the window.
+// A window shown modally also keeps the model call on whose path it was
+// shown (current_model_cause, M6), or 0: modal_cause.
 void note_shown_modally(const SurfaceRoot& window, bool modal) noexcept;
 [[nodiscard]] bool shown_modally(const SurfaceRoot& window) noexcept;
+[[nodiscard]] std::uint64_t modal_cause(const SurfaceRoot& window) noexcept;
+// The model call on whose path a focus scope over `root` began (an
+// in-window dialog: a modal layer, a task dialog), recorded by
+// SurfaceRoot::begin_focus_scope; 0 for a scope begun off the path, or
+// none recorded. A dialog shown again is recorded again. The entries
+// observe their roots weakly; at most maximum_focus_scope_causes are kept
+// (the oldest go first). UI thread of the window.
+inline constexpr std::size_t maximum_focus_scope_causes = 64U;
+void note_focus_scope_cause(const std::shared_ptr<const Control>& root) noexcept;
+[[nodiscard]] std::uint64_t focus_scope_cause(const Control& root) noexcept;
 // Forgets `session`, wherever it is listed. Called as the session shuts
 // down or is destroyed; a session not listed changes nothing.
 void forget_window_session(const HostSession& session) noexcept;
@@ -158,63 +172,6 @@ void install_route_observer(RouteObserver observer, void* context) noexcept;
 [[nodiscard]] bool route_observed() noexcept;
 void notify_route(const SurfaceRoot& window, const RouteRecord& record) noexcept;
 
-// The model's questions (owner, round 3): while a model's call runs, a
-// question the program raises (a save-changes prompt as the model closes or
-// quits) is the model's. HostServices::show_dialog answers it from the
-// call's argument and shows nothing: save is Yes, discard No, and no answer
-// cancels, so the program stays as it was with nothing left waiting. The
-// call's reply gives the question and its choices. A file, folder or colour
-// dialog asked meanwhile is cancelled the same way. UI thread.
-enum class ModelQuestionAnswer : std::uint8_t {
-    none,
-    save,
-    discard,
-};
-struct ModelQuestion final {
-    std::string title{};
-    std::string message{};
-    HostMessageButtons buttons{HostMessageButtons::ok};
-    // A file, folder or colour dialog, cancelled.
-    bool path_dialog{};
-    // What it was answered.
-    HostDialogChoice choice{HostDialogChoice::none};
-};
-// Starts `call`'s questions, ending any earlier call's.
-void begin_model_questions(std::uint64_t call, ModelQuestionAnswer answer) noexcept;
-// Ends `call`'s questions (any call's for 0), moving the questions asked
-// into `asked`. A call that is not the current one changes nothing.
-void end_model_questions(std::uint64_t call, std::vector<ModelQuestion>& asked) noexcept;
-[[nodiscard]] bool model_questions_open() noexcept;
-
-// The model's question scope, owned by the call that opened it (audit H2):
-// destroying the owner ends the scope for its call, so no scope outlives
-// the call, or the batch step, that opened it. Ending a scope another call
-// has since replaced changes nothing (end_model_questions). Move-only: the
-// moved-from scope holds nothing.
-class ModelQuestionScope final {
-public:
-    ModelQuestionScope() noexcept {}
-    ~ModelQuestionScope();
-    ModelQuestionScope(const ModelQuestionScope&) = delete;
-    ModelQuestionScope& operator=(const ModelQuestionScope&) = delete;
-    ModelQuestionScope(ModelQuestionScope&& other) noexcept;
-    ModelQuestionScope& operator=(ModelQuestionScope&& other) noexcept;
-
-    // Opens `call`'s questions answered by `answer`, ending any this scope
-    // held.
-    void open(std::uint64_t call, ModelQuestionAnswer answer) noexcept;
-    // Ends the scope, moving the questions asked into `asked`; nothing when
-    // none is held.
-    void end(std::vector<ModelQuestion>& asked) noexcept;
-    // Forgets the scope without ending it: every scope was already ended
-    // (drop_model_work, a take-back).
-    void forget() noexcept;
-    [[nodiscard]] bool held() const noexcept;
-
-private:
-    std::uint64_t call_{};
-};
-// Whether `request` was the model's: then `result` holds its answer.
-[[nodiscard]] bool answer_model_question(const HostDialogRequest& request, HostDialogResult& result);
+// The model's questions and virtual dialogs: model_dialogs.hpp.
 
 } // namespace gui_forms::detail

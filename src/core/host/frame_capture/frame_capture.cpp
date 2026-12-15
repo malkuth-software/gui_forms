@@ -6,7 +6,7 @@
 #include "gui_forms/surface_root/surface_root.hpp"
 
 #include <algorithm>
-
+#include <array>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
@@ -29,11 +29,11 @@ std::string json_escape(std::string_view text) {
         case '\t': result += "\\t"; break;
         default:
             if (static_cast<unsigned char>(character) < 0x20U) {
-                char buffer[8];
+                std::array<char, 8> buffer{};
                 // The buffer fits the longest text this format writes.
-                static_cast<void>(std::snprintf(buffer, sizeof(buffer), "\\u%04x",
+                static_cast<void>(std::snprintf(buffer.data(), buffer.size(), "\\u%04x",
                                                 static_cast<std::uint32_t>(static_cast<unsigned char>(character))));
-                result += buffer;
+                result += buffer.data();
             } else {
                 result += character;
             }

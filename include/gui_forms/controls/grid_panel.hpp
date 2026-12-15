@@ -116,13 +116,23 @@ struct GUI_FORMS_API GridItemLayout final {
     // in-flow items. Either makes the child a positioned box, the
     // containing block of absolute children below it.
     ItemPositioning positioning{};
+    // `aspect-ratio`, width over height (zero for `auto`): an `auto` size
+    // takes the other, definite one through it (layout study, stage B).
+    double aspect_ratio{};
+    // `display: contents` (stage B): the child, a FlexPanel, GridPanel or
+    // BlockPanel, has no box; its visible children are this grid's items in
+    // its place. A GridPanel child's records for them apply, their area
+    // and cell placed against this grid; other children's take the
+    // defaults.
+    bool contents{};
 
     friend bool operator==(const GridItemLayout& left, const GridItemLayout& right) {
         return left.placement == right.placement && left.justify_self == right.justify_self &&
                left.align_self == right.align_self && left.width == right.width && left.height == right.height &&
                left.min_width == right.min_width && left.min_height == right.min_height &&
                left.max_width == right.max_width && left.max_height == right.max_height &&
-               left.auto_margin == right.auto_margin && left.positioning == right.positioning;
+               left.auto_margin == right.auto_margin && left.positioning == right.positioning &&
+               left.aspect_ratio == right.aspect_ratio && left.contents == right.contents;
     }
 };
 
@@ -203,9 +213,23 @@ public:
 
     [[nodiscard]] Size measure(Size available) override;
     void arrange(Rect final_bounds) override;
+    // CSS Grid 10.7: the first row's baseline set (the shared baseline of
+    // its baseline-aligned items, else its first item's in grid order,
+    // synthesized from that item's border box when it has none) and the
+    // last row's last item's, offset by the item's place and the padding;
+    // none with no item. Answered from one solve at `width`. A control that
+    // fills its slot (Control::fills_layout_slot) stretches on both axes
+    // where its item style leaves the self alignment automatic.
+    [[nodiscard]] stxlib::Optional<double> first_baseline(double width) override;
+    [[nodiscard]] stxlib::Optional<double> last_baseline(double width) override;
+    // inline_grid: as an inline item of a BlockPanel it sits by its first
+    // baseline.
+    [[nodiscard]] DisplayKind inline_display() const noexcept override;
     // The arrange asks each item its content widths and its height at its
     // column width; the window's at-most measure would go unread.
     [[nodiscard]] bool measures_children_in_arrange() const noexcept override;
+    // Whether the last layout's style or item records use `rem`.
+    [[nodiscard]] bool uses_root_font_units() const noexcept override { return uses_rem_; }
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
@@ -286,7 +310,7 @@ private:
     // arranges and, when `assign`, publishes their slots.
     SolveResult solve(const SolveRequest& request, GridLayoutWorkspace& workspace);
     void gather_children();
-    void resolve_item_inputs();
+    void resolve_item_inputs(const SolveRequest& request);
     // Fills column_contributions_ for the items whose widths the solver
     // reads (an item stretched over fixed columns needs none).
     void measure_column_contributions(const SolveRequest& request, const GridLayoutWorkspace& workspace);
@@ -299,9 +323,31 @@ private:
     // depends on with the window, and reports each child's resolution.
     void place_absolute_children(Size client);
     [[nodiscard]] GridContainerInput container_input(const SolveRequest& request) const;
-    bool theme_row_gap_{};
-    bool theme_column_gap_{};
+    // The baselines first_baseline and last_baseline answer, for `width`,
+    // while the measure generation is `generation`.
+    struct BaselineEntry final {
+        double width{};
+        std::uint64_t generation{};
+        stxlib::Optional<double> first{};
+        stxlib::Optional<double> last{};
+        bool valid{};
+    };
+    // Fills baseline_entry_ for `width` unless it already holds it.
+    void solve_baselines(double width);
+    BaselineEntry baseline_entry_{};
+    // An item's record: a child's, or for an item reached through a
+    // GridPanel child laid out as contents, the record that child keeps
+    // for it; null for the default.
+    [[nodiscard]] const ItemRecord* item_record(const Control& item) const noexcept;
     [[nodiscard]] const GridItemLayout& record_for(const Control& child) const noexcept;
+    // Whether `item` (a child, or an item reached through contents) is
+    // still where gather_children found it.
+    [[nodiscard]] bool current_item(const Control::Ptr& item) const noexcept;
+    // Publishes an item's slot, given in this grid's coordinates.
+    void publish_item_slot(const Control::Ptr& item, Rect slot);
+    // Whether the template's track lists name a line `name`, `name-start`
+    // or `name-end` on the axis of `list`.
+    [[nodiscard]] static bool list_names_area_lines(const GridTrackList& list, std::string_view area_name) noexcept;
     [[nodiscard]] const GridPlacement& placement_for(const Control& child) const noexcept;
     void forget_departed_children();
 
@@ -320,6 +366,17 @@ private:
     // does to the item records.
     std::uint64_t pass_{};
     std::vector<Control::Ptr> children_{};
+    // Per item, parallel to children_: its record with an aspect ratio
+    // transferred, and its font basis (zero where no unit asks for it).
+    std::vector<GridItemLayout> effective_{};
+    std::vector<FontRelativeBasis> item_fonts_{};
+    // The children laid out as contents, outermost first, and the content
+    // box's origin their items' slots are offset from.
+    std::vector<Control::Ptr> contents_children_{};
+    Point contents_origin_{};
+    // The grid's own font basis, for its tracks and gaps.
+    FontRelativeBasis container_font_{};
+    bool uses_rem_{};
     std::vector<GridItemStyle> placements_{};
     std::vector<GridItemInput> inputs_{};
     std::vector<GridItemContribution> column_contributions_{};

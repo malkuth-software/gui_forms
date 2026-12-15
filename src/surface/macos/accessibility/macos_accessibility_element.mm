@@ -64,10 +64,12 @@ NSString* native_accessibility_role(SemanticRole role) {
     // the description.
     case SemanticRole::image:
     case SemanticRole::figure: return NSAccessibilityImageRole;
-    // AppKit has no public document or heading role: a document is a group
-    // and a heading static text, their fallbacks' roles.
+    // AppKit has no public document role: a document is a group. A heading
+    // is AXHeading, the role WebKit publishes and VoiceOver's headings rotor
+    // reads (NSAccessibilityHeadingRole from the macOS 26 SDK; the string,
+    // so the SDK 15 build has it), its level the value.
     case SemanticRole::document: return NSAccessibilityGroupRole;
-    case SemanticRole::heading: return NSAccessibilityStaticTextRole;
+    case SemanticRole::heading: return @"AXHeading";
     case SemanticRole::tab_group: return NSAccessibilityTabGroupRole;
     case SemanticRole::tab: return NSAccessibilityRadioButtonRole;
     case SemanticRole::split_pane: return NSAccessibilitySplitGroupRole;
@@ -146,11 +148,14 @@ MacAccessibilityTreeKey read_accessibility_tree_key(const Window& window) {
 // Asks VoiceOver to speak a live region's latest announcement (DK-51) at
 // medium priority, the polite setting the other hosts publish. Posted to the
 // view's window, or to the application while the view has none.
-static void announce_live_region(GUIFormsView* owner, const std::string& text) {
-    NSString* const announcement = native_string(text);
+static void announce_live_region(GUIFormsView* owner, const SemanticNode& node) {
+    NSString* const announcement = native_string(node.name);
+    // An assertive region (an error toast) interrupts at high priority.
+    const NSAccessibilityPriorityLevel priority =
+        node.assertive ? NSAccessibilityPriorityHigh : NSAccessibilityPriorityMedium;
     NSDictionary* const info = @{
         NSAccessibilityAnnouncementKey : announcement,
-        NSAccessibilityPriorityKey : @(NSAccessibilityPriorityMedium),
+        NSAccessibilityPriorityKey : @(priority),
     };
     NSWindow* const window = owner == nil ? nil : [owner window];
     const id target = window != nil ? static_cast<id>(window) : static_cast<id>(NSApp);
@@ -159,8 +164,7 @@ static void announce_live_region(GUIFormsView* owner, const std::string& text) {
 
 // Whether `node` publishes text ranges.
 static bool publishes_text_ranges(const SemanticNode& node) noexcept {
-    const bool text = gui_forms::semantic_role_fallback(node.role) == SemanticRole::text_box &&
-                      node.text_selection.present() &&
+    const bool text = gui_forms::semantic_node_edits_text(node) && node.text_selection.present() &&
                       node.runtime_id != 0U && !gui_forms::is_virtual_semantic_runtime_id(node.runtime_id) &&
                       !gui_forms::has_semantic_state(node.states, SemanticState::protected_content);
     return text;
@@ -347,6 +351,22 @@ NSRange run_accessibility_element_accessibility_style_range_for_index(
 BOOL run_accessibility_element_is_accessibility_selector_allowed(GUIFormsAccessibilityElement* object, SEL selector) {
     return [object answerIsAccessibilitySelectorAllowed:selector];
 }
+id run_accessibility_element_accessibility_title_u_i_element(GUIFormsAccessibilityElement* object) {
+    return [object answerAccessibilityTitleUIElement];
+}
+NSString* run_accessibility_element_accessibility_placeholder_value(GUIFormsAccessibilityElement* object) {
+    return [object answerAccessibilityPlaceholderValue];
+}
+NSArray* run_accessibility_element_accessibility_column_header_u_i_elements(GUIFormsAccessibilityElement* object) {
+    return [object answerAccessibilityColumnHeaderUIElements];
+}
+NSArray* run_accessibility_element_accessibility_attribute_names(GUIFormsAccessibilityElement* object) {
+    return [object answerAccessibilityAttributeNames];
+}
+id run_accessibility_element_accessibility_attribute_value(GUIFormsAccessibilityElement* object,
+                                                           NSAccessibilityAttributeName attribute) {
+    return [object answerAccessibilityAttributeValue:attribute];
+}
 BOOL run_accessibility_element_accessibility_is_attribute_settable(
     GUIFormsAccessibilityElement* object, NSAccessibilityAttributeName attribute) {
     return [object answerAccessibilityIsAttributeSettable:attribute];
@@ -394,7 +414,7 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
     _node = node;
     self.accessibilityParent = parent;
     if (announce) {
-        announce_live_region(owner, node.name);
+        announce_live_region(owner, node);
     }
     if (value_changed) {
         [owner postAccessibilityNotification:NSAccessibilityValueChangedNotification element:self];
@@ -581,7 +601,8 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
         "macos.accessibility_element.accessibilityHelp", &run_accessibility_element_accessibility_help, self);
 }
 
-- (NSString*)answerAccessibilityHelp { return native_string(_node.description); }
+// The validation message of an invalid field, else the description (M9).
+- (NSString*)answerAccessibilityHelp { return native_string(gui_forms::semantic_help_text(_node)); }
 - (NSString*)accessibilityIdentifier {
     return gui_forms::detail::call_failing_fast(
         "macos.accessibility_element.accessibilityIdentifier",
@@ -804,6 +825,118 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
     }
     return @[ panel ];
 }
+// The node that labels this one (SemanticNode::labelled_by): AppKit's
+// title element, which VoiceOver reads as the field's label.
+- (id)accessibilityTitleUIElement {
+    return gui_forms::detail::call_failing_fast(
+        "macos.accessibility_element.accessibilityTitleUIElement",
+        &run_accessibility_element_accessibility_title_u_i_element, self);
+}
+
+- (id)answerAccessibilityTitleUIElement {
+    if (_owner == nil || _node.labelled_by.empty()) {
+        return nil;
+    }
+    id label = [_owner semanticAccessibilityElementForStableId:native_string(_node.labelled_by)];
+    return label;
+}
+
+// A text field's placeholder (SemanticNode::placeholder).
+- (NSString*)accessibilityPlaceholderValue {
+    return gui_forms::detail::call_failing_fast(
+        "macos.accessibility_element.accessibilityPlaceholderValue",
+        &run_accessibility_element_accessibility_placeholder_value, self);
+}
+
+- (NSString*)answerAccessibilityPlaceholderValue {
+    if (_node.placeholder.empty()) {
+        return nil;
+    }
+    return native_string(_node.placeholder);
+}
+
+// A table's or grid's column headers: the column_header cells of its rows,
+// in order (a header row holds them; a table without one has none).
+- (NSArray*)accessibilityColumnHeaderUIElements {
+    return gui_forms::detail::call_failing_fast(
+        "macos.accessibility_element.accessibilityColumnHeaderUIElements",
+        &run_accessibility_element_accessibility_column_header_u_i_elements, self);
+}
+
+- (NSArray*)answerAccessibilityColumnHeaderUIElements {
+    const SemanticRole acting = gui_forms::semantic_role_fallback(_node.role);
+    if (acting != SemanticRole::table && acting != SemanticRole::tree_grid) {
+        return nil;
+    }
+    NSMutableArray* headers = [[NSMutableArray alloc] init];
+    for (GUIFormsAccessibilityElement* child in _semanticChildren) {
+        if ([child semanticRole] == SemanticRole::column_header) {
+            [headers addObject:child];
+            continue;
+        }
+        if ([child semanticRole] != SemanticRole::row) {
+            continue;
+        }
+        for (GUIFormsAccessibilityElement* cell in [child semanticChildren]) {
+            if ([cell semanticRole] == SemanticRole::column_header) {
+                [headers addObject:cell];
+            }
+        }
+    }
+    if (headers.count == 0U) {
+        return nil;
+    }
+    return [headers copy];
+}
+
+- (SemanticRole)semanticRole {
+    return _node.role;
+}
+
+- (NSArray*)semanticChildren {
+    return _semanticChildren;
+}
+
+// The attributes NSAccessibility's protocol has no method for, asked
+// through the informal protocol: AXInvalid (SemanticState::invalid, the
+// string "true" or "false" as WebKit publishes it) and AXElementBusy
+// (SemanticState::busy). Deprecated since macOS 10.10, as the informal
+// protocol below.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+- (NSArray*)accessibilityAttributeNames {
+    return gui_forms::detail::call_failing_fast(
+        "macos.accessibility_element.accessibilityAttributeNames",
+        &run_accessibility_element_accessibility_attribute_names, self);
+}
+
+- (NSArray*)answerAccessibilityAttributeNames {
+    NSArray* const names = [super accessibilityAttributeNames];
+    NSArray* const own = @[ @"AXInvalid", @"AXElementBusy" ];
+    if (names == nil) {
+        return own;
+    }
+    return [names arrayByAddingObjectsFromArray:own];
+}
+
+- (id)accessibilityAttributeValue:(NSAccessibilityAttributeName)attribute {
+    return gui_forms::detail::call_failing_fast(
+        "macos.accessibility_element.accessibilityAttributeValue:",
+        &run_accessibility_element_accessibility_attribute_value, self, attribute);
+}
+
+- (id)answerAccessibilityAttributeValue:(NSAccessibilityAttributeName)attribute {
+    if ([attribute isEqualToString:@"AXInvalid"]) {
+        const bool invalid = gui_forms::has_semantic_state(_node.states, SemanticState::invalid);
+        return invalid ? @"true" : @"false";
+    }
+    if ([attribute isEqualToString:@"AXElementBusy"]) {
+        return @(gui_forms::has_semantic_state(_node.states, SemanticState::busy));
+    }
+    return [super accessibilityAttributeValue:attribute];
+}
+#pragma clang diagnostic pop
+
 // The close action has no AppKit action name; it is a custom action named
 // "Close".
 - (BOOL)performSemanticClose {
@@ -850,6 +983,10 @@ BOOL run_accessibility_element_accessibility_is_attribute_settable(
     }
     if (_node.numeric_value.present()) {
         return @(*_node.numeric_value.value());
+    }
+    // A heading's value is its level, as WebKit publishes it.
+    if (_node.role == SemanticRole::heading && _node.level.present()) {
+        return @(*_node.level.value());
     }
     return native_string(_node.value);
 }
@@ -1411,7 +1548,11 @@ GUIFormsAccessibilityElement* reconcile_accessibility_element(
         // A new live region that announces on appearance (a toast) is
         // spoken as it appears.
         if (gui_forms::semantic_announcement_due(nullptr, node)) {
-            announce_live_region(owner, node.name);
+            announce_live_region(owner, node);
+        }
+        // A menu that appears posts AXMenuOpened once it is in the tree.
+        if (node.role == SemanticRole::menu) {
+            [changes.opened_menus addObject:element];
         }
     } else {
         const MacAccessibilityNodeChange change = [element updateWithNode:node owner:owner parent:parent];

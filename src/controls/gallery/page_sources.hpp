@@ -3,6 +3,8 @@
 #include "../../core/collections/vector.hpp"
 #include "../../core/failure/proven_calls.hpp"
 
+#include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+
 #include <array>
 #include <cstddef>
 #include <span>
@@ -40,7 +42,7 @@ inline constexpr stx::Array<std::string_view, 8> composition_pages{"lookups-and-
                                                                    "workspaces-and-themes", "ui-templates"};
 
 // The file name of `path` without its directory and extension.
-[[nodiscard]] inline std::string_view path_stem(std::string_view path) noexcept {
+[[nodiscard]] inline std::string_view path_stem(std::string_view path GUI_FORMS_LIFETIMEBOUND) noexcept {
     // remove_prefix and remove_suffix, not substr: both offsets come from rfind
     // and are in range, and substr's out_of_range path would be a throw site.
     std::string_view name = path;
