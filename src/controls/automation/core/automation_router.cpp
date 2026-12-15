@@ -208,6 +208,9 @@ RouteOutcome route_call(AutomationCore& core, AutomationCore::RunningCall& call,
     call.forwarded.name = document.name();
     call.forwarded.pending = std::move(record);
     call.forwarded.ticket = core.take_route_ticket();
+    // The client calling now: a call waiting for its turn is sent during
+    // another client's call, and its record names its own client.
+    call.forwarded.client = client_label(core.control().client());
     call.forwarded.parks = call.tool == "wait";
     // Sent now, or once the calls routed before it are answered.
     outcome = forwarded_step(core, call, now);
@@ -223,18 +226,16 @@ StepOutcome finish_forwarded(ForwardedCall& forwarded, ToolReply reply) {
     return StepOutcome::finished(std::move(reply));
 }
 
-// Records a routed call as sent, by the client calling now; returns that
-// client's label.
-std::string note_sent(AutomationCore& core, const std::string& name, std::uint64_t generation,
-                      const std::string& tool) {
+// Records a routed call as sent, by `client`, the client that called it
+// (taken when it was routed, not when its turn came).
+void note_sent(AutomationCore& core, const std::string& client, const std::string& name, std::uint64_t generation,
+               const std::string& tool) {
     AutomationCore::RoutedEntry entry{};
-    entry.client = client_label(core.control().client());
-    std::string client = entry.client;
+    entry.client = client;
     entry.document = name;
     entry.generation = generation;
     entry.tool = tool;
     core.note_routed(std::move(entry));
-    return client;
 }
 
 // Records a parked wait's resolution, as the client that sent it.
@@ -269,7 +270,7 @@ bool send_single(AutomationCore& core, ForwardedCall& forwarded, StepOutcome& ou
     }
     forwarded.call = number;
     forwarded.sent = true;
-    forwarded.client = note_sent(core, forwarded.name, (*document).generation(), tool);
+    note_sent(core, forwarded.client, forwarded.name, (*document).generation(), tool);
     return true;
 }
 
@@ -291,7 +292,7 @@ void send_parts(AutomationCore& core, ForwardedCall& forwarded) {
             part.done = true;
             continue;
         }
-        static_cast<void>(note_sent(core, part.name, (*document).generation(), "dialogs"));
+        note_sent(core, forwarded.client, part.name, (*document).generation(), "dialogs");
     }
     forwarded.sent = true;
 }
@@ -423,6 +424,7 @@ StepOutcome gather_dialogs(AutomationCore& core, AutomationCore::RunningCall& ca
     forwarded.gathering = true;
     forwarded.own_json = (*success).text;
     forwarded.ticket = core.take_route_ticket();
+    forwarded.client = client_label(core.control().client());
     call.phase = CallPhase::forwarded;
     return forwarded_step(core, call, now);
 }
