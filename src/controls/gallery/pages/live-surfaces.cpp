@@ -154,13 +154,13 @@ void LiveSurfacesPage::build_content_surface() {
     // 160 x 82 as before.
     insert_before(*document_.gallery_live_surfaces_sub_surface_content, content_surface_,
                   *document_.gallery_live_surfaces_sub_surface_note);
-    LengthPercentage width{};
-    width.length = LogicalLength{160.0};
-    LengthPercentage height{};
-    height.length = LogicalLength{82.0};
+    LengthPercentage item_width{};
+    item_width.length = LogicalLength{160.0};
+    LengthPercentage item_height{};
+    item_height.length = LogicalLength{82.0};
     FlexItemLayout item{};
-    item.width = SizeValue{SizeKind::length_percentage, width};
-    item.height = SizeValue{SizeKind::length_percentage, height};
+    item.width = SizeValue{SizeKind::length_percentage, item_width};
+    item.height = SizeValue{SizeKind::length_percentage, item_height};
     (*document_.gallery_live_surfaces_sub_surface_content).set_item_layout(*content_surface_, item);
     // The specimen's content publishes once and stays: no watchdog.
     (*content_surface_).set_stale_interval(FrameInterval::zero());
