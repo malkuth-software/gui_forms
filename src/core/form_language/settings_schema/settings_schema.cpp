@@ -124,6 +124,7 @@ constexpr stx::Array<std::string_view, 8> secret_segments{
 
 [[nodiscard]] std::optional<std::int64_t> integer_text(std::string_view text) noexcept {
     std::int64_t value{};
+    // index: the view's own end, the bound from_chars reads to.
     const char* const end = text.data() + text.size();
     const std::from_chars_result read = std::from_chars(text.data(), end, value);
     if (text.empty() || read.ec != std::errc{} || read.ptr != end) {
@@ -161,6 +162,7 @@ constexpr stx::Array<std::string_view, 8> secret_segments{
 // The channel written as two hexadecimal digits at `offset`.
 [[nodiscard]] std::optional<std::uint8_t> channel_at(std::string_view text, std::size_t offset) noexcept {
     const std::optional<std::uint8_t> high = nibble(text[offset]);
+    // index: colour_text checks the text's length (7 or 9) before asking for offsets 1 to 7.
     const std::optional<std::uint8_t> low = nibble(text[offset + 1U]);
     if (!high || !low) {
         return std::nullopt;
@@ -712,6 +714,7 @@ std::string string_literal(std::string_view text) {
 // value, with a '.' or an exponent so that it stays a double.
 std::string double_literal(double value) {
     stx::Array<char, 64> buffer{};
+    // index: the buffer's own end, the bound to_chars writes to.
     const std::to_chars_result written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), value);
     std::string text(buffer.data(), written.ptr);
     if (text.find_first_of(".e") == std::string::npos) {
@@ -723,6 +726,7 @@ std::string double_literal(double value) {
 // A double as a form document writes it: the shortest spelling.
 std::string double_text(double value) {
     stx::Array<char, 64> buffer{};
+    // index: the buffer's own end, the bound to_chars writes to.
     const std::to_chars_result written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), value);
     std::string text(buffer.data(), written.ptr);
     return text;

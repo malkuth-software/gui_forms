@@ -312,6 +312,7 @@ private:
         ++first;
     }
     std::size_t end = text.size();
+    // index: end > first >= 0, the loop's test, so end - 1 is in text.
     while (end > first && xml_space(text[end - 1U])) {
         --end;
     }
@@ -664,6 +665,7 @@ void ModelBuilder::read_objects(const stxlib::xml::NodeRef root, FormModel& scra
             continue;
         }
         const ObjectIndex owner = objects_at[depth - 1U];
+        // index: depth > 1 here (depth 1 returned above), within form_xml_maximum_depth, the extent of both stacks.
         const OperatorFrame enclosing = operators_at[depth - 1U];
         operators_at[depth] = OperatorFrame{};
         const std::string_view name = detail::xml_name(document_, step.node);
@@ -2744,21 +2746,27 @@ void list_physical_lengths(const FormSchema& schema, FormModel& model) {
 void find_physical_lengths(std::string_view text, std::vector<std::string_view>& found) {
     std::size_t index = 0U;
     while (index + 3U <= text.size()) {
-        const bool unit = folded(text[index]) == 'd' && folded(text[index + 1U]) == 'p' &&
-                          folded(text[index + 2U]) == 'x';
+        const bool unit =
+            // index: index + 3 <= text.size(), the loop's test.
+            folded(text[index]) == 'd' && folded(text[index + 1U]) == 'p' && folded(text[index + 2U]) == 'x';
+        // index: index + 3 < text.size() when the first test fails.
         const bool ends = index + 3U == text.size() || !name_character(text[index + 3U]);
+        // index: index > 0, tested first.
         if (!unit || !ends || index == 0U || !number_character(text[index - 1U])) {
             ++index;
             continue;
         }
         std::size_t start = index;
+        // index: start > 0, tested first.
         while (start > 0U && number_character(text[start - 1U])) {
             --start;
         }
+        // index: start > 0, tested first.
         if (start > 0U && (text[start - 1U] == '-' || text[start - 1U] == '+')) {
             --start;
         }
         // A number inside a longer name (`a1dpx`) is no length.
+        // index: start > 0 when the first test fails; start <= index < text.size().
         const bool alone = start == 0U || !name_character(text[start - 1U]) || text[start] == '-' ||
                            text[start] == '+';
         if (alone) {

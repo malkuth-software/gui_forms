@@ -253,6 +253,7 @@ bool ContainerControl::remove_pair(const Control& member) {
     }
     const Control::Ptr lead = pairs_[index].lead.lock();
     const Control::Ptr subject = pairs_[index].subject.lock();
+    // index: index < pairs_.size(), checked above.
     pairs_.erase(pairs_.begin() + static_cast<std::ptrdiff_t>(index));
     Label* const caption = dynamic_cast<Label*>(lead.get());
     if (caption != nullptr && (*caption).labelled_control() == subject) {
@@ -332,6 +333,7 @@ bool ContainerControl::remove_run(const Control& member) {
     if (index == runs_.size()) {
         return false;
     }
+    // index: index < runs_.size(), checked above.
     runs_.erase(runs_.begin() + static_cast<std::ptrdiff_t>(index));
     write_member_facts();
     invalidate(invalidation::bounds);
@@ -355,6 +357,7 @@ void ContainerControl::child_leaving(const Control& child) noexcept {
     // comes back. Erasing moves records, which does not throw.
     const std::size_t paired = pair_holding(child);
     if (paired != pairs_.size()) {
+        // index: paired < pairs_.size(), checked above (pair_holding returns size() for none).
         pairs_.erase(pairs_.begin() + static_cast<std::ptrdiff_t>(paired));
     }
     for (std::size_t run = 0U; run < runs_.size();) {
@@ -373,6 +376,7 @@ void ContainerControl::child_leaving(const Control& child) noexcept {
         }
         members.resize(kept);
         if (kept < 2U) {
+            // index: run < runs_.size(), the loop's position.
             runs_.erase(runs_.begin() + static_cast<std::ptrdiff_t>(run));
             continue;
         }

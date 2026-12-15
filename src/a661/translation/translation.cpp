@@ -980,6 +980,8 @@ bool Translator::place(const Widget& widget, const TypeRule& type, const Geometr
         const bool natural = type.control != "picture_box" && type.type != "A661_ACTIVE_AREA";
         if (!natural) {
             const XmlAttribute bounds{"bounds", bounds_text(0, 0, extent.width, extent.height)};
+            // The id is the element's first attribute, written before the rules and placement run.
+            // index: the bounds go after the id, its first attribute.
             element.attributes.insert(element.attributes.begin() + 1, bounds);
         }
         return true;

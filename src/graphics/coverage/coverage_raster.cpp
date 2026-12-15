@@ -108,6 +108,7 @@ void CoverageRaster::add_row_piece(std::int32_t row, double x_top, double x_bott
     const std::int32_t first = static_cast<std::int32_t>(std::floor(low));
     const std::int32_t last = std::min(static_cast<std::int32_t>(std::ceil(high)), width_ + 1);
     const std::size_t stride = static_cast<std::size_t>(width_) + 2U;
+    // index: row is clipped to [0, rows_) by add_line; cells_ holds rows_ * stride.
     float* const cells = cells_.begin() + static_cast<std::size_t>(row) * stride;
     double previous = 0.0;
     for (std::int32_t column = first; column <= last; ++column) {
@@ -182,9 +183,11 @@ void CoverageRaster::add_line(Point from, Point to) noexcept {
     }
     cuts[cut_count] = 1.0;
     ++cut_count;
+    // index: cut_count <= 4, counted as cuts were written.
     std::sort(cuts.begin(), cuts.begin() + static_cast<std::ptrdiff_t>(cut_count));
     for (std::size_t piece = 0U; piece + 1U < cut_count; ++piece) {
         const double from_t = cuts[piece];
+        // index: piece + 1 < cut_count, the loop's test.
         const double to_t = cuts[piece + 1U];
         if (!(to_t > from_t)) {
             continue;
@@ -216,6 +219,7 @@ void CoverageRaster::resolve(PolygonFillRule rule, CoverageSink& sink) noexcept 
         if (last < first) {
             continue;
         }
+        // index: at < rows_, the loop's test; cells_ holds rows_ * stride.
         float* const cells = cells_.begin() + at * stride;
         // Past the last touched cell the sum stays constant; a closed outline
         // brings it back to zero there, an outline running off the band's

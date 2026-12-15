@@ -28,6 +28,7 @@ bool has_action(const SemanticNode& node, SemanticAction action) noexcept {
 const SemanticNode* nearest_ancestor(std::span<const SemanticNode* const> ancestors,
                                      std::span<const SemanticRole> roles) noexcept {
     for (std::size_t index = ancestors.size(); index > 0U; --index) {
+        // index: index runs from ancestors.size() down to 1.
         const SemanticNode* const ancestor = ancestors[index - 1U];
         for (const SemanticRole role : roles) {
             if ((*ancestor).role == role) {

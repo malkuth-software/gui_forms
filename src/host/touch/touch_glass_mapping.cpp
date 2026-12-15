@@ -44,6 +44,7 @@ void add_touching(TouchDeviceMapping &mapping, std::uint32_t identity) noexcept 
 void remove_touching(TouchDeviceMapping &mapping, std::uint32_t identity) noexcept {
   for (std::size_t index = 0U; index < mapping.touching_count; ++index) {
     if (mapping.touching[index] == identity) {
+      // index: index < touching_count, the loop's test, so touching_count > 0.
       mapping.touching[index] = mapping.touching[mapping.touching_count - 1U];
       --mapping.touching_count;
       return;
@@ -86,6 +87,7 @@ void release(TouchDeviceMapping &mapping, TouchMappedSamples &out) noexcept {
 void keep_pair(TouchGlassLearning &learning, const TouchGlassPair &pair) noexcept {
   if (learning.pair_count == learning.pairs.size()) {
     for (std::size_t index = 1U; index < learning.pairs.size(); ++index) {
+      // index: index runs from 1 below pairs.size().
       learning.pairs[index - 1U] = learning.pairs[index];
     }
     --learning.pair_count;
@@ -166,9 +168,11 @@ void fit_scale(const TouchGlassLearning &learning, TouchDesktopAxis axis, TouchG
   const double seed_y = axis == TouchDesktopAxis::y_up ? -frame.height : frame.height;
   double scale_x = seed_x;
   double scale_y = seed_y;
+  // index: pair_count > 0: the caller returns on an empty learning first.
   const TouchGlassPair &newest = learning.pairs[learning.pair_count - 1U];
   bool measured = false;
   for (std::size_t index = learning.pair_count - 1U; index > 0U && !measured; --index) {
+    // index: 0 < index < pair_count, the loop's test.
     const TouchGlassPair &earlier = learning.pairs[index - 1U];
     const double travel_x = newest.x_fraction - earlier.x_fraction;
     const double travel_y = newest.y_fraction - earlier.y_fraction;

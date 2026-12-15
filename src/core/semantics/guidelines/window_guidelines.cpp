@@ -284,6 +284,7 @@ TextContrastReading read_text_contrast(const WindowCapture& capture, Rect bounds
     scratch.reserve(static_cast<std::size_t>(right - left) * (bottom - top));
     const std::size_t row_bytes = static_cast<std::size_t>(capture.pixel_width) * 4U;
     for (std::uint32_t y = top; y < bottom; ++y) {
+        // index: y < bottom <= pixel_height (pixel_span clips to the capture); bgra holds pixel_height rows.
         const std::byte* const row = capture.bgra.data() + static_cast<std::size_t>(y) * row_bytes;
         for (std::uint32_t x = left; x < right; ++x) {
             const std::byte* const pixel = row + static_cast<std::size_t>(x) * 4U;

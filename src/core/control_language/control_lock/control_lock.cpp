@@ -108,8 +108,10 @@ bool read_version(const std::string_view text, std::uint32_t& major, std::uint32
     std::uint32_t read_major = 0U;
     std::uint32_t read_minor = 0U;
     const std::from_chars_result major_read =
+        // index: the view's own end, the bound from_chars reads to.
         std::from_chars(major_text.data(), major_text.data() + major_text.size(), read_major);
     const std::from_chars_result minor_read =
+        // index: the view's own end, the bound from_chars reads to.
         std::from_chars(minor_text.data(), minor_text.data() + minor_text.size(), read_minor);
     if (major_read.ec != std::errc{} || minor_read.ec != std::errc{}) {
         return false;

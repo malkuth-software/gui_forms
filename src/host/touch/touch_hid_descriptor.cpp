@@ -144,6 +144,7 @@ public:
         if (at + 2U >= bytes.size()) {
           return false;
         }
+        // index: at + 2 < bytes.size(), checked above.
         at += 3U + bytes[at + 1U];
         continue;
       }

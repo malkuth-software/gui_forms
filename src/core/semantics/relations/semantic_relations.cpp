@@ -142,6 +142,7 @@ void drop_dangling(std::vector<std::string>& ids, const stx::Vector<NamedNode>& 
     ids.erase(kept, ids.end());
     std::size_t write = 0U;
     for (std::size_t read = 0U; read < ids.size(); ++read) {
+        // index: write <= read < ids.size(), the compaction's invariant.
         const std::vector<std::string>::iterator earlier = ids.begin() + static_cast<std::ptrdiff_t>(write);
         if (std::find(ids.begin(), earlier, ids[read]) != earlier) {
             continue;

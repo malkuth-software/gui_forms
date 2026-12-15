@@ -45,10 +45,12 @@ public:
         double area = 0.0;
         for (std::size_t index = start_; index < end; ++index) {
             const Point from = outline_.points[index];
+            // index: start_ <= index < end <= points.count(), the piece's own range.
             const Point to = outline_.points[index + 1U == end ? start_ : index + 1U];
             area += cross(from, to);
         }
         if (area < 0.0) {
+            // index: start_ <= end <= points.count(), the piece's own range.
             std::reverse(outline_.points.begin() + start_, outline_.points.begin() + end);
         }
         if (area == 0.0) {
@@ -230,6 +232,7 @@ bool append_stroke_outline(std::span<const Point> points, std::span<const Flatte
             continue;
         }
         if (stroke.cap == StrokeCap::round) {
+            // index: count > 0: run[0] began the first segment.
             if (!add_disc(run[0], half, tolerance, outline) || !add_disc(run[count - 1U], half, tolerance, outline)) {
                 return false;
             }

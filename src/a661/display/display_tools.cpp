@@ -82,6 +82,7 @@ void append_json_string(std::string& out, const std::string_view text) {
 
 void append_double(std::string& out, const double value) {
     std::array<char, 32> digits{};
+    // index: the buffer's own end, the bound to_chars writes to.
     const std::to_chars_result result = std::to_chars(digits.data(), digits.data() + digits.size(), value);
     if (result.ec != std::errc{}) {
         out.append("null");
@@ -182,6 +183,7 @@ void reply_json(automation::ModelToolReply& reply, const std::string& json) {
 // An ARINC 661 identifier: 0 to 65535.
 [[nodiscard]] std::optional<std::uint16_t> parse_ident(const std::string_view text) noexcept {
     std::uint32_t value = 0U;
+    // index: the text's own end, the bound the digit loop reads to.
     const char* const end = text.data() + text.size();
     const std::from_chars_result result = std::from_chars(text.data(), end, value);
     if (text.empty() || result.ec != std::errc{} || result.ptr != end || value > 0xFFFFU) {
@@ -427,6 +429,7 @@ void set_parameter_tool(void*, const automation::ModelToolCall& call, automation
     } else if ((*value).kind == gui_forms::detail::JsonKind::number) {
         const std::string& text = (*value).text;
         const bool fractional = text.find_first_of(".eE") != std::string::npos;
+        // index: the number text's own end, the bound from_chars reads to.
         const char* const end = text.data() + text.size();
         if (fractional) {
             double number = 0.0;
@@ -624,6 +627,7 @@ void leave_display(const Display& display) noexcept {
     std::vector<Display*>& displays = display_list();
     for (std::size_t index = 0U; index < displays.size(); ++index) {
         if (displays[index] == &display) {
+            // index: index < size(), the loop's test; the search found it there.
             displays.erase(displays.begin() + static_cast<std::ptrdiff_t>(index));
             return;
         }

@@ -88,7 +88,9 @@ plots::MarkStatistics PlotCandlestickSeries::paint(Painter& painter, const plots
         const Color color = marks.rising ? rising_ : falling_;
         rects_[wicks] = marks.wick;
         colors_[wicks] = color;
+        // index: rects_ and colors_ hold 2 * count (set_candles); wicks <= index < count.
         rects_[count + wicks] = marks.body;
+        // index: as the line above.
         colors_[count + wicks] = color;
         ++wicks;
     }
@@ -98,7 +100,9 @@ plots::MarkStatistics PlotCandlestickSeries::paint(Painter& painter, const plots
     }
     // Close the gap so wicks and bodies sit in one contiguous run.
     for (std::size_t index = 0U; index < wicks; ++index) {
+        // index: index < wicks <= count, within the 2 * count rects_ and colors_.
         rects_[wicks + index] = rects_[count + index];
+        // index: as the line above.
         colors_[wicks + index] = colors_[count + index];
     }
     painter.fill_rects_each(std::span<const Rect>(rects_.data(), wicks * 2U),
@@ -189,6 +193,7 @@ plots::MarkStatistics PlotRadarSeries::paint(Painter& painter, const plots::Plot
     const std::size_t polygons = values_.size() / axes;
     statistics.points_in = values_.size();
     for (std::size_t polygon = 0U; polygon < polygons; ++polygon) {
+        // index: polygon < values_.size() / axes, so the row's axes values lie inside values_.
         const std::span<const double> row(values_.data() + polygon * axes, axes);
         const std::size_t count = plots::radar_polygon(frame_, row, std::span<Point>(points_.data(), axes));
         if (count == 0U) {

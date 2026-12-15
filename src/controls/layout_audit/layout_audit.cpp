@@ -254,6 +254,7 @@ void Audit::line_gaps(const FlexPanel& panel, const std::vector<Control::Ptr>& c
         if (full()) {
             return;
         }
+        // index: index runs from 1 below line.size(), so index - 1 is the item before.
         const Rect before = (*line[index - 1U]).committed_arranged_bounds();
         const Rect after = (*line[index]).committed_arranged_bounds();
         const double across = column ? std::min(before.x + before.width, after.x + after.width) -
@@ -269,7 +270,9 @@ void Audit::line_gaps(const FlexPanel& panel, const std::vector<Control::Ptr>& c
         const double high_start = column ? std::max(before.y, after.y) : std::max(before.x, after.x);
         const double gap = high_start - low_end;
         const bool before_low = column ? before.y <= after.y : before.x <= after.x;
+        // index: index runs from 1 below line.size(), so index - 1 is the item before.
         const Control& low = before_low ? *line[index - 1U] : *line[index];
+        // index: as the line above.
         const Control& high = before_low ? *line[index] : *line[index - 1U];
         const double low_margin = column ? low.margin.read().bottom : low.margin.read().right;
         const double high_margin = column ? high.margin.read().top : high.margin.read().left;

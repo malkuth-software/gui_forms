@@ -142,6 +142,7 @@ public:
         static_cast<void>(touch::withdraw_touch_routes(routes_, token));
         for (std::size_t index = 0U; index < surfaces_.size(); ++index) {
             if (surfaces_[index].token == token) {
+                // index: index < size(), the loop's test; the search found it there.
                 surfaces_.erase(surfaces_.begin() + static_cast<std::ptrdiff_t>(index));
                 break;
             }
@@ -258,6 +259,7 @@ public:
         CFRelease(removed.device);
         for (std::size_t index = 0U; index < devices_.size(); ++index) {
             if (&devices_[index] == known) {
+                // index: index < size(), the loop's test; the search found it there.
                 devices_.erase(devices_.begin() + static_cast<std::ptrdiff_t>(index));
                 break;
             }

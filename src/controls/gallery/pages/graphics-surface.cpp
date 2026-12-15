@@ -65,6 +65,7 @@ private:
                 const double x = along_[column];
                 const double y = along_[row];
                 const double r = stxlib::math::hypot(x, y);
+                // index: row and column < side, and heights_ holds side * side values.
                 heights_[row * side + column] = stxlib::math::cos(2.0 * r - time_ * 3.0) / (1.0 + 0.6 * r);
             }
         }

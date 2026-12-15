@@ -87,6 +87,7 @@ void accessibility_wait(int display_fd, int wake_fd, int milliseconds) {
     }
     static_cast<void>(poll(descriptors.data(), descriptors.size(), wait));
     for (std::size_t i = 0; i < native.size(); ++i) {
+        // index: descriptors holds own_descriptors, then one per native entry.
         native[i].revents = descriptors[i + own_descriptors].revents;
     }
     const gboolean dispatch = g_main_context_check(context, priority, native.data(), capacity);

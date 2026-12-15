@@ -68,6 +68,7 @@ public:
         }
         std::uint32_t value = 0U;
         for (std::uint32_t index = 0U; index < 4U; ++index) {
+            // index: offset_ + 4 <= payload_.size(), checked above.
             const std::uint32_t part = std::to_integer<std::uint32_t>(payload_[offset_ + index]);
             value |= part << (index * 8U);
         }
@@ -95,6 +96,7 @@ public:
             failed_ = true;
             return false;
         }
+        // index: offset_ + length <= payload_.size(), checked above.
         const char* const first = stxlib::byte_view<const char>(payload_.data() + offset_);
         out.assign(first, length);
         offset_ += length;

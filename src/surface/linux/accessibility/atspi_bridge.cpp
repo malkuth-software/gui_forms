@@ -634,6 +634,7 @@ stxlib::i32 code_point_at(const std::string& value, std::size_t byte) noexcept {
         return 0;
     }
     for (std::size_t index = 1U; index < length; ++index) {
+        // index: byte + length <= value.size(), checked above.
         point = (point << 6U) | (static_cast<unsigned char>(value[byte + index]) & 0x3FU);
     }
     return static_cast<stxlib::i32>(point);
@@ -672,6 +673,7 @@ void announce_text(const Object& object, const std::string& before,
             --prefix;
         }
         std::size_t suffix = 0U;
+        // index: suffix < shorter - prefix, so both texts hold the compared byte.
         while (suffix < shorter - prefix && before[before.size() - 1U - suffix] == after[after.size() - 1U - suffix]) {
             ++suffix;
         }
@@ -979,6 +981,7 @@ bool contains_point(const Object& object, int x, int y, std::uint32_t coordinate
 // Recurses once per level, as sync does.
 const Object* object_at_point(const Object& object, int x, int y, std::uint32_t coordinates) {
     for (std::size_t i = object.children.size(); i > 0U; --i) {
+        // index: i runs from children.size() down to 1.
         const Object& child = *object.children[i - 1U];
         if (contains_point(child, x, y, coordinates)) {
             const Object* const deepest = object_at_point(child, x, y, coordinates);
@@ -1045,6 +1048,7 @@ bool granularity_span(const SemanticTextLayout& layout, const std::string& value
     if (granularity == atspi::granularity_word) {
         for (std::size_t index = 0U; index + 1U < layout.word_starts.size(); ++index) {
             const std::size_t start = layout.word_starts[index].value();
+            // index: index + 1 < word_starts.size(), the loop's test.
             const std::size_t next = layout.word_starts[index + 1U].value();
             if (start <= byte && byte < next) {
                 low = start;
@@ -1058,6 +1062,7 @@ bool granularity_span(const SemanticTextLayout& layout, const std::string& value
         for (std::size_t index = 0U; index < layout.lines.size(); ++index) {
             const std::size_t start = layout.lines[index].range.start.value();
             const bool last = index + 1U == layout.lines.size();
+            // index: index + 1 < lines.size() when the line is not the last.
             const std::size_t next = last ? value.size() : layout.lines[index + 1U].range.start.value();
             if (start <= byte && (byte < next || (last && byte == next))) {
                 low = start;

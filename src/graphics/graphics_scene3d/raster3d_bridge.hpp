@@ -32,6 +32,7 @@ inline void copy_raster3d_picture(std::span<const std::uint8_t> picture, std::si
     const std::size_t row_length = width * 4U;
     std::byte* const rows = static_cast<std::byte*>(destination);
     for (std::size_t row = 0U; row < height; ++row) {
+        // index: row < height; the caller checked both sizes (height rows each).
         std::memcpy(rows + row * row_bytes, picture.data() + row * row_length, row_length);
     }
 }

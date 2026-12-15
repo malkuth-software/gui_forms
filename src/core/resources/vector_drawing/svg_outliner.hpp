@@ -248,6 +248,7 @@ public:
             const std::size_t length = paragraph_.length();
             if (length == 0U || length > utf8.size() - offset) { return false; }
             const stxlib::View<std::uint8_t> found = paragraph_.levels();
+            // index: length <= utf8.size() - offset, checked above; levels holds utf8.size().
             for (std::size_t index = 0; index < length; ++index) { levels[offset + index] = found[index]; }
             offset += length;
         }
@@ -504,6 +505,7 @@ private:
                 std::size_t to = cut;
                 if (rtl) {
                     from = cut - 1U;
+                    // index: from > begin >= 0 and from < cut <= end, inside the run.
                     while (from > begin && faces_[from - 1U] == faces_[cut - 1U]) { --from; }
                     cut = from;
                 } else {
@@ -512,7 +514,9 @@ private:
                 }
                 const std::size_t face = faces_[from];
                 stxlib::glyphs::TextRun shaped{};
+                // index: begin <= from < to <= end <= characters_.count(), checked above.
                 shaped.characters = stxlib::View<std::uint32_t>(characters_.view().data() + from, to - from);
+                // index: as the line above: clusters_ parallels characters_.
                 shaped.clusters = stxlib::View<std::uint32_t>(clusters_.view().data() + from, to - from);
                 shaped.size = size;
                 shaped.direction = rtl ? stxlib::glyphs::TextDirection::right_to_left :

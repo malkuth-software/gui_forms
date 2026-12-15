@@ -55,6 +55,7 @@ constexpr std::uint32_t escape_key = 0x1BU;
 [[nodiscard]] std::string value_text(const double value) {
     const double written = value == 0.0 ? 0.0 : value;
     std::array<char, 32> digits{};
+    // index: the buffer's own end, the bound to_chars writes to.
     const std::to_chars_result result = std::to_chars(digits.data(), digits.data() + digits.size(), written);
     if (result.ec != std::errc{}) {
         return "0";

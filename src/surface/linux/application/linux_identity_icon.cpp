@@ -41,8 +41,11 @@ void append_icon_size(const ApplicationIconImage& image, image::PngPixelDecoder&
     cardinals.push_back(image.side);
     for (std::size_t at = 0U; at < pixels.size(); at += 4U) {
         const unsigned long blue = std::to_integer<unsigned long>(pixels[at]);
+        // index: pixels holds side * side * 4 bytes, so at + 3 < pixels.size().
         const unsigned long green = std::to_integer<unsigned long>(pixels[at + 1U]);
+        // index: as the line above.
         const unsigned long red = std::to_integer<unsigned long>(pixels[at + 2U]);
+        // index: as the line above.
         const unsigned long alpha = std::to_integer<unsigned long>(pixels[at + 3U]);
         cardinals.push_back((alpha << 24U) | (red << 16U) | (green << 8U) | blue);
     }

@@ -345,6 +345,7 @@ void add_damage(GraphicsSceneState& state, PixelBox box) noexcept {
     for (std::size_t triangle = 0U; triangle < triangle_count; ++triangle) {
         std::array<raster::ShadedCorner, 3> corners{};
         for (std::size_t corner = 0U; corner < 3U; ++corner) {
+            // index: triangle < mesh_indices.count() / 3 and corner < 3.
             const GraphicsMeshVertex& vertex = node.mesh_vertices[node.mesh_indices[triangle * 3U + corner]];
             const Point device = to_device.apply(vertex.position);
             corners[corner] = raster::ShadedCorner{device.x, device.y, vertex.color};
@@ -427,7 +428,9 @@ void order_nodes(GraphicsSceneState& state) noexcept {
         const std::uint32_t slot = order[index];
         const std::uint64_t key = nodes[slot].sequence;
         std::size_t at = index;
+        // index: 0 < at <= index < order.size(), the insertion sort's walk.
         while (at > 0U && nodes[order[at - 1U]].sequence > key) {
+            // index: as the line above.
             order[at] = order[at - 1U];
             --at;
         }

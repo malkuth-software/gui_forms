@@ -219,6 +219,7 @@ void RadioPanelPage::on_a661(const a661::WidgetEvent& event) {
     // A preset (entries count from 1) tunes the standby frequency.
     if (at.layer == 2U && at.widget == 20U && event.event == a661::EventId::selected_entry_change &&
         entry != nullptr && *entry >= 1U && *entry <= a661_presets.size()) {
+        // index: *entry is 1 to a661_presets.size(), checked above (entries count from 1).
         a661_standby_ = std::string(a661_presets[*entry - 1U]);
         set_a661_parameter(display, a661_address(3U, 1U, 13U), "LabelString",
                            a661::ParameterValue::text(a661_standby_));
@@ -226,6 +227,7 @@ void RadioPanelPage::on_a661(const a661::WidgetEvent& event) {
     }
     if (at.layer == 2U && at.widget == 22U && entry != nullptr && *entry >= 1U && *entry <= a661_radios.size()) {
         set_a661_parameter(display, a661_address(3U, 1U, 10U), "LabelString",
+                           // index: *entry is 1 to a661_radios.size(), checked above (entries count from 1).
                            a661::ParameterValue::text(std::string(a661_radios[*entry - 1U])));
     }
 }

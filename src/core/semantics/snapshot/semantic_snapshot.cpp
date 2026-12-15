@@ -390,6 +390,7 @@ void append_scroll_axis_request(std::string& text, SemanticScrollAmount amount, 
         return;
     }
     std::array<char, 32> buffer{};
+    // index: the buffer's own end, the bound to_chars writes to.
     const std::to_chars_result written = std::to_chars(buffer.data(), buffer.data() + buffer.size(), *at);
     text.append(buffer.data(), static_cast<std::size_t>(written.ptr - buffer.data()));
     text += '%';
@@ -400,7 +401,9 @@ bool parse_scroll_axis(std::string_view text, SemanticScrollAmount& amount, stxl
     if (!text.empty() && text.back() == '%') {
         const std::string_view digits = text.substr(0U, text.size() - 1U);
         double value = 0.0;
+        // index: the view's own end, the bound from_chars reads to.
         const std::from_chars_result parsed = std::from_chars(digits.data(), digits.data() + digits.size(), value);
+        // index: the digits view's own end, which a whole read stops at.
         const bool whole = parsed.ec == std::errc{} && parsed.ptr == digits.data() + digits.size();
         if (!whole || !std::isfinite(value) || value < 0.0 || value > 100.0) {
             return false;
@@ -506,6 +509,7 @@ std::string_view shortcut_key_name(std::uint32_t key) noexcept {
     if (key >= PhysicalKey::f1 && key <= PhysicalKey::f12) {
         constexpr std::array<std::string_view, 12> functions{"F1", "F2", "F3", "F4", "F5", "F6",
                                                              "F7", "F8", "F9", "F10", "F11", "F12"};
+        // index: f1 <= key <= f12, checked above: twelve names.
         return functions[key - PhysicalKey::f1];
     }
 #if defined(__APPLE__)

@@ -117,6 +117,7 @@ private:
         shapes_.clear();
         scene2d_.scene.set_background(paper);
         for (std::size_t sides = 3U; sides < 3U + paths_.size(); ++sides) {
+            // index: sides runs from 3 below 3 + paths_.size(), so sides - 3 < paths_.size().
             paths_[sides - 3U] = regular_polygon(sides, 5.0 + static_cast<double>(sides));
         }
         fit_count();

@@ -166,7 +166,9 @@ namespace {
         const bool mirrored = determinant < 0.0;
         for (std::size_t triangle = 0U; triangle + 2U < object.indices.count(); triangle += 3U) {
             static_cast<void>(state.posed_indices.push_copy(object.indices[triangle]));
+            // index: triangle + 2 < indices.count(), the loop's test.
             static_cast<void>(state.posed_indices.push_copy(object.indices[triangle + (mirrored ? 2U : 1U)]));
+            // index: as the line above.
             static_cast<void>(state.posed_indices.push_copy(object.indices[triangle + (mirrored ? 1U : 2U)]));
         }
         const r3::Status appended = state.mesh.append_triangles(
@@ -233,10 +235,13 @@ GraphicsTransform3D GraphicsTransform3D::then(const GraphicsTransform3D& after) 
     const std::array<double, 12>& a = after.m;
     for (std::size_t row = 0U; row < 3U; ++row) {
         for (std::size_t column = 0U; column < 4U; ++column) {
+            // index: a fixed 3 by 4 matrix: row < 3, column < 4, inner < 3.
             double sum = column == 3U ? a[row * 4U + 3U] : 0.0;
             for (std::size_t inner = 0U; inner < 3U; ++inner) {
+                // index: as above: row < 3, column < 4, inner < 3.
                 sum += a[row * 4U + inner] * m[inner * 4U + column];
             }
+            // index: as above: row < 3, column < 4.
             made.m[row * 4U + column] = sum;
         }
     }

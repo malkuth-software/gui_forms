@@ -79,8 +79,10 @@ void build_paint_table(const GraphicsPaint& paint, DevicePaint& device) noexcept
         if (after == 0U) {
             colour = paint.stops[0].color;
         } else if (after == count) {
+            // index: count > 0 (valid_gradient_stops) and after == count here.
             colour = paint.stops[count - 1U].color;
         } else {
+            // index: 0 < after < count here.
             const GradientStop& from = paint.stops[after - 1U];
             const GradientStop& to = paint.stops[after];
             const double span = to.offset - from.offset;
@@ -148,6 +150,7 @@ PremultipliedPixel PaintSink::colour_at(double x, double y) const noexcept {
 }
 
 void PaintSink::row(std::int32_t y, std::int32_t x, std::span<const float> coverage) noexcept {
+    // index: y is a row of the band the raster covers, inside the clip box, which lies inside the target.
     std::byte* const line = target_.pixels.data() + static_cast<std::size_t>(y) * target_.row_bytes;
     const double centre_y = static_cast<double>(y) + 0.5;
     const bool solid = paint_.kind == GraphicsPaintKind::solid;
@@ -181,6 +184,7 @@ void fill_opaque(const GraphicsTarget& target, PixelBox box, Color colour) noexc
     const Color ground{colour.red, colour.green, colour.blue, 255U};
     const PremultipliedPixel pixel = premultiply(ground);
     for (std::int32_t y = box.top; y < box.bottom; ++y) {
+        // index: box lies inside the target (fill_opaque's contract), and y runs over it.
         std::byte* const line = target.pixels.data() + static_cast<std::size_t>(y) * target.row_bytes;
         for (std::int32_t x = box.left; x < box.right; ++x) {
             std::byte* const at = line + static_cast<std::size_t>(x) * 4U;

@@ -418,6 +418,7 @@ void encode_hosted_semantic_tree(std::vector<std::byte>& payload, std::uint32_t 
         throw std::length_error("a semantic tree is over the bulk payload limit");
     }
     for (std::uint32_t index = 0U; index < 4U; ++index) {
+        // index: the four count bytes were written at count_at (put_u32), so count_at + index < payload.size().
         payload[count_at + index] = static_cast<std::byte>((count >> (index * 8U)) & 0xFFU);
     }
 }
@@ -465,9 +466,11 @@ bool decode_hosted_semantic_tree(std::span<const std::byte> payload, std::uint32
     }
     out.roots.clear();
     for (std::size_t index = flat.size(); index > 0U; --index) {
+        // index: index runs from flat.size() down to 1; parents holds one entry per flat node.
         SemanticNode& node = flat[index - 1U];
         // Its children were added last first.
         std::reverse(node.children.begin(), node.children.end());
+        // index: as above: parents.size() == flat.size().
         const std::size_t parent = parents[index - 1U];
         if (parent == no_node) {
             out.roots.push_back(std::move(node));

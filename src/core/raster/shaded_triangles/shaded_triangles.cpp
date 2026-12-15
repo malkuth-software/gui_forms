@@ -186,6 +186,8 @@ void cover_triangle(const ShadedTriangle& triangle, std::uint32_t number, const 
         for (std::int64_t column = first_column; column <= last_column; ++column) {
             const bool inside = edge0 >= triangle.bias[0] && edge1 >= triangle.bias[1] && edge2 >= triangle.bias[2];
             if (inside) {
+                // row and column are clipped to the band's rows and the grid's columns above.
+                // index: owners holds rows * columns, and row and column are clipped to them.
                 std::uint32_t& owner = owners[row_start + static_cast<std::size_t>(column)];
                 owner = std::max(owner, number);
             }
@@ -319,6 +321,7 @@ void resolve_band(std::span<const ShadedTriangle> triangles, const SampleGrid& g
                         groups[group] = OwnerGroup{number, 0U, 0, 0};
                         ++group_count;
                     }
+                    // index: an owner number is a triangle's position plus one, 0 meaning none (cover_triangle).
                     const ShadedTriangle& triangle = triangles[number - 1U];
                     const std::int64_t sample_x = grid.left * units_per_pixel + grid.offset + column_index * grid.spacing;
                     groups[group].count += 1U;
@@ -331,6 +334,7 @@ void resolve_band(std::span<const ShadedTriangle> triangles, const SampleGrid& g
             }
             PixelSums sums{};
             for (std::size_t group = 0U; group < group_count; ++group) {
+                // index: an owner number is a triangle's position plus one, 0 meaning none (cover_triangle).
                 add_group(triangles[groups[group].number - 1U], groups[group], sums);
             }
             std::byte* const pixel = row + static_cast<std::size_t>(pixel_x) * 4U;
@@ -379,7 +383,9 @@ ShadedTriangleMade make_shaded_triangle(const std::array<ShadedCorner, 3>& corne
             lead = corner;
         }
     }
+    // index: lead < 3, a corner of the triangle's three.
     std::rotate(device.begin(), device.begin() + static_cast<std::ptrdiff_t>(lead), device.end());
+    // index: as the line above.
     std::rotate(sources.begin(), sources.begin() + static_cast<std::ptrdiff_t>(lead), sources.end());
     ShadedTriangle made;
     made.area = area;

@@ -215,6 +215,7 @@ bool hex_digit(const char character) noexcept {
 // 0 for text from_chars does not read.
 [[nodiscard]] std::uint32_t checked_digits_value(const std::string_view digits, const std::int32_t base) noexcept {
     std::uint32_t value = 0U;
+    // index: the view's own end, the bound from_chars reads to.
     const std::from_chars_result result = std::from_chars(digits.data(), digits.data() + digits.size(), value, base);
     if (result.ec != std::errc{}) {
         return 0U;

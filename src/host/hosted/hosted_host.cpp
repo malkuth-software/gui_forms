@@ -245,6 +245,7 @@ std::string color_text(std::uint32_t rgba) {
     std::string text(7U, '#');
     for (std::size_t index = 0U; index < 6U; ++index) {
         const std::uint32_t shift = 28U - 4U * static_cast<std::uint32_t>(index);
+        // index: index < 6 and text holds 7 characters.
         text[index + 1U] = digits[(rgba >> shift) & 0xFU];
     }
     return text;
@@ -757,6 +758,7 @@ void HostedSurfaceHost::present_layers(std::span<const surface_detail::SurfaceHo
                 if (layer.pixels != nullptr && bytes > 0U && bytes <= (*client_).slot_bytes()) {
                     frame.pixels.resize(static_cast<std::size_t>(bytes));
                     for (std::uint32_t line = 0U; line < layer.height; ++line) {
+                        // index: line < height and frame.pixels holds row * height bytes.
                         std::memcpy(frame.pixels.data() + static_cast<std::size_t>(row * line),
                                     layer.pixels + static_cast<std::size_t>(line) * layer.row_bytes,
                                     static_cast<std::size_t>(row));

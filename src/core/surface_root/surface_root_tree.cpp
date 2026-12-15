@@ -4569,6 +4569,7 @@ void SurfaceRoot::plan_focus_succession(const Control::Ptr& removed, const Contr
             pending.candidates.push_back(walk.candidates[index]);
         }
         for (std::size_t index = walk.removed_at; index > 0U; --index) {
+            // index: index runs from removed_at down to 1; removed_at < candidates.size().
             pending.candidates.push_back(walk.candidates[index - 1U]);
         }
     }

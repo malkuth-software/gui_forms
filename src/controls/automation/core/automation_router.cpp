@@ -120,7 +120,9 @@ void take_generation(AutomationCore::RunningCall& call) {
             return;
         }
         call.forwarded.generation = value;
+        // index: index < names.size(), the loop's test; an object's names and items are parallel, one per member.
         arguments.names.erase(arguments.names.begin() + static_cast<std::ptrdiff_t>(index));
+        // index: as the line above: items holds one entry per name.
         arguments.items.erase(arguments.items.begin() + static_cast<std::ptrdiff_t>(index));
         return;
     }

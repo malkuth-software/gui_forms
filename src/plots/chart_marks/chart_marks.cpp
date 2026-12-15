@@ -228,6 +228,7 @@ std::size_t sankey_band_outline(const SankeyBand& band, std::size_t steps, std::
     for (std::size_t step = 0U; step <= steps; ++step) {
         const double t = static_cast<double>(step) / static_cast<double>(steps);
         points[step] = flow_point(band.source_x, band.source_high, band.target_x, band.target_high, t);
+        // index: step <= steps and points holds 2 * (steps + 1), checked above.
         points[steps + 1U + step] = flow_point(band.target_x, band.target_low, band.source_x, band.source_low, t);
     }
     return count;
