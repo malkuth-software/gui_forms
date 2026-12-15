@@ -91,6 +91,8 @@
 # f9002c3 is the 2026-12-13 fold's stx; 5d7c14d (claude/svg-item) adds stx_svg's
 # element-path selection and an item's drawing independent of the rest of
 # its file (svg_reader_tests test_selection_is_independent_of_the_rest).
+# d0bf5b0 (claude/gui-study-hosts, local until pushed) is 35558af installing
+# stxlib::dbus, on STXlib 9ebc345 (stx_dbus, the D-Bus client).
 [stx]
 repository = "malkuth-software/stx"
-commit = "35558afead7f5e5b0c10026153a21b6becb23b43"
+commit = "d0bf5b0f192f349271d2c9104a531f5739f795cb"

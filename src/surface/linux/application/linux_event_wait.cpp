@@ -41,6 +41,7 @@ void accessibility_dispatch() {
         g_main_context_iteration(nullptr, false);
     }
     serve_bus();
+    accessibility_run_deferred();
 }
 
 // One iteration of the default main context that also wakes on the display
@@ -96,6 +97,7 @@ void accessibility_wait(int display_fd, int wake_fd, int milliseconds) {
     if (descriptors[2].revents != 0) {
         serve_bus();
     }
+    accessibility_run_deferred();
 }
 
 } // namespace gui_forms::host::linux_detail

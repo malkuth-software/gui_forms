@@ -2227,6 +2227,8 @@ void LinuxAccessibility::detach() {
         application_root = nullptr;
     }
 }
+// ATK's requests run as the bridge delivers them; none waits.
+void accessibility_run_deferred() {}
 void LinuxAccessibility::update() {
     // Nothing is published, so nothing announced, until a client has asked;
     // nothing is kept current while the bus says no client listens.
