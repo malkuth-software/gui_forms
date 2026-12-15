@@ -6626,8 +6626,10 @@ void SurfaceRoot::ensure_layout(bool read_barrier) {
         settle_dirty();
     }
     // The focus successor (item 14): after the removal's bookkeeping, before
-    // layout; its handlers may change the tree, which settles again.
-    if (focus_succession_.owed && !laying_out()) {
+    // layout; its handlers may change the tree, which settles again. Not
+    // inside a semantic snapshot's own settle, where a handler could not
+    // read semantics: the next settle moves focus.
+    if (focus_succession_.owed && !laying_out() && !frame_phases_.within(detail::FramePhase::semantic_snapshot)) {
         if (!settle_focus_succession()) {
             return;
         }
