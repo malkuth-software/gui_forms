@@ -13,6 +13,7 @@
 #endif
 #include "appkit_relative_pointer.hpp"
 #include "../compositor/macos_compositor.hpp"
+#include "../view/macos_touch_source.hpp"
 #include "../../../core/damage/device_damage/device_damage.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 #include "../../../core/host/session/session_directory.hpp"
@@ -1014,9 +1015,8 @@ protected:
             return {};
         }
         NSView* const view = backdrop_view_;
-        NSEvent* const event = [NSApp currentEvent];
-        if (view == nil || view.window == nil || event == nil || event.window != view.window ||
-            !drag_start_event(event.type)) {
+        NSEvent* const event = drag_start_event_now();
+        if (event == nil) {
             return {HostServiceError::backend_failure};
         }
         NSMutableArray<NSDraggingItem*>* const items = [NSMutableArray array];
@@ -1759,6 +1759,20 @@ private:
     // (macos_start_drag_for_testing).
     bool drag_without_session_{};
 
+    // The pointer event a drag starts from now: the press or move the view
+    // is handling (delivering_mouse_event: a held press being replayed is
+    // its original NSEvent), when it is a drag start in the view's window;
+    // nil otherwise.
+    [[nodiscard]] NSEvent* drag_start_event_now() const {
+        NSView* const view = backdrop_view_;
+        NSEvent* const event = gui_forms::host::macos::delivering_mouse_event();
+        if (view == nil || view.window == nil || event == nil || event.window != view.window ||
+            !drag_start_event(event.type)) {
+            return nil;
+        }
+        return event;
+    }
+
     // A drag's source, reporting to these services and holding itself until
     // AppKit's session ends.
     GuiFormsDragSource* make_drag_source(std::uint64_t session_id, gui_forms::DragEffect allowed,
@@ -1785,6 +1799,7 @@ private:
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
     friend id<NSDraggingSource> gui_forms::host::detail::macos_start_drag_for_testing(
         HostServices& services, const gui_forms::HostDragSourceRequest& request);
+    friend NSEvent* gui_forms::host::detail::macos_drag_start_event_for_testing(const HostServices& services);
 #endif
     friend gui_forms::host::detail::MacRelativePointerState
     gui_forms::host::detail::macos_relative_pointer_state(const HostServices& services) noexcept;
@@ -1947,6 +1962,15 @@ id<NSDraggingSource> macos_start_drag_for_testing(HostServices& services, const 
         return nil;
     }
     return (*appkit).drag_source_;
+}
+
+NSEvent* macos_drag_start_event_for_testing(const HostServices& services) {
+    const AppKitHostServices* const appkit = dynamic_cast<const AppKitHostServices*>(&services);
+    if (appkit == nullptr) {
+        return nil;
+    }
+    NSEvent* const event = (*appkit).drag_start_event_now();
+    return event;
 }
 #endif
 

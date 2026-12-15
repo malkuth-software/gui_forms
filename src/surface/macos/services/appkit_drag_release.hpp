@@ -36,5 +36,11 @@ void macos_drag_source_window_closed(HostServices& services);
 [[nodiscard]] id<NSDraggingSource> macos_start_drag_for_testing(HostServices& services,
                                                                 const HostDragSourceRequest& request);
 
+// Test seam: the pointer event start_drag on `services` would begin
+// AppKit's session from now (beginDraggingSessionWithItems:event:source:);
+// nil when it would refuse. During a replayed held press
+// (ReplayingMouseEvent) it is that press's original NSEvent.
+[[nodiscard]] NSEvent* macos_drag_start_event_for_testing(const HostServices& services);
+
 #endif
 } // namespace gui_forms::host::detail

@@ -8,6 +8,7 @@
 #include "../application/macos_bundled_fonts.hpp"
 #include "../application/macos_main_work.hpp"
 #include "../application/macos_values.hpp"
+#include "macos_touch_source.hpp"
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 #include "../services/appkit_drag_release.hpp"
 #endif
@@ -473,6 +474,7 @@ void link_view_categories() noexcept {
     [self notifyWindowState];
     [self collectDamage];
     [self startDisplayLinkIfNeeded];
+    [self registerTouchSurface];
     return YES;
 }
 
@@ -724,6 +726,11 @@ void link_view_categories() noexcept {
     if (_hostAttached == NO) {
         return;
     }
+    // On screen: the first window that accepts touch opens the touch
+    // screen, once for the process (macos_touch_source.hpp).
+    if (_appKitVisible == YES) {
+        gui_forms::host::macos::touch_surface_shown(_touchSurfaceToken);
+    }
     const bool showing = _firstShowPhase == MacFirstShowPhase::waiting || _firstShowPhase == MacFirstShowPhase::due ||
                          _firstShowPhase == MacFirstShowPhase::ordered;
     const BOOL occluded = _appKitVisible == YES || showing ? NO : YES;
@@ -924,6 +931,9 @@ void link_view_categories() noexcept {
     [self notifyDisplaysChanged];
     [self collectDamage];
     [self startDisplayLinkIfNeeded];
+    // In a window, the view takes the touch screen's contacts that land on
+    // it (macos_touch_source.hpp).
+    [self registerTouchSurface];
 }
 
 - (void)viewWillMoveToWindow:(NSWindow*)newWindow {
@@ -940,6 +950,9 @@ void link_view_categories() noexcept {
         [_displayLink invalidate];
         _displayLink = nil;
         [self stopInvalidationOverlayTimer];
+        // Out of its window it takes no contacts; those it follows end as
+        // lost, as the X11 host ends them at an unmap.
+        [self withdrawTouchSurface];
     }
     [super viewWillMoveToWindow:newWindow];
 }
@@ -949,6 +962,7 @@ void link_view_categories() noexcept {
 }
 
 - (void)answerDealloc {
+    [self forgetTouchSurface];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [NSWorkspace.sharedWorkspace.notificationCenter removeObserver:self];
     [self stopDisplayLink];
@@ -1080,6 +1094,8 @@ void link_view_categories() noexcept {
     static_cast<void>(_firstShow.cancel());
     _firstShowPhase = MacFirstShowPhase::none;
     [self stopDisplayLink];
+    // The contacts the view follows end before the session does.
+    [self withdrawTouchSurface];
     // No compositor report reaches a session that is shutting down.
     [NSWorkspace.sharedWorkspace.notificationCenter removeObserver:self];
     [[NSNotificationCenter defaultCenter] removeObserver:self name:NSSystemColorsDidChangeNotification object:nil];

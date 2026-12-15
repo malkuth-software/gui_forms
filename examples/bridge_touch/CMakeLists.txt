@@ -16,14 +16,3 @@ if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/../../include/gui_forms/controls/instrume
 else()
     configure_file(instrument_arc.hpp instrument_arc.hpp COPYONLY)
 endif()
-
-option(HELM_WAVESHARE "Use the single-display WaveShare adapter in the Forms checkout" OFF)
-if(APPLE AND HELM_WAVESHARE)
-    enable_language(OBJCXX)
-    target_sources(bridge-touch PRIVATE ../../src/surface/macos/view/waveshare_touch.mm
-        ../../src/host/touch/touch_contact_rules.cpp)
-    target_compile_definitions(bridge-touch PRIVATE HELM_WAVESHARE=1)
-    set_target_properties(bridge-touch PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED YES)
-    target_compile_options(bridge-touch PRIVATE "$<$<COMPILE_LANGUAGE:OBJCXX>:-fobjc-arc>")
-    target_link_libraries(bridge-touch PRIVATE "-framework IOKit" "-framework AppKit")
-endif()

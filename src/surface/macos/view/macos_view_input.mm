@@ -7,9 +7,13 @@
 #include "macos_gesture_phase.hpp"
 #include "macos_scroll_phase.hpp"
 #include "../services/appkit_relative_pointer.hpp"
+#include "macos_touch_source.hpp"
+#include "../../../host/touch/touch_hold_ring_dispatch.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <memory>
 
 static Modifier modifiers_for(NSEventModifierFlags flags) {
     Modifier result = Modifier::none;
@@ -258,6 +262,68 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
 }
 #endif
 
+namespace {
+
+namespace touch = gui_forms::host::touch_detail;
+
+// The hold wake's context: the view, observed. The timer owns it and
+// deletes it when the timer goes (release_touch_hold_work).
+struct TouchHoldWork final {
+    __weak GUIFormsView* view;
+};
+
+void release_touch_hold_work(const void* info) {
+    const std::unique_ptr<const TouchHoldWork> work(static_cast<const TouchHoldWork*>(info));
+}
+
+void touch_hold_fired_steps(void* info) {
+    GUIFormsView* const view = (*static_cast<TouchHoldWork*>(info)).view;
+    if (view != nil) {
+        [view answerTouchHoldElapsed];
+    }
+}
+
+// The timer's callback: a foreign entry, through the fail-fast boundary.
+void touch_hold_fired(CFRunLoopTimerRef, void* info) noexcept {
+    gui_forms::detail::call_failing_fast("macos.touch_hold", &touch_hold_fired_steps, info);
+}
+
+// The callback and release as CoreFoundation declares their types.
+constexpr CFRunLoopTimerCallBack touch_hold_callback = &touch_hold_fired;
+using TouchHoldRelease = void (*)(const void*);
+constexpr TouchHoldRelease touch_hold_release = &release_touch_hold_work;
+
+// One contact the view follows, copied out before the rules forget it.
+struct FollowedContact final {
+    std::uint32_t identity{};
+    touch::TouchContactKind kind{touch::TouchContactKind::touch};
+    gui_forms::Point position{};
+};
+
+// Marks the view as delivering a held mouse event for the replay's length.
+class HeldMouseReplay final {
+public:
+    explicit HeldMouseReplay(BOOL& replaying) : replaying_(&replaying) { *replaying_ = YES; }
+    HeldMouseReplay(const HeldMouseReplay&) = delete;
+    HeldMouseReplay& operator=(const HeldMouseReplay&) = delete;
+    ~HeldMouseReplay() { *replaying_ = NO; }
+
+private:
+    BOOL* replaying_;
+};
+
+// A contact's loss, for the rules.
+touch::TouchDigitizerSample lost_contact(std::uint32_t identity, touch::TouchContactKind kind) {
+    touch::TouchDigitizerSample lost{};
+    lost.action = touch::TouchSampleAction::capture_lost;
+    lost.identity = identity;
+    lost.kind = kind;
+    lost.in_contact = false;
+    return lost;
+}
+
+} // namespace
+
 @implementation GUIFormsView (Input)
 
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
@@ -356,6 +422,11 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
 }
 
 - (void)dispatchPointerEvent:(NSEvent*)event action:(PointerAction)action {
+    // The system's mouse events for a touch on the panel are not mouse
+    // input: the contact reached the view itself (receiveTouchContact:).
+    if ([self mouseEventEchoesTouch:event]) {
+        return;
+    }
     if (action == PointerAction::move && [self dispatchRelativeMotion:event]) {
         return;
     }
@@ -409,6 +480,9 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
 }
 
 - (void)answerMouseDown:(NSEvent*)event {
+    if ([self mouseEventEchoesTouch:event]) {
+        return;
+    }
     [self.window makeFirstResponder:self];
     if ((event.modifierFlags & NSEventModifierFlagControl) != 0) {
         _controlClickInProgress = YES;
@@ -742,6 +816,272 @@ static std::vector<DragDataItem> drag_items_for(NSPasteboard* pasteboard) {
     // Physical command keys are handled by the retained control first. The
     // initial text milestone intentionally leaves unimplemented Cocoa editing
     // selectors inert instead of mutating an invisible native text field.
+}
+
+- (void)stopTouchHold {
+    if (_touchHoldTimer == nullptr) {
+        return;
+    }
+    CFRunLoopTimerRef const timer = _touchHoldTimer;
+    _touchHoldTimer = nullptr;
+    CFRunLoopTimerInvalidate(timer);
+    CFRelease(timer);
+}
+
+// The rules' hold wake (TouchReport::arm_hold): a one-shot run-loop timer
+// at the deadline, replacing any armed before, in the common modes so a
+// hold completes during a live resize or menu tracking too.
+- (void)armTouchHold:(std::uint64_t)deadline {
+    [self stopTouchHold];
+    const std::uint64_t now = host_now_nanoseconds();
+    const std::uint64_t left = deadline > now ? deadline - now : 0U;
+    TouchHoldWork* const work = new TouchHoldWork{self};
+    CFRunLoopTimerContext context{0, work, nullptr, touch_hold_release, nullptr};
+    const CFAbsoluteTime fire = CFAbsoluteTimeGetCurrent() + static_cast<double>(left) / 1'000'000'000.0;
+    CFRunLoopTimerRef const timer =
+        CFRunLoopTimerCreate(kCFAllocatorDefault, fire, 0.0, 0, 0, touch_hold_callback, &context);
+    if (timer == nullptr) {
+        const std::unique_ptr<const TouchHoldWork> unused(work);
+        return;
+    }
+    CFRunLoopAddTimer(CFRunLoopGetMain(), timer, kCFRunLoopCommonModes);
+    _touchHoldTimer = timer;
+}
+
+// The touch measures (touch_contact_rules.hpp): macOS has no drag
+// threshold of its own, so the slop is the rules' fingertip slop; the
+// double tap's interval is at least the system's double-click interval;
+// and the window says whether a pinch is a magnify gesture.
+- (touch::TouchSettings)touchSettings {
+    touch::TouchSettings settings{};
+    settings.hold_nanoseconds = touch::touch_hold_nanoseconds;
+    settings.slop = touch::touch_tap_slop;
+    settings.double_tap_distance = touch::touch_double_tap_distance;
+    const double interval = NSEvent.doubleClickInterval;
+    const bool usable = std::isfinite(interval) && interval > 0.0;
+    const std::uint64_t double_click = usable ? static_cast<std::uint64_t>(interval * 1'000'000'000.0) : 0U;
+    settings.double_tap_nanoseconds = std::max(touch::touch_double_tap_nanoseconds, double_click);
+    settings.gestures_requested = _model ? (*_model).gesture_input_requested() : false;
+    return settings;
+}
+
+// A modal session for another window disables this one: its contacts'
+// events are dropped, as AppKit drops its mouse events.
+- (BOOL)touchBlockedByModal {
+    NSWindow* const modal = NSApp.modalWindow;
+    NSWindow* const window = self.window;
+    if (modal == nil || window == nil || window == modal) {
+        return NO;
+    }
+    const BOOL attached = window.parentWindow == modal || window.worksWhenModal;
+    return attached ? NO : YES;
+}
+
+// A first contact on the view does what a click does to its window:
+// the program comes forward and the window takes the keyboard.
+- (void)takeTouchFocus {
+    NSWindow* const window = self.window;
+    if (window == nil) {
+        return;
+    }
+    if (!NSApp.active) {
+        [NSApp activate];
+    }
+    if (window.canBecomeKeyWindow && !window.isKeyWindow) {
+        [window makeKeyAndOrderFront:nil];
+    }
+    [window makeFirstResponder:self];
+}
+
+// One report in the rules' order: its hold wake first (so a dispatch that
+// withdraws the view also stops what was armed), then the pointer events,
+// the gesture, the hold ring and the context request.
+- (void)deliverTouchReport:(const touch::TouchReport&)report blocked:(BOOL)blocked {
+    if (report.cancel_hold) {
+        [self stopTouchHold];
+    }
+    if (report.arm_hold) {
+        [self armTouchHold:report.hold_deadline_nanoseconds];
+    }
+    if (!_model) {
+        return;
+    }
+    if (blocked) {
+        if (report.ring_phase == touch::TouchRingPhase::closed) {
+            (*_model).close_touch_hold_ring();
+        }
+        return;
+    }
+    for (std::size_t index = 0U; index < report.pointer_count; ++index) {
+        const PointerEvent pointer = report.pointers[index];
+        static_cast<void>([self dispatchHostPayload:pointer timestampNanoseconds:pointer.timestamp_nanoseconds]);
+    }
+    if (report.has_gesture) {
+        const gui_forms::GestureEvent gesture = report.gesture;
+        static_cast<void>([self dispatchHostPayload:gesture timestampNanoseconds:gesture.timestamp_nanoseconds]);
+    }
+    if (_model) {
+        touch::dispatch_touch_hold_ring(*_model, report);
+    }
+    if (report.has_context) {
+        HostContextRequestEvent request{};
+        request.origin = ContextRequestOrigin::pointer;
+        request.position = report.context_position;
+        static_cast<void>([self dispatchHostPayload:std::move(request) timestampNanoseconds:host_now_nanoseconds()]);
+    }
+    [self collectDamageForTurn:gui_forms::detail::FrameTurn::input];
+}
+
+- (void)takeTouchSample:(const touch::TouchDigitizerSample&)contact
+               position:(gui_forms::Point)position
+              timestamp:(std::uint64_t)nanoseconds {
+    if (!_model) {
+        return;
+    }
+    const touch::TouchSampleAction action = contact.action;
+    touch::TouchContactSample sample{};
+    sample.pointer_id = contact.identity;
+    sample.kind = contact.kind;
+    sample.in_contact = contact.in_contact &&
+                        (action == touch::TouchSampleAction::down || action == touch::TouchSampleAction::update);
+    sample.barrel = contact.barrel;
+    sample.position = position;
+    sample.timestamp_nanoseconds = nanoseconds;
+    const touch::TouchSettings settings = [self touchSettings];
+    const BOOL blocked = [self touchBlockedByModal];
+    // A first contact's touch-action, settled once by the window as it
+    // goes down (SurfaceRoot::settle_touch_action); the rules read it for
+    // the rest of the contact.
+    if (!blocked && touch::touch_contact_settles(_touchTracker, action, sample)) {
+        [self takeTouchFocus];
+        sample.touch_action = (*_model).settle_touch_action(sample.position);
+    }
+    const touch::TouchReport report =
+        touch::touch_sample(_touchTracker, settings, action, sample, modifiers_for(NSEvent.modifierFlags));
+    [self deliverTouchReport:report blocked:blocked];
+}
+
+- (BOOL)mouseEventEchoesTouch:(NSEvent*)event {
+    if (_replayingHeldMouse == YES) {
+        return NO;
+    }
+    const BOOL echo = gui_forms::host::macos::touch_echoes_mouse_event(event, self) ? YES : NO;
+    return echo;
+}
+
+- (void)replayHeldMouseEvent:(NSEvent*)event {
+    if (event == nil || self.window == nil) {
+        return;
+    }
+    const HeldMouseReplay replay(_replayingHeldMouse);
+    switch (event.type) {
+    case NSEventTypeLeftMouseDown:
+        [self answerMouseDown:event];
+        break;
+    case NSEventTypeLeftMouseUp:
+        [self answerMouseUp:event];
+        break;
+    case NSEventTypeLeftMouseDragged:
+        [self answerMouseDragged:event];
+        break;
+    case NSEventTypeMouseMoved:
+        [self answerMouseMoved:event];
+        break;
+    case NSEventTypeRightMouseDown:
+        [self answerRightMouseDown:event];
+        break;
+    case NSEventTypeRightMouseUp:
+        [self answerRightMouseUp:event];
+        break;
+    case NSEventTypeRightMouseDragged:
+        [self answerRightMouseDragged:event];
+        break;
+    case NSEventTypeOtherMouseDown:
+        [self answerOtherMouseDown:event];
+        break;
+    case NSEventTypeOtherMouseUp:
+        [self answerOtherMouseUp:event];
+        break;
+    case NSEventTypeOtherMouseDragged:
+        [self answerOtherMouseDragged:event];
+        break;
+    default:
+        // Nothing else is held.
+        break;
+    }
+}
+
+- (void)registerTouchSurface {
+    if (_touchSurfaceToken != 0U || self.window == nil || _hostSession == nullptr) {
+        return;
+    }
+    _touchSurfaceToken = gui_forms::host::macos::register_touch_surface(self);
+    if (_appKitVisible == YES) {
+        gui_forms::host::macos::touch_surface_shown(_touchSurfaceToken);
+    }
+}
+
+- (void)forgetTouchSurface {
+    [self stopTouchHold];
+    const std::uint64_t token = _touchSurfaceToken;
+    _touchSurfaceToken = 0U;
+    gui_forms::host::macos::withdraw_touch_surface(token);
+}
+
+- (void)withdrawTouchSurface {
+    [self forgetTouchSurface];
+    // The contacts it follows end as lost, as the X11 host ends them at an
+    // unmap. Copied first: each loss changes the tracker.
+    std::array<FollowedContact, 2> followed{};
+    std::size_t count = 0U;
+    for (const touch::TouchContact& contact : _touchTracker.contacts) {
+        if (contact.active && count < followed.size()) {
+            followed[count].identity = contact.pointer_id;
+            followed[count].kind = contact.kind;
+            followed[count].position = contact.position;
+            ++count;
+        }
+    }
+    for (std::size_t index = 0U; index < count; ++index) {
+        [self takeTouchSample:lost_contact(followed[index].identity, followed[index].kind)
+                     position:followed[index].position
+                    timestamp:host_now_nanoseconds()];
+    }
+    _touchTracker = touch::TouchTracker{};
+    [self stopTouchHold];
+}
+
+- (void)receiveTouchContact:(const touch::TouchDigitizerSample&)contact
+                screenPoint:(NSPoint)point
+                  timestamp:(std::uint64_t)nanoseconds {
+    NSWindow* const window = self.window;
+    if (window == nil || contact.action == touch::TouchSampleAction::capture_lost) {
+        // Lost (or the view left its window): the rules end the contact
+        // where it last was.
+        gui_forms::Point last{};
+        touch::TouchContactKind kind = contact.kind;
+        for (const touch::TouchContact& followed : _touchTracker.contacts) {
+            if (followed.active && followed.pointer_id == contact.identity) {
+                last = followed.position;
+                kind = followed.kind;
+            }
+        }
+        [self takeTouchSample:lost_contact(contact.identity, kind) position:last timestamp:nanoseconds];
+        return;
+    }
+    // The view's own coordinates, wherever the contact has moved: a
+    // contact stays with the view it landed on (its capture).
+    const NSPoint local = [self convertPoint:[window convertPointFromScreen:point] fromView:nil];
+    [self takeTouchSample:contact position:gui_forms::Point{local.x, local.y} timestamp:nanoseconds];
+}
+
+- (void)answerTouchHoldElapsed {
+    [self stopTouchHold];
+    if (!_model) {
+        return;
+    }
+    const touch::TouchReport report = touch::touch_hold_elapsed(_touchTracker, host_now_nanoseconds());
+    [self deliverTouchReport:report blocked:[self touchBlockedByModal]];
 }
 
 @end
