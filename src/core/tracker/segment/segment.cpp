@@ -33,7 +33,11 @@ bool dirty_reaches(Dirty dirty, DirtyKind kind) noexcept {
     case DirtyKind::layout: return has_dirty(dirty, Dirty::measure) || has_dirty(dirty, Dirty::arrange);
     case DirtyKind::paint: return has_dirty(dirty, Dirty::paint);
     case DirtyKind::other: {
-        const Dirty rest = dirty & (Dirty::hit_test | Dirty::semantics | Dirty::accessibility);
+        // Dirty::style too: a style mark without paint or layout (a
+        // recorded media change) owes the settle its layout decision
+        // (settle_style_layout), and a touch that reached no kind would
+        // never be taken.
+        const Dirty rest = dirty & (Dirty::hit_test | Dirty::semantics | Dirty::accessibility | Dirty::style);
         return rest != Dirty::none;
     }
     case DirtyKind::subtree: return false;

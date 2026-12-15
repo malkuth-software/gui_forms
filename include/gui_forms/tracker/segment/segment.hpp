@@ -95,7 +95,8 @@ enum class DirtyKind : std::uint8_t {
     layout,
     // Dirty::paint.
     paint,
-    // Every other kind: hit test, semantics, accessibility.
+    // Every other kind: hit test, semantics, accessibility, style. Every
+    // Dirty bit reaches some kind, so no touch goes untaken.
     other,
     // A subtree mark (M0.3): the control and every descendant are redone
     // for the kinds in its pending touch's `subtree`. Reached by no Dirty
@@ -447,7 +448,8 @@ private:
     std::size_t live_{};
 };
 
-// The kinds `dirty` reaches.
+// The kinds `dirty` reaches. Every Dirty bit reaches one: a touch that
+// reached none would never be settled.
 [[nodiscard]] GUI_FORMS_API bool dirty_reaches(Dirty dirty, DirtyKind kind) noexcept;
 
 } // namespace gui_forms::detail::tracker
