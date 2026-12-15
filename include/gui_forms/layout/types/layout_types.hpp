@@ -75,6 +75,23 @@ struct GUI_FORMS_API LayoutConstraint final {
 // for "unbounded", kept finite so retained state never holds an infinity.
 inline constexpr double practical_unbounded_extent = 1.0e9;
 
+// Whether `offered` is no constraint: practical_unbounded_extent or more
+// (get_preferred_size turns a zero proposal into it), or not finite.
+[[nodiscard]] constexpr bool unconstrained_extent(double offered) noexcept {
+    const bool unconstrained = !(offered < practical_unbounded_extent);
+    return unconstrained;
+}
+
+// The extent a control that takes what it is offered measures on one axis:
+// the offer, or, offered none (unconstrained_extent), its natural extent.
+// Echoing an unconstrained offer reports a 1e9 control, which a scroll
+// container then takes into its extent; every measure that returns its
+// offer goes through this (gui_forms_natural_size_tests hunts the class).
+[[nodiscard]] constexpr double offered_or_natural(double offered, double natural) noexcept {
+    const double extent = unconstrained_extent(offered) ? natural : offered;
+    return extent;
+}
+
 [[nodiscard]] constexpr AvailableExtent definite_extent(LogicalLength extent) noexcept {
     return AvailableExtent{AvailableExtentKind::definite, extent};
 }

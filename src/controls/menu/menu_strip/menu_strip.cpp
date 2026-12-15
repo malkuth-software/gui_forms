@@ -14,6 +14,7 @@
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "menu_strip_ic_checks.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 
@@ -411,7 +412,17 @@ bool MenuStrip::is_open() const noexcept {
 Size MenuStrip::measure(Size available) {
     const double preferred = preferred_height();
     const double height = std::min(available.height, preferred);
-    const Size result{.width = available.width, .height = height};
+    // Offered no width, the strip is its visible items side by side.
+    double natural = 0.0;
+    if (unconstrained_extent(available.width)) {
+        const std::vector<Rect> bounds = item_bounds();
+        for (std::size_t index = 0; index < bounds.size(); ++index) {
+            if (items_[index].visible) {
+                natural += bounds[index].width;
+            }
+        }
+    }
+    const Size result{.width = offered_or_natural(available.width, natural), .height = height};
     return result;
 }
 

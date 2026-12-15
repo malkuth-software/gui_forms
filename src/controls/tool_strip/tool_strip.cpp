@@ -14,6 +14,7 @@
 #include "gui_forms/window.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "tool_strip_ic_checks.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
@@ -450,8 +451,13 @@ Size ToolStrip::measure(Size available) {
     const double scale = effective_text_scale();
     const ResolvedTextLayout metrics = resolve_text_layout_utf8("Mg", text_font(font.read()));
     const double preferred = std::max(strip_height * scale, metrics.logical_size.height + 10.0 * scale);
+    // Offered no length, the strip is its content (content_length): the
+    // ToolStrip, and the StatusStrip, QuickAccessToolbar and
+    // BindingNavigator built on it.
+    const double offered = vertical() ? available.height : available.width;
+    const double length = unconstrained_extent(offered) ? content_length() : offered;
     if (!vertical()) {
-        const Size result{.width = available.width, .height = std::min(available.height, preferred)};
+        const Size result{.width = length, .height = std::min(available.height, preferred)};
         return result;
     }
     // A vertical strip is as wide as its widest visible item.
@@ -462,7 +468,7 @@ Size ToolStrip::measure(Size available) {
         }
     }
     const double width = std::max(preferred, widest + edge_inset * scale * 2.0);
-    const Size result{.width = std::min(available.width, width), .height = available.height};
+    const Size result{.width = std::min(available.width, width), .height = length};
     return result;
 }
 

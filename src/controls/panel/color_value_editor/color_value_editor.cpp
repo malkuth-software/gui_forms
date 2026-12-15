@@ -7,6 +7,7 @@
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "color_value_editor_ic_checks.hpp"
 #include "../../../core/binding/property_table/local_entries.hpp"
 
@@ -345,7 +346,15 @@ void ColorValueEditor::cancel() {
 }
 
 Size ColorValueEditor::measure(Size available) {
-    return {std::max(0.0, available.width), 28.0 * effective_text_scale()};
+    const double height = 28.0 * effective_text_scale();
+    // Offered no width: the swatch and its editor's natural width.
+    double natural = swatch_width.read();
+    if (unconstrained_extent(available.width) && editor_) {
+        const Size editor = (*editor_).get_preferred_size({0.0, height});
+        natural += offered_or_natural(editor.width, 0.0);
+    }
+    const Size desired{std::max(0.0, offered_or_natural(available.width, natural)), height};
+    return desired;
 }
 
 void ColorValueEditor::arrange(Rect final_bounds) {
