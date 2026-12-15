@@ -36,6 +36,9 @@ public:
     [[nodiscard]] bool take_changed() noexcept;
     [[nodiscard]] const PortalAppearance& appearance() const noexcept { return appearance_; }
     [[nodiscard]] bool assistive_technology() const noexcept { return status_.active(); }
+    // Whether both first reads (ReadAll, GetAll) have answered, or could
+    // not be sent: what the values say is then all the bus has said.
+    [[nodiscard]] bool answered() const noexcept { return portal_call_ == 0U && status_call_ == 0U; }
 
 private:
     static void portal_read(void* context, const stxlib::dbus::Incoming& reply) noexcept;
