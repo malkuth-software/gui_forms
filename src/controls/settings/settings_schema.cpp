@@ -2,13 +2,11 @@
 // (settings_schema.hpp): the keys' declaration, typed reads and writes, and
 // the one record a settings form binds.
 //
-// Each setting is a list of at most one text in the store
-// (stxlib::settings::Schema::add_text_list): no item is the default, one
-// item is the stored value. A scalar key of the store always writes a line,
-// its default included; a list of none writes nothing, so a setting set back
-// to its default leaves the file. This layer reads, checks and formats the
-// values, and the list of the declared types (types_key) lets a later
-// schema tell a setting whose type changed from one whose value still reads.
+// Each setting is a typed key of the store. The store writes no line for a
+// key at its default (stxlib::settings); this layer adds the list of the
+// declared types (types_key), so a later schema tells a setting whose type
+// changed from one whose value still reads, and a removed key the file
+// still holds from one it never held.
 
 #include "gui_forms/controls/settings_schema.hpp"
 
@@ -26,7 +24,6 @@
 
 #include <stxlib/capabilities.hpp>
 #include <stxlib/error.hpp>
-#include <stxlib/numeric_text.hpp>
 #include <stxlib/settings.hpp>
 
 #include <cmath>
@@ -49,9 +46,9 @@ class SettingsFieldsProvider;
 
 // What a SettingsFields and its providers share: the borrowed settings and
 // declarations, the diagnostics of the open, which settings the open
-// dropped where the store could not (a read-only store), whether the store
-// holds the current types list, and the providers to tell of a change
-// (observed: each source owns its provider).
+// dropped where the store could not reset them (a read-only store), whether
+// the store holds the current types list, and the providers to tell of a
+// change (observed: each source owns its provider).
 struct SettingsFieldsState final {
     Settings* settings{};
     std::span<const SettingDeclaration> declarations{};
@@ -67,18 +64,15 @@ namespace {
 
 using State = detail::SettingsFieldsState;
 
+// Colours are kept as #RRGGBBAA, nine bytes.
+constexpr std::size_t colour_text_bytes = 9U;
+constexpr std::size_t maximum_key_bytes = 64U;
 // The declared types: one item per setting, "<type> <key>", in declaration
 // order. Under "gui-forms.", which no declared key may use.
 constexpr std::string_view types_key = "gui-forms.setting-types";
 constexpr std::string_view reserved_prefix = "gui-forms.";
-constexpr std::size_t maximum_key_bytes = 64U;
 // The longest type word ("boolean", "integer"), a space and a key.
 constexpr std::size_t type_item_bytes = 7U + 1U + maximum_key_bytes;
-// The bound of each setting's one text, by type.
-constexpr std::size_t boolean_text_bytes = 5U;
-constexpr std::size_t integer_text_bytes = 20U;
-constexpr std::size_t number_text_bytes = stxlib::text::NumberText::capacity;
-constexpr std::size_t colour_text_bytes = 9U;
 constexpr stxlib::Operation schema_operation = "gf.settings_schema";
 
 [[nodiscard]] stxlib::OperationStatus refusal(const stxlib::HostCode code) noexcept {
@@ -149,57 +143,6 @@ constexpr stxlib::Operation schema_operation = "gf.settings_schema";
     return false;
 }
 
-[[nodiscard]] std::string_view type_word(const SettingType type) noexcept {
-    switch (type) {
-    case SettingType::boolean:
-        return "boolean";
-    case SettingType::integer:
-        return "integer";
-    case SettingType::number:
-        return "number";
-    case SettingType::text:
-        return "text";
-    case SettingType::choice:
-        return "choice";
-    case SettingType::colour:
-        return "colour";
-    case SettingType::path:
-        return "path";
-    default:
-        break;
-    }
-    return "unknown";
-}
-
-[[nodiscard]] std::string type_item(const SettingDeclaration& declaration) {
-    std::string result(type_word(declaration.type));
-    result += ' ';
-    result += declaration.key;
-    return result;
-}
-
-// The bound of a setting's one stored text.
-[[nodiscard]] std::size_t text_bound(const SettingDeclaration& declaration) noexcept {
-    switch (declaration.type) {
-    case SettingType::boolean:
-        return boolean_text_bytes;
-    case SettingType::integer:
-        return integer_text_bytes;
-    case SettingType::number:
-        return number_text_bytes;
-    case SettingType::text:
-    case SettingType::path:
-        return declaration.maximum_bytes;
-    case SettingType::choice:
-        return maximum_key_bytes;
-    case SettingType::colour:
-        return colour_text_bytes;
-    default:
-        break;
-    }
-    return 0U;
-}
-
 [[nodiscard]] stxlib::settings::Store& store_of(const State& state) noexcept {
     stxlib::settings::Store& result = (*state.settings).preferences();
     return result;
@@ -234,176 +177,99 @@ constexpr stxlib::Operation schema_operation = "gf.settings_schema";
 void notify_changed(State& state, std::size_t column);
 void notify_reset(State& state);
 
-// -- the stored texts ---------------------------------------------------------------
+// -- typed reads and writes, by declaration index ------------------------------
 
-// The setting's stored text; none for the default.
-[[nodiscard]] std::optional<std::string_view> stored_text(const State& state, const std::size_t index) noexcept {
-    if (state.dropped[index]) {
-        return std::nullopt;
-    }
-    const stxlib::settings::Store& store = store_of(state);
-    const stxlib::TextView key = key_text(state.declarations[index].key);
-    if (store.item_count(key) == 0U) {
-        return std::nullopt;
-    }
-    const std::string_view result = platform::standard_text(store.item(key, 0U));
-    return result;
-}
-
-[[nodiscard]] std::optional<bool> parse_boolean(const std::string_view text) noexcept {
-    if (text == "true") {
-        return true;
-    }
-    if (text == "false") {
-        return false;
-    }
-    return std::nullopt;
-}
-
-[[nodiscard]] std::optional<std::int64_t> parse_integer(const SettingDeclaration& declaration,
-                                                        const std::string_view text) noexcept {
-    const stxlib::text::Parsed<stxlib::i64> parsed = stxlib::text::parse_signed(key_text(text));
-    if (!parsed.succeeded()) {
-        return std::nullopt;
-    }
-    const std::int64_t value = static_cast<std::int64_t>(*parsed.value());
-    if (value < declaration.integer_minimum || value > declaration.integer_maximum) {
-        return std::nullopt;
-    }
-    return value;
-}
-
-[[nodiscard]] std::optional<double> parse_number(const SettingDeclaration& declaration,
-                                                 const std::string_view text) noexcept {
-    const stxlib::text::Parsed<double> parsed = stxlib::text::parse_double(key_text(text));
-    if (!parsed.succeeded()) {
-        return std::nullopt;
-    }
-    const double value = *parsed.value();
-    if (!std::isfinite(value) || value < declaration.number_minimum || value > declaration.number_maximum) {
-        return std::nullopt;
-    }
-    return value;
-}
-
-[[nodiscard]] std::optional<std::size_t> parse_choice(const SettingDeclaration& declaration,
-                                                      const std::string_view text) noexcept {
-    for (std::size_t index = 0U; index < declaration.choices.size(); ++index) {
-        if (declaration.choices[index].name == text) {
-            return index;
-        }
-    }
-    return std::nullopt;
-}
-
-// Why a stored text does not read as its setting; none when it does.
-[[nodiscard]] std::optional<SettingIssue> stored_issue(const SettingDeclaration& declaration,
-                                                       const std::string_view text) {
-    bool readable = false;
-    switch (declaration.type) {
-    case SettingType::boolean:
-        readable = parse_boolean(text).has_value();
-        break;
-    case SettingType::integer:
-        readable = parse_integer(declaration, text).has_value();
-        break;
-    case SettingType::number:
-        readable = parse_number(declaration, text).has_value();
-        break;
-    case SettingType::text:
-        readable = text.size() <= declaration.maximum_bytes;
-        break;
-    case SettingType::choice:
-        readable = parse_choice(declaration, text).has_value();
-        break;
-    case SettingType::colour:
-        if (!ColorValueEditor::parse_value(text).present()) {
-            return SettingIssue::not_a_colour;
-        }
-        readable = true;
-        break;
-    case SettingType::path:
-        if (text.size() > declaration.maximum_bytes) {
-            break;
-        }
-        if (holds_control_byte(text)) {
-            return SettingIssue::not_a_path;
-        }
-        readable = true;
-        break;
-    default:
-        break;
-    }
-    if (readable) {
-        return std::nullopt;
-    }
-    return SettingIssue::invalid_value;
-}
-
-// -- typed reads, by declaration index ------------------------------------------------
-
+// A setting the open dropped where the store kept its value (a read-only
+// store) reads as its default.
 [[nodiscard]] bool boolean_at(const State& state, const std::size_t index) noexcept {
     const SettingDeclaration& declaration = state.declarations[index];
-    const std::optional<std::string_view> stored = stored_text(state, index);
-    const std::optional<bool> parsed = stored ? parse_boolean(*stored) : std::nullopt;
-    const bool result = parsed.value_or(declaration.boolean_default);
+    if (state.dropped[index]) {
+        return declaration.boolean_default;
+    }
+    const bool result = store_of(state).boolean(key_text(declaration.key));
     return result;
 }
 
 [[nodiscard]] std::int64_t integer_at(const State& state, const std::size_t index) noexcept {
     const SettingDeclaration& declaration = state.declarations[index];
-    const std::optional<std::string_view> stored = stored_text(state, index);
-    const std::optional<std::int64_t> parsed = stored ? parse_integer(declaration, *stored) : std::nullopt;
-    const std::int64_t result = parsed.value_or(declaration.integer_default);
+    if (state.dropped[index]) {
+        return declaration.integer_default;
+    }
+    const std::int64_t result = static_cast<std::int64_t>(store_of(state).integer(key_text(declaration.key)));
     return result;
 }
 
 [[nodiscard]] double number_at(const State& state, const std::size_t index) noexcept {
     const SettingDeclaration& declaration = state.declarations[index];
-    const std::optional<std::string_view> stored = stored_text(state, index);
-    const std::optional<double> parsed = stored ? parse_number(declaration, *stored) : std::nullopt;
-    const double result = parsed.value_or(declaration.number_default);
+    if (state.dropped[index]) {
+        return declaration.number_default;
+    }
+    const double result = store_of(state).real(key_text(declaration.key));
     return result;
 }
 
 // A text or a path. Borrowed until the next change of this key.
-[[nodiscard]] std::string_view text_at(const State& state GUI_FORMS_LIFETIMEBOUND, const std::size_t index) {
+[[nodiscard]] std::string_view text_at(const State& state GUI_FORMS_LIFETIMEBOUND, const std::size_t index) noexcept {
     const SettingDeclaration& declaration = state.declarations[index];
-    const std::optional<std::string_view> stored = stored_text(state, index);
-    if (stored && !stored_issue(declaration, *stored).has_value()) {
-        return *stored;
+    if (state.dropped[index]) {
+        return declaration.text_default;
     }
-    return declaration.text_default;
+    const std::string_view result = platform::standard_text(store_of(state).text(key_text(declaration.key)));
+    return result;
 }
 
 [[nodiscard]] std::size_t choice_at(const State& state, const std::size_t index) noexcept {
     const SettingDeclaration& declaration = state.declarations[index];
-    const std::optional<std::string_view> stored = stored_text(state, index);
-    const std::optional<std::size_t> parsed = stored ? parse_choice(declaration, *stored) : std::nullopt;
-    const std::size_t result = parsed.value_or(declaration.choice_default);
+    if (state.dropped[index]) {
+        return declaration.choice_default;
+    }
+    const std::size_t result = static_cast<std::size_t>(store_of(state).choice(key_text(declaration.key)));
     return result;
 }
 
 [[nodiscard]] Color colour_at(const State& state, const std::size_t index) noexcept {
     const SettingDeclaration& declaration = state.declarations[index];
-    const std::optional<std::string_view> stored = stored_text(state, index);
-    if (!stored) {
+    if (state.dropped[index]) {
         return declaration.colour_default;
     }
-    const stxlib::Optional<Color> parsed = ColorValueEditor::parse_value(*stored);
+    const stxlib::TextView kept = store_of(state).text(key_text(declaration.key));
+    const stxlib::Optional<Color> parsed = ColorValueEditor::parse_value(platform::standard_text(kept));
     const Color result = parsed.present() ? *parsed.value() : declaration.colour_default;
     return result;
 }
 
-// -- writes ---------------------------------------------------------------------------
+[[nodiscard]] std::string_view type_word(const SettingType type) noexcept {
+    switch (type) {
+    case SettingType::boolean:
+        return "boolean";
+    case SettingType::integer:
+        return "integer";
+    case SettingType::number:
+        return "number";
+    case SettingType::text:
+        return "text";
+    case SettingType::choice:
+        return "choice";
+    case SettingType::colour:
+        return "colour";
+    case SettingType::path:
+        return "path";
+    default:
+        break;
+    }
+    return "unknown";
+}
 
-// Records the declared types (types_key), once the store holds a value.
-// false when the store refused it (a read-only store).
+// Records the declared types (types_key). false when the store refused it
+// (a read-only store).
 bool record_types(State& state) {
     std::vector<std::string> items{};
     items.reserve(state.declarations.size());
     for (const SettingDeclaration& declaration : state.declarations) {
-        items.push_back(type_item(declaration));
+        std::string item(type_word(declaration.type));
+        item += ' ';
+        item += declaration.key;
+        items.push_back(std::move(item));
     }
     std::vector<stxlib::TextView> views{};
     views.reserve(items.size());
@@ -417,100 +283,89 @@ bool record_types(State& state) {
     return state.types_recorded;
 }
 
-// Keeps `text` as the setting's value, or removes the stored value when the
-// value is the default: a key at its default has no line in the file.
-[[nodiscard]] stxlib::OperationStatus store_value(State& state, const std::size_t index, const std::string_view text,
-                                                  const bool is_default) {
-    stxlib::settings::Store& store = store_of(state);
-    const stxlib::TextView key = key_text(state.declarations[index].key);
-    stxlib::OperationStatus written = stxlib::OperationStatus::success();
-    if (is_default) {
-        written = store.set_items(key, stxlib::View<stxlib::TextView>());
-    } else {
-        const stxlib::OperationResult<stxlib::TextView> checked = platform::validated_text(text);
-        if (checked.failed()) {
-            return refusal(stxlib::HostCode::invalid_value);
-        }
-        if (!state.types_recorded) {
-            // A read-only store refuses this too; the write below says so.
-            static_cast<void>(record_types(state));
-        }
-        const stxlib::TextView item = *checked.value();
-        written = store.set_items(key, stxlib::View<stxlib::TextView>(&item, 1U));
+// After a write the store took: the setting is no longer dropped, the types
+// are recorded once the store holds a value, and every source is told.
+void wrote(State& state, const std::size_t index) {
+    state.dropped[index] = false;
+    if (!state.types_recorded && store_of(state).holds(key_text(state.declarations[index].key))) {
+        static_cast<void>(record_types(state));
     }
+    notify_changed(state, index);
+}
+
+[[nodiscard]] stxlib::OperationStatus write_boolean(State& state, std::size_t index, bool value) {
+    const SettingDeclaration& declaration = state.declarations[index];
+    const stxlib::OperationStatus written = store_of(state).set_boolean(key_text(declaration.key), value);
     if (written.succeeded()) {
-        state.dropped[index] = false;
-        notify_changed(state, index);
+        wrote(state, index);
     }
     return written;
 }
 
-[[nodiscard]] stxlib::OperationStatus write_boolean(State& state, const std::size_t index, const bool value) {
+[[nodiscard]] stxlib::OperationStatus write_integer(State& state, std::size_t index, std::int64_t value) {
     const SettingDeclaration& declaration = state.declarations[index];
-    const std::string_view text = value ? std::string_view("true") : std::string_view("false");
-    const stxlib::OperationStatus written = store_value(state, index, text, value == declaration.boolean_default);
+    const stxlib::OperationStatus written =
+        store_of(state).set_integer(key_text(declaration.key), static_cast<stxlib::i64>(value));
+    if (written.succeeded()) {
+        wrote(state, index);
+    }
     return written;
 }
 
-[[nodiscard]] stxlib::OperationStatus write_integer(State& state, const std::size_t index, const std::int64_t value) {
+[[nodiscard]] stxlib::OperationStatus write_number(State& state, std::size_t index, double value) {
     const SettingDeclaration& declaration = state.declarations[index];
-    if (value < declaration.integer_minimum || value > declaration.integer_maximum) {
-        return refusal(stxlib::HostCode::invalid_value);
+    const stxlib::OperationStatus written = store_of(state).set_real(key_text(declaration.key), value);
+    if (written.succeeded()) {
+        wrote(state, index);
     }
-    const stxlib::text::NumberText number = stxlib::text::to_text(static_cast<stxlib::i64>(value));
-    const stxlib::OperationStatus written = store_value(state, index, platform::standard_text(number.view()),
-                                                        value == declaration.integer_default);
     return written;
 }
 
-[[nodiscard]] stxlib::OperationStatus write_number(State& state, const std::size_t index, const double value) {
+// A text or a path: UTF-8, and for a path no control byte.
+[[nodiscard]] stxlib::OperationStatus write_text(State& state, std::size_t index, std::string_view value) {
     const SettingDeclaration& declaration = state.declarations[index];
-    if (!std::isfinite(value) || value < declaration.number_minimum || value > declaration.number_maximum) {
-        return refusal(stxlib::HostCode::invalid_value);
-    }
-    const stxlib::text::NumberText number = stxlib::text::to_text(value);
-    const stxlib::OperationStatus written = store_value(state, index, platform::standard_text(number.view()),
-                                                        value == declaration.number_default);
-    return written;
-}
-
-// A text or a path: UTF-8 within its bound, and for a path no control byte.
-[[nodiscard]] stxlib::OperationStatus write_text(State& state, const std::size_t index, const std::string_view value) {
-    const SettingDeclaration& declaration = state.declarations[index];
-    if (value.size() > declaration.maximum_bytes) {
-        return refusal(stxlib::HostCode::invalid_value);
-    }
     if (declaration.type == SettingType::path && holds_control_byte(value)) {
         return refusal(stxlib::HostCode::invalid_value);
     }
-    const stxlib::OperationStatus written = store_value(state, index, value, value == declaration.text_default);
+    const stxlib::OperationResult<stxlib::TextView> checked = platform::validated_text(value);
+    if (checked.failed()) {
+        return refusal(stxlib::HostCode::invalid_value);
+    }
+    const stxlib::OperationStatus written = store_of(state).set_text(key_text(declaration.key), *checked.value());
+    if (written.succeeded()) {
+        wrote(state, index);
+    }
     return written;
 }
 
-[[nodiscard]] stxlib::OperationStatus write_choice(State& state, const std::size_t index, const std::size_t choice) {
+[[nodiscard]] stxlib::OperationStatus write_choice(State& state, std::size_t index, std::size_t choice) {
     const SettingDeclaration& declaration = state.declarations[index];
     if (choice >= declaration.choices.size()) {
         return refusal(stxlib::HostCode::invalid_value);
     }
     const stxlib::OperationStatus written =
-        store_value(state, index, declaration.choices[choice].name, choice == declaration.choice_default);
+        store_of(state).set_choice(key_text(declaration.key), static_cast<stxlib::usize>(choice));
+    if (written.succeeded()) {
+        wrote(state, index);
+    }
     return written;
 }
 
-[[nodiscard]] stxlib::OperationStatus write_colour(State& state, const std::size_t index, const Color value) {
+[[nodiscard]] stxlib::OperationStatus write_colour(State& state, std::size_t index, Color value) {
     const SettingDeclaration& declaration = state.declarations[index];
     const std::string text = ColorValueEditor::format_value(value);
-    const bool is_default = text == ColorValueEditor::format_value(declaration.colour_default);
-    const stxlib::OperationStatus written = store_value(state, index, text, is_default);
+    const stxlib::OperationResult<stxlib::TextView> checked = platform::validated_text(text);
+    if (checked.failed()) {
+        return refusal(stxlib::HostCode::invalid_value);
+    }
+    const stxlib::OperationStatus written = store_of(state).set_text(key_text(declaration.key), *checked.value());
+    if (written.succeeded()) {
+        wrote(state, index);
+    }
     return written;
 }
 
-[[nodiscard]] stxlib::OperationStatus write_default(State& state, const std::size_t index) {
-    const stxlib::OperationStatus written = store_value(state, index, std::string_view(), true);
-    return written;
-}
-
-// -- the open's checks ----------------------------------------------------------------
+// -- the open's checks ----------------------------------------------------------
 
 // One item of the types list the store holds.
 struct RecordedType final {
@@ -548,8 +403,8 @@ struct RecordedType final {
     return true;
 }
 
-// The store's refusal of a setting's text (too long for its bound, repeated
-// or a list), when it made one.
+// The store's refusal of a declared key's line when it read the file:
+// outside its type or range, a name that is no choice, a repeated key.
 [[nodiscard]] bool store_refused(const State& state, const std::string_view key) {
     const stxlib::View<stxlib::settings::Diagnostic> found = store_of(state).diagnostics();
     for (stxlib::usize index = 0U; index < found.count(); ++index) {
@@ -564,32 +419,38 @@ struct RecordedType final {
     return false;
 }
 
-// Drops a setting's stored value: a change the next save writes, so the
-// value leaves the file. A line the store itself refused already reads as
-// no item, and setting the value a key has changes nothing, so the key
-// passes through one empty text first and is marked changed either way. A
-// read-only store (a newer program's file) keeps it, and the setting reads
-// as its default all the same.
-void drop(State& state, const std::size_t index) {
-    stxlib::settings::Store& store = store_of(state);
-    const stxlib::TextView key = key_text(state.declarations[index].key);
-    const stxlib::TextView empty_text{};
-    static_cast<void>(store.set_items(key, stxlib::View<stxlib::TextView>(&empty_text, 1U)));
-    const stxlib::OperationStatus written = store.set_items(key, stxlib::View<stxlib::TextView>());
-    state.dropped[index] = written.failed();
+// A kept colour or path this layer cannot read; none when it reads.
+[[nodiscard]] std::optional<SettingIssue> unreadable_text(const State& state, const SettingDeclaration& declaration) {
+    const bool colour = declaration.type == SettingType::colour;
+    const bool path = declaration.type == SettingType::path;
+    if (!colour && !path) {
+        return std::nullopt;
+    }
+    const std::string_view kept = platform::standard_text(store_of(state).text(key_text(declaration.key)));
+    if (colour && !ColorValueEditor::parse_value(kept).present()) {
+        return SettingIssue::not_a_colour;
+    }
+    if (path && holds_control_byte(kept)) {
+        return SettingIssue::not_a_path;
+    }
+    return std::nullopt;
 }
 
-// Every stored value checked against its declaration once: a setting whose
-// type changed since the types were recorded, or whose value no longer
-// reads (its range, its choices, its bound), is dropped with one
-// diagnostic; a setting the recorded types name and these do not, one
-// diagnostic. Every other value is kept, whatever the version.
+// Every stored value checked once against its declaration. A setting whose
+// type changed since the types were recorded, or whose line the store or
+// this layer refused (its range, its choices, its bound, a colour or path
+// that does not read), goes back to its default with one diagnostic; the
+// next save removes its line. A key the recorded types name, these do not,
+// and the file holds is removed with one diagnostic. Every other value is
+// kept, whatever the version.
 void check_open(State& state) {
+    stxlib::settings::Store& store = store_of(state);
     const std::vector<RecordedType> recorded = recorded_types(state);
     const bool current = types_current(state, recorded);
-    bool any_stored = false;
+    bool any_held = false;
     for (std::size_t index = 0U; index < state.declarations.size(); ++index) {
         const SettingDeclaration& declaration = state.declarations[index];
+        const stxlib::TextView key = key_text(declaration.key);
         bool retyped = false;
         for (const RecordedType& type : recorded) {
             if (type.key == declaration.key) {
@@ -597,19 +458,23 @@ void check_open(State& state) {
                 break;
             }
         }
+        const bool held = store.holds(key);
         std::optional<SettingIssue> issue{};
-        const std::optional<std::string_view> stored = stored_text(state, index);
-        if (stored) {
-            issue = retyped ? std::optional<SettingIssue>(SettingIssue::type_changed)
-                            : stored_issue(declaration, *stored);
-        } else if (store_refused(state, declaration.key)) {
+        if (store_refused(state, declaration.key)) {
             issue = retyped ? SettingIssue::type_changed : SettingIssue::invalid_value;
+        } else if (held && retyped) {
+            issue = SettingIssue::type_changed;
+        } else if (held) {
+            issue = unreadable_text(state, declaration);
         }
         if (issue) {
-            drop(state, index);
+            // The store makes a reset where the file holds a line a change,
+            // so the save removes it; a read-only store refuses it.
+            const stxlib::OperationStatus reset = store.reset(key);
+            state.dropped[index] = reset.failed();
             state.diagnostics.push_back(SettingDiagnostic{.key = std::string(declaration.key), .issue = *issue});
-        } else if (stored) {
-            any_stored = true;
+        } else if (held) {
+            any_held = true;
         }
     }
     for (const RecordedType& type : recorded) {
@@ -620,15 +485,20 @@ void check_open(State& state) {
                 break;
             }
         }
-        if (!declared) {
-            state.diagnostics.push_back(
-                SettingDiagnostic{.key = std::string(type.key), .issue = SettingIssue::removed});
+        const stxlib::OperationResult<stxlib::TextView> removed = platform::validated_text(type.key);
+        if (declared || removed.failed() || !store.holds(*removed.value())) {
+            continue;
         }
+        // A key the store refuses as malformed was never one of these.
+        if (store.remove_undeclared(*removed.value()).failed()) {
+            continue;
+        }
+        state.diagnostics.push_back(SettingDiagnostic{.key = std::string(type.key), .issue = SettingIssue::removed});
     }
     state.types_recorded = current;
     // A store with no value and no list stays without one: a program whose
     // user changed nothing writes no file.
-    if (!current && (!recorded.empty() || any_stored)) {
+    if (!current && (!recorded.empty() || any_held)) {
         static_cast<void>(record_types(state));
     }
 }
@@ -637,52 +507,6 @@ void check_open(State& state) {
 // checks each value against the current declarations when it opens.
 [[nodiscard]] stxlib::OperationStatus carry_entries(stxlib::settings::MigrationEntries& /*entries*/) noexcept {
     return stxlib::OperationStatus::success();
-}
-
-// A declaration's defaults and bounds, checked before anything is added
-// (the store no longer checks them: every setting is kept as text).
-[[nodiscard]] bool admitted_declaration(const SettingDeclaration& declaration) noexcept {
-    switch (declaration.type) {
-    case SettingType::boolean:
-        return true;
-    case SettingType::integer:
-        return declaration.integer_minimum >= -setting_integer_limit &&
-               declaration.integer_maximum <= setting_integer_limit &&
-               declaration.integer_minimum <= declaration.integer_default &&
-               declaration.integer_default <= declaration.integer_maximum;
-    case SettingType::number:
-        return std::isfinite(declaration.number_minimum) && std::isfinite(declaration.number_maximum) &&
-               std::isfinite(declaration.number_default) && declaration.number_minimum <= declaration.number_default &&
-               declaration.number_default <= declaration.number_maximum;
-    case SettingType::text:
-    case SettingType::path:
-        return declaration.maximum_bytes > 0U && declaration.text_default.size() <= declaration.maximum_bytes &&
-               platform::validated_text(declaration.text_default).succeeded() &&
-               (declaration.type == SettingType::text || !holds_control_byte(declaration.text_default));
-    case SettingType::choice: {
-        if (declaration.choices.empty() || declaration.choice_default >= declaration.choices.size()) {
-            return false;
-        }
-        for (std::size_t index = 0U; index < declaration.choices.size(); ++index) {
-            const std::string_view name = declaration.choices[index].name;
-            if (name.empty() || name.size() > maximum_key_bytes || holds_control_byte(name) ||
-                !platform::validated_text(name).succeeded()) {
-                return false;
-            }
-            for (std::size_t other = 0U; other < index; ++other) {
-                if (declaration.choices[other].name == name) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-    case SettingType::colour:
-        return true;
-    default:
-        break;
-    }
-    return false;
 }
 
 [[nodiscard]] BindingValueKind field_kind(const SettingType type) noexcept {
@@ -892,32 +716,70 @@ void notify_reset(State& state) {
 
 stxlib::OperationStatus declare_settings(SettingsPlan& plan, const std::span<const SettingDeclaration> declarations) {
     for (std::size_t index = 0U; index < declarations.size(); ++index) {
-        const SettingDeclaration& declaration = declarations[index];
-        if (!admitted_key(declaration.key)) {
+        if (!admitted_key(declarations[index].key)) {
             return refusal(stxlib::HostCode::invalid_name);
-        }
-        for (std::size_t other = 0U; other < index; ++other) {
-            if (declarations[other].key == declaration.key) {
-                return refusal(stxlib::HostCode::invalid_name);
-            }
-        }
-        if (!admitted_declaration(declaration)) {
-            return refusal(stxlib::HostCode::invalid_value);
         }
     }
     stxlib::settings::Schema& schema = plan.preferences();
+    for (const SettingDeclaration& declaration : declarations) {
+        const stxlib::TextView key = key_text(declaration.key);
+        stxlib::OperationStatus added = stxlib::OperationStatus::success();
+        switch (declaration.type) {
+        case SettingType::boolean:
+            added = schema.add_boolean(key, declaration.boolean_default);
+            break;
+        case SettingType::integer:
+            added = schema.add_integer(key, static_cast<stxlib::i64>(declaration.integer_minimum),
+                                       static_cast<stxlib::i64>(declaration.integer_maximum),
+                                       static_cast<stxlib::i64>(declaration.integer_default));
+            break;
+        case SettingType::number:
+            added = schema.add_real(key, declaration.number_minimum, declaration.number_maximum,
+                                    declaration.number_default);
+            break;
+        case SettingType::text:
+        case SettingType::path: {
+            const stxlib::OperationResult<stxlib::TextView> fallback =
+                platform::validated_text(declaration.text_default);
+            if (fallback.failed()) {
+                return refusal(stxlib::HostCode::invalid_value);
+            }
+            added = schema.add_text(key, static_cast<stxlib::usize>(declaration.maximum_bytes), *fallback.value());
+            break;
+        }
+        case SettingType::choice: {
+            std::vector<stxlib::TextView> names{};
+            names.reserve(declaration.choices.size());
+            for (const SettingChoice& choice : declaration.choices) {
+                names.push_back(key_text(choice.name));
+            }
+            const std::span<const stxlib::TextView> listed(names);
+            added = schema.add_choice(key, platform::stxlib_view(listed),
+                                      static_cast<stxlib::usize>(declaration.choice_default));
+            break;
+        }
+        case SettingType::colour: {
+            const std::string fallback = ColorValueEditor::format_value(declaration.colour_default);
+            const stxlib::OperationResult<stxlib::TextView> checked = platform::validated_text(fallback);
+            if (checked.failed()) {
+                return refusal(stxlib::HostCode::invalid_value);
+            }
+            added = schema.add_text(key, static_cast<stxlib::usize>(colour_text_bytes), *checked.value());
+            break;
+        }
+        default:
+            added = refusal(stxlib::HostCode::invalid_value);
+            break;
+        }
+        if (added.failed()) {
+            return added;
+        }
+    }
     const stxlib::OperationStatus listed =
         schema.add_text_list(key_text(types_key), static_cast<stxlib::usize>(type_item_bytes),
                              static_cast<stxlib::usize>(stxlib::settings::maximum_keys));
     if (listed.failed()) {
         return listed;
-    }
-    for (const SettingDeclaration& declaration : declarations) {
-        const stxlib::OperationStatus added = schema.add_text_list(
-            key_text(declaration.key), static_cast<stxlib::usize>(text_bound(declaration)), 1U);
-        if (added.failed()) {
-            return added;
-        }
     }
     // A step from every older version, so raising the version keeps every
     // value that still reads. A step the program added first is kept: the
@@ -1044,7 +906,10 @@ stxlib::OperationStatus SettingsFields::set_path(const std::string_view key, con
 stxlib::OperationStatus SettingsFields::reset(const std::string_view key) {
     State& state = *state_;
     const std::size_t index = index_of_key(state, key);
-    const stxlib::OperationStatus result = write_default(state, index);
+    const stxlib::OperationStatus result = store_of(state).reset(key_text(state.declarations[index].key));
+    if (result.succeeded()) {
+        wrote(state, index);
+    }
     return result;
 }
 

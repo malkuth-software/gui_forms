@@ -60,13 +60,13 @@ std::shared_ptr<gui_forms::BindingSource> source = settings.fields().make_bindin
 
 | Type | Default | Further attributes | Editor in the settings form | Kept as |
 |---|---|---|---|---|
-| `bool` | `true`, `false` | | `check-box`, `checked` | `true` or `false` |
-| `integer` | an integer in range | `minimum`, `maximum` (within ±2^53) | `numeric-up-down`, `value`, no decimals | decimal |
-| `number` | a number in range | `minimum`, `maximum`, `decimal-places` (0–12, default 2) | `numeric-up-down`, `value` | shortest decimal |
-| `text` | the text | `maximum-bytes` (1–65536, default 1024) | `text-box`, `text` | the text |
-| `choice` | an option's `name` | 1–256 `option` children, each with `name` and `label` | `combo-box`, `selected-index` | the option's `name` |
-| `colour` | `#RRGGBB` or `#RRGGBBAA` | | `color-value-editor`, `value` | `#RRGGBBAA` |
-| `path` | the path | `maximum-bytes` (default 4096); no control characters | `text-box`, `text` | the path |
+| `bool` | `true`, `false` | | `check-box`, `checked` | boolean |
+| `integer` | an integer in range | `minimum`, `maximum` (within ±2^53) | `numeric-up-down`, `value`, no decimals | integer |
+| `number` | a number in range | `minimum`, `maximum`, `decimal-places` (0–12, default 2) | `numeric-up-down`, `value` | real |
+| `text` | the text | `maximum-bytes` (1–65536, default 1024) | `text-box`, `text` | text |
+| `choice` | an option's `name` | 1–256 `option` children, each with `name` and `label` | `combo-box`, `selected-index` | choice |
+| `colour` | `#RRGGBB` or `#RRGGBBAA` | | `color-value-editor`, `value` | text `#RRGGBBAA` |
+| `path` | the path | `maximum-bytes` (default 4096); no control characters | `text-box`, `text` | text |
 
 Every setting takes a `key`, a `type`, a `default` and a non-empty `label`, and
 may take a `description`. In the settings form, the label is the pair lead's
@@ -86,8 +86,9 @@ member names come out the same are refused.
 
 ## Loading, defaults and diagnostics
 
-Defaults are not stored. A setting that holds its default has no line in the
-file and reads as its declared default. Setting a value equal to the default,
+Defaults are not stored (`stxlib::settings` writes no line for a key at its
+default). A setting that holds its default has no line in the file and reads as
+its declared default. Setting a value equal to the default,
 or calling `reset`, removes the line. After any sequence of writes the file
 holds exactly the settings whose values differ from their defaults. Changing a
 default in the schema therefore moves every user who has not changed that
@@ -111,12 +112,11 @@ is dropped, and the setting reads as its default. Each dropped value is one
 | `not_a_colour` | a colour that is not `#RRGGBB` or `#RRGGBBAA` |
 | `not_a_path` | a path holding a control character |
 | `type_changed` | a setting whose declared type changed (an `integer` that became a `text`, for example) |
-| `removed` | a key the earlier declarations named and these do not |
+| `removed` | a key the earlier declarations named, these do not, and the file held a value for |
 
-A dropped value is a change, so the next save removes it from the file. A
-removed key is no longer read. Its line stays in the file, because
-`stxlib::settings` keeps keys it does not declare for the programs that still
-do.
+A dropped value or removed key is a change, so the next save removes its line
+from the file. A key removed before the file ever held a value for it gets no
+diagnostic.
 
 Writes are checked the same way. A setter, or an editor's write through the
 binding, outside the type or range returns a failure (`out_of_range` for a

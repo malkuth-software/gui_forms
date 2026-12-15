@@ -31,14 +31,14 @@ struct SettingsFieldsState;
 // also write them by hand.
 //
 // Each setting is kept in the preferences file of gui_forms::Settings
-// (settings.hpp, over stxlib::settings), as one line of text or none.
-// Defaults are not stored: a setting set to its default (or reset) has no
+// (settings.hpp, over stxlib::settings) as a typed key. Defaults are not
+// stored (the store's rule): a setting set to its default (or reset) has no
 // line, so a later default reaches it. Opening checks every stored value
 // against the current declarations, whatever the preferences version: a
 // value whose key and type still match and which still reads (its range,
 // its choices, its bound) is kept; a value of a setting whose type changed,
-// or which no longer reads, is dropped with one diagnostic, as is a setting
-// the earlier declarations named and these do not. Keys a newer schema added
+// or which no longer reads, is dropped with one diagnostic, as is a key the
+// earlier declarations named, these do not, and the file still holds. Keys a newer schema added
 // read as their defaults. Raising the version (SettingsPlan::create) never
 // loses the values that still read: declare_settings adds a step from every
 // older version that keeps the file's entries.
@@ -105,19 +105,18 @@ struct GUI_FORMS_API SettingDeclaration final {
 };
 
 // Declares `declarations` among `plan`'s preferences
-// (SettingsPlan::preferences), before Settings::open, once per plan: each
-// key as a list of at most one text (the stored value, or none for the
-// default), and "gui-forms.setting-types", the declared types a later
-// schema compares with. These keys are SettingsFields' own: read and write
-// them through it, not through Settings::preferences(). Adds a migration
-// step that keeps every entry from each version below the plan's, except a
-// version whose step the program added first (add_migration before this
-// call). Fails with invalid_argument before anything is added:
-// invalid_name for a key that is not a stable ID's spelling, is repeated,
-// names a secret or lies under "ribbon.", "bookmarks." or "gui-forms.";
-// invalid_value for a default outside its range or bound, an integer range
-// past setting_integer_limit, or a choice list that is empty or repeats a
-// name. Then fails as the schema's add_text_list fails.
+// (SettingsPlan::preferences), before Settings::open, once per plan: a
+// boolean, integer, real or choice key as itself, a text or path as text of
+// its bound, a colour as nine bytes of text, and "gui-forms.setting-types",
+// a list of the declared types a later schema compares with. Adds a
+// migration step that keeps every entry from each version below the
+// plan's, except a version whose step the program added first
+// (add_migration before this call). Fails with invalid_argument
+// (invalid_name), before anything is added, for a key that is not a stable
+// ID's spelling or lies under "ribbon.", "bookmarks." or "gui-forms.";
+// then as the schema's add_* calls fail, at the first declaration the
+// schema refuses (a repeated or secret key, a default outside its range),
+// the keys before it added.
 [[nodiscard]] GUI_FORMS_API stxlib::OperationStatus declare_settings(SettingsPlan& plan,
                                                                      std::span<const SettingDeclaration> declarations);
 
@@ -133,8 +132,9 @@ enum class SettingIssue : std::uint8_t {
     // The setting's type differs from the one the earlier declarations
     // recorded; its stored value is dropped.
     type_changed = 3,
-    // The earlier declarations named this key and these do not; its line,
-    // if any, is no longer read (stxlib keeps a key it does not declare).
+    // The earlier declarations named this key, these do not, and the file
+    // held a value for it; the next save removes its line
+    // (stxlib::settings::Store::remove_undeclared).
     removed = 4,
 };
 
