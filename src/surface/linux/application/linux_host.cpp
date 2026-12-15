@@ -2295,6 +2295,9 @@ void NativeWindow::event(XEvent &event) {
             }
         }
     if (real && focused != was_focused) {
+            if (accessibility) {
+                (*accessibility).set_active(focused);
+            }
             static_cast<void>(dispatch(HostActivationEvent{focused}));
         }
         return;
@@ -2407,6 +2410,25 @@ void NativeWindow::event(XEvent &event) {
         }
         key.scan_code = event.xkey.keycode;
     key.modifiers = modifiers(event.xkey.state);
+    if (accessibility) {
+      // The key as assistive clients hear it, before the window takes it.
+      XKeyEvent copy = event.xkey;
+      char typed[32]{};
+      KeySym looked_up = NoSymbol;
+      const int typed_count = XLookupString(&copy, typed, static_cast<int>(sizeof(typed)), &looked_up, nullptr);
+      AccessibleKey heard{};
+      heard.pressed = event.type == KeyPress;
+      heard.keysym = static_cast<std::uint32_t>(looked_up != NoSymbol ? looked_up : symbol);
+      heard.keycode = event.xkey.keycode;
+      heard.modifiers = event.xkey.state;
+      heard.time = static_cast<std::uint32_t>(event.xkey.time);
+      if (typed_count > 0) {
+        heard.text.assign(typed, static_cast<std::size_t>(typed_count));
+      }
+      heard.is_text = typed_count > 0 && static_cast<unsigned char>(typed[0]) >= 0x20U &&
+                      static_cast<unsigned char>(typed[0]) != 0x7fU;
+      (*accessibility).forward_key(heard);
+    }
     const HostDispatchResult result = dispatch(key);
     // The Menu key and Shift+F10 the window left unhandled ask for a
     // context menu (the desktop convention, emulated: X has no such event).

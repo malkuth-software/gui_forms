@@ -58,7 +58,17 @@ bridge also publishes `required` (`REQUIRED` state), `described_by`
 (the default action's key binding, `keyshortcuts` attribute), item status,
 item type and length (description), custom actions (one Action entry each)
 and `scroll` (scroll actions, `scroll-x` and `scroll-y` attributes).
-`peripheral` has no AT-SPI field.
+`peripheral` has no AT-SPI field. Beside the `focused` state change it emits
+`Event.Focus`, and on each window `Event.Window` `Create`, `Activate`,
+`Deactivate` and `Destroy` with the `ACTIVE` state. Each key the window
+receives is first sent to the registry's `DeviceEventController`
+(`NotifyListenersSync`), as GTK does; the window receives the key whatever the
+listeners answer. Every method it answers or calls, every signal and every
+property, with its D-Bus signature, comes from one table
+(`src/host/linux/accessibility/atspi_mapping.hpp`): calls and replies are
+checked against it, `Introspect` answers from it, and the test
+`gui_forms_atspi_introspection_tests` compares it with the registry's own
+introspection.
 
 ## Host preferences
 

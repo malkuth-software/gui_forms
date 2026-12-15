@@ -45,6 +45,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -76,6 +77,11 @@ constexpr TextView cache_interface = "org.a11y.atspi.Cache";
 constexpr TextView socket_interface = "org.a11y.atspi.Socket";
 constexpr TextView registry_interface = "org.a11y.atspi.Registry";
 constexpr TextView event_object_interface = "org.a11y.atspi.Event.Object";
+constexpr TextView event_window_interface = "org.a11y.atspi.Event.Window";
+constexpr TextView event_focus_interface = "org.a11y.atspi.Event.Focus";
+constexpr TextView introspectable_interface = "org.freedesktop.DBus.Introspectable";
+constexpr TextView device_controller_path = "/org/a11y/atspi/registry/deviceeventcontroller";
+constexpr TextView device_controller_interface = "org.a11y.atspi.DeviceEventController";
 constexpr TextView properties_interface = "org.freedesktop.DBus.Properties";
 constexpr TextView cache_item_signature = "((so)(so)(so)iiassusau)";
 constexpr char object_path_prefix[] = "/org/a11y/atspi/accessible/";
@@ -90,6 +96,19 @@ TextView text_of(const std::string& text) noexcept {
     return *valid.value();
 }
 TextView text_of(const std::string&& text) = delete;
+
+// A NUL-terminated text of our own (the signature table's), for the wire.
+TextView text_of_table(const char* text) noexcept {
+    const stxlib::OperationResult<TextView> valid = stxlib::validate_utf8(text, std::strlen(text));
+    if (valid.failed()) {
+        return TextView{};
+    }
+    return *valid.value();
+}
+
+std::string_view view_of(TextView text) noexcept {
+    return std::string_view(text.data(), text.count());
+}
 
 std::string copy_of(TextView text) {
     std::string copy(text.data(), text.count());
@@ -123,6 +142,8 @@ struct Object final {
     int index{0};
     bool application{false};
     bool frame{false};
+    // A frame only: its X window has the keyboard focus.
+    bool active{false};
     bool live{true};
     unsigned flags{0U};
     // The byte offset of each character of node.value, then its size.
@@ -264,6 +285,9 @@ atspi::StateSet states_of(const Object& object) noexcept {
         return states;
     }
     states = atspi::atspi_states(object.node);
+    if (object.frame && object.active) {
+        states.add(atspi::State::active);
+    }
     return states;
 }
 
@@ -282,34 +306,43 @@ unsigned flags_of(const Object& object) noexcept {
     return object.flags;
 }
 
-void write_interfaces(dbus::Writer& out, const Object& object) {
-    out.begin_array("s");
-    out.string(accessible_interface);
+// The AT-SPI interfaces `object` implements, in GetInterfaces' order.
+void interface_names(const Object& object, std::vector<TextView>& names) {
+    names.clear();
+    names.push_back(accessible_interface);
     if (object.application) {
-        out.string(application_interface);
-        out.end_array();
+        names.push_back(application_interface);
         return;
     }
-    out.string(component_interface);
+    names.push_back(component_interface);
     const unsigned flags = flags_of(object);
     if ((flags & atspi::action_interface) != 0U) {
-        out.string(action_interface_name);
+        names.push_back(action_interface_name);
     }
     if ((flags & atspi::value_interface) != 0U) {
-        out.string(value_interface_name);
+        names.push_back(value_interface_name);
     }
     if ((flags & atspi::text_interface) != 0U) {
-        out.string(text_interface_name);
-        out.string(editable_interface_name);
+        names.push_back(text_interface_name);
+        names.push_back(editable_interface_name);
     }
     if ((flags & atspi::selection_interface) != 0U) {
-        out.string(selection_interface_name);
+        names.push_back(selection_interface_name);
     }
     if ((flags & atspi::table_interface) != 0U) {
-        out.string(table_interface_name);
+        names.push_back(table_interface_name);
     }
     if ((flags & atspi::table_cell_interface) != 0U) {
-        out.string(table_cell_interface_name);
+        names.push_back(table_cell_interface_name);
+    }
+}
+
+void write_interfaces(dbus::Writer& out, const Object& object) {
+    std::vector<TextView> names;
+    interface_names(object, names);
+    out.begin_array("s");
+    for (const TextView name : names) {
+        out.string(name);
     }
     out.end_array();
 }
@@ -387,10 +420,10 @@ struct EventValue final {
     const Object* reference{nullptr};
 };
 
-// Emits Event.Object `member` (siiva{sv}) from `object`, while a client
-// listens.
-void emit_event(const Object& object, TextView member, TextView detail, stxlib::i32 first, stxlib::i32 second,
-                const EventValue& value) {
+// Emits `interface`'s event `member` (siiva{sv}) from `object`, while a
+// client listens.
+void emit_event_of(TextView interface, const Object& object, TextView member, TextView detail, stxlib::i32 first,
+                   stxlib::i32 second, const EventValue& value) {
     if (!listening()) {
         return;
     }
@@ -417,8 +450,29 @@ void emit_event(const Object& object, TextView member, TextView detail, stxlib::
     if (!out.complete()) {
         return;
     }
-    static_cast<void>(accessibility_bus().emit(text_of(object.path), event_object_interface, member, TextView{},
+    static_cast<void>(accessibility_bus().emit(text_of(object.path), interface, member, TextView{},
                                                out.signature_written(), body.view()));
+}
+
+// An Event.Object event.
+void emit_event(const Object& object, TextView member, TextView detail, stxlib::i32 first, stxlib::i32 second,
+                const EventValue& value) {
+    emit_event_of(event_object_interface, object, member, detail, first, second, value);
+}
+
+// Event.Window `member` (Activate, Deactivate, Create, Destroy) from a
+// frame, carrying its title, as toolkits send it.
+void emit_window_event(const Object& frame, TextView member) {
+    EventValue title{};
+    title.type = 's';
+    title.text = frame.node.name;
+    emit_event_of(event_window_interface, frame, member, "", 0, 0, title);
+}
+
+// Event.Focus Focus from the object that took focus; screen readers that
+// follow focus read it beside the focused state change.
+void emit_focus(const Object& object) {
+    emit_event_of(event_focus_interface, object, "Focus", "", 0, 0, EventValue{});
 }
 
 void emit_state(const Object& object, std::uint32_t state, bool on) {
@@ -766,6 +820,10 @@ struct LinuxAccessibility::Impl {
             emit_property(value, "accessible-value", node.value);
         }
         const atspi::StateSet new_states = atspi::atspi_states(value.node);
+        const bool focused_now = new_states.has(atspi::State::focused);
+        if (created && focused_now) {
+            emit_state(value, static_cast<std::uint32_t>(atspi::State::focused), true);
+        }
         if (!created && !(old_states == new_states)) {
             for (std::uint32_t state = 0; state < atspi::state_count; ++state) {
                 const atspi::State type = static_cast<atspi::State>(state);
@@ -775,6 +833,10 @@ struct LinuxAccessibility::Impl {
                     emit_state(value, state, is);
                 }
             }
+        }
+        // After the focused state change, as toolkits order them.
+        if (focused_now && (created || !old_states.has(atspi::State::focused))) {
+            emit_focus(value);
         }
         if (!created && (flags & atspi::text_interface) != 0U) {
             announce_text(value, old_value, old_selection, node.value, node.text_selection);
@@ -1788,8 +1850,11 @@ Answer answer_editable_text(Object& object, TextView member, dbus::Reader& in, d
         out.boolean(taken);
         return Answer::answered;
     }
-    if (member == "InsertText" || member == "DeleteText" || member == "CopyText" || member == "CutText" ||
-        member == "PasteText") {
+    if (member == "CopyText") {
+        // No clipboard through the semantic model; CopyText has no reply value.
+        return Answer::answered;
+    }
+    if (member == "InsertText" || member == "DeleteText" || member == "CutText" || member == "PasteText") {
         // The semantic model sets a whole value; partial edits are refused.
         out.boolean(false);
         return Answer::answered;
@@ -1976,45 +2041,6 @@ Answer answer_table_cell(Object& object, TextView member, dbus::Reader& in, dbus
 }
 
 // -- properties -------------------------------------------------------------------
-
-struct PropertyName final {
-    TextView interface;
-    TextView name;
-};
-
-constexpr PropertyName property_names[] = {
-    {accessible_interface, "Name"},
-    {accessible_interface, "Description"},
-    {accessible_interface, "Parent"},
-    {accessible_interface, "ChildCount"},
-    {accessible_interface, "Locale"},
-    {accessible_interface, "AccessibleId"},
-    {accessible_interface, "HelpText"},
-    {application_interface, "ToolkitName"},
-    {application_interface, "Version"},
-    {application_interface, "ToolkitVersion"},
-    {application_interface, "AtspiVersion"},
-    {application_interface, "Id"},
-    {action_interface_name, "NActions"},
-    {value_interface_name, "MinimumValue"},
-    {value_interface_name, "MaximumValue"},
-    {value_interface_name, "MinimumIncrement"},
-    {value_interface_name, "CurrentValue"},
-    {value_interface_name, "Text"},
-    {text_interface_name, "CharacterCount"},
-    {text_interface_name, "CaretOffset"},
-    {selection_interface_name, "NSelectedChildren"},
-    {table_interface_name, "NRows"},
-    {table_interface_name, "NColumns"},
-    {table_interface_name, "Caption"},
-    {table_interface_name, "Summary"},
-    {table_interface_name, "NSelectedRows"},
-    {table_interface_name, "NSelectedColumns"},
-    {table_cell_interface_name, "ColumnSpan"},
-    {table_cell_interface_name, "RowSpan"},
-    {table_cell_interface_name, "Position"},
-    {table_cell_interface_name, "Table"},
-};
 
 // Whether `object` implements `interface` (Properties answers only those).
 bool implements(const Object& object, TextView interface) noexcept {
@@ -2209,13 +2235,15 @@ Answer answer_properties(Object& object, TextView member, dbus::Reader& in, dbus
     if (member == "GetAll") {
         out.begin_array("{sv}");
         if (implements(object, interface)) {
-            for (const PropertyName& property : property_names) {
-                if (property.interface != interface) {
+            for (std::size_t index = 0; index < atspi::property_count(); ++index) {
+                const atspi::PropertySignature& property = atspi::property_signature(index);
+                if (view_of(interface) != property.interface) {
                     continue;
                 }
+                const TextView name = text_of_table(property.name);
                 out.begin_dict_entry();
-                out.string(property.name);
-                static_cast<void>(write_property(object, interface, property.name, out));
+                out.string(name);
+                static_cast<void>(write_property(object, interface, name, out));
                 out.end_dict_entry();
             }
         }
@@ -2328,6 +2356,25 @@ Answer answer_object(Object& object, TextView interface, TextView member, dbus::
     return Answer::unknown_method;
 }
 
+// The introspection document of the object at `path` (the cache, or a
+// published object).
+std::string introspection_of(TextView path, const Object* object) {
+    std::vector<std::string> names;
+    if (object == nullptr) {
+        if (path == cache_path) {
+            names.push_back(copy_of(cache_interface));
+        }
+    } else {
+        std::vector<TextView> interfaces;
+        interface_names(*object, interfaces);
+        for (const TextView name : interfaces) {
+            names.push_back(copy_of(name));
+        }
+    }
+    std::string xml = atspi::introspection_xml(names);
+    return xml;
+}
+
 void answer_call(const dbus::Incoming& call) {
     if (application == nullptr) {
         return;
@@ -2338,16 +2385,35 @@ void answer_call(const dbus::Incoming& call) {
     dbus::Reader in = call.body();
     Vector<Byte> body{};
     dbus::Writer out(body);
+    const bool cache = header.path == cache_path;
+    Object* const object = cache ? nullptr : object_at_path(header.path);
+    if (!cache && object == nullptr) {
+        static_cast<void>(accessibility_bus().reply_error(reply_to, "org.freedesktop.DBus.Error.UnknownObject",
+                                                          "No such accessible"));
+        return;
+    }
+    // Every call is checked against the signature table (atspi_mapping.hpp)
+    // before it is answered, and every reply after.
+    const atspi::MethodSignature* const method =
+        atspi::find_served_method(view_of(header.interface), view_of(header.member));
+    if (method == nullptr) {
+        static_cast<void>(accessibility_bus().reply_error(reply_to, "org.freedesktop.DBus.Error.UnknownMethod",
+                                                          "No such method"));
+        return;
+    }
+    if (view_of(header.signature) != (*method).in) {
+        static_cast<void>(
+            accessibility_bus().reply_error(reply_to, "org.freedesktop.DBus.Error.InvalidArgs", "Wrong signature"));
+        return;
+    }
     Answer answer = Answer::unknown_method;
-    if (header.path == cache_path && header.interface == cache_interface) {
-        answer = answer_cache(header.member, out);
+    if (header.interface == introspectable_interface) {
+        const std::string xml = introspection_of(header.path, object);
+        out.string(text_of(xml));
+        answer = Answer::answered;
+    } else if (cache) {
+        answer = header.interface == cache_interface ? answer_cache(header.member, out) : Answer::unknown_method;
     } else {
-        Object* const object = object_at_path(header.path);
-        if (object == nullptr) {
-            static_cast<void>(accessibility_bus().reply_error(reply_to, "org.freedesktop.DBus.Error.UnknownObject",
-                                                              "No such accessible"));
-            return;
-        }
         answer = answer_object(*object, header.interface, header.member, in, out);
     }
     if (answer == Answer::invalid_arguments) {
@@ -2358,6 +2424,12 @@ void answer_call(const dbus::Incoming& call) {
     if (answer == Answer::unknown_method || !out.complete()) {
         static_cast<void>(accessibility_bus().reply_error(reply_to, "org.freedesktop.DBus.Error.UnknownMethod",
                                                           "No such method"));
+        return;
+    }
+    if (view_of(out.signature_written()) != (*method).out) {
+        // A defect: the answer differs from the declared reply.
+        static_cast<void>(accessibility_bus().reply_error(reply_to, "org.a11y.atspi.Error.Signature",
+                                                          "The reply differs from its declared signature"));
         return;
     }
     static_cast<void>(accessibility_bus().reply(reply_to, out.signature_written(), body.view()));
@@ -2671,6 +2743,7 @@ LinuxAccessibility::LinuxAccessibility(Display* display, ::Window native, Window
     child.type = 'r';
     child.reference = &frame;
     emit_event(app.root, "ChildrenChanged", "add", frame.index, 0, child);
+    emit_window_event(frame, "Create");
 }
 
 LinuxAccessibility::~LinuxAccessibility() {
@@ -2711,6 +2784,10 @@ void LinuxAccessibility::detach() {
     impl.release_retired();
     Application& app = *application;
     Object& frame = *impl.frame;
+    if (frame.active) {
+        emit_window_event(frame, "Deactivate");
+    }
+    emit_window_event(frame, "Destroy");
     std::vector<Object*>& frames = app.root.children;
     frames.erase(std::remove(frames.begin(), frames.end(), &frame), frames.end());
     EventValue child{};
@@ -2734,6 +2811,56 @@ void LinuxAccessibility::detach() {
         return;
     }
     free_graveyard();
+}
+
+void LinuxAccessibility::set_active(bool active) {
+    Impl& impl = *impl_;
+    if (!impl.attached || !impl.frame || (*impl.frame).active == active) {
+        return;
+    }
+    Object& frame = *impl.frame;
+    frame.active = active;
+    emit_state(frame, static_cast<std::uint32_t>(atspi::State::active), active);
+    emit_window_event(frame, active ? TextView("Activate") : TextView("Deactivate"));
+}
+
+namespace {
+
+void key_notified(void*, const dbus::Incoming&) noexcept {
+    // The reply says whether a listener consumed the key. The host has
+    // already delivered it (the bridge never holds input for a reply), so
+    // the answer is read and dropped.
+}
+
+} // namespace
+
+void LinuxAccessibility::forward_key(const AccessibleKey& key) {
+    if (!(*impl_).attached || !listening()) {
+        return;
+    }
+    // DeviceEventController.NotifyListenersSync((uinnisb)): the event type
+    // (0 pressed, 1 released), the keysym, the keycode, the modifier mask,
+    // the time, the text and whether it is text.
+    Vector<Byte> body{};
+    dbus::Writer out(body);
+    out.begin_struct();
+    out.uint32(key.pressed ? 0U : 1U);
+    out.int32(static_cast<stxlib::i32>(key.keysym));
+    out.int16(static_cast<stxlib::i16>(key.keycode & 0x7fffU));
+    out.int16(static_cast<stxlib::i16>(key.modifiers & 0x7fffU));
+    out.int32(static_cast<stxlib::i32>(key.time));
+    out.string(text_of(key.text));
+    out.boolean(key.is_text);
+    out.end_struct();
+    const atspi::MethodSignature* const declared =
+        atspi::find_called_method(view_of(device_controller_interface), "NotifyListenersSync");
+    if (!out.complete() || declared == nullptr || view_of(out.signature_written()) != (*declared).in) {
+        return;
+    }
+    const dbus::CallTarget target{registry_name, device_controller_path, device_controller_interface,
+                                  "NotifyListenersSync"};
+    static_cast<void>(accessibility_bus().call(target, out.signature_written(), body.view(),
+                                               dbus::ReplyHandler{nullptr, &key_notified}, 0U));
 }
 
 void LinuxAccessibility::update() {

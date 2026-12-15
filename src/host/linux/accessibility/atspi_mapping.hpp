@@ -33,7 +33,9 @@
 #include "gui_forms/semantics/types/semantic_types.hpp"
 
 #include <cstdint>
+#include <cstddef>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -200,5 +202,52 @@ void atspi_actions(const SemanticNode& node, std::vector<Action>& actions);
 // A screen coordinate: `device` clamped to the X protocol's 16-bit range,
 // NaN as 0.
 [[nodiscard]] int atspi_coordinate(double device) noexcept;
+
+// -- the wire contract ----------------------------------------------------------
+//
+// Every method the bridge answers, every method it calls on the registry
+// and the session bus, every signal it emits and every property it
+// publishes, with its D-Bus signatures: one table, which the bridge checks
+// each call and reply against (a call of another signature is refused, a
+// reply of another signature is a defect reported as an error), which its
+// Introspect answers from, and which atspi_introspection_client.py compares
+// with the registry's own introspection and at-spi2-core's interface XML.
+struct MethodSignature final {
+    const char* interface;
+    const char* member;
+    const char* in;
+    const char* out;
+};
+struct SignalSignature final {
+    const char* interface;
+    const char* member;
+    const char* signature;
+};
+struct PropertySignature final {
+    const char* interface;
+    const char* name;
+    const char* type;
+    bool writable;
+};
+
+[[nodiscard]] std::size_t served_method_count() noexcept;
+[[nodiscard]] const MethodSignature& served_method(std::size_t index) noexcept;
+[[nodiscard]] std::size_t called_method_count() noexcept;
+[[nodiscard]] const MethodSignature& called_method(std::size_t index) noexcept;
+[[nodiscard]] std::size_t signal_count() noexcept;
+[[nodiscard]] const SignalSignature& signal_signature(std::size_t index) noexcept;
+[[nodiscard]] std::size_t property_count() noexcept;
+[[nodiscard]] const PropertySignature& property_signature(std::size_t index) noexcept;
+// The served method `member` of `interface`, or null.
+[[nodiscard]] const MethodSignature* find_served_method(std::string_view interface, std::string_view member) noexcept;
+// The called method `member` of `interface`, or null.
+[[nodiscard]] const MethodSignature* find_called_method(std::string_view interface, std::string_view member) noexcept;
+// `signature` cut into its single complete types ("ii(so)" as "i", "i",
+// "(so)"); empty for an empty or malformed signature.
+void split_signature(std::string_view signature, std::vector<std::string>& types);
+// The introspection document of an object implementing `interfaces` (with
+// Properties and Introspectable, which every object answers; Peer is the
+// connection's own).
+[[nodiscard]] std::string introspection_xml(const std::vector<std::string>& interfaces);
 
 } // namespace gui_forms::host::linux_detail::atspi

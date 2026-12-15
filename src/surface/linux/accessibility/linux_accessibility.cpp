@@ -2227,6 +2227,10 @@ void LinuxAccessibility::detach() {
         application_root = nullptr;
     }
 }
+// The ATK bridge's frame is no AtkWindow, and GTK, not ATK, forwards keys
+// to AT-SPI: both stay as they were.
+void LinuxAccessibility::set_active(bool) {}
+void LinuxAccessibility::forward_key(const AccessibleKey&) {}
 // ATK's requests run as the bridge delivers them; none waits.
 void accessibility_run_deferred() {}
 void LinuxAccessibility::update() {

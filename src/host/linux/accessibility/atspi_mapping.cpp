@@ -580,6 +580,324 @@ std::string atspi_keybinding(const SemanticNode& node) {
     return binding;
 }
 
+namespace {
+
+constexpr const char* accessible_name = "org.a11y.atspi.Accessible";
+constexpr const char* application_name = "org.a11y.atspi.Application";
+constexpr const char* component_name = "org.a11y.atspi.Component";
+constexpr const char* action_name = "org.a11y.atspi.Action";
+constexpr const char* value_name = "org.a11y.atspi.Value";
+constexpr const char* text_name = "org.a11y.atspi.Text";
+constexpr const char* editable_name = "org.a11y.atspi.EditableText";
+constexpr const char* selection_name = "org.a11y.atspi.Selection";
+constexpr const char* table_name = "org.a11y.atspi.Table";
+constexpr const char* table_cell_name = "org.a11y.atspi.TableCell";
+constexpr const char* cache_name = "org.a11y.atspi.Cache";
+constexpr const char* properties_name = "org.freedesktop.DBus.Properties";
+constexpr const char* introspectable_name = "org.freedesktop.DBus.Introspectable";
+constexpr const char* event_object = "org.a11y.atspi.Event.Object";
+constexpr const char* event_window = "org.a11y.atspi.Event.Window";
+constexpr const char* event_focus = "org.a11y.atspi.Event.Focus";
+constexpr const char* event_signature = "siiva{sv}";
+constexpr const char* cache_item = "((so)(so)(so)iiassusau)";
+
+constexpr MethodSignature served[] = {
+    {properties_name, "Get", "ss", "v"},
+    {properties_name, "GetAll", "s", "a{sv}"},
+    {properties_name, "Set", "ssv", ""},
+    {introspectable_name, "Introspect", "", "s"},
+    {accessible_name, "GetChildAtIndex", "i", "(so)"},
+    {accessible_name, "GetChildren", "", "a(so)"},
+    {accessible_name, "GetIndexInParent", "", "i"},
+    {accessible_name, "GetRelationSet", "", "a(ua(so))"},
+    {accessible_name, "GetRole", "", "u"},
+    {accessible_name, "GetRoleName", "", "s"},
+    {accessible_name, "GetLocalizedRoleName", "", "s"},
+    {accessible_name, "GetState", "", "au"},
+    {accessible_name, "GetAttributes", "", "a{ss}"},
+    {accessible_name, "GetApplication", "", "(so)"},
+    {accessible_name, "GetInterfaces", "", "as"},
+    {application_name, "GetLocale", "u", "s"},
+    {component_name, "Contains", "iiu", "b"},
+    {component_name, "GetAccessibleAtPoint", "iiu", "(so)"},
+    {component_name, "GetExtents", "u", "(iiii)"},
+    {component_name, "GetPosition", "u", "ii"},
+    {component_name, "GetSize", "", "ii"},
+    {component_name, "GetLayer", "", "u"},
+    {component_name, "GetMDIZOrder", "", "n"},
+    {component_name, "GrabFocus", "", "b"},
+    {component_name, "GetAlpha", "", "d"},
+    {component_name, "SetExtents", "iiiiu", "b"},
+    {component_name, "SetPosition", "iiu", "b"},
+    {component_name, "SetSize", "ii", "b"},
+    {component_name, "ScrollTo", "u", "b"},
+    {component_name, "ScrollToPoint", "uii", "b"},
+    {action_name, "GetDescription", "i", "s"},
+    {action_name, "GetName", "i", "s"},
+    {action_name, "GetLocalizedName", "i", "s"},
+    {action_name, "GetKeyBinding", "i", "s"},
+    {action_name, "GetActions", "", "a(sss)"},
+    {action_name, "DoAction", "i", "b"},
+    {text_name, "GetStringAtOffset", "iu", "sii"},
+    {text_name, "GetText", "ii", "s"},
+    {text_name, "SetCaretOffset", "i", "b"},
+    {text_name, "GetTextBeforeOffset", "iu", "sii"},
+    {text_name, "GetTextAtOffset", "iu", "sii"},
+    {text_name, "GetTextAfterOffset", "iu", "sii"},
+    {text_name, "GetCharacterAtOffset", "i", "i"},
+    {text_name, "GetAttributeValue", "is", "s"},
+    {text_name, "GetAttributes", "i", "a{ss}ii"},
+    {text_name, "GetDefaultAttributes", "", "a{ss}"},
+    {text_name, "GetCharacterExtents", "iu", "iiii"},
+    {text_name, "GetOffsetAtPoint", "iiu", "i"},
+    {text_name, "GetNSelections", "", "i"},
+    {text_name, "GetSelection", "i", "ii"},
+    {text_name, "AddSelection", "ii", "b"},
+    {text_name, "RemoveSelection", "i", "b"},
+    {text_name, "SetSelection", "iii", "b"},
+    {text_name, "GetRangeExtents", "iiu", "iiii"},
+    {text_name, "GetBoundedRanges", "iiiiuuu", "a(iisv)"},
+    {text_name, "GetAttributeRun", "ib", "a{ss}ii"},
+    {text_name, "GetDefaultAttributeSet", "", "a{ss}"},
+    {text_name, "ScrollSubstringTo", "iiu", "b"},
+    {text_name, "ScrollSubstringToPoint", "iiuii", "b"},
+    {editable_name, "SetTextContents", "s", "b"},
+    {editable_name, "InsertText", "isi", "b"},
+    {editable_name, "CopyText", "ii", ""},
+    {editable_name, "CutText", "ii", "b"},
+    {editable_name, "DeleteText", "ii", "b"},
+    {editable_name, "PasteText", "i", "b"},
+    {selection_name, "GetSelectedChild", "i", "(so)"},
+    {selection_name, "SelectChild", "i", "b"},
+    {selection_name, "DeselectSelectedChild", "i", "b"},
+    {selection_name, "IsChildSelected", "i", "b"},
+    {selection_name, "SelectAll", "", "b"},
+    {selection_name, "ClearSelection", "", "b"},
+    {selection_name, "DeselectChild", "i", "b"},
+    {table_name, "GetAccessibleAt", "ii", "(so)"},
+    {table_name, "GetIndexAt", "ii", "i"},
+    {table_name, "GetRowAtIndex", "i", "i"},
+    {table_name, "GetColumnAtIndex", "i", "i"},
+    {table_name, "GetRowDescription", "i", "s"},
+    {table_name, "GetColumnDescription", "i", "s"},
+    {table_name, "GetRowExtentAt", "ii", "i"},
+    {table_name, "GetColumnExtentAt", "ii", "i"},
+    {table_name, "GetRowHeader", "i", "(so)"},
+    {table_name, "GetColumnHeader", "i", "(so)"},
+    {table_name, "GetSelectedRows", "", "ai"},
+    {table_name, "GetSelectedColumns", "", "ai"},
+    {table_name, "IsRowSelected", "i", "b"},
+    {table_name, "IsColumnSelected", "i", "b"},
+    {table_name, "IsSelected", "ii", "b"},
+    {table_name, "AddRowSelection", "i", "b"},
+    {table_name, "AddColumnSelection", "i", "b"},
+    {table_name, "RemoveRowSelection", "i", "b"},
+    {table_name, "RemoveColumnSelection", "i", "b"},
+    {table_name, "GetRowColumnExtentsAtIndex", "i", "biiiib"},
+    {table_cell_name, "GetRowHeaderCells", "", "a(so)"},
+    {table_cell_name, "GetColumnHeaderCells", "", "a(so)"},
+    {table_cell_name, "GetRowColumnSpan", "", "iiii"},
+    {cache_name, "GetItems", "", "a((so)(so)(so)iiassusau)"},
+};
+
+constexpr MethodSignature called[] = {
+    {"org.a11y.Bus", "GetAddress", "", "s"},
+    {"org.a11y.atspi.Socket", "Embed", "(so)", "(so)"},
+    {"org.a11y.atspi.Registry", "GetRegisteredEvents", "", "a(ss)"},
+    {"org.a11y.atspi.DeviceEventController", "NotifyListenersSync", "(uinnisb)", "b"},
+};
+
+constexpr SignalSignature signals[] = {
+    {event_object, "PropertyChange", event_signature},
+    {event_object, "StateChanged", event_signature},
+    {event_object, "ChildrenChanged", event_signature},
+    {event_object, "TextChanged", event_signature},
+    {event_object, "TextCaretMoved", event_signature},
+    {event_object, "TextSelectionChanged", event_signature},
+    {event_object, "Announcement", event_signature},
+    {event_window, "Activate", event_signature},
+    {event_window, "Deactivate", event_signature},
+    {event_window, "Create", event_signature},
+    {event_window, "Destroy", event_signature},
+    {event_focus, "Focus", event_signature},
+    {cache_name, "AddAccessible", cache_item},
+    {cache_name, "RemoveAccessible", "(so)"},
+};
+
+constexpr PropertySignature properties[] = {
+    {accessible_name, "Name", "s", false},
+    {accessible_name, "Description", "s", false},
+    {accessible_name, "Parent", "(so)", false},
+    {accessible_name, "ChildCount", "i", false},
+    {accessible_name, "Locale", "s", false},
+    {accessible_name, "AccessibleId", "s", false},
+    {accessible_name, "HelpText", "s", false},
+    {application_name, "ToolkitName", "s", false},
+    {application_name, "Version", "s", false},
+    {application_name, "ToolkitVersion", "s", false},
+    {application_name, "AtspiVersion", "s", false},
+    {application_name, "Id", "i", false},
+    {action_name, "NActions", "i", false},
+    {value_name, "MinimumValue", "d", false},
+    {value_name, "MaximumValue", "d", false},
+    {value_name, "MinimumIncrement", "d", false},
+    {value_name, "CurrentValue", "d", true},
+    {value_name, "Text", "s", false},
+    {text_name, "CharacterCount", "i", false},
+    {text_name, "CaretOffset", "i", false},
+    {selection_name, "NSelectedChildren", "i", false},
+    {table_name, "NRows", "i", false},
+    {table_name, "NColumns", "i", false},
+    {table_name, "Caption", "(so)", false},
+    {table_name, "Summary", "(so)", false},
+    {table_name, "NSelectedRows", "i", false},
+    {table_name, "NSelectedColumns", "i", false},
+    {table_cell_name, "ColumnSpan", "i", false},
+    {table_cell_name, "RowSpan", "i", false},
+    {table_cell_name, "Position", "(ii)", false},
+    {table_cell_name, "Table", "(so)", false},
+};
+
+// The end of the single complete type starting at `at`, or npos.
+std::size_t complete_type_end(std::string_view signature, std::size_t at) noexcept {
+    if (at >= signature.size()) {
+        return std::string_view::npos;
+    }
+    const char c = signature[at];
+    if (c == 'a') {
+        return complete_type_end(signature, at + 1U);
+    }
+    if (c == '(' || c == '{') {
+        const char close = c == '(' ? ')' : '}';
+        std::size_t next = at + 1U;
+        while (next < signature.size() && signature[next] != close) {
+            const std::size_t end = complete_type_end(signature, next);
+            if (end == std::string_view::npos) {
+                return std::string_view::npos;
+            }
+            next = end;
+        }
+        if (next >= signature.size() || next == at + 1U) {
+            return std::string_view::npos;
+        }
+        return next + 1U;
+    }
+    const std::string_view basic = "ybnqiuxtdsogvh";
+    if (basic.find(c) == std::string_view::npos) {
+        return std::string_view::npos;
+    }
+    return at + 1U;
+}
+
+void append_arguments(std::string& xml, const char* signature, const char* direction) {
+    std::vector<std::string> types;
+    split_signature(signature, types);
+    for (std::size_t index = 0; index < types.size(); ++index) {
+        xml += "      <arg type=\"";
+        xml += types[index];
+        xml += "\"";
+        if (direction != nullptr) {
+            xml += " direction=\"";
+            xml += direction;
+            xml += "\"";
+        }
+        xml += "/>\n";
+    }
+}
+
+void append_interface(std::string& xml, std::string_view interface) {
+    xml += "  <interface name=\"";
+    xml += interface;
+    xml += "\">\n";
+    for (const MethodSignature& method : served) {
+        if (interface != method.interface) {
+            continue;
+        }
+        xml += "    <method name=\"";
+        xml += method.member;
+        xml += "\">\n";
+        append_arguments(xml, method.in, "in");
+        append_arguments(xml, method.out, "out");
+        xml += "    </method>\n";
+    }
+    for (const SignalSignature& signal : signals) {
+        if (interface != signal.interface) {
+            continue;
+        }
+        xml += "    <signal name=\"";
+        xml += signal.member;
+        xml += "\">\n";
+        append_arguments(xml, signal.signature, nullptr);
+        xml += "    </signal>\n";
+    }
+    for (const PropertySignature& property : properties) {
+        if (interface != property.interface) {
+            continue;
+        }
+        xml += "    <property name=\"";
+        xml += property.name;
+        xml += "\" type=\"";
+        xml += property.type;
+        xml += property.writable ? "\" access=\"readwrite\"/>\n" : "\" access=\"read\"/>\n";
+    }
+    xml += "  </interface>\n";
+}
+
+} // namespace
+
+std::size_t served_method_count() noexcept { return sizeof(served) / sizeof(served[0]); }
+const MethodSignature& served_method(std::size_t index) noexcept { return served[index]; }
+std::size_t called_method_count() noexcept { return sizeof(called) / sizeof(called[0]); }
+const MethodSignature& called_method(std::size_t index) noexcept { return called[index]; }
+std::size_t signal_count() noexcept { return sizeof(signals) / sizeof(signals[0]); }
+const SignalSignature& signal_signature(std::size_t index) noexcept { return signals[index]; }
+std::size_t property_count() noexcept { return sizeof(properties) / sizeof(properties[0]); }
+const PropertySignature& property_signature(std::size_t index) noexcept { return properties[index]; }
+
+const MethodSignature* find_served_method(std::string_view interface, std::string_view member) noexcept {
+    for (const MethodSignature& method : served) {
+        if (interface == method.interface && member == method.member) {
+            return &method;
+        }
+    }
+    return nullptr;
+}
+
+const MethodSignature* find_called_method(std::string_view interface, std::string_view member) noexcept {
+    for (const MethodSignature& method : called) {
+        if (interface == method.interface && member == method.member) {
+            return &method;
+        }
+    }
+    return nullptr;
+}
+
+void split_signature(std::string_view signature, std::vector<std::string>& types) {
+    types.clear();
+    std::size_t at = 0U;
+    while (at < signature.size()) {
+        const std::size_t end = complete_type_end(signature, at);
+        if (end == std::string_view::npos) {
+            types.clear();
+            return;
+        }
+        types.emplace_back(signature.substr(at, end - at));
+        at = end;
+    }
+}
+
+std::string introspection_xml(const std::vector<std::string>& interfaces) {
+    std::string xml = "<!DOCTYPE node PUBLIC \"-//freedesktop//DTD D-BUS Object Introspection 1.0//EN\"\n"
+                      " \"http://www.freedesktop.org/standards/dbus/1.0/introspect.dtd\">\n<node>\n";
+    append_interface(xml, properties_name);
+    append_interface(xml, introspectable_name);
+    for (std::size_t index = 0; index < interfaces.size(); ++index) {
+        append_interface(xml, interfaces[index]);
+    }
+    xml += "</node>\n";
+    return xml;
+}
+
 int atspi_coordinate(double device) noexcept {
     if (!std::isfinite(device)) {
         return 0;
