@@ -176,6 +176,9 @@ constexpr ControlAnatomy group_box_anatomy{
 
 namespace {
 
+// The caption's top in the box, as caption_bounds places it.
+constexpr double caption_top = 1.0;
+
 // The caption band's height for `caption_font`, as caption_bounds and the
 // frame use it.
 double caption_band(const FontSpec& caption_font) noexcept {
@@ -199,7 +202,9 @@ Insets GroupBox::dock_insets() const noexcept {
     if (scales_design_space()) {
         return Insets{};
     }
-    const Insets band{0.0, caption_band(text_font(font.read())), 0.0, 0.0};
+    // The caption sits one pixel down (caption_bounds), so the band ends
+    // below it.
+    const Insets band{0.0, caption_top + caption_band(text_font(font.read())), 0.0, 0.0};
     return band;
 }
 
@@ -290,7 +295,7 @@ Rect GroupBox::caption_bounds() const {
     const double caption_width = std::min(
         std::max(0.0, bounds.width - 18.0),
         estimated_text_width(caption_text(), caption_font) + 12.0);
-    const Rect caption{9.0, 1.0, caption_width, caption_height};
+    const Rect caption{9.0, caption_top, caption_width, caption_height};
     // At the right under RightToLeft (Windows Forms): the frame's rules
     // break around wherever the caption is.
     if (effective_layout_direction() == LayoutDirection::right_to_left) {
