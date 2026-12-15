@@ -103,6 +103,9 @@ void add_value_editors(const std::shared_ptr<Surface>& page,
                        const std::shared_ptr<PageContext>& context);
 void add_responsive_layouts(const std::shared_ptr<Surface>& page,
                             const std::shared_ptr<PageContext>& context);
+// hit-areas: the parts with hit slop and the small touch targets, in a
+// mail window, with the window's hit slop switch and their outlines.
+void add_hit_areas(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_anchored_overlays(const std::shared_ptr<Surface>& page,
                          const std::shared_ptr<PageContext>& context);
 void add_live_surfaces(const std::shared_ptr<Surface>& page,
@@ -197,7 +200,7 @@ struct PageBuilderEntry final {
 // (demo/gallery_page_specs.hpp, which places it in the navigation) and one
 // row here; the shell refuses a page with neither a form page nor a row
 // (std::logic_error at construction).
-inline constexpr stx::Array<PageBuilderEntry, gallery_has_bridge_panels ? 60U : 56U> page_builders{{
+inline constexpr stx::Array<PageBuilderEntry, gallery_has_bridge_panels ? 61U : 57U> page_builders{{
     {"control-spectrum", &add_control_spectrum},
     {"ranges-and-progress", &add_ranges},
     {"containers-and-focus", &add_containers},
@@ -260,6 +263,7 @@ inline constexpr stx::Array<PageBuilderEntry, gallery_has_bridge_panels ? 60U : 
     {"graphics-mesh", &add_graphics_mesh},
     {"graphics-surface", &add_graphics_surface},
     {"chart-marks", &add_chart_marks},
+    {"hit-areas", &add_hit_areas},
 }};
 
 } // namespace gui_forms::gallery::pages

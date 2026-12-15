@@ -36,7 +36,8 @@ namespace {
 
 // Geometry in logical units; the caption scales with the text, the seams
 // (dock_site_detail::seam_bar_thickness) do not.
-// The seam's hit band reaches this far past the bar on each side.
+// The seam's hit band reaches this far past the bar on each side, while
+// the window's hit slop is on (SurfaceRoot::set_hit_slop).
 constexpr double seam_hit_extension = 3.0;
 // The grip's length along the bar.
 constexpr double seam_grip_length = 24.0;
@@ -1548,18 +1549,20 @@ void DockSite::place(DockNodeId node_id, Rect bounds, std::span<const DockNodeId
     record.second_minimum = second_minimum;
     Rect first_bounds{};
     Rect second_bounds{};
+    const bool slop = surface_root() == nullptr || (*surface_root()).hit_slop();
+    const double reach = slop ? seam_hit_extension : 0.0;
     if (horizontal) {
         record.span_start = bounds.x;
         first_bounds = {bounds.x, bounds.y, sizes.first, bounds.height};
         record.bar = {bounds.x + sizes.first, bounds.y, seam, bounds.height};
         second_bounds = {bounds.x + sizes.first + seam, bounds.y, sizes.second, bounds.height};
-        record.hit = {record.bar.x - seam_hit_extension, bounds.y, seam + seam_hit_extension * 2.0, bounds.height};
+        record.hit = {record.bar.x - reach, bounds.y, seam + reach * 2.0, bounds.height};
     } else {
         record.span_start = bounds.y;
         first_bounds = {bounds.x, bounds.y, bounds.width, sizes.first};
         record.bar = {bounds.x, bounds.y + sizes.first, bounds.width, seam};
         second_bounds = {bounds.x, bounds.y + sizes.first + seam, bounds.width, sizes.second};
-        record.hit = {bounds.x, record.bar.y - seam_hit_extension, bounds.width, seam + seam_hit_extension * 2.0};
+        record.hit = {bounds.x, record.bar.y - reach, bounds.width, seam + reach * 2.0};
     }
     seams_.push_back(record);
     place((*node).first, first_bounds, collapsed);
@@ -2156,6 +2159,18 @@ void DockSite::paint_caption(Painter& painter, const Control& surface, const Sta
         part.key.set(PartKey{entry.glyph_name, item, {}});
         paint_part(painter, surface, part);
         part.mark = PartMark::none;
+    }
+}
+
+void DockSite::append_hit_areas(std::vector<HitArea>& areas) const {
+    const ScaleFrame frame = committed_window_frame();
+    for (const SeamSlot& seam : seams_) {
+        HitArea area{};
+        area.runtime_id = runtime_id().value;
+        area.part = "seam";
+        area.drawn = frame_to_outer(frame, seam.bar);
+        area.hit = frame_to_outer(frame, seam.hit);
+        areas.push_back(area);
     }
 }
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/engine/part_shape/part_shape.hpp"
 #include "gui_forms/semantics/types/semantic_types.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/types.hpp"
@@ -87,6 +88,25 @@ GUI_FORMS_API void check_target_sizes(const SemanticSnapshot& snapshot, std::vec
 // than maximum_hit_targets targets.
 GUI_FORMS_API void check_touch_target_sizes(const SemanticSnapshot& snapshot,
                                             std::vector<WindowGuidelineFinding>& findings);
+
+// One pointer target of a snapshot as the touch selection lays it out: its
+// node's runtime id, its drawn box (window units), its region
+// (HitRegion: the padded box and the region the selection assigns it),
+// whether its collection's viewport cuts it, and whether it meets the
+// touch minimum (hit_target_meets_minimum; true for a larger target).
+struct GUI_FORMS_API TouchTargetRegion final {
+    std::uint64_t runtime_id{};
+    Rect drawn{};
+    HitRegion region{};
+    bool cut{};
+    bool meets_minimum{};
+};
+// Replaces `regions` with the touch layout check_touch_target_sizes judges:
+// the snapshot's pointer targets in snapshot order, laid out by
+// assign_hit_regions in the hull of its roots. Empty for no targets or more
+// than maximum_hit_targets. For a diagnostic view (the Gallery's Hit areas
+// page draws it), never per press.
+GUI_FORMS_API void lay_out_touch_targets(const SemanticSnapshot& snapshot, std::vector<TouchTargetRegion>& regions);
 // Appends a named_action finding for each node with an action and no name.
 GUI_FORMS_API void check_named_actions(const SemanticSnapshot& snapshot,
                                        std::vector<WindowGuidelineFinding>& findings);

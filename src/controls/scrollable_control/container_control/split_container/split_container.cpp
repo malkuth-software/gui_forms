@@ -526,11 +526,14 @@ void SplitContainer::arrange(Rect final_bounds) {
         requested_distance_ = effective_distance_;
     }
     const double second_extent = std::max(0.0, available - effective_distance_);
-    const double hit_width = std::min(
-        total, splitter_geometry.read().hit_before + visible_width +
-                   splitter_geometry.read().hit_after);
+    // The hit band reaches past the seam unless the window's hit slop is
+    // off (SurfaceRoot::set_hit_slop): then it is the seam alone.
+    const bool slop = surface_root() == nullptr || (*surface_root()).hit_slop();
+    const double reach_before = slop ? splitter_geometry.read().hit_before : 0.0;
+    const double reach_after = slop ? splitter_geometry.read().hit_after : 0.0;
+    const double hit_width = std::min(total, reach_before + visible_width + reach_after);
     const double hit_origin = std::clamp(
-        effective_distance_ - splitter_geometry.read().hit_before, 0.0,
+        effective_distance_ - reach_before, 0.0,
         std::max(0.0, total - hit_width));
     // Side by side under RightToLeft, Panel1 is at the right and the
     // distance runs from the right edge (Windows Forms): the layout is
@@ -899,6 +902,32 @@ double SplitContainer::constrained_distance(double requested,
         }
     }
     return resolved;
+}
+
+void SplitContainer::append_hit_areas(std::vector<HitArea>& areas) const {
+    if (first_collapsed_ || second_collapsed_ || !splitter_ || !first_panel_ || !second_panel_) {
+        return;
+    }
+    // The seam is drawn in the gap the arrange leaves between the panels,
+    // whichever side Panel1 is on; the splitter control is its hit band.
+    const Rect first = (*first_panel_).committed_arranged_bounds();
+    const Rect second = (*second_panel_).committed_arranged_bounds();
+    Rect drawn{};
+    if (orientation.read() == Orientation::vertical) {
+        const double start = first.x <= second.x ? first.x + first.width : second.x + second.width;
+        const double end = first.x <= second.x ? second.x : first.x;
+        drawn = {start, 0.0, std::max(0.0, end - start), committed_arranged_bounds().height};
+    } else {
+        const double start = first.y + first.height;
+        drawn = {0.0, start, committed_arranged_bounds().width, std::max(0.0, second.y - start)};
+    }
+    const ScaleFrame frame = committed_window_frame();
+    HitArea area{};
+    area.runtime_id = runtime_id().value;
+    area.part = "seam";
+    area.drawn = frame_to_outer(frame, drawn);
+    area.hit = frame_to_outer(frame, (*splitter_).committed_arranged_bounds());
+    areas.push_back(area);
 }
 
 Rect SplitContainer::collapse_tab_bounds() const noexcept {

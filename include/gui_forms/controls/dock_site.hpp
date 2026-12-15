@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/diagnostics/hit_areas/hit_areas.hpp"
 #include "gui_forms/application/window_frame_drag/window_frame_drag.hpp"
 #include "gui_forms/commands.hpp"
 #include "gui_forms/components/context_menu/context_menu.hpp"
@@ -601,6 +602,9 @@ public:
     void on_key_bubble(KeyEvent& event) override;
     void on_focus_changed(bool focused) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // Each seam's hit area (collect_hit_areas): its bar, and the band a
+    // press on it lands in, as the last layout placed them.
+    void append_hit_areas(std::vector<HitArea>& areas) const;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
     bool on_semantic_child_action(std::string_view stable_id, SemanticAction action,
                                   std::string_view value) override;

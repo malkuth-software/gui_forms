@@ -764,14 +764,12 @@ void TreeView::handle_pointer(PointerEvent& event) {
         }
         const std::size_t pressed = *pressed_row_.value();
         const TreeViewItem& item = items_[visible_[pressed]];
-        const double pointer_x = point_from_window(event.position).x;
-        // Measured from the right edge in a right-to-left view.
-        const double local_x = effective_layout_direction() == LayoutDirection::right_to_left
-            ? arranged_bounds().width - pointer_x : pointer_x;
-        const double arrow_x = 7.0 + static_cast<double>(item.depth) *
-            indentation.read() * effective_text_scale();
-        if (show_expanders.read() && item.expandable && local_x >= arrow_x - 3.0 &&
-            local_x <= arrow_x + 12.0) {
+        // The expander's hit band, or with the window's hit slop off
+        // (SurfaceRoot::set_hit_slop) the square it draws (expander_area).
+        const bool slop = surface_root() == nullptr || (*surface_root()).hit_slop();
+        const bool on_expander = show_expanders.read() && item.expandable && pressed >= top_row_ &&
+            expander_area(pressed - top_row_, slop, false).contains(point_from_window(event.position));
+        if (on_expander) {
             pressed_expander_ = true;
             set_expanded(item.stable_id, !item.expanded);
         } else {
@@ -1176,6 +1174,41 @@ void TreeView::publish_realized_item_geometry(std::size_t item,
     write_item_parts(anatomy().item_systems.front(), tree_view_item_part_fields, record, geometry);
 }
 
+Rect TreeView::expander_area(std::size_t item, bool slop, bool drawn) const {
+    const Rect bounds = local_bounds();
+    const TreeViewItem& node = items_[visible_[top_row_ + item]];
+    const double text_scale = effective_text_scale();
+    const double row_height = item_height.read() * text_scale;
+    const double y = 2.0 + static_cast<double>(item) * row_height - top_row_offset();
+    const double indent = 7.0 + static_cast<double>(node.depth) * indentation.read() * text_scale;
+    const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
+    const Rect square{indent - 2.0, y + 5.0, 12.0, 12.0};
+    const Rect band{indent - 3.0, y, 15.0, row_height};
+    const Rect laid = drawn || !slop ? square : band;
+    const Rect shown = tree_row_side(laid, bounds.width, mirrored);
+    return shown;
+}
+
+void TreeView::append_hit_areas(std::vector<HitArea>& areas) const {
+    if (!show_expanders.read()) {
+        return;
+    }
+    const bool slop = surface_root() == nullptr || (*surface_root()).hit_slop();
+    const ScaleFrame frame = committed_window_frame();
+    const std::size_t count = realized_item_count();
+    for (std::size_t item = 0; item < count; ++item) {
+        if (!items_[visible_[top_row_ + item]].expandable) {
+            continue;
+        }
+        HitArea area{};
+        area.runtime_id = runtime_id().value;
+        area.part = "expander";
+        area.drawn = frame_to_outer(frame, expander_area(item, slop, true));
+        area.hit = frame_to_outer(frame, expander_area(item, slop, false));
+        areas.push_back(area);
+    }
+}
+
 TreeView::ItemParts TreeView::item_parts(std::size_t item) const {
     ItemParts record;
 
@@ -1242,7 +1275,7 @@ TreeView::ItemParts TreeView::item_parts(std::size_t item) const {
     record.row.drawn.set(row);
     record.row.drawn_states.set(row_states);
     if (show_expanders.read() && node.expandable) {
-        record.expander.drawn.set(tree_row_side(Rect{indent - 2.0, y + 5.0, 12.0, 12.0}, bounds.width, mirrored));
+        record.expander.drawn.set(expander_area(item, true, true));
         AnatomyStateSet expander_states = row_states;
         if (node.expanded) {
             expander_states.insert(AnatomyState::open);
