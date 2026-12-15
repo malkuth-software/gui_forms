@@ -100,16 +100,53 @@ bool pointer_target(const SemanticNode& node) noexcept {
     return false;
 }
 
-// Recurses once per snapshot level.
-void collect_targets(const std::vector<SemanticNode>& nodes, std::vector<const SemanticNode*>& targets) {
+// A collection whose items scroll inside it: its rows and headers publish
+// the part of their box its viewport shows.
+bool scrolling_collection(SemanticRole role) noexcept {
+    const bool collection = role == SemanticRole::list || role == SemanticRole::tree || role == SemanticRole::table ||
+                            role == SemanticRole::tree_grid;
+    return collection;
+}
+
+// How near a box's edge must stand to its collection's to be cut by its
+// viewport (the viewport lies inside the collection's border and padding).
+constexpr double viewport_edge_reach = 4.0;
+
+// Whether `box` is short only because its collection's viewport cuts it: a
+// row half scrolled out at the viewport's top or foot, a column header
+// cut at its right. Its whole box is the target (WCAG 2.5.8 measures the
+// target, and scrolling shows the rest), so its shown part is not judged.
+bool cut_by_viewport(const Rect& box, const SemanticNode* collection) noexcept {
+    if (collection == nullptr) {
+        return false;
+    }
+    const Rect& outer = (*collection).bounds;
+    const bool short_height = box.height < minimum_target_extent;
+    const bool short_width = box.width < minimum_target_extent;
+    const bool at_top_or_foot = box.y - outer.y <= viewport_edge_reach ||
+                                (outer.y + outer.height) - (box.y + box.height) <= viewport_edge_reach;
+    const bool at_side = box.x - outer.x <= viewport_edge_reach ||
+                         (outer.x + outer.width) - (box.x + box.width) <= viewport_edge_reach;
+    const bool cut = (!short_height || at_top_or_foot) && (!short_width || at_side);
+    return cut;
+}
+
+// The pointer targets, each with whether its collection's viewport cuts it
+// (cut_by_viewport). `collection` is the nearest scrolling collection
+// above `nodes`, or null. Recurses once per snapshot level.
+void collect_targets(const std::vector<SemanticNode>& nodes, const SemanticNode* collection,
+                     std::vector<const SemanticNode*>& targets, std::vector<bool>& cut) {
     for (const SemanticNode& node : nodes) {
         if (enabled_and_shown(node) && pointer_target(node)) {
             targets.push_back(&node);
+            cut.push_back(cut_by_viewport(node.bounds, collection));
         }
-        collect_targets(node.children, targets);
+        const SemanticNode* const inner = scrolling_collection(node.role) ? &node : collection;
+        collect_targets(node.children, inner, targets, cut);
     }
 }
-void collect_targets(std::vector<SemanticNode>&& nodes, std::vector<const SemanticNode*>& targets) = delete;
+void collect_targets(std::vector<SemanticNode>&& nodes, const SemanticNode* collection,
+                     std::vector<const SemanticNode*>& targets, std::vector<bool>& cut) = delete;
 
 bool undersized(const Rect& box) noexcept {
     const bool small = box.width < minimum_target_extent || box.height < minimum_target_extent;
@@ -601,10 +638,12 @@ TextRead text_region(const TextSubject& subject, const std::vector<ControlText>&
 
 void check_target_sizes(const SemanticSnapshot& snapshot, std::vector<WindowGuidelineFinding>& findings) {
     std::vector<const SemanticNode*> targets{};
-    collect_targets(snapshot.roots, targets);
-    for (const SemanticNode* target : targets) {
+    std::vector<bool> cut{};
+    collect_targets(snapshot.roots, nullptr, targets, cut);
+    for (std::size_t index = 0U; index < targets.size(); ++index) {
+        const SemanticNode* const target = targets[index];
         const Rect& box = (*target).bounds;
-        if (!undersized(box)) {
+        if (!undersized(box) || cut[index]) {
             continue;
         }
         for (const SemanticNode* other : targets) {
