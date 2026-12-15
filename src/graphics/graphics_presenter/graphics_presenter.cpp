@@ -149,14 +149,36 @@ GraphicsPresented GraphicsPresenter::present(GraphicsScene& scene) {
     return result;
 }
 
+namespace {
+
+// GraphicsScene3D as a whole-frame source.
+class Scene3DSource final : public GraphicsFrameSource {
+public:
+    explicit Scene3DSource(GraphicsScene3D& scene) noexcept : scene_(scene) {}
+    [[nodiscard]] bool changed() const override { return scene_.changed(); }
+    [[nodiscard]] GraphicsCheck draw(const GraphicsTarget& target, GraphicsStatistics& statistics) override {
+        return scene_.render(target, statistics);
+    }
+
+private:
+    GraphicsScene3D& scene_;
+};
+
+} // namespace
+
 GraphicsPresented GraphicsPresenter::present(GraphicsScene3D& scene) {
+    Scene3DSource source(scene);
+    return present(source);
+}
+
+GraphicsPresented GraphicsPresenter::present(GraphicsFrameSource& source) {
     GraphicsPresented result{};
     if (!surface_) {
         result.outcome = GraphicsPresentOutcome::failed;
         result.check = GraphicsCheck::invalid_target;
         return result;
     }
-    if (!scene.changed()) {
+    if (!source.changed()) {
         return result;
     }
     LiveSurfaceWriteLease lease = (*surface_).try_acquire_write(false);
@@ -166,7 +188,7 @@ GraphicsPresented GraphicsPresenter::present(GraphicsScene3D& scene) {
     }
     const std::chrono::steady_clock::time_point start = std::chrono::steady_clock::now();
     const GraphicsTarget target = target_of(lease);
-    const GraphicsCheck drawn = scene.render(target, result.statistics);
+    const GraphicsCheck drawn = source.draw(target, result.statistics);
     if (drawn != GraphicsCheck::ok) {
         lease.abandon();
         result.outcome = GraphicsPresentOutcome::failed;

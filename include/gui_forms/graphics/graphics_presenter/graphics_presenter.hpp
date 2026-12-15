@@ -43,6 +43,22 @@ struct GUI_FORMS_API GraphicsPresented final {
     std::uint64_t generation{};
 };
 
+// Anything else that draws whole frames into a graphics target (a 3D plot
+// through Plot3DScene::render, a producer of its own).
+class GUI_FORMS_API GraphicsFrameSource {
+public:
+    virtual ~GraphicsFrameSource() = default;
+    // Whether the next frame differs from the last one drawn.
+    [[nodiscard]] virtual bool changed() const = 0;
+    // Draws a whole opaque frame; a failure leaves the target unread.
+    [[nodiscard]] virtual GraphicsCheck draw(const GraphicsTarget& target, GraphicsStatistics& statistics) = 0;
+
+protected:
+    GraphicsFrameSource() = default;
+    GraphicsFrameSource(const GraphicsFrameSource&) = default;
+    GraphicsFrameSource& operator=(const GraphicsFrameSource&) = default;
+};
+
 class GUI_FORMS_API GraphicsPresenter final {
 public:
     // The frames whose damage is kept for buffer-age repair; a buffer older
@@ -62,6 +78,8 @@ public:
     [[nodiscard]] GraphicsPresented present(GraphicsScene& scene);
     // One frame of `scene`, drawn whole when it changed.
     [[nodiscard]] GraphicsPresented present(GraphicsScene3D& scene);
+    // One whole frame of `source` when it changed.
+    [[nodiscard]] GraphicsPresented present(GraphicsFrameSource& source);
 
 private:
     struct KeptFrame final {

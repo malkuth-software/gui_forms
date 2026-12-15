@@ -36,7 +36,7 @@ inline constexpr std::string_view body_id_prefix = "gallery.body.";
 
 // Form-document pages first (their content is declared in gallery.form), then the
 // pages migrated from the retired Complete Showcase in their former order.
-inline constexpr std::array<GalleryPageSpec, 56> gallery_pages {{
+inline constexpr std::array<GalleryPageSpec, 64> gallery_pages {{
     {"basics", "Basic controls",
      "Form-document group of public TextBox, Button, CheckBox, RadioButton, LinkLabel and Label instances plus a composed UserControl lifecycle card.",
      false, "Information display"},
@@ -211,6 +211,31 @@ inline constexpr std::array<GalleryPageSpec, 56> gallery_pages {{
     {"ui-templates", "UI templates",
      "Sign-in, settings, record and dashboard screens written as form documents, ready to copy into an application.",
      false, "Components"},
+    // The graphics engine's exhibits and the chart marks.
+    {"graphics-polygons", "Moving polygons",
+     "Polygons orbiting and turning on a LiveSurface: each frame sets transforms, the engine repairs old and new bounds in a recycled buffer.",
+     false, "Drawing"},
+    {"graphics-curves", "Bezier curves",
+     "Cubic curves with draggable control points; only the dragged curve is flattened again, and the surface idles when nothing moves.",
+     false, "Drawing"},
+    {"graphics-paths", "Paths and gradients",
+     "Fill rules, joins, caps and gradient spreads from the engine's exact-area rasterizer, stops mixed in linear light.",
+     false, "Drawing"},
+    {"graphics-stress", "Graphics stress",
+     "Up to 4000 moving shapes with a counter of the engine's draw time, nodes drawn and pixels repaired per frame.",
+     false, "Drawing"},
+    {"graphics-spheres", "Shaded spheres",
+     "Lit spheres orbiting in 3D on the renderer the 3D plots share: exact depth, back faces culled, shaded once per pixel.",
+     false, "Drawing"},
+    {"graphics-mesh", "Rotating mesh",
+     "A torus and a ring of spheres turning in 3D; drag to orbit the camera.",
+     false, "Drawing"},
+    {"graphics-surface", "3D plot surface",
+     "A 3D plot surface turning, its ripple meshed again five times a second, on the graphics presenter.",
+     false, "Drawing"},
+    {"chart-marks", "Candlestick, radar, Sankey",
+     "Three chart marks as PlotView series, with the plot's axes, pan, zoom, fit and theme.",
+     false, "Drawing"},
 }};
 
 [[nodiscard]] constexpr const GalleryPageSpec* find_gallery_page(std::string_view id) noexcept

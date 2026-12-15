@@ -2695,6 +2695,15 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         src/controls/gallery/pages/composite-controls.cpp
         src/controls/gallery/pages/lookups-and-pickers.cpp
         src/controls/gallery/pages/media-and-motion.cpp
+        src/controls/gallery/pages/graphics_exhibit.cpp
+        src/controls/gallery/pages/graphics-polygons.cpp
+        src/controls/gallery/pages/graphics-curves.cpp
+        src/controls/gallery/pages/graphics-paths.cpp
+        src/controls/gallery/pages/graphics-stress.cpp
+        src/controls/gallery/pages/graphics-spheres.cpp
+        src/controls/gallery/pages/graphics-mesh.cpp
+        src/controls/gallery/pages/graphics-surface.cpp
+        src/controls/gallery/pages/chart-marks.cpp
         src/controls/gallery/pages/navigation-patterns.cpp
         src/controls/gallery/pages/dashboard-pieces.cpp
         src/controls/gallery/pages/lcd-panes.cpp

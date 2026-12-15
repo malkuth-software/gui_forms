@@ -1295,12 +1295,26 @@ DeviceExtent Plot3DScene::device_extent(const Plot3DFrame& frame) noexcept {
 }
 
 Plot3DCheck Plot3DScene::render(const Plot3DFrame& frame, const PartRasterView& destination) {
+    const DeviceExtent extent = device_extent(frame);
+    if (validate_raster_view(destination) != RasterViewDefect::none || !(destination.extent == extent)) {
+        return Plot3DCheck::invalid_frame;
+    }
+    return render_rows(frame, destination.pixels.data(), destination.row_bytes);
+}
+
+Plot3DCheck Plot3DScene::render(const Plot3DFrame& frame, const graphics::GraphicsTarget& destination) {
+    const DeviceExtent extent = device_extent(frame);
+    if (!graphics::valid_graphics_target(destination) || destination.width != extent.width ||
+        destination.height != extent.height) {
+        return Plot3DCheck::invalid_frame;
+    }
+    return render_rows(frame, destination.pixels.data(), destination.row_bytes);
+}
+
+Plot3DCheck Plot3DScene::render_rows(const Plot3DFrame& frame, void* pixels, std::size_t row_bytes) {
     State& state = *state_;
     const DeviceExtent extent = device_extent(frame);
     if (extent.width == 0U || frame.supersample < 1U || frame.supersample > stx_raster3d::Renderer::maximum_supersample) {
-        return Plot3DCheck::invalid_frame;
-    }
-    if (validate_raster_view(destination) != RasterViewDefect::none || !(destination.extent == extent)) {
         return Plot3DCheck::invalid_frame;
     }
     if (state.data_dirty) {
@@ -1345,9 +1359,7 @@ Plot3DCheck Plot3DScene::render(const Plot3DFrame& frame, const PartRasterView& 
     }
     // The picture's rows are packed; the destination's may be padded.
     const std::span<const std::uint8_t> picture = state.renderer.picture();
-    gui_forms::graphics::detail::copy_raster3d_picture(picture, extent.width, extent.height,
-                                                       destination.pixels.data(),
-                                                       destination.row_bytes);
+    gui_forms::graphics::detail::copy_raster3d_picture(picture, extent.width, extent.height, pixels, row_bytes);
     state.view = view;
     state.distance = distance;
     state.view_width = frame.width;

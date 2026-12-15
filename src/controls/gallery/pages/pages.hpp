@@ -171,6 +171,15 @@ void add_lcd_panes(const std::shared_ptr<Surface>& page, const std::shared_ptr<P
 void add_authoring_pieces(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_workspaces_and_themes(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 void add_ui_templates(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+// The graphics engine's exhibits (graphics_exhibit.hpp) and the chart marks.
+void add_graphics_polygons(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+void add_graphics_curves(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+void add_graphics_paths(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+void add_graphics_stress(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+void add_graphics_spheres(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+void add_graphics_mesh(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+void add_graphics_surface(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
+void add_chart_marks(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context);
 
 // Fills the body `page` of one page, reading and extending the shell's
 // `context` (the status line, timers, providers, the Gallery's model).
@@ -185,7 +194,7 @@ struct PageBuilderEntry final {
 // (demo/gallery_page_specs.hpp, which places it in the navigation) and one
 // row here; the shell refuses a page with neither a form page nor a row
 // (std::logic_error at construction).
-inline constexpr stx::Array<PageBuilderEntry, 52> page_builders{{
+inline constexpr stx::Array<PageBuilderEntry, 60> page_builders{{
     {"control-spectrum", &add_control_spectrum},
     {"ranges-and-progress", &add_ranges},
     {"containers-and-focus", &add_containers},
@@ -238,6 +247,14 @@ inline constexpr stx::Array<PageBuilderEntry, 52> page_builders{{
     {"authoring-pieces", &add_authoring_pieces},
     {"workspaces-and-themes", &add_workspaces_and_themes},
     {"ui-templates", &add_ui_templates},
+    {"graphics-polygons", &add_graphics_polygons},
+    {"graphics-curves", &add_graphics_curves},
+    {"graphics-paths", &add_graphics_paths},
+    {"graphics-stress", &add_graphics_stress},
+    {"graphics-spheres", &add_graphics_spheres},
+    {"graphics-mesh", &add_graphics_mesh},
+    {"graphics-surface", &add_graphics_surface},
+    {"chart-marks", &add_chart_marks},
 }};
 
 } // namespace gui_forms::gallery::pages
