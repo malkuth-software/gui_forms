@@ -47,8 +47,28 @@ The window completes three things a control does not state itself:
 | reveal | ScrollItem pattern | none | none | none |
 | `invalid`, `busy` | `IsDataValidForForm` | none | `AXInvalid`, `AXElementBusy` | `INVALID_ENTRY`, `BUSY` states |
 
-The Linux bridge publishes through ATK and atk-bridge today; it moves to an
-STXlib D-Bus AT-SPI client with no change to the semantic model.
+The Linux bridge is chosen by the build option `GUI_FORMS_LINUX_ACCESSIBILITY`:
+`atk` (the default) publishes through ATK and atk-bridge; `atspi` publishes
+the same tree through GUI.Forms' own AT-SPI bridge on STXlib's D-Bus client
+(`stxlib::dbus`), with no ATK, GLib object system or libdbus. The `atspi`
+bridge also publishes `required` (`REQUIRED` state), `described_by`
+(`DESCRIBED_BY`), `error_by` (`ERROR_MESSAGE`), `controlled_nodes` and
+`controlled_by` (`CONTROLLER_FOR`, `CONTROLLED_BY`), `language` (`Locale`),
+`landmark` (`LANDMARK` or `FORM` role, `xml-roles` attribute), `shortcuts`
+(the default action's key binding, `keyshortcuts` attribute), item status,
+item type and length (description), custom actions (one Action entry each)
+and `scroll` (scroll actions, `scroll-x` and `scroll-y` attributes).
+`peripheral` has no AT-SPI field. Beside the `focused` state change it emits
+`Event.Focus`, and on each window `Event.Window` `Create`, `Activate`,
+`Deactivate` and `Destroy` with the `ACTIVE` state. Each key the window
+receives is first sent to the registry's `DeviceEventController`
+(`NotifyListenersSync`), as GTK does; the window receives the key whatever the
+listeners answer. Every method it answers or calls, every signal and every
+property, with its D-Bus signature, comes from one table
+(`src/host/linux/accessibility/atspi_mapping.hpp`): calls and replies are
+checked against it, `Introspect` answers from it, and the test
+`gui_forms_atspi_introspection_tests` compares it with the registry's own
+introspection.
 
 ## Host preferences
 
@@ -57,7 +77,16 @@ size ([GUI.Forms host capabilities](hosts-and-capabilities.md)). A change the ho
 reports replaces the window's `PresentationSettings::reduced_motion` and
 `text_scale`; a setting the host did not change keeps what the program set.
 macOS Increase Contrast is reported as `CompositorState::increased_contrast` and
-never turns on `high_contrast`.
+never turns on `high_contrast`. A preference change restyles and repaints the
+window; only `text_scale` and `minimum_content_scale` lay it out again.
+
+`PresentationSettings::assistive_technology_active` says whether a screen
+reader or another assistive client is attached: UI Automation's
+`UiaClientsAreListening` on Windows (checked when a client asks for the
+window's provider, and at most once a second while one listens), VoiceOver
+(`NSWorkspace.voiceOverEnabled`, observed) on macOS, and `org.a11y.Status`
+(`IsEnabled` or `ScreenReaderEnabled`, followed) on Linux. The host sets it;
+a program's own setting does not change it.
 
 ### High-contrast palette
 

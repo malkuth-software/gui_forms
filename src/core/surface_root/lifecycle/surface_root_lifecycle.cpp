@@ -446,6 +446,8 @@ const PresentationOverrides* SurfaceRoot::presentation_overrides() const noexcep
 void SurfaceRoot::set_presentation_settings(PresentationSettings settings) {
     require_root_thread("presentation settings mutation");
     validate_presentation_settings(settings);
+    // The host's fact stands whatever settings the application passes.
+    settings.assistive_technology_active = compositor_state_.assistive_technology;
     PresentationSettings effective = settings;
     if (overrides_) {
         effective = overridden_presentation(settings, (*overrides_).presentation);
@@ -496,13 +498,22 @@ bool SurfaceRoot::apply_presentation(PresentationSettings settings) {
     const bool scheme_switched = settings.colour_scheme != presentation_settings_.colour_scheme;
     // What draws (invalidation study C4): the text scale, high contrast,
     // the motion and transparency settings, the scheme and the smallest
-    // content scale. The double-click time, the pointer and caret settings
-    // and sound draw nothing: a change of those alone marks no control.
+    // content scale. The double-click time, the pointer and caret settings,
+    // sound and whether an assistive technology is attached draw nothing: a
+    // change of those alone marks no control.
+    // What lays out: only the text scale (text measures again) and the
+    // smallest content scale (contain decides sizes by it). The others are
+    // resolved and drawn again, never laid out: the host's preferences
+    // arrive while the user works, and a relayout per preference change is
+    // the cost retained mode avoids. A scheme's theme, shown below, marks
+    // what it changes itself.
+    const bool layout_changed =
+        text_scale_changed || settings.minimum_content_scale != presentation_settings_.minimum_content_scale;
     const bool drawing_changed =
-        text_scale_changed || settings.high_contrast != presentation_settings_.high_contrast ||
+        layout_changed || settings.high_contrast != presentation_settings_.high_contrast ||
         settings.reduced_motion != presentation_settings_.reduced_motion ||
         settings.ambient_motion != presentation_settings_.ambient_motion || transparency_switched ||
-        scheme_switched || settings.minimum_content_scale != presentation_settings_.minimum_content_scale;
+        scheme_switched;
     presentation_settings_ = settings;
     publish_surface_facts();
     // Transient overlays own geometry resolved for the opening text metrics.
@@ -515,11 +526,12 @@ bool SurfaceRoot::apply_presentation(PresentationSettings settings) {
         }
     }
     if (drawing_changed) {
-        mark_subtree_dirty(*root_, invalidation::conservative_subtree);
+        const Dirty marked = layout_changed ? invalidation::conservative_subtree : invalidation::style_only;
+        mark_subtree_dirty(*root_, marked);
         mark_draw_order_stale();
         for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
             if (const Control::Ptr overlay_root = (*overlay).overlay()) {
-                mark_subtree_dirty(*overlay_root, invalidation::conservative_subtree);
+                mark_subtree_dirty(*overlay_root, marked);
             }
         }
     }

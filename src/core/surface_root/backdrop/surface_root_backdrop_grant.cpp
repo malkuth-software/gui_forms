@@ -70,6 +70,9 @@ void SurfaceRoot::set_compositor_state(const CompositorState& state, bool host_p
     if (state.text_scale != previous.text_scale) {
         settings.text_scale = state.text_scale;
     }
+    // Whether an assistive technology is attached: the host's fact, taken
+    // whole every report (it is no preference an application sets).
+    settings.assistive_technology_active = state.assistive_technology;
     if (host_preferences) {
         if (state.high_contrast != previous.high_contrast) {
             settings.high_contrast = state.high_contrast;

@@ -16,7 +16,6 @@
 #include <locale>
 #include <map>
 #include <optional>
-#include <poll.h>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -2228,6 +2227,12 @@ void LinuxAccessibility::detach() {
         application_root = nullptr;
     }
 }
+// The ATK bridge's frame is no AtkWindow, and GTK, not ATK, forwards keys
+// to AT-SPI: both stay as they were.
+void LinuxAccessibility::set_active(bool) {}
+void LinuxAccessibility::forward_key(const AccessibleKey&) {}
+// ATK's requests run as the bridge delivers them; none waits.
+void accessibility_run_deferred() {}
 void LinuxAccessibility::update() {
     // Nothing is published, so nothing announced, until a client has asked;
     // nothing is kept current while the bus says no client listens.
@@ -2235,59 +2240,5 @@ void LinuxAccessibility::update() {
         return;
     }
     (*impl_).update();
-}
-void accessibility_dispatch() {
-    for (int i = 0; i < 16 && g_main_context_pending(nullptr); ++i) {
-        g_main_context_iteration(nullptr, false);
-    }
-}
-// One iteration of the default main context that also wakes on the display
-// connection and the host's wake descriptor: prepare, query its descriptors
-// (twice: once for the count), poll all of them for at most `milliseconds`
-// (negative: the context's own timeout) or not at all when a source is
-// ready, then check and dispatch.
-void accessibility_wait(int display_fd, int wake_fd, int milliseconds) {
-    GMainContext* context = g_main_context_default();
-    if (!g_main_context_acquire(context)) {
-        return;
-    }
-    gint priority = 0;
-    gint timeout = -1;
-    const gboolean ready = g_main_context_prepare(context, &priority);
-    int count = g_main_context_query(context, priority, &timeout, nullptr, 0);
-    // The descriptor capacity stays the int it was counted as, so passing it
-    // back to GLib (query and check) narrows nothing.
-    const int capacity = std::max(0, count);
-    std::vector<GPollFD> native(static_cast<std::size_t>(capacity));
-    count = g_main_context_query(context, priority, &timeout, native.data(), capacity);
-    if (count > capacity) {
-        g_main_context_release(context);
-        return;
-    }
-    // The display and wake descriptors first, then the context's, in order.
-    std::vector<pollfd> descriptors{{display_fd, POLLIN, 0}, {wake_fd, POLLIN, 0}};
-    for (const GPollFD& descriptor : native) {
-        const pollfd entry{descriptor.fd, static_cast<short>(descriptor.events), 0};
-        descriptors.push_back(entry);
-    }
-    int wait = timeout;
-    if (milliseconds >= 0 && timeout < 0) {
-        wait = milliseconds;
-    }
-    if (milliseconds >= 0 && timeout >= 0) {
-        wait = std::min(milliseconds, timeout);
-    }
-    if (ready) {
-        wait = 0;
-    }
-    static_cast<void>(poll(descriptors.data(), descriptors.size(), wait));
-    for (std::size_t i = 0; i < native.size(); ++i) {
-        native[i].revents = descriptors[i + 2].revents;
-    }
-    const gboolean dispatch = g_main_context_check(context, priority, native.data(), capacity);
-    if (dispatch) {
-        g_main_context_dispatch(context);
-    }
-    g_main_context_release(context);
 }
 } // namespace gui_forms::host::linux_detail

@@ -159,6 +159,12 @@ constexpr UINT pointer_hit_test_message = 0x0250;
 // Wakes the window at a touch or pen contact's hold deadline
 // (touch_contact_rules.hpp: a contact held still completes its ring).
 constexpr UINT_PTR touch_hold_timer = 6;
+// Asks again whether a UI Automation client listens
+// (detail::windows_assistive_technology_listening): armed by a client's
+// request and kept while one listens, at most once a second. Without a
+// client it is not armed.
+constexpr UINT_PTR assistive_timer = 7;
+constexpr UINT assistive_timer_milliseconds = 1000;
 // A finger's contact jitters more than a mouse moves between a press and
 // its release: touch measures its slop and double-tap distance at twice
 // the system's mouse drag and double-click rectangles, and at least at the
@@ -2618,8 +2624,32 @@ public:
             return;
         }
         compositor_generation_ = next;
+        if (state.assistive_technology) {
+            arm_assistive_check();
+        }
         static_cast<void>(dispatch(HostCompositorEvent{state}));
         collect_damage();
+    }
+
+    // A UI Automation client asked for the tree, or one listens: ask again
+    // within a second (at most once a second), so a client arriving or
+    // leaving reaches CompositorState::assistive_technology.
+    void arm_assistive_check() noexcept {
+        if (assistive_timer_armed_ || hwnd_ == nullptr) {
+            return;
+        }
+        assistive_timer_armed_ = SetTimer(hwnd_, assistive_timer, assistive_timer_milliseconds, nullptr) != 0;
+    }
+
+    void check_assistive_technology() {
+        const bool listening = detail::windows_assistive_technology_listening();
+        if (!listening) {
+            KillTimer(hwnd_, assistive_timer);
+            assistive_timer_armed_ = false;
+        }
+        if (listening != (*model_).compositor_state().assistive_technology) {
+            report_compositor_state();
+        }
     }
 
     // The next frame keeps alpha while the window's backdrop is not opaque.
@@ -3141,6 +3171,10 @@ public:
                 touch_hold_wake();
                 return 0;
             }
+            if (wparam == assistive_timer) {
+                check_assistive_technology();
+                return 0;
+            }
             if (wparam == modal_live_surface_timer) {
                 // Do not enter retained polling/layout from the native modal
                 // loop. Sample and present only the newest live generation,
@@ -3263,6 +3297,7 @@ public:
         case WM_GETOBJECT:
             if (static_cast<LONG>(lparam) == OBJID_CLIENT) { return accessibility_.object(wparam); }
             if (WindowsAccessibility::automation_request(lparam)) {
+                arm_assistive_check();
                 return accessibility_.automation_object(wparam, lparam);
             }
             break;
@@ -3273,6 +3308,8 @@ public:
         case WM_ENDSESSION: return end_session(wparam != FALSE);
         case WM_DESTROY:
             unmark_outside_modality(hwnd_);
+            KillTimer(hwnd_, assistive_timer);
+            assistive_timer_armed_ = false;
             stop_manipulation();
             stop_touch();
             (*title_state_).window = nullptr;
@@ -6018,6 +6055,8 @@ private:
     windows_detail::DirectManipulationInput manipulation_;
     windows_detail::ManipulationTracker manipulation_tracker_{};
     bool manipulation_timer_armed_{};
+    // assistive_timer runs (arm_assistive_check).
+    bool assistive_timer_armed_{};
     bool manipulation_refused_{};
     bool in_manipulation_report_{};
     // Touch and pen contacts in progress (touch_pointer), and whether the

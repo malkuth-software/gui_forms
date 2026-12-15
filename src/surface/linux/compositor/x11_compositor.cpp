@@ -73,7 +73,8 @@ bool X11CompositorWatch::compositor_present() const {
   return present;
 }
 
-CompositorState x11_compositor_state(bool compositor_present, bool argb_window, bool reduced_motion,
+CompositorState x11_compositor_state(bool compositor_present, bool argb_window,
+                                     const X11DesktopPreferences &preferences,
                                      CompositorGeneration generation) noexcept {
   CompositorState state{};
   state.generation = generation;
@@ -88,8 +89,10 @@ CompositorState x11_compositor_state(bool compositor_present, bool argb_window, 
       WindowBackdropSupport::host_unsupported;
   state.transparency_enabled = true;
   state.reduced_transparency = false;
-  state.high_contrast = false;
-  state.reduced_motion = reduced_motion;
+  state.high_contrast = preferences.high_contrast;
+  state.reduced_motion = preferences.reduced_motion;
+  state.dark_scheme = preferences.dark_scheme;
+  state.assistive_technology = preferences.assistive_technology;
   return state;
 }
 

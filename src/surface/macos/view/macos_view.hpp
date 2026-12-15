@@ -247,6 +247,10 @@ NS_ASSUME_NONNULL_BEGIN
     // A held mouse event is being delivered (replayHeldMouseEvent:): the
     // touch source has already judged it the mouse's.
     BOOL _replayingHeldMouse;
+    // The view observes NSWorkspace's voiceOverEnabled (key-value
+    // observing; CompositorState::assistive_technology) until dealloc or
+    // shutdown removes it.
+    BOOL _observingVoiceOver;
 }
 - (instancetype)initWithModel:(std::unique_ptr<Window>)model
        transparentFullSizeContent:(BOOL)transparentFullSizeContent
@@ -310,6 +314,8 @@ NS_ASSUME_NONNULL_BEGIN
 // boundary (call_failing_fast). The answers that live in a category are
 // declared with it.
 - (void)answerAccessibilityDisplayOptionsChanged:(NSNotification*)notification;
+- (void)answerVoiceOverChanged;
+- (void)stopObservingVoiceOver;
 - (void)answerSystemColoursChanged:(NSNotification*)notification;
 - (void)answerApplicationActivityChanged:(NSNotification*)notification;
 - (void)answerViewDidChangeEffectiveAppearance;

@@ -10,6 +10,9 @@
 #endif
 #include "../compositor/x11_compositor.hpp"
 #include "../settings/xsettings_watch.hpp"
+#if defined(GUI_FORMS_LINUX_DBUS)
+#include "../settings/desktop_bus_watch.hpp"
+#endif
 #include "../../../host/linux/application/linux_input_rules.hpp"
 #include "../../../host/touch/touch_contact_rules.hpp"
 #include "gui_forms/types/extent/extent.hpp"
@@ -830,6 +833,11 @@ public:
   // (HostInputSettingsEvent); a window whose settings already match ignores
   // the report.
   void report_input_settings();
+  // The desktop's preferences every window reports (x11_compositor_state).
+  [[nodiscard]] X11DesktopPreferences desktop_preferences() const;
+  // After the bus was served: every window reports its compositor state
+  // again when the portal or the accessibility status changed.
+  void take_desktop_bus_changes();
   // The interval click counting uses: the reported one, or the default
   // before the watch exists.
   [[nodiscard]] std::uint32_t double_click_milliseconds() const noexcept;
@@ -913,6 +921,14 @@ public:
   std::unique_ptr<X11CompositorWatch> compositor;
   // Made at the end of Runtime(), released before the display closes.
   std::unique_ptr<XSettingsWatch> input_settings;
+#if defined(GUI_FORMS_LINUX_DBUS)
+  // The portal's appearance and the accessibility status on the session
+  // bus (desktop_bus_watch.hpp), with the process's bus held for it. Made
+  // with input_settings; released after every window, before the display
+  // closes.
+  std::unique_ptr<DesktopBusWatch> desktop_bus;
+  bool desktop_bus_held{};
+#endif
   ::Window clipboard_owner{};
   std::string clipboard_text;
   HostImage clipboard_image;

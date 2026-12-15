@@ -2327,7 +2327,29 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
     endif()
     find_package(X11 REQUIRED)
     find_package(PkgConfig REQUIRED)
-    pkg_check_modules(GUI_FORMS_ATK REQUIRED IMPORTED_TARGET atk atk-bridge-2.0 gio-2.0)
+    # The accessibility bridge (src/surface/linux/accessibility/
+    # linux_accessibility.hpp): atk, ATK with GNOME's atk-bridge; or atspi,
+    # GUI.Forms' own AT-SPI bridge on STXlib's D-Bus client (stxlib::dbus),
+    # with no ATK. ATK stays the default until client walks match on both.
+    set(GUI_FORMS_LINUX_ACCESSIBILITY "atk" CACHE STRING "The Linux host's accessibility bridge: atk or atspi")
+    set_property(CACHE GUI_FORMS_LINUX_ACCESSIBILITY PROPERTY STRINGS atk atspi)
+    if(NOT GUI_FORMS_LINUX_ACCESSIBILITY STREQUAL "atk" AND NOT GUI_FORMS_LINUX_ACCESSIBILITY STREQUAL "atspi")
+        message(FATAL_ERROR "GUI_FORMS_LINUX_ACCESSIBILITY must be atk or atspi, not '${GUI_FORMS_LINUX_ACCESSIBILITY}'")
+    endif()
+    if(GUI_FORMS_LINUX_ACCESSIBILITY STREQUAL "atspi" AND NOT TARGET stxlib::dbus)
+        message(FATAL_ERROR "GUI_FORMS_LINUX_ACCESSIBILITY=atspi needs STXlib's stxlib::dbus target "
+                            "(stx cmake/Stxlib.cmake exports it from an STXlib that has stx_dbus)")
+    endif()
+    # The pkg-config modules the host links: gio always (desktop
+    # notifications, and the GLib main context the host waits on), ATK and
+    # its bridge only for the atk bridge. The target keeps its name for both,
+    # so the installed package and the tests name one target.
+    if(GUI_FORMS_LINUX_ACCESSIBILITY STREQUAL "atk")
+        set(GUI_FORMS_LINUX_PKG_MODULES atk atk-bridge-2.0 gio-2.0)
+    else()
+        set(GUI_FORMS_LINUX_PKG_MODULES gio-2.0)
+    endif()
+    pkg_check_modules(GUI_FORMS_ATK REQUIRED IMPORTED_TARGET ${GUI_FORMS_LINUX_PKG_MODULES})
     if(TARGET X11::Xcursor)
         set(GUI_FORMS_XCURSOR_AVAILABLE ON)
     endif()
@@ -2348,7 +2370,7 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
         src/host/linux/application/linux_input_rules.cpp
         src/host/touch/touch_contact_rules.cpp
         src/surface/linux/settings/xsettings_watch.cpp
-        src/surface/linux/accessibility/linux_accessibility.cpp
+        src/surface/linux/application/linux_event_wait.cpp
         src/surface/linux/services/linux_services.cpp
         src/surface/linux/services/x11_foreign_window.cpp
         src/surface/linux/services/x11_tray_icons.cpp
@@ -2362,6 +2384,26 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
     # high-integrity build does not read (cmake/HighIntegrity.cmake).
     if(NOT GUI_FORMS_HIGH_INTEGRITY)
         target_sources(gui_forms_host_linux PRIVATE src/surface/linux/locale/posix_locale.cpp)
+    endif()
+    if(GUI_FORMS_LINUX_ACCESSIBILITY STREQUAL "atk")
+        target_sources(gui_forms_host_linux PRIVATE src/surface/linux/accessibility/linux_accessibility.cpp)
+    else()
+        target_sources(gui_forms_host_linux PRIVATE
+            src/host/linux/accessibility/atspi_mapping.cpp
+            src/surface/linux/accessibility/atspi_bridge.cpp)
+        target_compile_definitions(gui_forms_host_linux PRIVATE GUI_FORMS_LINUX_ACCESSIBILITY_ATSPI=1)
+    endif()
+    # The session bus through STXlib's own D-Bus client: the desktop
+    # portal's appearance (high contrast, color scheme, reduced motion) and
+    # the accessibility status (an assistive technology attached). Without
+    # stxlib::dbus (an STXlib before stx_dbus) the host reads neither.
+    if(TARGET stxlib::dbus)
+        target_sources(gui_forms_host_linux PRIVATE
+            src/host/linux/settings/desktop_bus_parse.cpp
+            src/surface/linux/services/linux_desktop_bus.cpp
+            src/surface/linux/settings/desktop_bus_watch.cpp)
+        target_link_libraries(gui_forms_host_linux PRIVATE stxlib::dbus)
+        target_compile_definitions(gui_forms_host_linux PRIVATE GUI_FORMS_LINUX_DBUS=1)
     endif()
     set_target_properties(gui_forms_host_linux PROPERTIES POSITION_INDEPENDENT_CODE ON)
     target_link_libraries(gui_forms_host_linux PUBLIC gui_forms_core gui_forms_controls gui_forms_skia
