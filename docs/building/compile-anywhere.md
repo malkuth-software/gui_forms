@@ -16,6 +16,7 @@ GUI.Forms targets 64-bit platforms only. Intel Macs are not a target.
 | macOS arm64 | macOS arm64 | works |
 | macOS arm64 | Windows x86_64 | compiles |
 | Linux x86_64 | Linux x86_64 | works |
+| Linux x86_64 | macOS arm64 | compiles |
 | Linux arm64 | Linux arm64 | works |
 | Windows x86_64 | Windows x86_64 | works |
 | Windows arm64 | Windows arm64 | scheduled |
@@ -149,11 +150,33 @@ the API metadata.
 
 ## macOS
 
-GUI.Forms builds macOS programs on a Mac, against Apple's SDK. The
-declarations a macOS build needs (the AppKit and CoreGraphics headers, the C
-library and kernel headers, and the link stubs) come from that SDK, which
-ships with Xcode under Apple's license terms. Unlike Windows, macOS has no
-published, openly licensed description of its API.
+GUI.Forms builds macOS programs on a Mac against Apple's SDK, and on Linux
+and Windows hosts through STXlib's own macOS declarations, the way Go's
+toolchain builds for macOS. The second route reads no Apple file on the build
+host:
+
+- **Declarations.** STXlib's `tools/macos_api` generator runs on a Mac
+  against the installed SDK and records facts: constant values, sizes,
+  alignments and offsets, enumerator values, symbol spellings per
+  architecture, Objective-C classes, selectors and method types, and each
+  symbol's library install name. It writes them as STXlib's own headers
+  under `src/hosted/macos/api/include`, covering what GUI.Forms, STXlib, stx,
+  the devkit and the LLVM runtimes use, with a generation record of the SDK
+  version, generator commit and input and output hashes.
+- **Linking by name.** Each link writes its own request: one text stub per
+  library naming only the symbols the program imports, from the generated
+  install-name table (`tools/macos_api/link_by_name.py`). `ld64.lld` records
+  each install name in the program, as Go's linker does.
+- **Runtimes.** libc++, libc++abi, libunwind and compiler-rt's builtins of
+  LLVM 23.1.7 are built static against the generated headers
+  (`tools/macos_runtimes` in STXlib).
+
+The toolchain file is STXlib's `cmake/macos-from-linux.cmake` (macOS 14.0
+minimum); the preset `macos-arm64-from-linux` uses it, and
+`tools/build_macos_from_linux.sh arm64` builds STXlib, GUI.Forms and the
+devkit's Gallery app bundle. A program built this way is
+compared with the SDK on a Mac: `facts_check.mm`, built on both sides,
+prints the same facts.
 
 ## The web
 

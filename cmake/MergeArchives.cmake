@@ -4,7 +4,9 @@
 # Inputs: OUTPUT, the archive written (replaced whole); INPUTS, the archives
 # whose members it holds, in order (a member name repeated across inputs is
 # kept twice: the linker reads both); TOOL, Apple's libtool (KIND libtool) or
-# llvm-ar or GNU ar (KIND mri, reading an MRI script). Failure: the configure-time
+# llvm-ar or GNU ar (KIND mri, reading an MRI script); FORMAT, optional, the
+# archive format llvm-ar writes (darwin for a macOS target: llvm-ar's own
+# default follows the host). Failure: the configure-time
 # FATAL_ERROR names the tool's output, and OUTPUT is left absent, never half
 # written (the tool writes a temporary name, renamed when it succeeds).
 foreach(_gf_variable IN ITEMS OUTPUT INPUTS TOOL KIND)
@@ -24,7 +26,11 @@ elseif(KIND STREQUAL "mri")
     endforeach()
     string(APPEND _gf_script "SAVE\nEND\n")
     file(WRITE "${OUTPUT}.mri" "${_gf_script}")
-    execute_process(COMMAND "${TOOL}" -M INPUT_FILE "${OUTPUT}.mri"
+    set(_gf_format "")
+    if(DEFINED FORMAT AND NOT FORMAT STREQUAL "")
+        set(_gf_format "--format=${FORMAT}")
+    endif()
+    execute_process(COMMAND "${TOOL}" ${_gf_format} -M INPUT_FILE "${OUTPUT}.mri"
                     RESULT_VARIABLE _gf_result OUTPUT_VARIABLE _gf_output ERROR_VARIABLE _gf_output)
 else()
     message(FATAL_ERROR "MergeArchives.cmake: KIND is libtool or mri, not ${KIND}")
