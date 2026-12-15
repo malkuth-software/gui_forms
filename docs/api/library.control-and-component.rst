@@ -6498,6 +6498,14 @@ Functions, constants and aliases
 
 ``#include <gui_forms/layout/types/layout_types.hpp>`` (:src:`source <include/gui_forms/layout/types/layout_types.hpp>`)
 
+.. cpp:function:: constexpr bool unconstrained_extent(double offered) noexcept
+
+   Whether ``offered`` is no constraint: practical_unbounded_extent or more (get_preferred_size turns a zero proposal into it), or not finite.
+
+.. cpp:function:: constexpr double offered_or_natural(double offered, double natural) noexcept
+
+   The extent a control that takes what it is offered measures on one axis: the offer, or, offered none (unconstrained_extent), its natural extent. Echoing an unconstrained offer reports a 1e9 control, which a scroll container then takes into its extent; every measure that returns its offer goes through this (gui_forms_natural_size_tests hunts the class).
+
 .. cpp:function:: constexpr AvailableExtent definite_extent(LogicalLength extent) noexcept
 
 .. cpp:function:: constexpr AvailableExtent at_most_extent(LogicalLength extent) noexcept

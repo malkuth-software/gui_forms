@@ -3484,7 +3484,7 @@ Functions, constants and aliases
 
 .. cpp:function:: void check_target_sizes(const SemanticSnapshot& snapshot, std::vector<WindowGuidelineFinding>& findings)
 
-   Appends a target_size finding for each undersized, crowded target.
+   Appends a target_size finding for each undersized, crowded target. An item of a list, tree, table or tree grid that is short only where the collection's viewport cuts it (a row half scrolled out) is judged by its whole box, which scrolling shows, and is not reported.
 
 .. cpp:function:: void check_named_actions(const SemanticSnapshot& snapshot, std::vector<WindowGuidelineFinding>& findings)
 
