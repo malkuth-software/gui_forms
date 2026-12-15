@@ -150,6 +150,7 @@ public:
     [[nodiscard]] bool measures_children_in_arrange() const noexcept override;
     // Whether the last layout's item records use `rem`.
     [[nodiscard]] bool uses_root_font_units() const noexcept override { return uses_rem_; }
+    [[nodiscard]] bool uses_device_pixel_units() const noexcept override { return uses_dpx_; }
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
@@ -231,6 +232,9 @@ private:
     // asks for it).
     std::vector<FontRelativeBasis> item_fonts_{};
     bool uses_rem_{};
+    // Whether the last layout read a physical length (`dpx`): a display
+    // scale change then lays the panel out again.
+    bool uses_dpx_{};
     std::vector<BlockFlowItemInput> inputs_{};
     BlockFlowLayoutWorkspace workspace_{};
     BlockFlowLayoutWorkspace arranged_{};

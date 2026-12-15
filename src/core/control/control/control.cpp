@@ -4147,6 +4147,8 @@ FontSpec Control::layout_font() const noexcept {
 
 bool Control::uses_root_font_units() const noexcept { return false; }
 
+bool Control::uses_device_pixel_units() const noexcept { return false; }
+
 void Control::note_containing_block(const Control& child, const Control& ancestor) {
     SurfaceRoot* const owning_root = attached_root();
     if (owning_root != nullptr) {
@@ -4515,6 +4517,17 @@ void Control::on_margin_changed() {}
 void Control::prepare_write(const decltype(padding)&, Insets& value) {
     require_mutable();
     validate_insets(value, "GUI.Forms padding must be finite and nonnegative");
+}
+
+std::shared_ptr<const ChildRelations> Control::child_relations() const {
+    return std::shared_ptr<const ChildRelations>{};
+}
+
+void Control::set_child_relations(const std::shared_ptr<const ChildRelations>& relations) {
+    require_mutable();
+    if (relations) {
+        throw std::invalid_argument("GUI.Forms child relations: this control keeps none over its children");
+    }
 }
 
 void Control::written(const decltype(padding)&) {
@@ -6457,6 +6470,14 @@ void Control::on_scale_settled(double) {}
 bool Control::paint_depends_on_size() const noexcept {
     const bool depends = has_style(ControlStyles::resize_redraw);
     return depends;
+}
+
+bool Control::claims_boundary_line(BoundarySide) const noexcept {
+    return false;
+}
+
+bool Control::draws_boundary_line(BoundarySide) const noexcept {
+    return false;
 }
 
 namespace {

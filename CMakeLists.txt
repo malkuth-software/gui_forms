@@ -1495,6 +1495,7 @@ add_library(gui_forms_controls STATIC
     src/controls/form_catalog/form_catalog.cpp
     src/controls/connected_controls/connected_controls.cpp
     src/controls/panel/panel.cpp
+    src/controls/layout_audit/layout_audit.cpp
     src/controls/panel/group_box/group_box.cpp
     src/controls/panel/picture_box/picture_box.cpp
     src/controls/label/label.cpp
@@ -1625,6 +1626,7 @@ add_library(gui_forms_controls STATIC
     src/controls/panel/anchored_overlay_layer/anchored_overlay_placement/anchored_overlay_placement.cpp
     src/controls/panel/anchored_overlay_layer/anchored_overlay_layer.cpp
     src/controls/scrollable_control/container_control/container_control.cpp
+    src/controls/scrollable_control/container_control/layout_operators.cpp
     src/controls/scrollable_control/container_control/user_control/user_control.cpp
     src/controls/composite_control/composite_evaluator.cpp
     src/controls/composite_control/composite_control.cpp

@@ -186,4 +186,8 @@ inline constexpr TypeTag<LayoutDirection> layout_direction{};
 
 } // namespace types
 
+// The physical side of a control's border box a boundary line lies on
+// (gui-study item 24): in this order, which is also Panel's keyline order.
+enum class BoundarySide : std::uint8_t { top, bottom, left, right };
+
 } // namespace gui_forms

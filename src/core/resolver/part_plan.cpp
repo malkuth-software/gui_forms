@@ -248,6 +248,22 @@ ThemeEngine::PartPlan ThemeEngine::plan_from_rules(const Control& control, const
                 value.number = std::min(std::max(taken, declared.minimum), declared.maximum);
             }
         }
+        if (result.resolution.parameters_read_dpx) {
+            // A physical length (gui-study item 25): whole device pixels at
+            // the surface's scale, within the parameter's range.
+            const double device_pixel = device_pixel_size(control);
+            const PrimitiveDescriptor& described = (*result.resolution.primitive).descriptor();
+            for (std::size_t index = 0; index < result.resolution.parameters.count; ++index) {
+                const double count = result.resolution.parameter_dpx[index];
+                if (count == 0.0 || index >= described.parameters.size()) {
+                    continue;
+                }
+                const PrimitiveParameterDeclaration& declared = described.parameters[index];
+                PrimitiveParameterValue& value = result.resolution.parameters.values[index];
+                const double taken = count * device_pixel;
+                value.number = std::min(std::max(taken, declared.minimum), declared.maximum);
+            }
+        }
         if (context.high_contrast) {
             // The pass's colours stand over every declaration's: each colour
             // parameter takes the high-contrast colour of its origin, drawn as

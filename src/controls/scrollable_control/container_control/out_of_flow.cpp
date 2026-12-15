@@ -135,7 +135,8 @@ Rect place_absolute_child(Control& child, const AbsoluteItem& given, const Conta
     // over-constrained case does.
     const BoxSides<AutoLengthPercentage> inset = used_insets(item.positioning, block.direction);
     const FontRelativeBasis font =
-        layout_style_property::font_relative_basis(child, layout_style_property::absolute_item_units(item));
+        layout_style_property::font_relative_basis(child, layout_style_property::absolute_item_units(item),
+                                                   container.scale);
     layout_style_property::transfer_aspect_ratio(item.aspect_ratio, item.width, item.height, box.width, true,
                                                  box.height, true, font);
     const Insets margin = child.margin.read();

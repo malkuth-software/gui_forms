@@ -280,6 +280,11 @@ struct MaterialLowering final {
     // `keep_gradients`, no gradient is resolved at the lowering, so that
     // each keeps its lengths.
     double em{};
+    // What the lowering reads a physical length (`dpx`, gui-study item 25)
+    // as, per device pixel: lowered at 0 and at 1, the difference of each
+    // length is its count of device pixels (MaterialDeclaration::
+    // dpx_lengths).
+    double device_pixel{};
     bool keep_gradients{};
     // Whether `font-family` resolves live application font families by name
     // after the bundled families (ThemeCompileInput::admit_app_fonts).

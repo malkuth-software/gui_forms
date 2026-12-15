@@ -17,6 +17,7 @@
 #include "../../theme_language/syntax_tree/theme_syntax_tree.hpp"
 
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+#include "gui_forms/layout/spacing/spacing.hpp"
 
 #include <algorithm>
 #include <array>
@@ -681,12 +682,15 @@ bool finite_calc_value(const CalcValue& value) noexcept {
 }
 
 // The units a length may be written in, and the component of the linear
-// sum each sets: `px`, and the font-relative `em`, `rem` and `ch` (layout
-// study, stage B). False for any other unit.
+// sum each sets: `px`, the font-relative `em`, `rem` and `ch` (layout
+// study, stage B), and the physical `dpx` (gui-study item 25), which its
+// readers check further (physical_admitted). False for any other unit.
 bool read_length_unit(std::string_view unit, double number, LengthPercentage& value) noexcept {
     LengthPercentage read{};
     if (equals_ascii_folded(unit, "px")) {
         read.length = LogicalLength{number};
+    } else if (equals_ascii_folded(unit, "dpx")) {
+        read.dpx = number;
     } else if (equals_ascii_folded(unit, "em")) {
         read.em = number;
     } else if (equals_ascii_folded(unit, "rem")) {
@@ -698,6 +702,22 @@ bool read_length_unit(std::string_view unit, double number, LengthPercentage& va
     }
     value = read;
     return true;
+}
+
+// A spacing name (gui-study item 22: optical, part, related, group,
+// groups, section, region) as the fixed length it stands for, in logical
+// pixels: it follows no font. False for any other word.
+bool read_spacing_name(const ValueReader& reader, std::size_t index, LengthPercentage& value) noexcept {
+    const std::string_view written = value_text(reader, index);
+    for (const SpacingName& entry : spacing_names) {
+        if (equals_ascii_folded(written, entry.name)) {
+            LengthPercentage read{};
+            read.length = LogicalLength{entry.length};
+            value = read;
+            return true;
+        }
+    }
+    return false;
 }
 
 bool length_function(const ValueReader& reader, std::size_t index, std::size_t last) noexcept {
@@ -713,7 +733,7 @@ LengthPercentage linear_part(const LengthPercentage& value) {
 
 bool zero_linear(const LengthPercentage& value) noexcept {
     return value.length.value() == 0.0 && value.percent == 0.0 && value.em == 0.0 && value.rem == 0.0 &&
-           value.ch == 0.0;
+           value.ch == 0.0 && value.dpx == 0.0;
 }
 
 void scale_linear(LengthPercentage& value, double factor) noexcept {
@@ -722,6 +742,7 @@ void scale_linear(LengthPercentage& value, double factor) noexcept {
     value.em = value.em * factor;
     value.rem = value.rem * factor;
     value.ch = value.ch * factor;
+    value.dpx = value.dpx * factor;
 }
 
 void divide_linear(LengthPercentage& value, double divisor) noexcept {
@@ -730,6 +751,7 @@ void divide_linear(LengthPercentage& value, double divisor) noexcept {
     value.em = value.em / divisor;
     value.rem = value.rem / divisor;
     value.ch = value.ch / divisor;
+    value.dpx = value.dpx / divisor;
 }
 
 void add_linear(LengthPercentage& value, const LengthPercentage& operand, double sign) noexcept {
@@ -738,6 +760,7 @@ void add_linear(LengthPercentage& value, const LengthPercentage& operand, double
     value.em = value.em + sign * operand.em;
     value.rem = value.rem + sign * operand.rem;
     value.ch = value.ch + sign * operand.ch;
+    value.dpx = value.dpx + sign * operand.dpx;
 }
 
 // Appends one node; false when the expression is full.
@@ -974,8 +997,21 @@ bool read_calc_factor(ValueReader& reader, std::size_t& index, std::size_t last,
         if (!read_length_unit(dimension_unit(reader, index), token_number(reader, index), value.value)) {
             return refuse(reader, DiagnosticCode::unit_not_admitted, index, dimension_unit(reader, index));
         }
+        // A physical length stands alone (gui-study item 25): in a sum or
+        // a bound it would mix device pixels with scaled units.
+        if (physical_length(value.value)) {
+            return refuse(reader, DiagnosticCode::value_form_not_admitted, index,
+                          "a dpx length in calc(), min(), max() or clamp(): a physical length stands alone");
+        }
         ++index;
         return true;
+    }
+    if (kind == TokenKind::ident) {
+        value = CalcValue{};
+        if (read_spacing_name(reader, index, value.value)) {
+            ++index;
+            return true;
+        }
     }
     if (kind == TokenKind::left_paren || is_function(reader, index, last, "calc")) {
         const bool read = read_calc_group(reader, index, value);
@@ -1105,6 +1141,12 @@ bool read_length_percentage(ValueReader& reader, std::size_t& index, std::size_t
         if (!read_length_unit(dimension_unit(reader, index), number, read)) {
             return refuse(reader, DiagnosticCode::unit_not_admitted, index, dimension_unit(reader, index));
         }
+        // A physical length is a whole number of device pixels, at least
+        // one (gui-study item 25).
+        if (physical_length(read) && !admitted_physical_length(number)) {
+            return refuse(reader, DiagnosticCode::value_out_of_range, index,
+                          "a dpx length is a whole number of device pixels from 1 to 64");
+        }
     } else if (kind == TokenKind::percentage) {
         number = token_number(reader, index);
         read = LengthPercentage{LogicalLength{0.0}, number};
@@ -1113,6 +1155,8 @@ bool read_length_percentage(ValueReader& reader, std::size_t& index, std::size_t
         if (number != 0.0) {
             return refuse(reader, DiagnosticCode::value_wrong_kind, index, "a length needs a unit");
         }
+    } else if (kind == TokenKind::ident && read_spacing_name(reader, index, read)) {
+        // A spacing name: its fixed length.
     } else {
         return refuse_not_a_quantity(reader, index);
     }
@@ -2631,14 +2675,15 @@ struct LinearComponent final {
 };
 
 // The nonzero components of a linear length, in the order written back:
-// percent, em, rem, ch, px. `count` is how many.
-std::size_t linear_components(const LengthPercentage& value, stx::Array<LinearComponent, 5U>& components) {
-    const stx::Array<LinearComponent, 5U> all{{
+// percent, em, rem, ch, px, dpx. `count` is how many.
+std::size_t linear_components(const LengthPercentage& value, stx::Array<LinearComponent, 6U>& components) {
+    const stx::Array<LinearComponent, 6U> all{{
         {value.percent, "%"},
         {value.em, "em"},
         {value.rem, "rem"},
         {value.ch, "ch"},
         {value.length.value(), "px"},
+        {value.dpx, "dpx"},
     }};
     std::size_t count = 0U;
     for (const LinearComponent& component : all) {
@@ -2653,7 +2698,7 @@ std::size_t linear_components(const LengthPercentage& value, stx::Array<LinearCo
 
 // A linear length as a sum without calc(): `4px`, `2em - 4px`, or `0px`.
 void append_linear_sum(std::string& text, const LengthPercentage& value) {
-    stx::Array<LinearComponent, 5U> components{};
+    stx::Array<LinearComponent, 6U> components{};
     const std::size_t count = linear_components(value, components);
     if (count == 0U) {
         text += "0px";
@@ -2672,7 +2717,7 @@ void append_linear_sum(std::string& text, const LengthPercentage& value) {
 }
 
 bool single_component(const LengthPercentage& value) {
-    stx::Array<LinearComponent, 5U> components{};
+    stx::Array<LinearComponent, 6U> components{};
     return linear_components(value, components) <= 1U;
 }
 

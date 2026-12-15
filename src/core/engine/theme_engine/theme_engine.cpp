@@ -66,6 +66,16 @@ double text_role_em(const Control& control, TextRole role) noexcept {
     return em;
 }
 
+double device_pixel_size(const Control& control) noexcept {
+    const BorrowedPointer<SurfaceRoot> surface = control.attached_surface_root();
+    if (!surface) {
+        return 1.0;
+    }
+    const double scale = (*surface).scale();
+    const double size = std::isfinite(scale) && scale > 0.0 ? 1.0 / scale : 1.0;
+    return size;
+}
+
 namespace detail {
 
 // Whether `theme` derives its dark variant (T4 phase 5): its rules are then
@@ -823,7 +833,7 @@ bool same_assembly(const AssembledPartMaterial& assembled, std::uint64_t rules_s
     if (assembled.fields != resolution.materials) {
         return false;
     }
-    if (!(assembled.box == box) || assembled.em != context.em) {
+    if (!(assembled.box == box) || assembled.em != context.em || assembled.device_pixel != context.device_pixel) {
         return false;
     }
     if (!(assembled.current_colour == context.current_colour)) {
@@ -874,6 +884,7 @@ const SurfaceMaterial& unkept_assembly(UnkeptAssemblies& window, std::uint64_t r
     held.fields = resolution.materials;
     held.box = keyed;
     held.em = context.em;
+    held.device_pixel = context.device_pixel;
     held.current_colour = context.current_colour;
     held.floor = floor;
     assemble_material(floor, resolution.materials, size, context, held.material);
@@ -918,6 +929,7 @@ const SurfaceMaterial& authored_material(UnkeptAssemblies& window, EnginePartRec
     (*held).fields = resolution.materials;
     (*held).box = keyed;
     (*held).em = context.em;
+    (*held).device_pixel = context.device_pixel;
     (*held).current_colour = context.current_colour;
     (*held).floor = floor;
     assemble_material(floor, resolution.materials, size, context, (*held).material);
@@ -1003,6 +1015,7 @@ bool show_content_in_high_contrast(const Control& control, const PartPaint& part
     const ResolvedControlRecipe recipe =
         theme.resolve(control, part.family, ordinary, part.states, part_name, part.control_type);
     MaterialAssemblyContext relative{};
+    relative.device_pixel = device_pixel_size(control);
     if (material_fields_read_em(resolution.materials)) {
         relative.em = text_role_em(control, resolved_text_role(control, resolution.font));
     }
@@ -1837,6 +1850,7 @@ const SurfaceMaterial* ThemeEngine::built_in_part_material(const Control& contro
     const ResolvedControlRecipe floor =
         theme.resolve(control, part.family, floor_context, part.states, part_name, part.control_type);
     MaterialAssemblyContext relative{};
+    relative.device_pixel = device_pixel_size(control);
     if (material_fields_read_em(resolution.materials)) {
         relative.em = text_role_em(control, resolved_text_role(control, resolution.font));
     }
@@ -1998,6 +2012,7 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
             detail::forced_material_fields(resolution.materials, context.surface, context.selected,
                                            high_contrast_palette_of(context), forced);
             MaterialAssemblyContext relative{};
+            relative.device_pixel = device_pixel_size(control);
             if (material_fields_read_em(forced.fields)) {
                 relative.em = text_role_em(control, resolved_text_role(control, resolution.font));
             }
@@ -2022,6 +2037,7 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
             const Theme& theme = control.effective_theme();
             const ControlVisualRecipe& light = theme.resolve((*material_role.value()), light_context);
             MaterialAssemblyContext relative{};
+            relative.device_pixel = device_pixel_size(control);
             if (material_fields_read_em(resolution.materials)) {
                 relative.em = text_role_em(control, resolved_text_role(control, resolution.font));
             }
@@ -2037,6 +2053,7 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
         } else if (resolution.materials_authored) {
             // The part's em and text colour, where a field reads them (P8c).
             MaterialAssemblyContext relative{};
+            relative.device_pixel = device_pixel_size(control);
             if (material_fields_read_em(resolution.materials)) {
                 relative.em = text_role_em(control, resolved_text_role(control, resolution.font));
             }

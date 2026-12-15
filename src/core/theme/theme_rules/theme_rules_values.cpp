@@ -1364,6 +1364,17 @@ void add_material_em(MaterialDeclaration& declaration, double em) noexcept {
     walk_material_lengths(declaration, walk);
 }
 
+void add_material_dpx(MaterialDeclaration& declaration, double device_pixel) noexcept {
+    if (declaration.dpx_lengths.empty()) {
+        return;
+    }
+    // A count of device pixels times the logical size of one: the adder
+    // takes any coefficient.
+    const double size = device_pixel > 0.0 ? device_pixel : 1.0;
+    EmAdder walk{.values = declaration.dpx_lengths, .em = size};
+    walk_material_lengths(declaration, walk);
+}
+
 void recipe_declaration_lengths(const RecipeDeclaration& declaration, std::vector<double>& lengths) {
     lengths.clear();
     RecipeDeclaration walked = declaration;
@@ -1525,10 +1536,20 @@ bool material_fields_read_em(const std::array<const MaterialDeclaration*, materi
     return false;
 }
 
+bool material_fields_read_dpx(const std::array<const MaterialDeclaration*, material_field_count>& fields) noexcept {
+    for (const MaterialDeclaration* const declaration : fields) {
+        if (declaration != nullptr && !(*declaration).initial && !(*declaration).dpx_lengths.empty()) {
+            return true;
+        }
+    }
+    return false;
+}
+
 void assemble_material(const SurfaceMaterial& floor,
                        const std::array<const MaterialDeclaration*, material_field_count>& fields, Size box,
                        MaterialAssemblyContext context, SurfaceMaterial& material) {
-    if (!material_fields_read_em(fields) && !material_fields_read_current_colour(fields)) {
+    if (!material_fields_read_em(fields) && !material_fields_read_dpx(fields) &&
+        !material_fields_read_current_colour(fields)) {
         assemble_material(floor, fields, box, material);
         return;
     }
@@ -1542,11 +1563,13 @@ void assemble_material(const SurfaceMaterial& floor,
         if (declaration == nullptr) {
             continue;
         }
-        if ((*declaration).em_lengths.empty() && (*declaration).current_colours.empty()) {
+        if ((*declaration).em_lengths.empty() && (*declaration).dpx_lengths.empty() &&
+            (*declaration).current_colours.empty()) {
             continue;
         }
         scaled.push_back(*declaration);
         add_material_em(scaled.back(), context.em);
+        add_material_dpx(scaled.back(), context.device_pixel);
         set_material_current_colour(scaled.back(), context.current_colour);
         sized[position] = &scaled.back();
     }

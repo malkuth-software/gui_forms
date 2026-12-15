@@ -66,6 +66,8 @@ namespace gui_forms {
 class Window;
 class SurfaceRoot;
 class Control;
+// A container's relations over its children (Control::child_relations).
+class ChildRelations;
 class Painter;
 struct PartPaint;
 // The theme, named here and defined in gui_forms/theme.hpp: control.hpp
@@ -1314,6 +1316,22 @@ public:
     // containers answer from their last layout's styles and item records;
     // the default is false.
     [[nodiscard]] virtual bool uses_root_font_units() const noexcept;
+    // Whether this control's layout reads physical lengths (`dpx`, a whole
+    // number of device pixels; gui-study item 25): then a display scale
+    // change lays it out again, at the settle's scale step. The CSS
+    // containers answer from their last layout; the default is false.
+    [[nodiscard]] virtual bool uses_device_pixel_units() const noexcept;
+    // The relations a container keeps over its own children (the GUI.Forms
+    // pairs, runs and shared lead column of a ContainerControl), held
+    // opaquely, so that children moved to another control can take theirs
+    // along (the form export's apply). Null when it keeps none.
+    [[nodiscard]] virtual std::shared_ptr<const ChildRelations> child_relations() const;
+    // Replaces the relations with `relations`, as child_relations gave
+    // them, naming this control's direct children; null clears them.
+    // Throws std::invalid_argument, keeping the relations it had, for a
+    // member that is no direct child or relations this control does not
+    // lay out. UI thread.
+    virtual void set_child_relations(const std::shared_ptr<const ChildRelations>& relations);
     // The container's invalidation policy (property-capabilities study,
     // decision 9): the kinds of a descendant's touch that escalate to this
     // control's subtree mark instead of staying with the descendant (for
@@ -1426,6 +1444,17 @@ public:
     // the strips the resize exposed or vacated are repainted. The default is
     // the resize_redraw style, which is on unless the control clears it.
     [[nodiscard]] virtual bool paint_depends_on_size() const noexcept;
+    // A hairline belongs to one boundary (gui-study item 24): where two
+    // regions meet, exactly one draws the line between them, the container
+    // holding both or, between siblings, the earlier one in child order
+    // (shared_boundary_owner, gui_forms/controls/layout_audit.hpp).
+    // claims_boundary_line: this control's look puts a line on `side` (a
+    // Panel's line border). draws_boundary_line: its paint draws that line
+    // now, the claim less the edges another region owns. Both false by
+    // default; a control that draws a boundary line answers both, and the
+    // layout audit reports two regions that both draw one edge's line.
+    [[nodiscard]] virtual bool claims_boundary_line(BoundarySide side) const noexcept;
+    [[nodiscard]] virtual bool draws_boundary_line(BoundarySide side) const noexcept;
     // The axes of the control's own size along which its children's layout
     // changes: a resize along another axis leaves every child where it was.
     // Read by the arrange pass when the control's size changes and kept as
@@ -2652,6 +2681,11 @@ private:
     // still holds that store (ControlGeometryAccess::facts).
     GeometryFacts geometry_facts_{};
     const detail::GeometryStore* geometry_facts_owner_{};
+    // The form-operator facts its container last wrote (gui-study items 18
+    // and 19), and that container: read only while it is still the parent
+    // (ControlGeometryAccess::operator_facts).
+    OperatorFacts operator_facts_{};
+    const Control* operator_facts_owner_{};
     std::vector<OwnerDecorationRecipe> owned_decorations_;
     std::unique_ptr<ActiveBorderState> active_border_{};
     ControlVisualStatus visual_status_{ControlVisualStatus::normal};

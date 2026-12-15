@@ -218,15 +218,21 @@ std::optional<RuleDiagnosticKind> parameter_defect(const PrimitiveDescriptor& de
         return RuleDiagnosticKind::parameter_wrong_kind;
     }
     if (number) {
-        if (!std::isfinite(declaration.number) || !std::isfinite(declaration.number_em)) {
+        if (!std::isfinite(declaration.number) || !std::isfinite(declaration.number_em) ||
+            !std::isfinite(declaration.number_dpx)) {
             return RuleDiagnosticKind::parameter_not_finite;
         }
-        // A value in em is held within the range when the part is painted.
+        // A value in em, or a physical length, is held within the range
+        // when the part is painted, where its font and scale are known.
         const bool em = declaration.number_em != 0.0;
-        if (em && declaration.kind != RuleValueKind::number) {
+        const bool dpx = declaration.number_dpx != 0.0;
+        if ((em || dpx) && declaration.kind != RuleValueKind::number) {
             return RuleDiagnosticKind::parameter_wrong_kind;
         }
-        if (!em && (declaration.number < parameter.minimum || declaration.number > parameter.maximum)) {
+        if (em && dpx) {
+            return RuleDiagnosticKind::parameter_wrong_kind;
+        }
+        if (!em && !dpx && (declaration.number < parameter.minimum || declaration.number > parameter.maximum)) {
             return RuleDiagnosticKind::parameter_out_of_range;
         }
     }
@@ -584,6 +590,7 @@ void CompiledThemeRules::add_rules(CompiledThemeRules& result, const ThemeRuleSh
                 value.value.kind = PrimitiveParameterKind::number;
                 value.value.number = declaration.number;
                 value.em = declaration.number_em;
+                value.dpx = declaration.number_dpx;
             } else if (declaration.kind == RuleValueKind::name) {
                 const PrimitiveParameterDeclaration& declared =
                     (*compiled.primitive).descriptor().parameters[parameter];
@@ -793,7 +800,10 @@ bool em_coefficients_fit(std::span<const double> em_lengths, std::size_t lengths
 bool em_lengths_fit(const MaterialDeclaration& declaration) {
     std::vector<double> lengths{};
     material_declaration_lengths(declaration, lengths);
-    return em_coefficients_fit(declaration.em_lengths, lengths.size());
+    // The physical lengths are counted the same way (gui-study item 25).
+    const bool fit = em_coefficients_fit(declaration.em_lengths, lengths.size()) &&
+                     em_coefficients_fit(declaration.dpx_lengths, lengths.size());
+    return fit;
 }
 
 bool em_lengths_fit(const RecipeDeclaration& declaration) {
@@ -1282,7 +1292,8 @@ bool style_declaration_admitted(const StyleDeclaration& declaration) noexcept {
     if (static_cast<std::size_t>(declaration.kind) > static_cast<std::size_t>(StylePropertyKind::boolean)) {
         return false;
     }
-    const bool finite = std::isfinite(declaration.number) && std::isfinite(declaration.em);
+    const bool finite = std::isfinite(declaration.number) && std::isfinite(declaration.em) &&
+                        std::isfinite(declaration.dpx);
     return finite;
 }
 
@@ -2692,6 +2703,7 @@ void CompiledThemeRules::resolve_primitive(const PartFacts& facts, const Matches
             result.parameters.values[declaration.parameter] = declaration.value;
             result.expressions[declaration.parameter] = declaration.expression ? &declaration.program : nullptr;
             result.parameter_em[declaration.parameter] = declaration.em;
+            result.parameter_dpx[declaration.parameter] = declaration.dpx;
             result.parameter_origins[declaration.parameter] = declaration.origin;
         }
     }
@@ -2699,6 +2711,9 @@ void CompiledThemeRules::resolve_primitive(const PartFacts& facts, const Matches
     for (std::size_t index = 0; index < result.parameters.count; ++index) {
         if (result.parameter_em[index] != 0.0) {
             result.parameters_read_em = true;
+        }
+        if (result.parameter_dpx[index] != 0.0) {
+            result.parameters_read_dpx = true;
         }
         const EngineExpression* const expression = result.expressions[index];
         if (expression != nullptr) {

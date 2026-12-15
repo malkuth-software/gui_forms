@@ -9,6 +9,7 @@
 #include "gui_forms/layout/geometry/geometry.hpp"
 
 #include <cstdint>
+#include <memory>
 
 namespace gui_forms {
 
@@ -60,5 +61,46 @@ constexpr void set_geometry_edge(GeometryFacts& facts, GeometrySide side, Geomet
 // The child's record as its current container last wrote it; none (all
 // zero) for a control whose parent holds no geometry.
 [[nodiscard]] GUI_FORMS_API GeometryFacts read_geometry_facts(const Control& child) noexcept;
+
+// A member's place in its container's form operators (gui-study items 18
+// and 19): the role it has in a pair, and its position in a run. Written
+// by the container (ContainerControl::pair_children, run_children, FormLayout
+// rows), read by the theme as :lead and :subject (paint only) and by the
+// semantic tree as the node's position in its set and the set's size.
+enum class PairRole : std::uint8_t { none, lead, subject };
+
+// The axis a run lays its members along: its container's main axis.
+enum class RunAxis : std::uint8_t { row, column };
+
+// How a run's members share the space its container gives them, as CSS
+// justify-content names it: left is start, center is center, right is
+// end, justify is space-between and equispaced is space-evenly. Left and
+// right are the leading and trailing edges: mirrored right to left.
+enum class RunDistribution : std::uint8_t { left, center, right, justify, equispaced };
+
+// One member of a run: a control (first and last the same), or a pair
+// (its lead first, its subject last).
+struct GUI_FORMS_API RunMember final {
+    std::shared_ptr<Control> first{};
+    std::shared_ptr<Control> last{};
+};
+
+struct GUI_FORMS_API OperatorFacts final {
+    PairRole pair{PairRole::none};
+    // One-based position in its run, and the run's member count; zero
+    // outside a run. A pair in a run is one member: its lead and its
+    // subject both carry the pair's position.
+    std::uint16_t run_position{};
+    std::uint16_t run_size{};
+
+    friend constexpr bool operator==(const OperatorFacts& left, const OperatorFacts& right) noexcept {
+        return left.pair == right.pair && left.run_position == right.run_position &&
+               left.run_size == right.run_size;
+    }
+};
+
+// The child's operator facts while the container that wrote them is still
+// its parent; none otherwise.
+[[nodiscard]] GUI_FORMS_API OperatorFacts read_operator_facts(const Control& child) noexcept;
 
 } // namespace gui_forms

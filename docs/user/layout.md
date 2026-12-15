@@ -95,6 +95,34 @@ Bounds are `Rect{x, y, width, height}` in the parent's client space:
 
 Reading arranged or absolute geometry may trigger the layout read barrier.
 
+### Spacing names
+
+A gap between or around controls is named by what the two things are to
+each other ({src}`include/gui_forms/layout/spacing/spacing.hpp`). Each name
+is a fixed length in logical pixels, set by GUI.Forms and not by a theme.
+
+| Name | The two things are | Value |
+| --- | --- | --- |
+| `optical` | a glyph and its box, a correction | 2px |
+| `part` | parts of one control: icon and label, title and description | 4px |
+| `related` | controls that work together: OK and Cancel | 8px |
+| `group` | items of one group: fields of one section | 12px |
+| `groups` | separate groups in one section | 16px |
+| `section` | sections of a page | 24px |
+| `region` | major regions | 32px |
+
+- A name reads the same length wherever it is admitted: a layout style
+  (`column-gap: group`, `padding: related part`,
+  `width: calc(100% - region)`), a geometry length, and a form's insets
+  and size attributes (`padding="related"`, `margin="part group"`).
+- Names follow the display scale like every logical length. They do not
+  follow the root font size or the text scale: those size text only.
+- Equal gaps mean equal relationships.
+- Inside before outside: a control's padding is its own, the gap between
+  controls is the parent's, and a control placed in a padded container
+  adds no second inset. The layout audit reports a doubled one
+  ([Alignment audit](#alignment-audit)).
+
 ## Base policy on every control
 
 Every `Control` carries the inputs the containers consume:
@@ -206,6 +234,13 @@ Units and functions:
   the root font size lays out again only the panels whose records use
   `rem`.
 - `ch`, the advance of `0` in the element's font.
+- `dpx`, device pixels: a physical length, a whole number from 1 to 64 that
+  stays that many device pixels at every display scale (a seam's width, a
+  hairline's inset). Every other unit is scaled. A `dpx` length stands
+  alone, never in `calc()`, `min()`, `max()` or `clamp()`, and a display
+  scale change lays out again only the panels whose records use it. The
+  form compiler lists each one as an audited exception (`note: physical
+  length`).
 - `calc()` sums and scales these and percentages; `min()`, `max()` and
   `clamp(lo, value, hi)` bound them. `clamp()` is `max(lo, min(value,
   hi))`, so `lo` wins over `hi`. A bounded length holds at most 16 terms.
@@ -407,6 +442,55 @@ a panel compares each child's edges with its neighbours in layout order
 only. A named well (`:within(#mix)`) is not matched; put a class on the
 controls instead.
 
+### Pairs and runs
+
+A **pair** is a caption beside its field; a **run** is members that fill
+a void. Neither is a control: the container keeps a record over its own
+children (`ContainerControl::pair_children`, `run_children`;
+{src}`include/gui_forms/controls/layout_operators.hpp`) and lowers it in
+its own layout, in the same pass and in linear time. A form writes them
+as `<pair>` and `<run>` (see [Forms](forms.md)).
+
+```xml
+<grid-panel id="lamp.fields" style="grid-template-columns: auto 1fr; column-gap: related">
+  <pair>
+    <label id="lamp.tint.caption" text="&amp;Tint"/>
+    <color-value-editor id="lamp.tint"/>
+  </pair>
+</grid-panel>
+```
+
+- **The lead column.** Every pair of a container shares one lead column,
+  as wide as its widest lead's max-content margin box. In a `GridPanel` the
+  lead takes column 1 and the subject column 2 of a row, unless their item
+  styles place them; in a `FlexPanel` column the lead stands in a column
+  before its subject (the subject starts after the column and the panel's
+  `column-gap`, and is at least as tall as the lead); in a `FlexPanel` row
+  the two are items side by side. Leads align to their subjects' first
+  baselines. Right to left, the column is on the right.
+- **Lead scope.** A `LeadColumn` shared by several containers
+  (`share_lead_column`, the form's `lead-scope="yes"`) gives every pair
+  of all of them the widest lead of any. A change of its width lays the
+  other containers out again in the same flush.
+- **Names and keys.** A `Label` lead labels its subject
+  (`Label::set_labelled_control`): its text is the subject's spoken name
+  when the subject has none, and its mnemonic focuses the subject. A
+  `FormLayout` row is the run-time form of a pair.
+- **Theme facts.** The lead and the subject carry `:lead` and `:subject`,
+  paint-only facts like the geometry's relation facts: a rule that reads
+  one sets no font or size.
+- **Runs.** A run's members lie along its `FlexPanel`'s main axis in
+  document order; `distribute` gives the free space of their line to the
+  members' main-axis auto margins: `left` packs them at the leading edge
+  (CSS `justify-content: start`), `center` in the middle, `right` at the
+  trailing edge (`end`), `justify` puts the first and last at the edges
+  (`space-between`), `equispaced` gives equal space before, between and
+  after them (`space-evenly`). Left and right are mirrored right to left.
+  A run sets no gap and implies no contact. Each member publishes its
+  position in the run and the run's size to assistive technology; a pair in
+  a run is one member. While the panel's main axis is not the run's axis
+  the members flow as plain items.
+
 ### Grid spans and placement
 
 A `GridPanel` owns its **spans**: regions that fuse cells, each a
@@ -601,12 +685,30 @@ Bidirectional text inside a text control is the GUI.Forms text engine's
 ## Scrolling
 
 `ScrollableControl` is the shared base for `Panel` and `ContainerControl`.
-- `auto_scroll`, `auto_scroll_margin`, `auto_scroll_min_size` and
+It has two scroll settings:
+
+| `auto_scroll` | `has_scrollbars` | Behaviour |
+| --- | --- | --- |
+| true (default) | true (default) | The content scrolls when it overflows; a bar stands beside the viewport on each overflowing axis and on no other. |
+| true | false | Autohide: the bars take no space and show over the content's bottom and right edges while it scrolls, hiding 0.9 s after it stops; a held thumb, arrow or track keeps them. |
+| false | either | Windows Forms' `AutoScroll = false`: no automatic bars; `set_hscroll` and `set_vscroll` show them by hand. |
+
+- Windows Forms' `AutoScroll` is false by default; here it is true. A port
+  that relied on the old default writes `auto_scroll = false` where content
+  must clip instead (see
+  [For Windows Forms developers](for-windows-forms-developers.md)).
+- The anchors are fixed at upper and inline start: upper left, and right
+  to left upper right. When the content or the viewport changes size the
+  scroll position, measured from the content's top and inline start, is
+  kept, clamped to the new range: the upper inline-start content point
+  stays put.
+- `auto_scroll_margin`, `auto_scroll_min_size` and
   `auto_scroll_position` determine a two-axis content extent.
 - Child requested bounds stay in content coordinates and never drift as the
   view scrolls.
-- Scroll bars are an overlay outside the child viewport, so descendants
-  cannot paint or receive hits through them.
+- Shown scroll bars are an overlay outside the child viewport, so
+  descendants cannot paint or receive hits through them. Autohide's bars
+  stand over the viewport's edge while they show and take the hits there.
 - Scroll operations that notify report their type, orientation and old and
   new values. Programmatic `scroll_to` and `scroll_by` default to
   `notify = false`.
@@ -718,6 +820,35 @@ No content is outside its viewport unless the viewport's owner answers that
 overflow, and the window records every overflow:
 [GUI.Forms visible-area guarantee](visible-area.md).
 
+## Alignment audit
+
+`audit_layout(root, options)` ({src}`include/gui_forms/controls/layout_audit.hpp`)
+checks a window's committed layout; the automation's `inspect` section
+`alignment` runs it over the window, and tests call it. Each finding names
+the two controls and the owner that sets the value: the fix is at that
+owner, never an offset.
+
+| Finding | What it is | Owner |
+| --- | --- | --- |
+| `edge_misaligned` | Siblings meant to share an edge differ by one device pixel or more: a container's pair leads, its subjects, a FlexPanel column's start-aligned items | the member whose margin differs, else the container |
+| `gap_mismatched` | One gap declaration resolves to different spacing between consecutive packed items of a FlexPanel line (runs, auto margins and space distributions excepted) | the item whose margin widens the gap, else the panel |
+| `inset_doubled` | A padded container placed on a padded container's content edge, on the same side | the inner container |
+| `line_doubled` | Two regions both draw the line of an edge they share | the edge's owner |
+
+### A hairline belongs to one boundary
+
+Where two regions meet, exactly one draws the line between them: the
+container holding both, when the region's edge lies on the container's own
+line, or the earlier region in child order when they are siblings
+(`shared_boundary_owner`). A `Panel` with a line border claims a line on
+each side and draws only the sides it owns, so two bordered panels side by
+side, or a bordered panel flush inside another, show one line on the shared
+edge. Edges within one logical pixel (the keyline's width) of each other,
+overlapping along the edge, are shared. A control that draws a boundary
+line of its own answers `Control::claims_boundary_line` and
+`draws_boundary_line`; the audit reports two regions that both draw one
+edge's line.
+
 ## Instrumentation
 
 `MetricsSnapshot` reports these counters:
@@ -766,7 +897,7 @@ is in `tests/layout_corpus/` in the `malkuth-software/gui_forms_tests` repositor
   - `position: fixed` and `sticky`;
   - `var()`, `env()` and `attr()`: a theme sets no lengths, so a gap or
     a size is written in the form;
-  - units other than `px`, `em`, `rem`, `ch`, `%` and `fr`.
+  - units other than `px`, `em`, `rem`, `ch`, `dpx`, `%` and `fr`.
 
   Reading a style refuses each of these by name, with a diagnostic.
 - **Virtualizing containers.** A container lays out every child. Large data

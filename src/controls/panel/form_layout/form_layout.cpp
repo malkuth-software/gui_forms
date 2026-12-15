@@ -4,6 +4,7 @@
 #include "../panel_anatomy.hpp"
 #include "../../label/horizontal_alignment_property.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/layout/geometry/geometry_access.hpp"
 #include "form_layout_ic_checks.hpp"
 
 #include <algorithm>
@@ -51,6 +52,16 @@ std::shared_ptr<Label> FormLayout::add_row(std::string caption, Control::Ptr con
     if ((*control).accessible_name.read().empty()) {
         (*control).accessible_name = caption;
     }
+    // A row is the run-time form of a pair (gui-study item 18): the caption
+    // is the lead, labelling its control and focusing it by its mnemonic,
+    // and the two carry the facts :lead and :subject.
+    (*label).set_labelled_control(control);
+    OperatorFacts lead_facts{};
+    lead_facts.pair = PairRole::lead;
+    detail::ControlGeometryAccess::write_operator_facts(*label, *this, lead_facts);
+    OperatorFacts subject_facts{};
+    subject_facts.pair = PairRole::subject;
+    detail::ControlGeometryAccess::write_operator_facts(*control, *this, subject_facts);
     Row row{};
     row.caption = label;
     row.control = control;

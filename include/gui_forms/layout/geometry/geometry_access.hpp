@@ -46,6 +46,13 @@ public:
     // A child of a geometry container has one edge state per side, free
     // included; any other control has none.
     [[nodiscard]] static AnatomyStateSet with_facts(const Control& child, AnatomyStateSet states) noexcept {
+        // The pair role (gui-study item 18), whatever the parent's geometry.
+        const OperatorFacts operated = operator_facts(child);
+        if (operated.pair == PairRole::lead) {
+            states.insert(AnatomyState::lead);
+        } else if (operated.pair == PairRole::subject) {
+            states.insert(AnatomyState::subject);
+        }
         if (!current(child)) {
             return states;
         }
@@ -69,6 +76,28 @@ public:
         child.geometry_facts_ = written;
         child.geometry_facts_owner_ = &store;
         child.invalidate(invalidation::paint_only);
+    }
+    // The child's operator facts while `container`, which wrote them, is
+    // still its parent; none otherwise.
+    [[nodiscard]] static OperatorFacts operator_facts(const Control& child) noexcept {
+        if (child.operator_facts_owner_ == nullptr || child.operator_facts_owner_ != child.parent_link_) {
+            return OperatorFacts{};
+        }
+        return child.operator_facts_;
+    }
+    // Writes the operator facts `container` computed for `child`, its
+    // child; a change of the pair role marks the child's paint only (its
+    // states changed), and a change of the run position its semantics.
+    static void write_operator_facts(Control& child, const Control& container, const OperatorFacts& written) {
+        const OperatorFacts before = operator_facts(child);
+        child.operator_facts_ = written;
+        child.operator_facts_owner_ = written == OperatorFacts{} ? nullptr : &container;
+        if (before.pair != written.pair) {
+            child.invalidate(invalidation::paint_only);
+        }
+        if (before.run_position != written.run_position || before.run_size != written.run_size) {
+            child.invalidate(Dirty::semantics);
+        }
     }
     // Clears what `store` wrote on `child`.
     static void clear_facts(Control& child, const GeometryStore& store) {

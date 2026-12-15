@@ -5,6 +5,7 @@
 #include "../marks/automation_marks_internal.hpp"
 
 #include "gui_forms/automation/marks/automation_marks.hpp"
+#include "gui_forms/controls/layout_audit.hpp"
 #include "gui_forms/host/session/host_session.hpp"
 #include "gui_forms/visual_inspection/types/visual_inspection_types.hpp"
 #include "gui_forms/window.hpp"
@@ -14,6 +15,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <string>
+#include <vector>
 
 namespace gui_forms::automation::detail {
 namespace {
@@ -145,6 +148,32 @@ void layout_section(void* context, const InspectRequest& request, std::string& t
     text += "dock " + std::string(dock_style_name(layout.dock)) + ", auto size " + yes_no(layout.auto_size) +
             ", clipped by ancestor " + yes_no(layout.clipped_by_ancestor) + ", fully clipped " +
             yes_no(layout.fully_clipped) + "\n";
+}
+
+// The layout audit (gui-study items 23 and 24) over the window: siblings
+// meant to share an edge that differ by a device pixel or more, one gap
+// resolving to different spacing, doubled insets and doubled lines, each
+// naming the two controls and the owner that sets the value.
+void alignment_section(void* context, const InspectRequest& request, std::string& text) {
+    static_cast<void>(context);
+    const Control::Ptr root = (*request.window).root();
+    if (!root) {
+        text += "no root control\n";
+        return;
+    }
+    LayoutAuditOptions options{};
+    options.scale = (*request.window).scale();
+    const std::vector<LayoutFinding> findings = audit_layout(*root, options);
+    if (findings.empty()) {
+        text += "no findings\n";
+        return;
+    }
+    for (const LayoutFinding& finding : findings) {
+        text += describe_layout_finding(finding) + "\n";
+    }
+    if (findings.size() >= options.maximum_findings) {
+        text += "... stopped at " + std::to_string(options.maximum_findings) + " findings\n";
+    }
 }
 
 void paint_section(void* context, const InspectRequest& request, std::string& text) {
@@ -946,6 +975,10 @@ void register_core_inspect_sections(ToolRegistry& tools) {
                                                 &string_section<&layout_section>, nullptr));
     static_cast<void>(tools.add_inspect_section("paint", "the control's recorded paint operations", &string_section<&paint_section>,
                                                 nullptr));
+    static_cast<void>(tools.add_inspect_section("alignment",
+                                                "the window's layout audit: misaligned edges, mismatched gaps, "
+                                                "doubled insets and doubled lines, each with the owner that sets it",
+                                                &string_section<&alignment_section>, nullptr));
     static_cast<void>(tools.add_inspect_section("metrics", "the window's counters", &string_section<&metrics_section>, nullptr));
     static_cast<void>(tools.add_inspect_section("dispatcher", "the window's posted work", &string_section<&dispatcher_section>,
                                                 nullptr));

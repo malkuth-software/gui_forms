@@ -78,7 +78,8 @@ StyleValue initial_value(const StylePropertyDeclaration& registered) noexcept {
 }
 
 // The winning declaration's value. An em length adds `em` times the
-// control's ui text em (text_role_em) and is held to the registered range,
+// control's ui text em (text_role_em), a physical length `dpx` device
+// pixels (device_pixel_size), and either is held to the registered range,
 // which the compiler could not check without the font; every other number
 // was checked when the sheet compiled. A declaration of another kind (a
 // sheet compiled against another registration of the name: the type's
@@ -100,6 +101,11 @@ StyleValue declared_value(const Control& control, const StylePropertyDeclaration
         double length = declaration.number;
         if (declaration.em != 0.0) {
             length += declaration.em * text_role_em(control, TextRole::ui);
+        }
+        // A physical length: whole device pixels at the surface's scale
+        // (gui-study item 25).
+        if (declaration.dpx != 0.0) {
+            length += declaration.dpx * device_pixel_size(control);
         }
         value.number = std::clamp(length, registered.minimum, registered.maximum);
         break;

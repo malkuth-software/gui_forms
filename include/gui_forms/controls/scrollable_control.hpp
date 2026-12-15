@@ -56,6 +56,26 @@ public:
     }
     void set_hscroll(bool visible);
     void set_vscroll(bool visible);
+    // The two scroll settings (owner, 2026-12-14): auto_scroll (true by
+    // default) scrolls the content when it overflows the space available;
+    // has_scrollbars (true by default) shows the bars. With both, a bar
+    // stands beside the viewport on each axis that overflows and on no
+    // other. Auto scroll without has_scrollbars is autohide: the bars take
+    // no space and show over the content's edge only while it scrolls (and
+    // scroll_autohide_delay_default after), with no third setting. The
+    // anchors are fixed at upper and left: when the content or the viewport
+    // changes size the scroll position, measured from the content's top and
+    // inline start, is kept (clamped to the new range), so the upper-left
+    // content point stays put. Right to left the inline start is the right,
+    // as for all scrolling here.
+    [[nodiscard]] bool scroll_bars_autohide() const noexcept {
+        return auto_scroll.read() && !has_scrollbars.read();
+    }
+    // Whether autohide's bars are showing now; always false without
+    // autohide.
+    [[nodiscard]] bool scroll_bars_revealed() const noexcept {
+        return bars_revealed_;
+    }
     [[nodiscard]] bool get_scroll_state(std::uint32_t bit) const noexcept;
     void set_scroll_state(std::uint32_t bit, bool value);
     [[nodiscard]] Event<ScrollEvent&>& scroll() noexcept { return scroll_event_; }
@@ -351,6 +371,19 @@ private:
     void end_broken_scroll_press();
     // Moves the hover onto `part`, repainting the bars when it changes.
     void set_hot_part(ScrollPart part);
+    // The space a shown bar takes beside the viewport: its thickness, or
+    // none under autohide, whose bars stand over the content.
+    [[nodiscard]] double reserved_bar_thickness() const noexcept;
+    // Autohide: shows the bars and moves their hiding to
+    // scroll_autohide_delay_default from now (a no-op without autohide);
+    // hides them.
+    void reveal_autohide_bars();
+    void hide_autohide_bars();
+    struct AutohideTick final {
+        std::weak_ptr<ScrollableControl> control;
+        void operator()(FrameTime now) const;
+    };
+    void autohide_check(FrameTime now);
     void append_semantic_axis(std::vector<SemanticNode>& nodes,
                               Rect absolute, ScrollOrientation orientation,
                               const ScrollProperties& axis) const;
@@ -384,6 +417,11 @@ private:
     std::uint64_t pressed_pointer_id_{};
     Point repeat_pointer_{};
     FrameRequestToken repeat_frames_;
+    // Autohide's state: whether the bars show, when they hide, and the UI
+    // timer that checks it (none while hidden).
+    bool bars_revealed_{};
+    FrameTime autohide_deadline_{};
+    FrameRequestToken autohide_frames_;
     // This control scrolled for the current scroll gesture (WheelPhase): its
     // later events, momentum included, stop here even where the position
     // can move no further, so they do not chain to an ancestor that
@@ -418,12 +456,13 @@ private:
     // property_codemod begin ScrollableControl (tools/property_families/scrollable_control.json; generated, do not edit)
 public:
     // ScrollableControl's property table: Control's entries, then its own.
-    static constexpr std::size_t scrollable_control_property_count = Control::control_property_count + 6U;
+    static constexpr std::size_t scrollable_control_property_count = Control::control_property_count + 7U;
     [[nodiscard]] static const std::array<PropertyEntry, scrollable_control_property_count>& scrollable_control_property_entries() noexcept;
     [[nodiscard]] std::span<const PropertyEntry> property_table() const noexcept override;
 
 private:
     friend struct AutoScrollCapability<ScrollableControl>;
+    friend struct HasScrollbarsCapability<ScrollableControl>;
     friend struct AutoScrollMarginCapability<ScrollableControl>;
     friend struct AutoScrollMinSizeCapability<ScrollableControl>;
     friend struct AutoScrollPositionCapability<ScrollableControl>;
@@ -432,6 +471,8 @@ private:
     // The capabilities' hooks, chosen by the cell's type (study section 14).
     void prepare_write(const decltype(auto_scroll)& cell, bool& incoming);
     void written(const decltype(auto_scroll)& cell);
+    void prepare_write(const decltype(has_scrollbars)& cell, bool& incoming);
+    void written(const decltype(has_scrollbars)& cell);
     void prepare_write(const decltype(auto_scroll_margin)& cell, Size& incoming);
     void written(const decltype(auto_scroll_margin)& cell);
     void prepare_write(const decltype(auto_scroll_min_size)& cell, Size& incoming);

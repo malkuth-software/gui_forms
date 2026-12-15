@@ -26,10 +26,10 @@ namespace gui_forms {
 // have no hook, and a subclass subscribes to their change events instead). A read is
 // `(*control).x.read()`.
 
-// Whether scroll bars appear when the content exceeds the client area (AutoScroll).
+// Whether the content scrolls when it overflows the space available (AutoScroll); true by default, unlike Windows Forms. With has_scrollbars off it is autohide.
 template <typename Declaring>
 struct AutoScrollCapability {
-    PropertyCell<bool, AutoScrollCapability<Declaring>> auto_scroll{false};
+    PropertyCell<bool, AutoScrollCapability<Declaring>> auto_scroll{true};
 
     static void assign(AutoScrollCapability& capability, bool incoming) {
         Declaring& control = static_cast<Declaring&>(capability);
@@ -38,6 +38,21 @@ struct AutoScrollCapability {
             return;
         }
         control.written(std::as_const(capability.auto_scroll));
+    }
+};
+
+// Whether scroll bars are shown: with auto_scroll, a bar stands beside the viewport on each axis that overflows; off, the bars take no space and show over the content only while it scrolls (autohide).
+template <typename Declaring>
+struct HasScrollbarsCapability {
+    PropertyCell<bool, HasScrollbarsCapability<Declaring>> has_scrollbars{true};
+
+    static void assign(HasScrollbarsCapability& capability, bool incoming) {
+        Declaring& control = static_cast<Declaring&>(capability);
+        control.prepare_write(std::as_const(capability.has_scrollbars), incoming);
+        if (!capability.has_scrollbars.replace(std::move(incoming))) {
+            return;
+        }
+        control.written(std::as_const(capability.has_scrollbars));
     }
 };
 
@@ -106,6 +121,7 @@ struct WheelScrollsCapability {
 // Every ScrollableControl capability, in the order the declaring class takes them.
 template <typename Declaring>
 struct ScrollableControlCapabilities : public AutoScrollCapability<Declaring>,
+                                       public HasScrollbarsCapability<Declaring>,
                                        public AutoScrollMarginCapability<Declaring>,
                                        public AutoScrollMinSizeCapability<Declaring>,
                                        public AutoScrollPositionCapability<Declaring>,

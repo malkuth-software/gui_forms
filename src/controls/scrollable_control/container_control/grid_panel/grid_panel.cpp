@@ -714,7 +714,7 @@ void GridPanel::resolve_geometry(const GridLayoutWorkspace& workspace, Size cont
     detail::GeometryLayoutView view{};
     view.content = content;
     view.right_to_left = right_to_left;
-    view.font = layout_style_property::font_relative_basis(*this, geometry_.font_units());
+    view.font = layout_style_property::font_relative_basis(*this, geometry_.font_units(), surface_scale());
     view.items = geometry_items_;
     view.lines = geometry_lines_;
     view.gutters = geometry_gutters_;
@@ -1168,6 +1168,7 @@ void GridPanel::effective_lines(const ItemRecord& record, GridItemStyle& lines) 
 
 void GridPanel::child_leaving(const Control& child) noexcept {
     items_.erase(child.runtime_id().value);
+    ContainerControl::child_leaving(child);
 }
 
 void GridPanel::write_view(const decltype(template_columns)&, GridTrackList incoming) {
@@ -1394,6 +1395,9 @@ void GridPanel::forget_departed_children() {
 // and the template use, for the font bases and the root font marks.
 void GridPanel::gather_children() {
     const Control::ChildView all = children();
+    // A pair's two members are items: the lead in its row's first column,
+    // the subject in the second (resolve_item_inputs).
+    index_operators(true);
     children_.clear();
     children_.reserve(all.size());
     absolute_children_.clear();
@@ -1407,6 +1411,8 @@ void GridPanel::gather_children() {
     add_track_sizes_units(container_use, style_.auto_columns);
     add_track_sizes_units(container_use, style_.auto_rows);
     bool rem = container_use.rem;
+    bool dpx = container_use.dpx || geometry_.font_units().dpx;
+    const double scale = surface_scale();
     // The children in order; a child laid out as contents puts its own
     // children first, on `pending`, which allocates only then (a pass over
     // plain children allocates nothing).
@@ -1444,16 +1450,18 @@ void GridPanel::gather_children() {
         }
         const FontUnitUse use = layout_style_property::item_box_units(record);
         rem = rem || use.rem;
+        dpx = dpx || use.dpx;
         if (record.positioning.position == PositionKind::absolute) {
             absolute_children_.push_back(item);
             continue;
         }
         children_.push_back(item);
         effective_.push_back(record);
-        item_fonts_.push_back(layout_style_property::font_relative_basis(*item, use));
+        item_fonts_.push_back(layout_style_property::font_relative_basis(*item, use, scale));
     }
     uses_rem_ = rem;
-    container_font_ = layout_style_property::font_relative_basis(*this, container_use);
+    uses_dpx_ = dpx;
+    container_font_ = layout_style_property::font_relative_basis(*this, container_use, scale);
 }
 
 GridContainerInput GridPanel::container_input(const SolveRequest& request) const {
@@ -1487,6 +1495,25 @@ void GridPanel::resolve_item_inputs(const SolveRequest& request) {
         // the grid area, unknown here: only lengths transfer.
         const FontRelativeBasis& font = item_fonts_[index];
         effective_[index] = recorded ? (*found).layout : default_item_layout();
+        const OperatorItem* const operated = has_operators() ? operator_item(child) : nullptr;
+        const PairRole role = operated == nullptr ? PairRole::none : (*operated).role;
+        // A pair's members align by their first baselines unless their
+        // records align them; a lead takes at least the lead column a
+        // lead scope shares (a grid's own auto column already fits its
+        // widest lead).
+        if (role != PairRole::none && effective_[index].align_self == LayoutAlignment::automatic) {
+            effective_[index].align_self = LayoutAlignment::baseline;
+        }
+        if (role == PairRole::lead && lead_column()) {
+            const Insets lead_margin = child.margin.read();
+            const double shared = std::max(0.0, used_lead_width() - lead_margin.left - lead_margin.right);
+            SizeValue& minimum = effective_[index].min_width;
+            if (minimum.kind == SizeKind::automatic) {
+                minimum = SizeValue{SizeKind::length_percentage, LengthPercentage{LogicalLength{shared}, 0.0}};
+            } else {
+                minimum = used_minimum(minimum, shared, item_fonts_[index]);
+            }
+        }
         GridItemLayout& transferred = effective_[index];
         layout_style_property::transfer_aspect_ratio(transferred.aspect_ratio, transferred.width, transferred.height,
                                                      request.width.extent, false, request.height.extent, false, font);
@@ -1495,6 +1522,13 @@ void GridPanel::resolve_item_inputs(const SolveRequest& request) {
             effective_lines(*found, placements_[index]);
         } else {
             placements_[index] = default_item_layout().placement;
+        }
+        // A pair occupies the first two columns of a row; auto-placement
+        // finds the row.
+        GridItemStyle& lines = placements_[index];
+        if (role != PairRole::none && lines.column_start.kind == GridLineKind::automatic &&
+            lines.column_end.kind == GridLineKind::automatic) {
+            set_number_line(lines.column_start, GridLineKind::line, role == PairRole::lead ? 1U : 2U);
         }
         GridItemInput& input = inputs_[index];
         input = GridItemInput{};
@@ -1675,6 +1709,12 @@ void GridPanel::publish_slots(const GridLayoutWorkspace& workspace, Size content
 
 GridPanel::SolveResult GridPanel::solve(const SolveRequest& request, GridLayoutWorkspace& workspace) {
     gather_children();
+    if (has_operators()) {
+        static_cast<void>(settle_lead_column());
+        if (!is_alive()) {
+            return SolveResult{};
+        }
+    }
     const GridContainerInput container = container_input(request);
     SolveResult result{};
     if (children_.size() > maximum_grid_items) {
@@ -1982,6 +2022,7 @@ void GridPanel::place_absolute_children(Size client) {
     container.size = client;
     container.scroll = scroll_position();
     container.direction = effective_layout_direction();
+    container.scale = surface_scale();
     for (const Control::Ptr& child : absolute_children_) {
         if (!current_item(child)) {
             continue;

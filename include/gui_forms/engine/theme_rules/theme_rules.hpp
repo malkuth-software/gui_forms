@@ -257,6 +257,12 @@ public:
         // parameter's range. `parameters_read_em` is whether any is not 0.
         std::array<double, maximum_primitive_parameters> parameter_em{};
         bool parameters_read_em{};
+        // Each number parameter's physical length in whole device pixels
+        // (gui-study item 25), by its position: the engine takes it at the
+        // part's surface scale, within the parameter's range, in place of
+        // the value. `parameters_read_dpx` is whether any is not 0.
+        std::array<double, maximum_primitive_parameters> parameter_dpx{};
+        bool parameters_read_dpx{};
         // Where each color parameter's winning declaration took its color
         // (EC4), by the parameter's position; none for a default.
         std::array<ColourOrigin, maximum_primitive_parameters> parameter_origins{};
@@ -482,6 +488,9 @@ private:
         EngineExpression program{};
         // A number value's em coefficient (P8c).
         double em{};
+        // A number value's physical length in device pixels (gui-study
+        // item 25).
+        double dpx{};
         // A color value's origin (EC4).
         ColourOrigin origin{};
     };

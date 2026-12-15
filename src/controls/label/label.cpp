@@ -522,6 +522,14 @@ bool Label::process_mnemonic_self(char32_t character) {
     if (!mnemonic_matches(character)) {
         return false;
     }
+    // The control it labels takes the focus (a pair's subject, gui-study
+    // item 18); with none set, or one that cannot take it, the next Tab
+    // stop after the label, as a Windows Forms label's mnemonic.
+    const Control::Ptr labelled = labelled_control();
+    SurfaceRoot* const root = attached_surface_root();
+    if (labelled && (*labelled).is_alive() && root != nullptr && (*root).request_focus(labelled)) {
+        return true;
+    }
     static_cast<void>(focus_next_after_self());
     return true;
 }

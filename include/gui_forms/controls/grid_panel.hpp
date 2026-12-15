@@ -241,6 +241,7 @@ public:
     [[nodiscard]] bool measures_children_in_arrange() const noexcept override;
     // Whether the last layout's style or item records use `rem`.
     [[nodiscard]] bool uses_root_font_units() const noexcept override { return uses_rem_; }
+    [[nodiscard]] bool uses_device_pixel_units() const noexcept override { return uses_dpx_; }
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
@@ -251,6 +252,9 @@ protected:
     // Slots are published at the exact scroll position (publish_slots).
     [[nodiscard]] Point scrolled_slot_shift(Point position) const noexcept override;
     void child_leaving(const Control& child) noexcept override;
+    // Pairs (gui-study item 18; ContainerControl): a GridPanel lays them
+    // out in the first two columns of a row; runs are a FlexPanel's.
+    [[nodiscard]] bool lays_out_pairs() const noexcept override { return true; }
 
 private:
     friend struct GridAreaCapability<GridPanel>;
@@ -390,6 +394,9 @@ private:
     // The grid's own font basis, for its tracks and gaps.
     FontRelativeBasis container_font_{};
     bool uses_rem_{};
+    // Whether the last layout read a physical length (`dpx`): a display
+    // scale change then lays the panel out again.
+    bool uses_dpx_{};
     std::vector<GridItemStyle> placements_{};
     std::vector<GridItemInput> inputs_{};
     std::vector<GridItemContribution> column_contributions_{};

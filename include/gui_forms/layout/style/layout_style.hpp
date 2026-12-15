@@ -29,29 +29,36 @@ namespace gui_forms {
 // (Control::layout_font, the text scale applied), `rem` the root's (the
 // topmost ancestor's layout font size) and `ch` the advance of "0" in the
 // element's layout font. A container resolves its own style against its
-// own basis and an item style against the item's.
+// own basis and an item style against the item's. `device_pixel` is no
+// font's: the size of one device pixel in logical units (1 / the surface's
+// display scale), what a physical length (`dpx`, gui-study item 25) is
+// counted in. Zero reads as a scale of 1 (one logical unit), so a
+// physical length never resolves to nothing.
 struct GUI_FORMS_API FontRelativeBasis final {
     double em{};
     double rem{};
     double ch{};
+    double device_pixel{};
 
     friend constexpr bool operator==(const FontRelativeBasis& left, const FontRelativeBasis& right) noexcept {
-        return left.em == right.em && left.rem == right.rem && left.ch == right.ch;
+        return left.em == right.em && left.rem == right.rem && left.ch == right.ch &&
+               left.device_pixel == right.device_pixel;
     }
 };
 
-// Which font-relative units some lengths use: what a container must
-// resolve before it lays out, and whether a root font change owes it a
-// layout (rem).
+// Which relative units some lengths use: what a container must resolve
+// before it lays out, whether a root font change owes it a layout (rem),
+// and whether a display scale change does (dpx).
 struct GUI_FORMS_API FontUnitUse final {
     bool em{};
     bool rem{};
     bool ch{};
+    bool dpx{};
 
     friend constexpr bool operator==(const FontUnitUse& left, const FontUnitUse& right) noexcept {
-        return left.em == right.em && left.rem == right.rem && left.ch == right.ch;
+        return left.em == right.em && left.rem == right.rem && left.ch == right.ch && left.dpx == right.dpx;
     }
-    [[nodiscard]] constexpr bool any() const noexcept { return em || rem || ch; }
+    [[nodiscard]] constexpr bool any() const noexcept { return em || rem || ch || dpx; }
 };
 
 // A bounded length's expression (LengthExpression, below), by handle: an
@@ -74,7 +81,15 @@ struct GUI_FORMS_API LengthExpressionHandle final {
 // `calc(100% - 24px)` is {-24, 100}, `calc(2em + 4px)` is {4, 0, 2}. A
 // value bounded by min(), max() or clamp() adds `expression`, the handle of
 // its interned expression, read by resolve_length; none for a linear value.
-// Trivially copyable: copying a length copies six numbers and allocates
+//
+// Every length follows the display scale and the text scale (a scaled
+// length), except a physical one (gui-study item 25): `dpx`, a whole
+// number of device pixels at least one, written `1dpx`, which stays that
+// many device pixels at every scale (a hairline, a seam, a ring's offset).
+// A physical length stands alone: the reader refuses it in a sum, a
+// calc() or a bounded expression, so `dpx` is never mixed with another
+// unit and its resolved value is exactly `dpx` device pixels.
+// Trivially copyable: copying a length copies seven numbers and allocates
 // nothing.
 struct GUI_FORMS_API LengthPercentage final {
     LogicalLength length{};
@@ -84,6 +99,9 @@ struct GUI_FORMS_API LengthPercentage final {
     double em{};
     double rem{};
     double ch{};
+    // Device pixels (FontRelativeBasis::device_pixel): zero, or a whole
+    // number at least one and alone in the length.
+    double dpx{};
     LengthExpressionHandle expression{};
 };
 
@@ -128,7 +146,15 @@ struct GUI_FORMS_API LengthExpression final {
 [[nodiscard]] GUI_FORMS_API bool same_representation(const LengthPercentage& left,
                                                      const LengthPercentage& right) noexcept;
 
-// The font-relative units `value` uses, its expression's terms included.
+// Whether `value` is physical: a nonzero `dpx` (gui-study item 25).
+[[nodiscard]] constexpr bool physical_length(const LengthPercentage& value) noexcept { return value.dpx != 0.0; }
+// The most device pixels one physical length holds, as the readers admit it.
+inline constexpr double maximum_physical_length = 64.0;
+// Whether `count` is a physical length the readers admit: a whole number
+// from 1 to maximum_physical_length.
+[[nodiscard]] GUI_FORMS_API bool admitted_physical_length(double count) noexcept;
+
+// The relative units `value` uses, its expression's terms included.
 [[nodiscard]] GUI_FORMS_API FontUnitUse font_units(const LengthPercentage& value) noexcept;
 // Adds the units `value` uses to `use`.
 GUI_FORMS_API void add_font_units(FontUnitUse& use, const LengthPercentage& value) noexcept;

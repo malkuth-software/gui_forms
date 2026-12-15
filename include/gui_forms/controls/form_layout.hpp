@@ -20,7 +20,10 @@ namespace gui_forms {
 // controls take the rest of the width. Captions are Label children the
 // layout makes and owns, aligned by caption_alignment; each caption names
 // its control to assistive technology (it becomes the control's accessible
-// name when the control has none of its own). Children added with add_child
+// name when the control has none of its own). A row is the run-time form
+// of a form's `pair` (gui-study item 18): the caption is the lead, labels
+// its control (Label::set_labelled_control), focuses it by its mnemonic,
+// and the two carry the theme facts :lead and :subject. Children added with add_child
 // rather than add_row are not rows: they keep their own requested bounds.
 // A row's control removed other than by remove_row (remove_child, or its
 // disposal) leaves an empty row: the row and its caption take no space

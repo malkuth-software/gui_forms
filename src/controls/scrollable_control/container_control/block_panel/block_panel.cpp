@@ -72,7 +72,7 @@ bool admitted_length(const LengthPercentage& value) noexcept {
         return true;
     }
     return value.length.value() >= 0.0 || value.percent > 0.0 || value.em > 0.0 || value.rem > 0.0 ||
-           value.ch > 0.0;
+           value.ch > 0.0 || value.dpx > 0.0;
 }
 
 bool admitted_size(const SizeValue& value, bool maximum) noexcept {
@@ -305,7 +305,7 @@ void BlockPanel::resolve_geometry(const BlockFlowLayoutWorkspace& workspace, Siz
     detail::GeometryLayoutView view{};
     view.content = content;
     view.right_to_left = right_to_left;
-    view.font = layout_style_property::font_relative_basis(*this, geometry_.font_units());
+    view.font = layout_style_property::font_relative_basis(*this, geometry_.font_units(), surface_scale());
     view.items = geometry_items_;
     view.lines = geometry_lines_;
     if (geometry_.resolve(view)) {
@@ -505,6 +505,8 @@ void BlockPanel::gather_children() {
     absolute_children_.clear();
     item_fonts_.clear();
     bool rem = false;
+    bool dpx = geometry_.font_units().dpx;
+    const double scale = surface_scale();
     for (const Control::Ptr& child : all) {
         if (!child || !is_current_layout_child(child) || !(*child).visible.read()) {
             continue;
@@ -512,14 +514,16 @@ void BlockPanel::gather_children() {
         const BlockFlowItemLayout& record = record_for(*child);
         const FontUnitUse use = layout_style_property::item_box_units(record);
         rem = rem || use.rem;
+        dpx = dpx || use.dpx;
         if (record.positioning.position == PositionKind::absolute) {
             absolute_children_.push_back(child);
             continue;
         }
         children_.push_back(child);
-        item_fonts_.push_back(layout_style_property::font_relative_basis(*child, use));
+        item_fonts_.push_back(layout_style_property::font_relative_basis(*child, use, scale));
     }
     uses_rem_ = rem;
+    uses_dpx_ = dpx;
 }
 
 // recursion-bound: maximum_control_tree_depth; stack 1536 bytes per level
@@ -989,6 +993,7 @@ void BlockPanel::place_absolute_children(Size client) {
     container.size = client;
     container.scroll = scroll_position();
     container.direction = effective_layout_direction();
+    container.scale = surface_scale();
     for (const Control::Ptr& child : absolute_children_) {
         if (!is_current_layout_child(child)) {
             continue;

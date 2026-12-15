@@ -9,14 +9,18 @@
    declared boundary only, and its one child, a FlexPanel column, takes the
    shell's page body's place. Each group box holds a layout panel docked to
    fill; nothing is placed by coordinates, so a longer text or a larger
-   text scale reflows the page instead of clipping it.
+   text scale reflows the page instead of clipping it. Each caption and its
+   picker are a pair (gui-study item 18), and the column is a lead scope
+   (item 20): the captions of both group boxes share one column, as wide as
+   the widest of them.
    The page keeps in code the pickers' values,
    formats, ranges, modes and provider, the CommandBar's items and Commands,
    the calendar's dates, range, dimensions and bold dates, every event
    handler and the status lines' reports. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.date.document"
-    design-size="1000 940">
+    design-size="1000 1060">
   <flex-panel id="gallery.date.flow"
+      lead-scope="yes"
       padding="18 24"
       style="flex-direction: column; row-gap: 16px">
     <label id="gallery.date.heading"
@@ -33,27 +37,31 @@
       <grid-panel id="gallery.date.formats.content"
           dock="fill"
           padding="8 22 12 22"
-          style="grid-template-columns: auto 1fr auto 1fr; align-items: center; gap: 18px 16px">
-        <label id="gallery.date.format.caption.0"
-            text="Long date"
-            classes="heading note-strong"/>
-        <date-time-picker id="gallery.date.format.0"
-            accessible-name="Long date picker"/>
-        <label id="gallery.date.format.caption.1"
-            text="Short date"
-            classes="heading note-strong"/>
-        <date-time-picker id="gallery.date.format.1"
-            accessible-name="Short date picker"/>
-        <label id="gallery.date.format.caption.2"
-            text="Time"
-            classes="heading note-strong"/>
-        <date-time-picker id="gallery.date.format.2"
-            accessible-name="Time picker"/>
-        <label id="gallery.date.format.caption.3"
-            text="Custom"
-            classes="heading note-strong"/>
-        <date-time-picker id="gallery.date.format.3"
-            accessible-name="Custom picker"/>
+          style="grid-template-columns: auto 1fr; align-items: center; gap: 12px 16px">
+        <pair>
+          <label id="gallery.date.format.caption.0"
+              text="Long date"
+              classes="heading note-strong"/>
+          <date-time-picker id="gallery.date.format.0"/>
+        </pair>
+        <pair>
+          <label id="gallery.date.format.caption.1"
+              text="Short date"
+              classes="heading note-strong"/>
+          <date-time-picker id="gallery.date.format.1"/>
+        </pair>
+        <pair>
+          <label id="gallery.date.format.caption.2"
+              text="Time"
+              classes="heading note-strong"/>
+          <date-time-picker id="gallery.date.format.2"/>
+        </pair>
+        <pair>
+          <label id="gallery.date.format.caption.3"
+              text="Custom"
+              classes="heading note-strong"/>
+          <date-time-picker id="gallery.date.format.3"/>
+        </pair>
       </grid-panel>
     </group-box>
 
@@ -63,28 +71,33 @@
       <grid-panel id="gallery.date.modes.content"
           dock="fill"
           padding="8 22 12 22"
-          style="grid-template-columns: auto 1fr auto 1fr; align-items: center; gap: 18px 16px">
-        <label id="gallery.date.optional.caption"
-            text="Optional value"
-            classes="heading note-strong"/>
-        <date-time-picker id="gallery.date.optional"
-            accessible-name="Optional unchecked date"/>
-        <label id="gallery.date.spinner.caption"
-            text="Up/down date"
-            classes="heading note-strong"/>
-        <date-time-picker id="gallery.date.spinner"
-            accessible-name="Date spinner"/>
-        <label id="gallery.date.provider.caption"
-            text="Owned provider"
-            classes="heading note-strong"/>
-        <date-time-picker id="gallery.date.provider"
-            accessible-name="Caller-owned French date provider"/>
-        <label id="gallery.date.disabled.caption"
-            text="Disabled state"
-            classes="heading note-strong"/>
-        <date-time-picker id="gallery.date.disabled"
-            accessible-name="Disabled date picker"
-            enabled="false"/>
+          style="grid-template-columns: auto 1fr; align-items: center; gap: 12px 16px">
+        <pair>
+          <label id="gallery.date.optional.caption"
+              text="Optional value"
+              classes="heading note-strong"/>
+          <date-time-picker id="gallery.date.optional"/>
+        </pair>
+        <pair>
+          <label id="gallery.date.spinner.caption"
+              text="Up/down date"
+              classes="heading note-strong"/>
+          <date-time-picker id="gallery.date.spinner"/>
+        </pair>
+        <pair>
+          <label id="gallery.date.provider.caption"
+              text="Owned provider"
+              classes="heading note-strong"/>
+          <date-time-picker id="gallery.date.provider"
+              accessible-description="Caller-owned French date provider"/>
+        </pair>
+        <pair>
+          <label id="gallery.date.disabled.caption"
+              text="Disabled state"
+              classes="heading note-strong"/>
+          <date-time-picker id="gallery.date.disabled"
+              enabled="false"/>
+        </pair>
       </grid-panel>
     </group-box>
 

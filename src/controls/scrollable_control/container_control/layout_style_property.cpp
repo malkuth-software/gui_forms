@@ -5,6 +5,7 @@
 #include "../../../core/layout/style_reader/layout_style_reader.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <span>
 #include <stdexcept>
 
@@ -81,10 +82,14 @@ BoxSides<bool> keep_auto_margins(const LayoutStyle& read, LayoutStyle& kept) {
     return automatic;
 }
 
-FontRelativeBasis font_relative_basis(const Control& element, const FontUnitUse& use) {
+FontRelativeBasis font_relative_basis(const Control& element, const FontUnitUse& use, const double scale) {
     FontRelativeBasis basis{};
     if (!use.any()) {
         return basis;
+    }
+    if (use.dpx) {
+        const bool usable = std::isfinite(scale) && scale > 0.0;
+        basis.device_pixel = usable ? 1.0 / scale : 1.0;
     }
     if (use.em || use.ch) {
         const FontSpec font = element.layout_font();

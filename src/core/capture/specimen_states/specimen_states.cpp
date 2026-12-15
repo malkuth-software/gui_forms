@@ -200,7 +200,10 @@ SpecimenStateResult show_specimen_state(Control& control, AnatomyState state) {
     case AnatomyState::edge_start_joined:
     case AnatomyState::on_shelf:
     case AnatomyState::near_fold:
-        // A relation fact is its container's layout's: no specimen shows it.
+    case AnatomyState::lead:
+    case AnatomyState::subject:
+        // A relation or operator fact is its container's: no specimen shows
+        // it.
         return routed(SpecimenStateRoute::not_declared, std::string());
     case AnatomyState::count:
         // The vocabulary's size, not a state: no control declares it.
