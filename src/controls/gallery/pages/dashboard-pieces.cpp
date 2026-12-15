@@ -607,7 +607,10 @@ private:
         body.add_at(box, {688.0, 92.0, 288.0, 260.0});
         gauge_state_ = gui_forms::detail::make_library_shared<GaugeState>();
         gauge_ = make_control<DrawingSurface>(StableId("gallery.dashboard.gauge.view"));
-        (*gauge_).semantic_role = SemanticRole::meter;
+        // Three rings in one drawing: a figure whose name reads every
+        // ring; each ring's value is its track bar's (a meter publishes one
+        // value with its bounds, which the drawing has not).
+        (*gauge_).semantic_role = SemanticRole::figure;
         (*gauge_).set_paint_callback(GaugePaint(gauge_state_));
         (*box).add_at(gauge_, {12.0, 30.0, 130.0, 130.0});
         stx::View<RingControls>::Iterator control = ring_controls_.begin();
