@@ -309,7 +309,7 @@ void Rating::on_key_down(KeyEventArgs& arguments) {
     if (arguments.handled) {
         return;
     }
-    PhysicalKey key = arguments.physical_key;
+    std::uint32_t key = arguments.physical_key;
     // Under right-to-left layout the leading item is at the right.
     if (mirrored_axis() && key == PhysicalKey::left) {
         key = PhysicalKey::right;

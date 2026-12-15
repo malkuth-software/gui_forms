@@ -35,6 +35,13 @@
 
 namespace gui_forms {
 
+using automation::ModelToolAccess;
+using automation::ModelToolCall;
+using automation::ModelToolError;
+using automation::ModelToolRegistration;
+using automation::ModelToolReply;
+using automation::ModelToolSpec;
+
 // The wire's bounds of the controls' enumerations (hosted_wire_codec.hpp),
 // which the core reads as numbers: each follows its enumeration.
 static_assert(detail::hosted_wire::menu_item_kind_last == static_cast<std::uint32_t>(MenuItemKind::submenu));

@@ -246,7 +246,7 @@ void Panel::paint_panel(Painter& painter, Rect bounds) const {
     for (const Rect& sides_item : sides.view()) {
         const std::size_t side = next_sides_position;
         ++next_sides_position;
-        if (!draws_boundary_line(boundary.view()[side])) {
+        if (!draws_boundary_line(boundary.elements[side])) {
             continue;
         }
         rule.bounds = sides_item;

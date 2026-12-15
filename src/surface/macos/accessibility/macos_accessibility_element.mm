@@ -776,12 +776,12 @@ std::string extended_help_text(const SemanticNode& node) {
     // A landmark's subrole as WebKit publishes it (gui-study item 8); the
     // form landmark's name follows WebKit's ARIA mapping.
     switch (_node.landmark) {
-    case SemanticLandmark::main: return @"AXLandmarkMain";
-    case SemanticLandmark::navigation: return @"AXLandmarkNavigation";
-    case SemanticLandmark::search: return @"AXLandmarkSearch";
-    case SemanticLandmark::form: return @"AXLandmarkForm";
-    case SemanticLandmark::region: return @"AXLandmarkRegion";
-    case SemanticLandmark::none: break;
+    case gui_forms::SemanticLandmark::main: return @"AXLandmarkMain";
+    case gui_forms::SemanticLandmark::navigation: return @"AXLandmarkNavigation";
+    case gui_forms::SemanticLandmark::search: return @"AXLandmarkSearch";
+    case gui_forms::SemanticLandmark::form: return @"AXLandmarkForm";
+    case gui_forms::SemanticLandmark::region: return @"AXLandmarkRegion";
+    case gui_forms::SemanticLandmark::none: break;
     }
     if (_node.role == SemanticRole::toggle_switch) {
         return NSAccessibilitySwitchSubrole;
@@ -1053,7 +1053,7 @@ std::string extended_help_text(const SemanticNode& node) {
 
 - (NSArray*)answerAccessibilityActionNames {
     NSArray* const names = [super accessibilityActionNames];
-    const SemanticScroll* const scroll = _node.scroll.value();
+    const gui_forms::SemanticScroll* const scroll = _node.scroll.value();
     if (scroll == nullptr || !semantic_has_action(_node, SemanticAction::scroll)) {
         return names;
     }
@@ -1075,15 +1075,15 @@ std::string extended_help_text(const SemanticNode& node) {
 }
 
 - (void)answerAccessibilityPerformAction:(NSAccessibilityActionName)action {
-    SemanticScrollRequest request{};
+    gui_forms::SemanticScrollRequest request{};
     if ([action isEqualToString:scroll_up_by_page]) {
-        request.vertical = SemanticScrollAmount::large_decrement;
+        request.vertical = gui_forms::SemanticScrollAmount::large_decrement;
     } else if ([action isEqualToString:scroll_down_by_page]) {
-        request.vertical = SemanticScrollAmount::large_increment;
+        request.vertical = gui_forms::SemanticScrollAmount::large_increment;
     } else if ([action isEqualToString:scroll_left_by_page]) {
-        request.horizontal = SemanticScrollAmount::large_decrement;
+        request.horizontal = gui_forms::SemanticScrollAmount::large_decrement;
     } else if ([action isEqualToString:scroll_right_by_page]) {
-        request.horizontal = SemanticScrollAmount::large_increment;
+        request.horizontal = gui_forms::SemanticScrollAmount::large_increment;
     } else {
         [super accessibilityPerformAction:action];
         return;
@@ -1122,7 +1122,7 @@ std::string extended_help_text(const SemanticNode& node) {
                                                                     selector:@selector(performSemanticClose)]];
     }
     if (customs) {
-        for (const SemanticCustomAction& custom : _node.custom_actions) {
+        for (const gui_forms::SemanticCustomAction& custom : _node.custom_actions) {
             GUIFormsSemanticCustomActionTarget* const target =
                 [[GUIFormsSemanticCustomActionTarget alloc] initWithElement:self
                                                                  identifier:native_string(custom.id)];

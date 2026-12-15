@@ -184,11 +184,6 @@ void Audit::pair_edges(const ContainerControl& container, const std::vector<Cont
            alignment == LayoutAlignment::automatic;
 }
 
-[[nodiscard]] bool in_flow(const FlexPanel& panel, const Control& child) {
-    const FlexItemLayout item = panel.item_layout(child);
-    return item.positioning.position != PositionKind::absolute;
-}
-
 // A FlexPanel column's items aligned to its cross start share that edge.
 void Audit::column_edges(const FlexPanel& panel, const std::vector<Control::Ptr>& children) {
     if (!column_axis(panel.flex_direction.read()) || panel.flex_wrap.read() != FlexWrap::nowrap) {

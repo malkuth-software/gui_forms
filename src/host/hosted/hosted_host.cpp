@@ -1390,7 +1390,7 @@ void HostedSurfaceHost::flush_outbox() {
             // frame's call ends instead of waiting for ever.
             HostedAutomationReplyRecord refused{};
             refused.call = reply.call;
-            refused.error = static_cast<std::uint32_t>(ModelToolError::internal);
+            refused.error = static_cast<std::uint32_t>(automation::ModelToolError::internal);
             refused.message = "the document's reply was over the channel's limits";
             static_cast<void>(client.publish_automation_reply(refused));
         }

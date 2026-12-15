@@ -153,7 +153,7 @@ void ScrollableControl::AutohideTick::operator()(FrameTime now) const {
 // A held thumb, arrow or track keeps the bars; otherwise they hide once the
 // content has been still for the delay.
 void ScrollableControl::autohide_check(FrameTime now) {
-    const bool held = dragging_orientation_.has_value() || pressed_part_ != ScrollPart::none;
+    const bool held = dragging_orientation_.present() || pressed_part_ != ScrollPart::none;
     if (held || scrolling_smoothly()) {
         autohide_deadline_ = now + scroll_autohide_delay_default;
         return;

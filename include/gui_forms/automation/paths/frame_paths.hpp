@@ -17,6 +17,8 @@
 // with and without the frame segment, or a document and a frame window of
 // one name. Thread: any (no state).
 
+#include "gui_forms/export/application_export.hpp"
+
 #include <cstddef>
 #include <span>
 #include <string>
