@@ -4519,6 +4519,17 @@ void Control::prepare_write(const decltype(padding)&, Insets& value) {
     validate_insets(value, "GUI.Forms padding must be finite and nonnegative");
 }
 
+std::shared_ptr<const ChildRelations> Control::child_relations() const {
+    return std::shared_ptr<const ChildRelations>{};
+}
+
+void Control::set_child_relations(const std::shared_ptr<const ChildRelations>& relations) {
+    require_mutable();
+    if (relations) {
+        throw std::invalid_argument("GUI.Forms child relations: this control keeps none over its children");
+    }
+}
+
 void Control::written(const decltype(padding)&) {
     invalidate(invalidation::bounds);
     detail::call_out_last_to(&Control::on_padding_changed, *this);

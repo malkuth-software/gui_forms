@@ -66,6 +66,8 @@ namespace gui_forms {
 class Window;
 class SurfaceRoot;
 class Control;
+// A container's relations over its children (Control::child_relations).
+class ChildRelations;
 class Painter;
 struct PartPaint;
 // The theme, named here and defined in gui_forms/theme.hpp: control.hpp
@@ -1319,6 +1321,17 @@ public:
     // change lays it out again, at the settle's scale step. The CSS
     // containers answer from their last layout; the default is false.
     [[nodiscard]] virtual bool uses_device_pixel_units() const noexcept;
+    // The relations a container keeps over its own children (the GUI.Forms
+    // pairs, runs and shared lead column of a ContainerControl), held
+    // opaquely, so that children moved to another control can take theirs
+    // along (the form export's apply). Null when it keeps none.
+    [[nodiscard]] virtual std::shared_ptr<const ChildRelations> child_relations() const;
+    // Replaces the relations with `relations`, as child_relations gave
+    // them, naming this control's direct children; null clears them.
+    // Throws std::invalid_argument, keeping the relations it had, for a
+    // member that is no direct child or relations this control does not
+    // lay out. UI thread.
+    virtual void set_child_relations(const std::shared_ptr<const ChildRelations>& relations);
     // The container's invalidation policy (property-capabilities study,
     // decision 9): the kinds of a descendant's touch that escalate to this
     // control's subtree mark instead of staying with the descendant (for

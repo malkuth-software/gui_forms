@@ -99,28 +99,24 @@ Reading arranged or absolute geometry may trigger the layout read barrier.
 
 A gap between or around controls is named by what the two things are to
 each other ({src}`include/gui_forms/layout/spacing/spacing.hpp`). Each name
-is a fixed multiple of the root font size, set by GUI.Forms and not by a
-theme: a theme's root font size makes the whole scale denser or roomier
-together.
+is a fixed length in logical pixels, set by GUI.Forms and not by a theme.
 
 | Name | The two things are | Value |
 | --- | --- | --- |
-| `optical` | a glyph and its box, a correction | 0.125rem |
-| `part` | parts of one control: icon and label, title and description | 0.25rem |
-| `related` | controls that work together: OK and Cancel | 0.5rem |
-| `group` | items of one group: fields of one section | 0.75rem |
-| `groups` | separate groups in one section | 1rem |
-| `section` | sections of a page | 1.5rem |
-| `region` | major regions | 2rem |
+| `optical` | a glyph and its box, a correction | 2px |
+| `part` | parts of one control: icon and label, title and description | 4px |
+| `related` | controls that work together: OK and Cancel | 8px |
+| `group` | items of one group: fields of one section | 12px |
+| `groups` | separate groups in one section | 16px |
+| `section` | sections of a page | 24px |
+| `region` | major regions | 32px |
 
-- The layout language reads a name wherever it reads a length:
-  `column-gap: group`, `padding: related part`, `width: calc(100% - region)`,
-  a geometry length.
-- A form attribute in logical pixels (`padding="related"`,
-  `margin="part group"`, a size) takes names too, resolved at the
-  reference root font size of 16 px: a pixel count does not follow the
-  root font size either. Gaps, sizes and insets written in a layout style
-  follow it.
+- A name reads the same length wherever it is admitted: a layout style
+  (`column-gap: group`, `padding: related part`,
+  `width: calc(100% - region)`), a geometry length, and a form's insets
+  and size attributes (`padding="related"`, `margin="part group"`).
+- Names follow the display scale like every logical length. They do not
+  follow the root font size or the text scale: those size text only.
 - Equal gaps mean equal relationships.
 - Inside before outside: a control's padding is its own, the gap between
   controls is the parent's, and a control placed in a padded container
@@ -701,10 +697,11 @@ It has two scroll settings:
   that relied on the old default writes `auto_scroll = false` where content
   must clip instead (see
   [For Windows Forms developers](for-windows-forms-developers.md)).
-- The anchors are fixed at upper and left. When the content or the
-  viewport changes size the scroll position, measured from the content's
-  top and inline start, is kept, clamped to the new range: the upper-left
-  content point stays put. Right to left the inline start is the right.
+- The anchors are fixed at upper and inline start: upper left, and right
+  to left upper right. When the content or the viewport changes size the
+  scroll position, measured from the content's top and inline start, is
+  kept, clamped to the new range: the upper inline-start content point
+  stays put.
 - `auto_scroll_margin`, `auto_scroll_min_size` and
   `auto_scroll_position` determine a two-axis content extent.
 - Child requested bounds stay in content coordinates and never drift as the

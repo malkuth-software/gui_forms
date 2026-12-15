@@ -21,6 +21,25 @@
 
 namespace gui_forms {
 
+// A container's pairs, runs and lead column as its children name them
+// (Control::child_relations): strong references, held only while children
+// move to another control.
+class ChildRelations final {
+public:
+    struct Pair final {
+        Control::Ptr lead{};
+        Control::Ptr subject{};
+    };
+    struct Run final {
+        RunAxis axis{RunAxis::row};
+        RunDistribution distribute{RunDistribution::left};
+        std::vector<RunMember> members{};
+    };
+    std::vector<Pair> pairs{};
+    std::vector<Run> runs{};
+    std::shared_ptr<LeadColumn> lead_column{};
+};
+
 namespace {
 
 // The most members a run publishes a position for (OperatorFacts holds
@@ -28,6 +47,82 @@ namespace {
 constexpr std::size_t maximum_run_members = std::numeric_limits<std::uint16_t>::max();
 
 } // namespace
+
+std::shared_ptr<const ChildRelations> ContainerControl::child_relations() const {
+    if (pairs_.empty() && runs_.empty() && !lead_column_) {
+        return std::shared_ptr<const ChildRelations>{};
+    }
+    std::shared_ptr<ChildRelations> taken = detail::make_library_shared<ChildRelations>();
+    for (const PairRecord& record : pairs_) {
+        ChildRelations::Pair pair{};
+        pair.lead = record.lead.lock();
+        pair.subject = record.subject.lock();
+        if (pair.lead && pair.subject) {
+            (*taken).pairs.push_back(std::move(pair));
+        }
+    }
+    for (const RunRecord& record : runs_) {
+        ChildRelations::Run run{};
+        run.axis = record.axis;
+        run.distribute = record.distribute;
+        for (const HeldRunMember& held : record.members) {
+            RunMember member{};
+            member.first = held.first.lock();
+            member.last = held.last.lock();
+            if (member.first && member.last) {
+                run.members.push_back(std::move(member));
+            }
+        }
+        (*taken).runs.push_back(std::move(run));
+    }
+    (*taken).lead_column = lead_column_;
+    std::shared_ptr<const ChildRelations> held = std::move(taken);
+    return held;
+}
+
+void ContainerControl::clear_operators() {
+    while (!pairs_.empty()) {
+        const Control::Ptr lead = pairs_.back().lead.lock();
+        if (!lead || !remove_pair(*lead)) {
+            pairs_.pop_back();
+        }
+    }
+    runs_.clear();
+    write_member_facts();
+    invalidate(invalidation::bounds);
+}
+
+void ContainerControl::set_child_relations(const std::shared_ptr<const ChildRelations>& relations) {
+    require_mutable();
+    // The earlier relations, put back if the new ones are refused.
+    const std::shared_ptr<const ChildRelations> before = child_relations();
+    clear_operators();
+    try {
+        if (relations) {
+            for (const ChildRelations::Pair& pair : (*relations).pairs) {
+                pair_children(pair.lead, pair.subject);
+            }
+            for (const ChildRelations::Run& run : (*relations).runs) {
+                run_children(run.axis, run.distribute, run.members);
+            }
+            share_lead_column((*relations).lead_column);
+        } else {
+            share_lead_column(std::shared_ptr<LeadColumn>{});
+        }
+    } catch (...) {
+        clear_operators();
+        if (before) {
+            for (const ChildRelations::Pair& pair : (*before).pairs) {
+                pair_children(pair.lead, pair.subject);
+            }
+            for (const ChildRelations::Run& run : (*before).runs) {
+                run_children(run.axis, run.distribute, run.members);
+            }
+        }
+        share_lead_column(before ? (*before).lead_column : std::shared_ptr<LeadColumn>{});
+        throw;
+    }
+}
 
 // -- LeadColumn -------------------------------------------------------------------
 

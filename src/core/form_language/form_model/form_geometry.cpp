@@ -71,10 +71,10 @@ constexpr stx::Array<std::string_view, 10> coordinate_attributes{
 std::optional<LengthPercentage> read_geometry_length(std::string_view text, bool percent) {
     const std::string_view written = trimmed(text);
     LengthPercentage length{};
-    // A spacing name (gui-study item 22) is that many rem.
+    // A spacing name (gui-study item 22) is its fixed length.
     const std::optional<Spacing> spacing = spacing_named(written);
     if (spacing) {
-        length.rem = spacing_rem(*spacing);
+        length.length = LogicalLength{spacing_length(*spacing)};
         return length;
     }
     std::size_t used = 0U;

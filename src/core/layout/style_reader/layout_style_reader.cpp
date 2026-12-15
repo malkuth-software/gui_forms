@@ -705,14 +705,14 @@ bool read_length_unit(std::string_view unit, double number, LengthPercentage& va
 }
 
 // A spacing name (gui-study item 22: optical, part, related, group,
-// groups, section, region) as the multiple of the root font size it
-// stands for. False for any other word.
+// groups, section, region) as the fixed length it stands for, in logical
+// pixels: it follows no font. False for any other word.
 bool read_spacing_name(const ValueReader& reader, std::size_t index, LengthPercentage& value) noexcept {
     const std::string_view written = value_text(reader, index);
     for (const SpacingName& entry : spacing_names) {
         if (equals_ascii_folded(written, entry.name)) {
             LengthPercentage read{};
-            read.rem = entry.rem;
+            read.length = LogicalLength{entry.length};
             value = read;
             return true;
         }
@@ -1156,7 +1156,7 @@ bool read_length_percentage(ValueReader& reader, std::size_t& index, std::size_t
             return refuse(reader, DiagnosticCode::value_wrong_kind, index, "a length needs a unit");
         }
     } else if (kind == TokenKind::ident && read_spacing_name(reader, index, read)) {
-        // A spacing name: that many rem.
+        // A spacing name: its fixed length.
     } else {
         return refuse_not_a_quantity(reader, index);
     }

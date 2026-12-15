@@ -2,27 +2,25 @@
 
 // Spacing named by relationship (gui-study item 22). A gap between or
 // around controls is named by what the two things are to each other, and
-// each name is a fixed multiple of the root font size, set by GUI.Forms,
-// not by a theme: a theme's root font size makes the whole scale denser
-// or roomier together, and themes set no lengths.
+// each name is a fixed length in logical pixels, set by GUI.Forms, not by
+// a theme; themes set no lengths.
 //
-// | Name      | The two things are                                  | rem   |
-// | --------- | --------------------------------------------------- | ----- |
-// | `optical` | a glyph and its box, a correction                   | 0.125 |
-// | `part`    | parts of one control: icon and label                | 0.25  |
-// | `related` | controls that work together: OK and Cancel          | 0.5   |
-// | `group`   | items of one group: fields of one section           | 0.75  |
-// | `groups`  | separate groups in one section                      | 1     |
-// | `section` | sections of a page                                  | 1.5   |
-// | `region`  | major regions                                       | 2     |
+// | Name      | The two things are                                  | px |
+// | --------- | --------------------------------------------------- | -- |
+// | `optical` | a glyph and its box, a correction                   | 2  |
+// | `part`    | parts of one control: icon and label                | 4  |
+// | `related` | controls that work together: OK and Cancel          | 8  |
+// | `group`   | items of one group: fields of one section           | 12 |
+// | `groups`  | separate groups in one section                      | 16 |
+// | `section` | sections of a page                                  | 24 |
+// | `region`  | major regions                                       | 32 |
 //
-// The layout language reads a name wherever it reads a length
-// (`column-gap: group`, `padding: related`, a geometry length), as that
-// many rem. A form attribute that takes insets or a size in logical pixels
-// (`padding="related"`, `margin="part group"`) resolves a name at
-// spacing_reference_root_font_size, as a pixel count does not follow the
-// root font size either; gaps, sizes and insets written in a layout style
-// follow it.
+// A name reads the same everywhere it is admitted: a layout style's length
+// (`column-gap: group`, `padding: related`), a geometry length, and a
+// form's insets and size attributes (`padding="related"`, `margin="part
+// group"`). Like every logical length it follows the display scale; it
+// never follows the root font size or the text scale, which size text
+// only.
 //
 // Two rules come with the names: equal gaps mean equal relationships, and
 // inside before outside: a control's padding is its own, the gap between
@@ -42,28 +40,25 @@ enum class Spacing : std::uint8_t { optical, part, related, group, groups, secti
 struct SpacingName final {
     std::string_view name{};
     Spacing spacing{};
-    double rem{};
+    // Logical pixels.
+    double length{};
 };
 
 inline constexpr std::array<SpacingName, 7U> spacing_names{{
-    {"optical", Spacing::optical, 0.125},
-    {"part", Spacing::part, 0.25},
-    {"related", Spacing::related, 0.5},
-    {"group", Spacing::group, 0.75},
-    {"groups", Spacing::groups, 1.0},
-    {"section", Spacing::section, 1.5},
-    {"region", Spacing::region, 2.0},
+    {"optical", Spacing::optical, 2.0},
+    {"part", Spacing::part, 4.0},
+    {"related", Spacing::related, 8.0},
+    {"group", Spacing::group, 12.0},
+    {"groups", Spacing::groups, 16.0},
+    {"section", Spacing::section, 24.0},
+    {"region", Spacing::region, 32.0},
 }};
 
-// The root font size a form attribute in logical pixels resolves a name
-// at: GUI.Forms' default root font size.
-inline constexpr double spacing_reference_root_font_size = 16.0;
-
-// The multiple of the root font size `spacing` names.
-[[nodiscard]] constexpr double spacing_rem(Spacing spacing) noexcept {
+// The length `spacing` names, in logical pixels.
+[[nodiscard]] constexpr double spacing_length(Spacing spacing) noexcept {
     for (const SpacingName& entry : spacing_names) {
         if (entry.spacing == spacing) {
-            return entry.rem;
+            return entry.length;
         }
     }
     return 0.0;

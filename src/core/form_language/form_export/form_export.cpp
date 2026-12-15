@@ -50,6 +50,8 @@ struct PropertySnapshot final {
 struct ControlSnapshot final {
     std::vector<Control::Ptr> children{};
     std::vector<PropertySnapshot> properties{};
+    // Its pairs, runs and lead column (Control::child_relations).
+    std::shared_ptr<const ChildRelations> relations{};
 };
 
 [[nodiscard]] ControlSnapshot snapshot_of(const Control& into) {
@@ -68,6 +70,7 @@ struct ControlSnapshot final {
         }
         taken.properties.push_back(std::move(property));
     }
+    taken.relations = into.child_relations();
     return taken;
 }
 
@@ -79,6 +82,7 @@ struct ControlSnapshot final {
         for (const Control::Ptr& child : snapshot.children) {
             into.add_child(child);
         }
+        into.set_child_relations(snapshot.relations);
         for (const PropertySnapshot& property : snapshot.properties) {
             if (property.local) {
                 into.set_property_value(property.name, *property.local);
@@ -92,8 +96,9 @@ struct ControlSnapshot final {
     }
 }
 
-// Moves `from`'s children into `into` (whose own are removed first) and
-// copies `from`'s locally set properties onto `into`. Called only after
+// Moves `from`'s children into `into` (whose own are removed first) with
+// the relations `from` keeps over them (its pairs, runs and lead column),
+// and copies `from`'s locally set properties onto `into`. Called only after
 // the candidate loaded. A step the window refuses throws; `into` is then
 // put back from a snapshot taken first, and the exception goes on with
 // `restored` saying whether that worked (hunt r06 C10).
@@ -103,12 +108,15 @@ void transplant(Control& into, Control& from, bool& restored) {
     for (const Control::Ptr& child : from.children()) {
         moved.append_or_throw(child);
     }
+    // Taken before the children leave `from`, which dissolves them.
+    const std::shared_ptr<const ChildRelations> relations = from.child_relations();
     try {
         into.clear_children();
         for (const Control::Ptr& child : moved.view()) {
             Control::Ptr taken = from.remove_child((*child).runtime_id());
             into.add_child(std::move(taken));
         }
+        into.set_child_relations(relations);
         for (const PropertyDescriptor& descriptor : from.property_descriptors()) {
             if (!descriptor.writable || !from.should_serialize_property(descriptor.name)) {
                 continue;

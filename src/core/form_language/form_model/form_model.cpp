@@ -2449,16 +2449,15 @@ std::optional<BindingValue> ModelBuilder::font_value(const ValueTokens& value, V
 std::optional<BindingValue> ModelBuilder::geometry_value(const ValueTokens& value, BindingValueKind kind,
                                                          ValueReading& reading) const {
     std::array<double, 4> numbers{};
-    // Insets and sizes take spacing names (gui-study item 22), in logical
-    // pixels at the reference root font size: a pixel count does not follow
-    // the root font size either.
+    // Insets and sizes take spacing names (gui-study item 22), each its
+    // fixed length in logical pixels.
     const bool spaced = kind == BindingValueKind::insets || kind == BindingValueKind::size;
     for (std::size_t position = 0U; position < value.count && position < numbers.size(); ++position) {
         const std::uint32_t word = value.indices[position];
         const std::optional<Spacing> spacing = spaced && tokens_[word].kind == TokenKind::ident
             ? spacing_named(token_text(word)) : std::nullopt;
         if (spacing) {
-            numbers[position] = spacing_rem(*spacing) * spacing_reference_root_font_size;
+            numbers[position] = spacing_length(*spacing);
             continue;
         }
         const std::optional<double> number = number_at(word);

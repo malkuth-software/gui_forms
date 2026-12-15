@@ -74,6 +74,13 @@ public:
     // The lead column's width, margins included, at the last layout; 0
     // without pairs.
     [[nodiscard]] double used_lead_width() const noexcept { return used_lead_width_; }
+    // The pairs, runs and lead column, to move with the children
+    // (Control::child_relations); null when the container keeps none.
+    [[nodiscard]] std::shared_ptr<const ChildRelations> child_relations() const override;
+    // Replaces the pairs, runs and lead column with `relations`, made again
+    // through pair_children, run_children and share_lead_column over this
+    // container's children; on a refusal the earlier ones are put back.
+    void set_child_relations(const std::shared_ptr<const ChildRelations>& relations) override;
 
 protected:
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
@@ -131,6 +138,8 @@ private:
         RunDistribution distribute{RunDistribution::left};
         std::vector<HeldRunMember> members{};
     };
+    // Dissolves every pair and run (the lead column stays).
+    void clear_operators();
     // The record index of the pair holding `member`, or the records' size.
     [[nodiscard]] std::size_t pair_holding(const Control& member) const noexcept;
     [[nodiscard]] std::size_t run_holding(const Control& member) const noexcept;
