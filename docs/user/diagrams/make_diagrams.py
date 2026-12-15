@@ -2616,6 +2616,71 @@ def label_widths():
     s.out('label-widths.svg', 'Width of one label as measured by each host, against GUI.Forms')
 
 
+@figure
+def build_matrix():
+    """anywhere-from-anywhere.md "Where it stands": the five hosts by the five targets.
+    Read from docs/building/compile-anywhere.md "Hosts and targets"; a cell changes only
+    when that table does."""
+    s = Svg()
+    y = s.header('Five hosts, five targets',
+                 'Each row is the machine that compiles; each column is the program it '
+                 'produces. All 25 cells working the same is the measure of done.')
+    names = ['Linux x86-64', 'Linux arm64', 'Windows x86-64', 'Windows arm64', 'macOS arm64']
+    states = {
+        'works': ('works', '#eafaee', GRN, None),
+        'daily': ('daily', '#eef4ff', BLU, None),
+        'compiles': ('compiles', '#fff8e6', AMB, None),
+        'proof': ('first proof', '#f6f0ff', PUR, None),
+        'next': ('next', BAND, LINE, '4 3'),
+    }
+    grid = {
+        (0, 0): 'works', (0, 4): 'proof',
+        (1, 1): 'works',
+        (2, 2): 'works',
+        (3, 3): 'daily',
+        (4, 4): 'works', (4, 2): 'compiles',
+    }
+    head_w = 128
+    gap = 6
+    cw = (R - L - head_w - gap * 4) / 5
+    ch = 38
+    y += 18
+    s.text(L, y + 26, 'Host', SZ, MUTED, bold=True)
+    for c, n in enumerate(names):
+        cx = L + head_w + c * (cw + gap) + cw / 2
+        os_name, arch = n.split(' ')
+        s.text(cx, y + 8, os_name, SZ, INK, 'middle', bold=True)
+        s.text(cx, y + 26, arch, SZ, MUTED, 'middle')
+    y += 40
+    for r, n in enumerate(names):
+        s.text(L, y + ch / 2 + 5, n, SZ, INK, bold=True)
+        for c in range(5):
+            key = grid.get((r, c), 'next')
+            label, fill, stroke, dash = states[key]
+            x = L + head_w + c * (cw + gap)
+            s.rect(x, y, cw, ch, fill, stroke, 5, 1.3, dash, check=False)
+            s.text(x + cw / 2, y + ch / 2 + 5, label, SZ, stroke if key != 'next' else MUTED, 'middle',
+                   bold=key != 'next')
+        y += ch + gap
+    y += 14
+    legend = [
+        ('works', 'built and tested in CI on every change'),
+        ('daily', 'built and tested in CI by the daily run'),
+        ('compiles', 'the tree builds; running needs the target'),
+        ('first proof', 'STXlib\'s mathematics built, run and matched'),
+        ('next', 'not built yet'),
+    ]
+    lw = max(tw(label, SZ, True) for label, _ in legend)
+    for key, (label, text) in zip(['works', 'daily', 'compiles', 'proof', 'next'], legend):
+        _, fill, stroke, dash = states[key]
+        s.rect(L, y - 11, 14, 14, fill, stroke, 3, 1.3, dash, check=False)
+        s.text(L + 22, y, label, SZ, INK, bold=True)
+        s.text(L + 22 + lw + 12, y, text, SZ, MUTED)
+        y += 22
+    s.h = y
+    s.out('build-matrix.svg', 'Which of five hosts build which of five targets')
+
+
 if __name__ == '__main__':
     import sys
     for name, fn in FIGS.items():

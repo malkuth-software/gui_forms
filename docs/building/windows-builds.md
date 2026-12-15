@@ -19,7 +19,7 @@ CI's daily run and on demand
 
 [Installation](../user/install) gives the steps: `tools/own_runtime.py build`
 makes the runtime (STXlib at the commit stx pins, libc++ 23.1.7 static with
-`_LIBCPP_NO_VCRUNTIME`), and `cmake/llvm22-windows-msvc.cmake` with
+`_LIBCPP_NO_VCRUNTIME`), and `cmake/llvm-windows-msvc.cmake` with
 `GUI_FORMS_MSVC_RUNTIME=OWN` builds against it. The include order is libc++,
 clang's resource headers, STXlib's C library headers and STXlib's Windows
 API headers, behind `-nostdinc`. Every link passes `-nostdlib` and
@@ -49,9 +49,9 @@ CI checks every Windows build (`tools/own_runtime.py evidence`):
 ## From a Mac, and under Wine
 
 `tools/own_runtime.py build` cross builds the runtime on a Mac with
-Homebrew's `llvm@22` and `lld`. A configure with a toolchain file that sets
+Homebrew's `llvm@23` and `lld@23`. A configure with a toolchain file that sets
 `CMAKE_SYSTEM_NAME` to `Windows` before including
-`cmake/llvm22-windows-msvc.cmake` compiles the tree for the target. Running
+`cmake/llvm-windows-msvc.cmake` compiles the tree for the target. Running
 a program needs Windows or Wine. A Windows program loads no DLL of its own
 and no runtime DLL, so a copied build directory runs under Wine as it is.
 
