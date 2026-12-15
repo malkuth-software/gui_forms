@@ -32,6 +32,8 @@
 # optimisation (GUI_FORMS_LTO) merges with llvm-ar too: its archives hold
 # LLVM 23 bitcode, whose symbols Apple's libtool reads through Xcode's
 # libLTO, an older LLVM, and ld64.lld needs them in the archive's index.
+# A macOS build on Linux or Windows (STXlib's cmake/macos-from-linux.cmake)
+# has no libtool and merges with llvm-ar, in the Darwin archive format.
 if(NOT TARGET gui_forms_application OR EMSCRIPTEN)
     return()
 endif()
@@ -52,7 +54,7 @@ foreach(_gf_package_dependency IN ITEMS stx_skia::stx_skia gui_forms_theme_bakes
 endforeach()
 
 set(_gf_package_libtool OFF)
-if(APPLE AND NOT CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE)
+if(APPLE AND CMAKE_HOST_APPLE AND NOT CMAKE_INTERPROCEDURAL_OPTIMIZATION_RELEASE)
     set(_gf_package_libtool ON)
 endif()
 # A merger cached by a configure with the other LTO setting is found again.
@@ -92,10 +94,10 @@ set(_gf_package_dependencies "${_gf_package_directory}/libgui_forms_application_
 # Application library itself, which the tests link without needing it.
 add_custom_target(gui_forms_application_package ALL
     COMMAND "${CMAKE_COMMAND}" "-DOUTPUT=${_gf_package_engine}" "-DINPUTS=${_gf_package_engine_inputs}"
-            "-DTOOL=${GUI_FORMS_ARCHIVE_MERGER}" "-DKIND=${_gf_package_merge_kind}"
+            "-DTOOL=${GUI_FORMS_ARCHIVE_MERGER}" "-DKIND=${_gf_package_merge_kind}" "-DFORMAT=$<$<BOOL:${APPLE}>:darwin>"
             -P "${CMAKE_CURRENT_LIST_DIR}/MergeArchives.cmake"
     COMMAND "${CMAKE_COMMAND}" "-DOUTPUT=${_gf_package_dependencies}" "-DINPUTS=${_gf_package_dependency_inputs}"
-            "-DTOOL=${GUI_FORMS_ARCHIVE_MERGER}" "-DKIND=${_gf_package_merge_kind}"
+            "-DTOOL=${GUI_FORMS_ARCHIVE_MERGER}" "-DKIND=${_gf_package_merge_kind}" "-DFORMAT=$<$<BOOL:${APPLE}>:darwin>"
             -P "${CMAKE_CURRENT_LIST_DIR}/MergeArchives.cmake"
     BYPRODUCTS "${_gf_package_engine}" "${_gf_package_dependencies}"
     COMMENT "GUI.Forms: the installed Application's merged archives"
