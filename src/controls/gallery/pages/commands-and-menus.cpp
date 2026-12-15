@@ -506,7 +506,7 @@ private:
         (*status).set_items({{.stable_id = "frame.status", .kind = ToolStripItemKind::label,
                               .text = "Content panel between the strips", .spring = true}});
         (*(*frame).bottom_panel()).join(status);
-        std::shared_ptr<Label> content = label("gallery.commands.container.content",
+        std::shared_ptr<Label> content = label("gallery.commands.container.workspace",
                                                "Content: the application's controls go in content_panel().", 11.0,
                                                400, "muted");
         (*content).dock = DockStyle::fill;
