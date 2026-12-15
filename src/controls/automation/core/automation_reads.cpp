@@ -6,6 +6,7 @@
 
 #include "gui_forms/automation/marks/automation_marks.hpp"
 #include "gui_forms/host/session/host_session.hpp"
+#include "gui_forms/semantics/contracts/semantic_contracts.hpp"
 #include "gui_forms/visual_inspection/types/visual_inspection_types.hpp"
 #include "gui_forms/window.hpp"
 
@@ -260,6 +261,25 @@ void schema_section(void* context, const InspectRequest& request, std::string& t
     }
     if (!node.tool_tip.empty()) {
         text += "tooltip: " + node.tool_tip + "\n";
+    }
+}
+
+// The window's semantic role-contract findings (gui-study item 15), one
+// line each, over the whole window whatever the target.
+void contracts_section(void* context, const InspectRequest& request, std::string& text) {
+    static_cast<void>(context);
+    const SemanticSnapshot snapshot = (*request.window).semantic_snapshot();
+    std::vector<SemanticContractFinding> findings{};
+    audit_semantic_contracts(snapshot, findings);
+    if (findings.empty()) {
+        text += "every node keeps its role's contract (" + std::to_string(snapshot.node_count) + " nodes)\n";
+        return;
+    }
+    text += std::to_string(findings.size()) + " contract findings over " + std::to_string(snapshot.node_count) +
+            " nodes\n";
+    for (const SemanticContractFinding& finding : findings) {
+        text += semantic_contract_finding_text(finding);
+        text += '\n';
     }
 }
 
@@ -957,6 +977,9 @@ void register_core_inspect_sections(ToolRegistry& tools) {
                                                 &string_section<&schema_section>, nullptr));
     static_cast<void>(tools.add_inspect_section("clipboard", "the clipboard's text, when the program allows it",
                                                 &string_section<&clipboard_section>, nullptr));
+    static_cast<void>(tools.add_inspect_section("contracts",
+                                                "the window's semantic nodes that break their role's contract",
+                                                &string_section<&contracts_section>, nullptr));
 }
 
 } // namespace gui_forms::automation::detail

@@ -3230,6 +3230,10 @@ private:
         FocusScopeId scope, FocusScopeCloseReason reason,
         const Control::Ptr& notification_owner);
     void revoke_focus_scopes_for_subtree(const Control::Ptr& control) noexcept;
+    // Builds without NDEBUG: audits each semantic snapshot against the role
+    // contracts (gui_forms/semantics/contracts) and writes each defect not
+    // yet reported by this window to standard error, once.
+    void report_contract_defects(const SemanticSnapshot& snapshot);
     // The candidates a focus successor is taken from (focus_successor_
     // proposed): every Tab stop of the traversal root in tab order, the
     // removed subtree left out, and where it stood.
@@ -4369,6 +4373,11 @@ private:
         std::vector<Control::WeakPtr> candidates{};
     };
     PendingSuccession focus_succession_{};
+    // The role-contract defects report_contract_defects wrote: rule, runtime
+    // and stable ID. Bounded by maximum_reported_contract_defects; past it
+    // nothing more is written.
+    std::unordered_set<std::string> reported_contract_defects_{};
+    static constexpr std::size_t maximum_reported_contract_defects = 4096U;
     // Whether Tab past the last tab stop (or Shift+Tab before the first)
     // wraps around. A sub-surface does not wrap: the key goes back to its
     // parent, whose traversal moves focus past the host (design note

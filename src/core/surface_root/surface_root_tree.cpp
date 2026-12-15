@@ -7,6 +7,7 @@
 #include "model_sign/model_sign_state.hpp"
 #include "gui_forms/diagnostics/shadow_frames/shadow_frames.hpp"
 #include "gui_forms/help/help_request/help_request.hpp"
+#include "gui_forms/semantics/contracts/semantic_contracts.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
 #include "tool_tips/tool_tip_presenter.hpp"
@@ -5124,6 +5125,9 @@ SemanticSnapshot SurfaceRoot::semantic_snapshot() {
             // The stable pass covered every control of the walked trees: their
             // semantics and accessibility dirt is settled (stage C, 2.11 fix 1).
             clear_semantic_dirt(roots);
+#if !defined(NDEBUG)
+            report_contract_defects(snapshot);
+#endif
             return snapshot;
         }
         metrics_.record_callback_arbitration_retry(
@@ -5131,6 +5135,32 @@ SemanticSnapshot SurfaceRoot::semantic_snapshot() {
     }
     throw std::runtime_error(
         "GUI.Forms semantic snapshot did not converge within four passes");
+}
+
+void SurfaceRoot::report_contract_defects(const SemanticSnapshot& snapshot) {
+    if (reported_contract_defects_.size() >= maximum_reported_contract_defects) {
+        return;
+    }
+    std::vector<SemanticContractFinding> findings{};
+    audit_semantic_contracts(snapshot, findings);
+    for (const SemanticContractFinding& finding : findings) {
+        if (reported_contract_defects_.size() >= maximum_reported_contract_defects) {
+            return;
+        }
+        std::string key(finding.rule);
+        key += '|';
+        key += std::to_string(finding.runtime_id);
+        key += '|';
+        key += finding.stable_id;
+        if (!reported_contract_defects_.insert(std::move(key)).second) {
+            continue;
+        }
+        // The node is named by its stable ID; its creating source location
+        // joins it once nodes record one (gui-study item 17).
+        const std::string line = semantic_contract_finding_text(finding);
+        // A debug report with nowhere else to go: standard error.
+        static_cast<void>(std::fprintf(stderr, "gui-forms-semantics=contract|%s\n", line.c_str()));
+    }
 }
 
 bool SurfaceRoot::perform_semantic_action(std::string_view stable_id,
