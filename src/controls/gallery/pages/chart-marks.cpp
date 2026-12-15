@@ -75,13 +75,13 @@ void add_chart_marks(const std::shared_ptr<Surface>& page, const std::shared_ptr
     add_page_heading(body, "chart-marks", "CANDLESTICK, RADAR, SANKEY",
                      "Three marks as PlotView series: they take the plot's axes, pan, zoom, fit and theme like "
                      "the built-in kinds.");
-    const std::shared_ptr<LayoutGroup> stock = group("gallery.chart-marks.stock", "Candlestick", {460.0, 300.0});
+    const std::shared_ptr<LayoutGroup> stock = group("gallery.chart-marks.stock-group", "Candlestick", {460.0, 300.0});
     body.add_at(stock, {24.0, 92.0, 460.0, 300.0});
     (*stock).add_at(plot_of("candles", candles()), {12.0, 30.0, 436.0, 258.0});
-    const std::shared_ptr<LayoutGroup> spider = group("gallery.chart-marks.radar", "Radar", {460.0, 300.0});
+    const std::shared_ptr<LayoutGroup> spider = group("gallery.chart-marks.radar-group", "Radar", {460.0, 300.0});
     body.add_at(spider, {504.0, 92.0, 460.0, 300.0});
     (*spider).add_at(plot_of("radar", radar()), {12.0, 30.0, 436.0, 258.0});
-    const std::shared_ptr<LayoutGroup> flows = group("gallery.chart-marks.sankey", "Sankey", {940.0, 220.0});
+    const std::shared_ptr<LayoutGroup> flows = group("gallery.chart-marks.sankey-group", "Sankey", {940.0, 220.0});
     body.add_at(flows, {24.0, 404.0, 940.0, 220.0});
     (*flows).add_at(plot_of("sankey", sankey()), {12.0, 30.0, 916.0, 178.0});
 }
