@@ -6650,6 +6650,15 @@ void add_semantic_facts(const detail::ControlSemanticFacts& facts, SemanticDescr
     if (descriptor.landmark == SemanticLandmark::none) {
         descriptor.landmark = facts.landmark;
     }
+    // A landmark is a node a reader jumps to: a control that publishes no
+    // node of its own (a plain panel) becomes a group over its children.
+    if (facts.landmark != SemanticLandmark::none && !descriptor.exposed) {
+        descriptor.exposed = true;
+        descriptor.include_descendants = true;
+        if (descriptor.role == SemanticRole::generic) {
+            descriptor.role = SemanticRole::group;
+        }
+    }
     if (facts.peripheral) {
         descriptor.peripheral = true;
     }

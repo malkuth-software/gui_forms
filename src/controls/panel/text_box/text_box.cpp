@@ -1801,6 +1801,9 @@ SemanticDescriptor TextBox::semantic_descriptor() const {
     }
     if (auto_complete_open()) {
         descriptor.states |= SemanticState::expanded;
+        // The suggestion list the box drives (gui-study item 7); a reader
+        // follows it to the suggestions while typing stays here.
+        descriptor.controlled_nodes.push_back(std::string(stable_id().value()) + ".auto-complete.list");
     }
     descriptor.exposed = true;
     return descriptor;

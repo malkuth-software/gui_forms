@@ -764,6 +764,8 @@ SemanticDescriptor LookupComboBox::semantic_descriptor() const {
     descriptor.has_popup = true;
     if (presentation_.is_open()) {
         descriptor.states |= SemanticState::expanded;
+        // The open list is the node the box drives (gui-study item 7).
+        descriptor.controlled_nodes.push_back(std::string(stable_id().value()) + ".overlay.list");
     }
     descriptor.states |= SemanticState::read_only;
     descriptor.actions = {SemanticAction::focus, presentation_.is_open() ? SemanticAction::collapse : SemanticAction::expand};
