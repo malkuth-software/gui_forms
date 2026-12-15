@@ -803,7 +803,9 @@ gui_forms::ButtonBase
       How far the face and the focus ring of ``resolve_visual_recipe``'s recipe
       reach outside the arranged bounds on each side, in logical units,
       after the recipe's visual offset. Joined segments of a
-      :cpp:func:`connection_topology <gui_forms::ButtonBase::connection_topology>` contribute their shared edges.
+      :cpp:func:`connection_topology <gui_forms::ButtonBase::connection_topology>` contribute their shared edges. The focus ring
+      counts only where the button draws it: where its window draws the
+      focus ring (``window_draws_focus_ring``) it keeps no room for one.
 
    .. cpp:function:: ImageListResolution resolved_button_image(bool selected = false) const noexcept
 

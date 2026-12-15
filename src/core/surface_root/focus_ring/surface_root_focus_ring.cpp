@@ -16,13 +16,24 @@
 // Where it lies. The window computes it at the settle (refresh_focus_ring,
 // from FrameSequence::prepare_frame after the layout), from committed
 // geometry: the active control's `focus` part, else its client rectangle,
-// mapped into the window, grown by a fixed offset. It is drawn over every
-// plane and overlay in the overlay plane, clipped only to the painted
-// rectangles, so no control's clip or scroll viewport cuts it. A move
-// damages its old and new rectangles in the overlay plane alone: no
-// control is invalidated, and it moves with focus in one frame, with no
-// motion between. The controls' own `focus` parts stand down
-// (paint_part's draws_focus_ring check).
+// mapped into the window and cut to what its ancestors show (each one's
+// client rectangle), grown by a fixed offset. So the ring follows the part
+// of the control the user can see: a control a panel clips is ringed
+// around its visible part, and one scrolled wholly out of view has none.
+// The ring is the window's, drawn over every plane and overlay in the
+// overlay plane and clipped only to the painted rectangles (the window):
+// it lies its outset past a clipping panel's edge, where the panel's clip
+// would have cut a control's own ring. A move damages its old and new
+// rectangles in the overlay plane alone: no control is invalidated, and it
+// moves with focus in one frame, with no motion between. The controls' own
+// outer `focus` parts stand down (paint_part's window_draws_focus_ring
+// check), and so does the room they kept outside their boxes
+// (ButtonBase::resolved_visual_outsets), so focus damages no neighbour.
+// Inner cues (a row's, a cell's, a tab's, an item's) still draw.
+//
+// Captures. A window capture draws the ring, as the screen shows it; a
+// control capture is the control's own paint and has none
+// (FrameSequence::capture_control).
 //
 // Lengths. Its width and offset are physical, the `dpx` length kind of
 // gui-study item 25: whole device pixels at the window's scale, read from
@@ -195,19 +206,20 @@ stxlib::Optional<Rect> focus_part_bounds(const Control& control) {
     return stxlib::Optional<Rect>::of(geometry.bounds);
 }
 
-// Whether any of `rect` (window coordinates) lies inside every ancestor's
-// rectangle: a control scrolled wholly out of its viewport shows no ring.
-// The ring itself is never clipped.
-bool shown_through_ancestors(const Control& control, Rect rect) {
+// The part of `rect` (window coordinates) inside every ancestor's client
+// rectangle, or none: what the user sees of the control. The ring goes
+// around this, so it marks what can be seen, not what a clip hides; a
+// control scrolled wholly out of its viewport shows no ring.
+stxlib::Optional<Rect> visible_through_ancestors(const Control& control, Rect rect) {
     Rect visible = rect;
     for (Control::Ptr above = control.parent(); above; above = (*above).parent()) {
         const Rect box = frame_to_outer(detail::ControlGeometryAccess::committed_window_frame(*above), (*above).client_rectangle());
         visible = Rect::intersection(visible, box);
         if (visible.empty()) {
-            return false;
+            return stxlib::Optional<Rect>::none();
         }
     }
-    return true;
+    return stxlib::Optional<Rect>::of(visible);
 }
 
 } // namespace
@@ -244,14 +256,17 @@ void SurfaceRoot::refresh_focus_ring() {
         const stxlib::Optional<Rect> part = focus_part_bounds(*active);
         const Rect local = part.present() ? *part.value() : (*active).client_rectangle();
         const Rect placed = frame_to_outer(detail::ControlGeometryAccess::committed_window_frame(*active), local);
-        if (recipe.focus_width > 0.0 && !placed.empty() && placed.finite() &&
-            shown_through_ancestors(*active, placed)) {
+        const stxlib::Optional<Rect> seen = !placed.empty() && placed.finite()
+                                                ? visible_through_ancestors(*active, placed)
+                                                : stxlib::Optional<Rect>::none();
+        if (recipe.focus_width > 0.0 && seen.present()) {
+            const Rect shown = *seen.value();
             // Snapped to device pixels, so the stroke's edges land on them.
             const double outset = offset + width * 0.5;
-            const double left = std::round((placed.x - outset) * scale) / scale;
-            const double top = std::round((placed.y - outset) * scale) / scale;
-            const double right = std::round((placed.x + placed.width + outset) * scale) / scale;
-            const double bottom = std::round((placed.y + placed.height + outset) * scale) / scale;
+            const double left = std::round((shown.x - outset) * scale) / scale;
+            const double top = std::round((shown.y - outset) * scale) / scale;
+            const double right = std::round((shown.x + shown.width + outset) * scale) / scale;
+            const double bottom = std::round((shown.y + shown.height + outset) * scale) / scale;
             next.line = Rect{left, top, std::max(right - left, 0.0), std::max(bottom - top, 0.0)};
             const double limit = std::min(next.line.width, next.line.height) * 0.5;
             next.radius = std::clamp(recipe.material.corner_radius + outset, 0.0, std::max(limit, 0.0));

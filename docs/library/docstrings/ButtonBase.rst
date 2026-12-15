@@ -197,7 +197,9 @@ resolved_visual_outsets
     How far the face and the focus ring of `resolve_visual_recipe`'s recipe
     reach outside the arranged bounds on each side, in logical units,
     after the recipe's visual offset. Joined segments of a
-    `connection_topology` contribute their shared edges.
+    `connection_topology` contribute their shared edges. The focus ring
+    counts only where the button draws it: where its window draws the
+    focus ring (`window_draws_focus_ring`) it keeps no room for one.
 resolved_button_image
     The image to draw and the state it was resolved in: the direct `image`
     in its normal state, or the `image_list` entry for `image_key` or
