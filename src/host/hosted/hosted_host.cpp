@@ -11,6 +11,7 @@
 #include "gui_forms/content/hosted/hosted_client.hpp"
 #include "gui_forms/content/hosted/hosted_document_state.hpp"
 #include "gui_forms/controls/menu_strip.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
 #include "gui_forms/window/window.hpp"
 
@@ -897,7 +898,7 @@ void HostedSurfaceHost::run_menu_command(std::string_view id) {
         invocation.item.menu_id = top_level;
         invocation.item.item_id = std::string(id);
         invocation.item.source_id = "frame";
-        (*strip).item_invoked().emit(invocation);
+        gui_forms::detail::call_out_last((*strip).item_invoked(), invocation);
         return;
     }
 }

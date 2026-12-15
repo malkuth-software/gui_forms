@@ -273,7 +273,8 @@ private:
     void request_raised(const HostedRequestRecord& request);
     // The frame's own handling of a request no handler took.
     void serve_request(const HostedRequestRecord& request);
-    void revoke_requests();
+    // Whether the document survived the handlers of requests_revoked.
+    [[nodiscard]] bool revoke_requests();
     void state_published(const HostedPublishedRecord& state);
     void menu_arrived(const HostedMenuRecord& menu);
     void menu_invoked(const MenuStripInvocation& invocation);
@@ -281,7 +282,8 @@ private:
     // shows, and registered in the frame when they arrive.
     void status_seen(ContentSurfaceStatus status);
     void log(std::string line);
-    void offer_recovery();
+    // Whether the document survived the handlers of recovery_offered.
+    [[nodiscard]] bool offer_recovery();
     void reopen_pressed();
     void close_pressed();
     void terminate_pressed();

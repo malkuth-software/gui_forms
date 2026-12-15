@@ -4636,6 +4636,7 @@ bool SurfaceRoot::settle_focus_succession() {
     }
     succession.successor = succession.proposed;
     const detail::CallOutCaller caller = call_out_caller();
+    // own token: call_out_caller() is this root's own cell, the presenting window's lifetime (of_window).
     if (!detail::call_out(caller, focus_successor_proposed_, succession)) {
         return false;
     }
@@ -5405,7 +5406,12 @@ bool SurfaceRoot::perform_semantic_action(std::string_view stable_id,
         if (!parse_semantic_scroll_request(value, request)) {
             return false;
         }
-        return detail::call_out_last_to(&Control::on_semantic_scroll, *control, request);
+        bool scrolled = false;
+        if (!detail::call_out_for(detail::CallOutCaller::of_window(lifetime_, (*lifetime_).window), scrolled,
+                                  &Control::on_semantic_scroll, *control, request)) {
+            return false;
+        }
+        return scrolled;
     }
     if (action == SemanticAction::custom) {
         return (*control).perform_semantic_custom_action(*this, value);

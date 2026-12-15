@@ -454,6 +454,7 @@ void emit_event_of(TextView interface, const Object& object, TextView member, Te
     if (!out.complete()) {
         return;
     }
+    // not a call-out: a D-Bus signal sent on the accessibility bus; no handler of ours runs
     static_cast<void>(accessibility_bus().emit(text_of(object.path), interface, member, TextView{},
                                                out.signature_written(), body.view()));
 }
@@ -505,6 +506,7 @@ void emit_cache_add(const Object& object) {
     if (!out.complete()) {
         return;
     }
+    // not a call-out: a D-Bus signal sent on the accessibility bus; no handler of ours runs
     static_cast<void>(accessibility_bus().emit(cache_path, cache_interface, "AddAccessible", TextView{},
                                                out.signature_written(), body.view()));
 }
@@ -519,6 +521,7 @@ void emit_cache_remove(const Object& object) {
     if (!out.complete()) {
         return;
     }
+    // not a call-out: a D-Bus signal sent on the accessibility bus; no handler of ours runs
     static_cast<void>(accessibility_bus().emit(cache_path, cache_interface, "RemoveAccessible", TextView{},
                                                out.signature_written(), body.view()));
 }

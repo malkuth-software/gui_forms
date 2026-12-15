@@ -13,6 +13,7 @@
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/host/services/host_services.hpp"
 #include "gui_forms/dispatcher/window_dispatcher/window_dispatcher.hpp"
+#include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/events/mouse_events/mouse_events.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
@@ -568,7 +569,9 @@ void HostedDocument::start(HostedDocumentOptions options) {
     }
     HostedContent made = make_hosted_content(std::move(content));
     // The old program's layers and requests go with it.
-    revoke_requests();
+    if (!revoke_requests()) {
+        return;
+    }
     link_.set_wake({});
     close_all_layers();
     semantics_.reset();
@@ -582,7 +585,9 @@ void HostedDocument::start(HostedDocumentOptions options) {
     kind_tools_call_ = 0U;
     log("started generation " + std::to_string(statistics_.generation) + ": " +
         utf8_text(options_.executable));
-    offer_recovery();
+    if (!offer_recovery()) {
+        return;
+    }
     std::vector<std::weak_ptr<HostedDocument>>& registry = document_registry();
     bool listed = false;
     for (const std::weak_ptr<HostedDocument>& entry : registry) {
@@ -597,7 +602,9 @@ void HostedDocument::start(HostedDocumentOptions options) {
 }
 
 void HostedDocument::terminate() {
-    revoke_requests();
+    if (!revoke_requests()) {
+        return;
+    }
     log("terminated by the frame");
     (*surface_).terminate();
 }
@@ -628,7 +635,7 @@ void HostedDocument::reopen_pressed() {
 }
 
 void HostedDocument::close_pressed() {
-    close_requested_.emit();
+    detail::call_out_last(close_requested_);
 }
 
 void HostedDocument::terminate_pressed() {
@@ -647,21 +654,24 @@ void HostedDocument::log(std::string line) {
     lifecycle_log_.push_back(std::move(line));
 }
 
-void HostedDocument::offer_recovery() {
+bool HostedDocument::offer_recovery() {
     const std::string& path = options_.recovery_path;
     std::error_code error{};
     if (path.empty() || !std::filesystem::exists(utf8_path(path), error)) {
-        return;
+        return true;
     }
     HostedRecoveryOffer offer{};
     offer.path = path;
-    recovery_offered_.emit(offer);
+    if (!detail::call_out(detail::CallOutCaller::of(*this), recovery_offered_, offer)) {
+        return false;
+    }
     if (offer.recover) {
         log("recovery copy offered to the program");
-        return;
+        return true;
     }
     std::filesystem::remove(utf8_path(path), error);
     log("recovery copy declined and deleted");
+    return true;
 }
 
 void HostedDocument::status_seen(ContentSurfaceStatus status) {
@@ -669,7 +679,9 @@ void HostedDocument::status_seen(ContentSurfaceStatus status) {
                          status == ContentSurfaceStatus::abandoned;
     std::string line = std::string("state ") + content_status_word(status);
     if (stopped) {
-        revoke_requests();
+        if (!revoke_requests()) {
+            return;
+        }
         const std::string& cause = (*surface_).failure();
         if (!cause.empty()) {
             line += ": " + cause;
@@ -828,8 +840,8 @@ void HostedDocument::on_text_input(TextInputEvent& event) {
 
 void HostedDocument::on_focus_changed(bool focused) {
     Control::on_focus_changed(focused);
-    if (!focused) {
-        revoke_requests();
+    if (!focused && !revoke_requests()) {
+        return;
     }
     const std::uint32_t layer = document_layer();
     if (layer != 0U) {
@@ -861,7 +873,13 @@ void HostedDocument::surface_mouse(const MouseEventArgs& arguments) {
 void HostedDocument::take_program_events() {
     events_.clear();
     link_.take_events(events_);
+    // A handler of an event raised below may destroy the document: each
+    // pass ends when it did not survive.
+    const detail::CallOutCaller caller = detail::CallOutCaller::of(*this);
     for (const HostedProgramEvent& event : events_) {
+        if (!caller.survived()) {
+            return;
+        }
         if (const HostedLayerPlaced* const placed = std::get_if<HostedLayerPlaced>(&event)) {
             place_layer(*placed);
         } else if (const HostedLayerClosed* const closed = std::get_if<HostedLayerClosed>(&event)) {
@@ -888,13 +906,17 @@ void HostedDocument::take_program_events() {
                     std::error_code error{};
                     std::filesystem::remove(utf8_path(options_.recovery_path), error);
                 }
-                close_answered_.emit((*answered).allowed);
+                if (!detail::call_out(detail::CallOutCaller::of(*this), close_answered_, (*answered).allowed)) {
+                    return;
+                }
             }
         } else if (const HostedRequestRaised* const raised = std::get_if<HostedRequestRaised>(&event)) {
             request_raised((*raised).request);
         } else if (const HostedRequestsRevoked* const revoked = std::get_if<HostedRequestsRevoked>(&event)) {
             statistics_.requests_revoked += (*revoked).requests.size();
-            requests_revoked_.emit((*revoked).requests);
+            if (!detail::call_out(detail::CallOutCaller::of(*this), requests_revoked_, (*revoked).requests)) {
+                return;
+            }
         } else if (const HostedStatePublished* const published = std::get_if<HostedStatePublished>(&event)) {
             state_published((*published).state);
         } else if (const HostedSemanticsArrived* const arrived = std::get_if<HostedSemanticsArrived>(&event)) {
@@ -931,7 +953,9 @@ void HostedDocument::place_layer(const HostedLayerPlaced& placed) {
         if (view.title != title_) {
             title_ = view.title;
             invalidate(Dirty::semantics);
-            title_changed_.emit();
+            if (!detail::call_out(detail::CallOutCaller::of(*this), title_changed_)) {
+                return;
+            }
         }
         return;
     }
@@ -1115,7 +1139,9 @@ void HostedDocument::request_raised(const HostedRequestRecord& request) {
     ++statistics_.requests_raised;
     HostedDocumentRequest raised{};
     raised.request = request;
-    request_raised_.emit(raised);
+    if (!detail::call_out(detail::CallOutCaller::of(*this), request_raised_, raised)) {
+        return;
+    }
     if (!raised.handled) {
         serve_request(raised.request);
     }
@@ -1243,13 +1269,14 @@ void HostedDocument::serve_request(const HostedRequestRecord& request) {
     static_cast<void>(answer_request(answer));
 }
 
-void HostedDocument::revoke_requests() {
+bool HostedDocument::revoke_requests() {
     const std::vector<std::uint64_t> revoked = link_.revoke_requests();
     if (revoked.empty()) {
-        return;
+        return true;
     }
     statistics_.requests_revoked += revoked.size();
-    requests_revoked_.emit(revoked);
+    const bool survived = detail::call_out(detail::CallOutCaller::of(*this), requests_revoked_, revoked);
+    return survived;
 }
 
 void HostedDocument::state_published(const HostedPublishedRecord& state) {
@@ -1265,7 +1292,7 @@ void HostedDocument::state_published(const HostedPublishedRecord& state) {
     }
     if (unsaved_changed) {
         invalidate(Dirty::semantics);
-        unsaved_changed_.emit(published_.unsaved);
+        detail::call_out_last(unsaved_changed_, published_.unsaved);
     }
 }
 
@@ -1326,7 +1353,7 @@ void HostedDocument::menu_arrived(const HostedMenuRecord& menu) {
         level = std::move(next);
     }
     (*menu_strip_).set_items(std::move(tops));
-    menu_changed_.emit();
+    detail::call_out_last(menu_changed_);
 }
 
 void HostedDocument::menu_invoked(const MenuStripInvocation& invocation) {
@@ -1363,7 +1390,7 @@ void HostedCloseSequence::ask_next() {
         }
     }
     running_ = false;
-    finished_.emit(true);
+    detail::call_out_last(finished_, true);
 }
 
 void HostedCloseSequence::answered(bool allowed) {
@@ -1372,7 +1399,7 @@ void HostedCloseSequence::answered(bool allowed) {
     }
     if (!allowed) {
         running_ = false;
-        finished_.emit(false);
+        detail::call_out_last(finished_, false);
         return;
     }
     ask_next();

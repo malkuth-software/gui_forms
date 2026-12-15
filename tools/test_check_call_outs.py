@@ -38,6 +38,15 @@ class RawSites(unittest.TestCase):
                            "    detail::ControlTreeAccess::measure(c, s);\n}\n")
         self.assertEqual(len(raws), 2)
 
+    def test_marked_non_call_out_is_not_raw(self) -> None:
+        raws, _ = findings("void f() {\n    // not a call-out: a D-Bus signal, no handler runs\n"
+                           "    static_cast<void>(bus.emit(path, name));\n}\n")
+        self.assertEqual(raws, [])
+
+    def test_mark_without_reason_is_still_raw(self) -> None:
+        raws, _ = findings("void f() {\n    // not a call-out:\n    bus.emit(path, name);\n}\n")
+        self.assertEqual(raws, [("raw", "bus.emit(path, name);")])
+
     def test_primitive_is_not_raw(self) -> None:
         raws, _ = findings("bool f() {\n    return detail::call_out(caller, changed_, 1);\n}\n")
         self.assertEqual(raws, [])
