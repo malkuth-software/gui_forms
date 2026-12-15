@@ -322,6 +322,29 @@ ScrollSnapshot ScrollableControl::scroll_snapshot() const noexcept {
             horizontal_scroll_.snapshot(), vertical_scroll_.snapshot()};
 }
 
+namespace {
+
+// An auto-size child's preferred size in `client` as the anchor layout asks
+// it (Control::arrange: unbounded only on a degenerate side), through the
+// child's measure cache (Control::measure_for_layout). The extent and the
+// anchor layout put the same question in one arrange, and an arrange that
+// changes nothing the child reads (a sibling's new size) is answered from
+// the cache: only a measure-dirty child is measured again. A question the
+// cache cannot key is measured uncached, as get_preferred_size does.
+Size anchored_preferred_size(Control& child, Size client) {
+    const Size offered{client.width == 0.0 ? practical_unbounded_extent : client.width,
+                       client.height == 0.0 ? practical_unbounded_extent : client.height};
+    const LayoutConstraint constraint = layout_constraint_at_most(offered);
+    if (valid_layout_constraint(constraint)) {
+        const Size cached = child.measure_for_layout(constraint);
+        return cached;
+    }
+    const Size measured = child.get_preferred_size(client);
+    return measured;
+}
+
+} // namespace
+
 Size ScrollableControl::content_extent() {
     const Size painted = painted_content_extent();
     Size extent{
@@ -357,7 +380,7 @@ Size ScrollableControl::content_extent() {
             // A {0, 0} proposal became practical_unbounded_extent on both
             // sides, and a child that takes the width it is offered (a Ribbon,
             // a flow panel holding one) reported 1e9 as its width.
-            const Size preferred = (*child).get_preferred_size({anchor_client.width, anchor_client.height});
+            const Size preferred = anchored_preferred_size(*child, {anchor_client.width, anchor_client.height});
             if (!is_alive()) {
                 return extent;
             }
