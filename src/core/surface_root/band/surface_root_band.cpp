@@ -406,6 +406,12 @@ void SurfaceRoot::damage_band_strips(Insets widths) {
                 band_presentation_.add(strip);
             }
         }
+        // A band that starts or stops drawing moves the focus ring's part
+        // over it between the raster and the splash (focus_ring_raster_area):
+        // the ring's rectangle alone is painted again, in the overlay plane.
+        if (focus_ring_.shown && focus_ring_raster_spares_band_ != band_presented()) {
+            damage_focus_ring_rect(focus_ring_reach());
+        }
         request_paint_wake();
         return;
     }
@@ -859,6 +865,13 @@ void SurfaceRoot::repaint_band_strips() {
         strip.reset();
     }
     band_strips_generation_ = 0U;
+    focus_ring_splash_.reset();
+    focus_ring_splash_generation_ = 0U;
+    // The band moves into or out of the raster, and the focus ring's part
+    // over it with it (focus_ring_raster_area).
+    if (focus_ring_.shown) {
+        damage_focus_ring_rect(focus_ring_reach());
+    }
     band_presentation_.clear();
     ++band_generation_;
     if (!any_edge(band_.reserved)) {
@@ -1039,6 +1052,145 @@ void SurfaceRoot::compose_band_onto(const InvalidationOverlayTarget& target, con
         }
         const BorrowedMutableSpan<std::byte> source = (*framebuffer).pixels();
         const std::size_t source_row = (*framebuffer).row_bytes();
+        for (std::int32_t y = area.top; y < area.bottom; ++y) {
+            const std::byte* from = source.data() + static_cast<std::size_t>(y - device.top) * source_row +
+                                    static_cast<std::size_t>(area.left - device.left) * 4U;
+            std::byte* to = target.pixels.data() + static_cast<std::size_t>(y - origin_y) * target.row_bytes +
+                            static_cast<std::size_t>(area.left - origin_x) * 4U;
+            for (std::int32_t x = area.left; x < area.right; ++x) {
+                const std::uint8_t alpha = std::to_integer<std::uint8_t>(from[3]);
+                if (alpha == 255U) {
+                    std::copy(from, from + 4, to);
+                } else if (alpha != 0U) {
+                    for (std::size_t channel = 0; channel < 4U; ++channel) {
+                        to[channel] = std::byte{source_over(std::to_integer<std::uint8_t>(from[channel]),
+                                                            std::to_integer<std::uint8_t>(to[channel]), alpha)};
+                    }
+                }
+                from += 4;
+                to += 4;
+            }
+        }
+    }
+    const DevicePixelRect frame{0, 0, static_cast<std::int32_t>(std::min<std::uint32_t>(frame_width, 1U << 20U)),
+                                static_cast<std::int32_t>(std::min<std::uint32_t>(frame_height, 1U << 20U))};
+    compose_focus_ring_over_band(target, origin_x, origin_y, frame, scale, clip, devices);
+}
+
+// The focus ring as a splash on top of the band (owner ruling, 2026-12-15).
+// The band is composed over a copy of the raster as the host presents, so
+// a ring drawn in the raster would lie under it. The ring's part over the
+// strips is left out of the raster (focus_ring_raster_area) and composed
+// here, after the band, from a framebuffer of the ring alone, rendered once
+// a change of the ring (focus_ring_generation_) and kept: a pulse step
+// renders the ring's rectangle once and composes it; the band's strips are
+// neither rendered nor damaged for it.
+
+Rect SurfaceRoot::focus_ring_raster_area() const noexcept {
+    const Rect whole{0.0, 0.0, client_extent_.width(), client_extent_.height()};
+    if (!band_presented() || !(scale_ > 0.0) || !std::isfinite(scale_)) {
+        return whole;
+    }
+    // The interior band_device_strips leaves, in logical units: each strip's
+    // reach widened to whole device pixels as the strips are, so the raster
+    // and the splash meet on the strips' pixel edges.
+    constexpr std::int32_t unbounded = 1 << 20;
+    const std::array<Rect, 4> logical = band_reach_strips(band_.reserved);
+    const double client_width = static_cast<double>(device_extent(client_extent_.width(), scale_, unbounded));
+    const double client_height = static_cast<double>(device_extent(client_extent_.height(), scale_, unbounded));
+    const double top = static_cast<double>(device_extent(logical[0].height, scale_, unbounded));
+    const double bottom = static_cast<double>(device_extent(logical[1].height, scale_, unbounded));
+    const double left = static_cast<double>(device_extent(logical[2].width, scale_, unbounded));
+    const double right = static_cast<double>(device_extent(logical[3].width, scale_, unbounded));
+    const double width = std::max(0.0, client_width - left - right);
+    const double height = std::max(0.0, client_height - top - bottom);
+    const Rect interior{left / scale_, top / scale_, width / scale_, height / scale_};
+    return interior;
+}
+
+bool SurfaceRoot::render_focus_ring_splash(const DevicePixelRect frame, const double scale) {
+    if (!focus_ring_.shown || framebuffer_painter_ == nullptr || !(scale > 0.0) || !std::isfinite(scale)) {
+        return false;
+    }
+    const Rect reach = focus_ring_reach();
+    const DevicePixelRect wanted{
+        gui_forms::detail::saturating_cast<std::int32_t>(std::floor(reach.x * scale)),
+        gui_forms::detail::saturating_cast<std::int32_t>(std::floor(reach.y * scale)),
+        gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(reach.right() * scale)),
+        gui_forms::detail::saturating_cast<std::int32_t>(std::ceil(reach.bottom() * scale))};
+    const DevicePixelRect device = device_intersection(wanted, frame);
+    if (device_empty(device)) {
+        return false;
+    }
+    if (focus_ring_splash_ && focus_ring_splash_generation_ == focus_ring_generation_ &&
+        focus_ring_splash_scale_ == scale && focus_ring_splash_device_ == device) {
+        return true;
+    }
+    focus_ring_splash_generation_ = 0U;
+    const std::uint32_t width = static_cast<std::uint32_t>(device.right - device.left);
+    const std::uint32_t height = static_cast<std::uint32_t>(device.bottom - device.top);
+    // A quarter pixel short of the extent, as render_band_strips asks.
+    const Size logical{(static_cast<double>(width) - 0.25) / scale, (static_cast<double>(height) - 0.25) / scale};
+    const bool reusable = focus_ring_splash_ && focus_ring_splash_scale_ == scale &&
+                          (*focus_ring_splash_).width() == width && (*focus_ring_splash_).height() == height;
+    if (!reusable) {
+        focus_ring_splash_ = (*framebuffer_painter_).create_framebuffer(logical, scale);
+    }
+    if (!focus_ring_splash_ || (*focus_ring_splash_).width() != width || (*focus_ring_splash_).height() != height ||
+        (*focus_ring_splash_).row_bytes() < static_cast<std::size_t>(width) * 4U) {
+        focus_ring_splash_.reset();
+        return false;
+    }
+    const BorrowedMutableSpan<std::byte> pixels = (*focus_ring_splash_).pixels();
+    if (pixels.size() < (*focus_ring_splash_).row_bytes() * height) {
+        focus_ring_splash_.reset();
+        return false;
+    }
+    // Clear, then the ring over nothing: the splash holds the ring alone.
+    std::fill(pixels.begin(), pixels.end(), std::byte{0});
+    if (!(*focus_ring_splash_).begin(image_resources(), Rect{0.0, 0.0, logical.width, logical.height})) {
+        focus_ring_splash_.reset();
+        return false;
+    }
+    const Rect area{static_cast<double>(device.left) / scale, static_cast<double>(device.top) / scale,
+                    static_cast<double>(width) / scale, static_cast<double>(height) / scale};
+    Painter& painter = (*focus_ring_splash_).painter();
+    painter.save();
+    painter.translate(Point{-area.x, -area.y});
+    const stx::Array<Rect, 1> painted{area};
+    paint_focus_ring(painter, painted, area);
+    painter.restore();
+    (*focus_ring_splash_).end();
+    keep_offscreen_live_frames(*focus_ring_splash_);
+    focus_ring_splash_device_ = device;
+    focus_ring_splash_scale_ = scale;
+    focus_ring_splash_generation_ = focus_ring_generation_;
+    return true;
+}
+
+void SurfaceRoot::compose_focus_ring_over_band(const InvalidationOverlayTarget& target, const std::int32_t origin_x,
+                                               const std::int32_t origin_y, const DevicePixelRect frame,
+                                               const double scale, const DevicePixelRect clip,
+                                               const std::array<DevicePixelRect, 4>& strips) {
+    if (!focus_ring_.shown) {
+        return;
+    }
+    bool meets = false;
+    for (const DevicePixelRect& strip : strips) {
+        meets = meets || !device_empty(device_intersection(strip, clip));
+    }
+    if (!meets || !render_focus_ring_splash(frame, scale)) {
+        return;
+    }
+    const DevicePixelRect device = focus_ring_splash_device_;
+    const BorrowedMutableSpan<std::byte> source = (*focus_ring_splash_).pixels();
+    const std::size_t source_row = (*focus_ring_splash_).row_bytes();
+    // The strips meet without overlapping, so no pixel is composed twice.
+    for (const DevicePixelRect& strip : strips) {
+        const DevicePixelRect area = device_intersection(device_intersection(strip, clip), device);
+        if (device_empty(area)) {
+            continue;
+        }
         for (std::int32_t y = area.top; y < area.bottom; ++y) {
             const std::byte* from = source.data() + static_cast<std::size_t>(y - device.top) * source_row +
                                     static_cast<std::size_t>(area.left - device.left) * 4U;

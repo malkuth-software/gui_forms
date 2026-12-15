@@ -2419,12 +2419,16 @@ protected:
     // The pulse wake: the gold breathes one step, the ring's rectangle is
     // damaged in the overlay plane, and the next wake is armed.
     void focus_ring_due(FrameTime now);
-    // Draws the ring, clipped only to each painted rectangle: no control's
-    // clip or scroll viewport cuts it.
-    void paint_focus_ring(Painter& candidate, std::span<const Rect> painted);
+    // Draws the ring, clipped only to each painted rectangle within
+    // `within` (client coordinates): no control's clip or scroll viewport
+    // cuts it.
+    void paint_focus_ring(Painter& candidate, std::span<const Rect> painted, Rect within);
     // Damages `ring`'s rectangle (its outline grown by its width) in the
-    // overlay plane and asks for a paint; nothing for an empty one.
+    // overlay plane, marks the ring's splash stale and asks for a paint;
+    // nothing for an empty one.
     void damage_focus_ring_rect(Rect ring);
+    // The rectangle the shown ring's stroke covers (client coordinates).
+    [[nodiscard]] Rect focus_ring_reach() const noexcept;
     // Damages the four strips of a band `widths` wide along the client
     // area's edges, in the overlay plane (the band is drawn after it), and
     // asks for a paint.
@@ -3638,8 +3642,10 @@ private:
     void emit_band(Painter* direct, std::span<const Rect> painted);
     // The focus ring over the overlay plane (gui-study item 26;
     // surface_root_focus_ring.cpp), recorded each frame it draws, as the
-    // veil is: nothing while no ring shows.
-    void emit_focus_ring(Painter* direct, std::span<const Rect> painted);
+    // veil is: nothing while no ring shows. `window_raster`: the window's
+    // own paint, which leaves the ring's part over a present-time band to
+    // compose_band (focus_ring_raster_area); a capture draws it whole.
+    void emit_focus_ring(Painter* direct, std::span<const Rect> painted, bool window_raster);
     // Drawing sub-plan 9: the window's pieces as chunks whose lists the
     // window writes itself, with no recorder, no painter call and no
     // recorded command (surface_root_direct_items.cpp). Null where a piece
@@ -4366,6 +4372,10 @@ private:
         Rect line{};
         double radius{};
         double width{};
+        // The gold glints' width: one device pixel at the window's scale, in
+        // logical units (owner, 2026-12-15: a fixed hairline, neither scaled
+        // nor themed; the pulse makes it visible).
+        double glint_width{};
         // The sapphire ground and the gold that runs over it; one solid
         // colour (high contrast's focus colour) when `solid`.
         Color sapphire{};
@@ -4418,6 +4428,21 @@ private:
     std::array<DevicePixelRect, 4> band_strip_devices_{};
     std::uint64_t band_strips_generation_{};
     double band_strips_scale_{};
+    // The focus ring's splash over a band composed at present time
+    // (compose_focus_ring_over_band): the ring alone, rendered at its reach
+    // through the framebuffer painter, and the ring's generation (raised by
+    // every damage_focus_ring_rect), scale and device rectangle it was
+    // rendered at. Released with the band's strips.
+    std::unique_ptr<PaintFramebuffer> focus_ring_splash_{};
+    DevicePixelRect focus_ring_splash_device_{};
+    double focus_ring_splash_scale_{};
+    std::uint64_t focus_ring_generation_{1};
+    std::uint64_t focus_ring_splash_generation_{};
+    // Whether the window's last paint of the ring left its part over the
+    // band to compose_band (band_presented then): when the band starts or
+    // stops drawing, the ring's rectangle is painted again so that the
+    // raster and the splash between them draw it once.
+    bool focus_ring_raster_spares_band_{};
     // Automatic opaque covers (owner, 2026-12-01: do not paint what is
     // covered): a control's recording turns them on (RecordingPainter::
     // set_automatic_cover) unless its theme declares it clear. A cover is
@@ -5238,10 +5263,28 @@ private:
     // compose_band and compose_band_region's kernel: the band source-over
     // onto `target`, whose pixel (0, 0) is the frame's (`origin_x`,
     // `origin_y`), inside `clip` (frame device pixels, already within
-    // `target`), with the strips of a `frame_width` by `frame_height` frame.
+    // `target`), with the strips of a `frame_width` by `frame_height` frame;
+    // then the focus ring's splash over the band, where the ring meets it.
     void compose_band_onto(const InvalidationOverlayTarget& target, std::int32_t origin_x, std::int32_t origin_y,
                            std::uint32_t frame_width, std::uint32_t frame_height, double scale,
                            DevicePixelRect clip);
+    // The focus ring over the band composed at present time (owner ruling,
+    // 2026-12-15: the ring is a splash on top, never under the band): the
+    // shown ring's part over `strips` (frame device pixels), inside `clip`,
+    // source-over onto `target` as compose_band_onto places it. Nothing
+    // while no ring shows or no splash can be rendered.
+    void compose_focus_ring_over_band(const InvalidationOverlayTarget& target, std::int32_t origin_x,
+                                      std::int32_t origin_y, DevicePixelRect frame, double scale, DevicePixelRect clip,
+                                      const std::array<DevicePixelRect, 4>& strips);
+    // Renders the ring alone into focus_ring_splash_ at its reach in `frame`
+    // (device pixels) and `scale`, unless it is current; false when no ring
+    // shows, its reach leaves the frame or the painter gives no framebuffer.
+    bool render_focus_ring_splash(DevicePixelRect frame, double scale);
+    // Where the raster holds the focus ring (client coordinates): the whole
+    // window, less the band's strips while the band is composed at present
+    // time and draws (band_presented), where compose_band draws that part
+    // of the ring over the band instead, so no ring pixel is drawn twice.
+    [[nodiscard]] Rect focus_ring_raster_area() const noexcept;
     // Whether `position` (client coordinates) lies in the reserved band.
     [[nodiscard]] bool band_contains(Point position) const noexcept;
     // Draws the band over every plane, clipped to each painted rectangle

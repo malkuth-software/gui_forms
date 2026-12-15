@@ -438,15 +438,15 @@ std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowC
                             consumed_invalidations, chunks_rebuilt, chunks_reused);
         }
     }
-    // The focus ring over every plane, as the screen shows it: it is the
-    // window's, so a window capture has it and a control capture
-    // (capture_control) does not.
-    const stx::Array<Rect, 1> ring_bounds{window_bounds};
-    Access::emit_focus_ring(surface_, nullptr, ring_bounds);
     if (options.include_model_sign) {
         const stx::Array<Rect, 1> whole{window_bounds};
         Access::emit_band(surface_, nullptr, whole);
     }
+    // The focus ring over every plane and the band, as the screen shows it:
+    // it is the window's, so a window capture has it and a control capture
+    // (capture_control) does not.
+    const stx::Array<Rect, 1> ring_bounds{window_bounds};
+    Access::emit_focus_ring(surface_, nullptr, ring_bounds, false);
     // Rebuilt chunks consumed their paint dirt without reaching the screen.
     // They are what the next paint would record (a capture at another scale
     // records transiently and consumes none), so the screen owes only their
@@ -1100,14 +1100,17 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
         // 2026-11-08): what lies beneath it in the band shows only where
         // its colour lets it. Composed at present time instead (owner
         // ruling, 2026-12-04), the host draws it over its raster's copy.
-        // The focus ring over every plane and overlay (gui-study item 26),
-        // clipped only by the window: under the band, which frames the
-        // window. Its damage is the overlay plane's, so no control under
-        // it repaints.
-        Access::emit_focus_ring(surface_, direct, painted);
         if (!Access::band_composed_at_present(surface_)) {
             Access::emit_band(surface_, direct, painted);
         }
+        // The focus ring (gui-study item 26) is a splash on top of the
+        // window (owner ruling, 2026-12-15): over every plane, overlay and
+        // the band, clipped only by the window. Where the band is composed
+        // at present time, the part of the ring over the band is composed
+        // there too, after the band (SurfaceRoot::compose_band), and the
+        // raster holds the rest. Its damage is the overlay plane's, so no
+        // control under it, and not the band, repaints.
+        Access::emit_focus_ring(surface_, direct, painted, true);
         if (transaction_frame) {
             // What the batch still holds, into the recording.
             Access::flush_frame_batch(surface_, *candidate);
