@@ -116,7 +116,7 @@ Every platform builds against LLVM's libc++ 22.
   (`GUI_FORMS_LOCALIZABLE_PLUGIN`) is the exception: it is built with the
   distribution's libstdc++, which the compiler it loads into links.
 - **Windows:** libc++ 23.1.7, built static against STXlib's own C library
-  and startup, which sit on `kernel32.dll`; no image imports a C runtime
+  and startup, which import `kernel32.dll` only; no image imports a C runtime
   DLL ([Windows builds](windows-builds.md)).
 
 On Linux and Windows each executable and shared library holds its own copy

@@ -11,8 +11,9 @@
 #   - libc++ 23, static, built against those headers with
 #     _LIBCPP_NO_VCRUNTIME (tools/windows_libcxx).
 # No image imports a C runtime DLL (ucrtbase.dll, api-ms-win-crt-*): the C
-# library sits on kernel32 alone. No Visual C++
-# tools, Windows SDK or MinGW folder is searched for a header or a library;
+# library imports kernel32 only (the ntdll and bcryptprimitives entries it
+# uses are found at run time by name). No Visual C++ tools, Windows SDK or
+# MinGW folder is searched for a header or a library;
 # only the compiler binaries and clang's own resource headers come from the
 # pinned toolchain folder.
 #

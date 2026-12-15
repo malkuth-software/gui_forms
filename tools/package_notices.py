@@ -33,7 +33,8 @@ WINDOWS_SYSTEM_DLLS: frozenset[str] = frozenset({
 # Runtime DLLs no Windows binary may import. Windows builds
 # x86_64-pc-windows-msvc and aarch64-pc-windows-msvc on STXlib's own runtime (owner, 2026-11-24;
 # cmake/llvm-windows-msvc-own.cmake): libc++, STXlib's C++ runtime and
-# STXlib's C library are linked statically, over kernel32 alone. So no
+# STXlib's C library are linked statically; the C library imports kernel32
+# only (ntdll and bcryptprimitives entries are found at run time). So no
 # Microsoft C or C++ runtime (msvcrt, vcruntime, msvcp, concrt, ucrtbase or
 # its debug form, the api-ms-win-crt forwarders), no GCC runtime (libgcc_s,
 # libstdc++, libgomp, libatomic, libssp, libquadmath), and no LLVM or
