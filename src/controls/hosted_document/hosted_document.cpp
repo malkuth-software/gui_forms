@@ -538,9 +538,9 @@ void HostedDocument::initialize_control_tree() {
     add_child(reopen_button_);
     add_child(close_button_);
     add_child(terminate_button_);
-    on((*reopen_button_).click(), *this, &HostedDocument::reopen_pressed);
-    on((*close_button_).click(), *this, &HostedDocument::close_pressed);
-    on((*terminate_button_).click(), *this, &HostedDocument::terminate_pressed);
+    on((*reopen_button_).clicked(), *this, &HostedDocument::reopen_pressed);
+    on((*close_button_).clicked(), *this, &HostedDocument::close_pressed);
+    on((*terminate_button_).clicked(), *this, &HostedDocument::terminate_pressed);
     // The program's menu, merged by the frame; never shown by the control.
     menu_strip_ = make_control<MenuStrip>(StableId(prefix + ".menu"));
     on((*menu_strip_).item_invoked(), *this, &HostedDocument::menu_invoked);

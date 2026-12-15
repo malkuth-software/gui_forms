@@ -49,7 +49,7 @@ void counter_add(void* context, const gf::automation::ModelToolCall& call,
 struct OnReady final {
     void operator()(gf::Window&, gf::ApplicationWindowHandle) const {
         Counter& document = counter();
-        gf::on((*document.button).click(), document, &Counter::add);
+        gf::on((*document.button).clicked(), document, &Counter::add);
         gf::automation::ModelToolSpec spec{};
         spec.name = "counter_add";
         spec.description = "Adds one to the counter and answers the new count.";
