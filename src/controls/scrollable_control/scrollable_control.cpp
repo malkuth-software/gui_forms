@@ -328,8 +328,11 @@ Size ScrollableControl::content_extent() {
         std::max({0.0, auto_scroll_min_size.read().width, std::isfinite(painted.width) ? painted.width : 0.0}),
         std::max({0.0, auto_scroll_min_size.read().height, std::isfinite(painted.height) ? painted.height : 0.0})};
     const Insets own_padding = padding.read();
-    // The anchor layout's client, before any bar takes its share: a bar
-    // only narrows it further, and a child anchored to the far edge moves in.
+    // The anchor layout's client, before any bar takes its share. A bar
+    // narrows it, and a child anchored to the far edge moves in with it: such
+    // a child adds what it needs at any width (anchored_child_reach), not
+    // where it lies at this one, so a child stretched over the client never
+    // asks for the other bar once one bar is shown.
     const Rect client = client_rectangle();
     const Rect anchor_client{client.x + own_padding.left, client.y + own_padding.top,
                              std::max(0.0, client.width - own_padding.left - own_padding.right),
@@ -343,9 +346,11 @@ Size ScrollableControl::content_extent() {
         // Where the layout puts it, not where it was written: a child
         // anchored right keeps its distance from the right edge as the
         // control narrows, where its requested bounds would overhang.
-        Rect bounds = (*child).auto_size.read() ? (*child).requested_bounds()
-                                                : anchored_child_bounds(*child, anchor_client);
-        if ((*child).auto_size.read()) {
+        Rect bounds = (*child).requested_bounds();
+        Size reach{};
+        if (!(*child).auto_size.read()) {
+            reach = anchored_child_reach(*child, anchor_client);
+        } else {
             // Measured as the anchor layout measures it (Control's layout of
             // an auto-size child: the padded client, unconstrained only on a
             // degenerate side), so the extent is the size the child is given.
@@ -364,6 +369,7 @@ Size ScrollableControl::content_extent() {
                 ? std::max(bounds.width, preferred.width) : preferred.width;
             bounds.height = (*child).auto_size_mode.read() == AutoSizeMode::grow_only
                 ? std::max(bounds.height, preferred.height) : preferred.height;
+            reach = {std::max(0.0, bounds.x) + bounds.width, std::max(0.0, bounds.y) + bounds.height};
         }
         // The child's bounds, the auto-scroll margin and the control's own
         // padding; not the child's margin. The anchor layout does not place
@@ -375,12 +381,10 @@ Size ScrollableControl::content_extent() {
         // auto_scroll.
         extent.width = std::max(
             extent.width,
-            std::max(0.0, bounds.x) + bounds.width +
-                auto_scroll_margin.read().width + own_padding.right);
+            reach.width + auto_scroll_margin.read().width + own_padding.right);
         extent.height = std::max(
             extent.height,
-            std::max(0.0, bounds.y) + bounds.height +
-                auto_scroll_margin.read().height + own_padding.bottom);
+            reach.height + auto_scroll_margin.read().height + own_padding.bottom);
     }
     return extent;
 }
