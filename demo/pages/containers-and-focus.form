@@ -29,6 +29,7 @@
         text-wrapping="word"/>
 
     <split-container id="gallery.containers.split"
+        accessible-name="Splitter between the navigation and the paper"
         item-style="height: 430px"/>
 
     <grid-panel id="gallery.containers.row-1"

@@ -125,6 +125,7 @@
           <check-box id="gallery.values.binding.enabled"
               text="Enabled"/>
           <track-bar id="gallery.values.binding.gain"
+              accessible-name="Gain"
               visual-style="filled"
               item-style="flex: 1 1 250px; height: 32px"/>
           <button id="gallery.values.binding.previous"

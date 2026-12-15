@@ -196,12 +196,12 @@
           text="Inline 1"
           visual-style="standard"
           margin="0 6 0 0"
-          item-style="display: inline-block; width: 90px; height: 22px"/>
+          item-style="display: inline-block; width: 90px; height: 24px"/>
       <button id="gallery.css-layout.block.line.item.1"
           text="Inline 2"
           visual-style="standard"
           margin="0 6 0 0"
-          item-style="display: inline-block; width: 90px; height: 22px"/>
+          item-style="display: inline-block; width: 90px; height: 24px"/>
       <button id="gallery.css-layout.block.line.item.2"
           text="Middle"
           visual-style="accent"
@@ -211,17 +211,17 @@
           text="Inline 4"
           visual-style="standard"
           margin="0 6 0 0"
-          item-style="display: inline-block; width: 90px; height: 22px"/>
+          item-style="display: inline-block; width: 90px; height: 24px"/>
       <button id="gallery.css-layout.block.line.item.4"
           text="Inline 5"
           visual-style="standard"
           margin="0 6 0 0"
-          item-style="display: inline-block; width: 90px; height: 22px"/>
+          item-style="display: inline-block; width: 90px; height: 24px"/>
       <button id="gallery.css-layout.block.line.item.5"
           text="Inline 6"
           visual-style="standard"
           margin="0 6 0 0"
-          item-style="display: inline-block; width: 90px; height: 22px"/>
+          item-style="display: inline-block; width: 90px; height: 24px"/>
     </block-panel>
       </flex-panel>
   </group-box>

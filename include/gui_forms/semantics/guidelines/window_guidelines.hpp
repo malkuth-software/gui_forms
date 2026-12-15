@@ -66,7 +66,10 @@ struct GUI_FORMS_API WindowGuidelineFinding final {
     Rect bounds{};
 };
 
-// Appends a target_size finding for each undersized, crowded target.
+// Appends a target_size finding for each undersized, crowded target. An
+// item of a list, tree, table or tree grid that is short only where the
+// collection's viewport cuts it (a row half scrolled out) is judged by its
+// whole box, which scrolling shows, and is not reported.
 GUI_FORMS_API void check_target_sizes(const SemanticSnapshot& snapshot, std::vector<WindowGuidelineFinding>& findings);
 // Appends a named_action finding for each node with an action and no name.
 GUI_FORMS_API void check_named_actions(const SemanticSnapshot& snapshot,

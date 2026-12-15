@@ -86,6 +86,9 @@ MasterDetailView::MasterDetailView(StableId stable_id)
     : ContainerControl(std::move(stable_id)),
       split_(make_control<SplitContainer>(
           StableId(std::string((*this).stable_id().value()) + ".split"))) {
+    // The splitter is a pointer and keyboard target of its own; it is named
+    // for what it moves (its owner may rename it).
+    (*split_).accessible_name = "Splitter between the master and the detail";
     configure_split();
 }
 

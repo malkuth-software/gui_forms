@@ -135,6 +135,12 @@ RadioPanelPage::RadioPanelPage(const std::shared_ptr<Surface>& body) {
     a661_ = import_a661(radio_definition, *document_.gallery_radio_a661);
     if (a661_.display) {
         (*a661_.display).set_event_sink(&RadioPanelPage::a661_event, this);
+        // The preset list has no label widget in the definition; the panel
+        // names it for assistive technology.
+        const std::shared_ptr<Control> presets = (*a661_.display).control_at(a661_address(3U, 2U, 20U));
+        if (presets) {
+            (*presets).accessible_name = "Presets";
+        }
     }
 }
 

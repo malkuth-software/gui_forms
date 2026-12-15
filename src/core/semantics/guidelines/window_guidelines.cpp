@@ -108,18 +108,28 @@ bool scrolling_collection(SemanticRole role) noexcept {
     return collection;
 }
 
+// An item its collection scrolls: a row, an item, a cell or a header. A
+// collection's own buttons (a gallery's scroll and more buttons) are not.
+bool scrolled_item(SemanticRole role) noexcept {
+    const bool item = role == SemanticRole::list_item || role == SemanticRole::check_list_item ||
+                      role == SemanticRole::tree_item || role == SemanticRole::row || role == SemanticRole::cell ||
+                      role == SemanticRole::column_header || role == SemanticRole::row_header;
+    return item;
+}
+
 // How near a box's edge must stand to its collection's to be cut by its
 // viewport (the viewport lies inside the collection's border and padding).
 constexpr double viewport_edge_reach = 4.0;
 
-// Whether `box` is short only because its collection's viewport cuts it: a
+// Whether `item` is short only because its collection's viewport cuts it: a
 // row half scrolled out at the viewport's top or foot, a column header
 // cut at its right. Its whole box is the target (WCAG 2.5.8 measures the
 // target, and scrolling shows the rest), so its shown part is not judged.
-bool cut_by_viewport(const Rect& box, const SemanticNode* collection) noexcept {
-    if (collection == nullptr) {
+bool cut_by_viewport(const SemanticNode& item, const SemanticNode* collection) noexcept {
+    if (collection == nullptr || !scrolled_item(item.role)) {
         return false;
     }
+    const Rect& box = item.bounds;
     const Rect& outer = (*collection).bounds;
     const bool short_height = box.height < minimum_target_extent;
     const bool short_width = box.width < minimum_target_extent;
@@ -139,7 +149,7 @@ void collect_targets(const std::vector<SemanticNode>& nodes, const SemanticNode*
     for (const SemanticNode& node : nodes) {
         if (enabled_and_shown(node) && pointer_target(node)) {
             targets.push_back(&node);
-            cut.push_back(cut_by_viewport(node.bounds, collection));
+            cut.push_back(cut_by_viewport(node, collection));
         }
         const SemanticNode* const inner = scrolling_collection(node.role) ? &node : collection;
         collect_targets(node.children, inner, targets, cut);

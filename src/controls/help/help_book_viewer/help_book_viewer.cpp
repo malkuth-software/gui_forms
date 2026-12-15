@@ -351,6 +351,7 @@ void HelpBookViewer::initialize_control_tree() {
     language_button_ = make_control<Button>(StableId(prefix + ".built-in-language"));
 
     tabs_ = make_control<TabControl>(StableId(prefix + ".tabs"));
+    (*tabs_).accessible_name = "Navigation";
     contents_page_ = make_control<TabPage>(StableId(prefix + ".contents"));
     index_page_ = make_control<TabPage>(StableId(prefix + ".index"));
     search_page_ = make_control<TabPage>(StableId(prefix + ".search"));
