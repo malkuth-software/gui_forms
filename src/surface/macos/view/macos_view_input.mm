@@ -888,6 +888,7 @@ touch::TouchDigitizerSample lost_contact(std::uint32_t identity, touch::TouchCon
         [NSApp activate];
     }
     if (window.canBecomeKeyWindow && !window.isKeyWindow) {
+        // first-frame-show: the window is on screen already, its view took the contact.
         [window makeKeyAndOrderFront:nil];
     }
     [window makeFirstResponder:self];
