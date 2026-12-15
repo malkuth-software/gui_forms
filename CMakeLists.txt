@@ -1683,6 +1683,8 @@ add_library(gui_forms_controls STATIC
     src/controls/range_control/value_bar/value_text.cpp
     src/controls/range_control/value_bar/value_bar.cpp
     src/controls/range_control/track_bar/track_bar.cpp
+    src/controls/range_control/rating/rating.cpp
+    src/controls/range_control/timeline_strip/timeline_strip.cpp
     src/controls/range_control/progress_bar/progress_bar.cpp
     src/controls/instruments/sweep_scope/sweep_scope.cpp
     src/controls/instruments/sweep_scope/sweep_scope_effects.cpp

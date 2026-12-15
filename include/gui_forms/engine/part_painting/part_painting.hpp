@@ -119,6 +119,11 @@ enum class PartMark : std::uint8_t {
     // below its point, as the shell drew it. Heavier and larger than
     // chevron_left, which sizes a navigation control's caret.
     back,
+    // Rating's item (gui-study item 35): a five-pointed star, point up,
+    // filling the largest square in the box, its inner points at 0.38 of
+    // its outer radius and its height centred. Provisional drawing in glyph
+    // ink; its look is T4's.
+    star,
     count,
 };
 

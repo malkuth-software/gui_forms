@@ -119,6 +119,7 @@
 #include "gui_forms/controls/radio_button.hpp"
 #include "gui_forms/controls/range_control.hpp"
 #include "gui_forms/controls/raster_canvas.hpp"
+#include "gui_forms/controls/rating.hpp"
 #include "gui_forms/controls/responsive_track_panel.hpp"
 #include "gui_forms/controls/ribbon.hpp"
 #include "gui_forms/controls/ribbon_color_picker.hpp"
@@ -147,6 +148,7 @@
 #include "gui_forms/controls/text_block.hpp"
 #include "gui_forms/controls/text_box.hpp"
 #include "gui_forms/controls/text_box_base.hpp"
+#include "gui_forms/controls/timeline_strip.hpp"
 #include "gui_forms/controls/toast.hpp"
 #include "gui_forms/controls/toggle_switch.hpp"
 #include "gui_forms/controls/token_box.hpp"
@@ -174,7 +176,7 @@
 
 namespace gui_forms::form_catalog {
 
-inline constexpr std::array<FormCatalogEntry, 162> form_catalog{{
+inline constexpr std::array<FormCatalogEntry, 164> form_catalog{{
     {"button_base", "ButtonBase", "gui_forms/controls/button_base.hpp", &add_catalog_type<ButtonBase>, CatalogConstruction::stable_id},
     {"button", "Button", "gui_forms/controls/button.hpp", &add_catalog_type<Button>, CatalogConstruction::stable_id},
     {"drop_down_button", "DropDownButton", "gui_forms/controls/drop_down_button.hpp", &add_catalog_type<DropDownButton>, CatalogConstruction::stable_id},
@@ -223,6 +225,7 @@ inline constexpr std::array<FormCatalogEntry, 162> form_catalog{{
     {"toggle_switch", "ToggleSwitch", "gui_forms/controls/toggle_switch.hpp", &add_catalog_type<ToggleSwitch>, CatalogConstruction::stable_id},
     {"range_control", "RangeControl", "gui_forms/controls/range_control.hpp", &add_catalog_type<RangeControl>, CatalogConstruction::stable_id},
     {"track_bar", "TrackBar", "gui_forms/controls/track_bar.hpp", &add_catalog_type<TrackBar>, CatalogConstruction::stable_id},
+    {"rating", "Rating", "gui_forms/controls/rating.hpp", &add_catalog_type<Rating>, CatalogConstruction::stable_id},
     {"value_bar", "ValueBar", "gui_forms/controls/value_bar.hpp", &add_catalog_type<ValueBar>, CatalogConstruction::stable_id},
     {"numeric_up_down", "NumericUpDown", "gui_forms/controls/numeric_up_down.hpp", &add_catalog_type<NumericUpDown>, CatalogConstruction::stable_id},
     {"domain_up_down", "DomainUpDown", "gui_forms/controls/domain_up_down.hpp", &add_catalog_type<DomainUpDown>, CatalogConstruction::stable_id},
@@ -266,6 +269,7 @@ inline constexpr std::array<FormCatalogEntry, 162> form_catalog{{
     {"scroll_bar", "ScrollBar", "gui_forms/controls/scroll_bar.hpp", &add_catalog_type<ScrollBar>, CatalogConstruction::stable_id},
     {"h_scroll_bar", "HScrollBar", "gui_forms/controls/h_scroll_bar.hpp", &add_catalog_type<HScrollBar>, CatalogConstruction::stable_id},
     {"v_scroll_bar", "VScrollBar", "gui_forms/controls/v_scroll_bar.hpp", &add_catalog_type<VScrollBar>, CatalogConstruction::stable_id},
+    {"timeline_strip", "TimelineStrip", "gui_forms/controls/timeline_strip.hpp", &add_catalog_type<TimelineStrip>, CatalogConstruction::stable_id},
     {"menu_strip", "MenuStrip", "gui_forms/controls/menu_strip.hpp", &add_catalog_type<MenuStrip>, CatalogConstruction::stable_id},
     {"tool_strip", "ToolStrip", "gui_forms/controls/tool_strip.hpp", &add_catalog_type<ToolStrip>, CatalogConstruction::stable_id},
     {"ribbon_font_control", "RibbonFontControl", "gui_forms/controls/ribbon_font_control.hpp", &add_catalog_type<RibbonFontControl>, CatalogConstruction::stable_id},

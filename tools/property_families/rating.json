@@ -1,0 +1,86 @@
+{
+  "family": "Rating",
+  "step": "gui-study 35",
+  "declaring": "Rating",
+  "header": "include/gui_forms/controls/rating.hpp",
+  "source": "src/controls/range_control/rating/rating.cpp",
+  "capabilities_header": "include/gui_forms/controls/rating_capabilities.hpp",
+  "base": "RangeControl",
+  "shared": [],
+  "includes": [
+    "gui_forms/controls/range_control.hpp",
+    "gui_forms/controls/rating_values.hpp"
+  ],
+  "not_properties": [],
+  "properties": [
+    {
+      "name": "allow_half",
+      "capability": "RatingAllowHalf",
+      "value": "bool",
+      "initial": "false",
+      "comment": "Whether input lands on half items as well as whole ones.",
+      "getter": "allow_half",
+      "setter": "set_allow_half",
+      "clear": null,
+      "field": "allow_half_",
+      "event": null,
+      "on_changed": false,
+      "localizable": null,
+      "hooks": "generated",
+      "table": {
+        "kind": "boolean",
+        "category": "Behavior",
+        "description": "Whether input lands on half items as well as whole ones.",
+        "default": "BindingValue{false}",
+        "effects": "Dirty::semantics",
+        "subtree": false,
+        "bindable": true,
+        "browsable": true,
+        "nullable": false,
+        "enumeration": null,
+        "reset": null,
+        "registry": false
+      },
+      "sample": "true"
+    },
+    {
+      "name": "glyph",
+      "capability": "RatingGlyphChoice",
+      "value": "RatingGlyph",
+      "initial": "RatingGlyph::star",
+      "comment": "What the items are drawn as: stars or pips (std::invalid_argument outside them).",
+      "getter": "glyph",
+      "setter": "set_glyph",
+      "clear": null,
+      "field": "glyph_",
+      "event": null,
+      "on_changed": false,
+      "localizable": null,
+      "hooks": "generated",
+      "table": {
+        "kind": "enumeration",
+        "category": "Appearance",
+        "description": "What the items are drawn as: stars or pips.",
+        "default": "BindingValue{PropertyEnumValue{\"rating_glyph\", \"star\", 0}}",
+        "effects": "Dirty::paint",
+        "subtree": false,
+        "bindable": true,
+        "browsable": true,
+        "nullable": false,
+        "enumeration": "rating_glyph_enum()",
+        "reset": null,
+        "registry": false
+      },
+      "prepare": [
+        "if (static_cast<std::uint8_t>(incoming) > static_cast<std::uint8_t>(RatingGlyph::pip)) {",
+        "    throw std::invalid_argument(\"Rating glyph is invalid\");",
+        "}"
+      ],
+      "sample": "RatingGlyph::pip"
+    }
+  ],
+  "test": {
+    "type": "Rating",
+    "include": "gui_forms/controls/rating.hpp"
+  }
+}

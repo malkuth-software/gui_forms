@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- The Gallery's ranges-and-progress page (stage FD, phase FD6.3): three
    TrackBars, two ScrollBars, six ProgressBars and the SweepScope, all bound
-   by the page to one Value<double>. gui_forms_add_form() compiles this
+   by the page to one Value<double>, and a TimelineStrip that follows the
+   vertical ScrollBar with month labels the page hands it. gui_forms_add_form() compiles this
    document into ranges-and-progress_form.hpp at build time.
 
    gallery.ranges.document is a declared boundary only: the page moves its
@@ -66,7 +67,9 @@
         minimum="0"
         maximum="100"
         large-change="18"
-        bounds="874 38 18 160"/>
+        bounds="856 38 18 160"/>
+    <timeline-strip id="gallery.ranges.scroll.timeline"
+        bounds="878 38 48 160"/>
   </scaled-group-box>
 
   <scaled-group-box id="gallery.ranges.progress"

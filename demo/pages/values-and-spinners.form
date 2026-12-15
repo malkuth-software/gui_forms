@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- The Gallery's values-and-spinners page (stage FD, phase FD6.3): four
-   NumericUpDowns and a DomainUpDown, a PropertyGrid inspector with its
+   NumericUpDowns, a DomainUpDown, two Ratings (stars in half steps and
+   pips), a PropertyGrid inspector with its
    CommandBar and a ComboBox to inspect, and the BindingSource specimen's
    controls with a BindingNavigator. gui_forms_add_form() compiles this
    document into values-and-spinners_form.hpp at build time.
@@ -14,7 +15,7 @@
    the BindingSource controls, which the page hands over through
    PageContext. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.values.document"
-    design-size="1000 690">
+    design-size="1000 740">
 
   <label id="gallery.values.heading"
       text="VALUES AND SPINNERS"
@@ -27,8 +28,8 @@
 
   <scaled-group-box id="gallery.values.numeric"
       text="NumericUpDown · public compound control"
-      design-size="930 360"
-      bounds="24 92 930 360"
+      design-size="930 410"
+      bounds="24 92 930 410"
       classes="paper group-caption">
     <label id="gallery.values.caption.0"
         text="Integer range"
@@ -66,6 +67,18 @@
         accessible-name="Demodulation mode"
         items="AM FM WFM USB LSB CW"
         bounds="194 286 260 36"/>
+    <label id="gallery.values.caption.rating"
+        text="Rating"
+        classes="muted emphasis"
+        bounds="24 354 170 26"/>
+    <rating id="gallery.values.rating"
+        accessible-name="Rating in half stars"
+        allow-half="true"
+        bounds="194 348 156 28"/>
+    <rating id="gallery.values.rating.pips"
+        accessible-name="Rating in pips"
+        glyph="pip"
+        bounds="366 352 88 20"/>
     <combo-box id="gallery.values.items-target"
         accessible-name="Inspectable mode collection"
         items="AM FM WFM"
@@ -88,7 +101,7 @@
   <scaled-group-box id="gallery.values.binding"
       text="BindingSource · currency, edit, conversion, two-way controls · BindingNavigator"
       design-size="930 196"
-      bounds="24 474 930 196"
+      bounds="24 524 930 196"
       classes="paper group-caption">
     <text-box id="gallery.values.binding.name"
         accessible-name="Bound profile name"

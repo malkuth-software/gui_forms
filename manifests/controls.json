@@ -537,6 +537,17 @@
       "doc": "api/generated/gui_forms.TrackBar.rst"
     },
     {
+      "id": "rating",
+      "type": "Rating",
+      "header": "gui_forms/controls/rating.hpp",
+      "category": "Value setting",
+      "purpose": "Row of stars or pips over RangeControl: a press, drag or the arrow keys set whole or half items, hovering previews, pressing the reached item clears it; a slider with value, minimum and maximum to assistive technology.",
+      "winforms": "GUI.Forms-only",
+      "status": "provisional",
+      "gallery_page": "values-and-spinners",
+      "doc": "api/generated/gui_forms.Rating.rst"
+    },
+    {
       "id": "value_bar",
       "type": "ValueBar",
       "header": "gui_forms/controls/value_bar.hpp",
@@ -1011,6 +1022,17 @@
       "status": "stable",
       "gallery_page": "ranges-and-progress",
       "doc": "api/generated/gui_forms.VScrollBar.rst"
+    },
+    {
+      "id": "timeline_strip",
+      "type": "TimelineStrip",
+      "header": "gui_forms/controls/timeline_strip.hpp",
+      "category": "Scrolling",
+      "purpose": "Labels beside a scroll bar at their content positions (dates, section names), pushed by the subject; follows only the bar's range and value, and shows the section at the thumb while dragging.",
+      "winforms": "GUI.Forms-only",
+      "status": "provisional",
+      "gallery_page": "ranges-and-progress",
+      "doc": "api/generated/gui_forms.TimelineStrip.rst"
     },
     {
       "id": "menu_strip",

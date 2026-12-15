@@ -4,6 +4,7 @@
 #include "gui_forms/controls/domain_up_down.hpp"
 #include "gui_forms/controls/numeric_up_down.hpp"
 #include "gui_forms/controls/property_grid.hpp"
+#include "gui_forms/controls/rating.hpp"
 #include "gui_forms/inspection/inspection_types.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -11,6 +12,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 namespace gui_forms::gallery::pages {
@@ -29,6 +31,7 @@ public:
         mount_document(body);
         build_numerics();
         build_domain();
+        build_ratings();
         build_inspector();
         hand_over_binding(*context);
         on(inspect_numeric_.invoked(), *this, &ValuesPage::inspect_numeric);
@@ -58,6 +61,8 @@ private:
         items_target_ = document_.gallery_values_items_target;
         commands_ = document_.gallery_values_inspector_commands;
         status_ = document_.gallery_values_status;
+        rating_ = document_.gallery_values_rating;
+        pips_ = document_.gallery_values_rating_pips;
     }
 
     // Each spinner's range is set before its value, so the value is never
@@ -90,6 +95,16 @@ private:
         (*domain_).wrap = true;
         (*domain_).selected_index = stxlib::Optional<std::size_t>::of(1U);
         on((*domain_).selected_index_changed(), *this, &ValuesPage::domain_changed);
+    }
+
+    // The Ratings beside the domain row: five stars in half steps, and four
+    // pips, each reporting its value.
+    void build_ratings() {
+        (*rating_).value = 3.5;
+        (*pips_).set_range(0.0, 4.0);
+        (*pips_).value = 2.0;
+        on((*rating_).value_changed(), *this, &ValuesPage::rating_changed, std::int32_t{0});
+        on((*pips_).value_changed(), *this, &ValuesPage::rating_changed, std::int32_t{1});
     }
 
     void build_inspector() {
@@ -175,6 +190,11 @@ private:
                             " · event emitted after value and editor synchronization";
     }
 
+    void rating_changed(const std::int32_t which, const double value) {
+        (*status_).text = std::string(which == 0 ? "Rating" : "Pips") + " set to " + std::to_string(value) +
+                          " · input lands on a step, a press on the reached item clears it";
+    }
+
     void domain_changed(const stxlib::Optional<std::size_t> index) {
         (*status_).text = index.present() ? "Domain selected " + (*domain_).items[*index.value()]
                                   : std::string("Domain text matches no item");
@@ -192,6 +212,8 @@ private:
     Command add_item_{};
     std::vector<std::shared_ptr<NumericUpDown>> numerics_;
     std::shared_ptr<DomainUpDown> domain_;
+    std::shared_ptr<Rating> rating_;
+    std::shared_ptr<Rating> pips_;
     std::shared_ptr<PropertyGrid> inspector_;
     std::shared_ptr<ComboBox> items_target_;
     std::shared_ptr<CommandBar> commands_;
