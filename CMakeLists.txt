@@ -1589,6 +1589,7 @@ add_library(gui_forms_controls STATIC
     src/controls/panel/anchored_overlay_layer/anchored_overlay_placement/anchored_overlay_placement.cpp
     src/controls/panel/anchored_overlay_layer/anchored_overlay_layer.cpp
     src/controls/scrollable_control/container_control/container_control.cpp
+    src/controls/scrollable_control/container_control/layout_operators.cpp
     src/controls/scrollable_control/container_control/user_control/user_control.cpp
     src/controls/composite_control/composite_evaluator.cpp
     src/controls/composite_control/composite_control.cpp

@@ -194,6 +194,11 @@ enum class AnatomyState : std::uint8_t {
     edge_start_joined,
     on_shelf,
     near_fold,
+    // operator facts (gui-study item 18): written by the container that
+    // holds a `pair`, never by the control; paint only, as the relation
+    // facts. A theme reads them as :lead and :subject.
+    lead,
+    subject,
     count,
 };
 

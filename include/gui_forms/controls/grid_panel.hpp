@@ -252,6 +252,9 @@ protected:
     // Slots are published at the exact scroll position (publish_slots).
     [[nodiscard]] Point scrolled_slot_shift(Point position) const noexcept override;
     void child_leaving(const Control& child) noexcept override;
+    // Pairs (gui-study item 18; ContainerControl): a GridPanel lays them
+    // out in the first two columns of a row; runs are a FlexPanel's.
+    [[nodiscard]] bool lays_out_pairs() const noexcept override { return true; }
 
 private:
     friend struct GridAreaCapability<GridPanel>;

@@ -150,6 +150,26 @@
 // not admit, a reference to anything but a child, and an unknown
 // attribute; a repeated name is E805.
 //
+// Operators (gui-study items 18 to 20): two reserved elements relate the
+// objects inside them, and are no objects themselves: no `id`, no member
+// in a generated class, no node at run time. Their objects are children
+// of the operator's container, in document order; the container lowers
+// the relation in its own layout (ContainerControl::pair_children,
+// run_children):
+// - `<pair>` holds exactly two objects, the lead (a caption, a glyph) and
+//   the subject (the field), and nothing else (E825). It sits in a
+//   grid-panel or a flex-panel, directly or in a run (E828).
+// - `<run axis="row|column" distribute="left|center|right|justify|
+//   equispaced">` holds two or more members, objects or pairs (E826), in a
+//   flex-panel (E828); axis defaults to row and distribute to left.
+// Neither takes another attribute; one whose value names an object of the
+// document is E830, any other E825 or E826. `bounds` on a member is E827
+// (in place of E822). A pair or a run inside a pair, or a run inside a run,
+// is E829; a run of pairs is admitted. The reserved attribute
+// `lead-scope="yes"` (or "no") on any container makes every pair below it
+// share one lead column (FormObject::lead_scope, LeadColumn); another
+// value, or the attribute on an object that holds no children, is E807.
+//
 // The root declares the vocabulary, `xmlns="urn:gui-forms:form:1"`
 // (form_namespace); a missing or other namespace, or any other `xmlns`
 // attribute, is E821. Every object has an `id`; one without is E801.
@@ -223,6 +243,16 @@ using FormSlotFinder = Control::Ptr (*)(Control& owner);
 // Throws what the collection refuses.
 using FormChildAdopter = bool (*)(Control& owner, const Control::Ptr& child);
 
+// How the loader lowers the operators (gui-study items 18 to 20) onto an
+// object of a type that lays them out (ContainerControl): a pair, a run,
+// and a lead column shared through `column`, which the first container of
+// a scope makes and the others take. Each throws what the container
+// refuses.
+using FormPairDefiner = void (*)(Control& owner, const Control::Ptr& lead, const Control::Ptr& subject);
+using FormRunDefiner = void (*)(Control& owner, RunAxis axis, RunDistribution distribute,
+                                const std::vector<RunMember>& members);
+using FormLeadColumnSharer = void (*)(Control& owner, std::shared_ptr<void>& column);
+
 // Where a document's child objects of an object go (cp34).
 enum class FormChildPlacement : std::uint8_t {
     // Into the object itself (every control type but a composite's).
@@ -293,6 +323,11 @@ struct FormSchemaType final {
     // How the loader adds a child the type keeps in a collection of its
     // own; none adds every child with add_child.
     FormChildAdopter adopt_child{};
+    // How the loader lowers the operators onto an object of the type; none
+    // for a type that holds no operators (form_holds_operators).
+    FormPairDefiner pair_children{};
+    FormRunDefiner run_children{};
+    FormLeadColumnSharer share_lead_column{};
     // The same for the generator: a child of the C++ class `adopted_type`
     // is added with `adopt_method` (`gui_forms::TabPage`, `add_page`);
     // empty for none.
@@ -388,6 +423,42 @@ inline constexpr bool form_has_slot = requires(const ControlType& control) {
     requires std::convertible_to<decltype(control.slot()), Control::Ptr>;
 };
 
+// Whether objects of a type hold the operators: they have pair_children,
+// run_children and share_lead_column (ContainerControl).
+template <typename ControlType>
+inline constexpr bool form_holds_operators = requires(ControlType& control, const Control::Ptr& member) {
+    control.pair_children(member, member);
+    control.run_children(RunAxis::row, RunDistribution::left, std::vector<RunMember>{});
+    control.lead_column();
+};
+
+// The operator definers of a type that holds operators.
+template <typename ControlType>
+void pair_form_children(Control& owner, const Control::Ptr& lead, const Control::Ptr& subject) {
+    ControlType& control = static_cast<ControlType&>(owner);
+    control.pair_children(lead, subject);
+}
+
+template <typename ControlType>
+void run_form_children(Control& owner, RunAxis axis, RunDistribution distribute,
+                       const std::vector<RunMember>& members) {
+    ControlType& control = static_cast<ControlType&>(owner);
+    control.run_children(axis, distribute, members);
+}
+
+// The column is the type's own (LeadColumn), held as void so that the
+// loader, which knows no control type, can pass it from one container of
+// a scope to the next.
+template <typename ControlType>
+void share_form_lead_column(Control& owner, std::shared_ptr<void>& column) {
+    ControlType& control = static_cast<ControlType&>(owner);
+    using Column = typename decltype(control.lead_column())::element_type;
+    if (!column) {
+        column = gui_forms::detail::make_library_shared<Column>();
+    }
+    control.share_lead_column(std::static_pointer_cast<Column>(column));
+}
+
 // Lists the `command` slot of a type that takes a Command, unless the type
 // already describes a property of that name.
 void add_form_command_slot(FormSchemaType& type);
@@ -413,6 +484,11 @@ template <typename ControlType>
     if constexpr (form_takes_command<ControlType>) {
         type.bind_command = &bind_form_command<ControlType>;
         add_form_command_slot(type);
+    }
+    if constexpr (form_holds_operators<ControlType>) {
+        type.pair_children = &pair_form_children<ControlType>;
+        type.run_children = &run_form_children<ControlType>;
+        type.share_lead_column = &share_form_lead_column<ControlType>;
     }
     // A composite's children go into its slot, or are refused without
     // one; every object of the class has the same definition.
@@ -459,6 +535,15 @@ inline constexpr std::string_view form_bind_mode_attribute = "mode";
 inline constexpr std::string_view form_bind_update_attribute = "update";
 inline constexpr std::string_view form_bind_converter_attribute = "converter";
 
+// The reserved elements of the operators and the lead scope's attribute
+// (Operators above).
+inline constexpr std::string_view form_pair_type_name = "pair";
+inline constexpr std::string_view form_run_type_name = "run";
+inline constexpr std::string_view form_lead_scope_attribute = "lead-scope";
+
+// Whether an element's name is an operator's: `pair` or `run`.
+[[nodiscard]] bool form_operator_element(std::string_view name) noexcept;
+
 // The reserved placement attribute and its one value (Placement above).
 inline constexpr std::string_view form_placement_attribute = "placement";
 inline constexpr std::string_view form_placement_absolute = "absolute";
@@ -503,6 +588,10 @@ struct FormObject final {
     // Whether the object writes `placement="absolute"` (Placement above):
     // only an object whose type places its children by their bounds.
     bool placement_marked{};
+    // Whether it writes `lead-scope="yes"` (Operators above).
+    bool lead_scope{};
+    // Whether it is a member of a pair or a run.
+    bool operator_member{};
 };
 
 // Which type declares a written property.
@@ -586,6 +675,34 @@ struct FormGeometry final {
     theme_language::SourcePosition position{};
 };
 
+// One pair (Operators above): its container, its two objects and its
+// element.
+struct FormPair final {
+    ObjectIndex container{};
+    ObjectIndex lead{};
+    ObjectIndex subject{};
+    std::uint32_t element{};
+    theme_language::SourcePosition position{};
+};
+
+// One member of a run: an object (first and last the same) or a pair (its
+// lead first, its subject last).
+struct FormRunMember final {
+    ObjectIndex first{};
+    ObjectIndex last{};
+};
+
+// One run (Operators above): its container, its axis and distribution,
+// its members in document order, and its element.
+struct FormRun final {
+    ObjectIndex container{};
+    RunAxis axis{RunAxis::row};
+    RunDistribution distribute{RunDistribution::left};
+    std::vector<FormRunMember> members{};
+    std::uint32_t element{};
+    theme_language::SourcePosition position{};
+};
+
 // One physical length a document writes (gui-study item 25): a `dpx`
 // length, which stays whole device pixels at every scale, is an audited
 // exception to lengths following the scale, so the compiler lists each.
@@ -615,6 +732,9 @@ struct FormModel final {
     std::vector<FormHandler> handlers{};
     // Every physical length written, in document order (FormPhysicalLength).
     std::vector<FormPhysicalLength> physical_lengths{};
+    // The operators, in document order of their elements.
+    std::vector<FormPair> pairs{};
+    std::vector<FormRun> runs{};
 };
 
 // Appends to `found` each `<number>dpx` length `text` writes, as written,

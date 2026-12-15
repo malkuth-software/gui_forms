@@ -213,6 +213,20 @@ private:
     // parent's coordinates (Control::set_contents_item_layout).
     void publish_item_slot(const Control::Ptr& item, Rect slot);
     void forget_departed_children();
+    // Pairs and runs (gui-study items 18 and 19; ContainerControl): a
+    // FlexPanel lays out both.
+    [[nodiscard]] bool lays_out_pairs() const noexcept override { return true; }
+    [[nodiscard]] bool lays_out_runs() const noexcept override { return true; }
+    // After gather_children: the lead column's width and, in a column, the
+    // inset of a subject whose lead stands beside it (the column and its
+    // gap, `column-gap` against `width`).
+    void resolve_pairs(const FlexAvailableExtent& width);
+    // The extra cross-start inset of item `index`: lead_inset_ when its lead
+    // stands beside it, else 0.
+    [[nodiscard]] double lead_inset_of(std::size_t index) const noexcept;
+    // Places `lead` in the column before `subject`, whose slot is `slot`,
+    // its first baseline on the subject's.
+    void publish_lead(const Control::Ptr& lead, Control& subject, Rect slot);
 
     ItemMap items_{};
 
@@ -224,6 +238,12 @@ private:
     // transferred, and its font basis (zero where no unit asks for it).
     std::vector<FlexItemLayout> effective_{};
     std::vector<FontRelativeBasis> item_fonts_{};
+    // Per item in a column, parallel to children_: the lead of a pair that
+    // stands beside it (no item of its own), or null. The lead column's
+    // margin-box width, and that width with the gap after it.
+    std::vector<Control::Ptr> item_leads_{};
+    double lead_width_{};
+    double lead_inset_{};
     // The children laid out as contents, outermost first, and the content
     // box's origin their items' slots are offset from.
     std::vector<Control::Ptr> contents_children_{};

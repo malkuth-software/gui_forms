@@ -39,9 +39,10 @@ public:
     }
     // The control this label names for assistive technology (UI Automation
     // LabeledBy, AppKit's title UI element, AT-SPI LABELLED_BY and
-    // LABEL_FOR). Set, it is that control while it lives; unset (null), it
-    // is the control the label's mnemonic focuses, the next Tab stop after
-    // the label, while use_mnemonic is on. The window relates the two when
+    // LABEL_FOR). Set, it is that control while it lives, and the label's
+    // mnemonic focuses it (a pair's subject sets it, ContainerControl::
+    // pair_children); unset (null), it is the control the label's mnemonic
+    // focuses, the next Tab stop after the label, while use_mnemonic is on. The window relates the two when
     // it assembles its semantic snapshot: the control's node gets the
     // label as its labelled_by, and takes the label's name when its own
     // is empty. A control that has a name of its own and is not a field (a

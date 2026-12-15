@@ -272,10 +272,13 @@ struct DocumentElement final {
 
 // Whether the element is an object of the document: neither a span (a
 // region of its container's grid, study 10.9), a geometry element (layout
-// study 9.5), a binding nor a refused style block.
+// study 9.5), an operator (gui-study items 18 and 19), a binding nor a
+// refused style block. An object inside an operator is found by its `id`
+// as any other; it is no direct child of the operator's container element.
 [[nodiscard]] bool object_element(const DocumentElement& element) noexcept {
     const bool object = element.name != form_span_type_name && element.name != form_bind_type_name &&
-                        element.name != "style" && !form_geometry_element(element.name);
+                        element.name != "style" && !form_geometry_element(element.name) &&
+                        !form_operator_element(element.name);
     return object;
 }
 
@@ -819,7 +822,7 @@ FormEditOutcome add_form_object(FormDocument& document, std::string_view parent_
                                 std::string_view type, std::string_view stable_id, const FormSchema& schema,
                                 ThemeDiagnosticList& diagnostics) {
     if (!kebab_name(type) || type == form_span_type_name || type == form_bind_type_name ||
-        form_geometry_element(type) || !valid_stable_id(stable_id)) {
+        form_geometry_element(type) || form_operator_element(type) || !valid_stable_id(stable_id)) {
         return FormEditOutcome::not_admitted;
     }
     const TextLayout layout(document, diagnostics);

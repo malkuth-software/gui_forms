@@ -2657,6 +2657,11 @@ private:
     // still holds that store (ControlGeometryAccess::facts).
     GeometryFacts geometry_facts_{};
     const detail::GeometryStore* geometry_facts_owner_{};
+    // The form-operator facts its container last wrote (gui-study items 18
+    // and 19), and that container: read only while it is still the parent
+    // (ControlGeometryAccess::operator_facts).
+    OperatorFacts operator_facts_{};
+    const Control* operator_facts_owner_{};
     std::vector<OwnerDecorationRecipe> owned_decorations_;
     std::unique_ptr<ActiveBorderState> active_border_{};
     ControlVisualStatus visual_status_{ControlVisualStatus::normal};

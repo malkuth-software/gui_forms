@@ -128,6 +128,8 @@ constexpr stx::Array<std::string_view, anatomy_state_count> anatomy_state_names{
     "edge_start_joined",
     "on_shelf",
     "near_fold",
+    "lead",
+    "subject",
 };
 static_assert(anatomy_state_names.size() == anatomy_state_count);
 

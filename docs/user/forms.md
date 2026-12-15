@@ -125,6 +125,18 @@ keeps the `.form` extension.
   examples and the templates write it wherever they place by coordinates,
   and the example lint (`tools/check_example_placement.py`) fails on one
   that does not.
+- **Pairs and runs.** Two reserved elements relate the objects inside
+  them and are no objects: no `id`, no member in the generated class, no
+  node at run time. `<pair>` holds a lead (a caption) and its subject (the
+  field): every pair of a container shares one lead column, the lead names
+  its subject and its mnemonic focuses it, and the two carry the theme
+  facts `:lead` and `:subject`. `<run axis="row" distribute="equispaced">`
+  lays two or more members along a flex panel's main axis and spreads them
+  over its free space (`left`, `center`, `right`, `justify`,
+  `equispaced`); each member publishes its position in the run.
+  `lead-scope="yes"` on a container makes every pair below it share one
+  lead column, so captions in separate group boxes line up. See
+  [Layout](layout.md#pairs-and-runs).
 - **The window's size.** The form's `client-size` is two numbers, or
   `content`: the window is sized to its control's content, and its minimum
   size to that control's narrowest layout (WPF's `SizeToContent`). It is
@@ -163,6 +175,12 @@ A refused document generates nothing.
 | E822 `form_bounds_in_flow` | `bounds` on a child of a CSS layout panel, written or bound: give the size in `item-style` (`width`, `height`), or none |
 | E823 `form_placement_invalid` | `placement` on a CSS layout panel, or a value other than `absolute` on a container that places by bounds |
 | E824 `form_geometry_invalid` | a geometry element (`well`, `seam`, `fold`, `shelf`, `relief`) with an authored coordinate, a placement its kind or its panel does not admit, a reference to anything but a direct child, an unknown attribute or any content; see layout.md, Geometry |
+| E825 `form_pair_invalid` | a `pair` without exactly two controls inside it, or with anything else inside (a `bind`, a `span`, geometry, text) or any attribute |
+| E826 `form_run_invalid` | a `run` with fewer than two members, an `axis` other than `row` or `column`, a `distribute` other than `left`, `center`, `right`, `justify` or `equispaced`, anything but controls and pairs inside, or another attribute |
+| E827 `form_operator_bounds` | `bounds` on a member of a pair or a run, written or bound |
+| E828 `form_operator_placement` | a pair outside a `grid-panel` or a `flex-panel`, or a run outside a `flex-panel`: a container that places absolutely has no tracks |
+| E829 `form_operator_nesting` | a pair or a run inside a pair, or a run inside a run; a run of pairs is admitted |
+| E830 `form_operator_reference` | an operator attribute that names an object of the document: an operator names no control |
 | E999 `not_yet_built` | a reserved form, such as a binding's `converter` |
 
 Loading a document at run time adds two:

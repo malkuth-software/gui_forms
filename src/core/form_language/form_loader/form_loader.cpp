@@ -8,15 +8,19 @@
 #include "gui_forms/binding/form_binding/form_binding.hpp"
 #include "gui_forms/binding/property_table/property_table.hpp"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <functional>
+#include <memory>
+#include <optional>
 #include <span>
 #include <stdexcept>
 #include <string>
 #include <utility>
 #include <variant>
+#include <vector>
 
 namespace gui_forms::form_language {
 
@@ -72,6 +76,11 @@ private:
     void bind_property(const FormProperty& property, const PropertyDescriptor& descriptor, Control& control);
     void define_span(const FormSpan& span, LoadedForm& scratch);
     void define_geometry(const FormGeometry& geometry, LoadedForm& scratch);
+    // The operators (gui-study items 18 to 20): each pair and run on its
+    // container, then each lead scope's shared column.
+    void define_operators(LoadedForm& scratch);
+    // The control made for `object`, or null.
+    [[nodiscard]] static Control::Ptr made_control(const LoadedForm& scratch, ObjectIndex object);
     // A form root's property, which the window takes.
     static void set_window_property(const std::string& name, const BindingValue& value, LoadedWindow& window);
     void report(DiagnosticCode code, SourcePosition position, const std::string& rule, const std::string& property,
@@ -113,6 +122,7 @@ bool FormLoader::run(LoadedForm& scratch) {
     for (const FormGeometry& geometry : model_.geometry) {
         define_geometry(geometry, scratch);
     }
+    define_operators(scratch);
     if (refused_) {
         return false;
     }
@@ -237,6 +247,99 @@ void FormLoader::define_geometry(const FormGeometry& geometry, LoadedForm& scrat
     if (outcome != GeometryOutcome::applied) {
         report(DiagnosticCode::form_load_refused, geometry.position, owner.stable_id, name,
                "the container refuses the geometry");
+    }
+}
+
+Control::Ptr FormLoader::made_control(const LoadedForm& scratch, ObjectIndex object) {
+    Control::Ptr control = std::dynamic_pointer_cast<Control>(scratch.objects[object.value]);
+    return control;
+}
+
+void FormLoader::define_operators(LoadedForm& scratch) {
+    for (const FormPair& pair : model_.pairs) {
+        const FormObject& owner = model_.objects[pair.container.value];
+        const FormSchemaType& type = schema_.types[owner.schema_type];
+        const Control::Ptr container = made_control(scratch, pair.container);
+        const Control::Ptr lead = made_control(scratch, pair.lead);
+        const Control::Ptr subject = made_control(scratch, pair.subject);
+        if (type.pair_children == nullptr || !container || !lead || !subject) {
+            report(DiagnosticCode::form_load_refused, pair.position, owner.stable_id, std::string(form_pair_type_name),
+                   type.name + " lays out no pairs");
+            continue;
+        }
+        try {
+            (*type.pair_children)(*container, lead, subject);
+        } catch (const std::exception& refusal) {
+            report(DiagnosticCode::form_load_refused, pair.position, owner.stable_id,
+                   std::string(form_pair_type_name), refusal.what());
+        }
+    }
+    for (const FormRun& run : model_.runs) {
+        const FormObject& owner = model_.objects[run.container.value];
+        const FormSchemaType& type = schema_.types[owner.schema_type];
+        const Control::Ptr container = made_control(scratch, run.container);
+        std::vector<RunMember> members{};
+        bool made = container != nullptr;
+        for (const FormRunMember& member : run.members) {
+            RunMember held{};
+            held.first = made_control(scratch, member.first);
+            held.last = made_control(scratch, member.last);
+            made = made && held.first && held.last;
+            members.push_back(std::move(held));
+        }
+        if (type.run_children == nullptr || !made) {
+            report(DiagnosticCode::form_load_refused, run.position, owner.stable_id, std::string(form_run_type_name),
+                   type.name + " lays out no runs");
+            continue;
+        }
+        try {
+            (*type.run_children)(*container, run.axis, run.distribute, members);
+        } catch (const std::exception& refusal) {
+            report(DiagnosticCode::form_load_refused, run.position, owner.stable_id, std::string(form_run_type_name),
+                   refusal.what());
+        }
+    }
+    // Each lead scope: the containers of pairs whose nearest scope (the
+    // container itself or an ancestor) it is share one column.
+    std::vector<std::uint32_t> scopes{};
+    std::vector<std::shared_ptr<void>> columns{};
+    std::vector<std::uint32_t> shared{};
+    for (const FormPair& pair : model_.pairs) {
+        const std::uint32_t container = pair.container.value;
+        if (std::find(shared.begin(), shared.end(), container) != shared.end()) {
+            continue;
+        }
+        std::optional<std::uint32_t> scope{};
+        for (std::optional<ObjectIndex> at = pair.container; at.has_value() && !scope.has_value();
+             at = model_.objects[(*at).value].parent) {
+            if (model_.objects[(*at).value].lead_scope) {
+                scope = (*at).value;
+            }
+        }
+        if (!scope.has_value()) {
+            continue;
+        }
+        shared.push_back(container);
+        const std::vector<std::uint32_t>::const_iterator found = std::find(scopes.begin(), scopes.end(), *scope);
+        const std::size_t slot = static_cast<std::size_t>(found - scopes.begin());
+        if (found == scopes.end()) {
+            scopes.push_back(*scope);
+            columns.emplace_back();
+        }
+        const FormObject& owner = model_.objects[container];
+        const FormSchemaType& type = schema_.types[owner.schema_type];
+        const Control::Ptr made = made_control(scratch, pair.container);
+        if (type.share_lead_column == nullptr || !made) {
+            report(DiagnosticCode::form_load_refused, owner.position, owner.stable_id,
+                   std::string(form_lead_scope_attribute), type.name + " shares no lead column");
+            continue;
+        }
+        try {
+            (*type.share_lead_column)(*made, columns[slot]);
+        } catch (const std::exception& refusal) {
+            report(DiagnosticCode::form_load_refused, owner.position, owner.stable_id,
+                   std::string(form_lead_scope_attribute), refusal.what());
+        }
     }
 }
 

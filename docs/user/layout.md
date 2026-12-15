@@ -414,6 +414,55 @@ a panel compares each child's edges with its neighbours in layout order
 only. A named well (`:within(#mix)`) is not matched; put a class on the
 controls instead.
 
+### Pairs and runs
+
+A **pair** is a caption beside its field; a **run** is members that fill
+a void. Neither is a control: the container keeps a record over its own
+children (`ContainerControl::pair_children`, `run_children`;
+{src}`include/gui_forms/controls/layout_operators.hpp`) and lowers it in
+its own layout, in the same pass and in linear time. A form writes them
+as `<pair>` and `<run>` (see [Forms](forms.md)).
+
+```xml
+<grid-panel id="lamp.fields" style="grid-template-columns: auto 1fr; column-gap: related">
+  <pair>
+    <label id="lamp.tint.caption" text="&amp;Tint"/>
+    <color-value-editor id="lamp.tint"/>
+  </pair>
+</grid-panel>
+```
+
+- **The lead column.** Every pair of a container shares one lead column,
+  as wide as its widest lead's max-content margin box. In a `GridPanel` the
+  lead takes column 1 and the subject column 2 of a row, unless their item
+  styles place them; in a `FlexPanel` column the lead stands in a column
+  before its subject (the subject starts after the column and the panel's
+  `column-gap`, and is at least as tall as the lead); in a `FlexPanel` row
+  the two are items side by side. Leads align to their subjects' first
+  baselines. Right to left, the column is on the right.
+- **Lead scope.** A `LeadColumn` shared by several containers
+  (`share_lead_column`, the form's `lead-scope="yes"`) gives every pair
+  of all of them the widest lead of any. A change of its width lays the
+  other containers out again in the same flush.
+- **Names and keys.** A `Label` lead labels its subject
+  (`Label::set_labelled_control`): its text is the subject's spoken name
+  when the subject has none, and its mnemonic focuses the subject. A
+  `FormLayout` row is the run-time form of a pair.
+- **Theme facts.** The lead and the subject carry `:lead` and `:subject`,
+  paint-only facts like the geometry's relation facts: a rule that reads
+  one sets no font or size.
+- **Runs.** A run's members lie along its `FlexPanel`'s main axis in
+  document order; `distribute` gives the free space of their line to the
+  members' main-axis auto margins: `left` packs them at the leading edge
+  (CSS `justify-content: start`), `center` in the middle, `right` at the
+  trailing edge (`end`), `justify` puts the first and last at the edges
+  (`space-between`), `equispaced` gives equal space before, between and
+  after them (`space-evenly`). Left and right are mirrored right to left.
+  A run sets no gap and implies no contact. Each member publishes its
+  position in the run and the run's size to assistive technology; a pair in
+  a run is one member. While the panel's main axis is not the run's axis
+  the members flow as plain items.
+
 ### Grid spans and placement
 
 A `GridPanel` owns its **spans**: regions that fuse cells, each a

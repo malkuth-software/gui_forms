@@ -479,6 +479,13 @@ void append_semantic_nodes(const Control::Ptr& control,
     node.maximum_value = descriptor.maximum_value;
     node.position_in_set = descriptor.position_in_set;
     node.set_size = descriptor.set_size;
+    // A run's member publishes its place in the run (gui-study item 19)
+    // unless its control publishes a set of its own.
+    const OperatorFacts operated = read_operator_facts(*control);
+    if (operated.run_size != 0U && node.position_in_set.absent() && node.set_size.absent()) {
+        node.position_in_set = stxlib::Optional<std::size_t>::of(static_cast<std::size_t>(operated.run_position));
+        node.set_size = stxlib::Optional<std::size_t>::of(static_cast<std::size_t>(operated.run_size));
+    }
     node.has_popup = descriptor.has_popup;
     node.controlled_panel = descriptor.controlled_panel;
     node.orientation = descriptor.orientation;

@@ -350,6 +350,11 @@ GeometryFacts read_geometry_facts(const Control& child) noexcept {
     return facts;
 }
 
+OperatorFacts read_operator_facts(const Control& child) noexcept {
+    const OperatorFacts facts = detail::ControlGeometryAccess::operator_facts(child);
+    return facts;
+}
+
 static_assert(static_cast<unsigned>(AnatomyState::edge_start_joined) ==
                   static_cast<unsigned>(AnatomyState::edge_top_free) + 15U,
               "the edge states are four sides of four codes, in order");

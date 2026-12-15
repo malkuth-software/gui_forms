@@ -454,6 +454,57 @@ private:
     void report_at(DiagnosticCode code, theme_language::SourcePosition position, std::string_view rule,
                    std::string_view property, std::string detail);
 
+    // The operators (form_model.hpp, Operators). An open operator element's
+    // frame, by walk depth; the records the walk fills; and the attributes
+    // an operator wrote, checked against every identity after the walk.
+    enum class OperatorKind : std::uint8_t { none, pair, run };
+    struct OperatorFrame final {
+        OperatorKind kind{OperatorKind::none};
+        std::size_t index{};
+    };
+    struct PendingPair final {
+        FormPair pair{};
+        std::vector<ObjectIndex> members{};
+    };
+    struct PendingRunMember final {
+        ObjectIndex object{};
+        std::optional<std::size_t> pair{};
+    };
+    struct PendingRun final {
+        FormRun run{};
+        std::vector<PendingRunMember> members{};
+    };
+    struct OperatorAttribute final {
+        OperatorKind kind{OperatorKind::none};
+        std::size_t offset{};
+        std::string name{};
+        std::string value{};
+        std::string container{};
+    };
+    // Reads the operator element `index`, named `name`, inside `owner` and
+    // the operator `enclosing` (none outside one): reports its defects and
+    // returns the frame its children are read in.
+    [[nodiscard]] OperatorFrame read_operator(std::uint32_t index, std::string_view name, ObjectIndex owner,
+                                              OperatorFrame enclosing, FormModel& scratch);
+    // An element other than an object or a pair inside an operator: E825
+    // in a pair, E826 in a run.
+    void refuse_in_operator(OperatorFrame enclosing, std::size_t offset, std::string_view container,
+                            std::string_view what);
+    void add_operator_member(OperatorFrame enclosing, ObjectIndex member);
+    // After the walk: each operator's members (E825, E826) and attributes
+    // (E830), and the model's pairs and runs.
+    void check_operators(FormModel& scratch);
+    // Whether the object `member` is a control (its type holds children).
+    [[nodiscard]] bool member_is_control(const FormModel& scratch, ObjectIndex member) const noexcept;
+    // The reserved `lead-scope` attribute `attribute` of the element
+    // `index`, the object `owner`'s.
+    void read_lead_scope(std::uint32_t index, std::uint32_t attribute, ObjectIndex owner, FormModel& scratch);
+    std::vector<PendingPair> pending_pairs_{};
+    std::vector<PendingRun> pending_runs_{};
+    std::vector<OperatorAttribute> operator_attributes_{};
+    // Whether the object read next is an operator's member.
+    bool next_operator_member_{};
+
     const ThemeSource& source_;
     // The read document (FormSyntax::document()), borrowed for the build.
     const stxlib::xml::Document& document_;
@@ -510,6 +561,7 @@ bool ModelBuilder::run(FormModel& scratch) {
     check_form_root(scratch);
     check_spans(scratch);
     check_geometry(scratch);
+    check_operators(scratch);
     order_provided_properties(scratch);
     return !defective_;
 }
@@ -591,6 +643,9 @@ void ModelBuilder::read_objects(const stxlib::xml::NodeRef root, FormModel& scra
     // the parent of an element at depth d is the object at d - 1. Fixed
     // storage at the reader's bound, so the walk allocates nothing.
     std::array<ObjectIndex, form_xml_maximum_depth + 1U> objects_at{};
+    // The operator open at each depth (none for an object's element): an
+    // operator is transparent, its objects its container's children.
+    std::array<OperatorFrame, form_xml_maximum_depth + 1U> operators_at{};
     stxlib::xml::Walk walk(document_, root);
     stxlib::xml::WalkStep step = walk.next();
     while (step.event != stxlib::xml::WalkEvent::finished) {
@@ -607,8 +662,19 @@ void ModelBuilder::read_objects(const stxlib::xml::NodeRef root, FormModel& scra
             continue;
         }
         const ObjectIndex owner = objects_at[depth - 1U];
+        const OperatorFrame enclosing = operators_at[depth - 1U];
+        operators_at[depth] = OperatorFrame{};
         const std::string_view name = detail::xml_name(document_, step.node);
-        if (name == form_bind_type_name) {
+        const bool operated = enclosing.kind != OperatorKind::none;
+        if (operated && !form_operator_element(name) &&
+            (name == form_bind_type_name || name == form_span_type_name || name == "style" ||
+             form_geometry_element(name))) {
+            refuse_in_operator(enclosing, element_offset(index), scratch.objects[owner.value].stable_id, name);
+            walk.skip_content();
+        } else if (form_operator_element(name)) {
+            objects_at[depth] = owner;
+            operators_at[depth] = read_operator(index, name, owner, enclosing, scratch);
+        } else if (name == form_bind_type_name) {
             // Read with its owner, after the owner's attributes.
             walk.skip_content();
         } else if (name == form_span_type_name) {
@@ -622,7 +688,10 @@ void ModelBuilder::read_objects(const stxlib::xml::NodeRef root, FormModel& scra
                    "move its rules to the project theme, on a class the object names in `classes`");
             walk.skip_content();
         } else {
+            next_operator_member_ = operated;
             objects_at[depth] = read_object(index, owner, scratch);
+            next_operator_member_ = false;
+            add_operator_member(enclosing, objects_at[depth]);
         }
         step = walk.next();
     }
@@ -697,6 +766,7 @@ ObjectIndex ModelBuilder::read_object(const std::uint32_t index, std::optional<O
     object.parent = parent;
     object.element = index;
     object.position = cursor_.locate(ByteOffset{static_cast<std::uint32_t>(start)});
+    object.operator_member = next_operator_member_;
     scratch.objects.push_back(std::move(object));
     if (parent) {
         scratch.objects[(*parent).value].children.push_back(self);
@@ -718,6 +788,10 @@ ObjectIndex ModelBuilder::read_object(const std::uint32_t index, std::optional<O
             continue;
         }
         if (name == form_placement_attribute && read_placement(index, attribute, self, scratch)) {
+            continue;
+        }
+        if (name == form_lead_scope_attribute) {
+            read_lead_scope(index, attribute, self, scratch);
             continue;
         }
         read_attribute(index, attribute, self, written, scratch);
@@ -770,6 +844,12 @@ bool ModelBuilder::refuse_bounds_in_flow(const FormModel& scratch, const FormObj
                                          std::string_view written) {
     if (descriptor.name != "bounds" || !object.parent) {
         return false;
+    }
+    if (object.operator_member) {
+        report(DiagnosticCode::form_operator_bounds, offset, object.stable_id, written,
+               "a member of a pair or a run is placed by it: give a size as item-style=\"width: 90px\", or leave "
+               "it out and the member takes its content's size");
+        return true;
     }
     const std::size_t parent_schema_type = scratch.objects[(*object.parent).value].schema_type;
     if (parent_schema_type >= schema_.types.size()) {
@@ -998,6 +1078,255 @@ constexpr stx::Array<PlacementAttribute, 11> placement_attributes{{
 
 bool form_geometry_element(std::string_view name) noexcept {
     return geometry_kind_named(name).has_value();
+}
+
+bool form_operator_element(std::string_view name) noexcept {
+    return name == form_pair_type_name || name == form_run_type_name;
+}
+
+ModelBuilder::OperatorFrame ModelBuilder::read_operator(std::uint32_t index, std::string_view name, ObjectIndex owner,
+                                                      OperatorFrame enclosing, FormModel& scratch) {
+    const stxlib::xml::NodeRef element{index};
+    const std::size_t start = element_offset(index);
+    const std::string container_id = scratch.objects[owner.value].stable_id;
+    const std::size_t container_type = scratch.objects[owner.value].schema_type;
+    const bool pair = name == form_pair_type_name;
+    const DiagnosticCode own_code = pair ? DiagnosticCode::form_pair_invalid : DiagnosticCode::form_run_invalid;
+    // One relation per child: a run of pairs, and nothing else, nests.
+    if (enclosing.kind == OperatorKind::pair) {
+        report(DiagnosticCode::form_operator_nesting, start, container_id, name,
+               "a pair holds its lead and its subject, never an operator");
+    } else if (enclosing.kind == OperatorKind::run && !pair) {
+        report(DiagnosticCode::form_operator_nesting, start, container_id, name,
+               "a run holds objects and pairs, never a run");
+    }
+    // The container's tracks: a grid's columns or a flex panel's lines. An
+    // unknown container type has been reported once.
+    if (container_type < schema_.types.size()) {
+        const FormSchemaType& type = schema_.types[container_type];
+        const bool tracks =
+            type.name == "flex_panel" || (pair && type.name == "grid_panel");
+        if (!tracks) {
+            const std::string wanted = pair ? "a grid-panel or a flex-panel" : "a flex-panel";
+            const std::string how = type.places_by_bounds || !form_type_flows_children(type)
+                ? "places its children absolutely"
+                : "has no tracks for one";
+            report(DiagnosticCode::form_operator_placement, start, container_id, name,
+                   "a " + type.name + " " + how + ": put the " + std::string(name) + " in " + wanted);
+        }
+    }
+    if (!xml_space_only(detail::xml_element_text(document_, element))) {
+        report(own_code, start, container_id, name, "an operator holds no text");
+    }
+    FormRun run{};
+    const std::uint32_t attribute_count = static_cast<std::uint32_t>(document_.attribute_count(element));
+    for (std::uint32_t attribute = 0U; attribute < attribute_count; ++attribute) {
+        const std::string_view attribute_name = detail::xml_attribute_name(document_, element, attribute);
+        const std::string_view value = xml_trimmed(detail::xml_attribute_value(document_, element, attribute));
+        if (!pair && attribute_name == "axis") {
+            if (value == "row") {
+                run.axis = RunAxis::row;
+            } else if (value == "column") {
+                run.axis = RunAxis::column;
+            } else {
+                report(own_code, value_start(index, attribute), container_id, attribute_name,
+                       "a run's axis is row or column");
+            }
+            continue;
+        }
+        if (!pair && attribute_name == "distribute") {
+            constexpr stx::Array<std::string_view, 5> spellings{{"left", "center", "right", "justify", "equispaced"}};
+            constexpr stx::Array<RunDistribution, 5> values{{RunDistribution::left, RunDistribution::center,
+                                                             RunDistribution::right, RunDistribution::justify,
+                                                             RunDistribution::equispaced}};
+            bool known = false;
+            for (std::size_t choice = 0U; choice < spellings.size(); ++choice) {
+                if (value == spellings.elements[choice]) {
+                    run.distribute = values.elements[choice];
+                    known = true;
+                }
+            }
+            if (!known) {
+                report(own_code, value_start(index, attribute), container_id, attribute_name,
+                       "a run's distribute is left, center, right, justify or equispaced");
+            }
+            continue;
+        }
+        OperatorAttribute written{};
+        written.kind = pair ? OperatorKind::pair : OperatorKind::run;
+        written.offset = attribute_offset(index, attribute);
+        written.name = std::string(attribute_name);
+        written.value = std::string(value);
+        written.container = container_id;
+        operator_attributes_.push_back(std::move(written));
+    }
+    const theme_language::SourcePosition position = cursor_.locate(ByteOffset{static_cast<std::uint32_t>(start)});
+    OperatorFrame frame{};
+    if (pair) {
+        PendingPair pending{};
+        pending.pair.container = owner;
+        pending.pair.element = index;
+        pending.pair.position = position;
+        frame.kind = OperatorKind::pair;
+        frame.index = pending_pairs_.size();
+        pending_pairs_.push_back(std::move(pending));
+        if (enclosing.kind == OperatorKind::run) {
+            PendingRunMember member{};
+            member.pair = frame.index;
+            pending_runs_[enclosing.index].members.push_back(member);
+        }
+        return frame;
+    }
+    PendingRun pending{};
+    pending.run = std::move(run);
+    pending.run.container = owner;
+    pending.run.element = index;
+    pending.run.position = position;
+    frame.kind = OperatorKind::run;
+    frame.index = pending_runs_.size();
+    pending_runs_.push_back(std::move(pending));
+    return frame;
+}
+
+void ModelBuilder::refuse_in_operator(OperatorFrame enclosing, std::size_t offset, std::string_view container,
+                                      std::string_view what) {
+    if (enclosing.kind == OperatorKind::pair) {
+        report(DiagnosticCode::form_pair_invalid, offset, container, what,
+               "a pair holds two objects and nothing else: write a binding inside its object, and spans and "
+               "geometry in the container");
+        return;
+    }
+    report(DiagnosticCode::form_run_invalid, offset, container, what,
+           "a run holds objects and pairs and nothing else: write a binding inside its object, and spans and "
+           "geometry in the container");
+}
+
+void ModelBuilder::add_operator_member(OperatorFrame enclosing, ObjectIndex member) {
+    if (enclosing.kind == OperatorKind::pair) {
+        pending_pairs_[enclosing.index].members.push_back(member);
+        return;
+    }
+    if (enclosing.kind == OperatorKind::run) {
+        PendingRunMember added{};
+        added.object = member;
+        pending_runs_[enclosing.index].members.push_back(added);
+    }
+}
+
+bool ModelBuilder::member_is_control(const FormModel& scratch, ObjectIndex member) const noexcept {
+    const std::size_t type = scratch.objects[member.value].schema_type;
+    // An unknown type has been reported once: read as a control.
+    return type >= schema_.types.size() || schema_.types[type].holds_children;
+}
+
+void ModelBuilder::check_operators(FormModel& scratch) {
+    // An attribute naming an object (any word of its value an identity of
+    // the document) is E830, any other the operator's own refusal.
+    for (const OperatorAttribute& written : operator_attributes_) {
+        bool names = false;
+        std::size_t begin = 0U;
+        const std::string& value = written.value;
+        while (begin < value.size()) {
+            const std::size_t end = value.find_first_of(" \t\r\n,", begin);
+            const std::size_t stop = end == std::string::npos ? value.size() : end;
+            if (stop > begin) {
+                const std::string_view word = std::string_view(value).substr(begin, stop - begin);
+                names = names || identities_.count(word) != 0U;
+            }
+            begin = stop + 1U;
+        }
+        if (names) {
+            report(DiagnosticCode::form_operator_reference, written.offset, written.container, written.name,
+                   "an operator names no control: its members are the objects inside it");
+            continue;
+        }
+        if (written.kind == OperatorKind::pair) {
+            report(DiagnosticCode::form_pair_invalid, written.offset, written.container, written.name,
+                   "a pair takes no attributes");
+        } else {
+            report(DiagnosticCode::form_run_invalid, written.offset, written.container, written.name,
+                   "a run takes axis and distribute only");
+        }
+    }
+    for (const PendingPair& pending : pending_pairs_) {
+        const std::string& container = scratch.objects[pending.pair.container.value].stable_id;
+        if (pending.members.size() != 2U) {
+            report_at(DiagnosticCode::form_pair_invalid, pending.pair.position, container, form_pair_type_name,
+                      "a pair holds exactly two objects, its lead and its subject; this one holds " +
+                          std::to_string(pending.members.size()));
+            continue;
+        }
+        bool controls = true;
+        for (const ObjectIndex member : pending.members) {
+            controls = controls && member_is_control(scratch, member);
+        }
+        if (!controls) {
+            report_at(DiagnosticCode::form_pair_invalid, pending.pair.position, container, form_pair_type_name,
+                      "a pair's lead and subject are controls, never components");
+            continue;
+        }
+        FormPair pair = pending.pair;
+        pair.lead = pending.members[0];
+        pair.subject = pending.members[1];
+        scratch.pairs.push_back(pair);
+    }
+    for (const PendingRun& pending : pending_runs_) {
+        const std::string& container = scratch.objects[pending.run.container.value].stable_id;
+        if (pending.members.size() < 2U) {
+            report_at(DiagnosticCode::form_run_invalid, pending.run.position, container, form_run_type_name,
+                      "a run holds two or more members, objects or pairs; this one holds " +
+                          std::to_string(pending.members.size()));
+            continue;
+        }
+        bool controls = true;
+        for (const PendingRunMember& member : pending.members) {
+            controls = controls && (member.pair.has_value() || member_is_control(scratch, member.object));
+        }
+        if (!controls) {
+            report_at(DiagnosticCode::form_run_invalid, pending.run.position, container, form_run_type_name,
+                      "a run's members are controls or pairs, never components");
+            continue;
+        }
+        FormRun run = pending.run;
+        for (const PendingRunMember& member : pending.members) {
+            FormRunMember held{};
+            held.first = member.object;
+            held.last = member.object;
+            if (member.pair) {
+                const PendingPair& paired = pending_pairs_[*member.pair];
+                if (paired.members.size() != 2U) {
+                    continue;
+                }
+                held.first = paired.members[0];
+                held.last = paired.members[1];
+            }
+            run.members.push_back(held);
+        }
+        scratch.runs.push_back(std::move(run));
+    }
+}
+
+void ModelBuilder::read_lead_scope(std::uint32_t index, std::uint32_t attribute, ObjectIndex owner,
+                                   FormModel& scratch) {
+    FormObject& object = scratch.objects[owner.value];
+    // An object of an unknown type has been reported once.
+    if (object.schema_type >= schema_.types.size()) {
+        return;
+    }
+    const FormSchemaType& type = schema_.types[object.schema_type];
+    if (!type.holds_children) {
+        report(DiagnosticCode::form_value_invalid, attribute_offset(index, attribute), object.stable_id,
+               form_lead_scope_attribute, "lead-scope belongs on a container: a " + type.name + " holds no pairs");
+        return;
+    }
+    const stxlib::xml::NodeRef element{index};
+    const std::string_view value = xml_trimmed(detail::xml_attribute_value(document_, element, attribute));
+    if (value == "yes") {
+        object.lead_scope = true;
+    } else if (value != "no") {
+        report(DiagnosticCode::form_value_invalid, value_start(index, attribute), object.stable_id,
+               form_lead_scope_attribute, "lead-scope is yes or no");
+    }
 }
 
 void ModelBuilder::read_geometry(std::uint32_t index, GeometryKind kind, ObjectIndex owner, FormModel& scratch) {

@@ -9,7 +9,9 @@
    a declared boundary only, and its one child, a FlexPanel column, takes the
    shell's page body's place. Each group box holds a layout panel docked to
    fill; nothing is placed by coordinates, so a longer text or a larger text
-   scale reflows the page instead of clipping it. The page keeps in code the
+   scale reflows the page instead of clipping it. Each caption and its
+   editor are a pair (gui-study item 18): the caption names the editor and
+   its column is the widest caption's. The page keeps in code the
    record and every value drawn from it (the colour editor's value, the
    preview's colour, the list's groups and rows, the rack's module and its
    Reset button), the flags list's width, the Commands, every event handler
@@ -38,23 +40,25 @@
             dock="fill"
             padding="8 20 12 20"
             style="grid-template-columns: auto 1fr auto; align-items: center; gap: 12px 16px">
-          <label id="gallery.value-editors.color.caption"
-              text="Tint"
-              classes="heading note-strong"/>
-          <color-value-editor id="gallery.value-editors.color"
-              accessible-name="Lamp tint"/>
+          <pair>
+            <label id="gallery.value-editors.color.caption"
+                text="Tint"
+                classes="heading note-strong"/>
+            <color-value-editor id="gallery.value-editors.color"/>
+          </pair>
           <panel id="gallery.value-editors.preview"
               accessible-name="Tint preview"
               item-style="width: 92px; height: 30px"/>
-          <label id="gallery.value-editors.flags.caption"
-              text="Edges"
-              classes="heading note-strong"/>
-          <flags-value-editor id="gallery.value-editors.flags"
-              accessible-name="Lamp edges"
-              enumeration-name="Edges"
-              none-name="None"
-              flag-names="Top Left Right Bottom"
-              checked-flags="Top Left"/>
+          <pair>
+            <label id="gallery.value-editors.flags.caption"
+                text="Edges"
+                classes="heading note-strong"/>
+            <flags-value-editor id="gallery.value-editors.flags"
+                enumeration-name="Edges"
+                none-name="None"
+                flag-names="Top Left Right Bottom"
+                checked-flags="Top Left"/>
+          </pair>
           <label id="gallery.value-editors.editor-status"
               text="Enter commits · Esc restores · F4 drops the flags list down"
               classes="positive note-medium"

@@ -5632,7 +5632,7 @@ namespace {
 [[nodiscard]] bool relation_fact(AnatomyState state) noexcept {
     const unsigned value = static_cast<unsigned>(state);
     return value >= static_cast<unsigned>(AnatomyState::within_well) &&
-           value <= static_cast<unsigned>(AnatomyState::near_fold);
+           value <= static_cast<unsigned>(AnatomyState::subject);
 }
 
 [[nodiscard]] bool reads_facts(const std::vector<AnatomyState>& states) noexcept {

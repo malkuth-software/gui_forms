@@ -321,6 +321,8 @@ private:
     // Makes every object in document order, adding each control to its
     // parent, then defines the spans.
     void write_objects(std::string& out, ObjectAccess access) const;
+    // The pairs, runs and lead scopes (gui-study items 18 to 20).
+    void write_operators(std::string& out, ObjectAccess access) const;
     // Sets or binds each property in document order, reading the sources
     // through `sources` (`owner.`, `model.`, `model_.`).
     void write_values(std::string& out, ObjectAccess access, const std::string& sources) const;
@@ -554,6 +556,11 @@ void FormGenerator::write_includes(std::string& out) const {
     if (!model_.geometry.empty()) {
         headers.insert("gui_forms/layout/geometry/geometry.hpp");
     }
+    if (!model_.pairs.empty() || !model_.runs.empty()) {
+        headers.insert("gui_forms/controls/container_control.hpp");
+        headers.insert("gui_forms/controls/layout_operators.hpp");
+        headers.insert("gui_forms/allocation/library_memory/library_memory.hpp");
+    }
     for (const std::string& header : headers) {
         out += "#include \"" + header + "\"\n";
     }
@@ -734,6 +741,67 @@ void FormGenerator::write_objects(std::string& out, ObjectAccess access) const {
     // Geometry with the spans: a well's area names one (layout study 9.5).
     for (const FormGeometry& geometry : model_.geometry) {
         out += geometry_statements(geometry.declaration, object_reference(geometry.owner.value, access));
+    }
+    write_operators(out, access);
+}
+
+void FormGenerator::write_operators(std::string& out, ObjectAccess access) const {
+    // The operators, after the children they relate (gui-study items 18 to
+    // 20): records on their containers, no member and no node of their own.
+    for (const FormPair& pair : model_.pairs) {
+        out += "        " + object_reference(pair.container.value, access) + ".pair_children(" +
+               object_pointer(pair.lead.value, access) + ", " + object_pointer(pair.subject.value, access) + ");\n";
+    }
+    constexpr stx::Array<std::string_view, 5> distributions{{"left", "center", "right", "justify", "equispaced"}};
+    for (const FormRun& run : model_.runs) {
+        const std::string axis = run.axis == RunAxis::row ? "row" : "column";
+        const std::string distribute(identifier_at(distributions, static_cast<std::size_t>(run.distribute)));
+        out += "        " + object_reference(run.container.value, access) + ".run_children(gui_forms::RunAxis::" +
+               axis + ", gui_forms::RunDistribution::" + distribute + ", {";
+        for (std::size_t index = 0U; index < run.members.size(); ++index) {
+            const FormRunMember& member = run.members[index];
+            out += index == 0U ? "" : ", ";
+            out += "gui_forms::RunMember{" + object_pointer(member.first.value, access) + ", " +
+                   object_pointer(member.last.value, access) + "}";
+        }
+        out += "});\n";
+    }
+    // Each lead scope's containers share one lead column: the containers
+    // of pairs whose nearest scope (the container itself or an ancestor
+    // writing lead-scope="yes") is that object.
+    std::vector<std::size_t> scopes{};
+    std::vector<std::vector<std::size_t>> shared{};
+    for (const FormPair& pair : model_.pairs) {
+        const std::size_t container = pair.container.value;
+        std::optional<std::size_t> scope{};
+        for (std::optional<ObjectIndex> at = ObjectIndex{static_cast<std::uint32_t>(container)};
+             at.has_value() && !scope.has_value(); at = model_.objects[(*at).value].parent) {
+            if (model_.objects[(*at).value].lead_scope) {
+                scope = static_cast<std::size_t>((*at).value);
+            }
+        }
+        if (!scope.has_value()) {
+            continue;
+        }
+        const std::vector<std::size_t>::const_iterator found = std::find(scopes.begin(), scopes.end(), *scope);
+        const std::size_t slot = static_cast<std::size_t>(found - scopes.begin());
+        if (found == scopes.end()) {
+            scopes.push_back(*scope);
+            shared.emplace_back();
+        }
+        std::vector<std::size_t>& containers = shared[slot];
+        if (std::find(containers.begin(), containers.end(), container) == containers.end()) {
+            containers.push_back(container);
+        }
+    }
+    for (const std::vector<std::size_t>& containers : shared) {
+        out += "        {\n";
+        out += "            const std::shared_ptr<gui_forms::LeadColumn> lead_column =\n";
+        out += "                gui_forms::detail::make_library_shared<gui_forms::LeadColumn>();\n";
+        for (const std::size_t container : containers) {
+            out += "            " + object_reference(container, access) + ".share_lead_column(lead_column);\n";
+        }
+        out += "        }\n";
     }
 }
 
