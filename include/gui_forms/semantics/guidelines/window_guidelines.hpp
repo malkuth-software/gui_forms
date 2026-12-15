@@ -33,19 +33,23 @@ class Window;
 // - Rendered text contrast ("text_contrast"): for every enabled, shown node
 //   that shows text, the text's colour is measured against its ground
 //   inside its text region, and their WCAG ratio must reach 4.5, or 3 for
-//   large text (18 units, or 14 bold). Where the control's present paint
-//   list places text runs there, the text is each run's own colour (over
-//   the ground where it is translucent) and the ground the region's most
-//   frequent pixel, so anti-aliased glyphs measure at their nominal
-//   colour; elsewhere the raster is split at the middle luminance of the
-//   colours there into a light and a dark group, and the most frequent
-//   colour of each is taken as the ground and the text. The text region is the hull of the boxes of the
-//   text runs the node's control's paint list draws inside the node's
-//   bounds less a 1-unit edge (its own control's, or its nearest control's for a virtual
-//   child), so a border, a check box's indicator or a spin button is not
-//   read as the text; where the paint list places no run there, the
-//   bounds less a 3-unit frame and the control's padding. Either is cut to
-//   what the control's ancestors let it show. The raster is bit-identical
+//   large text (18 units, or 14 bold). The text region is the hull of the
+//   boxes of the text runs drawn inside the node's bounds less a 1-unit
+//   edge: by its control (its nearest control, for a virtual child), or,
+//   where that draws none there, by controls inside it (a composite's
+//   inner editor or strip); so a border, a check box's indicator or a spin
+//   button is not read as the text. Runs under a tenth opaque are not text
+//   to be read and are left out. Where every run taken is from a current
+//   paint list, the text is each run's own colour (over the ground where
+//   it is translucent) and the ground the region's most frequent pixel, so
+//   anti-aliased glyphs measure at their nominal colour. Where a current
+//   paint list places no run there, the node is not judged: nothing there
+//   is drawn as text. Only where no current paint list is known is the
+//   raster read alone (in the run hull, or the bounds less a 3-unit frame
+//   and the control's padding): split at the middle luminance of the
+//   colours there into a light and a dark group, the most frequent colour
+//   of each taken as the ground and the text. Each region is cut to what
+//   the control's ancestors let it show. The raster is bit-identical
 //   across hosts, so the check is too.
 
 // The smallest target side, and the circle's diameter, in window units.
@@ -87,10 +91,11 @@ struct GUI_FORMS_API TextContrastReading final {
                                                                    std::vector<std::uint32_t>& scratch);
 // Reads `capture` inside `bounds` as read_text_contrast does, with the
 // text's colours given: the ground is the region's most frequent pixel
-// that is not an opaque run's colour; each of `runs` with any opacity is
-// composited over it, and the reading is the pair with the lowest ratio
-// (`dark` and `light` the darker and the lighter of the two). Not judged
-// when the region has no pixel, no ground or no visible run.
+// that is not an opaque run's colour; each of `runs` at least a tenth
+// opaque (26 of 255: fainter is no text to be read) is composited over it,
+// and the reading is the pair with the lowest ratio (`dark` and `light`
+// the darker and the lighter of the two). Not judged when the region has
+// no pixel, no ground or no such run.
 [[nodiscard]] GUI_FORMS_API TextContrastReading read_painted_text_contrast(const WindowCapture& capture, Rect bounds,
                                                                            std::span<const Color> runs,
                                                                            std::vector<std::uint32_t>& scratch);
