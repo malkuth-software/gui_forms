@@ -17,9 +17,9 @@ namespace gui_forms {
 
 class Window;
 
-// Window guideline checks (gui-study item 16): three checks an application
+// Window guideline checks (gui-study item 16): four checks an application
 // runs on any window, from its SemanticSnapshot and its rendered pixels.
-// Each is a test helper and, all three together, the MCP inspect section
+// Each is a test helper and, all four together, the MCP inspect section
 // `guidelines`. Each finding names the node and its bounds.
 //
 // - Target size ("target_size"): every enabled, shown node with a press or
@@ -27,7 +27,16 @@ class Window;
 //   side, or, smaller, no other such target inside the circle of
 //   minimum_target_extent diameter on its centre (owner ruling on the
 //   handoff's item 33, 2026-12-15). A target inside another (a tab's close
-//   mark) is the other's part and is measured against the rest only.
+//   mark) is the other's part and is measured against the rest only. This
+//   is the click rule: a click hits what is drawn.
+// - Touch target size ("touch_target_size"): the same targets under the
+//   touch rule (part_shape.hpp, the owner's rules of 2026-12-15): the
+//   region the touch selection assigns each small target (HitRegion::
+//   effective, its box and the part of its owned padding the selection
+//   gives it) is at least minimum_target_extent on each side, or the
+//   circle of that diameter on its centre touches no other target's
+//   region (hit_target_meets_minimum, R6). A target inside another is
+//   measured against the rest only.
 // - Named actions ("named_action"): every node that publishes an action
 //   has a non-empty name.
 // - Rendered text contrast ("text_contrast"): for every enabled, shown node
@@ -71,6 +80,13 @@ struct GUI_FORMS_API WindowGuidelineFinding final {
 // collection's viewport cuts it (a row half scrolled out) is judged by its
 // whole box, which scrolling shows, and is not reported.
 GUI_FORMS_API void check_target_sizes(const SemanticSnapshot& snapshot, std::vector<WindowGuidelineFinding>& findings);
+// Appends a touch_target_size finding for each small target that fails the
+// touch rule (R6). A collection's item cut by its viewport is not judged,
+// as for check_target_sizes; it is still another target's neighbour. The
+// window is the hull of the snapshot's roots. Nothing is judged for more
+// than maximum_hit_targets targets.
+GUI_FORMS_API void check_touch_target_sizes(const SemanticSnapshot& snapshot,
+                                            std::vector<WindowGuidelineFinding>& findings);
 // Appends a named_action finding for each node with an action and no name.
 GUI_FORMS_API void check_named_actions(const SemanticSnapshot& snapshot,
                                        std::vector<WindowGuidelineFinding>& findings);
@@ -122,10 +138,10 @@ struct GUI_FORMS_API TextContrastReading final {
 GUI_FORMS_API void check_text_contrast(Window& window, const SemanticSnapshot& snapshot,
                                        const WindowCapture& capture, std::vector<WindowGuidelineFinding>& findings);
 
-// All three over `window` as it stands: its snapshot, and a capture of it
+// All four over `window` as it stands: its snapshot, and a capture of it
 // for the contrast check. Fills `findings`, replacing what it held. False
 // when the window gives no capture (no framebuffer painter: a headless
-// window), after the other two checks ran.
+// window), after the other three checks ran.
 [[nodiscard]] GUI_FORMS_API bool audit_window_guidelines(Window& window,
                                                          std::vector<WindowGuidelineFinding>& findings);
 

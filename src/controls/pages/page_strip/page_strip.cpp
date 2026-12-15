@@ -912,6 +912,7 @@ void PageStrip::compute_layout(const LayoutKey& key) const {
     if (count == 0U) {
         first_visible_ = 0U;
         layout_.measured_valid = false;
+        place_hit_regions();
         return;
     }
     if (measured_current) {
@@ -955,6 +956,27 @@ void PageStrip::compute_layout(const LayoutKey& key) const {
     if (mirrored()) {
         mirror_layout();
     }
+    place_hit_regions();
+}
+
+// The touch partition, laid out with the strip (never per press): the end
+// buttons, then the visible tabs, with their owned padding and assigned
+// regions (assign_hit_regions).
+void PageStrip::place_hit_regions() const {
+    layout_.hit_targets.clear();
+    layout_.hit_tabs.clear();
+    layout_.hit_targets.push_back(HitTarget{layout_.scroll_back, PartShape{}, 0.0});
+    layout_.hit_targets.push_back(HitTarget{layout_.scroll_forward, PartShape{}, 0.0});
+    layout_.hit_targets.push_back(HitTarget{layout_.list_button, PartShape{}, 0.0});
+    for (const std::size_t position : layout_.visible) {
+        if (position >= layout_.tabs.size() || layout_.hit_targets.size() >= maximum_hit_targets) {
+            continue;
+        }
+        layout_.hit_targets.push_back(HitTarget{layout_.tabs[position].bounds, PartShape{}, 0.0});
+        layout_.hit_tabs.push_back(position);
+    }
+    layout_.hit_regions.resize(layout_.hit_targets.size());
+    static_cast<void>(assign_hit_regions(layout_.hit_targets, layout_.rail, layout_.hit_regions));
 }
 
 // Each laid-out tab whose label part is narrower than its label keeps the
@@ -1607,7 +1629,9 @@ bool PageStrip::paint_tab(Painter& painter, PartPaint& part, std::size_t positio
 
 // -- input ---------------------------------------------------------------------
 
-PageStrip::Hit PageStrip::hit_at(Point window_point) const {
+PageStrip::Hit PageStrip::hit_at(Point window_point, PointerSource source) const {
+    // The touch partition's first three targets (place_hit_regions).
+    static constexpr std::array<Zone, 3> button_zones{{Zone::scroll_back, Zone::scroll_forward, Zone::list_button}};
     Hit hit{};
     const ScaleFrame local_frame = window_frame();
     const Rect absolute = frame_to_outer(local_frame, client_rectangle());
@@ -1616,7 +1640,23 @@ PageStrip::Hit PageStrip::hit_at(Point window_point) const {
     }
     const Point local = frame_to_inner(local_frame, window_point);
     const Layout& placed = layout();
-    if (placed.overflow) {
+    // A touch is selected over the end buttons and the visible tabs
+    // (hit_region_at, select_touch_target); a tab it picks is then read at the point for
+    // its close mark and pin, as a click's is.
+    stxlib::Optional<std::size_t> touched_tab = stxlib::Optional<std::size_t>::none();
+    if (owned_band_applies(source) && drag_.phase != DragState::Phase::sliding) {
+        const stxlib::Optional<std::size_t> picked =
+            hit_region_at(placed.hit_targets, placed.hit_regions, local, source);
+        const std::size_t* const which = picked.value();
+        if (which == nullptr) {
+            return hit;
+        }
+        if (*which < button_zones.size()) {
+            hit.zone = placed.overflow ? button_zones[*which] : Zone::none;
+            return hit;
+        }
+        touched_tab = stxlib::Optional<std::size_t>::of(placed.hit_tabs[*which - button_zones.size()]);
+    } else if (placed.overflow) {
         if (placed.scroll_back.contains(local)) {
             hit.zone = Zone::scroll_back;
         }
@@ -1629,6 +1669,19 @@ PageStrip::Hit PageStrip::hit_at(Point window_point) const {
         if (hit.zone != Zone::none) {
             return hit;
         }
+    }
+    const std::size_t* const tab = touched_tab.value();
+    if (tab != nullptr) {
+        hit.position = *tab;
+        hit.zone = Zone::tab;
+        const ItemParts parts = tab_parts_as(*tab, true);
+        if (parts.tab_close.present && parts.tab_close.bounds.contains(local)) {
+            hit.zone = Zone::tab_close;
+        }
+        if (parts.tab_pin.present && parts.tab_pin.bounds.contains(local)) {
+            hit.zone = Zone::tab_pin;
+        }
+        return hit;
     }
     // The dragged tab of a live reorder lies over the others.
     if (drag_.phase == DragState::Phase::sliding && slid_bounds(drag_.origin).contains(local)) {
@@ -1656,7 +1709,7 @@ PageStrip::Hit PageStrip::hit_at(Point window_point) const {
 }
 
 stxlib::Optional<PageId> PageStrip::page_at(Point window_point) const {
-    const Hit hit = hit_at(window_point);
+    const Hit hit = hit_at(window_point, PointerSource::mouse);
     const bool on_tab = is_tab_zone(hit.zone);
     if (!on_tab || pages_ == nullptr) {
         return stxlib::Optional<PageId>::none();
@@ -2398,10 +2451,10 @@ void PageStrip::handle_pointer(PointerEvent& event) {
         if (!is_alive()) {
             return;
         }
-        set_hot(hit_at(event.position));
+        set_hot(hit_at(event.position, pointer_source(event.pointer_id)));
         return;
     }
-    const Hit hit = hit_at(event.position);
+    const Hit hit = hit_at(event.position, pointer_source(event.pointer_id));
     if (event.action == PointerAction::wheel) {
         // The wheel scrolls an overflowing strip (owner decision DK-37):
         // turned up or left towards the start.
@@ -2493,7 +2546,7 @@ void PageStrip::on_context_menu_requested(ContextMenuRequest& request) {
         return;
     }
     if (request.origin == ContextRequestOrigin::pointer) {
-        const Hit hit = hit_at(request.window_position);
+        const Hit hit = hit_at(request.window_position, PointerSource::mouse);
         if (!is_tab_zone(hit.zone)) {
             return;
         }

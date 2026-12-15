@@ -490,8 +490,46 @@ AnatomyStateSet RibbonGallery::item_states(std::size_t position) const {
     return states;
 }
 
-RibbonGallery::HitResult RibbonGallery::hit_test(Point local) const {
+void RibbonGallery::lay_out_touch_regions(const Geometry& layout) const {
+    const std::array<HitTarget, 4> targets{{HitTarget{layout.scroll_up, PartShape{}, 0.0},
+                                            HitTarget{layout.scroll_down, PartShape{}, 0.0},
+                                            HitTarget{layout.more, PartShape{}, 0.0},
+                                            HitTarget{layout.viewport, PartShape{}, 0.0}}};
+    if (touch_laid_out_ && targets == touch_targets_ && layout.client == touch_room_) {
+        return;
+    }
+    touch_targets_ = targets;
+    touch_room_ = layout.client;
+    static_cast<void>(assign_hit_regions(touch_targets_, touch_room_, touch_regions_));
+    touch_laid_out_ = true;
+}
+
+RibbonGallery::HitResult RibbonGallery::hit_test(Point local, PointerSource source) const {
     const Geometry layout = geometry();
+    if (!owned_band_applies(source)) {
+        return hit_test_drawn(layout, local);
+    }
+    lay_out_touch_regions(layout);
+    const stxlib::Optional<std::size_t> picked = hit_region_at(touch_targets_, touch_regions_, local, source);
+    const std::size_t* const which = picked.value();
+    HitResult result;
+    if (which == nullptr) {
+        return result;
+    }
+    static constexpr std::array<HitZone, 3> button_zones{{HitZone::scroll_up, HitZone::scroll_down, HitZone::more}};
+    if (*which < button_zones.size()) {
+        result.zone = button_zones[*which];
+        return result;
+    }
+    // The viewport: the item under the point, held inside it.
+    const Rect viewport = layout.viewport;
+    const double inside_x = std::nextafter(viewport.x + viewport.width, viewport.x);
+    const double inside_y = std::nextafter(viewport.y + viewport.height, viewport.y);
+    const Point held{std::clamp(local.x, viewport.x, inside_x), std::clamp(local.y, viewport.y, inside_y)};
+    return hit_test_drawn(layout, held);
+}
+
+RibbonGallery::HitResult RibbonGallery::hit_test_drawn(const Geometry& layout, Point local) const {
     HitResult result;
     if (!layout.scroll_up.empty() && layout.scroll_up.contains(local)) {
         result.zone = HitZone::scroll_up;
