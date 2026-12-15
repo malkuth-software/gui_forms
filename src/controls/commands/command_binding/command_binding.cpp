@@ -28,6 +28,7 @@ struct ExecuteBoundCommand final {
 
 struct SynchronizeBoundButton final {
     std::weak_ptr<ButtonBase> button;
+    std::weak_ptr<Command> command;
     CommandBindingOptions options;
 
     void operator()(const CommandState& state) const {
@@ -35,6 +36,9 @@ struct SynchronizeBoundButton final {
         if (!retained) {
             return;
         }
+        // The button's node speaks the command's chords and, while the
+        // command disables it, why (gui-study items 3 and 10).
+        (*retained).set_semantic_command(command.lock(), state);
         if (options.synchronize_enabled) {
             (*retained).enabled = state.enabled;
         }
@@ -64,10 +68,11 @@ CommandBinding::CommandBinding(std::shared_ptr<Command> command,
     click_ = (*button_).clicked().subscribe(
         ExecuteBoundCommand{command_});
     state_ = (*command_).state_changed().subscribe(
-        SynchronizeBoundButton{button_, options_});
+        SynchronizeBoundButton{button_, command_, options_});
 }
 
 void CommandBinding::apply(const CommandState& state) {
+    (*button_).set_semantic_command(command_, state);
     if (options_.synchronize_enabled) {
         (*button_).enabled = state.enabled;
     }

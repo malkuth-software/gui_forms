@@ -393,6 +393,61 @@ void DockWorkspace::set_area_background(stxlib::Optional<Color> colour) {
     }
 }
 
+bool DockWorkspace::set_panel_status(const DockPanelId& panel, PageStatus status) {
+    if (!validate_utf8(status.text).valid() || status.text.size() > maximum_page_status_bytes) {
+        throw std::invalid_argument("GUI.Forms panel status text must be valid UTF-8 of at most 48 bytes");
+    }
+    if (status.kind == PageStatusKind::none && (status.count != 0U || !status.text.empty())) {
+        throw std::invalid_argument("GUI.Forms panel status of kind none carries no count or text");
+    }
+    PanelEntry* const entry = find_entry(panel);
+    if (entry == nullptr) {
+        return false;
+    }
+    if ((*entry).status == status) {
+        return true;
+    }
+    (*entry).status = std::move(status);
+    const std::vector<DockSite*> sites = bound_sites();
+    for (DockSite* const site : sites) {
+        if (bound(site)) {
+            (*site).realize();
+        }
+    }
+    return true;
+}
+
+bool DockWorkspace::set_panel_modified(const DockPanelId& panel, bool modified) {
+    PanelEntry* const entry = find_entry(panel);
+    if (entry == nullptr) {
+        return false;
+    }
+    if ((*entry).modified == modified) {
+        return true;
+    }
+    (*entry).modified = modified;
+    const std::vector<DockSite*> sites = bound_sites();
+    for (DockSite* const site : sites) {
+        if (bound(site)) {
+            (*site).realize();
+        }
+    }
+    return true;
+}
+
+bool DockWorkspace::panel_modified(const DockPanelId& panel) const {
+    const PanelEntry* const entry = find_entry(panel);
+    return entry != nullptr && (*entry).modified;
+}
+
+PageStatus DockWorkspace::panel_status(const DockPanelId& panel) const {
+    const PanelEntry* const entry = find_entry(panel);
+    if (entry == nullptr) {
+        return {};
+    }
+    return (*entry).status;
+}
+
 std::string DockWorkspace::panel_title(const DockPanelId& panel) const {
     const PanelEntry* const entry = find_entry(panel);
     if (entry == nullptr || (*entry).registration.title.empty()) {

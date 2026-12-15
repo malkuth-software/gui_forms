@@ -1171,6 +1171,10 @@ public:
     // row boundary its scroll_snap rests on (scrollable_control/row_scroll.hpp).
     [[nodiscard]] TouchDeclaration touch_declaration(Point window_position) const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
+    // Its bars' axes (gui-study item 13); a scroll moves the bars as the
+    // user's input would.
+    [[nodiscard]] stxlib::Optional<SemanticScroll> semantic_scroll() const override;
+    bool on_semantic_scroll(const SemanticScrollRequest& request) override;
     bool on_semantic_action(SemanticAction action, std::string_view value) override;
     bool on_semantic_child_action(std::string_view stable_id, SemanticAction action,
                                   std::string_view value) override;

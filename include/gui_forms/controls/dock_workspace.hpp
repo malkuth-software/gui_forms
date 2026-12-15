@@ -8,6 +8,7 @@
 #include "gui_forms/controls/dock_workspace_values.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/docking.hpp"
+#include "gui_forms/pages/types/page_set_types.hpp"
 #include "gui_forms/event.hpp"
 #include "gui_forms/event/delegate/delegate.hpp"
 #include "gui_forms/controls/dock_workspace_capabilities.hpp"
@@ -220,6 +221,19 @@ public:
     // Retitles a registered panel's caption, tab and navigator row. False
     // for an unregistered panel.
     bool set_panel_title(const DockPanelId& panel, std::string title);
+    // Sets the status hint a registered panel's tabs show, in its stack and
+    // on its side tab (gui-study item 30): the panel's content sets it, the
+    // tab only shows it, and the tab's node publishes it as item status.
+    // False for an unregistered panel; throws std::invalid_argument for a
+    // status PageSet::set_status refuses, changing nothing.
+    bool set_panel_status(const DockPanelId& panel, PageStatus status);
+    // The status hint set (none for an unregistered panel).
+    [[nodiscard]] PageStatus panel_status(const DockPanelId& panel) const;
+    // Marks a registered panel's content as modified: its document tab
+    // shows the modified dot (PageRecord::modified) and its node the item
+    // status "modified". False for an unregistered panel.
+    bool set_panel_modified(const DockPanelId& panel, bool modified);
+    [[nodiscard]] bool panel_modified(const DockPanelId& panel) const;
     // Replaces a registered panel's descriptor (DockLayout::update_panel):
     // its restrictions, defaults and close button. The sites show the new
     // close button at once; where the panel stands is unchanged. False for
@@ -542,6 +556,10 @@ private:
         Control::Ptr menu_strip{};
         Control::Ptr tool_strip{};
         Control::Ptr ribbon{};
+        // The panel's status hint (set_panel_status) and modified mark
+        // (set_panel_modified).
+        PageStatus status{};
+        bool modified{};
     };
     // The workspace as its main window's document area: the window's MDI
     // calls reach the workspace through it. Its titles are the panels'

@@ -625,6 +625,8 @@ bool DockSite::sync_pages(const DockNodeId stack) {
                 record.id = page;
                 record.title = title;
                 record.closable = node.kind == DockNodeKind::document_stack && tab_closable(panel);
+                record.status = (*workspace_).panel_status(panel);
+                record.modified = (*workspace_).panel_modified(panel);
                 static_cast<void>(view.add_page(record, (*workspace_).panel_content(panel),
                                                 PagePlacement::at(PagePosition{place_index})));
                 continue;
@@ -634,6 +636,15 @@ bool DockSite::sync_pages(const DockNodeId stack) {
             }
             if (pages.record_at(PagePosition{place_index}).title != title) {
                 static_cast<void>(pages.set_title(page, title));
+            }
+            // The panel's status hint (gui-study item 30).
+            PageStatus status = (*workspace_).panel_status(panel);
+            if (!(pages.record_at(PagePosition{place_index}).status == status)) {
+                static_cast<void>(pages.set_status(page, std::move(status)));
+            }
+            const bool modified = (*workspace_).panel_modified(panel);
+            if (pages.record_at(PagePosition{place_index}).modified != modified) {
+                static_cast<void>(pages.set_modified(page, modified));
             }
             // A descriptor updated after the page was made (update_panel).
             const bool closable = node.kind == DockNodeKind::document_stack && tab_closable(panel);

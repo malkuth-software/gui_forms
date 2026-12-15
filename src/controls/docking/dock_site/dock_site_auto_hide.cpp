@@ -363,6 +363,7 @@ void DockSite::sync_side_strips() {
                     PageRecord record{};
                     record.id = page;
                     record.title = title;
+                    record.status = (*workspace_).panel_status(wanted[index]);
                     static_cast<void>(pages.insert(record, PagePlacement::at(PagePosition{index})));
                     continue;
                 }
@@ -371,6 +372,11 @@ void DockSite::sync_side_strips() {
                 }
                 if (pages.record_at(PagePosition{index}).title != title) {
                     static_cast<void>(pages.set_title(page, title));
+                }
+                // The side tab shows the panel's status hint (item 30).
+                PageStatus status = (*workspace_).panel_status(wanted[index]);
+                if (!(pages.record_at(PagePosition{index}).status == status)) {
+                    static_cast<void>(pages.set_status(page, std::move(status)));
                 }
             }
             // The tab of the open flyout is the selected one.

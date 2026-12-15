@@ -91,6 +91,7 @@ bool valid_widths(const PageItemWidths& widths) noexcept {
 // The page item system's custom states, in declaration order.
 constexpr CustomStateIndex pinned_state{0U};
 constexpr CustomStateIndex modified_state{1U};
+constexpr CustomStateIndex attention_state{2U};
 
 } // namespace
 
@@ -482,6 +483,12 @@ void PageStrip::measure_tabs() const {
         tab.label_width = tab.collapsed || tab.label.empty()
                               ? 0.0
                               : measure_text_extent_utf8(tab.label, label_font).logical_size.width;
+        // The status hint after the label (gui-study item 30); a collapsed
+        // pinned tab shows its icon alone, its state still on the node.
+        tab.status = tab.collapsed ? std::string{} : page_status_shown_text(record.status);
+        tab.status_width = tab.status.empty()
+                               ? 0.0
+                               : measure_text_extent_utf8(tab.status, label_font).logical_size.width;
         double natural = fixed;
         if (tab.collapsed) {
             natural = padding * 2.0 + image_size * scale;
@@ -494,6 +501,9 @@ void PageStrip::measure_tabs() const {
                 content += image_text_gap * scale;
             }
             content += tab.label_width;
+            if (!tab.status.empty()) {
+                content += image_text_gap * scale + tab.status_width;
+            }
             if (tab.reserves_slot) {
                 content += slot;
             }
@@ -1084,6 +1094,16 @@ PageStrip::ItemParts PageStrip::tab_parts_as(std::size_t position, bool hot) con
             parts.tab_modified = PartGeometry::from_bounds(Rect::intersection(mark, bounds));
         }
     }
+    if (!tab.collapsed && !tab.status.empty()) {
+        // The hint ends where the slot (or the padding) begins; the label
+        // takes what is left before it.
+        const double width = std::min(tab.status_width, std::max(0.0, interior_end - start));
+        if (width > 0.0) {
+            const Rect hint = along_tab(bounds, interior_end - width, width, 0.0, across);
+            parts.tab_status = PartGeometry::from_bounds(Rect::intersection(hint, bounds));
+            interior_end -= width + image_text_gap * scale;
+        }
+    }
     if (tab.has_icon) {
         const double side = image_size * scale;
         double icon_offset = start;
@@ -1124,6 +1144,7 @@ PageStrip::ItemParts PageStrip::tab_parts_as(std::size_t position, bool hot) con
     parts.tab_icon.drawn_states.set(drawn_states);
     parts.tab_label.drawn_states.set(drawn_states);
     parts.tab_modified.drawn_states.set(drawn_states);
+    parts.tab_status.drawn_states.set(drawn_states);
     parts.tab_seam.drawn_states.set(drawn_states);
     parts.tab_focus.drawn_states.set(drawn_states);
     return parts;
@@ -1273,6 +1294,9 @@ AnatomyStateSet PageStrip::tab_states(std::size_t position) const {
         }
         if (record.modified) {
             states.insert(modified_state);
+        }
+        if (record.status.kind == PageStatusKind::attention) {
+            states.insert(attention_state);
         }
     }
     return states;
@@ -1507,6 +1531,16 @@ bool PageStrip::paint_tab(Painter& painter, PartPaint& part, std::size_t positio
         // ends of the centred line (":xplore", 1.0.7-pre captures).
         const TabSlot& tab = placed.tabs[position];
         part.text = lend_paint_text(tab.cut ? tab.shown : tab.label);
+        paint_part(painter, *this, part);
+        part.text = {};
+    }
+    if (parts.tab_status.present) {
+        // The status hint, drawn as a label in the tab's states: the theme
+        // styles it by them (attention, modified, selected).
+        part.role = PartRole::label;
+        part.bounds = parts.tab_status.bounds;
+        part.key.set(PartKey{"tab_status", paint_stable_id_, {}});
+        part.text = lend_paint_text(placed.tabs[position].status);
         paint_part(painter, *this, part);
         part.text = {};
     }
@@ -2790,6 +2824,18 @@ std::vector<SemanticNode> PageStrip::semantic_virtual_children() const {
         if (record.modified) {
             node.description += "modified";
         }
+        // The hint and the modified mark reach the node as item status
+        // (gui-study items 8 and 30).
+        if (record.modified) {
+            node.item_status = "modified";
+        }
+        const std::string spoken = page_status_spoken_text(record.status);
+        if (!spoken.empty()) {
+            if (!node.item_status.empty()) {
+                node.item_status += ", ";
+            }
+            node.item_status += spoken;
+        }
         node.position_in_set.set(position + 1U);
         node.set_size.set(count);
         node.controlled_panel = page_panel_identity(record.id);
@@ -2973,7 +3019,7 @@ constexpr stx::Array<PartField<PageStrip::Parts>, 11> page_strip_part_fields{{
      .member = &PageStrip::Parts::focus},
 }};
 
-constexpr stx::Array<PartField<PageStrip::ItemParts>, 10> page_strip_item_part_fields{{
+constexpr stx::Array<PartField<PageStrip::ItemParts>, 11> page_strip_item_part_fields{{
     {.declaration = {.name = "tab", .role = PartRole::face, .composed_from = {}, .states = {}},
      .member = &PageStrip::ItemParts::tab},
     {.declaration = {.name = "tab_icon", .role = PartRole::icon, .composed_from = {}, .states = {}},
@@ -2984,6 +3030,9 @@ constexpr stx::Array<PartField<PageStrip::ItemParts>, 10> page_strip_item_part_f
     // admitted mark (DK-35 admitted the state `modified`, no mark).
     {.declaration = {.name = "tab_modified", .role = PartRole::glyph, .composed_from = {}, .states = {}},
      .member = &PageStrip::ItemParts::tab_modified},
+    // The status hint (gui-study item 30): its text, or "!" for attention.
+    {.declaration = {.name = "tab_status", .role = PartRole::label, .composed_from = {}, .states = {}},
+     .member = &PageStrip::ItemParts::tab_status},
     {.declaration = {.name = "tab_close", .role = PartRole::actuator, .composed_from = "button",
                      .states = close_button_states},
      .member = &PageStrip::ItemParts::tab_close},
@@ -3012,12 +3061,12 @@ constexpr stx::Array<StateField<PageStrip::ItemStates>, 6> page_strip_item_state
 }};
 
 constexpr stx::Array<PartDeclaration, 11> page_strip_parts = part_declarations(page_strip_part_fields);
-constexpr stx::Array<PartDeclaration, 10> page_strip_item_parts = part_declarations(page_strip_item_part_fields);
+constexpr stx::Array<PartDeclaration, 11> page_strip_item_parts = part_declarations(page_strip_item_part_fields);
 constexpr stx::Array<AnatomyState, 6> page_strip_item_states = state_declarations(page_strip_item_state_fields);
-// The admitted custom states (DK-35, DK-40), in the order of pinned_state and
-// modified_state.
-constexpr stx::Array<CustomStateDeclaration, 2> page_strip_item_custom_states{
-    {pinned_custom_state, modified_custom_state}};
+// The admitted custom states (DK-35, DK-40, gui-study item 30), in the order
+// of pinned_state, modified_state and attention_state.
+constexpr stx::Array<CustomStateDeclaration, 3> page_strip_item_custom_states{
+    {pinned_custom_state, modified_custom_state, attention_custom_state}};
 constexpr stx::Array<AnatomyState, 5> page_strip_states{
     AnatomyState::normal, AnatomyState::enabled, AnatomyState::disabled,
     AnatomyState::focused, AnatomyState::focus_visible,

@@ -394,6 +394,31 @@ void mark_clipped_virtual_nodes(std::vector<SemanticNode>& nodes, Rect shown) no
     }
 }
 
+// Adds the actions the window publishes itself (semantic_types.hpp): custom
+// on a node with custom actions, scroll on a node that scrolls.
+void add_window_actions(SemanticNode& node) {
+    const bool customs = !node.custom_actions.empty() &&
+                         std::find(node.actions.begin(), node.actions.end(), SemanticAction::custom) == node.actions.end();
+    if (customs) {
+        node.actions.push_back(SemanticAction::custom);
+    }
+    const bool scrolls = semantic_node_scrolls(node) &&
+                         std::find(node.actions.begin(), node.actions.end(), SemanticAction::scroll) == node.actions.end();
+    if (scrolls) {
+        node.actions.push_back(SemanticAction::scroll);
+    }
+}
+
+// add_window_actions over a control's virtual children and below. Bounded by
+// maximum_virtual_semantic_depth, which validate_virtual_children checked.
+// recursion-bound: maximum_virtual_semantic_depth; stack 64 bytes per level
+void add_virtual_window_actions(std::vector<SemanticNode>& nodes) {
+    for (SemanticNode& node : nodes) {
+        add_window_actions(node);
+        add_virtual_window_actions(node.children);
+    }
+}
+
 // Appends `control`'s semantic node, or, for a control that is not exposed,
 // the nodes below it, to `destination`. `hidden` receives the focus held by
 // `control` and the controls below it when they publish no node of their
@@ -445,6 +470,8 @@ void append_semantic_nodes(const Control::Ptr& control,
             return;
         }
         validate_virtual_children(*control, virtual_children);
+        (*control).apply_provider_child_semantics(virtual_children);
+        add_virtual_window_actions(virtual_children);
         mark_clipped_virtual_nodes(virtual_children, inner_shown);
         count += virtual_children.size();
         descendants.insert(descendants.end(),
@@ -501,6 +528,30 @@ void append_semantic_nodes(const Control::Ptr& control,
     node.label_for = descriptor.label_for;
     node.placeholder = descriptor.placeholder;
     node.assertive = descriptor.assertive;
+    node.shortcuts = std::move(descriptor.shortcuts);
+    node.language = std::move(descriptor.language);
+    node.current_length = descriptor.current_length;
+    node.maximum_length = descriptor.maximum_length;
+    node.described_by = std::move(descriptor.described_by);
+    node.error_by = std::move(descriptor.error_by);
+    node.controlled_nodes = std::move(descriptor.controlled_nodes);
+    node.item_status = std::move(descriptor.item_status);
+    node.item_type = std::move(descriptor.item_type);
+    node.landmark = descriptor.landmark;
+    node.peripheral = descriptor.peripheral;
+    node.custom_actions = std::move(descriptor.custom_actions);
+    node.scroll = descriptor.scroll;
+    // The command's chords as its window binds them now, so a rebinding
+    // reaches the node at the next settle (item 3).
+    if (owner != nullptr) {
+        (*owner).replace_command_shortcuts(*control, node.shortcuts);
+    }
+    // Debug builds: where the control was made (item 17).
+    const char* const made_in = (*control).creation_file();
+    if (made_in != nullptr) {
+        node.source_file = made_in;
+        node.source_line = (*control).creation_line();
+    }
     // The window's accept and cancel buttons are its dialog's, whatever
     // their control publishes (M9: the core no longer walks the controls).
     if (owner != nullptr && node.dialog_button == SemanticDialogButton::none) {
@@ -532,6 +583,7 @@ void append_semantic_nodes(const Control::Ptr& control,
         node.states |= SemanticState::focused;
     }
     node.actions = descriptor.actions;
+    add_window_actions(node);
     node.children = std::move(descendants);
     destination.push_back(std::move(node));
     ++count;
@@ -549,6 +601,16 @@ bool dispatch_semantic_child_action(Control::Ptr control,
         return false;
     }
     SurfaceRoot* const owner = (*control).attached_surface_root();
+    // A custom action the control set for one of its children runs its
+    // binding (item 11); one it lists no longer is refused there and
+    // offered to the control's own handler.
+    if (action == SemanticAction::custom && owner != nullptr &&
+        (*control).perform_semantic_child_custom_action(*owner, stable_id, value)) {
+        return true;
+    }
+    if (!(*control).is_alive() || (*control).attached_surface_root() != owner) {
+        return false;
+    }
     // Held: `control` is held by value; `owner` is compared after, never read.
     if (detail::call_out_held_to(&Control::on_semantic_child_action, *control, stable_id, action, value)) {
         return true;
@@ -982,7 +1044,35 @@ AcceleratorToken SurfaceRoot::register_accelerator(
         *this, owner, gesture, std::move(callback), options);
     accelerators_.push_back(attachment);
     owner.own_revocable(attachment);
+    // A command's chords are its nodes' shortcuts (item 3): hosts read the
+    // tree again.
+    ++semantic_generation_;
     return AcceleratorToken(std::move(attachment));
+}
+
+void SurfaceRoot::replace_command_shortcuts(const Control& control, std::vector<std::string>& shortcuts) const {
+    const detail::ControlSemanticFacts* const facts = control.semantic_facts();
+    if (facts == nullptr) {
+        return;
+    }
+    const std::shared_ptr<Component> command = (*facts).command.lock();
+    if (!command) {
+        return;
+    }
+    std::vector<std::string> bound{};
+    for (const std::shared_ptr<gui_forms::detail::AcceleratorAttachment>& accelerator : accelerators_) {
+        if (!(*accelerator).connected() || (*accelerator).owner() != command.get()) {
+            continue;
+        }
+        const KeyGesture gesture = (*accelerator).gesture();
+        std::string text = semantic_shortcut_text(gesture.physical_key, gesture.modifiers);
+        if (!text.empty() && std::find(bound.begin(), bound.end(), text) == bound.end()) {
+            bound.push_back(std::move(text));
+        }
+    }
+    if (!bound.empty()) {
+        shortcuts = std::move(bound);
+    }
 }
 
 void SurfaceRoot::close_accelerator(
@@ -997,6 +1087,7 @@ void SurfaceRoot::close_accelerator(
     }
     (*(*found)).revoke();
     accelerators_.erase(found);
+    ++semantic_generation_;
 }
 
 bool SurfaceRoot::offer_accelerators(const KeyEvent& event) {
@@ -4962,6 +5053,53 @@ void SurfaceRoot::clear_semantic_dirt(const std::vector<Control::Ptr>& roots) no
     }
 }
 
+void SurfaceRoot::diagnose_focused_semantics(const SemanticSnapshot& snapshot) {
+#if !defined(NDEBUG)
+    // The deepest focused node, in preorder over a work list.
+    const SemanticNode* focused = nullptr;
+    stx::Vector<const SemanticNode*> pending{};
+    for (const SemanticNode& root : snapshot.roots) {
+        pending.append_or_throw(&root);
+    }
+    while (!pending.empty()) {
+        const SemanticNode* const node = pending.take_last();
+        if (has_semantic_state((*node).states, SemanticState::focused)) {
+            focused = node;
+        }
+        for (const SemanticNode& child : (*node).children) {
+            pending.append_or_throw(&child);
+        }
+    }
+    const std::uint64_t identity = focused != nullptr ? (*focused).runtime_id : 0U;
+    if (identity == diagnosed_focus_) {
+        return;
+    }
+    diagnosed_focus_ = identity;
+    if (focused == nullptr) {
+        return;
+    }
+    const bool generic = (*focused).role == SemanticRole::generic;
+    const bool nameless = (*focused).name.empty();
+    if (!generic && !nameless) {
+        return;
+    }
+    ++semantic_author_diagnostics_;
+    const std::string_view problem = generic && nameless ? "the generic role and an empty name"
+                                     : generic           ? "the generic role"
+                                                         : "an empty name";
+    const std::string& made_in = (*focused).source_file;
+    static_cast<void>(std::fprintf(stderr,
+                                   "gui-forms: semantic diagnostic: focused '%.*s' publishes %.*s; give it a role "
+                                   "and an accessible name (made at %s:%u)\n",
+                                   static_cast<std::int32_t>((*focused).stable_id.size()), (*focused).stable_id.data(),
+                                   static_cast<std::int32_t>(problem.size()), problem.data(),
+                                   made_in.empty() ? "unknown" : made_in.c_str(),
+                                   static_cast<unsigned int>((*focused).source_line)));
+#else
+    static_cast<void>(snapshot);
+#endif
+}
+
 SemanticSnapshot SurfaceRoot::semantic_snapshot() {
     require_root_thread("semantic snapshot");
     if (frame_phases_.within(detail::FramePhase::semantic_snapshot)) {
@@ -4999,11 +5137,16 @@ SemanticSnapshot SurfaceRoot::semantic_snapshot() {
         append_drag_announcements(snapshot);
         // Labels name their fields and tooltips name what has no name
         // (accessibility fit for 1.0.9, F1 and F2).
-        detail::complete_semantic_relations(snapshot.roots);
+        // The relations of the gui-study handoff and every node's language,
+        // the roots taking the window's locale (items 4, 6 and 7).
+        const std::string_view window_language =
+            root_ ? std::string_view((*root_).effective_locale().name) : std::string_view{};
+        detail::complete_semantic_relations(snapshot.roots, window_language);
         if (generation == semantic_generation_) {
             // The stable pass covered every control of the walked trees: their
             // semantics and accessibility dirt is settled (stage C, 2.11 fix 1).
             clear_semantic_dirt(roots);
+            diagnose_focused_semantics(snapshot);
             return snapshot;
         }
         metrics_.record_callback_arbitration_retry(
@@ -5082,6 +5225,19 @@ bool SurfaceRoot::perform_semantic_action(std::string_view stable_id,
         const Control::Ptr now_focused = focused_.lock();
         const bool inside = contains_control(control, now_focused);
         return inside;
+    }
+    // The window's own actions (items 11 and 13): a scroll reaches the
+    // control's scroll, as the user's would; a custom action runs the
+    // binding the control lists now, and a stale ID is refused.
+    if (action == SemanticAction::scroll) {
+        SemanticScrollRequest request{};
+        if (!parse_semantic_scroll_request(value, request)) {
+            return false;
+        }
+        return detail::call_out_last_to(&Control::on_semantic_scroll, *control, request);
+    }
+    if (action == SemanticAction::custom) {
+        return (*control).perform_semantic_custom_action(*this, value);
     }
     return detail::call_out_last_to(&Control::on_semantic_action, *control, action, value);
 }

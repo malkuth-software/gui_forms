@@ -104,7 +104,9 @@ SemanticDescriptor ErrorGlyph::semantic_descriptor() const {
     descriptor.role = SemanticRole::static_text;
     descriptor.name = error_;
     descriptor.states = SemanticState::invalid;
-    descriptor.exposed = false;
+    // Published, so the field it explains can name it as its error and
+    // description (gui-study item 5): a reader follows the relation to it.
+    descriptor.exposed = true;
     descriptor.include_descendants = false;
     return descriptor;
 }

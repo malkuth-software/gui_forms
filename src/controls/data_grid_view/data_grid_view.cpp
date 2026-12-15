@@ -6346,6 +6346,34 @@ SemanticDescriptor DataGridView::semantic_descriptor() const {
     return descriptor;
 }
 
+stxlib::Optional<SemanticScroll> DataGridView::semantic_scroll() const {
+    SemanticScroll scroll{};
+    if (horizontal_bar_) {
+        scroll.horizontal = (*horizontal_bar_).semantic_scroll_axis();
+    }
+    if (vertical_bar_) {
+        scroll.vertical = (*vertical_bar_).semantic_scroll_axis();
+    }
+    if (!scroll.horizontal.scrolls && !scroll.vertical.scrolls) {
+        return stxlib::Optional<SemanticScroll>::none();
+    }
+    return stxlib::Optional<SemanticScroll>::of(scroll);
+}
+
+bool DataGridView::on_semantic_scroll(const SemanticScrollRequest& request) {
+    bool moved = false;
+    const bool horizontal_asked = request.horizontal_percent.present() ||
+                                  request.horizontal != SemanticScrollAmount::none;
+    if (horizontal_bar_ && horizontal_asked) {
+        moved = (*horizontal_bar_).scroll_semantically(request.horizontal, request.horizontal_percent) || moved;
+    }
+    const bool vertical_asked = request.vertical_percent.present() || request.vertical != SemanticScrollAmount::none;
+    if (vertical_bar_ && vertical_asked) {
+        moved = (*vertical_bar_).scroll_semantically(request.vertical, request.vertical_percent) || moved;
+    }
+    return moved;
+}
+
 std::vector<SemanticNode> DataGridView::semantic_virtual_children() const {
     std::vector<SemanticNode> nodes{};
     // cell_text (cell_formatting), the error texts and the tool tip raise

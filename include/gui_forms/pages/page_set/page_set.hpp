@@ -130,6 +130,11 @@ public:
     [[nodiscard]] PageEditStatus set_closable(const PageId& id, bool closable);
     // Sets the display-only `modified` flag (PageRecord::modified).
     [[nodiscard]] PageEditStatus set_modified(const PageId& id, bool modified);
+    // Sets the display-only status hint (PageRecord::status). Throws
+    // std::invalid_argument, changing nothing, for text that is not valid
+    // UTF-8 or longer than maximum_page_status_bytes, or for a kind none
+    // that carries a count or text.
+    [[nodiscard]] PageEditStatus set_status(const PageId& id, PageStatus status);
     // Attaches late content to a page that has none. On success `content` is
     // left null; on a refusal (`unknown_page`, `content_present`,
     // `selecting_in_progress`) it is unchanged and still the caller's. A null

@@ -637,6 +637,94 @@ bool ScrollableControl::apply_axis_value(ScrollOrientation orientation,
     return true;
 }
 
+namespace {
+
+// One axis of a scroll for assistive technology: shown, enabled and a range
+// past one page (ScrollableControl::semantic_scroll).
+SemanticScrollAxis semantic_axis_of(const ScrollAxisSnapshot& axis, double reachable) noexcept {
+    SemanticScrollAxis published{};
+    published.scrolls = axis.visible && axis.enabled && reachable > axis.minimum;
+    if (!published.scrolls) {
+        return published;
+    }
+    published.position = std::clamp((axis.value - axis.minimum) / (reachable - axis.minimum) * 100.0, 0.0, 100.0);
+    const double whole = axis.maximum - axis.minimum + 1.0;
+    published.view_size = whole > 0.0 ? std::clamp(axis.large_change / whole * 100.0, 0.0, 100.0) : 100.0;
+    return published;
+}
+
+// The input type a semantic amount stands for, as the bars' arrows and
+// track raise it.
+ScrollEventType scroll_event_of(SemanticScrollAmount amount) noexcept {
+    switch (amount) {
+    case SemanticScrollAmount::large_decrement:
+        return ScrollEventType::large_decrement;
+    case SemanticScrollAmount::small_decrement:
+        return ScrollEventType::small_decrement;
+    case SemanticScrollAmount::small_increment:
+        return ScrollEventType::small_increment;
+    case SemanticScrollAmount::large_increment:
+        return ScrollEventType::large_increment;
+    case SemanticScrollAmount::none:
+        break;
+    }
+    return ScrollEventType::thumb_position;
+}
+
+// The signed step of `amount` on an axis.
+double scroll_step_of(SemanticScrollAmount amount, const ScrollAxisSnapshot& axis) noexcept {
+    switch (amount) {
+    case SemanticScrollAmount::large_decrement:
+        return -axis.large_change;
+    case SemanticScrollAmount::small_decrement:
+        return -axis.small_change;
+    case SemanticScrollAmount::small_increment:
+        return axis.small_change;
+    case SemanticScrollAmount::large_increment:
+        return axis.large_change;
+    case SemanticScrollAmount::none:
+        break;
+    }
+    return 0.0;
+}
+
+} // namespace
+
+stxlib::Optional<SemanticScroll> ScrollableControl::semantic_scroll() const {
+    SemanticScroll scroll{};
+    scroll.horizontal = semantic_axis_of(horizontal_scroll_.snapshot(), maximum_offset(ScrollOrientation::horizontal));
+    scroll.vertical = semantic_axis_of(vertical_scroll_.snapshot(), maximum_offset(ScrollOrientation::vertical));
+    if (!scroll.horizontal.scrolls && !scroll.vertical.scrolls) {
+        return stxlib::Optional<SemanticScroll>::none();
+    }
+    return stxlib::Optional<SemanticScroll>::of(scroll);
+}
+
+bool ScrollableControl::on_semantic_scroll(const SemanticScrollRequest& request) {
+    const stxlib::Optional<SemanticScroll> scroll = semantic_scroll();
+    if (scroll.absent()) {
+        return false;
+    }
+    bool moved = false;
+    const std::array<ScrollOrientation, 2U> orientations{ScrollOrientation::horizontal, ScrollOrientation::vertical};
+    for (const ScrollOrientation orientation : orientations) {
+        const bool horizontal = orientation == ScrollOrientation::horizontal;
+        const SemanticScrollAxis& published = horizontal ? (*scroll.value()).horizontal : (*scroll.value()).vertical;
+        const stxlib::Optional<double>& percent = horizontal ? request.horizontal_percent : request.vertical_percent;
+        const SemanticScrollAmount amount = horizontal ? request.horizontal : request.vertical;
+        if (!published.scrolls || (percent.absent() && amount == SemanticScrollAmount::none)) {
+            continue;
+        }
+        const ScrollAxisSnapshot axis = horizontal ? horizontal_scroll_.snapshot() : vertical_scroll_.snapshot();
+        const double reachable = maximum_offset(orientation);
+        const double target = percent.present() ? axis.minimum + (reachable - axis.minimum) * (*percent.value() / 100.0)
+                                                : axis.value + scroll_step_of(amount, axis);
+        const ScrollEventType type = percent.present() ? ScrollEventType::thumb_position : scroll_event_of(amount);
+        moved = apply_axis_input(orientation, target, type, true) || moved;
+    }
+    return moved;
+}
+
 bool ScrollableControl::scroll_to(Point position, ScrollEventType type,
                                   bool notify) {
     if (!std::isfinite(position.x) || !std::isfinite(position.y)) {

@@ -78,6 +78,28 @@ FlatNode flat_node_of(const SemanticNode& node, std::size_t depth, std::size_t p
         flat.has_step = true;
         flat.small_step = *step;
     }
+    flat.shortcuts = node.shortcuts;
+    flat.language = node.language;
+    const std::size_t* const length = node.current_length.value();
+    const std::size_t* const limit = node.maximum_length.value();
+    if (length != nullptr && limit != nullptr) {
+        flat.has_length = true;
+        flat.current_length = *length;
+        flat.maximum_length = *limit;
+    }
+    flat.described_by = node.described_by;
+    flat.error_by = node.error_by;
+    // Both directions of control: a list names its combo box too.
+    flat.controlled_nodes = node.controlled_nodes;
+    flat.item_status = node.item_status;
+    flat.item_type = node.item_type;
+    flat.landmark = node.landmark;
+    flat.peripheral = node.peripheral;
+    flat.custom_actions = node.custom_actions;
+    if (const SemanticScroll* const scroll = node.scroll.value()) {
+        flat.has_scroll = true;
+        flat.scroll = *scroll;
+    }
     flat.depth = depth;
     flat.parent = parent;
     return flat;
@@ -166,7 +188,7 @@ struct StateName final {
     SemanticState state{SemanticState::none};
     std::string_view name{};
 };
-constexpr stx::Array<StateName, 11> listed_states{{
+constexpr stx::Array<StateName, 12> listed_states{{
     {SemanticState::selected, "selected"},
     {SemanticState::checked, "checked"},
     {SemanticState::mixed, "mixed"},
@@ -175,6 +197,7 @@ constexpr stx::Array<StateName, 11> listed_states{{
     {SemanticState::busy, "busy"},
     {SemanticState::protected_content, "protected"},
     {SemanticState::invalid, "invalid"},
+    {SemanticState::required, "required"},
     {SemanticState::checkable, "checkable"},
     {SemanticState::multiselectable, "multiselectable"},
     {SemanticState::focusable, "focusable"},
@@ -425,6 +448,97 @@ std::string node_reference(const FlatNode& node) {
     return reference;
 }
 
+namespace {
+
+void append_identity_list(std::string_view key, const std::vector<std::string>& ids, std::string& text) {
+    if (ids.empty()) {
+        return;
+    }
+    text += ' ';
+    text += key;
+    text += '=';
+    for (std::size_t index = 0U; index < ids.size(); ++index) {
+        if (index != 0U) {
+            text += ',';
+        }
+        text += ids[index];
+    }
+}
+
+void append_scroll_axis_fact(char axis, const SemanticScrollAxis& published, std::string& text) {
+    if (!published.scrolls) {
+        return;
+    }
+    text += axis;
+    append_number(published.position, text);
+    text += '%';
+}
+
+// The node facts (gui-study items 3 to 11 and 13), each only when set, in
+// one order: keys, language, length, landmark, item type and status,
+// peripheral, scroll, the relations, the custom actions. A model reads the
+// same facts a screen reader does.
+void append_node_facts(const FlatNode& node, std::string& text) {
+    if (!node.shortcuts.empty()) {
+        text += " keys=";
+        for (std::size_t index = 0U; index < node.shortcuts.size(); ++index) {
+            if (index != 0U) {
+                text += ',';
+            }
+            append_quoted(node.shortcuts[index], text);
+        }
+    }
+    if (!node.language.empty()) {
+        text += " lang=";
+        text += node.language;
+    }
+    if (node.has_length) {
+        text += " length=" + std::to_string(node.current_length) + "/" + std::to_string(node.maximum_length);
+    }
+    if (node.landmark != SemanticLandmark::none) {
+        text += " landmark=";
+        text += semantic_landmark_name(node.landmark);
+    }
+    if (!node.item_type.empty()) {
+        text += " type=";
+        append_quoted(node.item_type, text);
+    }
+    if (!node.item_status.empty()) {
+        text += " status=";
+        append_quoted(node.item_status, text);
+    }
+    if (node.peripheral) {
+        text += " peripheral";
+    }
+    if (node.has_scroll && (node.scroll.horizontal.scrolls || node.scroll.vertical.scrolls)) {
+        text += " scroll=";
+        append_scroll_axis_fact('h', node.scroll.horizontal, text);
+        if (node.scroll.horizontal.scrolls && node.scroll.vertical.scrolls) {
+            text += '/';
+        }
+        append_scroll_axis_fact('v', node.scroll.vertical, text);
+    }
+    append_identity_list("described_by", node.described_by, text);
+    if (!node.error_by.empty()) {
+        text += " error_by=";
+        text += node.error_by;
+    }
+    append_identity_list("controls", node.controlled_nodes, text);
+    if (!node.custom_actions.empty()) {
+        text += " custom=";
+        for (std::size_t index = 0U; index < node.custom_actions.size(); ++index) {
+            if (index != 0U) {
+                text += ',';
+            }
+            text += node.custom_actions[index].id;
+            text += ':';
+            append_quoted(node.custom_actions[index].label, text);
+        }
+    }
+}
+
+} // namespace
+
 void append_node_line(const FlatNode& node, bool with_bounds, std::string& text) {
     text += semantic_role_name(node.role);
     if (!node.name.empty()) {
@@ -447,6 +561,7 @@ void append_node_line(const FlatNode& node, bool with_bounds, std::string& text)
         text += "..";
         append_number(node.maximum_value, text);
     }
+    append_node_facts(node, text);
     if (with_bounds) {
         text += " bounds=";
         append_number(node.bounds.x, text);

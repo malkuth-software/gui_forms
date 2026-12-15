@@ -502,6 +502,11 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
     (*window.gallery_content).tab_index = 2U;
     (*window.gallery_status).tab_index = 3U;
     (*window.gallery_diagnostics).tab_index = 4U;
+    // The shell's landmarks (gui-study item 8): a reader jumps between the
+    // navigation, the page and the diagnostics.
+    (*window.gallery_sidebar).set_semantic_landmark(SemanticLandmark::navigation);
+    (*window.gallery_content).set_semantic_landmark(SemanticLandmark::main);
+    (*window.gallery_diagnostics).set_semantic_landmark(SemanticLandmark::region);
 
     // The page area: each page's viewport is anchored to all four edges,
     // keeping its 20-unit left margin.

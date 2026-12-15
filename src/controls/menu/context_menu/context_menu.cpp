@@ -792,11 +792,11 @@ struct ContextMenu::Impl final {
             descriptor.name = menu_display_text(item_.text);
             descriptor.access_key = mnemonic_access_key(item_.text);
             descriptor.description = item_.command_state.description;
+            // The chord the item shows, published as its shortcut (UIA's
+            // AcceleratorKey, AppKit's menu item key; gui-study item 3)
+            // rather than in its description, so it is spoken once.
             if (!item_.command_state.shortcut.empty()) {
-                if (!descriptor.description.empty()) {
-                    descriptor.description += " · ";
-                }
-                descriptor.description += item_.command_state.shortcut;
+                descriptor.shortcuts.push_back(item_.command_state.shortcut);
             }
             if (!enabled_item() && !item_.command_state.availability_reason.empty()) {
                 if (!descriptor.description.empty()) {

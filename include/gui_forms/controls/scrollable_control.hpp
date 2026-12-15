@@ -109,6 +109,9 @@ public:
     bool on_semantic_child_action(std::string_view stable_id,
                                   SemanticAction action,
                                   std::string_view value) override;
+    // Both axes as percent of the reachable range (gui-study item 13).
+    [[nodiscard]] stxlib::Optional<SemanticScroll> semantic_scroll() const override;
+    bool on_semantic_scroll(const SemanticScrollRequest& request) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     // The parts it publishes, as dot members (see Control::Parts).
     struct GUI_FORMS_API Parts final {
