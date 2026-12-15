@@ -232,6 +232,10 @@ gui_forms::HostedDocument
 
       Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
+   .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
+
+      The base anatomy (region and focus) under the registry's name.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
       Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
