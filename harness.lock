@@ -4,4 +4,4 @@
 # and `lock.py bump [--to REF]` moves the pin. docs/building/template-harness.md.
 [harness]
 repository = "malkuth-software/template_harness"
-commit = "d7ae41bce8e8cd41bc4978dab34d39676e5b02d8"
+commit = "fd1294cb5234f92030b8b480bc1dfecce8cfddc9"
