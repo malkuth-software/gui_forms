@@ -37,19 +37,144 @@ bool relation_before_target(const LabelRelation& relation, std::string_view targ
     return before;
 }
 
-// Appends the relation every label in `nodes` publishes, in tree order.
+// One node of the snapshot by stable identity: its name as the first walk
+// found it, and its place in tree order (the first of a repeated identity
+// wins, as a relation names the first such node).
+struct NamedNode final {
+    std::string id{};
+    std::string name{};
+    std::size_t order{};
+};
+
+bool named_less(const NamedNode& left, const NamedNode& right) noexcept {
+    if (left.id != right.id) {
+        return left.id < right.id;
+    }
+    return left.order < right.order;
+}
+
+bool named_before_id(const NamedNode& node, std::string_view id) noexcept {
+    const bool before = std::string_view(node.id) < id;
+    return before;
+}
+
+// One controller relation (a node whose controlled_nodes or
+// controlled_panel names `target`), for the controlled_by pass.
+struct ControlledPair final {
+    std::string target{};
+    std::string controller{};
+    std::size_t order{};
+};
+
+bool controlled_less(const ControlledPair& left, const ControlledPair& right) noexcept {
+    if (left.target != right.target) {
+        return left.target < right.target;
+    }
+    return left.order < right.order;
+}
+
+bool controlled_before_target(const ControlledPair& pair, std::string_view target) noexcept {
+    const bool before = std::string_view(pair.target) < target;
+    return before;
+}
+
+// What the walks share: the label relations, every node by identity, and
+// the controller pairs the second walk gathers.
+struct RelationTables final {
+    stx::Vector<LabelRelation> labels{};
+    stx::Vector<NamedNode> nodes{};
+    stx::Vector<ControlledPair> controlled{};
+};
+
+// Appends the relation every label in `nodes` publishes, and every node with
+// a stable identity, in tree order.
 // recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 96 bytes per level
-void collect_label_relations(const std::vector<SemanticNode>& nodes, stx::Vector<LabelRelation>& relations) {
+void collect_label_relations(const std::vector<SemanticNode>& nodes, RelationTables& tables) {
     for (const SemanticNode& node : nodes) {
         if (!node.label_for.empty() && node.label_for != node.stable_id && !node.name.empty()) {
             LabelRelation relation{};
             relation.target = node.label_for;
             relation.label = node.stable_id;
             relation.name = node.name;
-            relation.order = relations.size();
-            relations.append_or_throw(std::move(relation));
+            relation.order = tables.labels.size();
+            tables.labels.append_or_throw(std::move(relation));
         }
-        collect_label_relations(node.children, relations);
+        if (!node.stable_id.empty()) {
+            NamedNode named{};
+            named.id = node.stable_id;
+            named.name = node.name;
+            named.order = tables.nodes.size();
+            tables.nodes.append_or_throw(std::move(named));
+        }
+        collect_label_relations(node.children, tables);
+    }
+}
+
+// The first node with identity `id`, or null.
+const NamedNode* find_named(const stx::Vector<NamedNode>& nodes, std::string_view id) noexcept {
+    if (id.empty()) {
+        return nullptr;
+    }
+    const stx::Vector<NamedNode>::Read sorted = nodes.view();
+    const stx::Vector<NamedNode>::Read::Iterator found =
+        std::lower_bound(sorted.begin(), sorted.end(), id, named_before_id);
+    if (found == sorted.end() || std::string_view((*found).id) != id) {
+        return nullptr;
+    }
+    const NamedNode* const named = &(*found);
+    return named;
+}
+
+// Whether a published identity names no node of this snapshot: a relation
+// to it is dropped (gui-study item 6: a hidden page's node is no target).
+struct DanglingIdentity final {
+    const stx::Vector<NamedNode>* nodes{};
+    bool operator()(const std::string& id) const noexcept {
+        const bool dangling = find_named(*nodes, id) == nullptr;
+        return dangling;
+    }
+};
+
+// Drops the identities of `ids` that name no node of the snapshot, and
+// repeats of one identity, keeping the order of the rest.
+void drop_dangling(std::vector<std::string>& ids, const stx::Vector<NamedNode>& nodes) {
+    const std::vector<std::string>::iterator kept = std::remove_if(ids.begin(), ids.end(), DanglingIdentity{&nodes});
+    ids.erase(kept, ids.end());
+    std::size_t write = 0U;
+    for (std::size_t read = 0U; read < ids.size(); ++read) {
+        const std::vector<std::string>::iterator earlier = ids.begin() + static_cast<std::ptrdiff_t>(write);
+        if (std::find(ids.begin(), earlier, ids[read]) != earlier) {
+            continue;
+        }
+        if (write != read) {
+            ids[write] = std::move(ids[read]);
+        }
+        ++write;
+    }
+    ids.resize(write);
+}
+
+// Records each node `node` drives, for the controlled_by pass.
+void note_controlled(const SemanticNode& node, RelationTables& tables) {
+    if (node.stable_id.empty()) {
+        return;
+    }
+    if (!node.controlled_panel.empty() && find_named(tables.nodes, node.controlled_panel) != nullptr) {
+        ControlledPair pair{};
+        pair.target = node.controlled_panel;
+        pair.controller = node.stable_id;
+        pair.order = tables.controlled.size();
+        tables.controlled.append_or_throw(std::move(pair));
+    }
+    for (const std::string& target : node.controlled_nodes) {
+        if (target == node.controlled_panel) {
+            continue;
+        }
+        ControlledPair pair{};
+        pair.target = target;
+        pair.controller = node.stable_id;
+        pair.order = tables.controlled.size();
+        tables.controlled.append_or_throw(std::move(pair));
     }
 }
 
@@ -65,12 +190,14 @@ const LabelRelation* find_relation(const stx::Vector<LabelRelation>& relations, 
     return relation;
 }
 
-// Applies the label relations, then the tooltip fallback, to every node.
-// recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 112 bytes per level
-void apply_relations(std::vector<SemanticNode>& nodes, const stx::Vector<LabelRelation>& relations) {
+// Applies the label relations, the general relations, the language and the
+// tooltip fallback to every node, and gathers the controller pairs.
+// `language` is the parent's (the window's for a root).
+// recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 160 bytes per level
+void apply_relations(std::vector<SemanticNode>& nodes, RelationTables& tables, std::string_view language) {
     for (SemanticNode& node : nodes) {
         const LabelRelation* const relation =
-            node.stable_id.empty() ? nullptr : find_relation(relations, node.stable_id);
+            node.stable_id.empty() ? nullptr : find_relation(tables.labels, node.stable_id);
         const bool relates = relation != nullptr && (node.name.empty() || semantic_role_is_field(node.role));
         if (relates) {
             if (node.labelled_by.empty()) {
@@ -80,6 +207,32 @@ void apply_relations(std::vector<SemanticNode>& nodes, const stx::Vector<LabelRe
                 node.name = (*relation).name;
             }
         }
+        // Any node may label any other by identity (a pair's lead its
+        // subject, gui-study item 6): a node without a name takes its
+        // labeller's. A labeller outside the snapshot is dropped.
+        if (!node.labelled_by.empty()) {
+            const NamedNode* const labeller =
+                node.labelled_by == node.stable_id ? nullptr : find_named(tables.nodes, node.labelled_by);
+            if (labeller == nullptr) {
+                node.labelled_by.clear();
+            } else if (node.name.empty()) {
+                node.name = (*labeller).name;
+            }
+        }
+        drop_dangling(node.described_by, tables.nodes);
+        if (!node.error_by.empty() && find_named(tables.nodes, node.error_by) == nullptr) {
+            node.error_by.clear();
+        }
+        // The node naming why this one is invalid describes it too.
+        if (!node.error_by.empty() &&
+            std::find(node.described_by.begin(), node.described_by.end(), node.error_by) == node.described_by.end()) {
+            node.described_by.push_back(node.error_by);
+        }
+        drop_dangling(node.controlled_nodes, tables.nodes);
+        note_controlled(node, tables);
+        if (node.language.empty()) {
+            node.language = std::string(language);
+        }
         if (tool_tip_text_shows(node.tool_tip)) {
             if (node.name.empty()) {
                 node.name = node.tool_tip;
@@ -87,7 +240,26 @@ void apply_relations(std::vector<SemanticNode>& nodes, const stx::Vector<LabelRe
                 node.description = node.tool_tip;
             }
         }
-        apply_relations(node.children, relations);
+        apply_relations(node.children, tables, node.language);
+    }
+}
+
+// Gives every node the controllers that name it, in tree order.
+// recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 96 bytes per level
+void apply_controlled_by(std::vector<SemanticNode>& nodes, const stx::Vector<ControlledPair>& pairs) {
+    for (SemanticNode& node : nodes) {
+        node.controlled_by.clear();
+        if (!node.stable_id.empty()) {
+            const stx::Vector<ControlledPair>::Read sorted = pairs.view();
+            stx::Vector<ControlledPair>::Read::Iterator found =
+                std::lower_bound(sorted.begin(), sorted.end(), std::string_view(node.stable_id),
+                                 controlled_before_target);
+            while (found != sorted.end() && (*found).target == node.stable_id) {
+                node.controlled_by.push_back((*found).controller);
+                ++found;
+            }
+        }
+        apply_controlled_by(node.children, pairs);
     }
 }
 
@@ -160,14 +332,25 @@ bool semantic_role_is_field(SemanticRole role) noexcept {
     }
 }
 
-void complete_semantic_relations(std::vector<SemanticNode>& roots) {
-    stx::Vector<LabelRelation> relations;
-    collect_label_relations(roots, relations);
+void complete_semantic_relations(std::vector<SemanticNode>& roots, std::string_view window_language) {
+    RelationTables tables{};
+    collect_label_relations(roots, tables);
     {
-        const stx::Vector<LabelRelation>::Write order = relations.mutable_view();
+        const stx::Vector<LabelRelation>::Write order = tables.labels.mutable_view();
         std::stable_sort(order.begin(), order.end(), relation_less);
     }
-    apply_relations(roots, relations);
+    {
+        const stx::Vector<NamedNode>::Write order = tables.nodes.mutable_view();
+        std::sort(order.begin(), order.end(), named_less);
+    }
+    // "und" (the portable default) names no language: a host is told none.
+    const std::string_view language = window_language == "und" ? std::string_view{} : window_language;
+    apply_relations(roots, tables, language);
+    {
+        const stx::Vector<ControlledPair>::Write order = tables.controlled.mutable_view();
+        std::sort(order.begin(), order.end(), controlled_less);
+    }
+    apply_controlled_by(roots, tables.controlled);
 }
 
 } // namespace gui_forms::detail

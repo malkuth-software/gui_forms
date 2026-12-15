@@ -692,6 +692,10 @@ void ErrorProvider::refresh_visual(Entry& entry, bool error_changed) {
             target, entry.layer, OverlayOptions{.require_enabled_owner = false});
         entry.overlay = std::make_unique<OverlayToken>(std::move(overlay));
         (*entry.glyph).tool_tip_text = entry.error;
+        // The glyph's node shows the message: the field names it as its
+        // error and description (gui-study item 5) while the error stands.
+        detail::ControlProviderAccess::set_provider_error_node(*target, provider_id_,
+                                                               std::string((*entry.glyph).stable_id().value()));
         return;
     }
 

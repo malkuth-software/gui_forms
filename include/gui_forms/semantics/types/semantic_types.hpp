@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/detail/lifetime_attributes.hpp"
+#include "gui_forms/events/input_events/input_events.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/text/types/text_types.hpp"
 #include "gui_forms/types.hpp"
@@ -101,6 +102,10 @@ enum class SemanticState : std::uint32_t {
     // time.
     checkable = 1U << 12U,
     multiselectable = 1U << 13U,
+    // A form field the user must fill in before the form is accepted
+    // (gui-study item 5). invalid says the value is wrong; required says a
+    // value is wanted, whether or not one is there.
+    required = 1U << 14U,
 };
 
 // Every semantic state, in bit order, for tables and the schema export.
@@ -109,7 +114,7 @@ inline constexpr SemanticState semantic_states[] = {
     SemanticState::focused, SemanticState::selected, SemanticState::checked,
     SemanticState::mixed, SemanticState::read_only, SemanticState::expanded,
     SemanticState::busy, SemanticState::protected_content, SemanticState::invalid,
-    SemanticState::checkable, SemanticState::multiselectable,
+    SemanticState::checkable, SemanticState::multiselectable, SemanticState::required,
 };
 
 [[nodiscard]] constexpr SemanticState operator|(
@@ -130,11 +135,19 @@ constexpr SemanticState& operator|=(SemanticState& left,
 
 // Semantic actions. close (a document tab's or a panel's close, owner
 // decision DK-35, 12.10) was admitted with the docking plan; tabs publish
-// select and, where they can be closed, close, but not press. `count` is
-// not an action; it sizes tables over the actions.
+// select and, where they can be closed, close, but not press.
+//
+// scroll and custom were admitted with the gui-study handoff (items 13 and
+// 11). scroll moves a scrollable node's content; its value is a scroll
+// request in the text semantic_scroll_request_text writes. custom runs one
+// of the node's custom actions; its value is the action's ID
+// (SemanticCustomAction::id), and an ID the node no longer lists is
+// refused. The window publishes both itself: scroll on a node whose
+// `scroll` has an axis that scrolls, custom on a node with custom actions.
+// `count` is not an action; it sizes tables over the actions.
 enum class SemanticAction : std::uint8_t {
     focus, press, select, increment, decrement, expand, collapse, show_menu,
-    set_value, close,
+    set_value, close, scroll, custom,
     count,
 };
 
@@ -143,6 +156,69 @@ inline constexpr std::size_t semantic_action_count = static_cast<std::size_t>(Se
 // Whether a tab list's tabs run in a row or a column (owner decision
 // DK-40).
 enum class SemanticOrientation : std::uint8_t { horizontal, vertical };
+
+// A container assistive technology can jump to (gui-study item 8): the
+// window's main content, a navigation region, a search region, a form, or
+// another region worth naming. none for every other node. A host publishes
+// it as UI Automation's LandmarkType, AppKit's landmark subroles and
+// AT-SPI's LANDMARK and FORM roles.
+enum class SemanticLandmark : std::uint8_t { none, main, navigation, search, form, region };
+
+// One custom semantic action a node offers (gui-study item 11), besides the
+// fixed SemanticActions: "Archive", "Reply", "Pin". `id` is stable across
+// snapshots and follows the StableId segment rule ("archive",
+// "mark-read"); `label` is the localizable text assistive technology
+// speaks. Performed as SemanticAction::custom with the ID as its value.
+struct GUI_FORMS_API SemanticCustomAction final {
+    std::string id;
+    std::string label;
+    friend bool operator==(const SemanticCustomAction& left, const SemanticCustomAction& right) noexcept {
+        const bool same = left.id == right.id && left.label == right.label;
+        return same;
+    }
+};
+
+// One axis of a scrollable node (gui-study item 13): whether the content
+// scrolls along it now, the position as a percentage of the scroll range
+// (0 at the start, 100 at the end) and the share of the content the view
+// shows, as a percentage (100 when it shows it all). A host publishes them
+// as UI Automation's ScrollPattern, AppKit's scroll actions and AT-SPI's
+// scroll methods.
+struct GUI_FORMS_API SemanticScrollAxis final {
+    bool scrolls{};
+    double position{};
+    double view_size{100.0};
+    friend bool operator==(const SemanticScrollAxis& left, const SemanticScrollAxis& right) noexcept {
+        const bool same =
+            left.scrolls == right.scrolls && left.position == right.position && left.view_size == right.view_size;
+        return same;
+    }
+};
+
+struct GUI_FORMS_API SemanticScroll final {
+    SemanticScrollAxis horizontal{};
+    SemanticScrollAxis vertical{};
+    friend bool operator==(const SemanticScroll& left, const SemanticScroll& right) noexcept {
+        const bool same = left.horizontal == right.horizontal && left.vertical == right.vertical;
+        return same;
+    }
+};
+
+// How far a scroll request moves one axis: a large step (a page) or a small
+// one (a line) back or forward, or not at all.
+enum class SemanticScrollAmount : std::uint8_t {
+    large_decrement, small_decrement, none, small_increment, large_increment,
+};
+
+// One scroll a host asks of a node (SemanticAction::scroll): per axis an
+// amount, or a percentage of the range to scroll to, which wins over the
+// amount. A percentage lies in [0, 100].
+struct GUI_FORMS_API SemanticScrollRequest final {
+    SemanticScrollAmount horizontal{SemanticScrollAmount::none};
+    SemanticScrollAmount vertical{SemanticScrollAmount::none};
+    stxlib::Optional<double> horizontal_percent;
+    stxlib::Optional<double> vertical_percent;
+};
 
 // A button's part in its dialog (the MCP dialogs design, M9 (b)): accept is
 // the button Enter presses (a default button, the window's accept button),
@@ -283,6 +359,31 @@ enum class SemanticTextUnit : std::uint8_t {
 //   Automation's Assertive live setting and Notification event, AppKit's
 //   high announcement priority and AT-SPI's live "assertive".
 //
+// The node facts of the gui-study handoff (items 3 to 11 and 13). Every
+// stable identity they hold names another node of the same snapshot; the
+// window drops one that names no node there (a hidden page's), so a host
+// never meets a dangling relation:
+// - `shortcuts`: the chords that invoke the node's command, as text in the
+//   platform's convention ("Ctrl+S"; "⌘S" on macOS), primary first; empty
+//   for none. Distinct from `access_key`, the mnemonic.
+// - `language`: the node's language, a BCP 47 tag. A control sets its own
+//   or leaves it empty; the snapshot gives every node its own or its
+//   parent's, and the roots the window's locale ("und" leaves it empty).
+// - `current_length` and `maximum_length`: a text field's length and its
+//   limit, in Unicode scalars, while it has a limit.
+// - `described_by`: the nodes whose text describes this one, in order;
+//   `error_by` the node whose text says why this one is invalid, which is
+//   also among `described_by` (an ErrorProvider's message, for one).
+// - `labelled_by` (above) is general: any node may name any other.
+// - `controlled_nodes`: the nodes this one drives (a search field's results,
+//   a drop-down's list), beside the tab-to-panel `controlled_panel`.
+// - `item_status` and `item_type`: short status text on an item ("unsaved",
+//   "3 new") and what the item is ("PDF document").
+// - `landmark`: a container assistive technology can jump to.
+// - `peripheral`: side UI outside the main flow (a toast, a callout).
+// - `custom_actions`: the node's own named actions (SemanticAction::custom).
+// - `scroll`: a scrollable node's position and view per axis.
+//
 // `announces_on_appearance` (owner ruling, 2026-11-08: a toast is a polite
 // live region): a live region whose name is spoken when its node first
 // appears, not only when its name changes later (semantic_announcement_due).
@@ -320,6 +421,19 @@ struct GUI_FORMS_API SemanticDescriptor final {
     std::string label_for;
     std::string placeholder;
     bool assertive{};
+    std::vector<std::string> shortcuts;
+    std::string language;
+    stxlib::Optional<std::size_t> current_length;
+    stxlib::Optional<std::size_t> maximum_length;
+    std::vector<std::string> described_by;
+    std::string error_by;
+    std::vector<std::string> controlled_nodes;
+    std::string item_status;
+    std::string item_type;
+    SemanticLandmark landmark{SemanticLandmark::none};
+    bool peripheral{};
+    std::vector<SemanticCustomAction> custom_actions;
+    stxlib::Optional<SemanticScroll> scroll;
     SemanticState states{SemanticState::none};
     std::vector<SemanticAction> actions;
     bool exposed{};
@@ -375,6 +489,27 @@ struct GUI_FORMS_API SemanticNode final {
     std::string label_for;
     std::string placeholder;
     bool assertive{};
+    std::vector<std::string> shortcuts;
+    std::string language;
+    stxlib::Optional<std::size_t> current_length;
+    stxlib::Optional<std::size_t> maximum_length;
+    std::vector<std::string> described_by;
+    std::string error_by;
+    std::vector<std::string> controlled_nodes;
+    std::string item_status;
+    std::string item_type;
+    SemanticLandmark landmark{SemanticLandmark::none};
+    bool peripheral{};
+    std::vector<SemanticCustomAction> custom_actions;
+    stxlib::Optional<SemanticScroll> scroll;
+    // The nodes whose `controlled_nodes` or `controlled_panel` name this one,
+    // in tree order, filled by the snapshot (AT-SPI's CONTROLLED_BY).
+    std::vector<std::string> controlled_by;
+    // In debug builds, where the node's control was made (make_control's
+    // caller: Control::creation_file and creation_line); empty and 0 in
+    // release builds and for virtual children (gui-study item 17).
+    std::string source_file;
+    std::uint32_t source_line{};
     // The node's bounds lie wholly outside what its ancestors show: a row
     // scrolled out of its list, a control scrolled out of its panel. Hosts
     // publish it as off screen (UI Automation IsOffscreen, AT-SPI without
@@ -420,6 +555,37 @@ struct GUI_FORMS_API SemanticSnapshot final {
     SemanticOrientation orientation) noexcept;
 [[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* semantic_dialog_button_name(
     SemanticDialogButton button) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* semantic_landmark_name(
+    SemanticLandmark landmark) noexcept;
+[[nodiscard]] GUI_FORMS_API GUI_FORMS_RETURNS_NONNULL const char* semantic_scroll_amount_name(
+    SemanticScrollAmount amount) noexcept;
+// The value of a SemanticAction::scroll that asks for `request`: per axis
+// "h=" and "v=" with an amount's name or a percentage ("h=none;v=50%").
+// Throws std::bad_alloc when memory runs out.
+[[nodiscard]] GUI_FORMS_API std::string semantic_scroll_request_text(const SemanticScrollRequest& request);
+// Reads the text semantic_scroll_request_text writes into `request`. False,
+// leaving `request` unchanged, for any other text: an unknown amount, a
+// percentage that is not a finite number in [0, 100], a missing axis.
+[[nodiscard]] GUI_FORMS_API bool parse_semantic_scroll_request(std::string_view text,
+                                                               SemanticScrollRequest& request) noexcept;
+// Whether a host publishes `node` as scrollable: its `scroll` has an axis
+// that scrolls.
+[[nodiscard]] GUI_FORMS_API bool semantic_node_scrolls(const SemanticNode& node) noexcept;
+// The custom action `id` among `node`'s, or null. Borrowed from `node`.
+[[nodiscard]] GUI_FORMS_API const SemanticCustomAction* find_semantic_custom_action(const SemanticNode& node,
+                                                                                    std::string_view id) noexcept;
+const SemanticCustomAction* find_semantic_custom_action(SemanticNode&&, std::string_view) = delete;
+// The text a host whose platform has no field for item status, item type
+// or a length appends to a node's description (gui-study items 5 and 8):
+// the description, then each of item status, item type and "n of m
+// characters" that the node has, joined by ", ". Throws std::bad_alloc
+// when memory runs out.
+[[nodiscard]] GUI_FORMS_API std::string semantic_extended_description(const SemanticNode& node);
+// The text of a key chord for assistive technology and menus, in the
+// platform's convention: "Ctrl+Shift+S" (Windows, Linux), "⇧⌘S" (macOS,
+// where meta is Command and control is ⌃). Empty for an empty chord.
+// Throws std::bad_alloc when memory runs out.
+[[nodiscard]] GUI_FORMS_API std::string semantic_shortcut_text(std::uint32_t physical_key, Modifier modifiers);
 // The help text a host publishes for `node`: its validation message while it
 // is invalid and has one, else its description. Borrowed from `node`.
 [[nodiscard]] GUI_FORMS_API const std::string& semantic_help_text(const SemanticNode& node) noexcept;

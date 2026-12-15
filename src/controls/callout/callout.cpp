@@ -437,6 +437,8 @@ SemanticDescriptor Callout::semantic_descriptor() const {
     descriptor.description = accessible_description.read().empty() ? text.read() : accessible_description.read();
     descriptor.modal = false;
     descriptor.actions = {SemanticAction::close};
+    // A hint beside the work, not part of it (gui-study item 9).
+    descriptor.peripheral = true;
     descriptor.exposed = true;
     return descriptor;
 }
