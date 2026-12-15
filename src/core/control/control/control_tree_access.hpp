@@ -472,6 +472,7 @@ public:
         Control::commit_inline_restyles(restyles);
     }
     static void refresh_text_font(Control& control) noexcept { control.refresh_text_font(); }
+    [[nodiscard]] static bool record_media_change(Control& control) noexcept { return control.record_media_change(); }
     [[nodiscard]] static Dirty settle_style_layout(Control& control) noexcept { return control.settle_style_layout(); }
     [[nodiscard]] static bool style_layout_owed(const Control& control) noexcept { return control.style_layout_owed(); }
     [[nodiscard]] static bool reads_ancestors(const Control& control) noexcept { return control.reads_ancestors(); }

@@ -2259,6 +2259,14 @@ private:
     // (settle_style_layout, from SurfaceRoot::settle_touch), which decides
     // once from the final state. Nothing resolves at the write.
     void refresh_text_font() noexcept;
+    // Records a change of the window's media (a colour scheme switch) for
+    // the settle's decision, as refresh_text_font records a style write,
+    // without advancing the style revision: the control's style facts are
+    // unchanged. True where a decision is owed (the theme answered the
+    // control's primary font, or it holds arrangement answers); the caller
+    // then marks the control's style so its settle decides. False, and
+    // nothing recorded, for any other control.
+    [[nodiscard]] bool record_media_change() noexcept;
     // The settle's decision for the style writes recorded since the last
     // one (refresh_text_font): Dirty::layout where the primary font, or a
     // registered arrangement property (StylePropertyUse::arrangement),
