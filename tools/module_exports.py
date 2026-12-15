@@ -73,6 +73,17 @@ PUBLIC_IN_INTERNAL: tuple[str, ...] = (
     'gui_forms/surface_root/tool_tips/', 'gui_forms/surface_root/update_scope/')
 INTERNAL_NAMESPACES: frozenset[str] = frozenset(('detail', 'internal', 'impl'))
 MACRO_SPELLING = re.compile(r'[A-Z][A-Z0-9_]*')
+# C++23 keywords, none of which a declaration can be named.
+CPP_KEYWORDS: frozenset[str] = frozenset((
+    'alignas', 'alignof', 'asm', 'auto', 'bool', 'break', 'case', 'catch', 'char', 'char8_t', 'char16_t',
+    'char32_t', 'class', 'co_await', 'co_return', 'co_yield', 'concept', 'const', 'consteval', 'constexpr',
+    'constinit', 'const_cast', 'continue', 'decltype', 'default', 'delete', 'do', 'double', 'dynamic_cast',
+    'else', 'enum', 'explicit', 'export', 'extern', 'false', 'float', 'for', 'friend', 'goto', 'if', 'inline',
+    'int', 'long', 'mutable', 'namespace', 'new', 'noexcept', 'nullptr', 'operator', 'private', 'protected',
+    'public', 'register', 'reinterpret_cast', 'requires', 'return', 'short', 'signed', 'sizeof', 'static',
+    'static_assert', 'static_cast', 'struct', 'switch', 'template', 'this', 'thread_local', 'throw', 'true',
+    'try', 'typedef', 'typeid', 'typename', 'union', 'unsigned', 'using', 'virtual', 'void', 'volatile',
+    'wchar_t', 'while'))
 
 
 def internal_area(relative: str) -> bool:
@@ -242,12 +253,35 @@ def record(head: list[consumer_macros.Token], namespace: tuple[str, ...] | None,
     name: str | None = declared_name(head)
     if name is None:
         return
+    if name in CPP_KEYWORDS:
+        # No declaration is named by a keyword: the head was misread (a
+        # requires-clause, an attribute), and a `using` of it would not compile.
+        raise SystemExit(f'module_exports: a declaration head reads as the keyword {name!r}: '
+                         + ' '.join(token.text for token in head[:24]))
     words: list[str] = [token.text for token in head]
     forward: bool = (not has_body and len(words) >= 2 and words[0] in ('class', 'struct', 'union', 'enum')
                      and words[-1] == name and '=' not in words and ':' not in words)
     declaration: Declaration = Declaration(namespace, name, forward)
     if declaration not in found:
         found.append(declaration)
+
+
+def without_requires_clause(words: list[str]) -> list[str]:
+    """`words` without a parenthesised requires-clause (`requires ( ... )`)."""
+    if 'requires' not in words:
+        return words
+    start: int = words.index('requires')
+    if start + 1 >= len(words) or words[start + 1] != '(':
+        return words
+    depth: int = 0
+    for position in range(start + 1, len(words)):
+        if words[position] == '(':
+            depth += 1
+        elif words[position] == ')':
+            depth -= 1
+            if depth == 0:
+                return words[:start] + words[position + 1:]
+    return words
 
 
 def declared_name(head: list[consumer_macros.Token]) -> str | None:
@@ -270,9 +304,14 @@ def declared_name(head: list[consumer_macros.Token]) -> str | None:
                 return words[position + 2]
         identifiers: list[str] = [token.text for token in head if token.kind == 'identifier']
         return identifiers[-1] if identifiers else None
+    # A template's requires-clause (`requires(...)` before the class key) is
+    # not a call: its parentheses do not make the head a function's.
+    clause_free: list[str] = without_requires_clause(words)
     for keyword in ('class', 'struct', 'union', 'enum'):
-        if keyword in words and '(' not in words[:words.index(keyword)]:
+        if keyword in clause_free and '(' not in clause_free[:clause_free.index(keyword)]:
             return identifier_after(head, words.index(keyword))
+    if 'requires' in words and ('class' in words or 'struct' in words):
+        return None
     opening: int = function_parenthesis(head)
     if opening >= 0:
         leading: list[str] = [word for word in words if word not in ('template', 'explicit')]
