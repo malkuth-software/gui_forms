@@ -40,6 +40,11 @@ inline constexpr stx::Array<std::string_view, 8> composition_pages{"lookups-and-
                                                                    "navigation-patterns", "dashboard-pieces",
                                                                    "lcd-panes",           "authoring-pieces",
                                                                    "workspaces-and-themes", "ui-templates"};
+// The graphics-engine exhibits that share graphics_exhibit.hpp and .cpp.
+inline constexpr stx::Array<std::string_view, 7> graphics_pages{"graphics-polygons", "graphics-curves",
+                                                                "graphics-paths",    "graphics-stress",
+                                                                "graphics-spheres",  "graphics-mesh",
+                                                                "graphics-surface"};
 
 // The file name of `path` without its directory and extension.
 [[nodiscard]] inline std::string_view path_stem(std::string_view path GUI_FORMS_LIFETIMEBOUND) noexcept {
@@ -75,6 +80,7 @@ inline constexpr stx::Array<std::string_view, 8> composition_pages{"lookups-and-
     stx::Vector<const EmbeddedSource*> shared{};
     const bool window_page = listed(page_id, window_form_pages);
     const bool composition = listed(page_id, composition_pages);
+    const bool graphics = listed(page_id, graphics_pages);
     for (const EmbeddedSource& file : embedded) {
         const std::string_view stem = path_stem(file.path);
         const bool form = file.path.ends_with(".form");
@@ -91,6 +97,9 @@ inline constexpr stx::Array<std::string_view, 8> composition_pages{"lookups-and-
             documents.append_or_throw(&file);
         }
         if (composition && stem == "demo_parts") {
+            shared.append_or_throw(&file);
+        }
+        if (graphics && stem == "graphics_exhibit") {
             shared.append_or_throw(&file);
         }
     }
