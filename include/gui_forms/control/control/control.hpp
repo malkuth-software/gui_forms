@@ -2126,6 +2126,14 @@ protected:
     // measures its content by it, since a child anchored to an edge moves
     // with that edge and is never overflow, whatever its requested bounds.
     [[nodiscard]] Rect anchored_child_bounds(const Control& child, Rect client) const noexcept;
+    // How far `child`, an undocked child, reaches in `client` on each axis,
+    // from the control's origin: the client extent it needs not to be cut
+    // off. On an axis it is anchored to the far edge of, it follows that
+    // edge, so a narrower viewport (a scroll bar's share) moves it in: there
+    // it needs its distances from the anchored edges and, anchored to the
+    // far edge alone, its size; elsewhere, where it lies (the far edge of
+    // anchored_child_bounds, its near edge no less than 0).
+    [[nodiscard]] Size anchored_child_reach(const Control& child, Rect client) const noexcept;
     // Publish a parent-owned arranged slot without destroying the child's
     // authored/requested bounds. Every retained layout family uses this seam;
     // it is protected because application absolute positioning is expressed

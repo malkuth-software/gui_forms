@@ -508,8 +508,10 @@ std::unique_ptr<Window> make_layered_material_lab() {
             StableId("layered-material.target." + std::to_string(index)),
             targets[index].first);
         (*selector).visual_style = ButtonVisualStyle::command;
+        // The row ends inside the lab's minimum size (1200 x 680), so the
+        // minimum shows no scroll bar: at 660 it ended at 690.
         add_at(root, selector,
-               {22.0 + static_cast<double>(index) * 126.0, 660.0,
+               {22.0 + static_cast<double>(index) * 126.0, 646.0,
                 116.0, 30.0});
         (*root).retain((*selector).clicked().subscribe(
             *root, SelectTarget{inspector, overlay, targets[index].second}));
