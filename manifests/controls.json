@@ -1563,6 +1563,17 @@
       "doc": "api/generated/gui_forms.ContentSurface.rst"
     },
     {
+      "id": "hosted_document",
+      "type": "HostedDocument",
+      "header": "gui_forms/controls/hosted_document.hpp",
+      "category": "Drawing",
+      "purpose": "Document of a frame program that is another GUI.Forms program in its own process: shows its primary window as content and its popups, menus and modal windows as the frame's overlays and sheets; forwards keys in order with unhandled ones returned, answers its requests, stitches its semantic trees and menu, and ends only that program on a crash, hang or breach.",
+      "winforms": "GUI.Forms-only",
+      "status": "provisional",
+      "gallery_page": null,
+      "doc": "api/generated/gui_forms.HostedDocument.rst"
+    },
+    {
       "id": "content_text_editor",
       "type": "ContentTextEditor",
       "header": "gui_forms/controls/content_text_editor.hpp",

@@ -76,6 +76,7 @@
 #include "gui_forms/controls/help_book.hpp"
 #include "gui_forms/controls/help_book_system.hpp"
 #include "gui_forms/controls/help_book_viewer.hpp"
+#include "gui_forms/controls/hosted_document.hpp"
 #include "gui_forms/controls/indicator_lamp.hpp"
 #include "gui_forms/controls/info_banner.hpp"
 #include "gui_forms/controls/label.hpp"
@@ -176,7 +177,7 @@
 
 namespace gui_forms::form_catalog {
 
-inline constexpr std::array<FormCatalogEntry, 164> form_catalog{{
+inline constexpr std::array<FormCatalogEntry, 165> form_catalog{{
     {"button_base", "ButtonBase", "gui_forms/controls/button_base.hpp", &add_catalog_type<ButtonBase>, CatalogConstruction::stable_id},
     {"button", "Button", "gui_forms/controls/button.hpp", &add_catalog_type<Button>, CatalogConstruction::stable_id},
     {"drop_down_button", "DropDownButton", "gui_forms/controls/drop_down_button.hpp", &add_catalog_type<DropDownButton>, CatalogConstruction::stable_id},
@@ -318,6 +319,7 @@ inline constexpr std::array<FormCatalogEntry, 164> form_catalog{{
     {"live_surface", "LiveSurface", "gui_forms/live_surface/surface/live_surface.hpp", &add_catalog_type<LiveSurface>, CatalogConstruction::stable_id},
     {"sub_surface_host", "SubSurfaceHost", "gui_forms/surface_root/sub_surface/sub_surface_host.hpp", &add_catalog_type<SubSurfaceHost>, CatalogConstruction::stable_id},
     {"content_surface", "ContentSurface", "gui_forms/controls/content_surface.hpp", &add_catalog_type<ContentSurface>, CatalogConstruction::stable_id},
+    {"hosted_document", "HostedDocument", "gui_forms/controls/hosted_document.hpp", &add_catalog_type<HostedDocument>, CatalogConstruction::stable_id},
     {"content_text_editor", "ContentTextEditor", "gui_forms/controls/content_text_editor.hpp", &add_catalog_type<ContentTextEditor>, CatalogConstruction::stable_id},
     {"metrics_view", "MetricsView", "gui_forms/controls/metrics_view.hpp", &add_catalog_type<MetricsView>, CatalogConstruction::stable_id},
     {"plot_link_group", "PlotLinkGroup", "gui_forms/controls/plot_view_links.hpp", &add_catalog_type<PlotLinkGroup>, CatalogConstruction::stable_id},

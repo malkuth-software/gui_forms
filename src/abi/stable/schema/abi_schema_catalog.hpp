@@ -76,6 +76,7 @@
 #include "gui_forms/controls/help_book.hpp"
 #include "gui_forms/controls/help_book_system.hpp"
 #include "gui_forms/controls/help_book_viewer.hpp"
+#include "gui_forms/controls/hosted_document.hpp"
 #include "gui_forms/controls/indicator_lamp.hpp"
 #include "gui_forms/controls/info_banner.hpp"
 #include "gui_forms/controls/label.hpp"
@@ -176,7 +177,7 @@
 
 namespace gui_forms::abi1 {
 
-inline constexpr std::array<SchemaCatalogEntry, 164> schema_catalog{{
+inline constexpr std::array<SchemaCatalogEntry, 165> schema_catalog{{
     {"button_base", "ButtonBase", &describe_type<ButtonBase>, &create_type<ButtonBase>, &is_exact_type<ButtonBase>, CatalogConstruction::stable_id},
     {"button", "Button", &describe_type<Button>, &create_type<Button>, &is_exact_type<Button>, CatalogConstruction::stable_id},
     {"drop_down_button", "DropDownButton", &describe_type<DropDownButton>, &create_type<DropDownButton>, &is_exact_type<DropDownButton>, CatalogConstruction::stable_id},
@@ -318,6 +319,7 @@ inline constexpr std::array<SchemaCatalogEntry, 164> schema_catalog{{
     {"live_surface", "LiveSurface", &describe_type<LiveSurface>, &create_type<LiveSurface>, &is_exact_type<LiveSurface>, CatalogConstruction::stable_id},
     {"sub_surface_host", "SubSurfaceHost", &describe_type<SubSurfaceHost>, &create_type<SubSurfaceHost>, &is_exact_type<SubSurfaceHost>, CatalogConstruction::stable_id},
     {"content_surface", "ContentSurface", &describe_type<ContentSurface>, &create_type<ContentSurface>, &is_exact_type<ContentSurface>, CatalogConstruction::stable_id},
+    {"hosted_document", "HostedDocument", &describe_type<HostedDocument>, &create_type<HostedDocument>, &is_exact_type<HostedDocument>, CatalogConstruction::stable_id},
     {"content_text_editor", "ContentTextEditor", &describe_type<ContentTextEditor>, &create_type<ContentTextEditor>, &is_exact_type<ContentTextEditor>, CatalogConstruction::stable_id},
     {"metrics_view", "MetricsView", &describe_type<MetricsView>, &create_type<MetricsView>, &is_exact_type<MetricsView>, CatalogConstruction::stable_id},
     {"plot_link_group", "PlotLinkGroup", &describe_type<PlotLinkGroup>, &create_type<PlotLinkGroup>, &is_exact_type<PlotLinkGroup>, CatalogConstruction::stable_id},
