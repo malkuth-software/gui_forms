@@ -8,6 +8,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/window.hpp"
 #include "color_value_editor_ic_checks.hpp"
+#include "../../../core/binding/property_table/local_entries.hpp"
 
 #include <stxlib/optional.hpp>
 #include <array>
@@ -527,6 +528,41 @@ void ColorValueEditor::append_interactions(std::vector<InteractionDeclaration>& 
 }
 
 // property_codemod begin ColorValueEditor (tools/property_families/color_value_editor.json; generated, do not edit)
+
+namespace {
+
+constexpr PropertySpec color_value_editor_value_spec{
+    .name = "value",
+    .kind = BindingValueKind::color,
+    .category = "Data",
+    .description = "The edited color.",
+    .default_value = PropertyDefault::color(Color::rgba(0, 0, 0)),
+    .effects = Dirty::paint | Dirty::semantics,
+    .operations = {true, true, false, true},
+    .assignable_member = true,
+    .binding_direction = PropertyBindingDirection::two_way,
+};
+
+} // namespace
+
+const std::array<PropertyEntry, ColorValueEditor::color_value_editor_property_count>& ColorValueEditor::color_value_editor_property_entries() noexcept {
+    static constexpr stx::Array<PropertyEntry, 1U> own{{
+        {"value", &describe_property<color_value_editor_value_spec>,
+         &read_cell_entry<ColorValueEditor, decltype(&ColorValueEditor::value), &ColorValueEditor::value>,
+         &write_cell_entry<ColorValueEditor, decltype(&ColorValueEditor::value), &ColorValueEditor::value>,
+         nullptr, nullptr, nullptr,
+         &connect_event_entry<ColorValueEditor, decltype(&ColorValueEditor::value_changed_), &ColorValueEditor::value_changed_>},
+    }};
+    static_assert(property_names_distinct(own), "ColorValueEditor's property table names a property twice");
+    static const std::array<PropertyEntry, color_value_editor_property_count> entries =
+        join_property_tables(Panel::panel_property_entries(), own);
+    return entries;
+}
+
+std::span<const PropertyEntry> ColorValueEditor::property_table() const noexcept {
+    const std::array<PropertyEntry, color_value_editor_property_count>& entries = color_value_editor_property_entries();
+    return std::span<const PropertyEntry>(entries);
+}
 
 void ColorValueEditor::prepare_write(const decltype(swatch_width)&, double& incoming) {
     require_mutable();
