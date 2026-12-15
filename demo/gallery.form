@@ -45,11 +45,14 @@
           bounds="210 5 1064 24"/>
     </panel>
     <!-- The navigation lists every page, more than fit in one column, so it
-       scrolls; the program adds the rows above the paper. -->
+       scrolls; the program adds the rows above the paper. The shell's
+       landmarks (navigation, main, and the diagnostics' region) let a
+       reader jump between them. -->
     <scrollable-control id="gallery.sidebar"
         bounds="0 34 238 786"
         dock="left"
-        auto-scroll="true">
+        auto-scroll="true"
+        landmark="navigation">
       <panel id="gallery.sidebar.paper" classes="navigation-paper" bounds="0 0 206 786"/>
     </scrollable-control>
     <!-- Before the page area, so it claims its edge first. -->
@@ -71,7 +74,8 @@
     <group-box id="gallery.diagnostics"
         text="Diagnostics"
         bounds="1000 34 280 742"
-        dock="right">
+        dock="right"
+        landmark="region">
       <bind property="visible" to="diagnostics_visible" mode="one-way"/>
       <label id="gallery.diagnostics.about" text="GUI.Forms Gallery" classes="note" bounds="10 22 260 52"/>
       <label id="gallery.diagnostics.renderer" text="renderer" classes="body" bounds="10 80 260 20"/>
@@ -95,6 +99,7 @@
     <panel id="gallery.content"
         classes="shell-canvas"
         bounds="238 34 1042 742"
-        dock="fill"/>
+        dock="fill"
+        landmark="main"/>
   </panel>
 </form>

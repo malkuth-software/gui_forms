@@ -314,6 +314,16 @@ std::shared_ptr<const PropertyEnumDescriptor> right_to_left_property_enum_impl()
     return value;
 }
 
+// The landmark property's choices at SemanticLandmark's values.
+std::shared_ptr<const PropertyEnumDescriptor> landmark_property_enum_impl() {
+    static const std::shared_ptr<const gui_forms::PropertyEnumDescriptor> value = gui_forms::detail::make_library_shared<const PropertyEnumDescriptor>(
+        PropertyEnumDescriptor{
+            "semantic_landmark",
+            {{"none", 0}, {"main", 1}, {"navigation", 2}, {"search", 3}, {"form", 4}, {"region", 5}},
+            false});
+    return value;
+}
+
 // A container of the control's retained state whose size no write can make
 // (its header corrupted): the defect report, naming what was read.
 [[noreturn]] void fail_impossible_retained_size(std::string_view what) noexcept {
@@ -535,6 +545,21 @@ BindingValue PropertyValueTraits<LayoutDirection>::to_binding(LayoutDirection va
     const BindingValue general = current_enum_property_value_impl(layout_direction_property_enum_impl(),
                                                                   static_cast<std::int64_t>(value));
     return general;
+}
+
+PropertyType PropertyValueTraits<SemanticLandmark>::type() {
+    return PropertyType{BindingValueKind::enumeration, false, landmark_property_enum_impl()};
+}
+
+BindingValue PropertyValueTraits<SemanticLandmark>::to_binding(SemanticLandmark value) {
+    const BindingValue general = current_enum_property_value_impl(landmark_property_enum_impl(),
+                                                                  static_cast<std::int64_t>(value));
+    return general;
+}
+
+SemanticLandmark PropertyValueTraits<SemanticLandmark>::from_binding(const BindingValue& value) {
+    const SemanticLandmark typed = enumeration_value_from_binding<SemanticLandmark>(value);
+    return typed;
 }
 
 PropertyType PropertyValueTraits<stxlib::Optional<CursorKind>>::type() {
@@ -770,6 +795,11 @@ Control::layout_direction_property_enum() {
 std::shared_ptr<const PropertyEnumDescriptor>
 Control::right_to_left_property_enum() {
     return right_to_left_property_enum_impl();
+}
+
+std::shared_ptr<const PropertyEnumDescriptor>
+Control::landmark_property_enum() {
+    return landmark_property_enum_impl();
 }
 
 BindingValue Control::current_enum_property_value(
@@ -1317,6 +1347,42 @@ PropertyDescriptor Control::registered_descriptor(RegisteredProperty property) {
         keywords.bindable = false;
         return keywords;
     }
+    case RegisteredProperty::language: {
+        PropertyDescriptor language;
+        language.name = "language";
+        language.kind = BindingValueKind::text;
+        language.category = "Accessibility";
+        language.description =
+            "The BCP 47 language of this control and the controls below it that set none; empty inherits.";
+        language.default_value = BindingValue{std::string{}};
+        language.invalidation_effects = Dirty::semantics;
+        language.bindable = false;
+        return language;
+    }
+    case RegisteredProperty::required: {
+        PropertyDescriptor required;
+        required.name = "required";
+        required.kind = BindingValueKind::boolean;
+        required.category = "Accessibility";
+        required.description = "Whether the field must be filled before its form is submitted.";
+        required.default_value = BindingValue{false};
+        required.invalidation_effects = Dirty::semantics;
+        required.bindable = false;
+        return required;
+    }
+    case RegisteredProperty::landmark: {
+        PropertyDescriptor landmark;
+        landmark.name = "landmark";
+        landmark.kind = BindingValueKind::enumeration;
+        landmark.category = "Accessibility";
+        landmark.description =
+            "The page structure the control marks for assistive technology: main, navigation, search, form or region.";
+        landmark.default_value = BindingValue{PropertyEnumValue{"semantic_landmark", "none", 0}};
+        landmark.invalidation_effects = Dirty::semantics;
+        landmark.enumeration = landmark_property_enum();
+        landmark.bindable = false;
+        return landmark;
+    }
     case RegisteredProperty::name: {
         // The default is the stable ID, which differs per control: the
         // entry's should_serialize and origin compare with it
@@ -1632,6 +1698,12 @@ const std::array<PropertyEntry, Control::control_property_count>& Control::contr
          &write_registered<RegisteredProperty::help>, nullptr, nullptr, nullptr, nullptr},
         {"keywords", &describe_registered<RegisteredProperty::keywords>, &read_registered<RegisteredProperty::keywords>,
          &write_registered<RegisteredProperty::keywords>, nullptr, nullptr, nullptr, nullptr},
+        {"language", &describe_registered<RegisteredProperty::language>, &read_registered<RegisteredProperty::language>,
+         &write_registered<RegisteredProperty::language>, nullptr, nullptr, nullptr, nullptr},
+        {"required", &describe_registered<RegisteredProperty::required>, &read_registered<RegisteredProperty::required>,
+         &write_registered<RegisteredProperty::required>, nullptr, nullptr, nullptr, nullptr},
+        {"landmark", &describe_registered<RegisteredProperty::landmark>, &read_registered<RegisteredProperty::landmark>,
+         &write_registered<RegisteredProperty::landmark>, nullptr, nullptr, nullptr, nullptr},
         {"active_border", &describe_registered<RegisteredProperty::active_border>,
          &read_registered<RegisteredProperty::active_border>, &write_registered<RegisteredProperty::active_border>,
          nullptr, &active_border_serialized<RegisteredProperty::active_border>, nullptr, nullptr},
@@ -2905,6 +2977,33 @@ void Control::write_view(const decltype(keywords)&, std::string incoming) {
 
 std::string Control::read_view(const decltype(keywords)&) const {
     std::string held = help_fields_ != nullptr ? (*help_fields_).keywords : std::string{};
+    return held;
+}
+
+void Control::write_view(const decltype(language)&, std::string incoming) {
+    set_semantic_language(std::move(incoming));
+}
+
+std::string Control::read_view(const decltype(language)&) const {
+    std::string held = semantic_facts_ != nullptr ? (*semantic_facts_).language : std::string{};
+    return held;
+}
+
+void Control::write_view(const decltype(required)&, bool incoming) {
+    set_semantic_required(incoming);
+}
+
+bool Control::read_view(const decltype(required)&) const {
+    const bool held = semantic_facts_ != nullptr && (*semantic_facts_).required;
+    return held;
+}
+
+void Control::write_view(const decltype(landmark)&, SemanticLandmark incoming) {
+    set_semantic_landmark(incoming);
+}
+
+SemanticLandmark Control::read_view(const decltype(landmark)&) const {
+    const SemanticLandmark held = semantic_facts_ != nullptr ? (*semantic_facts_).landmark : SemanticLandmark::none;
     return held;
 }
 

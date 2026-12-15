@@ -1202,7 +1202,7 @@ public:
     void adopt_property_link(std::unique_ptr<PropertyLink> link);
     // Control's own table (its capabilities' entries); a derived type joins
     // it first (join_property_tables) and returns the joined table.
-    static constexpr std::size_t control_property_count = 42U;
+    static constexpr std::size_t control_property_count = 45U;
     [[nodiscard]] static const std::array<PropertyEntry, control_property_count>& control_property_entries() noexcept;
     [[nodiscard]] std::span<const PropertyEntry> property_table() const noexcept override;
     // The properties below are the instance registry's
@@ -1529,13 +1529,19 @@ public:
     // of the window, a control's or a virtual child's; one that names no
     // node of a snapshot is dropped from it.
     // - language: a BCP 47 tag for this node and the nodes below it that set
-    //   none; empty inherits (item 4).
-    // - required: SemanticState::required (item 5).
+    //   none; empty inherits (item 4). Also the registered property
+    //   `language` (a form's language="fr"; control.language = "fr").
+    // - required: SemanticState::required (item 5); also the registered
+    //   property `required`.
     // - labelled_by: the node whose text names this one (item 6). Temporary
     //   until `pair` (item 18) sets it from its lead.
     // - described_by and controlled_nodes: items 6 and 7.
-    // - item_status and item_type: item 8; landmark: item 8; peripheral:
-    //   item 9.
+    // - item_status and item_type: item 8; landmark: item 8, also the
+    //   registered property `landmark` (a form's landmark="navigation");
+    //   peripheral: item 9.
+    // language, required and landmark are authored with the layout, so
+    // they are properties; the other facts come from a control's data,
+    // validation or bindings and stay setters.
     // - custom actions: item 11; the control's own, and each virtual
     //   child's by the child's stable identity (an empty list removes them).
     void set_semantic_language(std::string tag);
@@ -2340,6 +2346,16 @@ private:
     // Stores one help field through `slot` (a member of ControlHelpFields),
     // making or releasing help_fields_.
     void write_help_field(std::string detail::ControlHelpFields::* slot, LocaleField field, std::string incoming);
+    // language, required and landmark are views onto semantic_facts_: each
+    // write goes through the set_semantic_* setter of its fact (which
+    // validates and marks semantics), each read returns the fact or its
+    // default while no facts are held.
+    void write_view(const decltype(language)& cell, std::string incoming);
+    [[nodiscard]] std::string read_view(const decltype(language)& cell) const;
+    void write_view(const decltype(required)& cell, bool incoming);
+    [[nodiscard]] bool read_view(const decltype(required)& cell) const;
+    void write_view(const decltype(landmark)& cell, SemanticLandmark incoming);
+    [[nodiscard]] SemanticLandmark read_view(const decltype(landmark)& cell) const;
     void prepare_write(const decltype(ceremonial)& cell, bool& value);
     void written(const decltype(ceremonial)& cell);
     void write_view(const decltype(tag)& cell, std::any incoming);
@@ -2471,6 +2487,8 @@ private:
         layout_direction_property_enum();
     [[nodiscard]] static std::shared_ptr<const PropertyEnumDescriptor>
         right_to_left_property_enum();
+    [[nodiscard]] static std::shared_ptr<const PropertyEnumDescriptor>
+        landmark_property_enum();
     // The right_to_left property: layout_direction in RightToLeft's
     // spelling. Setting it writes layout_direction.
     [[nodiscard]] BindingValue right_to_left_property_value() const;
@@ -2870,6 +2888,9 @@ private:
         help_line,
         help,
         keywords,
+        language,
+        required,
+        landmark,
         tool_tip_text,
         cursor,
         classes,
@@ -3017,6 +3038,14 @@ private:
                 return BindingValue{(*control).help.read()};
             } else if constexpr (Property == RegisteredProperty::keywords) {
                 return BindingValue{(*control).keywords.read()};
+            } else if constexpr (Property == RegisteredProperty::language) {
+                return BindingValue{(*control).language.read()};
+            } else if constexpr (Property == RegisteredProperty::required) {
+                return BindingValue{(*control).required.read()};
+            } else if constexpr (Property == RegisteredProperty::landmark) {
+                return Control::current_enum_property_value(
+                    Control::landmark_property_enum(),
+                    static_cast<std::int64_t>((*control).landmark.read()));
             } else if constexpr (Property == RegisteredProperty::cursor) {
                 return (*control).cursor_property_value();
             } else if constexpr (Property == RegisteredProperty::classes) {
@@ -3142,6 +3171,16 @@ private:
                 (*control).help = std::get<std::string>(value);
             } else if constexpr (Property == RegisteredProperty::keywords) {
                 (*control).keywords = std::get<std::string>(value);
+            } else if constexpr (Property == RegisteredProperty::language) {
+                (*control).language = std::get<std::string>(value);
+            } else if constexpr (Property == RegisteredProperty::required) {
+                (*control).required = std::get<bool>(value);
+            } else if constexpr (Property == RegisteredProperty::landmark) {
+                const std::int64_t choice = std::get<PropertyEnumValue>(value).value;
+                if (choice < 0 || choice > static_cast<std::int64_t>(SemanticLandmark::region)) {
+                    throw std::invalid_argument("GUI.Forms landmark is not a landmark");
+                }
+                (*control).landmark = static_cast<SemanticLandmark>(choice);
             } else if constexpr (Property == RegisteredProperty::cursor) {
                 (*control).set_cursor_property_value(value);
             } else if constexpr (Property == RegisteredProperty::classes) {
