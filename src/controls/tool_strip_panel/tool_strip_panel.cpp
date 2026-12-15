@@ -1,6 +1,7 @@
 #include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/tool_strip_panel.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 #include "gui_forms/controls/status_strip.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -246,21 +247,34 @@ Size ToolStripPanel::measure(Size available) {
     const double unbounded = std::numeric_limits<double>::max();
     const Size offered = along_height ? Size{unbounded, available.height} : Size{available.width, unbounded};
     double thickness = 0.0;
+    // The panel takes the length it is offered. Offered none (an
+    // unconstrained proposal, practical_unbounded_extent), it reports its
+    // natural length: its longest row's strips at their content lengths, as
+    // arrange gives them. Echoing the proposal made a 1e9-long panel.
+    double longest_row = 0.0;
     for (const std::vector<std::shared_ptr<ToolStrip>>& row : rows()) {
         double row_thickness = 0.0;
+        double row_length = 0.0;
         for (const std::shared_ptr<ToolStrip>& strip : row) {
             if (!(*strip).visible.read()) {
                 continue;
             }
             row_thickness = std::max(row_thickness, strip_thickness(*strip, along_height, offered));
+            const double wanted = (*strip).content_length();
+            if (std::isfinite(wanted) && wanted > 0.0) {
+                row_length += wanted;
+            }
         }
         thickness += row_thickness;
+        longest_row = std::max(longest_row, row_length);
     }
+    const double offered_length = along_height ? available.height : available.width;
+    const double length = offered_length >= practical_unbounded_extent ? longest_row : offered_length;
     if (along_height) {
-        const Size result{std::min(available.width, thickness), available.height};
+        const Size result{std::min(available.width, thickness), length};
         return result;
     }
-    const Size result{available.width, std::min(available.height, thickness)};
+    const Size result{length, std::min(available.height, thickness)};
     return result;
 }
 
