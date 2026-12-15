@@ -249,6 +249,7 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
     snapshot.high_contrast = presentation_settings_.high_contrast;
     snapshot.reduced_motion = presentation_settings_.reduced_motion;
     snapshot.sound_enabled = presentation_settings_.sound_enabled;
+    snapshot.assistive_technology_active = presentation_settings_.assistive_technology_active;
     snapshot.theme_id = std::string((*theme_).id());
     snapshot.window_active = active_;
     snapshot.window_occluded = occluded_;

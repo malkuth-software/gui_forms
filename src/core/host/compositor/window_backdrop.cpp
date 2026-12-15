@@ -71,7 +71,8 @@ std::string CompositorState::to_json() const {
            << ",\"reduced_motion\":" << (reduced_motion ? "true" : "false")
            << ",\"text_scale\":" << detail::JsonNumber{text_scale}
            << ",\"increased_contrast\":" << (increased_contrast ? "true" : "false")
-           << ",\"dark_scheme\":" << (dark_scheme ? "true" : "false") << '}';
+           << ",\"dark_scheme\":" << (dark_scheme ? "true" : "false")
+           << ",\"assistive_technology\":" << (assistive_technology ? "true" : "false") << '}';
     return output.str();
 }
 

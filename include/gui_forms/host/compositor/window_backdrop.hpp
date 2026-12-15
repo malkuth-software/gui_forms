@@ -109,6 +109,13 @@ struct GUI_FORMS_API CompositorState final {
     // setting. A window follows it only while its application's automatic
     // color scheme is on (ApplicationResources::set_automatic_colour_scheme).
     bool dark_scheme{};
+    // An assistive technology (a screen reader, or another accessibility
+    // client) is reading the host's accessibility tree: Windows
+    // UiaClientsAreListening, macOS VoiceOver, Linux org.a11y.Status
+    // IsEnabled or ScreenReaderEnabled. False where the host cannot say. A
+    // window copies it into PresentationSettings::assistive_technology_active;
+    // it never changes how a window lays out or draws.
+    bool assistive_technology{};
     // The host's accent and text-selection colors, empty where it reports
     // none: hints a theme's env() may read (SystemColourHints).
     SystemColourHints system_colours{};
@@ -125,7 +132,8 @@ struct GUI_FORMS_API CompositorState final {
                left.reduced_transparency == right.reduced_transparency &&
                left.high_contrast == right.high_contrast && left.reduced_motion == right.reduced_motion &&
                left.text_scale == right.text_scale && left.increased_contrast == right.increased_contrast &&
-               left.dark_scheme == right.dark_scheme && left.system_colours == right.system_colours;
+               left.dark_scheme == right.dark_scheme && left.assistive_technology == right.assistive_technology &&
+               left.system_colours == right.system_colours;
     }
 };
 

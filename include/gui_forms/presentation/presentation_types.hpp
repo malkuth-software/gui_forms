@@ -102,6 +102,12 @@ struct GUI_FORMS_API PresentationSettings final {
     // shows_media_content) is bounded by its own minimum_scale alone.
     // Above 0 and at most 1.
     double minimum_content_scale{0.5};
+    // An assistive technology (a screen reader, or another client of the
+    // host's accessibility tree) is attached (CompositorState::
+    // assistive_technology): the host's fact alone, with no override. It
+    // never changes layout or drawing; an application may read it to say
+    // more through its semantics, or to skip work no one would read.
+    bool assistive_technology_active{};
     friend constexpr bool operator==(const PresentationSettings& left,
                                      const PresentationSettings& right) noexcept {
         return left.text_scale == right.text_scale &&
@@ -115,7 +121,8 @@ struct GUI_FORMS_API PresentationSettings final {
                left.pointer == right.pointer &&
                left.caret == right.caret &&
                left.colour_scheme == right.colour_scheme &&
-               left.minimum_content_scale == right.minimum_content_scale;
+               left.minimum_content_scale == right.minimum_content_scale &&
+               left.assistive_technology_active == right.assistive_technology_active;
     }
 };
 
