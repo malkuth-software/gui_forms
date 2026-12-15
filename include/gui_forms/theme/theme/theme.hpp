@@ -279,7 +279,26 @@ private:
     // thread. Filled and switched on the UI thread only (hence mutable: a
     // theme is shared const).
     mutable std::vector<std::shared_ptr<const HostHighContrast>> host_records_{};
-    mutable std::atomic<const HostHighContrast*> host_in_force_{nullptr};
+    // The records in force, as an atomic that copies by its value, so that a
+    // copied theme (it copies host_records_ too) keeps Theme copyable and names
+    // the same record in force.
+    class InForce final {
+    public:
+        InForce() noexcept = default;
+        InForce(const InForce& other) noexcept : pointer_(other.load(std::memory_order_acquire)) {}
+        InForce& operator=(const InForce& other) noexcept {
+            store(other.load(std::memory_order_acquire), std::memory_order_release);
+            return *this;
+        }
+        [[nodiscard]] const HostHighContrast* load(std::memory_order order) const noexcept {
+            return pointer_.load(order);
+        }
+        void store(const HostHighContrast* value, std::memory_order order) noexcept { pointer_.store(value, order); }
+
+    private:
+        std::atomic<const HostHighContrast*> pointer_{nullptr};
+    };
+    mutable InForce host_in_force_{};
 };
 
 // The Windows-familiar `windows-professional` theme's definition, a copy
