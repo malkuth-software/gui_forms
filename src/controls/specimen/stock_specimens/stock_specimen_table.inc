@@ -92,7 +92,7 @@
     {"scroll_bar", "Scrolling", Size{18.0, 160.0}, "Scroll bar", &make_plain<ScrollBar>, nullptr, ""},
     {"h_scroll_bar", "Scrolling", Size{224.0, 18.0}, "H scroll bar", &make_plain<HScrollBar>, nullptr, ""},
     {"v_scroll_bar", "Scrolling", Size{18.0, 160.0}, "V scroll bar", &make_plain<VScrollBar>, nullptr, ""},
-    {"timeline_strip", "Scrolling", Size{224.0, 160.0}, "Timeline strip", &make_plain<TimelineStrip>, nullptr, ""},
+    {"timeline_strip", "Scrolling", Size{224.0, 160.0}, "Timeline strip", &make_plain<TimelineStrip>, nullptr, "labels a scroll bar's track and draws nothing until it is given a bar and labels"},
     {"menu_strip", "Menus and commands", Size{360.0, 26.0}, "Menu strip", &make_menu_strip, nullptr, ""},
     {"tool_strip", "Menus and commands", Size{360.0, 32.0}, "Tool strip", &make_tool_strip, nullptr, ""},
     {"ribbon_font_control", "Menus and commands", Size{260.0, 28.0}, "Ribbon font control", &make_ribbon_font_control, nullptr, ""},
