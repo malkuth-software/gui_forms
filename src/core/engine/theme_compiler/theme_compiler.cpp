@@ -2121,6 +2121,9 @@ detail::FloorTheme detail::evaluate_floor_theme(std::string_view id, std::string
     }
     definition.structure.geometry.scroll_arrows = chosen.scroll_arrows;
     definition.structure.geometry.splitter_grip_reach = chosen.splitter_grip_reach;
+    definition.structure.geometry.focus_ring_width = chosen.focus_ring_width;
+    definition.structure.geometry.focus_ring_offset = chosen.focus_ring_offset;
+    definition.structure.state_layers = chosen.state_layers;
     definition.compatibility.face = chosen.face;
     definition.compatibility.face_light = chosen.face_light;
     definition.compatibility.paper = chosen.paper;
@@ -2174,7 +2177,7 @@ detail::FloorSheetEvaluation detail::evaluate_floor_sheet(std::string_view file,
     const CompiledThemeRules& rules = (*compiled.theme).engine().rules();
     for (std::size_t index = 0U; index < control_visual_role_count; ++index) {
         const ControlVisualRole role = static_cast<ControlVisualRole>(index);
-        fill_family_recipes(rules, role, structure, definition.roles[index]);
+        fill_family_recipes(rules, role, structure, definition.structure.state_layers, definition.roles[index]);
     }
     result.evaluated = true;
     return result;

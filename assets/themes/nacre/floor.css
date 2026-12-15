@@ -37,7 +37,7 @@
   border: 1px solid #ffffff00;
   border-radius: 0;
 }
-:family(card), :family(notice) {
+:family(card), :family(popup), :family(notice) {
   background: linear-gradient(to bottom, #faf7f6, #edebed 70%, #e6e4e8);
   border: 1px solid #667679;
   border-radius: 6px;
@@ -49,7 +49,7 @@
   border: 1px solid #667679;
   border-radius: 4px;
 }
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(notice):state(selected), :family(tool-tip):state(selected) {
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected), :family(notice):state(selected), :family(tool-tip):state(selected) {
   background: #bce1d4;
   color: #163044;
   muted-color: #163044;

@@ -83,7 +83,7 @@ constexpr std::string_view classic_sheet = R"css(/* classic: the Windows 2000 lo
   border-radius: 0;
   keylines: #404040 #d4d0c8 #d4d0c8 #404040;
 }
-:family(card), :family(notice) {
+:family(card), :family(popup), :family(notice) {
   background: #d4d0c8;
   border: 1px solid #404040;
   border-color: #ffffff #404040 #404040 #ffffff;
@@ -96,7 +96,7 @@ constexpr std::string_view classic_sheet = R"css(/* classic: the Windows 2000 lo
   border-radius: 0;
   color: #000000;
 }
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected),
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected),
 :family(notice):state(selected), :family(tool-tip):state(selected) {
   background: #ffffff;
   border-color: #404040;
@@ -335,7 +335,7 @@ constexpr std::string_view modern_flat_sheet = R"css(/* modern-flat: a flat mode
   border: 1px solid #e0e0e0;
   border-radius: 0;
 }
-:family(card), :family(notice), :family(tool-tip) {
+:family(card), :family(popup), :family(notice), :family(tool-tip) {
   background: #ffffff;
   border: 1px solid #767676;
   border-radius: 4px;
@@ -344,7 +344,7 @@ constexpr std::string_view modern_flat_sheet = R"css(/* modern-flat: a flat mode
   border-radius: 2px;
   color: #000000;
 }
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected),
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected),
 :family(notice):state(selected), :family(tool-tip):state(selected) {
   background: #cce4f7;
   border-color: #005499;
@@ -567,7 +567,7 @@ constexpr std::string_view xp_style_sheet = R"css(/* xp-style: a Luna-like look 
   border: 1px solid #aca899;
   border-radius: 0;
 }
-:family(card) {
+:family(card), :family(popup) {
   background: #ffffff;
   border: 1px solid #86867b;
   border-radius: 4px;
@@ -583,7 +583,7 @@ constexpr std::string_view xp_style_sheet = R"css(/* xp-style: a Luna-like look 
   border-radius: 0;
   color: #000000;
 }
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected),
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected),
 :family(notice):state(selected), :family(tool-tip):state(selected) {
   background: #dde7f7;
   border-color: #2267cb;
@@ -906,7 +906,7 @@ constexpr std::string_view windows7_style_sheet = R"css(/* windows7-style: an Ae
   border: 1px solid #a0a0a0;
   border-radius: 0;
 }
-:family(card) {
+:family(card), :family(popup) {
   background: #ffffff;
   border: 1px solid #858c8e;
   border-radius: 3px;
@@ -924,7 +924,7 @@ constexpr std::string_view windows7_style_sheet = R"css(/* windows7-style: an Ae
   border-radius: 3px;
   color: #000000;
 }
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected),
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected),
 :family(notice):state(selected), :family(tool-tip):state(selected) {
   background: #cce8ff;
   border-color: #3c7fb1;
@@ -1381,7 +1381,7 @@ constexpr std::string_view macos_style_sheet = R"css(/* macos-style, light: a ma
   border: 1px solid #0000001f;
   border-radius: 0;
 }
-:family(card) {
+:family(card), :family(popup) {
   background: #00000004;
   border: 1px solid #949494;
   border-radius: 12px;
@@ -1399,7 +1399,7 @@ constexpr std::string_view macos_style_sheet = R"css(/* macos-style, light: a ma
   color: #000000;
   glyph-color: #1a1a1a;
 }
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected),
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected),
 :family(notice):state(selected), :family(tool-tip):state(selected) {
   background: #00000024;
   border-color: #949494;
@@ -1613,7 +1613,7 @@ constexpr std::string_view macos_style_dark_sheet = R"css(/* macos-style, dark: 
   border: 1px solid #ffffff1a;
   border-radius: 0;
 }
-:family(card) {
+:family(card), :family(popup) {
   background: #ffffff04;
   border: 1px solid #676767;
   border-radius: 12px;
@@ -1631,7 +1631,7 @@ constexpr std::string_view macos_style_dark_sheet = R"css(/* macos-style, dark: 
   color: #f5f5f5;
   glyph-color: #f5f5f5;
 }
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected),
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected),
 :family(notice):state(selected), :family(tool-tip):state(selected) {
   background: #ffffff24;
   border-color: #676767;

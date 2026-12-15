@@ -78,6 +78,20 @@ PartShape shape_of(const CompositePartDefinition& part) noexcept {
     return shape;
 }
 
+// A part as a target of the hit partition: its box, its shape for a shaped
+// hit, a box's rectangle otherwise, and its authored `hit-expand` as reach.
+HitTarget part_hit_target(const CompositePartDefinition& part, const Rect box) noexcept {
+    HitTarget target{};
+    target.bounds = box;
+    if (part.hit == ControlPartHit::shape) {
+        target.shape = shape_of(part);
+    }
+    if (part.hit == ControlPartHit::expand) {
+        target.reach = part.hit_expand;
+    }
+    return target;
+}
+
 // The radius a part is painted with: its declared radius, or the shape's
 // for a pill or a circle (the recipe has no shape kinds of its own yet).
 stxlib::Optional<double> paint_radius(const CompositePartDefinition& part, const Rect box) noexcept {
@@ -1028,34 +1042,46 @@ void CompositeControl::on_paint(Painter& painter, const Rect local_damage) {
 
 void CompositeControl::paint_hook(Painter&, const CompositePaintHook&) {}
 
+// The hit partition over the composite's parts (part_shape.hpp,
+// partition_hit; owner ruling of 2026-12-15), without gathering them: the
+// topmost part painting the point takes it; elsewhere the part whose grown
+// region holds the point, within the client area, nearest by distance to
+// its box, the topmost at a tie.
 stxlib::Optional<std::size_t> CompositeControl::part_at(const Point local_point) const {
     ensure_geometry();
     const Rect client = client_rectangle();
+    // Painted bounds win, the topmost (last declared) first.
     for (std::size_t offset = geometry_.count; offset > 2U; --offset) {
         const std::size_t index = offset - 1U;
         const CompositePartDefinition& part = (*definition_).parts[index];
         if (part.hit == ControlPartHit::none || !geometry_.present[index]) {
             continue;
         }
-        const Rect box = geometry_.published[index];
-        bool hit = false;
-        if (part.hit == ControlPartHit::box) {
-            hit = box.contains(local_point);
-        } else if (part.hit == ControlPartHit::expand) {
-            const Rect grown{box.x - part.hit_expand, box.y - part.hit_expand, box.width + part.hit_expand * 2.0,
-                             box.height + part.hit_expand * 2.0};
-            hit = grown.contains(local_point) && client.contains(local_point);
-        } else {
-            PartHitRegion region{};
-            region.bounds = box;
-            region.shape = shape_of(part);
-            hit = part_hit(region, local_point);
-        }
-        if (hit) {
+        if (hit_target_paints(part_hit_target((*definition_).parts[index], geometry_.published[index]), local_point)) {
             return stxlib::Optional<std::size_t>::of(index);
         }
     }
-    return stxlib::Optional<std::size_t>::none();
+    // Unclaimed space: the nearest grown region; a strictly nearer one
+    // replaces the choice, so the topmost wins a tie.
+    stxlib::Optional<std::size_t> chosen = stxlib::Optional<std::size_t>::none();
+    double nearest = 0.0;
+    for (std::size_t offset = geometry_.count; offset > 2U; --offset) {
+        const std::size_t index = offset - 1U;
+        const CompositePartDefinition& part = (*definition_).parts[index];
+        if (part.hit == ControlPartHit::none || !geometry_.present[index]) {
+            continue;
+        }
+        const stxlib::Optional<double> reach = hit_target_reach(part_hit_target((*definition_).parts[index], geometry_.published[index]), client, local_point);
+        const double* const distance = reach.value();
+        if (distance == nullptr) {
+            continue;
+        }
+        if (chosen.absent() || *distance < nearest) {
+            chosen = stxlib::Optional<std::size_t>::of(index);
+            nearest = *distance;
+        }
+    }
+    return chosen;
 }
 
 // -- input -------------------------------------------------------------------------

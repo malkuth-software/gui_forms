@@ -12,7 +12,7 @@
     "marks": ["check", "indeterminate", "radio_dot", "toggle_knob", "arrow_up", "arrow_down", "arrow_left", "arrow_right", "chevron_down", "chevron_right", "close", "grip_dots", "dialog_launcher", "more", "overflow", "customize", "pin", "dock_shape", "underline", "pencil", "asterisk", "error", "search", "information", "warning", "success", "chevron_left", "minimize", "maximize", "restore", "ellipsis", "music", "music_off", "speaker", "speaker_off", "motion", "motion_off", "gear", "back"],
     "engine_inputs": ["pointer_x", "pointer_y", "time_in_state", "display_scale", "text_scale"],
     "values": ["accent_index", "text_orientation", "dock_region", "content_color", "authored_color", "text_tone", "pointed_face", "part_profile", "arc_angles", "text_angle"],
-    "families": ["window", "panel", "card", "button", "accent_button", "command_button", "choice", "editor", "menu_item", "selection", "progress", "tool_tip", "link", "visited_link", "notice", "badge"],
+    "families": ["window", "panel", "card", "button", "accent_button", "command_button", "choice", "editor", "menu_item", "selection", "progress", "tool_tip", "link", "visited_link", "notice", "badge", "popup"],
     "semantic_roles": ["generic", "group", "static_text", "button", "check_box", "radio_button", "link", "text_box", "list", "list_item", "check_list_item", "combo_box", "slider", "scroll_bar", "progress_bar", "image", "tab_group", "tab", "split_pane", "numeric_field", "tool_tip", "date_picker", "calendar", "date_cell", "property_grid", "property_group", "property_row", "menu_bar", "menu_bar_item", "menu", "menu_item", "separator", "toolbar", "radio_group", "split_button", "menu_button", "pane", "tab_panel", "tree", "tree_item", "table", "row", "cell", "column_header", "row_header", "tree_grid", "dialog", "status_bar", "live_region", "meter", "toggle_switch", "search_box", "figure", "document", "heading"],
     "semantic_actions": ["focus", "press", "select", "increment", "decrement", "expand", "collapse", "show_menu", "set_value", "close", "scroll", "custom"],
     "semantic_states": ["enabled", "visible", "focusable", "focused", "selected", "checked", "mixed", "read_only", "expanded", "busy", "protected_content", "invalid", "checkable", "multiselectable", "required"],
@@ -203,7 +203,7 @@
         "cost": {"per_device_pixel": 512, "fixed": 64, "preparation_per_device_pixel": 0},
         "outsets": [8, 8, 8, 8],
         "parameters": [
-          {"name": "recipe", "kind": "choice", "choices": ["window", "panel", "card", "button", "accent_button", "command_button", "choice", "editor", "menu_item", "selection", "progress", "tool_tip", "link", "visited_link", "notice", "badge", "family"], "default": "family", "animated": false},
+          {"name": "recipe", "kind": "choice", "choices": ["window", "panel", "card", "button", "accent_button", "command_button", "choice", "editor", "menu_item", "selection", "progress", "tool_tip", "link", "visited_link", "notice", "badge", "popup", "family"], "default": "family", "animated": false},
           {"name": "shape", "kind": "choice", "choices": ["rounded_rectangle", "pill", "circle", "cap_start", "cap_end"], "default": "rounded_rectangle", "animated": false}
         ]
       },
@@ -243,7 +243,7 @@
           {"name": "blur", "kind": "number", "minimum": 0, "maximum": 8, "default": 6, "animated": false},
           {"name": "tint", "kind": "colour", "default": "#ffffff40", "animated": false},
           {"name": "corner", "kind": "number", "minimum": 0, "maximum": 64, "default": 0, "animated": false},
-          {"name": "recipe", "kind": "choice", "choices": ["none", "window", "panel", "card", "button", "accent_button", "command_button", "choice", "editor", "menu_item", "selection", "progress", "tool_tip", "link", "visited_link", "notice", "badge"], "default": "none", "animated": false},
+          {"name": "recipe", "kind": "choice", "choices": ["none", "window", "panel", "card", "button", "accent_button", "command_button", "choice", "editor", "menu_item", "selection", "progress", "tool_tip", "link", "visited_link", "notice", "badge", "popup"], "default": "none", "animated": false},
           {"name": "layers", "kind": "choice", "choices": ["filter", "material"], "default": "filter", "animated": false}
         ]
       },

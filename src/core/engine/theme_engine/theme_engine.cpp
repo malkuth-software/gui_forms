@@ -9,6 +9,7 @@
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/window/window.hpp"
 #include "../part_painting/built_in_recipe.hpp"
+#include "../theme_recipes/theme_recipes.hpp"
 #include "../../theme/dark_variant/dark_variant.hpp"
 #include "../../theme/theme/forced_high_contrast.hpp"
 #include "../../surface_root/access/surface_engine_access.hpp"
@@ -52,17 +53,31 @@ namespace gui_forms {
 double text_role_em(const Control& control, TextRole role) noexcept {
     const ThemeTypographyTokens& tokens = control.effective_theme().structure().typography;
     double size = tokens.control.size;
+    // The role's text class (gui-study item 29): its user factor scales it.
+    TextClass text_class = TextClass::body;
     switch (role) {
     case TextRole::ui: size = tokens.control.size; break;
     case TextRole::field: size = tokens.field.size; break;
-    case TextRole::caption: size = tokens.caption.size; break;
-    case TextRole::heading: size = tokens.heading.size; break;
-    case TextRole::title: size = tokens.title.size; break;
-    case TextRole::monospace: size = tokens.monospace.size; break;
+    case TextRole::caption:
+        size = tokens.caption.size;
+        text_class = TextClass::caption;
+        break;
+    case TextRole::heading:
+        size = tokens.heading.size;
+        text_class = TextClass::title;
+        break;
+    case TextRole::title:
+        size = tokens.title.size;
+        text_class = TextClass::title;
+        break;
+    case TextRole::monospace:
+        size = tokens.monospace.size;
+        text_class = TextClass::monospace;
+        break;
     case TextRole::count:
     default: break; // Not a role: the ui role's size.
     }
-    const double em = size * control.effective_text_scale();
+    const double em = size * control.effective_text_scale(text_class);
     return em;
 }
 
@@ -818,9 +833,17 @@ constexpr double built_in_group_margin = 4.0;
 
 // Whether `assembled` was assembled from `floor` and the winning fields of
 // `resolution` in the compiled rules numbered `rules_serial`.
+// What the state rule derives an assembly with (gui-study item 27): the
+// theme's table and the part's content colour; no table where the pass
+// derives nothing (forced high contrast's content colours).
+struct StateRuleInput final {
+    const StateLayerTable* table{};
+    Color content{};
+};
+
 bool same_assembly(const AssembledPartMaterial& assembled, std::uint64_t rules_serial, const SurfaceMaterial& floor,
-                   Size box, MaterialAssemblyContext context,
-                   const CompiledThemeRules::Resolution& resolution) noexcept {
+                   Size box, MaterialAssemblyContext context, const CompiledThemeRules::Resolution& resolution,
+                   const StateRuleInput& state) noexcept {
     if (assembled.rules_serial != rules_serial || assembled.inline_serial != resolution.inline_serial) {
         return false;
     }
@@ -839,8 +862,39 @@ bool same_assembly(const AssembledPartMaterial& assembled, std::uint64_t rules_s
     if (!(assembled.current_colour == context.current_colour)) {
         return false;
     }
+    const StateLayer layer = state.table != nullptr ? resolution.state_layer : StateLayer::none;
+    const bool disabled = state.table != nullptr && resolution.state_disabled;
+    if (assembled.state_layer != layer || assembled.state_disabled != disabled ||
+        !(assembled.state_content == state.content)) {
+        return false;
+    }
     const bool same_floor = assembled.floor == floor;
     return same_floor;
+}
+
+// The assembly of `floor` and `resolution`'s fields into `held`, its
+// identity recorded, then the state rule over it where `state` names a
+// table.
+void assemble_into(AssembledPartMaterial& held, std::uint64_t rules_serial, const SurfaceMaterial& floor, Size size,
+                   Size keyed, MaterialAssemblyContext context, const CompiledThemeRules::Resolution& resolution,
+                   const StateRuleInput& state) {
+    held.rules_serial = rules_serial;
+    held.inline_serial = resolution.inline_serial;
+    held.user_serial = resolution.user_serial;
+    held.look_serial = resolution.look_serial;
+    held.fields = resolution.materials;
+    held.box = keyed;
+    held.em = context.em;
+    held.device_pixel = context.device_pixel;
+    held.current_colour = context.current_colour;
+    held.state_layer = state.table != nullptr ? resolution.state_layer : StateLayer::none;
+    held.state_disabled = state.table != nullptr && resolution.state_disabled;
+    held.state_content = state.content;
+    held.floor = floor;
+    assemble_material(floor, resolution.materials, size, context, held.material);
+    if (state.table != nullptr) {
+        detail::apply_state_layers(*state.table, resolution, state.content, held.material);
+    }
 }
 
 // A window's unkept assemblies, lent by ThemeEngine::paint_planned (which
@@ -860,7 +914,8 @@ struct UnkeptAssemblies final {
 const SurfaceMaterial& unkept_assembly(UnkeptAssemblies& window, std::uint64_t rules_serial,
                                        const SurfaceMaterial& floor, Rect box, MaterialAssemblyContext context,
                                        const CompiledThemeRules::Resolution& resolution,
-                                       const stxlib::Optional<ControlVisualRole>& darkened) {
+                                       const stxlib::Optional<ControlVisualRole>& darkened,
+                                       const StateRuleInput& state) {
     // The box keys the assembly only where a field reads it; so does the em.
     const Size size{box.width, box.height};
     const Size keyed = material_fields_read_box(resolution.materials) ? size : Size{};
@@ -869,7 +924,7 @@ const SurfaceMaterial& unkept_assembly(UnkeptAssemblies& window, std::uint64_t r
         if (!entry.filled || entry.darkened != darkened) {
             continue;
         }
-        if (same_assembly(entry.assembled, rules_serial, floor, keyed, context, resolution)) {
+        if (same_assembly(entry.assembled, rules_serial, floor, keyed, context, resolution, state)) {
             return entry.assembled.material;
         }
     }
@@ -877,17 +932,7 @@ const SurfaceMaterial& unkept_assembly(UnkeptAssemblies& window, std::uint64_t r
     UnkeptPartAssembly& entry = entries[next];
     next = (next + 1U) % unkept_part_assembly_count;
     AssembledPartMaterial& held = entry.assembled;
-    held.rules_serial = rules_serial;
-    held.inline_serial = resolution.inline_serial;
-    held.user_serial = resolution.user_serial;
-    held.look_serial = resolution.look_serial;
-    held.fields = resolution.materials;
-    held.box = keyed;
-    held.em = context.em;
-    held.device_pixel = context.device_pixel;
-    held.current_colour = context.current_colour;
-    held.floor = floor;
-    assemble_material(floor, resolution.materials, size, context, held.material);
+    assemble_into(held, rules_serial, floor, size, keyed, context, resolution, state);
     const ControlVisualRole* const darkened_role = darkened.value();
     if (darkened_role != nullptr) {
         detail::darken_material(held.material, *darkened_role);
@@ -905,10 +950,12 @@ const SurfaceMaterial& unkept_assembly(UnkeptAssemblies& window, std::uint64_t r
 // `kept` or the window.
 const SurfaceMaterial& authored_material(UnkeptAssemblies& window, EnginePartRecord* kept, std::uint64_t rules_serial,
                                          const SurfaceMaterial& floor, Rect box, MaterialAssemblyContext context,
-                                         const CompiledThemeRules::Resolution& resolution, Metrics& metrics) {
+                                         const CompiledThemeRules::Resolution& resolution, Metrics& metrics,
+                                         const StateRuleInput& state) {
     if (kept == nullptr) {
         const stxlib::Optional<ControlVisualRole> light{};
-        const SurfaceMaterial& unkept = unkept_assembly(window, rules_serial, floor, box, context, resolution, light);
+        const SurfaceMaterial& unkept =
+            unkept_assembly(window, rules_serial, floor, box, context, resolution, light, state);
         return unkept;
     }
     // The box keys the assembly only where a field reads it, so that a
@@ -916,23 +963,13 @@ const SurfaceMaterial& authored_material(UnkeptAssemblies& window, EnginePartRec
     const Size size{box.width, box.height};
     const Size keyed = material_fields_read_box(resolution.materials) ? size : Size{};
     std::unique_ptr<AssembledPartMaterial>& held = (*kept).assembled_material;
-    if (held != nullptr && same_assembly(*held, rules_serial, floor, keyed, context, resolution)) {
+    if (held != nullptr && same_assembly(*held, rules_serial, floor, keyed, context, resolution, state)) {
         return (*held).material;
     }
     if (held == nullptr) {
         held = std::make_unique<AssembledPartMaterial>();
     }
-    (*held).rules_serial = rules_serial;
-    (*held).inline_serial = resolution.inline_serial;
-    (*held).user_serial = resolution.user_serial;
-    (*held).look_serial = resolution.look_serial;
-    (*held).fields = resolution.materials;
-    (*held).box = keyed;
-    (*held).em = context.em;
-    (*held).device_pixel = context.device_pixel;
-    (*held).current_colour = context.current_colour;
-    (*held).floor = floor;
-    assemble_material(floor, resolution.materials, size, context, (*held).material);
+    assemble_into(*held, rules_serial, floor, size, keyed, context, resolution, state);
     metrics.record_engine_material_assembly();
     return (*held).material;
 }
@@ -1020,8 +1057,11 @@ bool show_content_in_high_contrast(const Control& control, const PartPaint& part
         relative.em = text_role_em(control, resolved_text_role(control, resolution.font));
     }
     relative.current_colour = *part.content_color.value();
+    // A content colour is data: the state rule does not derive it.
+    const StateRuleInput underived{};
     const SurfaceMaterial& content = unkept_assembly(unkept, rules_serial, recipe.recipe().material, part.bounds,
-                                                     relative, resolution, stxlib::Optional<ControlVisualRole>::none());
+                                                     relative, resolution, stxlib::Optional<ControlVisualRole>::none(),
+                                                     underived);
     framed.fills = content.fills;
     framed.shadows.clear();
     framed.glows.clear();
@@ -1859,14 +1899,21 @@ const SurfaceMaterial* ThemeEngine::built_in_part_material(const Control& contro
     }
     UnkeptAssemblies unkept{detail::SurfaceEngineAccess::unkept_assemblies(*window), detail::SurfaceEngineAccess::unkept_next(*window),
                             (*window).metrics()};
+    // The state rule lays the part's text over the fills a stateless rule
+    // set; a content colour (W-7) is data and derives nothing.
+    StateRuleInput state{};
+    if (!part.content_color.present()) {
+        state.table = &theme.structure().state_layers;
+        state.content = floor.recipe().text;
+    }
     if (darkened) {
         const stxlib::Optional<ControlVisualRole> darkened_role = stxlib::Optional<ControlVisualRole>::of(part.family);
         const SurfaceMaterial& dark = unkept_assembly(unkept, rules_.serial(), floor.recipe().material, part.bounds,
-                                                      relative, resolution, darkened_role);
+                                                      relative, resolution, darkened_role, state);
         return &dark;
     }
     const SurfaceMaterial& assembled = authored_material(unkept, run.kept, rules_.serial(), floor.recipe().material,
-                                                         part.bounds, relative, resolution, (*window).metrics());
+                                                         part.bounds, relative, resolution, (*window).metrics(), state);
     return &assembled;
 }
 
@@ -2047,9 +2094,13 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
             }
             UnkeptAssemblies unkept{detail::SurfaceEngineAccess::unkept_assemblies(*window), detail::SurfaceEngineAccess::unkept_next(*window),
                                     (*window).metrics()};
+            StateRuleInput state{};
+            state.table = &theme.structure().state_layers;
+            state.content = light.text;
             request.target.material = &unkept_assembly(unkept, rules_.serial(), light.material, part.bounds,
                                                        relative, resolution,
-                                                       stxlib::Optional<ControlVisualRole>::of((*material_role.value())));
+                                                       stxlib::Optional<ControlVisualRole>::of((*material_role.value())),
+                                                       state);
         } else if (resolution.materials_authored) {
             // The part's em and text colour, where a field reads them (P8c).
             MaterialAssemblyContext relative{};
@@ -2067,8 +2118,13 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
             }
             UnkeptAssemblies unkept{detail::SurfaceEngineAccess::unkept_assemblies(*window), detail::SurfaceEngineAccess::unkept_next(*window),
                                     (*window).metrics()};
+            StateRuleInput state{};
+            if (!part.content_color.present()) {
+                state.table = &control.effective_theme().structure().state_layers;
+                state.content = recipe.text;
+            }
             request.target.material = &authored_material(unkept, run.kept, rules_.serial(), recipe.material,
-                                                         part.bounds, relative, resolution, (*window).metrics());
+                                                         part.bounds, relative, resolution, (*window).metrics(), state);
         }
         // An authored background (owner decision T4-1) stands as the
         // material's only fill, under an important rule's primitive and

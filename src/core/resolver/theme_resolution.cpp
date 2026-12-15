@@ -819,6 +819,9 @@ ResolvedControlRecipe Theme::resolve_from_rules(const Control& control, ControlV
     }
     ControlVisualRecipe authored = floor;
     detail::apply_recipe_fields(fields, authored);
+    // A disabled control's text a stateless rule set follows the state
+    // rule (gui-study item 27).
+    detail::apply_disabled_text(structure().state_layers, fields, authored);
     if (!valid_control_visual_recipe(authored)) {
         return ResolvedControlRecipe(floor);
     }

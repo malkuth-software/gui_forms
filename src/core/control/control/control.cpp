@@ -2180,9 +2180,63 @@ void Control::release_children_iteratively(ChildList& children) noexcept {
 }
 
 double Control::effective_text_scale() const noexcept {
-    const detail::tracker::SurfaceFacts* const facts = surface_facts();
-    const double scale = facts != nullptr ? (*facts).presentation.text_scale : 1.0;
+    const double scale = effective_text_scale(TextClass::body);
     return scale;
+}
+
+double Control::effective_text_scale(TextClass text_class) const noexcept {
+    const std::size_t index = static_cast<std::size_t>(text_class);
+    if (index < static_cast<std::size_t>(TextClass::count)) {
+        text_classes_read_ = static_cast<std::uint8_t>(text_classes_read_ | (1U << index));
+    }
+    const detail::tracker::SurfaceFacts* const facts = surface_facts();
+    if (facts == nullptr) {
+        return 1.0;
+    }
+    const PresentationSettings& presentation = (*facts).presentation;
+    // The minimum sizes follow their own factor alone; text follows the
+    // text scale and its class's factor.
+    if (text_class == TextClass::minimum_size) {
+        return presentation.text_classes.minimum_size;
+    }
+    const double scale = presentation.text_scale * text_class_factor(presentation.text_classes, text_class);
+    return scale;
+}
+
+double Control::effective_minimum_size_scale() const noexcept {
+    const double scale = effective_text_scale(TextClass::minimum_size);
+    return scale;
+}
+
+bool Control::reads_text_class(TextClass text_class) const noexcept {
+    const std::size_t index = static_cast<std::size_t>(text_class);
+    if (index >= static_cast<std::size_t>(TextClass::count)) {
+        return false;
+    }
+    const bool read = (text_classes_read_ & (1U << index)) != 0U;
+    return read;
+}
+
+TextClass Control::text_class_of_font(const FontSpec& font) const noexcept {
+    const ThemeTypographyTokens& tokens = effective_theme().structure().typography;
+    if (font == tokens.caption) {
+        return TextClass::caption;
+    }
+    if (font == tokens.heading || font == tokens.title) {
+        return TextClass::title;
+    }
+    if (font == tokens.monospace) {
+        return TextClass::monospace;
+    }
+    return TextClass::body;
+}
+
+FontSpec Control::classed_font(FontSpec authored, TextClass text_class) const noexcept {
+    authored = admit_font(authored, font_context_of(*this));
+    const double scale = effective_text_scale(text_class);
+    authored.size *= scale;
+    authored.letter_spacing *= scale;
+    return authored;
 }
 
 namespace {
@@ -2204,11 +2258,8 @@ FontContext font_context_of(const Control& control) noexcept {
 } // namespace
 
 FontSpec Control::effective_font(FontSpec authored) const noexcept {
-    authored = admit_font(authored, font_context_of(*this));
-    const double scale = effective_text_scale();
-    authored.size *= scale;
-    authored.letter_spacing *= scale;
-    return authored;
+    const FontSpec scaled = classed_font(authored, text_class_of_font(authored));
+    return scaled;
 }
 
 ResolvedFont Control::resolved_text_font(FontSpec own) const noexcept {
@@ -2237,7 +2288,9 @@ ResolvedFont Control::resolved_text_font(FontSpec own) const noexcept {
 
 FontSpec Control::text_font(FontSpec own) const noexcept {
     const ResolvedFont resolved = resolved_text_font(own);
-    const FontSpec scaled = effective_font(resolved.font);
+    // The class is the font the control holds, before the theme's fields:
+    // a caption stays a caption whatever face the theme gives it.
+    const FontSpec scaled = classed_font(resolved.font, text_class_of_font(own));
     return scaled;
 }
 

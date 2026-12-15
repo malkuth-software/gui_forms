@@ -156,10 +156,10 @@ public:
         const Rect client = client_rectangle();
         const AnatomyStateSet states = base_anatomy_states();
         PartPaint shadow{.role = PartRole::shadow, .bounds = client, .states = states,
-                         .family = ControlVisualRole::tool_tip};
+                         .family = ControlVisualRole::popup};
         paint_part(painter, *this, shadow);
         PartPaint face{.role = PartRole::face, .bounds = client, .states = states,
-                       .family = ControlVisualRole::menu_item};
+                       .family = ControlVisualRole::popup};
         paint_part(painter, *this, face);
         const FontSpec font = owner_.field_font();
         double x = 0.0;

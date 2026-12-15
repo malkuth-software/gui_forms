@@ -4,7 +4,9 @@
 
 #include "../../theme/theme/visual_context_states.hpp"
 
+#include <algorithm>
 #include <cstddef>
+#include <stxlib/optional.hpp>
 #include <utility>
 
 // The recipe fields of a theme's compiled rules laid over its recipes: the
@@ -295,8 +297,113 @@ void apply_recipe_fields(const CompiledThemeRules::RecipeResolution& fields, Con
 }
 
 
+namespace {
+
+// A declaration set for the slot and not by a state-naming rule: the state
+// rule derives the slot from it.
+bool derives(const CompiledThemeRules::Resolution& resolution, MaterialField field) noexcept {
+    const std::size_t position = static_cast<std::size_t>(field);
+    const MaterialDeclaration* const declaration = resolution.materials[position];
+    const bool derived =
+        declaration != nullptr && !(*declaration).initial && !resolution.materials_state_named[position];
+    return derived;
+}
+
+// One fill layer through the rule: its colour, or each stop's, layered and
+// lowered; an image, procedural or finish layer keeps its pixels and takes
+// the lowering as opacity.
+void derive_fill_layer(const StateLayerTable& table, double strength, bool disabled, Color content,
+                       MaterialFillLayer& layer) noexcept {
+    if (layer.kind == MaterialFillKind::solid) {
+        Color colour = layered_colour(layer.color, content, strength);
+        if (disabled) {
+            colour = lowered_colour(colour, table.disabled_ground);
+        }
+        layer.color = colour;
+        return;
+    }
+    const bool gradient = layer.kind == MaterialFillKind::linear_gradient ||
+                          layer.kind == MaterialFillKind::radial_gradient ||
+                          layer.kind == MaterialFillKind::conic_gradient;
+    if (gradient) {
+        for (GradientStop& stop : layer.stops) {
+            Color colour = layered_colour(stop.color, content, strength);
+            if (disabled) {
+                colour = lowered_colour(colour, table.disabled_ground);
+            }
+            stop.color = colour;
+        }
+        return;
+    }
+    if (disabled) {
+        layer.opacity = layer.opacity * table.disabled_ground;
+    }
+}
+
+void lower_border(const StateLayerTable& table, const CompiledThemeRules::Resolution& resolution,
+                  MaterialField colour_field, stxlib::Optional<MaterialBorder>& edge) noexcept {
+    MaterialBorder* const border = edge.value();
+    if (border == nullptr || !derives(resolution, colour_field)) {
+        return;
+    }
+    (*border).color = lowered_colour((*border).color, table.disabled_content);
+}
+
+void lower_text(const StateLayerTable& table, const CompiledThemeRules::RecipeResolution& fields, RecipeField field,
+                Color& colour) noexcept {
+    const std::size_t position = static_cast<std::size_t>(field);
+    if (set_recipe_field(fields, field) == nullptr || fields.fields_state_named[position]) {
+        return;
+    }
+    colour = lowered_colour(colour, table.disabled_content);
+}
+
+} // namespace
+
+void apply_state_layers(const StateLayerTable& table, const CompiledThemeRules::Resolution& resolution,
+                        Color content, SurfaceMaterial& material) noexcept {
+    const double strength = state_layer_strength(table, resolution.state_layer);
+    const bool disabled = resolution.state_disabled;
+    if (strength <= 0.0 && !disabled) {
+        return;
+    }
+    // The layers compose_fills made: the declared colour first (where it
+    // shows), the declared image layers last.
+    const MaterialDeclaration* const colour =
+        resolution.materials[static_cast<std::size_t>(MaterialField::background_colour)];
+    const MaterialDeclaration* const images = resolution.materials[static_cast<std::size_t>(MaterialField::fills)];
+    if (derives(resolution, MaterialField::background_colour) && (*colour).colour.alpha != 0U &&
+        !material.fills.empty() && material.fills.front().kind == MaterialFillKind::solid) {
+        derive_fill_layer(table, strength, disabled, content, material.fills.front());
+    }
+    if (derives(resolution, MaterialField::fills)) {
+        const std::size_t declared = std::min((*images).fills.size(), material.fills.size());
+        for (std::size_t at = material.fills.size() - declared; at < material.fills.size(); ++at) {
+            derive_fill_layer(table, strength, disabled, content, material.fills[at]);
+        }
+    }
+    if (!disabled) {
+        return;
+    }
+    lower_border(table, resolution, MaterialField::border_top_colour, material.border);
+    lower_border(table, resolution, MaterialField::border_top_colour, material.border_edges.top);
+    lower_border(table, resolution, MaterialField::border_right_colour, material.border_edges.right);
+    lower_border(table, resolution, MaterialField::border_bottom_colour, material.border_edges.bottom);
+    lower_border(table, resolution, MaterialField::border_left_colour, material.border_edges.left);
+}
+
+void apply_disabled_text(const StateLayerTable& table, const CompiledThemeRules::RecipeResolution& fields,
+                         ControlVisualRecipe& recipe) noexcept {
+    if (!fields.state_disabled) {
+        return;
+    }
+    lower_text(table, fields, RecipeField::text, recipe.text);
+    lower_text(table, fields, RecipeField::muted_text, recipe.muted_text);
+    lower_text(table, fields, RecipeField::glyph, recipe.glyph);
+}
+
 void fill_family_recipes(const CompiledThemeRules& rules, ControlVisualRole role, const ControlVisualRecipe& base,
-                         ControlRoleRecipes& recipes) {
+                         const StateLayerTable& table, ControlRoleRecipes& recipes) {
     recipes = ControlRoleRecipes{};
     // A unit box: the sheet's geometry does not depend on it (header).
     const Size unit_box{1.0, 1.0};
@@ -313,6 +420,8 @@ void fill_family_recipes(const CompiledThemeRules& rules, ControlVisualRole role
             ControlVisualRecipe value = base;
             assemble_material(base.material, resolution.materials, unit_box, value.material);
             apply_recipe_fields(fields, value);
+            apply_state_layers(table, resolution, value.text, value.material);
+            apply_disabled_text(table, fields, value);
             ControlVisualRecipe& target = context.selected ? recipes.selected[index] : recipes.ordinary[index];
             target = std::move(value);
         }
@@ -335,6 +444,9 @@ ControlVisualRecipe resolve_family_recipe(const Theme& theme, ControlVisualRole 
     const Size unit_box{1.0, 1.0};
     assemble_material(floor.material, resolution.materials, unit_box, value.material);
     apply_recipe_fields(fields, value);
+    const StateLayerTable& table = theme.structure().state_layers;
+    apply_state_layers(table, resolution, value.text, value.material);
+    apply_disabled_text(table, fields, value);
     return value;
 }
 

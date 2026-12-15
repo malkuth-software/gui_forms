@@ -257,9 +257,9 @@ struct ContextMenu::Impl final {
             viewport_fit = ViewportFit{OverflowAnswer::clip};
             focusable = true;
             set_paint_plane(PaintPlane::overlay);
-            // The theme's card role, an overlay surface resolved per
-            // colour scheme, not a fixed light colour.
-            visual_role = ControlVisualRole::card;
+            // The theme's popup family, the one surface every popup
+            // resolves from (gui-study item 36), per colour scheme.
+            visual_role = ControlVisualRole::popup;
             border_style = BorderStyle::line;
         }
 
@@ -270,7 +270,7 @@ struct ContextMenu::Impl final {
             if (shadow_) {
                 PartPaint shadow;
                 shadow.role = PartRole::shadow;
-                shadow.family = ControlVisualRole::panel;
+                shadow.family = ControlVisualRole::popup;
                 shadow.bounds = local_bounds();
                 shadow.corner_radius.set(0.0);
                 paint_part(painter, *this, shadow);

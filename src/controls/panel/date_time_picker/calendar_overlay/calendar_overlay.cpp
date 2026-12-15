@@ -33,7 +33,7 @@ void CalendarOverlay::on_paint(Painter& painter, Rect) {
     const Rect body{0.0, 0.0, std::max(0.0, arranged.width - 3.0 * s),
                     std::max(0.0, arranged.height - 3.0 * s)};
     PartPaint surface;
-    surface.family = ControlVisualRole::panel;
+    surface.family = ControlVisualRole::popup;
     surface.role = PartRole::shadow;
     surface.bounds = body;
     surface.corner_radius.set(0.0);
@@ -46,7 +46,7 @@ void CalendarOverlay::on_paint(Painter& painter, Rect) {
     const std::string title = provider_.month_names[display_month_ - 1U] + " " +
                               std::to_string(display_year_);
     PartPaint heading;
-    heading.family = ControlVisualRole::panel;
+    heading.family = ControlVisualRole::popup;
     heading.role = PartRole::label;
     heading.alignment = PartTextAlignment::center;
     heading.tone = PartTextTone::ordinary;
@@ -100,7 +100,7 @@ void CalendarOverlay::on_paint(Painter& painter, Rect) {
         ++next_narrow_days_position;
         const Rect cell = calendar_detail::month_grid_cell_bounds(calendar_overlay_grid, column, s);
         PartPaint day_name;
-        day_name.family = ControlVisualRole::panel;
+        day_name.family = ControlVisualRole::popup;
         day_name.role = PartRole::label;
         day_name.alignment = PartTextAlignment::center;
         day_name.tone = PartTextTone::secondary;
@@ -163,13 +163,13 @@ void CalendarOverlay::on_paint(Painter& painter, Rect) {
     }
 
     PartPaint rule;
-    rule.family = ControlVisualRole::panel;
+    rule.family = ControlVisualRole::popup;
     rule.role = PartRole::divider;
     rule.bounds = {8.0 * s, 231.0 * s - 0.5, std::max(0.0, body.width - 16.0 * s), 1.0};
     paint_part(painter, *this, rule);
     // The keys' hint, a secondary line as the day names are.
     PartPaint hint;
-    hint.family = ControlVisualRole::panel;
+    hint.family = ControlVisualRole::popup;
     hint.role = PartRole::label;
     hint.alignment = PartTextAlignment::start;
     hint.tone = PartTextTone::secondary;

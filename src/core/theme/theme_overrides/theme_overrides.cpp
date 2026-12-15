@@ -2,6 +2,7 @@
 #include "gui_forms/theme/theme_overrides/theme_overrides.hpp"
 
 #include "gui_forms/theme/stock_anatomies/stock_anatomies.hpp"
+#include "gui_forms/theme/types/theme_types.hpp"
 
 #include <array>
 #include <charconv>
@@ -10,6 +11,8 @@
 #include <cstdint>
 #include <cstdio>
 #include <span>
+#include <string>
+#include <string_view>
 #include <system_error>
 
 namespace gui_forms {
@@ -176,9 +179,43 @@ void append_state(std::string& out, AnatomyState state) {
     return false;
 }
 
+[[nodiscard]] bool registered_family(std::string_view family) noexcept {
+    for (std::size_t index = 0U; index < control_visual_role_count; ++index) {
+        if (control_visual_role_name(static_cast<ControlVisualRole>(index)) == family) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// A family target: a registered family, a part some stock control
+// declares, and no control type beside it.
+[[nodiscard]] ThemeOverrideCheck check_family_target(const ThemeOverrideTarget& target) noexcept {
+    if (!target.control.empty() || !registered_family(target.family)) {
+        return ThemeOverrideCheck::unknown_family;
+    }
+    if (target.part.empty()) {
+        return ThemeOverrideCheck::accepted;
+    }
+    for (const ControlAnatomy& anatomy : stock_control_anatomies()) {
+        for (const PartDeclaration& candidate : anatomy.parts) {
+            if (candidate.name == target.part) {
+                return ThemeOverrideCheck::accepted;
+            }
+        }
+    }
+    return ThemeOverrideCheck::unknown_part;
+}
+
 } // namespace
 
 ThemeOverrideCheck ThemeOverrides::check_target(const ThemeOverrideTarget& target) noexcept {
+    // A family target's state is any standard one: a family is drawn by
+    // many control types, which take different states.
+    if (!target.family.empty()) {
+        const ThemeOverrideCheck family = check_family_target(target);
+        return family;
+    }
     const std::span<const ControlAnatomy> anatomies = stock_control_anatomies();
     const ControlAnatomy* anatomy = nullptr;
     for (const ControlAnatomy& candidate : anatomies) {
@@ -327,7 +364,13 @@ std::string ThemeOverrides::sheet_text() const {
             continue;
         }
         const ThemeOverrideTarget& target = properties_[first].target;
-        append_kebab(out, target.control);
+        if (!target.family.empty()) {
+            out.append(":family(");
+            append_kebab(out, target.family);
+            out.push_back(')');
+        } else {
+            append_kebab(out, target.control);
+        }
         if (!target.part.empty()) {
             out.append("::part(");
             append_kebab(out, target.part);
@@ -356,6 +399,19 @@ std::string ThemeOverrides::sheet_text() const {
         out.append("}\n");
     }
     return out;
+}
+
+UserThemeFiles ThemeOverrides::user_theme_files(std::string_view name) const {
+    UserThemeFiles files{};
+    files.name = std::string(name);
+    files.main_sheet = sheet_text();
+    files.header_implied = true;
+    return files;
+}
+
+ThemePackage ThemeOverrides::package(std::string_view name) const {
+    ThemePackage made = theme_sheet_package(sheet_text(), name);
+    return made;
 }
 
 } // namespace gui_forms

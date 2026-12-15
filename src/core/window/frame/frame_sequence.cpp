@@ -340,6 +340,7 @@ std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowC
     if (!(*Access::root(surface_)).is_alive()) {
         return std::nullopt;
     }
+    Access::refresh_focus_ring(surface_);
     const Size logical = Access::client_extent(surface_).size();
     const Rect window_bounds{0.0, 0.0, logical.width, logical.height};
     if (window_bounds.empty() || !window_bounds.finite()) {
@@ -437,6 +438,9 @@ std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowC
                             consumed_invalidations, chunks_rebuilt, chunks_reused);
         }
     }
+    // The focus ring over every plane, as the screen shows it.
+    const stx::Array<Rect, 1> ring_bounds{window_bounds};
+    Access::emit_focus_ring(surface_, nullptr, ring_bounds);
     if (options.include_model_sign) {
         const stx::Array<Rect, 1> whole{window_bounds};
         Access::emit_band(surface_, nullptr, whole);
@@ -1092,6 +1096,10 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
         // 2026-11-08): what lies beneath it in the band shows only where
         // its colour lets it. Composed at present time instead (owner
         // ruling, 2026-12-04), the host draws it over its raster's copy.
+        // The focus ring over every plane and overlay (gui-study item 26),
+        // unclipped by any control: under the band, which frames the
+        // window.
+        Access::emit_focus_ring(surface_, direct, painted);
         if (!Access::band_composed_at_present(surface_)) {
             Access::emit_band(surface_, direct, painted);
         }
@@ -1353,6 +1361,9 @@ void detail::FrameSequence::prepare_frame() {
     if (!Access::root(surface_) || !(*Access::root(surface_)).is_alive()) {
         return;
     }
+    // The focus ring follows focus at the settle, from the layout just
+    // committed (gui-study item 26): its damage is the overlay plane's.
+    Access::refresh_focus_ring(surface_);
     // With retained presenting off the walks record as they paint (the
     // reference path): the settle placed the damage, and the window's
     // backplane image is made between the backplane plane's recording and

@@ -1,5 +1,6 @@
 #include "../../collections/array.hpp"
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+#include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/theme.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/theme/gui_forms_theme/gui_forms_theme.hpp"
@@ -579,6 +580,11 @@ bool valid_structure(const ThemeStructureTokens& structure) noexcept {
         geometry.splitter_grip_reach > maximum_splitter_grip_reach) {
         return false;
     }
+    // The focus ring's lengths are physical (`dpx`): whole device pixels.
+    if (!admitted_physical_length(geometry.focus_ring_width) ||
+        !admitted_physical_length(geometry.focus_ring_offset)) {
+        return false;
+    }
 
     const ThemeTypographyTokens& typography = structure.typography;
     if (!valid_font_spec(typography.control) ||
@@ -587,6 +593,10 @@ bool valid_structure(const ThemeStructureTokens& structure) noexcept {
         !valid_font_spec(typography.heading) ||
         !valid_font_spec(typography.title) ||
         !valid_font_spec(typography.monospace)) {
+        return false;
+    }
+
+    if (!valid_state_layer_table(structure.state_layers)) {
         return false;
     }
 
@@ -2233,7 +2243,8 @@ ControlRoleRecipes derive_high_contrast_recipes(ControlRoleRecipes recipes, Cont
     // Pressed keeps the plain plate and ink inside the pressed edge, and
     // selected the state's palette inside the selection line.
     const bool container = family == ControlVisualRole::window || family == ControlVisualRole::panel ||
-                           family == ControlVisualRole::card || family == ControlVisualRole::choice ||
+                           family == ControlVisualRole::card || family == ControlVisualRole::popup ||
+                           family == ControlVisualRole::choice ||
                            family == ControlVisualRole::editor;
     const HighContrastPair selection = high_contrast_role(ColourRole::selection_ink_on_selection, palette);
     for (std::size_t index = 0; index < control_surface_state_count; ++index) {
@@ -2444,6 +2455,7 @@ std::string_view control_visual_role_name(ControlVisualRole role) noexcept {
     case ControlVisualRole::visited_link: return "visited_link";
     case ControlVisualRole::notice: return "notice";
     case ControlVisualRole::badge: return "badge";
+    case ControlVisualRole::popup: return "popup";
     case ControlVisualRole::count: return {};
     }
     return {};
@@ -2550,6 +2562,12 @@ ThemeDefinition windows_professional_theme_definition() {
                           Color::rgba(232, 237, 242),
                           Color::rgba(148, 162, 175), ink, 0.0);
     fill_professional_role(result.roles[static_cast<std::size_t>(ControlVisualRole::card)],
+        Color::rgba(255, 255, 255),
+                          Color::rgba(244, 247, 250),
+                          Color::rgba(151, 166, 179), ink, 6.0);
+    // Popups (gui-study item 36): the one surface every menu, drop-down,
+    // lookup list and calendar resolves from, a card's plate.
+    fill_professional_role(result.roles[static_cast<std::size_t>(ControlVisualRole::popup)],
         Color::rgba(255, 255, 255),
                           Color::rgba(244, 247, 250),
                           Color::rgba(151, 166, 179), ink, 6.0);

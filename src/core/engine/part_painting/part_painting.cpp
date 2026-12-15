@@ -15,6 +15,7 @@
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
+#include "../../surface_root/access/surface_engine_access.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/types/painter/painter.hpp"
@@ -2029,6 +2030,17 @@ void paint_part_with_built_in_recipe(Painter& painter, const Control& control, c
         paint_overlay_shadow(painter, part, recipe, theme.overlay_shadow(context.high_contrast));
         return;
     }
+    // The control's own outer focus ring stands down where the window
+    // draws the ring over the overlay plane (gui-study item 26): the
+    // window's ring is the only outer ring. That ring is the focus part
+    // named `focus`, or one painted with no key. An inner cue, a keyed
+    // focus part of another name (`row_focus`, `cell_focus`, `tab_focus`,
+    // `item_focus` and their kind), shows which item inside the control
+    // has focus and still draws.
+    if (part.role == PartRole::focus && (part_name.empty() || part_name == "focus") &&
+        window_draws_focus_ring(control)) {
+        return;
+    }
     // Authored colours (owner decision T4-1) stand in a copy of the recipe,
     // made only for a part that carries them, and never in high contrast;
     // so does the engine's resolved material, made only for a part that has
@@ -2074,6 +2086,12 @@ void paint_part_with_built_in_recipe(Painter& painter, const Control& control, c
     const Color tint = theme.accent(*part.accent.value());
     const double radius = part_corner_radius(part, recipe);
     painter.fill_rounded_rect(part.bounds, radius, tint);
+}
+
+bool window_draws_focus_ring(const Control& control) noexcept {
+    const SurfaceRoot* const window = control.attached_surface_root();
+    const bool drawn = window != nullptr && detail::SurfaceEngineAccess::draws_focus_ring(*window);
+    return drawn;
 }
 
 void paint_part_from_recipe(Painter& painter, const PartPaint& part,

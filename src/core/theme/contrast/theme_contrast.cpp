@@ -278,6 +278,7 @@ bool gates_boundary(ControlVisualRole family, ControlSurfaceState state, bool se
     case ControlVisualRole::choice:
     case ControlVisualRole::editor:
     case ControlVisualRole::card:
+    case ControlVisualRole::popup:
     case ControlVisualRole::tool_tip:
     case ControlVisualRole::notice: return true;
     // A row or item is flat until it is selected, hot or pressed.
@@ -314,6 +315,7 @@ bool gates_focus(ControlVisualRole family, ControlSurfaceState state) noexcept {
     case ControlVisualRole::window:
     case ControlVisualRole::panel:
     case ControlVisualRole::card:
+    case ControlVisualRole::popup:
     case ControlVisualRole::selection:
     case ControlVisualRole::progress:
     case ControlVisualRole::tool_tip:

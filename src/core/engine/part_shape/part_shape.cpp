@@ -5,7 +5,10 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
+#include <span>
+#include <stxlib/optional.hpp>
 
 // The same inputs give the same distances and coverage on every host: no
 // fused multiply-add (T2 plan, "Numerics"); sqrt is exact in IEEE 754.
@@ -106,22 +109,136 @@ double shape_coverage(PartShape shape, Rect box, double scale, std::int64_t x, s
     return coverage;
 }
 
-bool part_hit(const PartHitRegion& region, Point point) noexcept {
-    const Rect bounds = region.bounds;
-    if (!(point.x >= bounds.x && point.x < bounds.x + bounds.width && point.y >= bounds.y &&
-          point.y < bounds.y + bounds.height)) {
+namespace {
+
+// `extent` grown about its centre to `least` where it is shorter: the
+// start moved back by half the shortfall.
+double grown_start(double start, double extent, double least) noexcept {
+    const double shortfall = std::max(least - extent, 0.0);
+    const double moved = start - shortfall * 0.5;
+    return moved;
+}
+
+bool rect_holds(Rect rect, Point point) noexcept {
+    const bool inside =
+        point.x >= rect.x && point.x < rect.x + rect.width && point.y >= rect.y && point.y < rect.y + rect.height;
+    return inside;
+}
+
+// The distance from `point` to `rect`, 0 inside it.
+double distance_to_rect(Rect rect, Point point) noexcept {
+    const double across = std::max({rect.x - point.x, 0.0, point.x - (rect.x + rect.width)});
+    const double down = std::max({rect.y - point.y, 0.0, point.y - (rect.y + rect.height)});
+    const double distance = std::sqrt(across * across + down * down);
+    return distance;
+}
+
+Point rect_centre(Rect rect) noexcept {
+    const Point centre{rect.x + rect.width * 0.5, rect.y + rect.height * 0.5};
+    return centre;
+}
+
+bool undersized(Rect bounds) noexcept {
+    const bool small = bounds.width < minimum_hit_target || bounds.height < minimum_hit_target;
+    return small;
+}
+
+} // namespace
+
+Rect grown_hit_bounds(const HitTarget& target) noexcept {
+    const double reach = std::isfinite(target.reach) ? std::max(target.reach, 0.0) : 0.0;
+    const Rect reached{target.bounds.x - reach, target.bounds.y - reach, target.bounds.width + reach * 2.0,
+                       target.bounds.height + reach * 2.0};
+    const double width = std::max(reached.width, minimum_hit_target);
+    const double height = std::max(reached.height, minimum_hit_target);
+    const Rect grown{grown_start(reached.x, reached.width, minimum_hit_target),
+                     grown_start(reached.y, reached.height, minimum_hit_target), width, height};
+    return grown;
+}
+
+bool hit_target_paints(const HitTarget& target, Point point) noexcept {
+    if (!rect_holds(target.bounds, point)) {
         return false;
     }
-    if (shape_contains(region.shape, bounds, point)) {
+    const bool painted = shape_contains(target.shape, target.bounds, point);
+    return painted;
+}
+
+stxlib::Optional<double> hit_target_reach(const HitTarget& target, Rect room, Point point) noexcept {
+    if (!rect_holds(room, point) || !rect_holds(grown_hit_bounds(target), point)) {
+        return stxlib::Optional<double>::none();
+    }
+    const double distance = distance_to_rect(target.bounds, point);
+    return stxlib::Optional<double>::of(distance);
+}
+
+stxlib::Optional<std::size_t> partition_hit(std::span<const HitTarget> targets, Rect room, Point point) noexcept {
+    if (targets.size() > maximum_hit_targets) {
+        return stxlib::Optional<std::size_t>::none();
+    }
+    // Painted bounds win, the topmost first.
+    for (std::size_t index = 0U; index < targets.size(); ++index) {
+        if (hit_target_paints(targets[index], point)) {
+            return stxlib::Optional<std::size_t>::of(index);
+        }
+    }
+    // Unclaimed space: the nearest grown region, the topmost at a tie (a
+    // strictly smaller distance replaces the choice).
+    stxlib::Optional<std::size_t> chosen = stxlib::Optional<std::size_t>::none();
+    double nearest = 0.0;
+    for (std::size_t index = 0U; index < targets.size(); ++index) {
+        const stxlib::Optional<double> reach = hit_target_reach(targets[index], room, point);
+        const double* const distance = reach.value();
+        if (distance == nullptr) {
+            continue;
+        }
+        if (chosen.absent() || *distance < nearest) {
+            chosen = stxlib::Optional<std::size_t>::of(index);
+            nearest = *distance;
+        }
+    }
+    return chosen;
+}
+
+bool hit_target_meets_minimum(std::span<const HitTarget> targets, std::size_t index) noexcept {
+    if (index >= targets.size()) {
+        return false;
+    }
+    const Rect bounds = targets[index].bounds;
+    if (!undersized(bounds)) {
         return true;
     }
-    // The minimum target, centred and clipped to the bounds.
-    const double width = std::min(minimum_hit_target, bounds.width);
-    const double height = std::min(minimum_hit_target, bounds.height);
-    const double left = bounds.x + (bounds.width - width) * 0.5;
-    const double top = bounds.y + (bounds.height - height) * 0.5;
-    const bool in_minimum = point.x >= left && point.x < left + width && point.y >= top && point.y < top + height;
-    return in_minimum;
+    const double radius = minimum_hit_target * 0.5;
+    const Point centre = rect_centre(bounds);
+    for (std::size_t other = 0U; other < targets.size(); ++other) {
+        if (other == index) {
+            continue;
+        }
+        const Rect neighbour = targets[other].bounds;
+        // The circle crosses the neighbour's bounds.
+        if (distance_to_rect(neighbour, centre) < radius) {
+            return false;
+        }
+        // Two undersized targets' circles overlap.
+        if (undersized(neighbour)) {
+            const Point far = rect_centre(neighbour);
+            const double across = far.x - centre.x;
+            const double down = far.y - centre.y;
+            if (std::sqrt(across * across + down * down) < radius * 2.0) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+bool part_hit(const PartHitRegion& region, Point point) noexcept {
+    const HitTarget target{region.bounds, region.shape, 0.0};
+    if (hit_target_paints(target, point)) {
+        return true;
+    }
+    const bool in_growth = rect_holds(grown_hit_bounds(target), point);
+    return in_growth;
 }
 
 } // namespace gui_forms

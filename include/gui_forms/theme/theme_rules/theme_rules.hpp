@@ -6,6 +6,7 @@
 #include "gui_forms/theme/theme_rules/cascade_facts.hpp"
 #include "gui_forms/theme/engine_expression/engine_expression.hpp"
 #include "gui_forms/theme/motion_curve/motion_curve.hpp"
+#include "gui_forms/theme/state_layers/state_layers.hpp"
 #include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/surface_material/finish_fill/finish_fill.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
@@ -1903,10 +1904,15 @@ struct GUI_FORMS_API SheetDepth final {
 
 // What a floor sheet's recipes cannot say (`@structure`, runtime themes,
 // owner 2026-11-29): its focus ring (`focus: dotted | solid <width>`),
+// the window's focus ring in device pixels (`focus-ring: <width> <offset>`,
+// two `dpx` lengths, 3dpx 2dpx by default; gui-study items 25 and 26),
 // whether pressed content moves (`pressed-offset: <x> <y>`), whether scroll
 // bars draw arrow buttons (`scroll-arrows: auto | none`), how near the
 // pointer comes before a split seam's dotted grip shows
-// (`splitter-grip-reach: <length>`, 0 to 256px), and the
+// (`splitter-grip-reach: <length>`, 0 to 256px), the state derivation's
+// table (`state-layers: <hover> <focus> <pressed> <dragged>
+// <disabled-content> <disabled-ground>`, six fractions or percentages
+// from 0 to 1; StateLayerTable), and the
 // compatibility colors controls outside the role model read (`face`,
 // `face-light`, `paper`, `border`, `dark-border`, `text`, `disabled-text`,
 // `accent`, `accent-light`, `link`, `visited-link`). A theme package with a
@@ -1919,6 +1925,8 @@ struct GUI_FORMS_API SheetStructure final {
     Point pressed_content_offset{};
     bool scroll_arrows{true};
     double splitter_grip_reach{40.0};
+    double focus_ring_width{3.0};
+    double focus_ring_offset{2.0};
     Color face{Color::rgba(240, 240, 240)};
     Color face_light{Color::rgba(255, 255, 255)};
     Color paper{Color::rgba(255, 255, 255)};
@@ -1930,17 +1938,20 @@ struct GUI_FORMS_API SheetStructure final {
     Color accent_light{Color::rgba(204, 228, 247)};
     Color link{Color::rgba(0, 102, 204)};
     Color visited_link{Color::rgba(128, 0, 128)};
+    StateLayerTable state_layers{};
 
     friend bool operator==(const SheetStructure& left, const SheetStructure& right) noexcept {
         return left.dotted_focus == right.dotted_focus && left.focus_width == right.focus_width &&
                left.pressed_content_offset == right.pressed_content_offset &&
                left.scroll_arrows == right.scroll_arrows &&
-               left.splitter_grip_reach == right.splitter_grip_reach && left.face == right.face &&
+               left.splitter_grip_reach == right.splitter_grip_reach &&
+               left.focus_ring_width == right.focus_ring_width &&
+               left.focus_ring_offset == right.focus_ring_offset && left.face == right.face &&
                left.face_light == right.face_light && left.paper == right.paper && left.border == right.border &&
                left.dark_border == right.dark_border && left.text == right.text &&
                left.disabled_text == right.disabled_text && left.accent == right.accent &&
                left.accent_light == right.accent_light && left.link == right.link &&
-               left.visited_link == right.visited_link;
+               left.visited_link == right.visited_link && left.state_layers == right.state_layers;
     }
 };
 

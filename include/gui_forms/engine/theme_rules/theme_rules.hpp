@@ -298,6 +298,16 @@ public:
         // is set.
         std::array<const MaterialDeclaration*, material_field_count> materials{};
         bool materials_authored{};
+        // The state derivation's inputs (gui-study item 27; gui_forms/theme/
+        // state_layers): the layer the part's states take where its family
+        // is layered (state_layered_family), whether its states are
+        // disabled, and, by each material field's position, whether the
+        // winning declaration's rule names a derived state (derived_state),
+        // which sets the slot as written; every other set slot follows the
+        // rule.
+        StateLayer state_layer{StateLayer::none};
+        bool state_disabled{};
+        std::array<bool, material_field_count> materials_state_named{};
         // The serial of the part's inline style (PartFacts::inline_rules),
         // or 0: the declarations above may belong to it.
         std::uint64_t inline_serial{};
@@ -328,6 +338,11 @@ public:
         // class and outranks `node-canvas::part(lamp)` (two types).
         std::array<const RecipeDeclaration*, recipe_field_count> named_part_fields{};
         bool authored{};
+        // As Resolution's (gui-study item 27): whether the control's states
+        // are disabled, and, by each field's position, whether the winning
+        // declaration's rule names a derived state.
+        bool state_disabled{};
+        std::array<bool, recipe_field_count> fields_state_named{};
     };
 
     // The recipe fields' cascade for a control: `facts` name no part and
