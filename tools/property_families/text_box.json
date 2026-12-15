@@ -76,10 +76,9 @@
         "reset": null,
         "registry": false
       },
-      "hooks": "generated",
-      "hand": [],
-      "prepare": [
-        "if (!validate_utf8(incoming).valid()) throw std::invalid_argument(\"TextBox placeholder must be valid UTF-8\");"
+      "hooks": "hand",
+      "hand": [
+        "prepare checks UTF-8; written also marks measure in a box sized to its content (it measures the placeholder while empty)"
       ],
       "sample": "std::string{\"Search\"}"
     },
@@ -260,7 +259,21 @@
       "event": null,
       "on_changed": false,
       "localizable": null,
-      "table": null,
+      "table": {
+        "kind": "unsigned_integer",
+        "range": "PropertyRange::between(0.0, 16777216.0)",
+        "category": "Behavior",
+        "description": "The most Unicode scalars a user edit or a paste may leave; zero admits any length.",
+        "default": "BindingValue{std::uint64_t{0U}}",
+        "effects": "Dirty::semantics",
+        "subtree": false,
+        "bindable": false,
+        "browsable": true,
+        "nullable": false,
+        "enumeration": null,
+        "reset": null,
+        "registry": false
+      },
       "hooks": "hand",
       "hand": [
         "a view onto the editing engine"

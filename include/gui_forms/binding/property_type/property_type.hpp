@@ -7,6 +7,7 @@
 #include <stxlib/optional.hpp>
 
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <limits>
 #include <memory>
@@ -101,6 +102,27 @@ struct PropertyValueTraits<std::uint64_t> {
     static PropertyType type() { return PropertyType{BindingValueKind::unsigned_integer, false, nullptr}; }
     static BindingValue to_binding(std::uint64_t value) { return BindingValue{value}; }
     static std::uint64_t from_binding(const BindingValue& value) { return std::get<std::uint64_t>(value); }
+};
+
+// std::size_t where it is a type of its own: macOS's unsigned long beside
+// std::uint64_t's unsigned long long. A count property stores it
+// (TextBox::maximum_length); where std::size_t is std::uint64_t (Linux,
+// Windows) the constraint fails and the entry above serves it.
+template <typename Value>
+    requires(std::is_same_v<Value, std::size_t> && !std::is_same_v<Value, std::uint64_t>)
+struct PropertyValueTraits<Value> {
+    static PropertyType type() { return PropertyType{BindingValueKind::unsigned_integer, false, nullptr}; }
+    static BindingValue to_binding(Value value) { return BindingValue{static_cast<std::uint64_t>(value)}; }
+    static Value from_binding(const BindingValue& value) {
+        const std::uint64_t wide = std::get<std::uint64_t>(value);
+        // Only a narrower std::size_t can refuse; a 64-bit one holds every value.
+        if constexpr (sizeof(Value) < sizeof(std::uint64_t)) {
+            if (wide > std::numeric_limits<Value>::max()) {
+                throw std::invalid_argument("GUI.Forms property value is outside size_t");
+            }
+        }
+        return static_cast<Value>(wide);
+    }
 };
 
 template <>

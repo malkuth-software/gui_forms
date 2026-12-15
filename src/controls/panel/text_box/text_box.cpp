@@ -2114,6 +2114,55 @@ void TextBox::append_interactions(std::vector<InteractionDeclaration>& interacti
     interactions.insert(interactions.end(), text_box_interactions.begin(), text_box_interactions.end());
 }
 
+// The hand-written hooks of TextBox's table properties (tools/property_families/text_box.json,
+// "hooks": "hand"): regeneration leaves them alone.
+
+void TextBox::prepare_write(const decltype(placeholder_text)&, std::string& incoming) {
+    require_mutable();
+    if (!validate_utf8(incoming).valid()) {
+        throw std::invalid_argument("TextBox placeholder must be valid UTF-8");
+    }
+}
+
+void TextBox::written(const decltype(placeholder_text)&) {
+    // A box sized to its content measures the placeholder while empty.
+    const Dirty measure = field_sizing.read() == FieldSizing::content ? Dirty::measure : Dirty::none;
+    invalidate(measure | Dirty::paint | Dirty::semantics);
+}
+
+void TextBox::prepare_write(const decltype(columns)&, std::uint32_t& incoming) {
+    require_mutable();
+    if (incoming < 1U || incoming > 1000U) {
+        throw std::invalid_argument("TextBox columns must be 1 to 1000");
+    }
+}
+
+void TextBox::written(const decltype(columns)&) {
+    invalidate(Dirty::measure);
+}
+
+void TextBox::prepare_write(const decltype(rows)&, std::uint32_t& incoming) {
+    require_mutable();
+    if (incoming < 1U || incoming > 1000U) {
+        throw std::invalid_argument("TextBox rows must be 1 to 1000");
+    }
+}
+
+void TextBox::written(const decltype(rows)&) {
+    invalidate(Dirty::measure);
+}
+
+void TextBox::prepare_write(const decltype(field_sizing)&, FieldSizing& incoming) {
+    require_mutable();
+    if (incoming > FieldSizing::content) {
+        throw std::invalid_argument("TextBox field sizing is unknown");
+    }
+}
+
+void TextBox::written(const decltype(field_sizing)&) {
+    invalidate(Dirty::measure);
+}
+
 // property_codemod begin TextBox (tools/property_families/text_box.json; generated, do not edit)
 
 namespace {
@@ -2159,6 +2208,18 @@ constexpr PropertySpec text_box_multiline_spec{
     .description = "Whether the box holds several lines, wrapping and scrolling vertically.",
     .default_value = PropertyDefault::boolean(false),
     .effects = Dirty::measure | Dirty::paint | Dirty::semantics,
+    .bindable = false,
+    .assignable_member = true,
+};
+
+constexpr PropertySpec text_box_maximum_length_spec{
+    .name = "maximum_length",
+    .kind = BindingValueKind::unsigned_integer,
+    .category = "Behavior",
+    .description = "The most Unicode scalars a user edit or a paste may leave; zero admits any length.",
+    .default_value = PropertyDefault::unsigned_integer(0U),
+    .effects = Dirty::semantics,
+    .range = PropertyRange::between(0.0, 16777216.0),
     .bindable = false,
     .assignable_member = true,
 };
@@ -2223,7 +2284,7 @@ FieldSizing PropertyValueTraits<FieldSizing>::from_binding(const BindingValue& v
 }
 
 const std::array<PropertyEntry, TextBox::text_box_property_count>& TextBox::text_box_property_entries() noexcept {
-    static constexpr stx::Array<PropertyEntry, 7U> own{{
+    static constexpr stx::Array<PropertyEntry, 8U> own{{
         {"text", &describe_property<text_box_text_spec>,
          &read_cell_entry<TextBox, decltype(&TextBox::text), &TextBox::text>,
          &write_cell_entry<TextBox, decltype(&TextBox::text), &TextBox::text>,
@@ -2242,6 +2303,11 @@ const std::array<PropertyEntry, TextBox::text_box_property_count>& TextBox::text
         {"multiline", &describe_property<text_box_multiline_spec>,
          &read_cell_entry<TextBox, decltype(&TextBox::multiline), &TextBox::multiline>,
          &write_cell_entry<TextBox, decltype(&TextBox::multiline), &TextBox::multiline>,
+         nullptr, nullptr, nullptr,
+         nullptr},
+        {"maximum_length", &describe_property<text_box_maximum_length_spec>,
+         &read_cell_entry<TextBox, decltype(&TextBox::maximum_length), &TextBox::maximum_length>,
+         &write_cell_entry<TextBox, decltype(&TextBox::maximum_length), &TextBox::maximum_length>,
          nullptr, nullptr, nullptr,
          nullptr},
         {"columns", &describe_property<text_box_columns_spec>,
@@ -2273,19 +2339,6 @@ std::span<const PropertyEntry> TextBox::property_table() const noexcept {
 
 void TextBox::on_text_changed() {
     publish_change(text_changed_, text.read());
-}
-
-void TextBox::prepare_write(const decltype(placeholder_text)&, std::string& incoming) {
-    require_mutable();
-    if (!validate_utf8(incoming).valid()) {
-        throw std::invalid_argument("TextBox placeholder must be valid UTF-8");
-    }
-}
-
-void TextBox::written(const decltype(placeholder_text)&) {
-    // A box sized to its content measures the placeholder while empty.
-    const Dirty measure = field_sizing.read() == FieldSizing::content ? Dirty::measure : Dirty::none;
-    invalidate(measure | Dirty::paint | Dirty::semantics);
 }
 
 void TextBox::on_read_only_changed() {
@@ -2336,39 +2389,6 @@ void TextBox::prepare_write(const decltype(text_alignment)&, HorizontalAlignment
 
 void TextBox::written(const decltype(text_alignment)&) {
     invalidate(Dirty::paint | Dirty::semantics);
-}
-
-void TextBox::prepare_write(const decltype(columns)&, std::uint32_t& incoming) {
-    require_mutable();
-    if (incoming < 1U || incoming > 1000U) {
-        throw std::invalid_argument("TextBox columns must be 1 to 1000");
-    }
-}
-
-void TextBox::written(const decltype(columns)&) {
-    invalidate(Dirty::measure);
-}
-
-void TextBox::prepare_write(const decltype(rows)&, std::uint32_t& incoming) {
-    require_mutable();
-    if (incoming < 1U || incoming > 1000U) {
-        throw std::invalid_argument("TextBox rows must be 1 to 1000");
-    }
-}
-
-void TextBox::written(const decltype(rows)&) {
-    invalidate(Dirty::measure);
-}
-
-void TextBox::prepare_write(const decltype(field_sizing)&, FieldSizing& incoming) {
-    require_mutable();
-    if (incoming > FieldSizing::content) {
-        throw std::invalid_argument("TextBox field sizing is unknown");
-    }
-}
-
-void TextBox::written(const decltype(field_sizing)&) {
-    invalidate(Dirty::measure);
 }
 
 // property_codemod end TextBox

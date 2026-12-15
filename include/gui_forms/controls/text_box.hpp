@@ -528,10 +528,18 @@ private:
 
     static constexpr double text_left_ = 6.0;
     static constexpr std::size_t maximum_configured_length_ = 16U * 1024U * 1024U;
+
+    // The routed form of a key the raisers left unhandled.
+    void handle_key(KeyEvent& event);
+    // The target phase in the routed form, from the mouse raisers.
+    void handle_pointer(PointerEvent& event);
+    // An editable ComboBox publishes its editor's text ranges as its own.
+    friend class ComboBox;
+
     // property_codemod begin TextBox (tools/property_families/text_box.json; generated, do not edit)
 public:
     // TextBox's property table: Panel's entries, then its own.
-    static constexpr std::size_t text_box_property_count = Panel::panel_property_count + 7U;
+    static constexpr std::size_t text_box_property_count = Panel::panel_property_count + 8U;
     [[nodiscard]] static const std::array<PropertyEntry, text_box_property_count>& text_box_property_entries() noexcept;
     [[nodiscard]] std::span<const PropertyEntry> property_table() const noexcept override;
 
@@ -547,13 +555,7 @@ protected:
     void on_font_changed();
 
 private:
-    // The routed form of a key the raisers left unhandled.
-    void handle_key(KeyEvent& event);
-    // The target phase in the routed form, from the mouse raisers.
-    void handle_pointer(PointerEvent& event);
     friend struct TextBoxTextCapability<TextBox>;
-    // An editable ComboBox publishes its editor's text ranges as its own.
-    friend class ComboBox;
     friend struct TextBoxPlaceholderTextCapability<TextBox>;
     friend struct TextBoxReadOnlyCapability<TextBox>;
     friend struct TextBoxMultilineCapability<TextBox>;
