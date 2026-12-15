@@ -185,8 +185,8 @@ enum class PropertyClass : std::uint8_t {
 // decision 7): refused on a geometry object, whose width, depth and outset
 // are the form's. A font is a length too. The material properties named
 // here are a part's metrics, its seat and its stroke.
-constexpr stx::Array<std::string_view, 12> geometry_length_names{
-    {"seat", "height", "min-width", "padding-inline", "gap", "margin-top", "margin-bottom", "taper", "flare",
+constexpr stx::Array<std::string_view, 13> geometry_length_names{
+    {"seat", "height", "min-width", "min-height", "padding-inline", "gap", "margin-top", "margin-bottom", "taper", "flare",
      "stroke-width", "translate", "scale"}};
 
 [[nodiscard]] bool geometry_length_property(PropertyClass kind, std::string_view folded) noexcept {
@@ -3866,6 +3866,7 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
     // paints it, in any of its states (look integration); on a control or a
     // role they are not admitted, as CSS layout properties are not.
     const bool part_field = property == MaterialProperty::height || property == MaterialProperty::min_width ||
+                            property == MaterialProperty::min_height ||
                             property == MaterialProperty::padding_inline || property == MaterialProperty::gap ||
                             property == MaterialProperty::margin_top || property == MaterialProperty::margin_bottom ||
                             property == MaterialProperty::taper || property == MaterialProperty::flare ||

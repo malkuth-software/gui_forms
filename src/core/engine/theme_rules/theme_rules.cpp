@@ -851,7 +851,7 @@ constexpr stx::Array<std::string_view, recipe_field_count> recipe_field_names{
     "font_family", "font_size",     "font_weight",    "font_style",     "letter_spacing", "muted_text",
     "glyph",       "default_outline_width", "default_outline_colour", "fill_text", "stroke_width",
     "needle_shape", "scrim_colour", "block_size", "minimum_inline_size",
-    "padding_inline", "gap", "margin_block_start", "margin_block_end", "taper", "taper_colour", "flare",
+    "minimum_block_size", "padding_inline", "gap", "margin_block_start", "margin_block_end", "taper", "taper_colour", "flare",
     "flare_colour", "edge_shadow_width", "edge_shadow_colour", "stripe_pitch", "stripe_ratio", "stripe_angle",
     "stripe_lean", "stripe_direction", "stripe_speed", "stripe_colour", "stripe_ground_colour", "stripe_gloss",
     "stripe_reduced_motion", "fill_colour", "stroke_colour", "stroke_dash", "stroke_gap", "halo_width",
@@ -894,6 +894,7 @@ ColourPosition recipe_field_colour_position(RecipeField field) noexcept {
     case RecipeField::default_outline_width:
     case RecipeField::block_size:
     case RecipeField::minimum_inline_size:
+    case RecipeField::minimum_block_size:
     case RecipeField::padding_inline:
     case RecipeField::gap:
     case RecipeField::margin_block_start:
@@ -1075,6 +1076,7 @@ bool recipe_declaration_admitted(const RecipeDeclaration& declaration) noexcept 
         return declaration.ring_style == RingStyle::dots || declaration.ring_style == RingStyle::arc;
     case RecipeField::block_size:
     case RecipeField::minimum_inline_size:
+    case RecipeField::minimum_block_size:
     case RecipeField::padding_inline: return in_range(declaration.number, 0.0, maximum_part_metric);
     case RecipeField::gap: return in_range(declaration.number, -maximum_part_margin, maximum_part_metric);
     case RecipeField::margin_block_start:

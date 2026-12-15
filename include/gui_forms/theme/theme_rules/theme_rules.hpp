@@ -1234,8 +1234,9 @@ enum class RecipeField : std::uint8_t {
     // A part's metrics and shape (look integration; RB, T4 rendering
     // reference section 4), read by the control that lays the part out
     // and paints it (Theme::resolve with the part's name; the Ribbon's tab
-    // row, tabs and command plane): CSS `height` (block_size), `min-width`
-    // (minimum_inline_size), `padding-inline`, `gap` (signed: a negative
+    // row, tabs and command plane; a list's row): CSS `height` (block_size),
+    // `min-width` (minimum_inline_size), `min-height` (minimum_block_size),
+    // `padding-inline`, `gap` (signed: a negative
     // gap overlaps neighboring parts, as folder tabs stack), `margin-top`
     // and `margin-bottom` (signed: a negative bottom margin runs the part
     // into what lies below it); `taper: <length> [<colour>]`, the trailing edge
@@ -1248,6 +1249,7 @@ enum class RecipeField : std::uint8_t {
     // leaves the shape fields unset.
     block_size,
     minimum_inline_size,
+    minimum_block_size,
     padding_inline,
     gap,
     margin_block_start,

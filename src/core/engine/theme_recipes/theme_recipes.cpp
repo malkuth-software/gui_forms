@@ -47,6 +47,10 @@ void apply_part_metrics(const CompiledThemeRules::RecipeResolution& fields, Cont
     if (minimum != nullptr) {
         metrics.minimum_inline_size.set((*minimum).number);
     }
+    const RecipeDeclaration* const lowest = detail::set_recipe_field(fields, RecipeField::minimum_block_size);
+    if (lowest != nullptr) {
+        metrics.minimum_block_size.set((*lowest).number);
+    }
     const RecipeDeclaration* const padding = detail::set_recipe_field(fields, RecipeField::padding_inline);
     if (padding != nullptr) {
         metrics.padding_inline.set((*padding).number);

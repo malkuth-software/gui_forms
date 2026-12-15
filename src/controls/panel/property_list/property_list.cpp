@@ -1,6 +1,7 @@
 #include "../../../core/collections/vector.hpp"
 #include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/property_list.hpp"
+#include "gui_forms/controls/check_box.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 
@@ -28,6 +29,25 @@
 #include <utility>
 
 namespace gui_forms {
+
+namespace {
+
+// A boolean row's editor: a check box showing the row's value, "True" or
+// "False", as its text. It publishes that text as its value, so a reader
+// hears the value the row shows (the label-in-name rule reads the shown
+// text as the value, not the label); the checked state is published as on
+// any check box.
+class BooleanEditor final : public CheckBox {
+public:
+    BooleanEditor(StableId id, std::string shown) : CheckBox(std::move(id), std::move(shown)) {}
+    [[nodiscard]] SemanticDescriptor semantic_descriptor() const override {
+        SemanticDescriptor descriptor = CheckBox::semantic_descriptor();
+        descriptor.value = text.read();
+        return descriptor;
+    }
+};
+
+} // namespace
 
 using detail::property_editor_height;
 using detail::property_gap;
@@ -384,7 +404,7 @@ struct PropertyList::Impl final {
                     owner.add_child(editor);
                 } else if (row.editor == PropertyEditorKind::boolean) {
                     const bool checked = as_type(BindingValue{row.value}, types::boolean).value_or(false);
-                    std::shared_ptr<gui_forms::CheckBox> editor = make_control<CheckBox>(
+                    std::shared_ptr<gui_forms::CheckBox> editor = make_control<BooleanEditor>(
                         StableId(row.stable_id + ".editor"),
                         checked ? "True" : "False");
                     (*editor).checked = checked;

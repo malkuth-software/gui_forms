@@ -1308,6 +1308,7 @@ void walk_material_lengths(MaterialDeclaration& declaration, Walker& walk) {
 // The part metrics and shape lengths (RecipeField::block_size on).
 bool part_length_field(RecipeField field) noexcept {
     const bool length = field == RecipeField::block_size || field == RecipeField::minimum_inline_size ||
+                        field == RecipeField::minimum_block_size ||
                         field == RecipeField::padding_inline || field == RecipeField::gap ||
                         field == RecipeField::margin_block_start || field == RecipeField::margin_block_end ||
                         field == RecipeField::taper || field == RecipeField::flare ||

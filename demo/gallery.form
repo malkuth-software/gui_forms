@@ -46,8 +46,8 @@
     </panel>
     <!-- The navigation lists every page, more than fit in one column, so it
        scrolls; the program adds the rows above the paper. The shell's
-       landmarks (navigation, main, and the diagnostics' region) let a
-       reader jump between them. -->
+       landmarks (navigation, main, the status strip's region and the
+       diagnostics' region) let a reader jump between them. -->
     <scrollable-control id="gallery.sidebar"
         bounds="0 34 238 786"
         dock="left"
@@ -55,11 +55,15 @@
         landmark="navigation">
       <panel id="gallery.sidebar.paper" classes="navigation-paper" bounds="0 0 206 786"/>
     </scrollable-control>
-    <!-- Before the page area, so it claims its edge first. -->
+    <!-- Before the page area, so it claims its edge first. The status
+       strip is the shell's region landmark that is always shown (the
+       diagnostics' region is hidden until asked for). -->
     <panel id="gallery.status"
         classes="status-strip"
         bounds="238 776 1042 44"
-        dock="bottom">
+        dock="bottom"
+        landmark="region"
+        accessible-name="Status">
       <panel id="gallery.status.rule" classes="rule-line" bounds="0 0 1042 1" dock="top"/>
       <label id="gallery.status.text" bounds="18 10 800 24" anchor="top left right"/>
       <check-box id="gallery.status.live"

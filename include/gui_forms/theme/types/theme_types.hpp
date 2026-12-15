@@ -103,6 +103,7 @@ struct GUI_FORMS_API ControlStripePattern final {
 struct GUI_FORMS_API ControlPartMetrics final {
     stxlib::Optional<double> block_size{};
     stxlib::Optional<double> minimum_inline_size{};
+    stxlib::Optional<double> minimum_block_size{};
     stxlib::Optional<double> padding_inline{};
     stxlib::Optional<double> gap{};
     stxlib::Optional<double> margin_block_start{};
@@ -116,6 +117,7 @@ struct GUI_FORMS_API ControlPartMetrics final {
     ControlStripePattern stripes{};
     friend bool operator==(const ControlPartMetrics& left, const ControlPartMetrics& right) noexcept {
         return left.block_size == right.block_size && left.minimum_inline_size == right.minimum_inline_size &&
+               left.minimum_block_size == right.minimum_block_size &&
                left.padding_inline == right.padding_inline && left.gap == right.gap &&
                left.margin_block_start == right.margin_block_start &&
                left.margin_block_end == right.margin_block_end && left.taper == right.taper &&

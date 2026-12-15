@@ -25,7 +25,10 @@ namespace gui_forms::detail {
 //    node of the snapshot (a hidden page's) and repeats; a standing
 //    `error_by` is also among `described_by`. Every node's `controlled_by`
 //    lists, in tree order, the nodes whose `controlled_nodes` or
-//    `controlled_panel` name it.
+//    `controlled_panel` name it. A tab's panel (a `controlled_panel` named
+//    by a tab node) with no `labelled_by` is labelled by its tab, the
+//    selected one where several share it, and takes the tab's name when
+//    its own is empty.
 // 3. Language. A node with no language takes its parent's; a root takes
 //    `window_language`, the window's locale, unless that is "und".
 // 4. Tooltips. A node whose name is still empty takes its tooltip text as
