@@ -30,8 +30,10 @@ public:
                                                   "Both sliders share one Value<double>. Neither needs a quiet flag.");
         second_body_ = gf::make_control<gf::Label>(gf::StableId("second.body"),
                                                    "Rebuild replaces toolbar items without replacing its group subscription.");
-        (*first_body_).set_bounds({0.0, 0.0, 712.0, 64.0});
-        (*second_body_).set_bounds({0.0, 0.0, 712.0, 64.0});
+        // placement: absolute. ExpandableSections gives a body the height
+        // it requests and the sections' width.
+        (*first_body_).set_bounds({0.0, 0.0, 0.0, 64.0});
+        (*second_body_).set_bounds({0.0, 0.0, 0.0, 64.0});
         (*window_.sections).single_open = true;
         (*window_.sections).set_items(
             {{.id = 1, .label = "Shared scalar state", .content = first_body_, .expanded = &model_.first_open},

@@ -11,7 +11,7 @@
    code the alignment choices, the Values the choice group and check boxes
    bind, the layer and its placement, the anchors' expanded state, the
    overlay's face and every event handler. -->
-<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.overlays.document"
+<scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.overlays.document" placement="absolute"
     design-size="1000 650">
 
   <label id="gallery.anchored-overlays.heading"
@@ -23,7 +23,7 @@
       classes="muted body"
       bounds="26 52 920 24"/>
 
-  <scaled-group-box id="gallery.overlays.options"
+  <scaled-group-box id="gallery.overlays.options" placement="absolute"
       text="Placement policy · Values drive the live overlay"
       design-size="930 118"
       bounds="24 88 930 118"
@@ -61,7 +61,7 @@
         bounds="340 78 560 22"/>
   </scaled-group-box>
 
-  <scaled-group-box id="gallery.overlays.stage"
+  <scaled-group-box id="gallery.overlays.stage" placement="absolute"
       text="Anchors · the overlay resolves against whichever opened it"
       design-size="930 372"
       bounds="24 220 930 372"
@@ -86,7 +86,7 @@
       classes="positive emphasis"
       bounds="24 600 930 26"/>
 
-  <panel id="gallery.overlays.content"
+  <panel id="gallery.overlays.content" placement="absolute"
       accessible-name="Anchored overlay"
       border-style="raised">
     <label id="gallery.overlays.content.title"

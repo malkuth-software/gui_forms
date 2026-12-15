@@ -1,5 +1,7 @@
 #include "../collections/chunked.hpp"
 #include "model_inspection.hpp"
+#include "gui_forms/layout/geometry/geometry.hpp"
+#include "gui_forms/layout/geometry/geometry_facts.hpp"
 
 #include "gui_forms/binding/value/binding_value.hpp"
 #include "gui_forms/layout/viewport_fit/viewport_fit.hpp"
@@ -11,6 +13,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstdio>
+#include <initializer_list>
+#include <string>
 #include <optional>
 #include <string_view>
 #include <utility>
@@ -246,6 +250,82 @@ std::string window_state_summary(const SemanticSnapshot& snapshot, std::size_t m
                     std::to_string(protected_empty) + " empty.");
     }
     return bounded(std::move(text), maximum);
+}
+
+namespace {
+
+// The name of the object a fact names (its declaration index from 1).
+[[nodiscard]] std::string fact_object(const std::vector<GeometryReading>& readings, std::uint8_t fact) {
+    for (const GeometryReading& reading : readings) {
+        if (reading.index + 1U == fact) {
+            return reading.name.empty() ? "#" + std::to_string(reading.index) : reading.name;
+        }
+    }
+    return "#" + std::to_string(fact);
+}
+
+} // namespace
+
+std::string geometry_reading(const Control& control) {
+    std::string text{};
+    const std::vector<GeometryReading> readings = read_geometry(control);
+    if (readings.empty()) {
+        text.append("no geometry\n");
+    }
+    for (const GeometryReading& reading : readings) {
+        text.append(std::string(geometry_kind_name(reading.kind)));
+        text.append(reading.name.empty() ? " #" + std::to_string(reading.index) : " " + reading.name);
+        for (const std::string& name : reading.classes) {
+            text.append("." + name);
+        }
+        if (!reading.placed) {
+            text.append(": not placed (a reference names no laid-out child)\n");
+            continue;
+        }
+        text.append(": " + rect_text(reading.bounds));
+        if (reading.kind == GeometryKind::fold) {
+            text.append(" from " + std::to_string(reading.from.x) + "," + std::to_string(reading.from.y) + " to " +
+                        std::to_string(reading.to.x) + "," + std::to_string(reading.to.y));
+        }
+        if (reading.segments.size() > 1U) {
+            text.append(" in " + std::to_string(reading.segments.size()) + " gaps");
+        }
+        text.append(" width " + std::to_string(reading.width));
+        if (reading.depth != 0.0) {
+            text.append(" depth " + std::to_string(reading.depth));
+        }
+        text.push_back('\n');
+    }
+    // Each child's relation facts, as the theme reads them.
+    if (readings.empty()) {
+        return text;
+    }
+    constexpr std::array<std::string_view, 4> edge_names{{"free", "seam", "well", "joined"}};
+    for (const Control::Ptr& child : control.children()) {
+        if (!child) {
+            continue;
+        }
+        const GeometryFacts facts = read_geometry_facts(*child);
+        const std::string_view id = (*child).stable_id().value();
+        text.append("facts " + std::string(id.empty() ? std::string_view("(no stable ID)") : id) + ":");
+        if (facts.within != 0U) {
+            text.append(" within " + fact_object(readings, facts.within) + " depth " + std::to_string(facts.depth));
+        }
+        text.append(" edges");
+        for (const GeometrySide side : {GeometrySide::top, GeometrySide::end, GeometrySide::bottom,
+                                        GeometrySide::start}) {
+            text.append(" ");
+            text.append(edge_names[static_cast<std::size_t>(geometry_edge(facts, side))]);
+        }
+        if (facts.on != 0U) {
+            text.append(" on " + fact_object(readings, facts.on));
+        }
+        if (facts.near != 0U) {
+            text.append(" near " + fact_object(readings, facts.near));
+        }
+        text.push_back('\n');
+    }
+    return text;
 }
 
 std::string layout_reasons(const Control& control) {

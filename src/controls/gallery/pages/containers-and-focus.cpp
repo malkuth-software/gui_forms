@@ -3,7 +3,7 @@
 #include "gui_forms/controls/dock_navigator.hpp"
 #include "gui_forms/controls/dock_site.hpp"
 #include "gui_forms/controls/dock_workspace.hpp"
-#include "gui_forms/controls/scaled_group_box.hpp"
+#include "gui_forms/controls/flex_panel.hpp"
 #include "gui_forms/controls/split_container.hpp"
 #include "gui_forms/controls/splitter_panel.hpp"
 #include "gui_forms/controls/text_box.hpp"
@@ -33,11 +33,13 @@ public:
                    const std::shared_ptr<PageContext>& context) {
         static_cast<void>(context);
         document_.initialize_component(*this);
+        // The root is a declared boundary; its one child, the page's flow,
+        // takes the page body's place.
         mount_form_children(*document_.gallery_containers_document, *body);
         static_cast<void>((*document_.gallery_containers_base_face).add_class("container-face"));
         static_cast<void>((*document_.gallery_containers_user_face).add_class("lifecycle-face"));
         build_split();
-        build_docking(*document_.gallery_containers_docking_group);
+        build_docking(*document_.gallery_containers_docking_content);
         on((*collapse_).clicked(), *this, &ContainersPage::on_collapse);
         on((*focus_splitter_).clicked(), *this, &ContainersPage::on_focus_splitter);
         on((*document_.gallery_containers_base_focus).clicked(), *this, &ContainersPage::on_focus_descendant);
@@ -103,7 +105,7 @@ private:
     // controls are made by the page's factory the first time each panel is
     // shown; the status line follows the two activation tracks. Beside it, a
     // navigator on its own shows the Ctrl+Tab switcher's two lists.
-    void build_docking(ScaledGroupBox& docking) {
+    void build_docking(FlexPanel& docking) {
         workspace_ = std::make_unique<DockWorkspace>("gallery.containers.workspace");
         const Delegate<DockPanelCreation&> factory =
             Delegate<DockPanelCreation&>::bind<ContainersPage, &ContainersPage::make_panel>(*this);
@@ -156,8 +158,15 @@ private:
         static_cast<void>((*workspace_).apply(pinned));
         dock_site_ = make_control<DockSite>(StableId("gallery.containers.dock"), *workspace_);
         (*dock_site_).accessible_name = "Docked workspace specimen";
-        insert_before(docking, dock_site_, {20.0, 36.0, 600.0, 344.0},
-                      *document_.gallery_containers_docking_status);
+        // The site takes the row's width beside the navigator column, at
+        // the height its seams and auto-hide edge were designed for.
+        insert_before(docking, dock_site_, *document_.gallery_containers_docking_side);
+        LengthPercentage height{};
+        height.length = LogicalLength{344.0};
+        FlexItemLayout site{};
+        site.flex.grow = FlexFactor{1.0};
+        site.height = SizeValue{SizeKind::length_percentage, height};
+        docking.set_item_layout(*dock_site_, site);
         on((*workspace_).activation_changed(), *this, &ContainersPage::on_activation);
         DockNavigator& navigator = *document_.gallery_containers_navigator;
         std::vector<DockNavigatorEntry> tools{{DockPanelId("output"), "Output"},

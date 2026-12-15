@@ -207,6 +207,41 @@ void Window::resize(Size client_size) {
     invalidate_cursor_interaction(CursorError::stale_metrics);
 }
 
+Size Window::size_client_to_content() {
+    require_root_thread("size to content");
+    if (host_phase_ != HostLifecyclePhase::constructed) {
+        throw std::logic_error("Window::size_client_to_content: a host has attached; ask it for a size with "
+                               "ApplicationWindowHandle::request_client_size");
+    }
+    const Control::Ptr content = root();
+    if (!content) {
+        return client_size();
+    }
+    Control& control = *content;
+    const Insets margin = control.margin.read();
+    const double margin_width = margin.left + margin.right;
+    const double margin_height = margin.top + margin.bottom;
+    // The widest the root lays out, and the narrowest, with the height
+    // that narrowest width needs.
+    const LayoutConstraint widest{max_content_extent(), max_content_extent()};
+    const Size preferred = control.measure_for_layout(widest);
+    const LayoutConstraint narrowest{min_content_extent(), max_content_extent()};
+    const double least_width = control.measure_for_layout(narrowest).width;
+    const LayoutConstraint at_least_width{definite_extent(LogicalLength{least_width}), max_content_extent()};
+    const double least_height = control.measure_for_layout(at_least_width).height;
+    const Size content_size{preferred.width + margin_width, preferred.height + margin_height};
+    // The root slot is the client area less the band and the safe insets:
+    // size once to the content, then grow by what the slot keeps back.
+    static_cast<void>(resize_surface(content_size));
+    const Rect slot = root_slot();
+    const double reserved_width = std::max(0.0, content_size.width - slot.width);
+    const double reserved_height = std::max(0.0, content_size.height - slot.height);
+    const Size fitted{content_size.width + reserved_width, content_size.height + reserved_height};
+    static_cast<void>(resize_surface(fitted));
+    minimum_size = Size{least_width + margin_width + reserved_width, least_height + margin_height + reserved_height};
+    return fitted;
+}
+
 void Window::set_scale(double scale) {
     require_root_thread("scale mutation");
     if (!set_surface_scale(scale)) {

@@ -10,6 +10,73 @@ subset of the CSS properties and is checked against Chromium. The other
 containers keep the Windows Forms model of absolute bounds, Dock and Anchor,
 and every container shares one base `Control` policy.
 
+## Flow first
+
+A GUI.Forms window places its controls by flow: a CSS container puts each
+child, and each child takes its natural size from its content, measured with
+the window's text engine. A form gives no control a position, and a size
+only where the design needs one, in the child's `item-style`. A translation,
+a larger text scale or right-to-left text then reflows the window instead
+of clipping it.
+
+```xml
+<form xmlns="urn:gui-forms:form:1" id="rename.window" text="Rename"
+    client-size="content" accept-button="rename.ok" cancel-button="rename.cancel">
+  <grid-panel id="rename.root" padding="16"
+      style="grid-template-columns: auto 1fr; grid-template-rows: auto 1fr auto; gap: 0.5rem 0.75rem">
+    <label id="rename.caption" text="New name"/>
+    <text-box id="rename.name"/>
+    <text-box id="rename.notes" multiline="true" item-style="grid-column: 1 / 3"/>
+    <flex-panel id="rename.actions" item-style="grid-column: 1 / 3"
+        style="justify-content: end; column-gap: 0.5rem">
+      <button id="rename.ok" text="Rename"/>
+      <button id="rename.cancel" text="Cancel"/>
+    </flex-panel>
+  </grid-panel>
+</form>
+```
+
+- The caption column is as wide as its text; the name box takes the rest.
+- The multi-line notes box fills the space its row and columns assign.
+  Its natural size (20 × 2 `ch`) is only a floor, used where the grid has
+  no definite height ([Natural sizes](#natural-sizes-of-the-stock-controls)).
+- The buttons take their text's width and end at the trailing edge, the
+  left edge right to left.
+- `client-size="content"` sizes the window to the grid's max-content size
+  and sets the window's minimum size from the grid's min-content width. It
+  is measured once, when the window is made (`Window::size_client_to_content`),
+  before a host shows it.
+
+A child of a CSS container that writes `bounds` is refused (E822): its
+size is `item-style="width: 90px; height: 28px"`, or nothing. The text-scale
+overflow test loads every form in these docs and the examples at text scales
+1.0, 1.5 and 2.0, left to right and right to left, and requires no overflow
+record.
+
+### Absolute placement
+
+Coordinates are the opt-out, for a composition that is a picture: an
+instrument face, a port of a Windows Forms designer file, a game board. A
+`Panel`, `GroupBox`, their scaled kinds, a `TabPage` and a `UserControl`
+place their children by `bounds`, `dock` and `anchor`, as Windows Forms
+does ([The Windows Forms containers](#the-windows-forms-containers)). The
+container writes it:
+
+```xml
+<panel id="dial.face" placement="absolute">
+  <radial-gauge id="dial.speed" bounds="0 0 112 112"/>
+  <label id="dial.unit" text="kn" bounds="40 80 32 20"/>
+</panel>
+```
+
+`placement="absolute"` is the only value and changes nothing at run time;
+it is refused on a CSS container (E823). The docs, the examples, the
+templates and the mockups write it wherever they place by coordinates, and
+the example lint (`tools/check_example_placement.py`) fails on one that
+does not. In C++ the same mark is a `// placement: absolute` comment on or
+just above a `set_bounds` or `set_requested_bounds` with literal
+coordinates.
+
 ## Coordinates and units
 
 All layout runs in logical pixels. The window has a `scale` (1.0, 2.0, and
@@ -234,19 +301,20 @@ Each panel's reference page lists every property, with examples.
 
 A form chooses the container. Its `style` attribute and the children's
 `item-style` attributes set layout, and a theme stylesheet can give the
-panel's class a colour. For example, the Gallery's CSS Layout Panels page
-uses a flex row that can wrap and puts a rule between neighbouring items.
+panel's class a colour. For example, a wrapping row of actions, each at
+least 90 px wide, with a seam between neighbours:
 
 ```xml
-<flex-panel id="actions" classes="divided"
-    style="flex-wrap: balance; row-gap: 0.375rem; column-gap: 0.5rem; place-content: start center; column-rule: 1px solid currentColor">
-  <button id="actions.back" text="Back" bounds="0 0 90 28" margin="0"/>
-  <button id="actions.next" text="Next" bounds="0 0 90 28" margin="0"/>
+<flex-panel id="actions" classes="actions"
+    style="flex-wrap: wrap; row-gap: 0.375rem; column-gap: 0.5rem; place-content: start center">
+  <seam name="between" gaps="columns"/>
+  <button id="actions.back" text="Back" margin="0" item-style="min-width: 90px"/>
+  <button id="actions.next" text="Next" margin="0" item-style="min-width: 90px"/>
 </flex-panel>
 ```
 
 ```css
-flex-panel.divided {
+flex-panel.actions {
   color: role(muted-ink-on-paper);
 }
 ```
@@ -256,33 +324,88 @@ sets no lengths, so density follows the theme's root font size through
 `rem`. A theme rule that defines `--row-gap` or `--column-gap` is dropped
 with W107, and a `var()` in a gap is refused with E405.
 
-Use `flex-wrap: balance` for a wrapping toolbar. It keeps the ordinary
-number of lines and chooses breaks that minimize the sum of squared
-unused lengths before flex growth. Four equal buttons that fit three
-across split two and two. Unequal buttons are balanced by width, or
-by height in a column. Ties fill the earlier lines first. Combine it
-with `wrap-reverse` for reversed line stacking. The same keywords work
-in `flex-flow`. Ordinary `wrap` remains the cheaper greedy policy.
-The balanced pass reuses solver storage and takes O(n log n) time.
-
 `place-content` sets `align-content` then `justify-content` on a FlexPanel
 or GridPanel. One value supplies both. A later longhand replaces just its
 own value. A program can change the same layout with the panel's property
 cells or replace the entire inline style with `set_property_value("style", ...)`.
 
-On a FlexPanel, `row-rule` draws a horizontal line and `column-rule` a
-vertical one. In a row, a vertical separator stops at its own flex line.
-When the buttons wrap onto separate lines that separator disappears.
-A horizontal rule would then run between the lines. A column exchanges
-the two roles. The panel centres each rule in the resolved space between
-margin boxes or lines. It leaves the layout and hit targets unchanged.
+### Draft CSS
 
-The inline profile accepts a nonnegative pixel width, `solid` and optional
-`currentColor` in any order, or `none` to clear. The rule is clipped to
-the available gap. Its colour follows the panel's text colour, including
-high contrast. Unsupported values refuse the style before it changes the
-panel. The theme sheet continues to style the panel without choosing its
-layout algorithm.
+These features are drafts in CSS, not yet in a browser GUI.Forms is
+checked against. GUI.Forms provides them and may change them with CSS:
+
+- `flex-wrap: balance` (CSS Flexbox Level 2 draft).
+
+`flex-wrap: balance` keeps the ordinary number of lines and chooses breaks
+that minimize the sum of squared unused lengths before flex growth. Four
+equal buttons that fit three across split two and two. Unequal buttons
+are balanced by width, or by height in a column. Ties fill the earlier
+lines first. Combine it with `wrap-reverse` for reversed line stacking.
+The same keywords work in `flex-flow`. Ordinary `wrap` remains the cheaper
+greedy policy. The balanced pass reuses solver storage and takes
+O(n log n) time.
+
+### Geometry
+
+A panel's **geometry** is the shapes that belong to its layout rather
+than to any control: wells, seams, folds, shelves and reliefs. The form
+declares each one as a child element of the panel, placed only relative to
+the layout; the theme styles it as a part and sets none of its lengths.
+GUI.Forms GeometryStore resolves the shapes after the panel's layout and
+skips the work when the layout did not change; they paint behind the
+children, take no hit tests and never feed back into the layout.
+
+| Kind | Placement | Draws |
+|---|---|---|
+| `well` | `fill="content"`, `area="<grid area>"` (GridPanel), `around="<ids>"` | a recessed region |
+| `seam` | `between="<id> <id>"`, `edge="top\|bottom\|start\|end"`, `gaps="rows\|columns\|both"` | a line in a gap or along an edge |
+| `fold` | `from=` and `to=` each `[<id>:]<point> [<n>%]` | a crease between two layout points |
+| `shelf` | `line="<n>"`, `under="<ids>"` | a ledge under a flex, grid or block line |
+| `relief` | `for="<id>"` | a raised or sunk face behind one child |
+
+A point is `top-start`, `top`, `top-end`, `end`, `bottom-end`, `bottom`,
+`bottom-start`, `start` or `center`; `start` and `end` follow the
+panel's direction. An id names a direct child; `around` and a fold's end may
+also name an earlier well. `width` (a seam's thickness, a shelf's ledge,
+a fold's stroke), `depth` (a relief or well's seat) and `outset` are form
+lengths in `px`, `em`, `rem` or `%`. A seam between gaps is centred in each
+gap and clipped to it: in a flex row, a column seam stops at its own line,
+and a row seam runs between lines. `classes` and `name` select the object
+in a theme:
+
+```css
+flex-panel seam.between { color: role(muted-ink-on-paper); }
+```
+
+E824 refuses a geometry element with an authored coordinate (`x`, `y`,
+`left`, `top`, `bounds`, `points`, a fold end written as numbers), a
+placement its kind or its panel does not admit, or a reference to anything
+but a child. A theme declaration of a length on a geometry object is
+refused with W107. The former `row-rule` and `column-rule` properties are
+refused, in a form's style and in a theme, with a detail naming the
+`<seam gaps="rows|columns">` that replaces them. The inspect tool's
+`geometry` section lists a panel's objects, where its last layout placed
+each, and each child's relation facts.
+
+**Relation facts.** After its geometry resolves, the panel writes each
+child a fixed record: the innermost well holding its border box and how
+many do (to 4); for each side, whether it is joined to a sibling (margin
+boxes in contact, gap 0), meets a seam in the gap beyond it, meets a
+well's boundary, or is free; the shelf it sits on (its line's, or one
+naming it); and the first fold whose path crosses its border box. The
+theme reads the record as states, so a fact rule takes paint only, and an
+arrangement property in it is refused with W107 as in any state rule:
+
+```css
+flex-panel button:edge(end, joined)::part(face) { border-radius: 0; }
+button:within(well):depth(2)::part(face) { background: #202020; }
+```
+
+A changed record marks the child's paint, never its layout, and facts are
+written only when the layout or the geometry changed. Beyond 256 children
+a panel compares each child's edges with its neighbours in layout order
+only. A named well (`:within(#mix)`) is not matched; put a class on the
+controls instead.
 
 ### Grid spans and placement
 
@@ -390,7 +513,9 @@ At 10,000 children:
 ## The Windows Forms containers
 
 `Panel`, `GroupBox`
-: Absolute placement by `requested_bounds`, plus Dock and Anchor.
+: Absolute placement by `requested_bounds`, plus Dock and Anchor. A form
+  marks such a container `placement="absolute"` ([Absolute
+  placement](#absolute-placement)).
   - Dock consumes children in reverse z-order, backmost first, so that the
     topmost child receives the remaining fill area.
   - The order in which children were added differs from Windows Forms:

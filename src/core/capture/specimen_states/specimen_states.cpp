@@ -177,6 +177,31 @@ SpecimenStateResult show_specimen_state(Control& control, AnatomyState state) {
     case AnatomyState::drag_proximate:
     case AnatomyState::deactivated:
         return present(control, state);
+    case AnatomyState::within_well:
+    case AnatomyState::depth_1:
+    case AnatomyState::depth_2:
+    case AnatomyState::depth_3:
+    case AnatomyState::depth_4:
+    case AnatomyState::edge_top_free:
+    case AnatomyState::edge_top_seam:
+    case AnatomyState::edge_top_well:
+    case AnatomyState::edge_top_joined:
+    case AnatomyState::edge_end_free:
+    case AnatomyState::edge_end_seam:
+    case AnatomyState::edge_end_well:
+    case AnatomyState::edge_end_joined:
+    case AnatomyState::edge_bottom_free:
+    case AnatomyState::edge_bottom_seam:
+    case AnatomyState::edge_bottom_well:
+    case AnatomyState::edge_bottom_joined:
+    case AnatomyState::edge_start_free:
+    case AnatomyState::edge_start_seam:
+    case AnatomyState::edge_start_well:
+    case AnatomyState::edge_start_joined:
+    case AnatomyState::on_shelf:
+    case AnatomyState::near_fold:
+        // A relation fact is its container's layout's: no specimen shows it.
+        return routed(SpecimenStateRoute::not_declared, std::string());
     case AnatomyState::count:
         // The vocabulary's size, not a state: no control declares it.
         return routed(SpecimenStateRoute::not_declared, std::string());

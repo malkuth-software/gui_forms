@@ -33,7 +33,19 @@ public:
     };
     [[nodiscard]] Parts parts() const;
 
+    // In flow (layout study, stage C): a group box with a visible child
+    // docked to fill, typically a FlexPanel or GridPanel, measures through
+    // it: the caption band, the padding, the child's margin and its size.
+    // A requested extent wins on its axis unless auto_size is set. Without
+    // such a child it measures as a Panel, by its bounds.
+    [[nodiscard]] Size measure(Size available) override;
+
 protected:
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
+    // The caption band: docked children sit below the caption, as in
+    // Windows Forms (its DisplayRectangle). Children placed by bounds keep
+    // their coordinates.
+    [[nodiscard]] Insets dock_insets() const noexcept override;
     void publish_part_geometry(std::span<PartGeometry> geometry) const override;
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
     [[nodiscard]] std::string caption_text() const;
@@ -42,6 +54,9 @@ protected:
     [[nodiscard]] Rect caption_bounds() const;
 
 private:
+    // The visible child docked to fill, or null.
+    [[nodiscard]] Control* fill_child() const noexcept;
+    [[nodiscard]] Size measure_through_fill(Control& content, const LayoutConstraint& constraint);
     [[nodiscard]] bool mnemonic_matches(
         char32_t character) const noexcept override;
     bool process_mnemonic_self(char32_t character) override;

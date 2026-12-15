@@ -5,102 +5,118 @@
    above them. gui_forms_add_form() compiles this document into
    typography-and-inspection_form.hpp at build time.
 
-   gallery.typography.document is a declared boundary only: the page moves
-   its children into the shell's page body (a 1000 x 660 design surface),
-   where each is placed by its bounds in design coordinates. Behaviour stays
-   in the page (src/controls/gallery/pages/typography-and-inspection.cpp):
-   the shared overlay Command, the bound Values (inspection target,
-   adornments, wrapped size) and the ChoiceGroup's items. -->
+   The page flows (layout study, stage D): gallery.typography.document is a
+   declared boundary only, and its one child, a FlexPanel column, takes the
+   shell's page body's place. Each group box holds a layout panel docked to
+   fill; nothing is placed by coordinates, so a longer text or a larger text
+   scale reflows the page instead of clipping it. Behaviour stays in the
+   page (src/controls/gallery/pages/typography-and-inspection.cpp): the
+   shared overlay Command, the bound Values (inspection target, adornments,
+   wrapped size) and the ChoiceGroup's items. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.typography.document"
     design-size="1000 660">
+  <flex-panel id="gallery.typography.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.typography-and-inspection.heading"
+        text="TYPOGRAPHY AND INSPECTION"
+        classes="heading page-title"/>
+    <label id="gallery.typography-and-inspection.lead"
+        text="Committed text runs with their logical line box and resolved baseline, and the public visual-inspection snapshot of any retained control."
+        classes="muted body"
+        text-wrapping="word"/>
 
-  <label id="gallery.typography-and-inspection.heading"
-      text="TYPOGRAPHY AND INSPECTION"
-      classes="heading page-title"
-      bounds="24 18 620 34"/>
-  <label id="gallery.typography-and-inspection.lead"
-      text="Committed text runs with their logical line box and resolved baseline, and the public visual-inspection snapshot of any retained control."
-      classes="muted body"
-      bounds="26 52 920 24"/>
+    <grid-panel id="gallery.typography.row-1"
+        style="grid-template-columns: 8fr 5fr; column-gap: 20px; row-gap: 16px; align-items: start">
+      <group-box id="gallery.typography.specimens"
+          text="TypographySpecimen · committed runs, line boxes, baselines"
+          classes="paper group-caption"
+          item-style="grid-column: 1; grid-row: 1">
+        <flex-panel id="gallery.typography.specimens.content"
+            dock="fill"
+            padding="8 22 12 22"
+            style="flex-direction: column; row-gap: 8px">
+          <typography-specimen id="gallery.typography.specimen.0"
+              text="CONTROL FACE · GALLERY HEADING"
+              font="control 12 700 spacing 0.24"
+              caption="FontRole::control · 12 / 700 · tracking 0.24"
+              item-style="height: 56px"/>
+          <typography-specimen id="gallery.typography.specimen.1"
+              text="The quick brown fox jumps over the lazy dog · Ω ß ñ ø"
+              font="content 12 400"
+              caption="FontRole::content · 12 / 400 · UTF-8 run"
+              item-style="height: 56px"/>
+          <typography-specimen id="gallery.typography.specimen.2"
+              text="Resolved baseline at display size"
+              font="content 20 400 italic"
+              caption="FontRole::content · 20 / 400 · italic"
+              item-style="height: 70px"/>
+          <typography-specimen id="gallery.typography.specimen.3"
+              text="Wrapped specimen: the size slider below rewrites this run's FontSpec, and the committed layout reports the resulting line boxes."
+              font="content 14 400"
+              wrap-text="true"
+              caption="FontRole::content · bound size · wrapped"
+              item-style="min-height: 72px"/>
+        </flex-panel>
+      </group-box>
 
-  <scaled-group-box id="gallery.typography.specimens"
-      text="TypographySpecimen · committed runs, line boxes, baselines"
-      design-size="560 330"
-      bounds="24 92 560 330"
-      classes="paper group-caption">
-    <typography-specimen id="gallery.typography.specimen.0"
-        text="CONTROL FACE · GALLERY HEADING"
-        font="control 12 700 spacing 0.24"
-        caption="FontRole::control · 12 / 700 · tracking 0.24"
-        bounds="22 40 516 56"/>
-    <typography-specimen id="gallery.typography.specimen.1"
-        text="The quick brown fox jumps over the lazy dog · Ω ß ñ ø"
-        font="content 12 400"
-        caption="FontRole::content · 12 / 400 · UTF-8 run"
-        bounds="22 104 516 56"/>
-    <typography-specimen id="gallery.typography.specimen.2"
-        text="Resolved baseline at display size"
-        font="content 20 400 italic"
-        caption="FontRole::content · 20 / 400 · italic"
-        bounds="22 168 516 70"/>
-    <typography-specimen id="gallery.typography.specimen.3"
-        text="Wrapped specimen: the size slider below rewrites this run's FontSpec, and the committed layout reports the resulting line boxes."
-        font="content 14 400"
-        wrap-text="true"
-        caption="FontRole::content · bound size · wrapped"
-        bounds="22 246 516 72"/>
-  </scaled-group-box>
+      <group-box id="gallery.typography.policy"
+          text="Inspection target and review policy"
+          classes="paper group-caption"
+          item-style="grid-column: 1; grid-row: 2">
+        <grid-panel id="gallery.typography.policy.content"
+            dock="fill"
+            padding="8 22 12 22"
+            style="grid-template-columns: 1fr 1fr; align-items: center; gap: 10px 20px">
+          <choice-group id="gallery.typography.target"
+              accessible-name="Inspection target"
+              item-style="grid-column: 1 / 3"/>
+          <check-box id="gallery.typography.diagnostics"
+              text="Line box and baseline adornments"/>
+          <check-box id="gallery.typography.overlay"
+              text="Show inspector overlay"
+              indicator-style="toggle"/>
+          <button id="gallery.typography.overlay.toggle"
+              text="Toggle overlay"
+              item-style="min-width: 180px; justify-self: start"/>
+          <label id="gallery.typography.size.label"
+              text="Wrapped specimen size · 10–28"
+              classes="heading note-strong"/>
+          <track-bar id="gallery.typography.size"
+              minimum="10"
+              maximum="28"
+              value="14"
+              tick-frequency="2"
+              accessible-name="Wrapped specimen font size"
+              item-style="grid-column: 2"/>
+        </grid-panel>
+      </group-box>
 
-  <scaled-group-box id="gallery.typography.policy"
-      text="Inspection target and review policy"
-      design-size="560 180"
-      bounds="24 442 560 180"
-      classes="paper group-caption">
-    <choice-group id="gallery.typography.target"
-        accessible-name="Inspection target"
-        bounds="22 40 516 34"/>
-    <check-box id="gallery.typography.diagnostics"
-        text="Line box and baseline adornments"
-        bounds="22 88 250 28"/>
-    <check-box id="gallery.typography.overlay"
-        text="Show inspector overlay"
-        indicator-style="toggle"
-        bounds="290 88 248 28"/>
-    <button id="gallery.typography.overlay.toggle"
-        text="Toggle overlay"
-        bounds="22 128 180 32"/>
-    <label id="gallery.typography.size.label"
-        text="Wrapped specimen size · 10–28"
-        classes="heading note-strong"
-        bounds="290 120 248 18"/>
-    <track-bar id="gallery.typography.size"
-        minimum="10"
-        maximum="28"
-        value="14"
-        tick-frequency="2"
-        accessible-name="Wrapped specimen font size"
-        bounds="290 136 248 36"/>
-  </scaled-group-box>
-
-  <scaled-group-box id="gallery.typography.inspection"
-      text="VisualInspectorView · public inspection snapshot"
-      design-size="350 530"
-      bounds="604 92 350 530"
-      classes="paper group-caption">
-    <visual-inspector-view id="gallery.typography.inspector"
+      <group-box id="gallery.typography.inspection"
+          text="VisualInspectorView · public inspection snapshot"
+          classes="paper group-caption"
+          item-style="grid-column: 2; grid-row: 1 / 3">
+        <grid-panel id="gallery.typography.inspection.content"
+            dock="fill"
+            padding="8 20 12 20"
+            style="grid-template-columns: 1fr; row-gap: 8px">
+          <visual-inspector-view id="gallery.typography.inspector"
+              target-stable-id="gallery.typography.specimen.0"
+              accessible-name="Visual inspection of the selected specimen"
+              item-style="height: 440px"/>
+          <label id="gallery.typography.readout"
+              text="Inspecting gallery.typography.specimen.0"
+              classes="muted note"
+              text-wrapping="word"
+              vertical-alignment="start"/>
+        </grid-panel>
+      </group-box>
+    </grid-panel>
+    <!-- The transparent overlay covers the whole flow, leaves it (it takes no
+       space) and never hit-tests. -->
+    <visual-inspector-overlay id="gallery.typography.inspector.overlay"
         target-stable-id="gallery.typography.specimen.0"
-        accessible-name="Visual inspection of the selected specimen"
-        bounds="20 38 310 440"/>
-    <label id="gallery.typography.readout"
-        text="Inspecting gallery.typography.specimen.0"
-        classes="muted note"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="20 486 310 36"/>
-  </scaled-group-box>
-  <!-- The transparent overlay covers the whole body and never hit-tests. -->
-  <visual-inspector-overlay id="gallery.typography.inspector.overlay"
-      target-stable-id="gallery.typography.specimen.0"
-      visible="false"
-      bounds="0 0 1000 660"/>
+        visible="false"
+        item-style="position: absolute; inset: 0"/>
+  </flex-panel>
 </scaled-panel>

@@ -16,16 +16,16 @@ program makes itself.
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- forms/mixer.form -->
-<form xmlns="urn:gui-forms:form:1" id="mixer.window" text="Mixer" client-size="360 160">
-  <panel id="mixer.root">
-    <track-bar id="volume.left" bounds="12 12 336 40">
+<form xmlns="urn:gui-forms:form:1" id="mixer.window" text="Mixer" client-size="content">
+  <flex-panel id="mixer.root" padding="12" style="flex-direction: column; row-gap: 0.5rem">
+    <track-bar id="volume.left">
       <bind property="value" to="volume"/>
     </track-bar>
-    <track-bar id="volume.right" bounds="12 60 336 40">
+    <track-bar id="volume.right">
       <bind property="value" to="volume"/>
     </track-bar>
-    <command-bar id="mixer.commands" bounds="12 112 336 36"/>
-  </panel>
+    <command-bar id="mixer.commands" item-style="height: 36px"/>
+  </flex-panel>
 </form>
 ```
 

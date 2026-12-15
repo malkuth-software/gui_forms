@@ -10,22 +10,30 @@ C++ source.
 
 ## Declare the controls
 
-Save the following XML as `forms/greeter.form`. This example uses fixed
-bounds so you can see exactly where the label and button appear. For
-a resizable or translated interface, choose a [layout container](layout.md).
+Save the following XML as `forms/greeter.form`.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- forms/greeter.form -->
-<form xmlns="urn:gui-forms:form:1" id="greeter.window" text="GUI.Forms - first window" client-size="480 140">
-  <panel id="greeter.root">
-    <label id="greeter.status" text="Ready." bounds="24 24 432 32" classes="status"/>
-    <button id="greeter.run" text="Run" bounds="24 72 120 36">
+<form xmlns="urn:gui-forms:form:1" id="greeter.window" text="GUI.Forms - first window"
+    client-size="content">
+  <flex-panel id="greeter.root" padding="24"
+      style="flex-direction: column; align-items: start; row-gap: 0.75rem">
+    <label id="greeter.status" text="Ready." classes="status"/>
+    <button id="greeter.run" text="Run">
       <bind property="command" to="run"/>
     </button>
-  </panel>
+  </flex-panel>
 </form>
 ```
+
+The panel, a GUI.Forms FlexPanel, stacks its children, and each takes its
+size from its text. No control has a position or a size of its own, so a
+longer translation, a larger text scale or right-to-left text needs no
+change to the document. `client-size="content"` sizes the window to the
+panel, and its minimum size to the panel's narrowest layout. Placing a
+control by coordinates is the exception, written on its container
+([Layout](layout.md)).
 
 ## Define the command
 
@@ -149,8 +157,9 @@ int main() {
         Greeter behavior(*window, model);
         gf::ApplicationWindowOptions options{};
         options.title = std::string(greeter::GreeterWindow::window_title);
-        options.initial_size = {480.0, 140.0};
-        options.minimum_size = {320.0, 140.0};
+        // The window sized itself to its content (client-size="content").
+        options.initial_size = (*window).client_size();
+        options.minimum_size = (*window).minimum_size.read();
         const gf::ApplicationResult result = application.run(std::move(window), options);
         return result.accepted() ? 0 : 1;
     } catch (const std::exception& error) {
@@ -203,9 +212,9 @@ The model is bound when the window is made
 Properties are cells, and a write is synchronous
 : `(*window_.greeter_status).text = text;` stores the new text and marks
   paint, semantics and accessibility dirty; `.read()` reads it
-  ([Properties](properties)). The label also requests measure and arrange
-  when it is auto-sized; this example's fixed-size label needs no layout pass
-  for each click. The host paints on a later frame using the accumulated
+  ([Properties](properties)). The text write also marks the label for
+  measure: the next settle measures the label once and arranges its panel,
+  and nothing else. The host paints on a later frame using the accumulated
   damage bounds. See [Update scopes and dirtiness](update-scopes-and-dirtiness).
 
 `Application::create` makes the application; `run` is the host

@@ -2,11 +2,11 @@
 <!-- Three buttons whose handlers carry bound values (bound_values.cpp). -->
 <form xmlns="urn:gui-forms:form:1" id="settings.window"
     text="Bound values"
-    client-size="360 60">
+    client-size="content">
 
-  <panel id="settings.root">
-    <button id="back" text="Back" bounds="12 12 100 32"/>
-    <button id="option" text="Option" bounds="124 12 100 32"/>
-    <button id="tile" text="Tile" bounds="236 12 100 32"/>
-  </panel>
+  <flex-panel id="settings.root" padding="12" style="column-gap: 12px">
+    <button id="back" text="Back" item-style="min-width: 100px"/>
+    <button id="option" text="Option" item-style="min-width: 100px"/>
+    <button id="tile" text="Tile" item-style="min-width: 100px"/>
+  </flex-panel>
 </form>

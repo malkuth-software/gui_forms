@@ -186,7 +186,7 @@
             style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
           <radial-gauge id="gallery.naval.a661.rudder"
               accessible-name="Rudder angle"
-              bounds="0 0 112 112"
+              item-style="width: 112px; height: 112px"
               maximum="35"
               minimum="-35"
               value="-6"
@@ -196,7 +196,7 @@
               margin="0"/>
           <linear-gauge id="gallery.naval.a661.rot"
               accessible-name="Rate of turn"
-              bounds="0 0 168 30"
+              item-style="width: 168px; height: 30px"
               maximum="60"
               minimum="-60"
               value="-12"

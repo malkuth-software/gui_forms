@@ -5,35 +5,41 @@
    gui_forms_add_form() compiles this document into node-graphs_form.hpp
    at build time.
 
-   gallery.node-graphs.document is a declared boundary only: the page moves
-   its children into the shell's page body (a 1000 x 660 design surface),
-   where each is placed by its bounds in design coordinates. The graph and
+   The page flows (layout study, stage D): gallery.node-graphs.document is a
+   declared boundary only, and its one child, a FlexPanel column, takes the
+   shell's page body's place. The group box holds a layout panel docked to
+   fill; nothing is placed by coordinates, so a longer text or a larger text
+   scale reflows the page instead of clipping it. The graph and
    the status text stay in the page (src/controls/gallery/pages/
    node-graphs.cpp): the form language states no graph. The canvas's look
    is the window theme's canvas look (node-canvas rules). -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.node-graphs.document"
     design-size="1000 660">
-
-  <label id="gallery.node-graphs.heading"
-      text="NODE GRAPHS"
-      classes="heading page-title"
-      bounds="24 18 620 34"/>
-  <label id="gallery.node-graphs.lead"
-      text="Nodes, ports and links on a world grid: pan, zoom, select, move, link and undo, all through the theme's canvas look."
-      classes="muted body"
-      bounds="26 52 920 24"/>
-
-  <scaled-group-box id="gallery.node-graphs.group"
-      text="NodeCanvas · a mix of two sources"
-      classes="paper group-caption"
-      design-size="930 520"
-      bounds="24 92 930 520">
-    <node-canvas id="gallery.node-graphs.canvas"
-        accessible-name="Node graph"
-        bounds="20 40 890 420"/>
-    <label id="gallery.node-graphs.status"
-        text=""
+  <flex-panel id="gallery.node-graphs.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.node-graphs.heading"
+        text="NODE GRAPHS"
+        classes="heading page-title"/>
+    <label id="gallery.node-graphs.lead"
+        text="Nodes, ports and links on a world grid: pan, zoom, select, move, link and undo, all through the theme's canvas look."
         classes="muted body"
-        bounds="20 474 890 24"/>
-  </scaled-group-box>
+        text-wrapping="word"/>
+
+    <group-box id="gallery.node-graphs.group"
+        text="NodeCanvas · a mix of two sources"
+        classes="paper group-caption">
+      <flex-panel id="gallery.node-graphs.group.content"
+          dock="fill"
+          padding="8 20 12 20"
+          style="flex-direction: column; row-gap: 14px">
+        <node-canvas id="gallery.node-graphs.canvas"
+            accessible-name="Node graph"
+            item-style="height: 420px"/>
+        <label id="gallery.node-graphs.status"
+            text=""
+            classes="muted body"/>
+      </flex-panel>
+    </group-box>
+  </flex-panel>
 </scaled-panel>

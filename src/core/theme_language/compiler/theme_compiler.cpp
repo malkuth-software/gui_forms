@@ -14,6 +14,7 @@
 #include "../source_text/theme_source_text.hpp"
 #include "../../../platform/stxlib_bridge.hpp"
 #include "../../failure/proven_calls.hpp"
+#include "../../layout/geometry/geometry_anatomy.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 
 #include <algorithm>
@@ -177,6 +178,26 @@ enum class PropertyClass : std::uint8_t {
     // A primitive parameter, or an unknown name.
     other,
 };
+
+// The properties that give a length or a placement (layout study 9.5,
+// decision 7): refused on a geometry object, whose width, depth and outset
+// are the form's. A font is a length too. The material properties named
+// here are a part's metrics, its seat and its stroke.
+constexpr stx::Array<std::string_view, 12> geometry_length_names{
+    {"seat", "height", "min-width", "padding-inline", "gap", "margin-top", "margin-bottom", "taper", "flare",
+     "stroke-width", "translate", "scale"}};
+
+[[nodiscard]] bool geometry_length_property(PropertyClass kind, std::string_view folded) noexcept {
+    if (kind == PropertyClass::font || kind == PropertyClass::translate || kind == PropertyClass::scale) {
+        return true;
+    }
+    for (const std::string_view name : geometry_length_names.view()) {
+        if (name == folded) {
+            return true;
+        }
+    }
+    return false;
+}
 
 // `name` is the property in lower case.
 [[nodiscard]] PropertyClass classify(std::string_view name) noexcept {
@@ -724,6 +745,12 @@ private:
     // empty when there is none.
     [[nodiscard]] std::string_view rule_unthemed_part(bool text_colour) const noexcept;
     [[nodiscard]] bool rule_has_states() const noexcept;
+    // Whether a selector of the rule reads a relation fact (layout study
+    // 9.5): its declarations reach paint only, a part's font included.
+    [[nodiscard]] bool rule_has_facts() const noexcept;
+    // Whether a selector of the rule's subject is a geometry kind (layout
+    // study 9.5): its lengths are the form's.
+    [[nodiscard]] bool rule_selects_geometry() const noexcept;
     // Registered style properties (theme extension): the control type a
     // selector's subject is (its named type, or an inline style's element),
     // or null where it names none.
@@ -2908,6 +2935,22 @@ bool CompilePass::lower_declarations(std::size_t rule_index, bool important, con
                    property_ + ": a theme sets no gap; set it in the form");
             continue;
         }
+        // A rule between rows or columns is a seam the form declares (owner
+        // ruling, decision 7): `row-rule` and `column-rule` are retired.
+        if (folded_ == "row-rule" || folded_ == "column-rule") {
+            report(DiagnosticCode::property_not_admitted, property,
+                   property_ + ": a seam; declare <seam gaps=\"" + (folded_ == "row-rule" ? "rows" : "columns") +
+                       "\"/> in the form");
+            continue;
+        }
+        // A geometry object's lengths are the form's (decision 7): its
+        // width, depth and outset, and no metric, seat, transform or font
+        // of a theme's.
+        if (rule_selects_geometry() && geometry_length_property(kind, folded_)) {
+            report(DiagnosticCode::property_not_admitted, property,
+                   property_ + ": a geometry object's lengths are the form's");
+            continue;
+        }
         if (kind == PropertyClass::custom && registered_anywhere(token_text(property))) {
             style_nodes_.push_back(static_cast<std::uint32_t>(child));
         }
@@ -3820,6 +3863,12 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
     // the part out for the widest of them.
     if (font_property_of(property) && rule_has_states() && !named_part) {
         report(DiagnosticCode::property_not_admitted, node.tokens.first.value, property_ + " in a state rule");
+        return true;
+    }
+    // A relation fact is written after the layout it comes from, so no
+    // font follows it, a named part's either.
+    if (font_property_of(property) && rule_has_facts()) {
+        report(DiagnosticCode::property_not_admitted, node.tokens.first.value, property_ + " in a relation-fact rule");
         return true;
     }
     // A control's fonts are resolved once for the control, for no family.
@@ -5467,6 +5516,48 @@ void CompilePass::add_recipe_field(const RecipeDeclaration& declaration) {
         break;
     }
     recipe_fields_.push_back(declaration);
+}
+
+bool CompilePass::rule_selects_geometry() const noexcept {
+    for (const LoweredSelector& lowered : lowered_selectors_) {
+        if (gui_forms::detail::geometry_anatomy(lowered.selector.control_type) != nullptr) {
+            return true;
+        }
+    }
+    return false;
+}
+
+namespace {
+
+[[nodiscard]] bool relation_fact(AnatomyState state) noexcept {
+    const unsigned value = static_cast<unsigned>(state);
+    return value >= static_cast<unsigned>(AnatomyState::within_well) &&
+           value <= static_cast<unsigned>(AnatomyState::near_fold);
+}
+
+[[nodiscard]] bool reads_facts(const std::vector<AnatomyState>& states) noexcept {
+    for (const AnatomyState state : states) {
+        if (relation_fact(state)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+bool CompilePass::rule_has_facts() const noexcept {
+    for (const LoweredSelector& lowered : lowered_selectors_) {
+        if (reads_facts(lowered.selector.states)) {
+            return true;
+        }
+        for (const RuleExclusion& exclusion : lowered.selector.excluded) {
+            if (reads_facts(exclusion.states)) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 bool CompilePass::rule_has_states() const noexcept {

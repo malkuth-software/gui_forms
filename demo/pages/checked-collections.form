@@ -5,112 +5,128 @@
    line, and a details ListView with check boxes. gui_forms_add_form()
    compiles this document into checked-collections_form.hpp at build time.
 
-   gallery.checked.document is a declared boundary only: the page moves its
-   children into the shell's page body, where each is placed by its bounds
-   in design coordinates. The page keeps in code the items' check states and
-   initial selections, CheckOnClick, the CommandBar's items, the ListView's
-   columns, the CheckedComboBox's items, rows, check boxes and label editing, every event handler and the
-   status line's reports. -->
+   The page flows (layout study, stage D): gallery.checked.document is a
+   declared boundary only, and its one child, a FlexPanel column, takes the
+   shell's page body's place. Each group box holds a layout panel docked to
+   fill; nothing is placed by coordinates, so a longer text or a larger text
+   scale reflows the page instead of clipping it. The page keeps in code the
+   items' check states and initial selections, CheckOnClick, the CommandBar's
+   items, the ListView's columns, the CheckedComboBox's items, rows, check
+   boxes and label editing, every event handler and the status line's
+   reports. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.checked.document"
     design-size="1000 1042">
+  <flex-panel id="gallery.checked.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.checked.heading"
+        text="CHECKED COLLECTIONS"
+        classes="heading page-title"/>
+    <label id="gallery.checked.lead"
+        text="Check state remains independent of selection, with cancellable pre-change events, keyboard control, and checkable virtual rows."
+        classes="muted body"
+        text-wrapping="word"/>
 
-  <label id="gallery.checked.heading"
-      text="CHECKED COLLECTIONS"
-      classes="heading page-title"
-      bounds="24 18 620 34"/>
-  <label id="gallery.checked.lead"
-      text="Check state remains independent of selection, with cancellable pre-change events, keyboard control, and checkable virtual rows."
-      classes="muted body"
-      bounds="26 52 920 24"/>
+    <grid-panel id="gallery.checked.row-1"
+        style="grid-template-columns: 1fr 1fr; column-gap: 20px">
+      <group-box id="gallery.checked.deliberate"
+          text="CheckedListBox · deliberate two-click policy"
+          classes="paper group-caption">
+        <grid-panel id="gallery.checked.deliberate.content"
+            dock="fill"
+            padding="8 24 12 24"
+            style="grid-template-columns: 1fr; row-gap: 10px">
+          <checked-list-box id="gallery.checked.deliberate.list"
+              accessible-name="Deliberate feature selection"
+              items="'Renderer-neutral core' 'Window-owned resources' 'Native accessibility' 'Stable semantic IDs' 'Renderer-free build' 'Sustained soak gate'"
+              item-style="height: 282px"/>
+          <label id="gallery.checked.deliberate.note"
+              text="First click selects. Click the selected row again or press Space to toggle."
+              classes="muted note"
+              text-wrapping="word"
+              vertical-alignment="start"/>
+        </grid-panel>
+      </group-box>
 
-  <scaled-group-box id="gallery.checked.deliberate"
-      text="CheckedListBox · deliberate two-click policy"
-      design-size="450 400"
-      bounds="24 92 450 400"
-      classes="paper group-caption">
-    <checked-list-box id="gallery.checked.deliberate.list"
-        accessible-name="Deliberate feature selection"
-        items="'Renderer-neutral core' 'Window-owned resources' 'Native accessibility' 'Stable semantic IDs' 'Renderer-free build' 'Sustained soak gate'"
-        bounds="24 40 400 282"/>
-    <label id="gallery.checked.deliberate.note"
-        text="First click selects. Click the selected row again or press Space to toggle."
-        classes="muted note"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="24 332 400 48"/>
-  </scaled-group-box>
+      <group-box id="gallery.checked.immediate"
+          text="CheckedListBox · CheckOnClick + extended selection"
+          classes="paper group-caption">
+        <grid-panel id="gallery.checked.immediate.content"
+            dock="fill"
+            padding="8 24 12 24"
+            style="grid-template-columns: 1fr; row-gap: 10px">
+          <checked-list-box id="gallery.checked.immediate.list"
+              accessible-name="Immediate capability selection"
+              selection-mode="multiple-extended"
+              items="'Pointer activation' 'Space-key toggle' 'Cancelled transition' 'Indeterminate state' 'Mutation remapping' 'Semantic press'"
+              item-style="height: 282px"/>
+          <label id="gallery.checked.immediate.note"
+              text="CheckOnClick toggles immediately; Shift/Ctrl selection remains a separate model."
+              classes="muted note"
+              text-wrapping="word"
+              vertical-alignment="start"/>
+        </grid-panel>
+      </group-box>
+    </grid-panel>
 
-  <scaled-group-box id="gallery.checked.immediate"
-      text="CheckedListBox · CheckOnClick + extended selection"
-      design-size="460 400"
-      bounds="494 92 460 400"
-      classes="paper group-caption">
-    <checked-list-box id="gallery.checked.immediate.list"
-        accessible-name="Immediate capability selection"
-        selection-mode="multiple-extended"
-        items="'Pointer activation' 'Space-key toggle' 'Cancelled transition' 'Indeterminate state' 'Mutation remapping' 'Semantic press'"
-        bounds="24 40 410 282"/>
-    <label id="gallery.checked.immediate.note"
-        text="CheckOnClick toggles immediately; Shift/Ctrl selection remains a separate model."
-        classes="muted note"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="24 332 410 48"/>
-  </scaled-group-box>
+    <group-box id="gallery.checked.commands"
+        text="Check-state commands and ordered telemetry"
+        classes="paper group-caption">
+      <grid-panel id="gallery.checked.commands.content"
+          dock="fill"
+          padding="8 22 12 22"
+          style="grid-template-columns: auto 1fr; align-items: center; column-gap: 30px">
+        <!-- One CommandBar instead of a hand-rolled button row: one group
+           notification, a single roving tab stop, and Arrow-key movement. -->
+        <command-bar id="gallery.checked.command"
+            accessible-name="Check-state commands"/>
+        <label id="gallery.checked.status"
+            text="Ready · pre-change event precedes committed state"
+            classes="positive note-medium"
+            text-wrapping="word"
+            vertical-alignment="start"/>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.checked.commands"
-      text="Check-state commands and ordered telemetry"
-      design-size="930 112"
-      bounds="24 514 930 112"
-      classes="paper group-caption">
-    <!-- One CommandBar instead of a hand-rolled button row: one group
-       notification, a single roving tab stop, and Arrow-key movement. -->
-    <command-bar id="gallery.checked.command"
-        accessible-name="Check-state commands"
-        bounds="22 42 418 34"/>
-    <label id="gallery.checked.status"
-        text="Ready · pre-change event precedes committed state"
-        classes="positive note-medium"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="470 38 420 48"/>
-  </scaled-group-box>
+    <group-box id="gallery.checked.list-view"
+        text="ListView · details, check boxes, sortable columns, by-role painted parts"
+        classes="paper group-caption">
+      <grid-panel id="gallery.checked.list-view.content"
+          dock="fill"
+          padding="8 22 12 22"
+          style="grid-template-columns: 1fr 220px; align-items: start; gap: 10px 24px">
+        <list-view id="gallery.checked.list-view.list"
+            accessible-name="Release checklist"
+            item-style="grid-row: 1 / 3; height: 196px"/>
+        <label id="gallery.checked.list-view.note"
+            text="Click a header to sort through the sort_items helper; drag a divider to resize. Space or a click on the box toggles a check; F2 renames the focused task."
+            classes="muted note"
+            text-wrapping="word"
+            vertical-alignment="start"/>
+        <button id="gallery.checked.list-view.mark"
+            text="Show insertion mark"
+            item-style="min-width: 200px"/>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.checked.list-view"
-      text="ListView · details, check boxes, sortable columns, by-role painted parts"
-      design-size="930 250"
-      bounds="24 640 930 250"
-      classes="paper group-caption">
-    <list-view id="gallery.checked.list-view.list"
-        accessible-name="Release checklist"
-        bounds="22 36 640 196"/>
-    <label id="gallery.checked.list-view.note"
-        text="Click a header to sort through the sort_items helper; drag a divider to resize. Space or a click on the box toggles a check; F2 renames the focused task."
-        classes="muted note"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="686 36 220 120"/>
-    <button id="gallery.checked.list-view.mark"
-        text="Show insertion mark"
-        bounds="686 166 200 30"/>
-  </scaled-group-box>
-
-  <scaled-group-box id="gallery.checked.combo"
-      text="CheckedComboBox · several items chosen in one field"
-      design-size="930 112"
-      bounds="24 910 930 112"
-      classes="paper group-caption">
-    <label id="gallery.checked.combo.caption"
-        text="Columns"
-        classes="muted emphasis"
-        bounds="24 42 130 24"/>
-    <checked-combo-box id="gallery.checked.combo.field"
-        accessible-name="Columns to show"
-        placeholder-text="No columns"
-        bounds="154 40 300 26"/>
-    <label id="gallery.checked.combo.status"
-        text="Open the list and tick the columns to show"
-        classes="positive emphasis"
-        bounds="474 40 420 26"/>
-  </scaled-group-box>
+    <group-box id="gallery.checked.combo"
+        text="CheckedComboBox · several items chosen in one field"
+        classes="paper group-caption">
+      <grid-panel id="gallery.checked.combo.content"
+          dock="fill"
+          padding="8 24 12 24"
+          style="grid-template-columns: auto auto 1fr; align-items: center; column-gap: 20px">
+        <label id="gallery.checked.combo.caption"
+            text="Columns"
+            classes="muted emphasis"/>
+        <checked-combo-box id="gallery.checked.combo.field"
+            accessible-name="Columns to show"
+            placeholder-text="No columns"
+            item-style="width: 300px"/>
+        <label id="gallery.checked.combo.status"
+            text="Open the list and tick the columns to show"
+            classes="positive emphasis"/>
+      </grid-panel>
+    </group-box>
+  </flex-panel>
 </scaled-panel>

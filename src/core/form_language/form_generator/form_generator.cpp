@@ -111,6 +111,78 @@ std::string string_literal(std::string_view text) {
     return literal;
 }
 
+// A length as C++ source (a geometry element's width, depth or outset):
+// the form model admits no expression.
+std::string length_literal(const LengthPercentage& value) {
+    std::string literal = "gui_forms::LengthPercentage{gui_forms::LogicalLength{" + double_literal(value.length.value()) +
+                          "}, " + double_literal(value.percent) + ", " + double_literal(value.em) + ", " +
+                          double_literal(value.rem) + ", " + double_literal(value.ch) + ", {}}";
+    return literal;
+}
+
+std::string strings_literal(const std::vector<std::string>& values) {
+    std::string literal = "std::vector<std::string>{";
+    for (std::size_t index = 0U; index < values.size(); ++index) {
+        literal += index == 0U ? "" : ", ";
+        literal += string_literal(values[index]);
+    }
+    literal += "}";
+    return literal;
+}
+
+constexpr stx::Array<std::string_view, 10> placement_identifiers{
+    {"fill", "area", "around", "between", "edge", "gaps", "line", "under", "control", "points"}};
+constexpr stx::Array<std::string_view, 4> side_identifiers{{"top", "end", "bottom", "start"}};
+constexpr stx::Array<std::string_view, 3> gaps_identifiers{{"rows", "columns", "both"}};
+constexpr stx::Array<std::string_view, 9> corner_identifiers{
+    {"top_start", "top", "top_end", "end", "bottom_end", "bottom", "bottom_start", "start", "center"}};
+
+template <std::size_t Count>
+std::string_view identifier_at(const stx::Array<std::string_view, Count>& names, std::size_t index) noexcept {
+    if (index >= Count) {
+        return names.front();
+    }
+    // index: checked against Count above.
+    return *(names.begin() + static_cast<std::ptrdiff_t>(index));
+}
+
+std::string point_literal(const GeometryPoint& point) {
+    std::string literal = "gui_forms::GeometryPoint{" + string_literal(point.target) + ", gui_forms::GeometryCorner::" +
+                          std::string(identifier_at(corner_identifiers, static_cast<std::size_t>(point.corner))) +
+                          ", " + double_literal(point.along) + "}";
+    return literal;
+}
+
+// The statements that define one geometry object on `owner` (an object
+// reference), refusing the whole form as a refused span does.
+std::string geometry_statements(const GeometryDeclaration& declaration, const std::string& owner) {
+    std::string out = "        {\n";
+    out += "            gui_forms::GeometryDeclaration geometry{};\n";
+    out += "            geometry.kind = gui_forms::GeometryKind::" + std::string(geometry_kind_name(declaration.kind)) +
+           ";\n";
+    out += "            geometry.name = " + string_literal(declaration.name) + ";\n";
+    out += "            geometry.classes = " + strings_literal(declaration.classes) + ";\n";
+    out += "            geometry.placement = gui_forms::GeometryPlacement::" +
+           std::string(identifier_at(placement_identifiers, static_cast<std::size_t>(declaration.placement))) + ";\n";
+    out += "            geometry.area = " + string_literal(declaration.area) + ";\n";
+    out += "            geometry.references = " + strings_literal(declaration.references) + ";\n";
+    out += "            geometry.side = gui_forms::GeometrySide::" +
+           std::string(identifier_at(side_identifiers, static_cast<std::size_t>(declaration.side))) + ";\n";
+    out += "            geometry.gaps = gui_forms::GeometryGaps::" +
+           std::string(identifier_at(gaps_identifiers, static_cast<std::size_t>(declaration.gaps))) + ";\n";
+    out += "            geometry.line = " + std::to_string(declaration.line) + "U;\n";
+    out += "            geometry.from = " + point_literal(declaration.from) + ";\n";
+    out += "            geometry.to = " + point_literal(declaration.to) + ";\n";
+    out += "            geometry.width = " + length_literal(declaration.width) + ";\n";
+    out += "            geometry.depth = " + length_literal(declaration.depth) + ";\n";
+    out += "            geometry.outset = " + length_literal(declaration.outset) + ";\n";
+    out += "            if (" + owner + ".define_geometry(std::move(geometry)) != gui_forms::GeometryOutcome::applied) {\n";
+    out += "                throw std::invalid_argument(\"the form's geometry is refused\");\n";
+    out += "            }\n";
+    out += "        }\n";
+    return out;
+}
+
 std::string signed_literal(std::int64_t value) {
     if (value == std::numeric_limits<std::int64_t>::min()) {
         return "std::numeric_limits<std::int64_t>::min()";
@@ -478,11 +550,14 @@ void FormGenerator::write_includes(std::string& out) const {
     if (!model_.spans.empty()) {
         headers.insert("gui_forms/layout/grid_span/grid_span.hpp");
     }
+    if (!model_.geometry.empty()) {
+        headers.insert("gui_forms/layout/geometry/geometry.hpp");
+    }
     for (const std::string& header : headers) {
         out += "#include \"" + header + "\"\n";
     }
     out += "\n#include <cstdint>\n#include <limits>\n#include <memory>\n#include <optional>\n";
-    if (!model_.spans.empty()) {
+    if (!model_.spans.empty() || !model_.geometry.empty()) {
         out += "#include <stdexcept>\n";
     }
     out += "#include <string>\n#include <string_view>\n#include <utility>\n#include <vector>\n\n";
@@ -505,6 +580,7 @@ std::string FormGenerator::window_button(std::string_view property_name) const {
 void FormGenerator::write_window_constants(std::string& out) const {
     std::string title{};
     std::optional<Size> client_size{};
+    bool to_content = false;
     for (const FormProperty& property : model_.properties) {
         if (property.object.value != 0U) {
             continue;
@@ -512,6 +588,8 @@ void FormGenerator::write_window_constants(std::string& out) const {
         const std::string& property_name = type_of(0U).properties[property.schema_property].name;
         if (property_name == "text") {
             title = std::get<std::string>(property.value);
+        } else if (property_name == "client_size" && form_client_size_is_content(property.value)) {
+            to_content = true;
         } else if (property_name == "client_size") {
             client_size = std::get<Size>(property.value);
         }
@@ -521,10 +599,14 @@ void FormGenerator::write_window_constants(std::string& out) const {
     out += "    static constexpr std::optional<gui_forms::Size> window_client_size";
     if (client_size) {
         const BindingValue size_value{*client_size};
-        out += " = " + *value_literal(size_value) + ";\n\n";
+        out += " = " + *value_literal(size_value) + ";\n";
     } else {
-        out += "{};\n\n";
+        out += "{};\n";
     }
+    // client-size="content": the window sizes itself to its root
+    // (Window::size_client_to_content) before a host attaches.
+    out += "    static constexpr bool window_sizes_to_content = ";
+    out += to_content ? "true;\n\n" : "false;\n\n";
 }
 
 void FormGenerator::write_window(std::string& out) const {
@@ -647,6 +729,10 @@ void FormGenerator::write_objects(std::string& out, ObjectAccess access) const {
                std::to_string(value.columns) + "U}) != gui_forms::GridSpanOutcome::applied) {\n";
         out += "            throw std::invalid_argument(\"the form's span is refused\");\n";
         out += "        }\n";
+    }
+    // Geometry with the spans: a well's area names one (layout study 9.5).
+    for (const FormGeometry& geometry : model_.geometry) {
+        out += geometry_statements(geometry.declaration, object_reference(geometry.owner.value, access));
     }
 }
 
@@ -794,6 +880,10 @@ void FormGenerator::write_derived_window(std::string& out) const {
         if (type_of(0U).properties[property.schema_property].name != "client_size") {
             continue;
         }
+        // `content` is sized in initialize, once the window holds its root.
+        if (form_client_size_is_content(property.value)) {
+            continue;
+        }
         client_size = *value_literal(property.value);
     }
     out += "// The window " + options_.source_name + " describes (stage B): its objects are members,\n";
@@ -859,6 +949,9 @@ void FormGenerator::write_derived_window(std::string& out) const {
         }
     }
     write_export(out, "root()", "model.");
+    out += "        if constexpr (window_sizes_to_content) {\n";
+    out += "            static_cast<void>(size_client_to_content());\n";
+    out += "        }\n";
     out += "    }\n";
     out += "};\n";
 }

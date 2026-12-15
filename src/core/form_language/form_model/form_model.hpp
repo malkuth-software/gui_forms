@@ -105,6 +105,51 @@
 // to 1; `anchor` is required. The children write `area="<name>"` or
 // `cell="<row> <column>"`, the child properties such a type provides.
 //
+// Placement (layout study, decisions 2 and 3): a CSS layout panel (a type
+// that provides its children `item_style`: flex-panel, grid-panel,
+// block-panel) places its children by flow, so `bounds` on one of its
+// children, written or bound, is refused (E822 form_bounds_in_flow): the
+// child's size is its item style's `width` and `height`. A container that
+// places its children by their bounds (FormSchemaType::places_by_bounds:
+// panel, group-box, their scaled kinds, tab-page, user-control) admits the
+// reserved attribute `placement="absolute"`, which states that placement
+// and changes nothing: such a container places absolutely whether or not
+// it is written (FormObject::placement_marked records it, for the example
+// lint). Any other value there, or `placement` on a CSS layout panel, is
+// E823 form_placement_invalid. Elsewhere `placement` is an ordinary name:
+// a type's own property of that name (an anchored overlay layer's), or
+// E804.
+//
+// The window's size (layout study, decision 4): the form root's
+// `client-size` is two numbers, or the word `content`
+// (form_client_size_content), which sizes the client area to the root
+// control's max-content size and takes the window's minimum size from its
+// min-content width (Window::size_client_to_content). The model holds
+// `content` as the text "content" in the property's value; two numbers
+// are a Size, as for any size property.
+//
+// Geometry (layout study 9.5): directly inside an object whose type holds
+// geometry (FormSchemaType::holds_geometry), an element named for a kind,
+// `well`, `seam`, `fold`, `shelf` or `relief`, declares one geometry object
+// of its container. Like `span` it is no object: its `name` is in the
+// container's geometry namespace and may be omitted, and it holds nothing.
+// Each kind takes exactly one placement, every one relative to the layout:
+// - well: `fill="content"`, `area="<grid area>"` or `around="<ids>"`;
+// - seam: `between="<id> <id>"`, `edge="top|bottom|start|end"` or
+//   `gaps="rows|columns|both"`;
+// - fold: `from="[<id>:]<point> [<n>%]"` and `to=` the same, a point being
+//   a corner (`top-start`), a side (`top`) or `center`;
+// - shelf: `line="<n>"` (from 1) or `under="<ids>"`;
+// - relief: `for="<id>"`.
+// The ids are the container's direct children's (`around` and a fold's
+// target may also name an earlier well of the container). Lengths are
+// the form's: `width`, `depth` and `outset` in px, em, rem or % (a depth in
+// no %); `classes` gives the theme its classes. E824 refuses an absolute
+// coordinate (x, y, left, top, right, bottom, bounds, height, points, or a
+// fold end written as numbers), a placement the kind or the container does
+// not admit, a reference to anything but a child, and an unknown
+// attribute; a repeated name is E805.
+//
 // The root declares the vocabulary, `xmlns="urn:gui-forms:form:1"`
 // (form_namespace); a missing or other namespace, or any other `xmlns`
 // attribute, is E821. Every object has an `id`; one without is E801.
@@ -118,6 +163,7 @@
 #include "gui_forms/binding/value/binding_value.hpp"
 #include "gui_forms/component.hpp"
 #include "gui_forms/control.hpp"
+#include "gui_forms/layout/geometry/geometry.hpp"
 #include "gui_forms/layout/grid_span/grid_span.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
@@ -151,6 +197,10 @@ using FormObjectCreator = Component::Ptr (*)(StableId stable_id);
 // Defines a span on an object of a type that holds spans, for the loader:
 // a named function per type, made from the template below.
 using FormSpanDefiner = GridSpanOutcome (*)(Component& owner, const GridSpan& span);
+
+// Defines a geometry object on an object of a type that holds geometry,
+// for the loader.
+using FormGeometryDefiner = GeometryOutcome (*)(Component& owner, const GeometryDeclaration& declaration);
 
 // Binds a Command to an object of a type that takes one (a button's
 // bind(Command&)), for the loader: a named function per type, made from
@@ -207,10 +257,20 @@ struct FormSchemaType final {
     // child writes in its own block (attached properties: a table cell, a
     // flow break). No name here is also a property of every control.
     std::vector<PropertyDescriptor> child_properties{};
+    // Whether objects of the type place their children by their bounds
+    // (the Windows Forms model, with Dock and Anchor), and so admit the
+    // reserved attribute `placement="absolute"` (Placement above). Set by
+    // the catalog for the containers that do.
+    bool places_by_bounds{};
     // Whether objects of the type hold `span` blocks (HoldsGridSpans), and
     // how the loader defines one.
     bool holds_spans{};
     FormSpanDefiner define_span{};
+    // Whether objects of the type hold geometry elements (HoldsGeometry),
+    // the placements their layout gives, and how the loader defines one.
+    bool holds_geometry{};
+    GeometryPlacements geometry_placements{};
+    FormGeometryDefiner define_geometry{};
     // How the loader binds a Command to an object of the type; none for a
     // type that takes no Command. A type that takes one also lists a
     // bindable `command` property of kind object (form_command_slot_name),
@@ -291,6 +351,14 @@ template <typename ControlType>
     return outcome;
 }
 
+// The geometry definer of a type that holds geometry.
+template <typename ControlType>
+[[nodiscard]] GeometryOutcome define_form_geometry(Component& owner, const GeometryDeclaration& declaration) {
+    ControlType& control = static_cast<ControlType&>(owner);
+    const GeometryOutcome outcome = control.define_geometry(declaration);
+    return outcome;
+}
+
 // The Command binder of a type whose objects take a Command.
 template <typename ControlType>
 void bind_form_command(Component& owner, Command& command) {
@@ -337,6 +405,11 @@ template <typename ControlType>
         type.holds_spans = true;
         type.define_span = &define_form_span<ControlType>;
     }
+    if constexpr (HoldsGeometry<ControlType>::value) {
+        type.holds_geometry = true;
+        type.geometry_placements = HoldsGeometry<ControlType>::placements;
+        type.define_geometry = &define_form_geometry<ControlType>;
+    }
     if constexpr (form_takes_command<ControlType>) {
         type.bind_command = &bind_form_command<ControlType>;
         add_form_command_slot(type);
@@ -372,6 +445,10 @@ inline constexpr std::string_view form_root_type_name = "form";
 // object whose type holds spans.
 inline constexpr std::string_view form_span_type_name = "span";
 
+// Whether an element's name is a geometry kind's: reserved, admitted only
+// directly inside an object whose type holds geometry.
+[[nodiscard]] bool form_geometry_element(std::string_view name) noexcept;
+
 // The reserved element of a binding, admitted directly inside any object
 // (Bindings above), and its attributes.
 inline constexpr std::string_view form_bind_type_name = "bind";
@@ -381,6 +458,22 @@ inline constexpr std::string_view form_bind_field_attribute = "field";
 inline constexpr std::string_view form_bind_mode_attribute = "mode";
 inline constexpr std::string_view form_bind_update_attribute = "update";
 inline constexpr std::string_view form_bind_converter_attribute = "converter";
+
+// The reserved placement attribute and its one value (Placement above).
+inline constexpr std::string_view form_placement_attribute = "placement";
+inline constexpr std::string_view form_placement_absolute = "absolute";
+
+// The word a form root's `client-size` may hold instead of two numbers
+// (form_model.hpp, The window's size), and how the model holds it.
+inline constexpr std::string_view form_client_size_content = "content";
+
+// Whether objects of `type` place their children by flow: the type provides
+// its children `item_style` (a CSS layout panel).
+[[nodiscard]] bool form_type_flows_children(const FormSchemaType& type) noexcept;
+
+// Whether `value`, a form root's client_size as the model holds it, is
+// `content` rather than a Size.
+[[nodiscard]] bool form_client_size_is_content(const BindingValue& value) noexcept;
 
 // The reserved form type's schema, for the caller to list with the
 // registry's types.
@@ -407,6 +500,9 @@ struct FormObject final {
     // start tags; FormSyntax), and where its start tag begins.
     std::uint32_t element{};
     theme_language::SourcePosition position{};
+    // Whether the object writes `placement="absolute"` (Placement above):
+    // only an object whose type places its children by their bounds.
+    bool placement_marked{};
 };
 
 // Which type declares a written property.
@@ -482,6 +578,14 @@ struct FormSpan final {
     theme_language::SourcePosition position{};
 };
 
+// One geometry element: its container, its declaration and its node.
+struct FormGeometry final {
+    ObjectIndex owner{};
+    GeometryDeclaration declaration{};
+    std::uint32_t element{};
+    theme_language::SourcePosition position{};
+};
+
 // Caller-owned: replaced whole by a build that succeeds, left as it was by
 // one that refuses. Objects are in document order, each before its
 // children; spans and properties are in document order, an object's
@@ -490,6 +594,8 @@ struct FormSpan final {
 struct FormModel final {
     std::vector<FormObject> objects{};
     std::vector<FormSpan> spans{};
+    // In document order.
+    std::vector<FormGeometry> geometry{};
     std::vector<FormProperty> properties{};
     // In document order; empty unless the build admitted handlers.
     std::vector<FormHandler> handlers{};

@@ -43,8 +43,11 @@
 //   declare the form after them. A form names no program code (FD-6 R6):
 //   the owner attaches behaviour itself.
 // - A form root adds window_title, window_client_size (when the document
-//   sets them) and attach_buttons(window), which gives a window the accept
-//   and cancel buttons.
+//   sets two numbers), window_sizes_to_content (client-size="content") and
+//   attach_buttons(window), which gives a window the accept and cancel
+//   buttons. A derived window whose form sizes to content calls
+//   size_client_to_content() at the end of its constructor; a document
+//   class's owner calls it on the window it makes.
 // - Style blocks are not applied by the loader yet, and not generated.
 //
 // The output is deterministic: the same document, schema and options give

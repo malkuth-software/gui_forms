@@ -173,7 +173,7 @@
             style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
           <radial-gauge id="gallery.engine-room.a661.speed"
               accessible-name="Engine speed"
-              bounds="0 0 112 112"
+              item-style="width: 112px; height: 112px"
               maximum="140"
               minimum="0"
               value="96"
@@ -183,7 +183,7 @@
               margin="0"/>
           <radial-gauge id="gallery.engine-room.a661.exhaust"
               accessible-name="Exhaust temperature"
-              bounds="0 0 112 112"
+              item-style="width: 112px; height: 112px"
               maximum="600"
               minimum="0"
               value="342"
@@ -216,7 +216,7 @@
             style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 4px">
           <linear-gauge id="gallery.engine-room.a661.fuel"
               accessible-name="Fuel service tank"
-              bounds="0 0 168 30"
+              item-style="width: 168px; height: 30px"
               maximum="100"
               minimum="0"
               value="64"
@@ -226,7 +226,7 @@
               margin="0"/>
           <linear-gauge id="gallery.engine-room.a661.oil"
               accessible-name="Lube oil sump"
-              bounds="0 0 168 30"
+              item-style="width: 168px; height: 30px"
               maximum="100"
               minimum="0"
               value="31"

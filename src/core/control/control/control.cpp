@@ -2,6 +2,7 @@
 #include "../../collections/array.hpp"
 #include "../../anatomy/field_tables.hpp"
 #include "gui_forms/control.hpp"
+#include "gui_forms/layout/geometry/geometry_access.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/binding/property_spec/property_spec.hpp"
 #include "gui_forms/surface_material/paint_group_effect/paint_group_effect.hpp"
@@ -1856,7 +1857,8 @@ void Control::sample_published_states() {
     detail::tracker::Own& own = detail::tracker::writable_own_facts(*this);
     // Unsampled while the virtual runs: a sample that throws is never read.
     own.states_sampled = false;
-    const AnatomyStateSet states = anatomy_states();
+    // With the relation facts the parent's geometry wrote (layout study 9.5).
+    const AnatomyStateSet states = detail::ControlGeometryAccess::with_facts(*this, anatomy_states());
     own.states = states;
     own.visual_status = visual_status_;
     own.specimen_states = specimen_states_;
@@ -1878,11 +1880,11 @@ AnatomyStateSet Control::published_anatomy_states() const {
     // nothing is sampled, the virtual answers, as before stage B.
     const bool painting = root != nullptr && detail::SurfaceTreeAccess::painting(*root);
     if (!painting || !own.states_sampled) {
-        const AnatomyStateSet asked = anatomy_states();
+        const AnatomyStateSet asked = detail::ControlGeometryAccess::with_facts(*this, anatomy_states());
         return asked;
     }
     if (detail::published_checking()) {
-        const AnatomyStateSet asked = anatomy_states();
+        const AnatomyStateSet asked = detail::ControlGeometryAccess::with_facts(*this, anatomy_states());
         if (!(asked == own.states)) {
             fail_published_check(anatomy().control_id,
                                  std::string_view{" states differ from its published states in the paint pass"});
@@ -6087,6 +6089,8 @@ stxlib::Optional<double> Control::inline_baseline(double width) {
 
 bool Control::fills_layout_slot() const noexcept { return false; }
 
+Insets Control::dock_insets() const noexcept { return Insets{}; }
+
 // recursion-bound: maximum_control_tree_depth; stack 32 bytes per level
 Size Control::measure_intrinsic(const LayoutConstraint& constraint) {
     const Size available = measure_available_size(constraint);
@@ -6163,7 +6167,10 @@ void Control::arrange(Rect final_bounds) {
         viewport.y + padding.read().top,
         std::max(0.0, viewport.width - padding.read().left - padding.read().right),
         std::max(0.0, viewport.height - padding.read().top - padding.read().bottom)};
-    Rect remaining = client;
+    const Insets reserved = dock_insets();
+    Rect remaining{client.x + reserved.left, client.y + reserved.top,
+                   std::max(0.0, client.width - reserved.left - reserved.right),
+                   std::max(0.0, client.height - reserved.top - reserved.bottom)};
     // In a right-to-left parent the dock and anchor layout is computed left
     // to right and mirrored about the viewport, padding included: dock
     // left docks right, anchor left anchors right, and a requested x is

@@ -6,6 +6,41 @@
      series; the generated header carries version, commit and platforms. Earlier
      series' notes are kept in docs/release/ (0.1.md to 0.5.md). -->
 
+## Unreleased: forms place by flow
+
+### Breaking changes
+
+- **`bounds` inside a CSS container is refused** (E822). A child of a
+  `FlexPanel`, `GridPanel` or `BlockPanel` takes its content's size; a size
+  it must have is its `item-style` `width` and `height`. A form that wrote
+  `bounds="0 0 90 28"` there writes `item-style="width: 90px; height: 28px"`.
+- **`placement` is a reserved form attribute** (E823): `placement="absolute"`
+  on a panel, group box, their scaled kinds, a tab page or a user control;
+  refused on a CSS container.
+
+### Other changes
+
+- **Forms:** `client-size="content"` sizes a window to its root and its
+  minimum size to the root's narrowest layout (`Window::size_client_to_content`;
+  generated classes carry `window_sizes_to_content`).
+- **GroupBox:** a child docked to fill sits below the caption, and a group
+  box with such a child measures through it, so it can stand in a flex or
+  grid layout.
+- **Docs and examples** place by flow; coordinates appear only on a
+  container marked `placement="absolute"`, checked by
+  `tools/check_example_placement.py`.
+- **Gallery:** every page whose subject is not absolute placement, dock,
+  anchor or a scaled composition flows. Its form holds one `FlexPanel`
+  column that takes the page body's place, so a larger text scale or a
+  longer string grows the page instead of clipping it. The dock, anchor,
+  docking, anchored-overlays and responsive pages keep their design
+  surfaces, marked `placement="absolute"`, as does the industrial page's
+  reference dialog; the lint covers `demo/pages`.
+- **Draft CSS:** `flex-wrap: balance` and the gap rules (`row-rule`,
+  `column-rule`) are listed as draft features in the layout guide. Listing
+  them as drafts is the coordinator's ruling in the layout study, not the
+  owner's.
+
 ## 1.0.9: start order and the first frame
 
 - **The host connects at `Application::create`** (macOS `NSApplication`,

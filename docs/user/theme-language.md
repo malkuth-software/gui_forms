@@ -64,6 +64,8 @@ Ancestors more than 256 levels up are not matched.
 | part | `::part(scroll-thumb)` |
 | part role | `::role(face)` |
 | state | `:hover` `:active` `:focus` `:focus-visible` `:checked` `:indeterminate` `:disabled` `:enabled` `:read-only` `:invalid` `:open` `:default`, and every other published state as `:state(drag-proximate)` |
+| relation fact | `:within(well)`, `:depth(1)` to `:depth(4)` (4 or deeper), `:edge(top, joined)` (a side, then `free`, `seam`, `well` or `joined`), `:on(shelf)`, `:near(fold)`: where a geometry panel's layout put the control (layout.md, Geometry); paint only, like a state |
+| geometry object | `well`, `seam`, `fold`, `shelf`, `relief` as subjects, with `#name` and classes: `flex-panel seam.between` |
 | custom state | `button::part(face):state(danger)`: a state the control type declares (below) |
 | either of | `button:is(:hover, :focus-visible)::part(face)`, at most 32 arguments |
 | either of, counting nothing | `button:where(.primary, #save)` |

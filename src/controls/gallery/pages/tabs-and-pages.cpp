@@ -182,7 +182,7 @@ private:
         }
         strip_ = make_control<PageStrip>(StableId("gallery.tabs.strip"), strip_pages_);
         (*strip_).accessible_name = "Section tabs";
-        insert_before(*document_.gallery_tabs_strip_group, strip_, {20.0, 40.0, 620.0, 28.0},
+        insert_before(*document_.gallery_tabs_strip_group_content, strip_,
                       *document_.gallery_tabs_strip_status);
     }
 
@@ -236,7 +236,7 @@ private:
             static_cast<void>((*documents_).add_page(record, body));
         }
         static_cast<void>((*documents_).pages().select(PageId{"doc.1"}, PageSelectionCause::programmatic));
-        insert_before(*document_.gallery_tabs_documents_group, documents_, {20.0, 36.0, 600.0, 146.0},
+        insert_before(*document_.gallery_tabs_documents_group_content, documents_,
                       *document_.gallery_tabs_documents_status);
         on((*(*documents_).strip()).page_close_requested(), *this, &TabsPage::on_document_close_requested);
         on((*(*documents_).strip()).page_context_menu_requested(), *this, &TabsPage::on_document_context_menu);

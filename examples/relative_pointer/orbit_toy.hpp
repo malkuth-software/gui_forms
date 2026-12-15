@@ -18,7 +18,7 @@
 // view's state is plain values read by the test and the native run.
 
 #include <gui_forms/controls/button.hpp>
-#include <gui_forms/controls/panel.hpp>
+#include <gui_forms/controls/flex_panel.hpp>
 #include <gui_forms/event/subscription_token/subscription_token.hpp>
 #include <gui_forms/events/relative_pointer/relative_pointer.hpp>
 #include <gui_forms/window/window.hpp>
@@ -75,7 +75,7 @@ class OrbitToy final {
 public:
     explicit OrbitToy(gui_forms::Application* application = nullptr);
 
-    std::shared_ptr<gui_forms::Panel> root;
+    std::shared_ptr<gui_forms::FlexPanel> root;
     std::shared_ptr<gui_forms::Button> capsule;
     std::shared_ptr<OrbitView> view;
     std::unique_ptr<gui_forms::Window> window;

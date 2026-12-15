@@ -167,6 +167,33 @@ enum class AnatomyState : std::uint8_t {
     // environment
     high_contrast,
     reduced_motion,
+    // relation facts (layout study 9.5): written by a geometry container
+    // from its layout and geometry, never by the control; a change marks
+    // paint only. A theme reads them as :within(well), :depth(n),
+    // :edge(side, code), :on(shelf) and :near(fold).
+    within_well,
+    depth_1,
+    depth_2,
+    depth_3,
+    depth_4,
+    edge_top_free,
+    edge_top_seam,
+    edge_top_well,
+    edge_top_joined,
+    edge_end_free,
+    edge_end_seam,
+    edge_end_well,
+    edge_end_joined,
+    edge_bottom_free,
+    edge_bottom_seam,
+    edge_bottom_well,
+    edge_bottom_joined,
+    edge_start_free,
+    edge_start_seam,
+    edge_start_well,
+    edge_start_joined,
+    on_shelf,
+    near_fold,
     count,
 };
 

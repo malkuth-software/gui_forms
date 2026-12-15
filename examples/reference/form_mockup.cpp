@@ -20,14 +20,14 @@
 namespace {
 
 constexpr std::string_view form_text = R"(<?xml version="1.0" encoding="UTF-8"?>
-<form xmlns="urn:gui-forms:form:1" id="claim.window" text="Claim" client-size="320 160">
-  <panel id="claim.root">
-    <check-box id="claim.urgent" text="Urgent" bounds="12 12 200 28">
+<form xmlns="urn:gui-forms:form:1" id="claim.window" text="Claim" client-size="content">
+  <flex-panel id="claim.root" padding="12" style="flex-direction: column; align-items: start; row-gap: 8px">
+    <check-box id="claim.urgent" text="Urgent">
       <bind property="checked" to="urgent"/>
     </check-box>
-    <list-box id="claim.items" bounds="12 48 200 60"/>
-    <button id="claim.save" text="Save" bounds="12 116 88 32" on-click="save_claim"/>
-  </panel>
+    <list-box id="claim.items"/>
+    <button id="claim.save" text="Save" item-style="min-width: 88px" on-click="save_claim"/>
+  </flex-panel>
 </form>
 )";
 
@@ -43,10 +43,10 @@ constexpr std::string_view fixture_text = R"(<?xml version="1.0" encoding="UTF-8
 
 // The same document with an unknown type on line 4.
 constexpr std::string_view broken_text = R"(<?xml version="1.0" encoding="UTF-8"?>
-<form xmlns="urn:gui-forms:form:1" id="claim.window" text="Claim" client-size="320 160">
-  <panel id="claim.root">
-    <check-bx id="claim.urgent" text="Urgent" bounds="12 12 200 28"/>
-  </panel>
+<form xmlns="urn:gui-forms:form:1" id="claim.window" text="Claim" client-size="content">
+  <flex-panel id="claim.root" padding="12" style="flex-direction: column">
+    <check-bx id="claim.urgent" text="Urgent"/>
+  </flex-panel>
 </form>
 )";
 

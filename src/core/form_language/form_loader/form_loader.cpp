@@ -71,6 +71,7 @@ private:
     // model binds no other) to its source.
     void bind_property(const FormProperty& property, const PropertyDescriptor& descriptor, Control& control);
     void define_span(const FormSpan& span, LoadedForm& scratch);
+    void define_geometry(const FormGeometry& geometry, LoadedForm& scratch);
     // A form root's property, which the window takes.
     static void set_window_property(const std::string& name, const BindingValue& value, LoadedWindow& window);
     void report(DiagnosticCode code, SourcePosition position, const std::string& rule, const std::string& property,
@@ -107,6 +108,10 @@ bool FormLoader::run(LoadedForm& scratch) {
     // Spans before any placement, so that `area` and `cell` find them.
     for (const FormSpan& span : model_.spans) {
         define_span(span, scratch);
+    }
+    // Geometry with the spans: a well's area names one.
+    for (const FormGeometry& geometry : model_.geometry) {
+        define_geometry(geometry, scratch);
     }
     if (refused_) {
         return false;
@@ -212,6 +217,29 @@ void FormLoader::define_span(const FormSpan& span, LoadedForm& scratch) {
     }
 }
 
+void FormLoader::define_geometry(const FormGeometry& geometry, LoadedForm& scratch) {
+    const FormObject& owner = model_.objects[geometry.owner.value];
+    const FormSchemaType& type = schema_.types[owner.schema_type];
+    const Component::Ptr& made = scratch.objects[geometry.owner.value];
+    const std::string& name = geometry.declaration.name;
+    if (type.define_geometry == nullptr || !made) {
+        report(DiagnosticCode::form_load_refused, geometry.position, owner.stable_id, name,
+               type.name + " has no geometry definer");
+        return;
+    }
+    GeometryOutcome outcome = GeometryOutcome::applied;
+    try {
+        outcome = (*type.define_geometry)(*made, geometry.declaration);
+    } catch (const std::exception& refusal) {
+        report(DiagnosticCode::form_load_refused, geometry.position, owner.stable_id, name, refusal.what());
+        return;
+    }
+    if (outcome != GeometryOutcome::applied) {
+        report(DiagnosticCode::form_load_refused, geometry.position, owner.stable_id, name,
+               "the container refuses the geometry");
+    }
+}
+
 void FormLoader::set_property(const FormProperty& property, LoadedForm& scratch) {
     const FormObject& object = model_.objects[property.object.value];
     const PropertyDescriptor& descriptor = form_property_descriptor(schema_, model_, property);
@@ -313,6 +341,8 @@ void FormLoader::bind_property(const FormProperty& property, const PropertyDescr
 void FormLoader::set_window_property(const std::string& name, const BindingValue& value, LoadedWindow& window) {
     if (name == "text") {
         window.title = std::get<std::string>(value);
+    } else if (name == "client_size" && form_client_size_is_content(value)) {
+        window.size_to_content = true;
     } else if (name == "client_size") {
         window.client_size = std::get<Size>(value);
     } else if (name == "accept_button") {

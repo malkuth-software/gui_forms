@@ -2,116 +2,135 @@
 <!-- The Gallery's live-surfaces page (stage FD, phase FD-4): the presenter
    of one page-owned LiveSurface, the producer controls that publish its
    frames, and a SubSurfaceHost composing a retained tree that runs on its
-   own thread, and (added by the page in code at 384 40 160 82) a
-   ContentSurface showing a frame its consumer rendered. gui_forms_add_form() compiles this document into
-   live-surfaces_form.hpp at build time.
+   own thread, and (added by the page in code, between the host and its
+   note) a ContentSurface showing a frame its consumer rendered.
+   gui_forms_add_form() compiles this document into live-surfaces_form.hpp
+   at build time.
 
-   gallery.live-surfaces.document is a declared boundary only: the page
-   moves its children into the shell's page body, where each is placed by
-   its bounds in design coordinates. The page keeps in code the surface,
-   the presenter's paint callback, the sub-surface's content, the Timer, the
-   Commands the producer buttons bind, the interval Value the track bar
-   binds, the status and telemetry texts and every event handler. -->
+   The page flows (layout study, stage D): gallery.live-surfaces.document is
+   a declared boundary only, and its one child, a FlexPanel column, takes the
+   shell's page body's place. Each group box holds a layout panel docked to
+   fill; nothing is placed by coordinates, so a longer text or a larger text
+   scale reflows the page instead of clipping it. The page keeps in code the
+   surface, the presenter's paint callback, the sub-surface's content, the
+   Timer, the Commands the producer buttons bind, the interval Value the
+   track bar binds, the status and telemetry texts and every event
+   handler. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.live-surfaces.document"
     design-size="1000 800">
+  <flex-panel id="gallery.live-surfaces.flow"
+      padding="18 24"
+      style="flex-direction: column; row-gap: 16px">
+    <label id="gallery.live-surfaces.heading"
+        text="LIVE SURFACES"
+        classes="heading page-title"/>
+    <label id="gallery.live-surfaces.lead"
+        text="A producer publishes complete frame candidates through a write lease; the presenter acquires only the newest immutable one and copies only its damage."
+        classes="muted body"
+        text-wrapping="word"/>
 
-  <label id="gallery.live-surfaces.heading"
-      text="LIVE SURFACES"
-      classes="heading page-title"
-      bounds="24 18 620 34"/>
-  <label id="gallery.live-surfaces.lead"
-      text="A producer publishes complete frame candidates through a write lease; the presenter acquires only the newest immutable one and copies only its damage."
-      classes="muted body"
-      bounds="26 52 920 24"/>
+    <group-box id="gallery.live-surfaces.presenter"
+        text="LiveSurface · newest-frame presentation through Painter::draw_live_surface"
+        classes="paper group-caption">
+      <grid-panel id="gallery.live-surfaces.presenter.content"
+          dock="fill"
+          padding="8 22 12 22"
+          style="grid-template-columns: 480px 1fr; align-items: start; gap: 10px 20px">
+        <drawing-surface id="gallery.live-surfaces.view"
+            accessible-name="Live surface presentation"
+            accessible-description="Latest published frame of the page-owned LiveSurface"
+            item-style="grid-column: 1; grid-row: 1 / 4; width: 480px; height: 270px"/>
+        <label id="gallery.live-surfaces.status"
+            classes="positive body-strong"
+            text-wrapping="word"
+            vertical-alignment="start"
+            item-style="grid-column: 2"/>
+        <label id="gallery.live-surfaces.telemetry"
+            classes="ink small"
+            text-wrapping="word"
+            vertical-alignment="start"
+            item-style="grid-column: 2"/>
+        <label id="gallery.live-surfaces.note"
+            text="Publishing never blocks: when every buffer is held by readers the producer drops that frame and the counter records it. Reconfigure starts a new epoch; the previous frame stays presentable, scaled, until the first new publication."
+            classes="muted note"
+            text-wrapping="word"
+            vertical-alignment="start"
+            item-style="grid-column: 2"/>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.live-surfaces.presenter"
-      text="LiveSurface · newest-frame presentation through Painter::draw_live_surface"
-      design-size="930 336"
-      bounds="24 92 930 336"
-      classes="paper group-caption">
-    <drawing-surface id="gallery.live-surfaces.view"
-        accessible-name="Live surface presentation"
-        accessible-description="Latest published frame of the page-owned LiveSurface"
-        bounds="22 40 480 270"/>
-    <label id="gallery.live-surfaces.status"
-        classes="positive body-strong"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="524 40 384 60"/>
-    <label id="gallery.live-surfaces.telemetry"
-        classes="ink small"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="524 108 384 130"/>
-    <label id="gallery.live-surfaces.note"
-        text="Publishing never blocks: when every buffer is held by readers the producer drops that frame and the counter records it. Reconfigure starts a new epoch; the previous frame stays presentable, scaled, until the first new publication."
-        classes="muted note"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="524 244 384 80"/>
-  </scaled-group-box>
+    <group-box id="gallery.live-surfaces.producer"
+        text="Producer · UI-thread Timer ticks write one band per frame"
+        classes="paper group-caption">
+      <grid-panel id="gallery.live-surfaces.producer.content"
+          dock="fill"
+          padding="8 22 12 22"
+          style="grid-template-columns: 320px 1fr; align-items: start; gap: 10px 24px">
+        <flex-panel id="gallery.live-surfaces.producer.buttons"
+            style="flex-direction: row; column-gap: 12px; align-items: center"
+            item-style="grid-column: 1 / 3">
+          <button id="gallery.live-surfaces.start"
+              text="Start producer"
+              visual-style="accent"
+              item-style="min-width: 150px">
+            <bind property="command" to="start_"/>
+          </button>
+          <button id="gallery.live-surfaces.stop"
+              text="Stop producer"
+              item-style="min-width: 150px">
+            <bind property="command" to="stop_"/>
+          </button>
+          <button id="gallery.live-surfaces.publish"
+              text="Publish one frame"
+              visual-style="command"
+              item-style="min-width: 160px">
+            <bind property="command" to="publish_once_"/>
+          </button>
+          <button id="gallery.live-surfaces.reconfigure"
+              text="Reconfigure 240×150"
+              visual-style="command"
+              item-style="min-width: 180px">
+            <bind property="command" to="reconfigure_"/>
+          </button>
+        </flex-panel>
+        <label id="gallery.live-surfaces.interval.label"
+            text="Tick interval · 60–500 ms"
+            classes="heading note-strong"
+            item-style="grid-column: 1"/>
+        <track-bar id="gallery.live-surfaces.interval"
+            accessible-name="Producer tick interval in milliseconds"
+            maximum="500"
+            minimum="60"
+            tick-frequency="4"
+            item-style="grid-column: 1">
+          <bind property="value" to="interval_"/>
+        </track-bar>
+        <label id="gallery.live-surfaces.policy"
+            text="The write lease preserves the previous publication, so a tick repaints one band and publishes only that rectangle. Hidden pages suspend the producer: the next tick on an invisible presenter stops the Timer."
+            classes="muted note"
+            text-wrapping="word"
+            vertical-alignment="start"
+            item-style="grid-column: 2; grid-row: 2 / 4"/>
+      </grid-panel>
+    </group-box>
 
-  <scaled-group-box id="gallery.live-surfaces.producer"
-      text="Producer · UI-thread Timer ticks write one band per frame"
-      design-size="930 170"
-      bounds="24 450 930 170"
-      classes="paper group-caption">
-    <button id="gallery.live-surfaces.start"
-        text="Start producer"
-        visual-style="accent"
-        bounds="22 42 150 36">
-      <bind property="command" to="start_"/>
-    </button>
-    <button id="gallery.live-surfaces.stop"
-        text="Stop producer"
-        bounds="184 42 150 36">
-      <bind property="command" to="stop_"/>
-    </button>
-    <button id="gallery.live-surfaces.publish"
-        text="Publish one frame"
-        visual-style="command"
-        bounds="346 42 160 36">
-      <bind property="command" to="publish_once_"/>
-    </button>
-    <button id="gallery.live-surfaces.reconfigure"
-        text="Reconfigure 240×150"
-        visual-style="command"
-        bounds="518 42 180 36">
-      <bind property="command" to="reconfigure_"/>
-    </button>
-    <label id="gallery.live-surfaces.interval.label"
-        text="Tick interval · 60–500 ms"
-        classes="heading note-strong"
-        bounds="22 92 220 20"/>
-    <track-bar id="gallery.live-surfaces.interval"
-        accessible-name="Producer tick interval in milliseconds"
-        maximum="500"
-        minimum="60"
-        tick-frequency="4"
-        bounds="22 112 320 44">
-      <bind property="value" to="interval_"/>
-    </track-bar>
-    <label id="gallery.live-surfaces.policy"
-        text="The write lease preserves the previous publication, so a tick repaints one band and publishes only that rectangle. Hidden pages suspend the producer: the next tick on an invisible presenter stops the Timer."
-        classes="muted note"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="366 92 540 66"/>
-  </scaled-group-box>
-
-  <scaled-group-box id="gallery.live-surfaces.sub-surface"
-      text="SubSurfaceHost · a retained tree on its own thread, composed as a live surface"
-      design-size="930 130"
-      bounds="24 642 930 130"
-      classes="paper group-caption">
-    <sub-surface-host id="gallery.live-surfaces.sub-surface.host"
-        accessible-name="Threaded sub-surface"
-        bounds="22 40 340 82"/>
-    <label id="gallery.live-surfaces.sub-surface.note"
-        text="The host starts the sub-surface's thread when it is first shown and stops it when it leaves the window. Its frames never mark the window's tree. Beside it, a ContentSurface shows a frame its consumer rendered itself."
-        classes="muted note"
-        text-wrapping="word"
-        vertical-alignment="start"
-        bounds="560 40 348 80"/>
-  </scaled-group-box>
+    <group-box id="gallery.live-surfaces.sub-surface"
+        text="SubSurfaceHost · a retained tree on its own thread, composed as a live surface"
+        classes="paper group-caption">
+      <flex-panel id="gallery.live-surfaces.sub-surface.content"
+          dock="fill"
+          padding="8 22 12 22"
+          style="flex-direction: row; align-items: flex-start; column-gap: 20px">
+        <sub-surface-host id="gallery.live-surfaces.sub-surface.host"
+            accessible-name="Threaded sub-surface"
+            item-style="width: 340px; height: 82px"/>
+        <label id="gallery.live-surfaces.sub-surface.note"
+            text="The host starts the sub-surface's thread when it is first shown and stops it when it leaves the window. Its frames never mark the window's tree. Beside it, a ContentSurface shows a frame its consumer rendered itself."
+            classes="muted note"
+            text-wrapping="word"
+            vertical-alignment="start"
+            item-style="flex-grow: 1; flex-basis: 0px"/>
+      </flex-panel>
+    </group-box>
+  </flex-panel>
 </scaled-panel>

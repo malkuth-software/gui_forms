@@ -25,6 +25,7 @@
 #include "gui_forms/event.hpp"
 #include "gui_forms/events.hpp"
 #include "gui_forms/host/types/host_locale/host_locale.hpp"
+#include "gui_forms/layout/geometry/geometry_facts.hpp"
 #include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/semantics.hpp"
@@ -92,6 +93,13 @@ class ControlContainerAccess;
 class ControlProviderAccess;
 // The root's authority over its controls (src/core/control/control/control_tree_access.hpp).
 class ControlTreeAccess;
+// A geometry container's entry to its own geometry record and its
+// children's relation facts (gui_forms/layout/geometry/geometry_access.hpp).
+class ControlGeometryAccess;
+class GeometryStore;
+// How a geometry container takes its solver content coordinates to its
+// client coordinates (its padding and overflow shift, less its scroll).
+using GeometryClientOffset = Point (*)(const Control& container) noexcept;
 class DisplayChunk;
 // Whether controls keep their layouts (S5); on by default. Off, every
 // layout is made afresh: for tests that compare kept layouts with fresh ones.
@@ -1809,6 +1817,11 @@ protected:
     // Text that wraps (Label) overrides it to answer min-content from its
     // widest unbreakable segment.
     [[nodiscard]] virtual Size measure_intrinsic(const LayoutConstraint& constraint);
+    // The band inside the padding that docked children leave free (Windows
+    // Forms' DisplayRectangle less the client): none by default; GroupBox
+    // answers its caption band, so a child docked to fill sits below the
+    // caption. Children placed by bounds are not moved by it.
+    [[nodiscard]] virtual Insets dock_insets() const noexcept;
     // Called by fill_part_geometry with `geometry` already sized to
     // anatomy().parts.size() and every record reset to absent.
     virtual void publish_part_geometry(std::span<PartGeometry> geometry) const;
@@ -2135,6 +2148,8 @@ private:
     friend class detail::ControlTreeAccess;
     // A content region's gather request (control_container_access.hpp).
     friend class detail::ControlContainerAccess;
+    // A geometry container's record (geometry_access.hpp).
+    friend class detail::ControlGeometryAccess;
     // A content region's first pending item since its last gather: asks the
     // window to gather this control's regions after its next layout. False,
     // asking nothing, while detached or initializing.
@@ -2626,6 +2641,17 @@ private:
     bool font_from_code_{};
     // Laid out as `display: contents` by its parent (laid_out_as_contents).
     bool laid_out_as_contents_{};
+    // A geometry container's own geometry (FlexPanel, GridPanel and
+    // BlockPanel point it at their member store, once, at construction, so
+    // it lives exactly as long as the control) and how to place it in the
+    // client area; null for every other control (layout study 9.5).
+    const detail::GeometryStore* held_geometry_{};
+    detail::GeometryClientOffset geometry_offset_{};
+    // The relation facts the parent's geometry last wrote for this
+    // control, and the store that wrote them: read only while the parent
+    // still holds that store (ControlGeometryAccess::facts).
+    GeometryFacts geometry_facts_{};
+    const detail::GeometryStore* geometry_facts_owner_{};
     std::vector<OwnerDecorationRecipe> owned_decorations_;
     std::unique_ptr<ActiveBorderState> active_border_{};
     ControlVisualStatus visual_status_{ControlVisualStatus::normal};
