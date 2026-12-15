@@ -61,6 +61,7 @@
 
 #include <stxlib/math.hpp>
 #include <stxlib/require.hpp>
+#include <stxlib/rounding.hpp>
 
 namespace gui_forms {
 
@@ -157,7 +158,7 @@ void fill_ring_outline(Rect line, double radius, RingOutline& outline) {
 Color with_share(Color colour, double share) noexcept {
     const double alpha = std::clamp(static_cast<double>(colour.alpha) * share, 0.0, 255.0);
     Color shaded = colour;
-    shaded.alpha = static_cast<std::uint8_t>(std::lround(alpha));
+    shaded.alpha = static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(alpha));
     return shaded;
 }
 

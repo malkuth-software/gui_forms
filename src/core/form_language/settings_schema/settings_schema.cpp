@@ -1033,7 +1033,8 @@ void generate_settings_cpp(const SettingsSchemaDocument& document, const Setting
         if (setting.type != SchemaSettingType::choice) {
             continue;
         }
-        out += "    static constexpr std::array<gui_forms::SettingChoice, " + std::to_string(setting.options.size()) +
+        const std::size_t option_count = setting.options.size();
+        out += "    static constexpr std::array<gui_forms::SettingChoice, " + std::to_string(option_count) +
                "> " + setting_member_name(setting.key) + "_choices_{{\n";
         for (const SchemaSettingOption& option : setting.options) {
             out += "        {.name = " + string_literal(option.name) + ", .label = " + string_literal(option.label) +
@@ -1042,7 +1043,7 @@ void generate_settings_cpp(const SettingsSchemaDocument& document, const Setting
         out += "    }};\n";
     }
     out += "    static constexpr std::array<gui_forms::SettingDeclaration, " +
-           std::to_string(document.settings.size()) + "> declared_{{\n";
+           std::to_string(static_cast<std::size_t>(document.settings.size())) + "> declared_{{\n";
     for (const SchemaSetting& setting : document.settings) {
         out += declaration_initializer(setting);
     }

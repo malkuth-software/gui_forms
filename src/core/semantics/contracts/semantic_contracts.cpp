@@ -5,7 +5,6 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <unordered_set>
@@ -61,9 +60,8 @@ std::string count_text(std::size_t count) {
 }
 
 std::string number_text(double number) {
-    std::ostringstream stream;
-    stream << detail::JsonNumber{number};
-    std::string text = stream.str();
+    std::string text{};
+    detail::append_json_number(text, detail::JsonNumber{number});
     return text;
 }
 

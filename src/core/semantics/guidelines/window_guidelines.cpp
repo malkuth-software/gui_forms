@@ -12,7 +12,6 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
-#include <sstream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -36,9 +35,8 @@ constexpr double normal_text_contrast = 4.5;
 constexpr double large_text_contrast = 3.0;
 
 std::string number_text(double number) {
-    std::ostringstream stream;
-    stream << detail::JsonNumber{number};
-    std::string text = stream.str();
+    std::string text{};
+    detail::append_json_number(text, detail::JsonNumber{number});
     return text;
 }
 

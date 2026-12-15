@@ -9,12 +9,11 @@
 
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
-#include <locale>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -371,10 +370,9 @@ SemanticDescriptor Rating::semantic_descriptor() const {
     descriptor.role = SemanticRole::slider;
     descriptor.name = accessible_name.read();
     descriptor.description = accessible_description.read();
-    std::ostringstream shown;
-    shown.imbue(std::locale::classic());
-    shown << value.read();
-    descriptor.value = shown.str();
+    std::string shown{};
+    number_text::append_number_text(shown, value.read(), std::chars_format::general, 6);
+    descriptor.value = std::move(shown);
     descriptor.numeric_value.set(value.read());
     descriptor.minimum_value.set(minimum.read());
     descriptor.maximum_value.set(maximum.read());

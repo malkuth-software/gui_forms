@@ -8,14 +8,41 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <sstream>
 #include <string>
 #include <string_view>
+#include <type_traits>
+#include <utility>
 
 namespace gui_forms {
 namespace {
 
 using detail::append_json_string;
+
+// The snapshot's JSON text, built in a string (no stream: numbers never
+// follow a locale). Integers are written as std::to_string writes them,
+// doubles as detail::JsonNumber.
+struct JsonOut final {
+    std::string text{};
+};
+
+JsonOut& operator<<(JsonOut& out, const char* const piece) {
+    out.text.append(piece);
+    return out;
+}
+JsonOut& operator<<(JsonOut& out, const char piece) {
+    out.text.push_back(piece);
+    return out;
+}
+JsonOut& operator<<(JsonOut& out, const detail::JsonNumber number) {
+    detail::append_json_number(out.text, number);
+    return out;
+}
+template <typename Integer>
+    requires(std::is_integral_v<Integer> && !std::is_same_v<Integer, bool> && !std::is_same_v<Integer, char>)
+JsonOut& operator<<(JsonOut& out, const Integer value) {
+    out.text.append(std::to_string(value));
+    return out;
+}
 
 // Whether an offset lies past `end` (fill_semantic_text_boundaries).
 struct OffsetPast final {
@@ -24,7 +51,7 @@ struct OffsetPast final {
 };
 
 // Appends `,"name":value`, or `,"name":null` when the field is absent.
-void append_count(std::ostringstream& stream, const char* name, const stxlib::Optional<std::size_t>& value) {
+void append_count(JsonOut& stream, const char* name, const stxlib::Optional<std::size_t>& value) {
     stream << ",\"" << name << "\":";
     const std::size_t* const count = value.value();
     if (count != nullptr) {
@@ -33,7 +60,7 @@ void append_count(std::ostringstream& stream, const char* name, const stxlib::Op
         stream << "null";
     }
 }
-void append_number(std::ostringstream& stream, const char* name, const stxlib::Optional<double>& value) {
+void append_number(JsonOut& stream, const char* name, const stxlib::Optional<double>& value) {
     stream << ",\"" << name << "\":";
     const double* const number = value.value();
     if (number != nullptr) {
@@ -44,41 +71,41 @@ void append_number(std::ostringstream& stream, const char* name, const stxlib::O
 }
 
 // Appends `,"name":["first","second"]`.
-void append_string_list(std::ostringstream& stream, const char* name, const std::vector<std::string>& values) {
+void append_string_list(JsonOut& stream, const char* name, const std::vector<std::string>& values) {
     stream << ",\"" << name << "\":[";
     for (std::size_t index = 0U; index < values.size(); ++index) {
         if (index != 0U) {
             stream << ',';
         }
-        append_json_string(stream, values[index]);
+        append_json_string(stream.text, values[index]);
     }
     stream << ']';
 }
 
-void append_scroll_axis(std::ostringstream& stream, const SemanticScrollAxis& axis) {
+void append_scroll_axis(JsonOut& stream, const SemanticScrollAxis& axis) {
     stream << "{\"scrolls\":" << (axis.scrolls ? "true" : "false") << ",\"position\":"
            << detail::JsonNumber{axis.position} << ",\"view_size\":" << detail::JsonNumber{axis.view_size} << '}';
 }
 
 // The node facts of the gui-study handoff (semantic_types.hpp), after the
 // fields before them.
-void append_node_facts(std::ostringstream& stream, const SemanticNode& node) {
+void append_node_facts(JsonOut& stream, const SemanticNode& node) {
     append_string_list(stream, "shortcuts", node.shortcuts);
     stream << ",\"language\":";
-    append_json_string(stream, node.language);
+    append_json_string(stream.text, node.language);
     append_count(stream, "current_length", node.current_length);
     append_count(stream, "maximum_length", node.maximum_length);
     append_string_list(stream, "described_by", node.described_by);
     stream << ",\"error_by\":";
-    append_json_string(stream, node.error_by);
+    append_json_string(stream.text, node.error_by);
     append_string_list(stream, "controlled_nodes", node.controlled_nodes);
     append_string_list(stream, "controlled_by", node.controlled_by);
     stream << ",\"item_status\":";
-    append_json_string(stream, node.item_status);
+    append_json_string(stream.text, node.item_status);
     stream << ",\"item_type\":";
-    append_json_string(stream, node.item_type);
+    append_json_string(stream.text, node.item_type);
     stream << ",\"landmark\":";
-    append_json_string(stream, semantic_landmark_name(node.landmark));
+    append_json_string(stream.text, semantic_landmark_name(node.landmark));
     stream << ",\"peripheral\":" << (node.peripheral ? "true" : "false");
     stream << ",\"custom_actions\":[";
     for (std::size_t index = 0U; index < node.custom_actions.size(); ++index) {
@@ -86,9 +113,9 @@ void append_node_facts(std::ostringstream& stream, const SemanticNode& node) {
             stream << ',';
         }
         stream << "{\"id\":";
-        append_json_string(stream, node.custom_actions[index].id);
+        append_json_string(stream.text, node.custom_actions[index].id);
         stream << ",\"label\":";
-        append_json_string(stream, node.custom_actions[index].label);
+        append_json_string(stream.text, node.custom_actions[index].label);
         stream << '}';
     }
     stream << "],\"scroll\":";
@@ -106,7 +133,7 @@ void append_node_facts(std::ostringstream& stream, const SemanticNode& node) {
     // carries no source paths.
     if (!node.source_file.empty()) {
         stream << ",\"source_file\":";
-        append_json_string(stream, node.source_file);
+        append_json_string(stream.text, node.source_file);
         stream << ",\"source_line\":" << node.source_line;
     }
 }
@@ -115,17 +142,17 @@ void append_node_facts(std::ostringstream& stream, const SemanticNode& node) {
 // (64) plus maximum_virtual_semantic_depth (16) levels, both enforced
 // before a snapshot is published (semantic_types.hpp).
 // recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 96 bytes per level
-void append_node(std::ostringstream& stream, const SemanticNode& node) {
+void append_node(JsonOut& stream, const SemanticNode& node) {
     stream << "{\"runtime_id\":" << node.runtime_id << ",\"stable_id\":";
-    append_json_string(stream, node.stable_id);
+    append_json_string(stream.text, node.stable_id);
     stream << ",\"role\":";
-    append_json_string(stream, semantic_role_name(node.role));
+    append_json_string(stream.text, semantic_role_name(node.role));
     stream << ",\"name\":";
-    append_json_string(stream, node.name);
+    append_json_string(stream.text, node.name);
     stream << ",\"value\":";
-    append_json_string(stream, node.value);
+    append_json_string(stream.text, node.value);
     stream << ",\"description\":";
-    append_json_string(stream, node.description);
+    append_json_string(stream.text, node.description);
     stream << ",\"numeric_value\":";
     if (node.numeric_value.present()) {
         stream << detail::JsonNumber{*node.numeric_value.value()};
@@ -158,10 +185,10 @@ void append_node(std::ostringstream& stream, const SemanticNode& node) {
     }
     stream << ",\"has_popup\":" << (node.has_popup ? "true" : "false");
     stream << ",\"controlled_panel\":";
-    append_json_string(stream, node.controlled_panel);
+    append_json_string(stream.text, node.controlled_panel);
     stream << ",\"orientation\":";
     if (node.orientation.present()) {
-        append_json_string(stream, semantic_orientation_name(*node.orientation.value()));
+        append_json_string(stream.text, semantic_orientation_name(*node.orientation.value()));
     } else {
         stream << "null";
     }
@@ -172,7 +199,7 @@ void append_node(std::ostringstream& stream, const SemanticNode& node) {
     append_count(stream, "row_count", node.row_count);
     append_count(stream, "column_count", node.column_count);
     stream << ",\"access_key\":";
-    append_json_string(stream, node.access_key);
+    append_json_string(stream.text, node.access_key);
     append_number(stream, "small_step", node.small_step);
     append_number(stream, "large_step", node.large_step);
     stream << ",\"text_selection\":";
@@ -184,20 +211,20 @@ void append_node(std::ostringstream& stream, const SemanticNode& node) {
     }
     stream << ",\"multiline\":" << (node.multiline ? "true" : "false");
     stream << ",\"tool_tip\":";
-    append_json_string(stream, node.tool_tip);
+    append_json_string(stream.text, node.tool_tip);
     stream << ",\"announces_on_appearance\":" << (node.announces_on_appearance ? "true" : "false");
     stream << ",\"unit\":";
-    append_json_string(stream, node.unit);
+    append_json_string(stream.text, node.unit);
     stream << ",\"labelled_by\":";
-    append_json_string(stream, node.labelled_by);
+    append_json_string(stream.text, node.labelled_by);
     stream << ",\"validation_message\":";
-    append_json_string(stream, node.validation_message);
+    append_json_string(stream.text, node.validation_message);
     stream << ",\"dialog_button\":";
-    append_json_string(stream, semantic_dialog_button_name(node.dialog_button));
+    append_json_string(stream.text, semantic_dialog_button_name(node.dialog_button));
     stream << ",\"label_for\":";
-    append_json_string(stream, node.label_for);
+    append_json_string(stream.text, node.label_for);
     stream << ",\"placeholder\":";
-    append_json_string(stream, node.placeholder);
+    append_json_string(stream.text, node.placeholder);
     stream << ",\"assertive\":" << (node.assertive ? "true" : "false");
     append_node_facts(stream, node);
     stream << ",\"clipped\":" << (node.clipped ? "true" : "false");
@@ -213,7 +240,7 @@ void append_node(std::ostringstream& stream, const SemanticNode& node) {
         if (index != 0U) {
             stream << ',';
         }
-        append_json_string(stream, semantic_action_name(node.actions[index]));
+        append_json_string(stream.text, semantic_action_name(node.actions[index]));
     }
     stream << "],\"children\":[";
     for (std::size_t index = 0; index < node.children.size(); ++index) {
@@ -714,10 +741,9 @@ std::span<const char* const> semantic_field_names() noexcept {
 }
 
 std::string SemanticSnapshot::to_json() const {
-    std::ostringstream stream;
-    // Numbers in the classic locale whatever the program's global one; each
-    // double is written as a JsonNumber, round-trip or null (A-gf-core-11-F1).
-    detail::prepare_json_stream(stream);
+    // Numbers in no locale whatever the program's global one; each double is
+    // written as a JsonNumber, round-trip or null (A-gf-core-11-F1).
+    JsonOut stream{};
     stream << "{\"generation\":" << generation << ",\"node_count\":"
            << node_count << ",\"roots\":[";
     for (std::size_t index = 0; index < roots.size(); ++index) {
@@ -727,7 +753,8 @@ std::string SemanticSnapshot::to_json() const {
         append_node(stream, roots[index]);
     }
     stream << "]}";
-    return stream.str();
+    std::string text = std::move(stream.text);
+    return text;
 }
 
 } // namespace gui_forms

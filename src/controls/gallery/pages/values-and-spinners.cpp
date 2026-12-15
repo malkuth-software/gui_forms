@@ -10,9 +10,13 @@
 
 #include "values-and-spinners_form.hpp"
 
+#include "../../basic/number_text.hpp"
+
+#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace gui_forms::gallery::pages {
@@ -191,8 +195,10 @@ private:
     }
 
     void rating_changed(const std::int32_t which, const double value) {
-        (*status_).text = std::string(which == 0 ? "Rating" : "Pips") + " set to " + std::to_string(value) +
-                          " · input lands on a step, a press on the reached item clears it";
+        std::string text = std::string(which == 0 ? "Rating" : "Pips") + " set to ";
+        number_text::append_number_text(text, value, std::chars_format::general, 6);
+        text += " · input lands on a step, a press on the reached item clears it";
+        (*status_).text = std::move(text);
     }
 
     void domain_changed(const stxlib::Optional<std::size_t> index) {

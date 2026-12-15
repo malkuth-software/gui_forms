@@ -19,14 +19,18 @@
 
 #include <chrono>
 #include <cstddef>
-#include <filesystem>
+#include <cstring>
 #include <iostream>
 #include <memory>
 #include <stdexcept>
 #include <string>
-#include <thread>
 #include <utility>
 #include <vector>
+
+#include <stxlib/clocks.hpp>
+#include <stxlib/files.hpp>
+#include <stxlib/path.hpp>
+#include <stxlib/threads.hpp>
 
 namespace gf = gui_forms;
 
@@ -44,11 +48,11 @@ public:
 };
 
 gf::HostedDocumentOptions document_options(const std::string& program, const std::string& kind,
-                                           const std::filesystem::path& recovery) {
+                                           const std::string& recovery) {
     gf::HostedDocumentOptions options{};
     options.executable = program;
     options.kind = kind;
-    options.recovery_path = recovery.string();
+    options.recovery_path = recovery;
     return options;
 }
 
@@ -58,7 +62,24 @@ void turn(gf::Window& window, const std::vector<std::shared_ptr<gf::HostedDocume
         (*(*document).surface()).check_watchdog(gf::FrameClock::now());
     }
     window.perform_layout();
-    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    stxlib::sleep_for(stxlib::Duration::milliseconds(5));
+}
+
+// `name` in the folder `folder` names (STXlib's join), or empty when it
+// cannot be spelt.
+std::string path_in(const stxlib::Path& folder, const char* const name) {
+    std::string text{};
+    const stxlib::OperationResult<stxlib::Path> relative = stxlib::Path::parse_bytes(name, std::strlen(name));
+    if (relative.failed()) {
+        return text;
+    }
+    const stxlib::OperationResult<stxlib::Path> joined = folder.join(*relative.value());
+    if (joined.failed()) {
+        return text;
+    }
+    const stxlib::PathText spelled = (*joined.value()).text();
+    text.assign(spelled.data(), spelled.count());
+    return text;
 }
 
 } // namespace
@@ -74,8 +95,17 @@ int main(int argc, char** argv) {
     }
     // A frame keeps its documents' recovery copies in the user's
     // application data; the example keeps them in the temporary folder.
-    const std::filesystem::path recovery = std::filesystem::temp_directory_path() / "gui_forms_two_kinds_frame";
-    std::filesystem::create_directories(recovery);
+    const stxlib::OperationResult<stxlib::Path> temporary = stxlib::temporary_directory();
+    if (temporary.failed()) {
+        std::cerr << "the host names no temporary folder\n";
+        return 1;
+    }
+    const std::string folder = path_in(*temporary.value(), "gui_forms_two_kinds_frame");
+    const stxlib::OperationResult<stxlib::Path> recovery = stxlib::Path::parse_bytes(folder.data(), folder.size());
+    if (recovery.failed() || stxlib::create_directories(*recovery.value()).failed()) {
+        std::cerr << "the recovery folder could not be made\n";
+        return 1;
+    }
     const std::shared_ptr<gf::Panel> root = gf::make_control<gf::Panel>(gf::StableId("frame.root"));
     const std::shared_ptr<gf::HostedDocument> notes =
         gf::make_control<gf::HostedDocument>(gf::StableId("frame.notes1"));
@@ -89,8 +119,8 @@ int main(int argc, char** argv) {
     window.perform_layout();
     const std::vector<std::shared_ptr<gf::HostedDocument>> documents{notes, counter};
     try {
-        (*notes).start(document_options(argv[1], "notes", recovery / "notes1"));
-        (*counter).start(document_options(argv[2], "counter", recovery / "counter1"));
+        (*notes).start(document_options(argv[1], "notes", path_in(*recovery.value(), "notes1")));
+        (*counter).start(document_options(argv[2], "counter", path_in(*recovery.value(), "counter1")));
     } catch (const std::exception& error) {
         std::cerr << "a document could not start: " << error.what() << '\n';
         return 1;

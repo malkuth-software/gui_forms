@@ -796,7 +796,7 @@ stxlib::OperationStatus declare_settings(SettingsPlan& plan, const std::span<con
 // -- SettingsFields --------------------------------------------------------------
 
 SettingsFields::SettingsFields(Settings& settings, const std::span<const SettingDeclaration> declarations)
-    : state_(std::make_shared<State>()) {
+    : state_(detail::make_library_shared<State>()) {
     State& state = *state_;
     state.settings = &settings;
     state.declarations = declarations;

@@ -4,8 +4,11 @@
 #include "gui_forms/controls/flex_panel.hpp"
 #include "gui_forms/layout/geometry/geometry_facts.hpp"
 
+#include "../basic/number_text.hpp"
+
 #include <algorithm>
 #include <array>
+#include <charconv>
 #include <cmath>
 #include <cstddef>
 #include <memory>
@@ -492,7 +495,9 @@ std::string describe_layout_finding(const LayoutFinding& finding) {
     std::string text(layout_finding_kind_name(finding.kind));
     text += ": " + finding.first + " and " + finding.second + ", " + finding.detail;
     if (finding.difference > 0.0) {
-        text += " differ by " + std::to_string(finding.difference) + " px";
+        text += " differ by ";
+        number_text::append_number_text(text, finding.difference, std::chars_format::general, 6);
+        text += " px";
     }
     text += "; set by " + finding.owner;
     return text;

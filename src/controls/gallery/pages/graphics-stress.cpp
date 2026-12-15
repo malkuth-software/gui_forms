@@ -10,6 +10,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "stxlib/math.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <algorithm>
 #include <array>
@@ -186,7 +187,7 @@ public:
 
 private:
     void on_count(double value) {
-        (*exhibit_).content().set_count(static_cast<std::size_t>(std::lround(value)));
+        (*exhibit_).content().set_count(static_cast<std::size_t>(stxlib::round_to_i64_saturated(value)));
         (*exhibit_).wake();
     }
 

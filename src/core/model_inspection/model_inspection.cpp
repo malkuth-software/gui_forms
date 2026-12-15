@@ -6,6 +6,7 @@
 #include "gui_forms/binding/value/binding_value.hpp"
 #include "gui_forms/layout/viewport_fit/viewport_fit.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
+#include "stxlib/numeric_text.hpp"
 #include "stxlib/rounding.hpp"
 
 #include <algorithm>
@@ -25,6 +26,23 @@
 namespace gui_forms::model_inspection {
 
 namespace {
+
+// `value` as printf's %g writes it (six significant digits), in no locale
+// (STXlib's numeric text).
+std::string general_text(const double value) {
+    std::array<char, 32> storage{};
+    stxlib::text::RealFormat format{};
+    format.notation = stxlib::text::Notation::general;
+    format.precision = 6U;
+    const stxlib::MutableView<char> output(storage.data(), storage.size());
+    const stxlib::text::Formatted formatted = stxlib::text::format_real(output, value, format);
+    std::string text{};
+    const stxlib::TextView* const written = formatted.text();
+    if (written != nullptr) {
+        text.assign((*written).data(), (*written).count());
+    }
+    return text;
+}
 
 [[nodiscard]] bool has_state(const SemanticNode& node, SemanticState state) noexcept {
     const bool set = (static_cast<std::uint32_t>(node.states) & static_cast<std::uint32_t>(state)) != 0U;
@@ -291,9 +309,9 @@ std::string geometry_reading(const Control& control) {
         if (reading.segments.size() > 1U) {
             text.append(" in " + std::to_string(reading.segments.size()) + " gaps");
         }
-        text.append(" width " + std::to_string(reading.width));
+        text.append(" width " + general_text(reading.width));
         if (reading.depth != 0.0) {
-            text.append(" depth " + std::to_string(reading.depth));
+            text.append(" depth " + general_text(reading.depth));
         }
         text.push_back('\n');
     }
@@ -426,9 +444,9 @@ std::string resource_summary(const ImageRegistrySnapshot& images, const Allocati
         const std::uint64_t live = counts.allocated_bytes >= counts.released_bytes
                                        ? counts.allocated_bytes - counts.released_bytes
                                        : 0U;
+        const std::uint64_t open = counts.allocations - std::min(counts.allocations, counts.releases);
         text.append(std::string(allocation_subsystem_name(subsystem)) + ": " + std::to_string(live) +
-                    " bytes live in " + std::to_string(counts.allocations - std::min(counts.allocations, counts.releases)) +
-                    " allocations\n");
+                    " bytes live in " + std::to_string(open) + " allocations\n");
     }
     return text;
 }

@@ -165,7 +165,10 @@ reason = "OS boundaries outside src/surface/: XSync's counter halves arrive as X
 id = "long-conversions"
 what = "a library conversion that returns long or long long (lround, llround, lrint, llrint, labs, llabs, ldiv, lldiv, strtol, strtoul, strtoll, strtoull, atol, atoll)"
 instead = "stxlib::round_to_i64_saturated (stxlib/rounding.hpp) to round; std::from_chars, or the number_text readers in controls, to read a number"
-calls = ['l?l(?:round|rint)[fl]?', 'l?labs', 'l?ldiv', 'strto(?:u?ll|u?l)', 'atol', 'atoll']
+# Names, not expressions (check_std_rules escapes them).
+calls = ['lround', 'lroundf', 'lroundl', 'llround', 'llroundf', 'llroundl', 'lrint', 'lrintf', 'lrintl', 'llrint',
+         'llrintf', 'llrintl', 'labs', 'llabs', 'ldiv', 'lldiv', 'strtol', 'strtoul', 'strtoll', 'strtoull', 'atol',
+         'atoll']
 
 [rule_paths]
 "iostreams" = ["src/*"]

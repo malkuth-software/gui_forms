@@ -1255,7 +1255,7 @@ void ModelBuilder::check_operators(FormModel& scratch) {
         if (pending.members.size() != 2U) {
             report_at(DiagnosticCode::form_pair_invalid, pending.pair.position, container, form_pair_type_name,
                       "a pair holds exactly two objects, its lead and its subject; this one holds " +
-                          std::to_string(pending.members.size()));
+                          std::to_string(static_cast<std::size_t>(pending.members.size())));
             continue;
         }
         bool controls = true;
@@ -1277,7 +1277,7 @@ void ModelBuilder::check_operators(FormModel& scratch) {
         if (pending.members.size() < 2U) {
             report_at(DiagnosticCode::form_run_invalid, pending.run.position, container, form_run_type_name,
                       "a run holds two or more members, objects or pairs; this one holds " +
-                          std::to_string(pending.members.size()));
+                          std::to_string(static_cast<std::size_t>(pending.members.size())));
             continue;
         }
         bool controls = true;

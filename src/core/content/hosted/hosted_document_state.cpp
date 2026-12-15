@@ -1,24 +1,28 @@
 #include "gui_forms/content/hosted/hosted_document_state.hpp"
 
 #include "gui_forms/detail/process_static.hpp"
+#include "../../../platform/library_files.hpp"
 
+#include <stxlib/casts.hpp>
+#include <stxlib/files.hpp>
 #include <stxlib/threads.hpp>
 
 #include <atomic>
 #include <chrono>
+#include <cstddef>
 #include <cstdint>
 #include <exception>
 #include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <string>
-#include <system_error>
 #include <type_traits>
 #include <utility>
 
 namespace gui_forms {
 
 namespace {
+
+// The largest recovery copy read back: a document's state, not its media.
+constexpr std::size_t maximum_recovery_bytes = std::size_t{256} * 1024U * 1024U;
 
 // The process's one document state. The flags are atomics (the hosted
 // host's pump reads none of them, but a program's worker may ask
@@ -47,23 +51,18 @@ std::filesystem::path utf8_path(const std::string& text) {
     return path;
 }
 
-// Writes the copy beside its place and renames it over the last one, so a
-// crash mid-write leaves the last whole copy. A failure leaves the last.
+// Writes the copy through STXlib's replace (a temporary file beside it,
+// flushed, renamed over the last one), so a crash mid-write leaves the last
+// whole copy. A failure leaves the last.
 bool write_copy(const std::string& path, const std::string& contents) {
-    std::filesystem::path target = utf8_path(path);
-    std::filesystem::path writing = target;
-    writing += ".writing";
-    {
-        std::ofstream file(writing, std::ios::binary | std::ios::trunc);
-        file.write(contents.data(), static_cast<std::streamsize>(contents.size()));
-        file.flush();
-        if (!file) {
-            return false;
-        }
+    const stxlib::OperationResult<stxlib::Path> target = platform::stxlib_path(utf8_path(path));
+    if (target.failed()) {
+        return false;
     }
-    std::error_code error{};
-    std::filesystem::rename(writing, target, error);
-    return !error;
+    const stxlib::View<stxlib::Byte> bytes(stxlib::byte_view<const stxlib::Byte>(contents.data()),
+                                           static_cast<stxlib::usize>(contents.size()));
+    const stxlib::OperationStatus written = stxlib::write_file(*target.value(), bytes, stxlib::Durability::ordered);
+    return written.succeeded();
 }
 
 // Built once and never destroyed: a worker may still ask at exit.
@@ -125,11 +124,13 @@ bool read_hosted_recovery(std::string& contents) {
     if (path.empty()) {
         return false;
     }
-    std::ifstream file(utf8_path(path), std::ios::binary);
-    if (!file) {
+    const stxlib::OperationResult<stxlib::Buffer<stxlib::Byte>> read =
+        platform::read_whole_file(utf8_path(path), maximum_recovery_bytes);
+    if (read.failed()) {
         return false;
     }
-    contents.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+    const stxlib::View<stxlib::Byte> view = (*read.value()).view();
+    contents.assign(stxlib::byte_view<const char>(view.data()), static_cast<std::size_t>(view.count()));
     return true;
 }
 
@@ -140,8 +141,7 @@ void discard_hosted_recovery() noexcept {
         if (path.empty()) {
             return;
         }
-        std::error_code error{};
-        std::filesystem::remove(utf8_path(path), error);
+        static_cast<void>(platform::remove_file(utf8_path(path)));
         document_state().copy_written = false;
     } catch (const std::exception&) {
         return;

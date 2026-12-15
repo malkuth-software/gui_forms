@@ -564,7 +564,8 @@ bool window_idle(Window& window, FrameTime now, std::chrono::milliseconds horizo
         if (*due < now + horizon) {
             const std::int64_t milliseconds =
                 std::chrono::duration_cast<std::chrono::milliseconds>(*due - now).count();
-            busy = "a timer is due in " + std::to_string(milliseconds < 0 ? 0 : milliseconds) + " ms";
+            const std::int64_t shown = milliseconds < 0 ? 0 : milliseconds;
+            busy = "a timer is due in " + std::to_string(shown) + " ms";
             return false;
         }
     }
@@ -692,7 +693,8 @@ ToolReply text_read_tool(AutomationCore& core, Window& window, const JsonValue& 
         text += '\n';
     }
     if (layout.lines.size() > maximum_lines) {
-        text += "... " + std::to_string(layout.lines.size() - maximum_lines) + " more lines\n";
+        const std::size_t more = layout.lines.size() - maximum_lines;
+        text += "... " + std::to_string(more) + " more lines\n";
     }
     ToolReply reply = ToolReply::success(std::move(text));
     return reply;

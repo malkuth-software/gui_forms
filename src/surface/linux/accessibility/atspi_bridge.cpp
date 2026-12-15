@@ -26,11 +26,13 @@
 #include "../../../host/linux/accessibility/atspi_mapping.hpp"
 
 #include <stxlib/dbus_connection.hpp>
+#include <stxlib/numeric_text.hpp>
 #include <stxlib/text.hpp>
 
 #include <X11/Xatom.h>
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cmath>
 #include <cstddef>
@@ -39,11 +41,9 @@
 #include <cstring>
 #include <deque>
 #include <limits>
-#include <locale>
 #include <map>
 #include <memory>
 #include <optional>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <string_view>
@@ -1629,13 +1629,21 @@ Answer answer_action(Object& object, TextView member, dbus::Reader& in, dbus::Wr
     return Answer::unknown_method;
 }
 
-// A number in the classic locale with every significant digit.
+// A number with every significant digit ("%.17g"), in no locale (STXlib's
+// numeric text).
 std::string number_text(double value) {
-    std::ostringstream text;
-    text.imbue(std::locale::classic());
-    text.precision(17);
-    text << value;
-    return text.str();
+    std::array<char, 48> storage{};
+    stxlib::text::RealFormat format{};
+    format.notation = stxlib::text::Notation::general;
+    format.precision = 17U;
+    const stxlib::MutableView<char> output(storage.data(), storage.size());
+    const stxlib::text::Formatted formatted = stxlib::text::format_real(output, value, format);
+    std::string result{};
+    const stxlib::TextView* const written = formatted.text();
+    if (written != nullptr) {
+        result.assign((*written).data(), (*written).count());
+    }
+    return result;
 }
 
 Answer answer_text(Object& object, TextView member, dbus::Reader& in, dbus::Writer& out) {

@@ -6,6 +6,8 @@
 #include "../offscreen_font_lookup.hpp"
 #include "../../render/skia/executor/sealed_pages.hpp"
 #include "../../core/content/hosted/hosted_automation_hook.hpp"
+#include "../../core/failure/fail_fast.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "gui_forms/application.hpp"
 #include "gui_forms/automation/tools/model_tools.hpp"
 #include "gui_forms/content/hosted/hosted_client.hpp"
@@ -421,8 +423,8 @@ void hosted_pump_main(const stxlib::StopSignal& stop, void* context) noexcept {
     // on without their channel.
     try {
         host.pump_loop(stop);
-    } catch (const std::exception&) {
-        std::_Exit(1);
+    } catch (const std::exception& error) {
+        gui_forms::detail::fail_fast("hosted.pump", error.what());
     }
 }
 
@@ -431,8 +433,8 @@ void hosted_automation_main(const stxlib::StopSignal& stop, void* context) noexc
     // The thread's edge (STXC-EXC), as the pump's.
     try {
         host.automation_loop(stop);
-    } catch (const std::exception&) {
-        std::_Exit(1);
+    } catch (const std::exception& error) {
+        gui_forms::detail::fail_fast("hosted.automation", error.what());
     }
 }
 
@@ -816,7 +818,8 @@ void HostedSurfaceHost::read_layer_state(std::span<const surface_detail::Surface
             }
         }
         if (changed) {
-            std::shared_ptr<SemanticSnapshot> snapshot = std::make_shared<SemanticSnapshot>(window.semantic_snapshot());
+            std::shared_ptr<SemanticSnapshot> snapshot =
+                gui_forms::detail::make_library_shared<SemanticSnapshot>(window.semantic_snapshot());
             trees.append_or_throw(PendingSemantics{shown.layer, std::move(snapshot)});
         }
         if (shown.document) {

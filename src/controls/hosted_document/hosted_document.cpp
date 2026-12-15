@@ -7,6 +7,7 @@
 #include "../../core/content/hosted/hosted_automation_hook.hpp"
 #include "../../core/content/hosted/hosted_wire_codec.hpp"
 #include "../../core/json/json_reader/json_reader.hpp"
+#include "../../platform/library_files.hpp"
 #include "gui_forms/automation/tools/model_tools.hpp"
 #include "gui_forms/components/context_menu/context_menu.hpp"
 #include "gui_forms/controls/button.hpp"
@@ -22,14 +23,15 @@
 #include <algorithm>
 #include <cstddef>
 #include <filesystem>
-#include <fstream>
-#include <system_error>
 #include <type_traits>
 #include <iterator>
 #include <stdexcept>
 #include <string>
 #include <utility>
 #include <variant>
+
+#include <stxlib/casts.hpp>
+#include <stxlib/files.hpp>
 
 namespace gui_forms {
 
@@ -648,16 +650,21 @@ void HostedDocument::log(std::string line) {
     }
     if (!options_.log_path.empty()) {
         // A log that cannot be written leaves the kept lines.
-        std::ofstream file(utf8_path(options_.log_path), std::ios::binary | std::ios::app);
-        file << name_ << ": " << line << '\n';
+        stxlib::OperationResult<stxlib::File> opened =
+            platform::open_file(utf8_path(options_.log_path), stxlib::FileMode::append);
+        if (opened.succeeded()) {
+            const std::string entry = name_ + ": " + line + '\n';
+            const stxlib::View<stxlib::Byte> bytes(stxlib::byte_view<const stxlib::Byte>(entry.data()),
+                                                   static_cast<stxlib::usize>(entry.size()));
+            static_cast<void>((*opened.value()).write_all(bytes));
+        }
     }
     lifecycle_log_.push_back(std::move(line));
 }
 
 bool HostedDocument::offer_recovery() {
     const std::string& path = options_.recovery_path;
-    std::error_code error{};
-    if (path.empty() || !std::filesystem::exists(utf8_path(path), error)) {
+    if (path.empty() || !platform::names_regular_file(utf8_path(path))) {
         return true;
     }
     HostedRecoveryOffer offer{};
@@ -669,7 +676,7 @@ bool HostedDocument::offer_recovery() {
         log("recovery copy offered to the program");
         return true;
     }
-    std::filesystem::remove(utf8_path(path), error);
+    static_cast<void>(platform::remove_file(utf8_path(path)));
     log("recovery copy declined and deleted");
     return true;
 }
@@ -903,8 +910,7 @@ void HostedDocument::take_program_events() {
                 log((*answered).allowed ? "close agreed" : "close refused");
                 if ((*answered).allowed && !options_.recovery_path.empty()) {
                     // The program asked about its changes: no copy remains.
-                    std::error_code error{};
-                    std::filesystem::remove(utf8_path(options_.recovery_path), error);
+                    static_cast<void>(platform::remove_file(utf8_path(options_.recovery_path)));
                 }
                 if (!detail::call_out(detail::CallOutCaller::of(*this), close_answered_, (*answered).allowed)) {
                     return;

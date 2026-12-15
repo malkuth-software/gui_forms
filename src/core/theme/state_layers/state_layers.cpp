@@ -5,6 +5,8 @@
 
 #include "../../collections/array.hpp"
 
+#include <stxlib/rounding.hpp>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -22,7 +24,7 @@ bool unit_share(double value) noexcept {
 
 std::uint8_t channel_of(double value) noexcept {
     const double bounded = std::clamp(value, 0.0, 255.0);
-    const std::uint8_t channel = static_cast<std::uint8_t>(std::lround(bounded));
+    const std::uint8_t channel = static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(bounded));
     return channel;
 }
 

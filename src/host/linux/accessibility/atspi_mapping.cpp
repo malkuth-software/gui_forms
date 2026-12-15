@@ -1,5 +1,7 @@
 #include "atspi_mapping.hpp"
 
+#include <stxlib/rounding.hpp>
+
 #include <cmath>
 #include <cstddef>
 #include <string_view>
@@ -125,7 +127,7 @@ void add_count(std::vector<std::pair<std::string, std::string>>& attributes, con
 std::string percent_text(double percent) {
     const double finite = std::isfinite(percent) ? percent : 0.0;
     const double bounded = finite < 0.0 ? 0.0 : (finite > 100.0 ? 100.0 : finite);
-    const int whole = static_cast<int>(std::lround(bounded));
+    const int whole = static_cast<int>(stxlib::round_to_i32_saturated(bounded));
     std::string text = std::to_string(whole);
     return text;
 }
@@ -905,7 +907,7 @@ int atspi_coordinate(double device) noexcept {
     constexpr double lowest = -32768.0;
     constexpr double highest = 32767.0;
     const double bounded = device < lowest ? lowest : (device > highest ? highest : device);
-    const int result = static_cast<int>(std::lround(bounded));
+    const int result = static_cast<int>(stxlib::round_to_i32_saturated(bounded));
     return result;
 }
 

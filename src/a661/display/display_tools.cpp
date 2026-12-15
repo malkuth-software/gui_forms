@@ -160,7 +160,7 @@ void append_payload(std::string& out, const EventPayload& payload) {
         out.append(*payload.selected() ? "\"A661_SELECTED\"" : "\"A661_UNSELECTED\"");
     } else if (payload.entry() != nullptr) {
         out.append(",\"value\":");
-        out.append(std::to_string(*payload.entry()));
+        out.append(std::to_string(static_cast<std::uint32_t>(*payload.entry())));
     } else if (payload.number() != nullptr) {
         out.append(",\"value\":");
         append_double(out, *payload.number());
@@ -522,7 +522,7 @@ void inspect_section(void*, const automation::ModelInspectRequest& request, auto
         out.append(" attached, ");
         out.append(std::to_string((*display).missing_count()));
         out.append(" missing, ");
-        out.append(std::to_string((*display).recent_events().size()));
+        out.append(std::to_string(static_cast<std::size_t>((*display).recent_events().size())));
         out.append(" recent events\n");
         for (const AddressEntry& entry : (*display).table().entries()) {
             out.append(entry.address.widget == 0U ? "  " : "    ");

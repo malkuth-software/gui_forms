@@ -9,6 +9,7 @@
 // infinity or NaN).
 
 #include <ostream>
+#include <string>
 #include <string_view>
 
 namespace gui_forms::detail {
@@ -27,10 +28,17 @@ struct JsonNumber final {
 // shortest round-trip text, or null when it is infinite or NaN.
 std::ostream& operator<<(std::ostream& stream, JsonNumber number);
 
+// Appends number.value as operator<< writes it, for text built without a
+// stream.
+void append_json_number(std::string& out, JsonNumber number);
+
 // Writes value as a JSON string, quoted: a quote and a backslash are
 // escaped, a control byte is written as \n, \r, \t or \u00XX, and a byte
 // that does not start a well-formed UTF-8 sequence (validate_utf8's rules)
 // as �, so the document stays valid UTF-8.
 void append_json_string(std::ostream& stream, std::string_view value);
+
+// Appends value as a JSON string, as the stream form writes it.
+void append_json_string(std::string& out, std::string_view value);
 
 } // namespace gui_forms::detail
