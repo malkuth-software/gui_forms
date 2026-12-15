@@ -18,6 +18,8 @@
 #include <utility>
 #include <vector>
 
+#include <stxlib/math.hpp>
+
 namespace gui_forms {
 namespace {
 
@@ -90,7 +92,7 @@ bool inside_circle(const Rect& box, const Rect& other) noexcept {
     const double y = box.y + box.height * 0.5;
     const double nearest_x = std::clamp(x, other.x, other.x + other.width);
     const double nearest_y = std::clamp(y, other.y, other.y + other.height);
-    const double distance = std::hypot(x - nearest_x, y - nearest_y);
+    const double distance = stxlib::math::hypot(x - nearest_x, y - nearest_y);
     const bool inside = distance < minimum_target_extent * 0.5;
     return inside;
 }

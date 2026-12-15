@@ -59,6 +59,7 @@
 #include <span>
 #include <string_view>
 
+#include <stxlib/math.hpp>
 #include <stxlib/require.hpp>
 
 namespace gui_forms {
@@ -318,7 +319,7 @@ void SurfaceRoot::focus_ring_due(FrameTime now) {
         return;
     }
     const std::chrono::duration<double> elapsed = now - focus_ring_.pulse_start;
-    const double breath = 0.5 + 0.5 * std::cos(2.0 * std::numbers::pi * focus_ring_pulse_frequency * elapsed.count());
+    const double breath = 0.5 + 0.5 * stxlib::math::cos(2.0 * std::numbers::pi * focus_ring_pulse_frequency * elapsed.count());
     focus_ring_.gold_share = focus_ring_gold_low + (1.0 - focus_ring_gold_low) * breath;
     ++focus_ring_.pulse_frames;
     damage_focus_ring_rect(ring_reach(focus_ring_.line, focus_ring_.width));
