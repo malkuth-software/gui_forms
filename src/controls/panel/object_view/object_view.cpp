@@ -1084,7 +1084,7 @@ void ObjectView::paint_text_shown(Painter& painter, const PartPaint& part, Point
     }
     PartPaint measured_part = part;
     const Size measured = part.measured_text.present() ? *part.measured_text.value()
-                                             : painter.measure_text_utf8(part.text, part.font);
+                                             : painter.measure_text_utf8(unchecked_view(part.text), part.font);
     measured_part.measured_text.set(measured);
     const Rect frame = local_bounds();
     const double run = std::min(std::max(0.0, width), measured.width);

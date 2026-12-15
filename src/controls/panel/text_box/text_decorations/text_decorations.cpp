@@ -217,7 +217,7 @@ TextDecorationChange TextDecorations::replace(TextDecorationLayer layer,
         }
     }
     std::stable_sort(kept.begin(), kept.end(), DecorationStartsBefore{});
-    const std::span<const TextDecoration> previous = items(layer);
+    const std::span<const TextDecoration> previous = unchecked_view(items(layer));
     TextDecorationChange change{};
     const bool same = previous.size() == kept.size() && std::equal(previous.begin(), previous.end(), kept.begin());
     if (same) {
@@ -249,7 +249,7 @@ TextDecorationChange TextDecorations::replace_range(TextDecorationLayer layer, U
     std::stable_sort(incoming.begin(), incoming.end(), DecorationStartsBefore{});
 
     // The range as it looks now: each decoration reaching into it, cut to it.
-    const std::span<const TextDecoration> previous = items(layer);
+    const std::span<const TextDecoration> previous = unchecked_view(items(layer));
     stx::Vector<TextDecoration> inside{};
     bool previous_font = false;
     for (const TextDecoration& item : previous) {

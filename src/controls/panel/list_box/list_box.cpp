@@ -75,7 +75,7 @@ ListBox::ListBox(StableId stable_id) : ListControl(std::move(stable_id)) {
 }
 
 BindingValue ListBox::items_property_value() const {
-    BindingValue value = text_items_property::value_of(items.read());
+    BindingValue value = text_items_property::value_of(unchecked_view(items.read()));
     return value;
 }
 
@@ -604,7 +604,7 @@ double ListBox::row_text_left() const noexcept {
 
 Size ListBox::measure_intrinsic(const LayoutConstraint& constraint) {
     const FontSpec label_font = text_font(font.read());
-    const std::span<const std::string> shown = items.read();
+    const std::span<const std::string> shown = unchecked_view(items.read());
     double text_width = widest_text_width(*this, shown, label_font);
     if (text_width <= 0.0) {
         text_width = 20.0 * field_text_metrics(*this, label_font).character_advance;

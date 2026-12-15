@@ -252,7 +252,7 @@ void RichTextBox::measure_run(const Run& run, std::size_t& chunk) {
             chunk_graphemes = 0U;
             prefix = 0.0;
         }
-        const std::string_view measured = text.substr(chunk_start, next - chunk_start);
+        const std::string_view measured = unchecked_view(text.substr(chunk_start, next - chunk_start));
         const double width = measure_text_extent_utf8(measured, font).logical_size.width;
         cell.advance = width - prefix;
         cell.space = scalar == U' ';

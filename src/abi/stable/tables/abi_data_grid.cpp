@@ -786,7 +786,7 @@ gf_status data_grid_read_cells_body(gf_object grid, std::uint64_t column, std::u
     }
     const std::size_t index = static_cast<std::size_t>(column);
     const bool in_place = (*typed).row_source() == DataGridViewRowSource::unbound;
-    const std::span<const DataGridViewRow> own = (*typed).rows.read();
+    const std::span<const DataGridViewRow> own = unchecked_view((*typed).rows.read());
     BindingValue scratch;
     // First pass: every value has a form and the text fits.
     std::uint64_t total = 0U;

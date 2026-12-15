@@ -140,7 +140,7 @@ void DataGridView::prepare_rows_erasure(const CollectionEdit& edit) {
         cancel_edit_before_row_edit();
     }
     edit_former_current_ = former;
-    const std::span<const DataGridViewRow> present = rows.read();
+    const std::span<const DataGridViewRow> present = unchecked_view(rows.read());
     for (std::size_t offset = 0U; offset < edit.count(); ++offset) {
         row_positions_.erase(present[edit.index() + offset].stable_id.value);
     }

@@ -96,7 +96,7 @@ DomainUpDown::DomainUpDown(StableId stable_id) : UpDownBase(std::move(stable_id)
 }
 
 BindingValue DomainUpDown::items_property_value() const {
-    BindingValue value = text_items_property::value_of(items.read());
+    BindingValue value = text_items_property::value_of(unchecked_view(items.read()));
     return value;
 }
 
@@ -348,7 +348,7 @@ void DomainUpDown::on_paint_overlay(Painter& painter, Rect local_damage) {
 }
 
 std::vector<std::string> DomainUpDown::natural_samples() const {
-    const std::span<const std::string> shown = items.read();
+    const std::span<const std::string> shown = unchecked_view(items.read());
     const std::size_t count = std::min<std::size_t>(shown.size(), 1024U);
     std::vector<std::string> samples{};
     samples.reserve(count);
