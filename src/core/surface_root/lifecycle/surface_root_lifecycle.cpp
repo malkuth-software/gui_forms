@@ -518,6 +518,16 @@ void SurfaceRoot::mark_text_class_readers(Control& control, std::uint8_t changed
     }
 }
 
+// recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
+void SurfaceRoot::record_media_readers(Control& control) {
+    if (detail::ControlTreeAccess::record_media_change(control)) {
+        mark_dirty(control, Dirty::style);
+    }
+    for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
+        record_media_readers(*child);
+    }
+}
+
 bool SurfaceRoot::apply_presentation(PresentationSettings settings) {
     if (presentation_settings_ == settings) {
         return true;
@@ -553,7 +563,9 @@ bool SurfaceRoot::apply_presentation(PresentationSettings settings) {
     // resolved and drawn again, never laid out: the host's preferences
     // arrive while the user works, and a relayout per preference change is
     // the cost retained mode avoids. A scheme's theme, shown below, marks
-    // what it changes itself.
+    // what it changes itself; where the theme stays (one with both
+    // variants, or none), a `prefers-color-scheme` rule may still give a
+    // control another font, which its settle decides (record_media_readers).
     const bool layout_changed =
         text_scale_changed || settings.minimum_content_scale != presentation_settings_.minimum_content_scale;
     const bool drawing_changed =
@@ -562,6 +574,18 @@ bool SurfaceRoot::apply_presentation(PresentationSettings settings) {
         settings.ambient_motion != presentation_settings_.ambient_motion || transparency_switched ||
         scheme_switched;
     presentation_settings_ = settings;
+    // Recorded before anything resolves for the new settings, so the record
+    // keeps the answers of the scheme switched from; a settle run by a mark
+    // here (during a layout) already resolves for the new scheme. A
+    // relayout below decides each control as it marks it.
+    if (scheme_switched && !layout_changed && root_) {
+        record_media_readers(*root_);
+        for (const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay : overlays_) {
+            if (const Control::Ptr overlay_root = (*overlay).overlay()) {
+                record_media_readers(*overlay_root);
+            }
+        }
+    }
     publish_surface_facts();
     // Transient overlays own geometry resolved for the opening text metrics.
     // A text-scale transition dismisses them deterministically; reopening
@@ -572,7 +596,8 @@ bool SurfaceRoot::apply_presentation(PresentationSettings settings) {
             (*overlays_.back()).disconnect();
         }
     }
-    if (classes_changed != 0U && !drawing_changed) {
+    // A style-only mark (a scheme switch with them) measures no reader.
+    if (classes_changed != 0U && !layout_changed) {
         mark_text_class_readers(*root_, classes_changed);
     }
     if (drawing_changed) {

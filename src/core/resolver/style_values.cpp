@@ -553,12 +553,13 @@ bool answers_moved(const Control& control) {
 
 } // namespace
 
-void record_arrangement_write(const Control& control) noexcept {
+bool record_arrangement_write(const Control& control) noexcept {
     KeptResolutions* const kept = writable_existing_kept_storage(control);
     if (kept == nullptr || (*kept).arrangement_answers.empty()) {
-        return;
+        return false;
     }
     (*kept).arrangement_write_recorded = true;
+    return true;
 }
 
 bool arrangement_answers_moved(const Control& control) noexcept {

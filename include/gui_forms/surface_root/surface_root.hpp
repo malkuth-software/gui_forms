@@ -3363,6 +3363,13 @@ private:
     // a changed class (Control::reads_text_class) is measured again; the
     // others keep their layout.
     void mark_text_class_readers(Control& control, std::uint8_t changed);
+    // A change of the window's media that lays nothing out (a colour scheme
+    // switch): every control of `control`'s subtree whose font or
+    // arrangement answers a rule may change is recorded
+    // (Control::record_media_change) and its style marked, so its settle
+    // decides from the final state whether it is measured again. The others
+    // take only the switch's style mark.
+    void record_media_readers(Control& control);
     // A content region of `control` noted its first pending item since its
     // last gather (Control::request_content_gather): the control is
     // gathered after the next layout and a paint is requested. May throw

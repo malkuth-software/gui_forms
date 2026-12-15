@@ -2324,7 +2324,24 @@ void Control::refresh_text_font() noexcept {
     // state (settle_style_layout, called from SurfaceRoot::settle_touch):
     // the write records the mark and keeps the answers from before it.
     last_text_font_.settle_owed = true;
-    detail::record_arrangement_write(*this);
+    static_cast<void>(detail::record_arrangement_write(*this));
+}
+
+bool Control::record_media_change() noexcept {
+    // The window's media changed (a colour scheme switch): a rule under a
+    // media query may answer another font or arrangement value. The
+    // control's style facts are unchanged, so its place stands and nothing
+    // resolves here; the record keeps the answers from before the switch
+    // for the settle's decision (settle_style_layout). A control that was
+    // given no theme font, or whose font code set, and that holds no
+    // arrangement answer owes no decision.
+    const bool font_owed = last_text_font_.answered && !font_from_code_;
+    const bool arrangement_owed = detail::record_arrangement_write(*this);
+    if (!font_owed && !arrangement_owed) {
+        return false;
+    }
+    last_text_font_.settle_owed = true;
+    return true;
 }
 
 Dirty Control::settle_style_layout() noexcept {
