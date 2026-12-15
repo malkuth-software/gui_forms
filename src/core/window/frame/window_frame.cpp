@@ -27,6 +27,7 @@ void Window::set_framebuffer_painter(Painter* const painter) {
         strip.reset();
     }
     Access::band_strips_generation(*this) = 0U;
+    Access::focus_ring_splash(*this).reset();
     if (composed_before != Access::band_composed_at_present(*this)) {
         Access::repaint_band_strips(*this);
     }
