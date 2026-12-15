@@ -396,6 +396,7 @@ void encode_hosted_semantic_tree(std::vector<std::byte>& payload, std::uint32_t 
     std::vector<EncodeLevel> stack{};
     stack.push_back(EncodeLevel{&snapshot.roots, 0U});
     while (!stack.empty()) {
+        // invalidation: taken again each pass of the walk; not used after the pop or push below changes the stack
         EncodeLevel& level = stack.back();
         if (level.next == (*level.nodes).size()) {
             stack.pop_back();

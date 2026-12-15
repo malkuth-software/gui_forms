@@ -166,6 +166,7 @@ void pen_report(TouchDigitizerContacts &contacts, TouchIdentities &identities, T
 
 // The report's data without its ID byte, as long as `length_bits` needs;
 // empty when too short.
+// lifetimebound: none, the result is a piece of `bytes`, which borrows the caller's report; the descriptor is only read
 std::span<const std::uint8_t> report_data(const TouchDigitizerDescriptor &descriptor, std::uint32_t report_id,
                                           std::uint32_t length_bits, std::span<const std::uint8_t> bytes) noexcept {
   std::span<const std::uint8_t> data = bytes;

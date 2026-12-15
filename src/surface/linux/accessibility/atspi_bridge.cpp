@@ -106,6 +106,7 @@ TextView text_of_table(const char* text) noexcept {
     return *valid.value();
 }
 
+// lifetimebound: none, the result borrows what the view borrows, not the view
 std::string_view view_of(TextView text) noexcept {
     return std::string_view(text.data(), text.count());
 }
@@ -928,6 +929,7 @@ void coordinate_origin(const Object& object, std::uint32_t coordinates, int& lef
         const LinuxAccessibility::Impl& owner = *object.owner;
         const ::Window root = DefaultRootWindow(owner.display);
         ::Window child{};
+        // stxc-wait: host-unbounded an Xlib round trip for a screen-coordinate query (Xlib has no deadline)
         XTranslateCoordinates(owner.display, owner.native, root, 0, 0, &left, &top, &child);
     } else if (object.parent != nullptr && coordinates == atspi::coordinates_parent) {
         const double scale = pixel_scale(object);
@@ -2591,6 +2593,7 @@ std::string root_window_address(Display* display) {
     if (display == nullptr) {
         return address;
     }
+    // stxc-wait: host-unbounded an Xlib round trip at the bridge's start (Xlib has no deadline)
     const Atom property = XInternAtom(display, "AT_SPI_BUS", True);
     if (property == None) {
         return address;
@@ -2600,6 +2603,7 @@ std::string root_window_address(Display* display) {
     unsigned long items = 0UL;
     unsigned long after = 0UL;
     unsigned char* data = nullptr;
+    // stxc-wait: host-unbounded an Xlib round trip at the bridge's start (Xlib has no deadline)
     const int read = XGetWindowProperty(display, DefaultRootWindow(display), property, 0, 1024, False, XA_STRING,
                                         &type, &format, &items, &after, &data);
     if (read == Success && data != nullptr && type == XA_STRING && format == 8) {

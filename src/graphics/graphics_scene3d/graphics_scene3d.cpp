@@ -113,6 +113,7 @@ namespace {
     if (fresh && state.objects.emplace().failed()) {
         return GraphicsAdded{GraphicsCheck::out_of_memory, GraphicsNodeId{}};
     }
+    // invalidation: the remove_last below is on the failure path, which returns without using `object` again
     Object3D& object = state.objects[slot];
     object.vertices.clear();
     object.indices.clear();

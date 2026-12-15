@@ -42,6 +42,7 @@ constexpr stx::Array<std::string_view, 10> coordinate_attributes{
     return character == ' ' || character == '\t' || character == '\n' || character == '\r';
 }
 
+// lifetimebound: none, the result borrows what the view borrows, not the view
 [[nodiscard]] std::string_view trimmed(std::string_view text) noexcept {
     while (!text.empty() && space(text.front())) {
         text.remove_prefix(1U);

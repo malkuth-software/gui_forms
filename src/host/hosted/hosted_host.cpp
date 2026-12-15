@@ -166,6 +166,7 @@ HostedMenuRecord menu_record(const MenuStrip& strip) {
         std::vector<MenuLevel> stack{};
         stack.push_back(MenuLevel{&top.items, 0U, top.stable_id});
         while (!stack.empty() && record.items.size() < maximum_hosted_menu_items) {
+            // invalidation: taken again each pass of the walk; not used after the pop or push below changes the stack
             MenuLevel& level = stack.back();
             if (level.next == (*level.items).size()) {
                 stack.pop_back();
@@ -214,6 +215,7 @@ const MenuItemSpec* find_menu_item(const MenuStrip& strip, std::string_view id, 
         std::vector<MenuLevel> stack{};
         stack.push_back(MenuLevel{&top.items, 0U, std::string{}});
         while (!stack.empty()) {
+            // invalidation: taken again each pass of the walk; not used after the pop or push below changes the stack
             MenuLevel& level = stack.back();
             if (level.next == (*level.items).size()) {
                 stack.pop_back();
@@ -1053,6 +1055,7 @@ void HostedSurfaceHost::stop_automation() noexcept {
     automation_.request_stop();
     // A call running finishes first: its window is gone by now, so its
     // steps answer window_gone at once (AutomationRun::drive).
+    // stxc-wait: join stopped above: automation_stopping_ under the mutex, calls_changed_ notified, request_stop
     static_cast<void>(automation_.join());
     automation_started_ = false;
 }
@@ -1063,6 +1066,7 @@ void HostedSurfaceHost::stop_pump() noexcept {
     }
     pump_.request_stop();
     (*client_).wake();
+    // stxc-wait: join stopped above: request_stop, and the client's wake ends the pump's wait for the program
     static_cast<void>(pump_.join());
     pump_started_ = false;
 }

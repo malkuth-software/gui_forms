@@ -139,6 +139,7 @@ constexpr stx::Array<std::string_view, 9> corner_identifiers{
     {"top_start", "top", "top_end", "end", "bottom_end", "bottom", "bottom_start", "start", "center"}};
 
 template <std::size_t Count>
+// lifetimebound: none, the views name string literals; the result does not borrow the array
 std::string_view identifier_at(const stx::Array<std::string_view, Count>& names, std::size_t index) noexcept {
     if (index >= Count) {
         return names.front();

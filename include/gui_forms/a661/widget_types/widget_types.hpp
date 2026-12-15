@@ -67,6 +67,7 @@ struct WidgetType final {
 // that raises none and for a name not in the map. The contract an imported
 // widget is held to: the translation routes each of them for a translated
 // type (translation.hpp, AddressEntry::events). Static storage.
+// lifetimebound: none, the result is static storage, not a piece of the type name
 [[nodiscard]] std::span<const std::string_view> widget_events(std::string_view type) noexcept;
 
 // Whether `supplement` has `type`.

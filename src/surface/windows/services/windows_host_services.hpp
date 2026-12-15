@@ -740,7 +740,9 @@ private:
             // The window no longer shows the program's icon.
             program_icons_.release();
         } else if (!program_icons_.apply(owner_, program_icon_dpi_)) {
+            // stxc-wait: host-unbounded WM_SETICON to a window of this thread: SendMessage calls its procedure
             SendMessageW(owner_, WM_SETICON, ICON_BIG, 0);
+            // stxc-wait: host-unbounded WM_SETICON to a window of this thread: SendMessage calls its procedure
             SendMessageW(owner_, WM_SETICON, ICON_SMALL, 0);
             program_icons_.release();
         }

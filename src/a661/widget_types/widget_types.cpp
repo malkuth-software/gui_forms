@@ -239,6 +239,7 @@ const WidgetType* find_widget_type(const std::string_view name) noexcept {
     return nullptr;
 }
 
+// lifetimebound: none, the result is static storage, not a piece of the type name
 std::span<const std::string_view> widget_events(const std::string_view type) noexcept {
     for (const TypeEvents& entry : type_events) {
         if (entry.type == type) {

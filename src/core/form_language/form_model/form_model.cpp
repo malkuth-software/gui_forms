@@ -305,6 +305,7 @@ private:
 }
 
 // `text` without its leading and trailing XML whitespace.
+// lifetimebound: none, the result borrows what the view borrows, not the view
 [[nodiscard]] std::string_view xml_trimmed(std::string_view text) noexcept {
     std::size_t first = 0U;
     while (first < text.size() && xml_space(text[first])) {

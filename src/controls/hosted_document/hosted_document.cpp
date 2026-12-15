@@ -184,6 +184,7 @@ void cap_virtual_depth(std::vector<SemanticNode>& roots) {
     std::vector<CapLevel> stack{};
     stack.push_back(CapLevel{&roots, 0U});
     while (!stack.empty()) {
+        // invalidation: taken again each pass of the walk; not used after the pop or push below changes the stack
         CapLevel& level = stack.back();
         if (level.next == (*level.nodes).size()) {
             stack.pop_back();

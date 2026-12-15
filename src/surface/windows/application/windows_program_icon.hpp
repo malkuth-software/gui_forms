@@ -118,7 +118,9 @@ public:
             }
             return false;
         }
+        // stxc-wait: host-unbounded WM_SETICON to a window of this thread: SendMessage calls its procedure
         SendMessageW(window, WM_SETICON, ICON_BIG, reinterpret_cast<LPARAM>(large));
+        // stxc-wait: host-unbounded WM_SETICON to a window of this thread: SendMessage calls its procedure
         SendMessageW(window, WM_SETICON, ICON_SMALL, reinterpret_cast<LPARAM>(small));
         // The window no longer shows the previous handles.
         destroy_handles();
