@@ -75,6 +75,16 @@ enum class SurfaceInputKind : std::uint8_t {
     // languagechange): the manager reads the host's locale again
     // (SurfaceHost::capabilities) and each window's services publish it.
     locale,
+    // A layered host (SurfaceHost::layered): the host closed the window
+    // `window` (a frame program dismissed a popup the program opened).
+    dismiss,
+    // A layered host: may the primary window close (`sequence` the query)?
+    // The manager asks it as a user's close, which the program may refuse
+    // (its save question), and answers through SurfaceHost::close_answered.
+    close_query,
+    // The host has work for the manager's thread (SurfaceHost::host_work):
+    // posted from the host's own thread, run in the turn.
+    host_work,
 };
 
 enum class SurfacePointerAction : std::uint8_t {
@@ -119,6 +129,11 @@ struct SurfaceInputRecord final {
     SurfaceDialogOutcome outcome{SurfaceDialogOutcome::cancelled};
     std::string text{};
     std::vector<std::string> paths{};
+    // A layered host's key or dismissal: the key's sequence number, which
+    // comes back through SurfaceHost::key_unhandled when no window handled
+    // it (0 for none), and the window a dismissal names (HostWindowId).
+    std::uint64_t sequence{};
+    std::uint64_t window{};
 };
 
 class SurfaceInputQueue final {
@@ -134,7 +149,8 @@ public:
 
     // Whether records of `kind` carry a level of the host's state rather
     // than an event: presented, focus, visibility, activation, resize,
-    // safe_insets and close. Only the latest of each matters, and losing it
+    // safe_insets, close, locale and host_work. Only the latest of each
+    // matters, and losing it
     // leaves the manager's copy stuck (composing paused, a window open), so
     // they are never refused (hunt r48 C38).
     [[nodiscard]] static bool carries_level(SurfaceInputKind kind) noexcept;
@@ -143,7 +159,7 @@ public:
     // nothing, when the queue is full for its kind. A level record
     // (carries_level) is always kept: when the queue is full, the oldest
     // queued record of its kind is removed first, and when there is none it
-    // is appended past the bound (at most one per level kind, seven in all).
+    // is appended past the bound (at most one per level kind, nine in all).
     bool post(SurfaceInputRecord record);
     // Wakes the manager's thread without a record (a model's wake handler).
     void wake() noexcept;

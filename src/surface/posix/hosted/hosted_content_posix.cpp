@@ -31,6 +31,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "../../../core/content/hosted/hosted_channel.hpp"
+#include "../../../core/content/hosted/hosted_program_link.hpp"
 
 #include <fcntl.h>
 #include <memory>
@@ -56,6 +57,7 @@
 #include <stdexcept>
 #include <string>
 #include <utility>
+#include <variant>
 #include <vector>
 
 extern char** environ;
@@ -373,12 +375,17 @@ void wake_on_stop(void* const context) noexcept {
 // variables set.
 class ChildEnvironment final {
 public:
-    explicit ChildEnvironment(std::uint64_t slot_bytes) {
-        const stx::Array<std::pair<std::string_view, std::string>, 4> ours{{
+    ChildEnvironment(std::uint64_t slot_bytes, HostedRole role) {
+        // A content child is told no role: the variable is removed from the
+        // parent's environment instead (a frame that is itself hosted must
+        // not pass its own role on to its content).
+        const std::string role_value(role == HostedRole::program ? hosted_role_program_value : std::string_view{});
+        const stx::Array<std::pair<std::string_view, std::string>, 5> ours{{
             {hosted_environment_channel, std::to_string(hosted_channel_descriptor)},
             {hosted_environment_frames, std::to_string(hosted_frames_descriptor)},
             {hosted_environment_slot_bytes, std::to_string(slot_bytes)},
             {hosted_environment_slot_count, std::to_string(hosted_slot_count)},
+            {hosted_environment_role, role_value},
         }};
         for (char** entry = environ; entry != nullptr && *entry != nullptr; ++entry) {
             const std::string_view variable(*entry);
@@ -396,6 +403,9 @@ public:
             }
         }
         for (const std::pair<std::string_view, std::string>& setting : ours.view()) {
+            if (setting.second.empty()) {
+                continue;
+            }
             std::string assignment(setting.first);
             assignment += '=';
             assignment += setting.second;
@@ -459,6 +469,8 @@ public:
 
 pid_t spawn_child(const HostedContentOptions& options, int channel, int frames) {
     SpawnSetup setup;
+    // Kept until posix_spawn has run the file actions.
+    const std::string output = options.output_path.string();
     const int channel_high = high_duplicate(channel);
     const Descriptor channel_guard(channel_high);
     const int frames_high = high_duplicate(frames);
@@ -493,12 +505,31 @@ pid_t spawn_child(const HostedContentOptions& options, int channel, int frames) 
     // with 0, 1 and 2 closed, lost its diagnostics, and its first files
     // took those numbers (A-gf-host-02-F4).
     flags |= POSIX_SPAWN_CLOEXEC_DEFAULT;
+    // The program's output, when it has a log, goes there instead: opened
+    // on 1 in the child, 2 a copy of it.
     for (int standard = 0; standard <= 2; ++standard) {
         const bool open_here = fcntl(standard, F_GETFD) != -1;
-        const int added = open_here
-            ? posix_spawn_file_actions_addinherit_np(&setup.actions_, standard)
-            : posix_spawn_file_actions_addopen(&setup.actions_, standard, "/dev/null", O_RDWR, 0);
+        int added = 0;
+        if (!output.empty() && standard == 1) {
+            added = posix_spawn_file_actions_addopen(&setup.actions_, 1, output.c_str(), O_WRONLY | O_CREAT | O_APPEND,
+                                                     0644);
+        } else if (!output.empty() && standard == 2) {
+            added = posix_spawn_file_actions_adddup2(&setup.actions_, 1, 2);
+        } else if (open_here) {
+            added = posix_spawn_file_actions_addinherit_np(&setup.actions_, standard);
+        } else {
+            added = posix_spawn_file_actions_addopen(&setup.actions_, standard, "/dev/null", O_RDWR, 0);
+        }
         if (added != 0) {
+            throw std::runtime_error("hosted content: spawn file actions failed");
+        }
+    }
+#else
+    // The program's output to its log: opened on 1 in the child, 2 a copy.
+    if (!output.empty()) {
+        const int opened =
+            posix_spawn_file_actions_addopen(&setup.actions_, 1, output.c_str(), O_WRONLY | O_CREAT | O_APPEND, 0644);
+        if (opened != 0 || posix_spawn_file_actions_adddup2(&setup.actions_, 1, 2) != 0) {
             throw std::runtime_error("hosted content: spawn file actions failed");
         }
     }
@@ -507,7 +538,7 @@ pid_t spawn_child(const HostedContentOptions& options, int channel, int frames) 
     posix_spawnattr_setsigdefault(&setup.attributes_, &defaults);
     posix_spawnattr_setflags(&setup.attributes_, static_cast<short>(flags));
     ChildArguments arguments(options.executable, options.arguments);
-    ChildEnvironment environment(options.slot_bytes);
+    ChildEnvironment environment(options.slot_bytes, options.role);
     pid_t process = 0;
     const int spawned = posix_spawn(&process, arguments.path(), &setup.actions_, &setup.attributes_,
                                     arguments.pointers(), environment.pointers());
@@ -521,8 +552,9 @@ pid_t spawn_child(const HostedContentOptions& options, int channel, int frames) 
 // The running program, on the content worker's thread.
 class PosixHostedProgram final : public ContentProgram {
 public:
-    PosixHostedProgram(HostedContentOptions options, std::shared_ptr<detail::HostedInputState> input)
-        : options_(std::move(options)), input_(std::move(input)) {}
+    PosixHostedProgram(HostedContentOptions options, std::shared_ptr<detail::HostedInputState> input,
+                       std::shared_ptr<detail::HostedProgramState> program)
+        : options_(std::move(options)), input_(std::move(input)), program_(std::move(program)) {}
 
     void run(ContentContext& context) override;
 
@@ -545,6 +577,8 @@ private:
 
     HostedContentOptions options_;
     std::shared_ptr<detail::HostedInputState> input_;
+    // A program's link state; null for hosted content.
+    std::shared_ptr<detail::HostedProgramState> program_;
     ChildProcess child_{};
     std::vector<std::byte> outgoing_{};
     std::vector<std::byte> payload_{};
@@ -597,6 +631,12 @@ void PosixHostedProgram::handle(const HostedMessage& message, ContentFrameSink& 
         }
         started_ = true;
         (*input_).connected.store(true, std::memory_order_release);
+        // The greeting (a frame's environment) goes before the size, so the
+        // program has it before its first window.
+        if (!options_.greeting.empty() &&
+            detail::hosted_queue_message(*input_, options_.greeting, false) == detail::HostedQueued::stalled) {
+            fail_protocol("its input channel stopped reading");
+        }
         send_configure(sink.request());
         return;
     }
@@ -642,6 +682,21 @@ void PosixHostedProgram::handle(const HostedMessage& message, ContentFrameSink& 
         // The parent's own kinds: a child never sends them (fails below).
         break;
     default:
+        // A program's own kinds (the reader admits them only in a
+        // program's session), decided once for every platform.
+        if (program_ && detail::hosted_program_kind(message.kind)) {
+            const detail::HostedProgramOutcome outcome =
+                detail::hosted_program_handle(*program_, message, region, options_.slot_bytes);
+            if (const detail::HostedProgramBreach* const failure = std::get_if<detail::HostedProgramBreach>(&outcome)) {
+                fail_protocol((*failure).reason);
+            }
+            if (const detail::HostedProgramRelease* const released =
+                    std::get_if<detail::HostedProgramRelease>(&outcome)) {
+                encode_hosted_slot(payload_, (*released).slot);
+                send_control(HostedMessageKind::release, payload_);
+            }
+            return;
+        }
         // A kind outside the protocol (fails below).
         break;
     }
@@ -771,7 +826,17 @@ void PosixHostedProgram::run(ContentContext& context) {
     const stxlib::StopCallback wake(context.stop_token(), &wake_on_stop, channel.get());
     const detail::HostedRequestWake request_wake(sink, *channel);
 
-    HostedMessageReader reader(true);
+    // A program's layers end with it, however it ends.
+    struct ProgramGuard final {
+        detail::HostedProgramState* program;
+        ~ProgramGuard() {
+            if (program != nullptr) {
+                detail::hosted_program_ended(*program);
+            }
+        }
+    };
+    const ProgramGuard program_guard{program_.get()};
+    HostedMessageReader reader(true, options_.role);
     HostedMessage message{};
     std::vector<std::byte> chunk{};
     std::uint64_t configured_generation = 0U;
@@ -796,6 +861,9 @@ void PosixHostedProgram::run(ContentContext& context) {
             started_ ? detail::hosted_no_bound : detail::hosted_wait_bound(start_deadline);
         static_cast<void>((*channel).wait(bound, detail::hosted_backlog_pending(*input_)));
         static_cast<void>(detail::hosted_flush_backlog(*input_));
+        if (program_ && detail::hosted_program_stalled(*program_)) {
+            fail_protocol("its input channel stopped reading");
+        }
         chunk.clear();
         static_cast<void>((*channel).take(chunk));
         if (!chunk.empty()) {
@@ -931,8 +999,13 @@ HostedContent make_hosted_content(HostedContentOptions options) {
     options.start_timeout = std::min(options.start_timeout, hosted_maximum_timeout);
     options.stop_grace = std::min(options.stop_grace, hosted_maximum_timeout);
     std::shared_ptr<detail::HostedInputState> state = gui_forms::detail::make_library_shared<detail::HostedInputState>();
+    std::shared_ptr<detail::HostedProgramState> program{};
+    if (options.role == HostedRole::program) {
+        program = detail::make_hosted_program_state(state);
+    }
     HostedContent made{};
-    made.program = std::make_unique<PosixHostedProgram>(std::move(options), state);
+    made.link = HostedProgramLink(program);
+    made.program = std::make_unique<PosixHostedProgram>(std::move(options), state, std::move(program));
     made.input = HostedInput(std::move(state));
     return made;
 }

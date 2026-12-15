@@ -13,6 +13,7 @@
 #endif
 
 #include <atomic>
+#include <chrono>
 #include <cstddef>
 #include <memory>
 #include <optional>
@@ -35,6 +36,11 @@
 
 #if defined(GUI_FORMS_APPLICATION_SKIA)
 #include "skia_raster.hpp"
+#endif
+
+#if defined(GUI_FORMS_APPLICATION_HOSTED)
+#include "gui_forms/platform/surface_host.hpp"
+#include "../../host/hosted/hosted_host.hpp"
 #endif
 
 #if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_WINDOWS) || \
@@ -331,6 +337,30 @@ public:
     std::vector<std::shared_ptr<WindowBridge>> windows{};
 };
 
+// The first-frame show gate's ceiling, for the hosts that carry it out
+// (macOS, Linux X11). One overload per host's options: the others show at
+// once, and the surface manager paints a window before its first present.
+#if defined(GUI_FORMS_APPLICATION_MACOS)
+void adopt_show_ceiling(host::MacHostOptions& options, std::chrono::milliseconds ceiling) noexcept {
+    options.first_frame_show_ceiling = ceiling;
+}
+#elif defined(GUI_FORMS_APPLICATION_LINUX)
+void adopt_show_ceiling(host::LinuxHostOptions& options, std::chrono::milliseconds ceiling) noexcept {
+    options.first_frame_show_ceiling = ceiling;
+}
+#elif defined(GUI_FORMS_APPLICATION_WINDOWS)
+void adopt_show_ceiling(host::WindowsHostOptions& options, std::chrono::milliseconds ceiling) noexcept {
+    static_cast<void>(options);
+    static_cast<void>(ceiling);
+}
+#endif
+#if defined(GUI_FORMS_APPLICATION_HOSTED) || defined(GUI_FORMS_APPLICATION_WEB)
+void adopt_show_ceiling(host::SurfaceHostOptions& options, std::chrono::milliseconds ceiling) noexcept {
+    static_cast<void>(options);
+    static_cast<void>(ceiling);
+}
+#endif
+
 // Builds the native entry for one window and records its bridge. The model
 // and options are consumed from `source`.
 template <typename NativeWindow>
@@ -375,11 +405,9 @@ NativeWindow prepare_one(ApplicationWindow& source, BridgeScope& scope,
     entry.options.initially_visible = (*bridge).options.initially_visible;
     entry.options.hide_on_close = (*bridge).options.hide_on_close;
     entry.options.minimizable = (*bridge).options.minimizable;
-#if defined(GUI_FORMS_APPLICATION_MACOS) || defined(GUI_FORMS_APPLICATION_LINUX)
     // The macOS and Linux X11 hosts carry out the first-frame show gate; the
     // other hosts' options have no ceiling and show at once.
-    entry.options.first_frame_show_ceiling = (*bridge).options.first_frame_show_ceiling;
-#endif
+    adopt_show_ceiling(entry.options, (*bridge).options.first_frame_show_ceiling);
     entry.options.print_metrics_on_close = (*bridge).options.print_metrics_on_close;
     entry.options.host_ready = HostReady{bridge};
     entry.options.dispatch_pending = DispatchPending{bridge};
@@ -654,44 +682,62 @@ ApplicationResult Application::run(std::vector<ApplicationWindow> windows) {
     const std::shared_ptr<detail::ApplicationRunState> run_state =
         gui_forms::detail::make_library_shared<detail::ApplicationRunState>();
     (*run_state).key_bindings = key_bindings_;
-#if defined(GUI_FORMS_APPLICATION_MACOS)
-    std::vector<host::MacApplicationWindow> native{};
-    prepare(windows, bridges, failure, run_state, native);
-    host::MacApplicationOptions application{};
-    application.windowing_ready =
-        WindowingReady<host::MacApplicationWindow>{&bridges, failure, run_state};
-    application.windowing_ended = WindowingEnded{run_state};
-    application.open_files = OpenFilesRequested{this};
-    result.native_exit_code = host::run_macos_application(std::move(native), std::move(application));
-#elif defined(GUI_FORMS_APPLICATION_WINDOWS)
-    std::vector<host::WindowsApplicationWindow> native{};
-    prepare(windows, bridges, failure, run_state, native);
-    host::WindowsApplicationOptions application{};
-    application.windowing_ready =
-        WindowingReady<host::WindowsApplicationWindow>{&bridges, failure, run_state};
-    application.windowing_ended = WindowingEnded{run_state};
-    result.native_exit_code = host::run_windows_application(std::move(native), std::move(application));
-#elif defined(GUI_FORMS_APPLICATION_LINUX)
-    std::vector<host::LinuxApplicationWindow> native{};
-    prepare(windows, bridges, failure, run_state, native);
-    host::LinuxApplicationOptions application{};
-    application.windowing_ready =
-        WindowingReady<host::LinuxApplicationWindow>{&bridges, failure, run_state};
-    application.windowing_ended = WindowingEnded{run_state};
-    result.native_exit_code = host::run_linux_application(std::move(native), std::move(application));
-#elif defined(GUI_FORMS_APPLICATION_WEB)
-    // The browser's program thread (PROXY_TO_PTHREAD's main); the page's
-    // main thread is refused by the host (exit code 3).
-    std::vector<host::WebApplicationWindow> native{};
-    prepare(windows, bridges, failure, run_state, native);
-    host::WebApplicationOptions application{};
-    application.windowing_ready =
-        WindowingReady<host::WebApplicationWindow>{&bridges, failure, run_state};
-    application.windowing_ended = WindowingEnded{run_state};
-    result.native_exit_code = host::run_web_application(std::move(native), std::move(application));
-#else
-    result.error = ApplicationError::unsupported;
+    // A program a frame program started as one of its documents runs its
+    // windows as the frame's layers (src/host/hosted), opening no native
+    // window; every other run takes the platform's host.
+    bool ran_hosted = false;
+#if defined(GUI_FORMS_APPLICATION_HOSTED)
+    if (host::hosted_program_requested()) {
+        std::vector<host::SurfaceApplicationWindow> hosted{};
+        prepare(windows, bridges, failure, run_state, hosted);
+        host::SurfaceApplicationOptions application{};
+        application.windowing_ready =
+            WindowingReady<host::SurfaceApplicationWindow>{&bridges, failure, run_state};
+        application.windowing_ended = WindowingEnded{run_state};
+        result.native_exit_code = host::run_hosted_application(std::move(hosted), std::move(application));
+        ran_hosted = true;
+    }
 #endif
+    if (!ran_hosted) {
+#if defined(GUI_FORMS_APPLICATION_MACOS)
+        std::vector<host::MacApplicationWindow> native{};
+        prepare(windows, bridges, failure, run_state, native);
+        host::MacApplicationOptions application{};
+        application.windowing_ready =
+            WindowingReady<host::MacApplicationWindow>{&bridges, failure, run_state};
+        application.windowing_ended = WindowingEnded{run_state};
+        application.open_files = OpenFilesRequested{this};
+        result.native_exit_code = host::run_macos_application(std::move(native), std::move(application));
+#elif defined(GUI_FORMS_APPLICATION_WINDOWS)
+        std::vector<host::WindowsApplicationWindow> native{};
+        prepare(windows, bridges, failure, run_state, native);
+        host::WindowsApplicationOptions application{};
+        application.windowing_ready =
+            WindowingReady<host::WindowsApplicationWindow>{&bridges, failure, run_state};
+        application.windowing_ended = WindowingEnded{run_state};
+        result.native_exit_code = host::run_windows_application(std::move(native), std::move(application));
+#elif defined(GUI_FORMS_APPLICATION_LINUX)
+        std::vector<host::LinuxApplicationWindow> native{};
+        prepare(windows, bridges, failure, run_state, native);
+        host::LinuxApplicationOptions application{};
+        application.windowing_ready =
+            WindowingReady<host::LinuxApplicationWindow>{&bridges, failure, run_state};
+        application.windowing_ended = WindowingEnded{run_state};
+        result.native_exit_code = host::run_linux_application(std::move(native), std::move(application));
+#elif defined(GUI_FORMS_APPLICATION_WEB)
+        // The browser's program thread (PROXY_TO_PTHREAD's main); the page's
+        // main thread is refused by the host (exit code 3).
+        std::vector<host::WebApplicationWindow> native{};
+        prepare(windows, bridges, failure, run_state, native);
+        host::WebApplicationOptions application{};
+        application.windowing_ready =
+            WindowingReady<host::WebApplicationWindow>{&bridges, failure, run_state};
+        application.windowing_ended = WindowingEnded{run_state};
+        result.native_exit_code = host::run_web_application(std::move(native), std::move(application));
+#else
+        result.error = ApplicationError::unsupported;
+#endif
+    }
     // The native host normally ends the windowing itself; this covers a
     // host that returned early.
     detail::detach_run_windowing(*run_state);

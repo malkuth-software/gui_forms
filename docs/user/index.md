@@ -85,6 +85,7 @@ surfaces
 live-surfaces
 sub-surfaces
 content-surfaces
+frame-programs
 ```
 
 ```{toctree}

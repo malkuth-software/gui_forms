@@ -857,6 +857,10 @@ add_library(gui_forms_core STATIC
     src/core/content/editing/content_text_layout.cpp
     src/core/content/hosted/hosted_channel.cpp
     src/core/content/hosted/hosted_protocol.cpp
+    src/core/content/hosted/hosted_program_link.cpp
+    src/core/content/hosted/hosted_program_wire.cpp
+    src/core/content/hosted/hosted_document_state.cpp
+    src/core/content/hosted/hosted_automation_hook.cpp
     src/core/content/operation/content_worker.cpp
     src/core/content/types/content_types.cpp
     src/core/content/watchdog/content_watchdog.cpp
@@ -972,6 +976,7 @@ add_library(gui_forms_core STATIC
     src/core/surface_root/surface_root.cpp
     src/core/surface_root/sub_surface/sub_surface.cpp
     src/core/surface_root/sub_surface/sub_surface_host.cpp
+    src/core/surface_root/sub_surface/sub_surface_nodes.cpp
     src/core/surface_root/sub_surface/sub_surface_tool_tips.cpp
     src/core/surface_root/sub_surface/sub_surface_alerts.cpp
     src/core/surface_root/requests/surface_alerts.cpp
@@ -1469,6 +1474,8 @@ add_library(gui_forms_controls STATIC
     src/controls/badge/badge.cpp
     src/controls/indicator_lamp/indicator_lamp.cpp
     src/controls/content_surface/content_surface.cpp
+    src/controls/hosted_document/hosted_document.cpp
+    src/controls/automation/router/frame_paths.cpp
     src/controls/content_text_editor/content_text_editor.cpp
     src/controls/info_banner/info_banner.cpp
     src/controls/empty_state/empty_state.cpp
@@ -2231,6 +2238,11 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
         GUI_FORMS_APPLICATION_MACOS=1 GUI_FORMS_APPLICATION_SKIA=1)
     set(_gf_application_archives gui_forms_core gui_drawing_core gui_drawing_skia gui_forms_controls
         gui_forms_skia gui_forms_host_macos)
+    if(GUI_FORMS_ENABLE_SKIA)
+        # The hosted program host (src/host/hosted), chosen at run time.
+        target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_HOSTED=1)
+        list(APPEND _gf_application_archives gui_forms_host_surface gui_forms_host_hosted gui_forms_hosted_client)
+    endif()
     set(_gf_application_libraries)
     if(TARGET gui_forms_text_engine)
         list(APPEND _gf_application_archives gui_forms_text_engine)
@@ -2326,6 +2338,11 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
         GUI_FORMS_APPLICATION_LINUX=1 GUI_FORMS_APPLICATION_SKIA=1)
     set(_gf_application_archives gui_forms_core gui_drawing_core gui_drawing_skia gui_forms_controls
         gui_forms_host_linux gui_forms_skia)
+    if(GUI_FORMS_ENABLE_SKIA)
+        # The hosted program host (src/host/hosted), chosen at run time.
+        target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_HOSTED=1)
+        list(APPEND _gf_application_archives gui_forms_host_surface gui_forms_host_hosted gui_forms_hosted_client)
+    endif()
     set(_gf_application_libraries)
     if(TARGET gui_forms_text_engine)
         list(APPEND _gf_application_archives gui_forms_text_engine)
@@ -2359,6 +2376,14 @@ if(GUI_FORMS_ENABLE_SKIA)
         src/host/surface/manager/surface_services.cpp
         src/host/surface/manager/surface_dialogs.cpp)
     target_link_libraries(gui_forms_host_surface PUBLIC gui_forms_core gui_forms_controls gui_forms_skia)
+    if(NOT EMSCRIPTEN)
+        # A program a frame program runs as one of its documents
+        # (src/host/hosted): the window manager's layered mode over the
+        # hosted channel. Linked whole into every desktop Application
+        # library, which chooses it at run time from the environment.
+        add_library(gui_forms_host_hosted STATIC src/host/hosted/hosted_host.cpp)
+        target_link_libraries(gui_forms_host_hosted PUBLIC gui_forms_host_surface gui_forms_hosted_client)
+    endif()
 endif()
 
 if(GUI_FORMS_ENABLE_WEB_HOST)
@@ -2482,9 +2507,15 @@ if(GUI_FORMS_ENABLE_WINDOWS_HOST)
             GUI_FORMS_APPLICATION_WINDOWS=1 GUI_FORMS_APPLICATION_SKIA=1)
         set(GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES
             user32 gdi32 imm32 ole32 oleaut32 oleacc uiautomationcore uuid comdlg32 shell32)
+        set(_gf_windows_hosted_archives)
+        if(GUI_FORMS_ENABLE_SKIA)
+            # The hosted program host (src/host/hosted), chosen at run time.
+            target_compile_definitions(gui_forms_application PRIVATE GUI_FORMS_APPLICATION_HOSTED=1)
+            set(_gf_windows_hosted_archives gui_forms_host_surface gui_forms_host_hosted gui_forms_hosted_client)
+        endif()
         gui_forms_application_library(gui_forms_application
             ARCHIVES gui_forms_core gui_drawing_core gui_drawing_skia gui_forms_controls gui_forms_host_windows
-                     gui_forms_skia gui_forms_text_engine
+                     gui_forms_skia gui_forms_text_engine ${_gf_windows_hosted_archives}
             LIBRARIES ${GUI_FORMS_APPLICATION_SYSTEM_LIBRARIES})
         gui_forms_install_bundled_fonts()
     endif()
@@ -2510,6 +2541,7 @@ if(GUI_FORMS_MCP)
         src/controls/automation/core/automation_reads.cpp
         src/controls/automation/core/automation_core.cpp
         src/controls/automation/core/automation_dialogs.cpp
+        src/controls/automation/core/automation_router.cpp
         src/controls/automation/model_extensions/model_form_tools.cpp
         src/controls/automation/model_extensions/model_inspect_sections.cpp
         src/controls/automation/model_extensions/diagnostic_sections.cpp
@@ -2562,6 +2594,7 @@ if(GUI_FORMS_MCP)
         endif()
         add_library(gui_forms_automation STATIC
             src/runtime/automation/automation_run.cpp
+            src/runtime/automation/hosted_automation.cpp
             src/runtime/automation/automation_script.cpp
             src/runtime/automation/attach_protocol.cpp
             src/runtime/automation/attach_server.cpp

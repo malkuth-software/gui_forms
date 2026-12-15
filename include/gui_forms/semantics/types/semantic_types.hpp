@@ -393,6 +393,12 @@ struct GUI_FORMS_API SemanticNode final {
     double effective_scale{1.0};
     SemanticState states{SemanticState::none};
     std::vector<SemanticAction> actions;
+    // How many descendants this snapshot leaves out below the node, which
+    // then has no children here: a frame's document whose program nests
+    // deeper than the virtual depth bound (HostedDocument). They are in
+    // the document's own snapshot, which a path through the document
+    // reaches. 0 for none.
+    std::size_t omitted_descendants{};
     std::vector<SemanticNode> children;
 };
 
