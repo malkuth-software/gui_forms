@@ -2899,9 +2899,15 @@ private:
     // (ControlVisualContext::host_high_contrast).
     [[nodiscard]] const HostHighContrast* shown_host_high_contrast() const noexcept;
     // Called by ApplicationResources when the host's high-contrast palette
-    // changed: every part resolves and paints again, taking the records of
-    // the new palette as it asks for them (no layout).
+    // changed: records the change, which the settle applies
+    // (apply_host_high_contrast); every part resolves and paints again,
+    // taking the records of the new palette as it asks for them (no
+    // layout).
     void show_host_high_contrast();
+    // At the settle, before any part resolves: after a recorded palette
+    // change, the window's theme's records in the resources' palette (or
+    // none) are made the ones in force. Nothing otherwise.
+    void apply_host_high_contrast();
     // The application's switch for following the host's color scheme
     // changed (ApplicationResources::set_automatic_colour_scheme): on, the
     // window takes the scheme the host last reported.
@@ -5156,6 +5162,9 @@ private:
     bool host_occluded_{};
     NativeWindowState native_window_state_{NativeWindowState::normal};
     bool occluded_{};
+    // A host high-contrast palette change was recorded and the settle has
+    // not applied it yet (show_host_high_contrast, apply_host_high_contrast).
+    bool host_high_contrast_changed_{};
     void apply_occlusion();
     // The display timing frames are paced to (set_display_timing), and the
     // latest presentation time a poll handed to its frames, which the next

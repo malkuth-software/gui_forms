@@ -2248,7 +2248,7 @@ Related types
 
    .. cpp:member:: const HostHighContrast* host_high_contrast
 
-      While high contrast is on and the host reports its palette: the theme's high-contrast records in that palette (ApplicationResources:: host_high_contrast), which Theme::resolve and high_contrast_palette_of read; null for GUI.Forms' own palette.
+      While high contrast is on and the host reports its palette: the theme's high-contrast records in that palette (ApplicationResources:: host_high_contrast), observed (the theme owns them); null for GUI.Forms' own palette. Theme::resolve and high_contrast_palette_of draw the records in force where one is carried, so a context kept across a palette change reads the new palette.
 
 .. cpp:namespace:: gui_forms
 
@@ -14334,9 +14334,9 @@ Functions, constants and aliases
 
    As above in ``palette`` in place of GUI.Forms' own: a part takes its theme's (Theme::high_contrast_palette), which is the host's while the host's high-contrast mode is on.
 
-.. cpp:function:: inline HighContrastPalette high_contrast_palette_of(const ControlVisualContext& context) noexcept
+.. cpp:function:: HighContrastPalette high_contrast_palette_of(const ControlVisualContext& context) noexcept
 
-   The palette forced high contrast draws ``context`` in: the host's where the context carries it, else GUI.Forms' own.
+   The palette forced high contrast draws ``context`` in: where the context carries host records, the palette of the records in force in the theme that made them (Theme::host_high_contrast), so a context kept from before a palette change reads the new one; else, and where none are in force, GUI.Forms' own. The carried record is valid while its theme lives (the theme owns it).
 
 .. cpp:function:: inline std::vector<Color> provisional_accent_ramp()
 

@@ -49,21 +49,11 @@ struct ResourcesLifetime final {
 } // namespace detail
 
 namespace {
-// `theme`'s high-contrast records in `palette`, added to `made`.
-const HostHighContrast* made_host_high_contrast(std::vector<std::shared_ptr<const HostHighContrast>>& made,
-                                                const Theme& theme, const HighContrastPalette& palette) {
-    std::shared_ptr<HostHighContrast> host = gui_forms::detail::make_library_shared<HostHighContrast>();
-    (*host).theme = &theme;
-    (*host).rules_serial = theme.engine().rules().serial();
-    (*host).palette = palette;
-    (*host).roles = theme.definition().roles;
-    for (std::size_t index = 0U; index < (*host).roles.size(); ++index) {
-        ControlRoleRecipes& role = (*host).roles[index];
-        role = derive_high_contrast_recipes(std::move(role), static_cast<ControlVisualRole>(index), palette);
-    }
-    const HostHighContrast* const result = host.get();
-    made.push_back(std::move(host));
-    return result;
+// `theme`'s high-contrast records in `palette`, made in force
+// (Theme::host_high_contrast); for call_failing_fast.
+const HostHighContrast* host_records_in(const Theme& theme, const HighContrastPalette& palette) {
+    const HostHighContrast* const records = theme.host_high_contrast(palette, true);
+    return records;
 }
 
 // Whether `window` is in `windows`.
@@ -181,8 +171,6 @@ void ApplicationResources::set_theme(std::shared_ptr<const Theme> theme) {
 
 bool ApplicationResources::install_theme(std::shared_ptr<const Theme> theme) {
     require_access("theme mutation");
-    // Records of the themes it replaces are made again when asked for.
-    host_high_contrast_.clear();
     if (!theme) {
         throw std::invalid_argument("application theme may not be null");
     }
@@ -262,10 +250,11 @@ void ApplicationResources::note_system_colour_hints(const SystemColourHints& hin
     const SystemColourHints current = system_colour_hints_;
     if (palette_changed) {
         // Every window draws in the new palette (or GUI.Forms' own when the
-        // host left high contrast). No handler runs here.
-        host_high_contrast_.clear();
-        // Each window resolves again: its records are made in the new
-        // palette as its parts ask for them.
+        // host left high contrast). No handler runs here, and no record is
+        // freed: each theme owns its records. The change is recorded here;
+        // each window applies it at its settle (its theme's records in the
+        // new palette made in force first, then every part resolved again),
+        // and the parts' contexts take the records as they ask for them.
         for (SurfaceRoot* const window : windows_) {
             detail::SurfaceResourceAccess::show_host_high_contrast(*window);
         }
@@ -278,23 +267,24 @@ void ApplicationResources::note_system_colour_hints(const SystemColourHints& hin
 
 const HostHighContrast* ApplicationResources::host_high_contrast(const Theme& theme) const noexcept {
     const HighContrastPalette* const palette = system_colour_hints_.high_contrast.value();
+    const bool ui_thread = check_access();
     if (palette == nullptr) {
-        return nullptr;
-    }
-    const std::uint64_t serial = theme.engine().rules().serial();
-    for (const std::shared_ptr<const HostHighContrast>& host : host_high_contrast_) {
-        if ((*host).theme == &theme && (*host).rules_serial == serial) {
-            return host.get();
+        // The host left its palette: the theme's records leave force, so a
+        // context still carrying one resolves in GUI.Forms' own.
+        if (ui_thread) {
+            theme.leave_host_high_contrast();
         }
-    }
-    // First asked for in this palette: made now, on the UI thread only (the
-    // cache is the UI thread's); allocation failure ends the process.
-    if (!check_access()) {
         return nullptr;
     }
-    const HostHighContrast* const made = gui_forms::detail::call_failing_fast(
-        "resources.host_high_contrast", &made_host_high_contrast, host_high_contrast_, theme, *palette);
-    return made;
+    // Another thread gets only the records in force in this palette.
+    if (!ui_thread) {
+        return theme.host_high_contrast(*palette, false);
+    }
+    // Made the first time this palette is asked for, then held by the
+    // theme; allocation failure ends the process.
+    const HostHighContrast* const records = gui_forms::detail::call_failing_fast(
+        "resources.host_high_contrast", &host_records_in, theme, *palette);
+    return records;
 }
 
 // A program theme derived from an accent that follows the host (lodestone,

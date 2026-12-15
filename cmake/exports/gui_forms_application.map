@@ -7140,6 +7140,8 @@
     _ZN9gui_forms24grapheme_unicode_versionE*;
     _ZN9gui_forms24helpbook_read_error_nameB*;
     _ZN9gui_forms24helpbook_read_error_nameE*;
+    _ZN9gui_forms24high_contrast_palette_ofB*;
+    _ZN9gui_forms24high_contrast_palette_ofE*;
     _ZN9gui_forms24hit_target_meets_minimumB*;
     _ZN9gui_forms24hit_target_meets_minimumE*;
     _ZN9gui_forms24holds_builtin_primitivesB*;
