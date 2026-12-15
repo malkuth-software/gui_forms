@@ -1262,7 +1262,8 @@ jobs:
   # met (2026-12-07: RAVEN and the dispatches green): the native job runs on
   # checkpoint pull requests (head checkpoint/*), on the daily schedule, by
   # hand and on every push to main, where it publishes its build-<sha>
-  # assets like the other four, and publish and devkit-dispatch wait for it.
+  # assets like the other four; devkit-dispatch waits for it, and publish for
+  # its deployment build (deployment-windows-arm64, below).
   # The cross job stays on checkpoint pull requests, the schedule and
   # dispatches: it waits for native-windows-x64 and would lengthen main's run
   # past the 30-minute budget, and the native job is the gate.
@@ -1761,13 +1762,17 @@ jobs:
             gui-deployment-objects-v1-windows-x64-${{ steps.compiler.outputs.identity }}-pr${{ github.event.pull_request.number }}-
             gui-deployment-objects-v1-windows-x64-${{ steps.compiler.outputs.identity }}-
       # STXlib's own runtime and libc++ for x86_64-pc-windows-msvc, as the
-      # deployment job restores or builds it.
+      # deployment job restores or builds it (the native job's key).
+      - name: Name the own runtime's cache key
+        id: own-runtime-key
+        if: steps.cold.outputs.cold == 'true'
+        run: python gui_forms/tools/own_runtime.py key --github-output
       - uses: actions/cache/restore@v4
         id: own-runtime
         if: steps.cold.outputs.cold == 'true'
         with:
           path: .ci/own-runtime
-          key: gui-own-runtime-v1-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/tools/own_runtime.py', 'gui_forms/cmake/llvm-windows-msvc.cmake', 'gui_forms/cmake/llvm-windows-msvc-own.cmake') }}
+          key: gui-own-runtime-v2-${{ steps.compiler.outputs.identity }}-${{ steps.own-runtime-key.outputs.key }}
       - name: Build STXlib's own runtime and libc++ for the Windows target
         if: steps.cold.outputs.cold == 'true'
         run: python gui_forms/tools/own_runtime.py build --out .ci/own-runtime --jobs 4 --github-env
@@ -1876,16 +1881,33 @@ jobs:
       contents: write
       actions: read
 
+  # windows-arm64's deployment build (release.yml, on windows-11-arm): the
+  # deployment test cache, the C ABI library and the release's fifth
+  # platform. It follows native-windows-arm64, so it runs where that job
+  # does (checkpoint pull requests, pushes to main, the schedule and
+  # dispatches). No compile shards: they serve pull requests' cold builds,
+  # and only checkpoint pull requests reach this job.
+  deployment-windows-arm64:
+    needs: [changes, native-windows-arm64]
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.native-windows-arm64.result == 'success' && inputs.cold_build != true && needs.changes.outputs.docs_only != 'true' && vars.CI_FREEZE != '1' }}
+    uses: ./.github/workflows/release.yml
+    with:
+      from_native: true
+      platform: windows-arm64
+    permissions:
+      contents: write
+      actions: read
+
   # On main, the tested release, once every platform's deployment build has
-  # passed and windows-arm64's native job too (it has no deployment build
-  # yet; release.yml builds the four others): a release needs all five.
+  # passed: a release needs all five (the LTS gate platform, windows-arm64,
+  # included).
   publish:
-    needs: [deployment-macos-arm64, deployment-linux-x64, deployment-linux-arm64, deployment-windows-x64, native-windows-arm64]
+    needs: [deployment-macos-arm64, deployment-linux-x64, deployment-linux-arm64, deployment-windows-x64, deployment-windows-arm64]
     if: >-
       !cancelled()
       && needs.deployment-macos-arm64.result == 'success' && needs.deployment-linux-x64.result == 'success'
       && needs.deployment-linux-arm64.result == 'success' && needs.deployment-windows-x64.result == 'success'
-      && needs.native-windows-arm64.result == 'success'
+      && needs.deployment-windows-arm64.result == 'success'
       && needs.deployment-linux-x64.outputs.publish == 'true'
     uses: ./.github/workflows/publish-release.yml
     with:
@@ -1993,7 +2015,7 @@ jobs:
   # entry; skipping the prune as well keeps every family's previous entries
   # until a green push, so no failure can end with fewer good caches.
   cache-prune:
-    needs: [native-macos-arm64, native-linux-x64, source-gates-linux-x64, publish-linux-x64, native-linux-arm64, native-windows-x64, native-windows-arm64, deployment-macos-arm64, deployment-linux-x64, deployment-linux-arm64, deployment-windows-x64]
+    needs: [native-macos-arm64, native-linux-x64, source-gates-linux-x64, publish-linux-x64, native-linux-arm64, native-windows-x64, native-windows-arm64, deployment-macos-arm64, deployment-linux-x64, deployment-linux-arm64, deployment-windows-x64, deployment-windows-arm64]
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
     runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.LINUX_X64_RUNNER || 'ubuntu-24.04' }}
     timeout-minutes: 10

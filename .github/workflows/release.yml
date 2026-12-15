@@ -18,7 +18,7 @@ name: GUI.Forms release
 # again (867 compiles on macOS, about 31 minutes cold on gui_forms #501). A push to main also adds the objects the
 # deployment job of the run that tested its tree created, so main links and
 # packages that tree without compiling it again. native.yml then publishes,
-# once all four have built (publish-release.yml). native.yml's daily scheduled
+# once all five have built (publish-release.yml). native.yml's daily scheduled
 # run on main calls it the same way and publishes nothing. Tags, manual
 # dispatch and the weekly prune still start it directly, with only the
 # Actions caches.
@@ -115,6 +115,7 @@ jobs:
           platforms = [
               {"runner": "macos-15", "platform": "macos-arm64", "host": "MACOS", "shell": "bash"},
               {"runner": "windows-2022", "platform": "windows-x64", "host": "WINDOWS", "shell": "bash"},
+              {"runner": "windows-11-arm", "platform": "windows-arm64", "host": "WINDOWS", "shell": "bash"},
               {"runner": "ubuntu-24.04", "platform": "linux-x64", "host": "LINUX", "shell": "bash"},
               {"runner": "ubuntu-24.04-arm", "platform": "linux-arm64", "host": "LINUX", "shell": "bash"},
           ]
@@ -145,6 +146,12 @@ jobs:
       # default Xcode may move to 26, so name Xcode 16.4 (SDK 15.5) explicitly.
       DEVELOPER_DIR: ${{ startsWith(matrix.runner, 'macos') && '/Applications/Xcode_16.4.app/Contents/Developer' || '' }}
       GUI_FORMS_RUNNER: ${{ matrix.runner }}
+      # The Windows target (template_harness harness/windows_target.py), as
+      # native-platform.yml sets it: arm64 for windows-arm64, which builds
+      # aarch64-pc-windows-msvc natively on windows-11-arm; empty elsewhere,
+      # where windows-x64 takes the host's. The pinned tools, the own runtime
+      # and the toolchain file (tools/toolkit_configure.py) read it.
+      HARNESS_WINDOWS_ARCH: ${{ matrix.platform == 'windows-arm64' && 'arm64' || '' }}
       RELEASE_VERSION: ${{ needs.prepare.outputs.version }}
       BUILD_DIR: .build/native-${{ matrix.platform }}/gui-forms
       OBJCXX: clang++
@@ -525,15 +532,22 @@ jobs:
       # (cmake/Stx.cmake), restored from the cache the platform's native job
       # keeps under the same key, and built while configuring only when no
       # entry matches.
-      # Windows: STXlib's own runtime and libc++ for x86_64-pc-windows-msvc
-      # (tools/own_runtime.py; owner, 2026-11-24), restored from the cache the
-      # native job keeps under the same key, built here when none matches.
+      # Windows: STXlib's own runtime and libc++ for x86_64-pc-windows-msvc,
+      # or aarch64-pc-windows-msvc on windows-arm64 (tools/own_runtime.py;
+      # owner, 2026-11-24 and 2026-12-05), restored from the cache the native
+      # job keeps under the same key (native-platform.yml: the digest of the
+      # stamp own_runtime.py writes, which names the architecture, so x64 and
+      # arm64 never share an entry), built here when none matches.
+      - name: Name the own runtime's cache key
+        id: own-runtime-key
+        if: steps.decide.outputs.skip != 'true' && runner.os == 'Windows'
+        run: python gui_forms/tools/own_runtime.py key --github-output
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         id: own-runtime
         if: steps.decide.outputs.skip != 'true' && runner.os == 'Windows'
         with:
           path: .ci/own-runtime
-          key: gui-own-runtime-v1-${{ steps.compiler.outputs.identity }}-${{ hashFiles('gui_forms/stx.lock', 'gui_forms/tools/own_runtime.py', 'gui_forms/cmake/llvm-windows-msvc.cmake', 'gui_forms/cmake/llvm-windows-msvc-own.cmake') }}
+          key: gui-own-runtime-v2-${{ steps.compiler.outputs.identity }}-${{ steps.own-runtime-key.outputs.key }}
       - name: Build STXlib's own runtime and libc++ for the Windows target
         if: steps.decide.outputs.skip != 'true' && runner.os == 'Windows'
         run: python gui_forms/tools/own_runtime.py build --out .ci/own-runtime --jobs 4 --github-env
@@ -757,7 +771,7 @@ jobs:
           include-hidden-files: true
           retention-days: 30
   # A call for one platform leaves publishing to its caller, which waits for
-  # all four.
+  # all five.
   release:
     if: inputs.platform == '' && needs.prepare.outputs.publish == 'true'
     needs: [prepare, deployment]

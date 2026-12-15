@@ -39,7 +39,7 @@ against the test cache of the commit their `gui_forms.lock` names, and run in
 that repository's CI ([Build from source](index.md#tests)).
 
 `.github/workflows/release.yml` builds the deployment tree (the toolkit and
-the Gallery model, without the reference arithmetic) on all four platforms,
+the Gallery model, without the reference arithmetic) on all five platforms,
 starting from the object caches the native jobs saved, packs its test
 cache, packages the C ABI library and the source SDK, and on a push to
 `main` publishes a `v*` release. The demonstration programs are built and
