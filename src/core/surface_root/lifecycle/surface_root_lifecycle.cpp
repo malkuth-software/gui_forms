@@ -494,6 +494,8 @@ bool SurfaceRoot::apply_presentation(PresentationSettings settings) {
     const bool transparency_switched =
         settings.reduced_transparency != presentation_settings_.reduced_transparency;
     const bool scheme_switched = settings.colour_scheme != presentation_settings_.colour_scheme;
+    const bool reader_switched =
+        settings.assistive_technology_active != presentation_settings_.assistive_technology_active;
     // What draws (invalidation study C4): the text scale, high contrast,
     // the motion and transparency settings, the scheme and the smallest
     // content scale. The double-click time, the pointer and caret settings
@@ -538,6 +540,11 @@ bool SurfaceRoot::apply_presentation(PresentationSettings settings) {
     // so every part that sampled the backplane is baked again.
     if (transparency_switched) {
         damage_backplane_readers(nullptr);
+    }
+    // Assistive technology holds a window's toast (item 12): its timer
+    // stops or runs again before any handler sees the change.
+    if (reader_switched) {
+        note_window_toast_inputs(false);
     }
     if (!detail::call_out(call_out_caller(), presentation_changed_, presentation_settings_)) {
         return false;
