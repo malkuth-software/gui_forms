@@ -590,6 +590,10 @@ bool valid_structure(const ThemeStructureTokens& structure) noexcept {
         return false;
     }
 
+    if (!valid_state_layer_table(structure.state_layers)) {
+        return false;
+    }
+
     const ThemeMotionTokens& motion = structure.motion;
     return valid_motion_duration(motion.quick) &&
            valid_motion_duration(motion.standard) &&

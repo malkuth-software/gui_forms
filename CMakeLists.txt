@@ -689,6 +689,7 @@ add_library(gui_forms_core STATIC
     src/core/theme/familiar_themes/perceptual_sheets.cpp
     src/core/theme/perception/perception.cpp
     src/core/theme/perception/theme_depth.cpp
+    src/core/theme/state_layers/state_layers.cpp
     src/core/theme/gui_forms_theme/gui_forms_theme.cpp
     src/core/theme/stock_anatomies/stock_anatomies.cpp
     src/core/theme/theme_overrides/theme_overrides.cpp

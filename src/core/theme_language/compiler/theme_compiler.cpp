@@ -5174,7 +5174,7 @@ bool CompilePass::collect_structure(std::size_t index) {
         }
         const bool known =
             colour != nullptr || name == "focus" || name == "pressed-offset" || name == "scroll-arrows" ||
-            name == "splitter-grip-reach";
+            name == "splitter-grip-reach" || name == "state-layers";
         if (!known) {
             report(DiagnosticCode::property_not_admitted, property, property_ + " in @structure");
             continue;
@@ -5224,6 +5224,30 @@ bool CompilePass::collect_structure(std::size_t index) {
                 return false;
             }
             structure.pressed_content_offset = Point{components[0].number, components[1].number};
+            continue;
+        }
+        if (name == "state-layers") {
+            // `state-layers: <hover> <focus> <pressed> <dragged>
+            // <disabled-content> <disabled-ground>`: six fractions or
+            // percentages from 0 to 1 (StateLayerTable), the table as a
+            // whole (gui-study item 27).
+            std::array<double, 6> shares{};
+            bool shaped = components.size() == shares.size();
+            for (std::size_t at = 0U; shaped && at < components.size(); ++at) {
+                const ValueComponent& part = components[at];
+                shaped = part.kind == ValueComponentKind::number &&
+                         (part.unit == ValueUnit::percent || part.unit == ValueUnit::none);
+                if (shaped) {
+                    const double share = part.unit == ValueUnit::percent ? part.number / 100.0 : part.number;
+                    shaped = share >= 0.0 && share <= 1.0;
+                    shares[at] = share;
+                }
+            }
+            if (!shaped) {
+                report(DiagnosticCode::value_wrong_kind, property, "six fractions or percentages from 0 to 1");
+                return false;
+            }
+            structure.state_layers = StateLayerTable{shares[0], shares[1], shares[2], shares[3], shares[4], shares[5]};
             continue;
         }
         if (name == "splitter-grip-reach") {

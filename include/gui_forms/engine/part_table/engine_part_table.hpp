@@ -180,6 +180,11 @@ struct GUI_FORMS_API AssembledPartMaterial final {
     // else 0 and transparent black.
     double em{};
     Color current_colour{};
+    // The state rule's inputs (gui-study item 27): the part's layer, its
+    // disabled state and the content colour laid over its fills.
+    StateLayer state_layer{StateLayer::none};
+    bool state_disabled{};
+    Color state_content{};
     SurfaceMaterial floor{};
     SurfaceMaterial material{};
 };

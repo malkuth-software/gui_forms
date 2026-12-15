@@ -2241,8 +2241,27 @@ private:
     Set taken_{Set::theme};
 };
 
+namespace {
+
+// Whether `selector` names a state the state derivation derives (gui-study
+// item 27): a slot its rule sets is then used as set.
+bool names_derived_state(const RuleSelector& selector) noexcept {
+    for (const AnatomyState state : selector.states) {
+        if (derived_state(state)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
 CompiledThemeRules::Resolution CompiledThemeRules::resolve(const PartFacts& facts) const noexcept {
     Resolution result{};
+    if (state_layered_family(facts.family)) {
+        result.state_layer = state_layer_of(facts.states);
+    }
+    result.state_disabled = state_layer_disabled(facts.states) && !state_surface_family(facts.family);
     const bool inline_rules = facts.inline_rules != nullptr && !(*facts.inline_rules).rules_.empty();
     if (inline_rules) {
         result.inline_serial = (*facts.inline_rules).serial_;
@@ -2394,8 +2413,10 @@ void CompiledThemeRules::resolve_materials(const PartFacts& facts, const Matches
         if (rule.materials.empty()) {
             continue;
         }
+        const bool named = names_derived_state(rule.selector);
         for (const MaterialDeclaration& declaration : rule.materials) {
             result.materials[static_cast<std::size_t>(declaration.field)] = &declaration;
+            result.materials_state_named[static_cast<std::size_t>(declaration.field)] = named;
         }
         result.materials_authored = true;
     }
@@ -2403,6 +2424,7 @@ void CompiledThemeRules::resolve_materials(const PartFacts& facts, const Matches
 
 CompiledThemeRules::RecipeResolution CompiledThemeRules::resolve_recipe_fields(const PartFacts& facts) const noexcept {
     RecipeResolution result{};
+    result.state_disabled = state_layer_disabled(facts.states) && !state_surface_family(facts.family);
     const bool inline_fields = facts.inline_rules != nullptr && (*facts.inline_rules).recipe_fields_set_;
     const bool user_fields = facts.user_rules != nullptr && (*facts.user_rules).recipe_fields_set_;
     const bool look_fields = facts.look_rules != nullptr && (*facts.look_rules).recipe_fields_set_;
@@ -2422,10 +2444,12 @@ CompiledThemeRules::RecipeResolution CompiledThemeRules::resolve_recipe_fields(c
             continue;
         }
         const bool on_named_part = !rule.selector.part.empty() && rule.selector.role.absent();
+        const bool named = names_derived_state(rule.selector);
         for (const RecipeDeclaration& declaration : rule.recipe_fields) {
             const std::size_t position = static_cast<std::size_t>(declaration.field);
             result.fields[position] = &declaration;
             result.levels[position] = rule.level;
+            result.fields_state_named[position] = named;
             if (on_named_part) {
                 result.named_part_fields[position] = &declaration;
             }

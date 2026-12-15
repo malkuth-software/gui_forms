@@ -6,6 +6,7 @@
 #include "gui_forms/theme/theme_rules/cascade_facts.hpp"
 #include "gui_forms/theme/engine_expression/engine_expression.hpp"
 #include "gui_forms/theme/motion_curve/motion_curve.hpp"
+#include "gui_forms/theme/state_layers/state_layers.hpp"
 #include "gui_forms/types/engine_types/engine_types.hpp"
 #include "gui_forms/surface_material/finish_fill/finish_fill.hpp"
 #include "gui_forms/surface_material/types/surface_material_types.hpp"
@@ -1878,7 +1879,10 @@ struct GUI_FORMS_API SheetDepth final {
 // whether pressed content moves (`pressed-offset: <x> <y>`), whether scroll
 // bars draw arrow buttons (`scroll-arrows: auto | none`), how near the
 // pointer comes before a split seam's dotted grip shows
-// (`splitter-grip-reach: <length>`, 0 to 256px), and the
+// (`splitter-grip-reach: <length>`, 0 to 256px), the state derivation's
+// table (`state-layers: <hover> <focus> <pressed> <dragged>
+// <disabled-content> <disabled-ground>`, six fractions or percentages
+// from 0 to 1; StateLayerTable), and the
 // compatibility colors controls outside the role model read (`face`,
 // `face-light`, `paper`, `border`, `dark-border`, `text`, `disabled-text`,
 // `accent`, `accent-light`, `link`, `visited-link`). A theme package with a
@@ -1902,6 +1906,7 @@ struct GUI_FORMS_API SheetStructure final {
     Color accent_light{Color::rgba(204, 228, 247)};
     Color link{Color::rgba(0, 102, 204)};
     Color visited_link{Color::rgba(128, 0, 128)};
+    StateLayerTable state_layers{};
 
     friend bool operator==(const SheetStructure& left, const SheetStructure& right) noexcept {
         return left.dotted_focus == right.dotted_focus && left.focus_width == right.focus_width &&
@@ -1912,7 +1917,7 @@ struct GUI_FORMS_API SheetStructure final {
                left.dark_border == right.dark_border && left.text == right.text &&
                left.disabled_text == right.disabled_text && left.accent == right.accent &&
                left.accent_light == right.accent_light && left.link == right.link &&
-               left.visited_link == right.visited_link;
+               left.visited_link == right.visited_link && left.state_layers == right.state_layers;
     }
 };
 

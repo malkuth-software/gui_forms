@@ -24,6 +24,24 @@ namespace gui_forms::detail {
 // outline no width.
 void apply_recipe_fields(const CompiledThemeRules::RecipeResolution& fields, ControlVisualRecipe& recipe) noexcept;
 
+// The state derivation (gui-study item 27; gui_forms/theme/state_layers)
+// over a material assembled from `resolution`'s fields, in place: each fill
+// layer a declaration set whose rule names no derived state (the colour
+// layer, from `background-color`; the image layers, from the `background`
+// layers) takes `content` laid over it at the layer's strength, then,
+// disabled, keeps `table.disabled_ground` of its alpha; a disabled part's
+// border colours so set keep `table.disabled_content` of theirs. Layers the
+// floor gave are left alone: the floor's record for the state is derived
+// already. Nothing for a part with no layer and no disabled state.
+void apply_state_layers(const StateLayerTable& table, const CompiledThemeRules::Resolution& resolution,
+                        Color content, SurfaceMaterial& material) noexcept;
+
+// As apply_state_layers for the recipe's text colours: a disabled
+// control's text, muted text and glyph colours that `fields` set without
+// naming a derived state keep `table.disabled_content` of their alpha.
+void apply_disabled_text(const StateLayerTable& table, const CompiledThemeRules::RecipeResolution& fields,
+                         ControlVisualRecipe& recipe) noexcept;
+
 // Fills `recipes` (reset first; caller storage, a family is some 9 KB)
 // with family `role`'s ordinary and selected recipes for every surface
 // state, evaluated from a floor sheet's compiled `rules` (T4 floor sheet,
@@ -34,11 +52,13 @@ void apply_recipe_fields(const CompiledThemeRules::RecipeResolution& fields, Con
 // type, ID, class, part or ancestor, so only rules of `:family()`, state
 // and `*` compounds match. Assembled for a unit box: a floor sheet writes
 // box-independent geometry (gradients without corners, absolute corners),
-// plain colours and lengths (no currentcolor, inherit or em). The high
+// plain colours and lengths (no currentcolor, inherit or em). Every state
+// slot no state-naming rule sets follows `table` (apply_state_layers and
+// apply_disabled_text, the content colour the record's text). The high
 // contrast and dark records are left at their defaults, as Theme::create
 // fills them.
 void fill_family_recipes(const CompiledThemeRules& rules, ControlVisualRole role, const ControlVisualRecipe& base,
-                         ControlRoleRecipes& recipes);
+                         const StateLayerTable& table, ControlRoleRecipes& recipes);
 
 // Family `role`'s recipe in `context` as a part of the family sees it
 // with no control type, ID, class or part (perceptual depth's checks): the

@@ -584,12 +584,16 @@ struct GUI_FORMS_API ThemeStructureTokens final {
     ThemeGeometryTokens geometry;
     ThemeTypographyTokens typography;
     ThemeMotionTokens motion;
+    // The state derivation's table (gui-study item 27): every unset state
+    // slot of every family follows it.
+    StateLayerTable state_layers;
     friend constexpr bool operator==(const ThemeStructureTokens& left,
                                      const ThemeStructureTokens& right) noexcept {
         return left.spacing == right.spacing &&
                left.geometry == right.geometry &&
                left.typography == right.typography &&
-               left.motion == right.motion;
+               left.motion == right.motion &&
+               left.state_layers == right.state_layers;
     }
 };
 // The accent ramp a theme offers parts that carry an AccentIndex (design
