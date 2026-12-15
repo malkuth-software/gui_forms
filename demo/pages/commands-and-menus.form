@@ -171,8 +171,7 @@
           padding="8 22 12 22"
           style="grid-template-columns: 1fr">
         <ribbon id="gallery.commands.ribbon.bar"
-            accessible-name="Document ribbon"
-            item-style="height: 112px"/>
+            accessible-name="Document ribbon"/>
       </grid-panel>
     </group-box>
 
@@ -204,10 +203,10 @@
           style="flex-direction: row; align-items: flex-start; column-gap: 20px">
         <ribbon id="gallery.commands.ribbon-scaling.wide"
             accessible-name="Ribbon at 560 units"
-            item-style="width: 560px; height: 112px"/>
+            item-style="width: 560px"/>
         <ribbon id="gallery.commands.ribbon-scaling.narrow"
             accessible-name="Ribbon at 300 units"
-            item-style="width: 300px; height: 112px"/>
+            item-style="width: 300px"/>
       </flex-panel>
     </group-box>
 
