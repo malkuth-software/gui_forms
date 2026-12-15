@@ -50,9 +50,11 @@ constexpr double estimated_descent = 0.3;
 // left out, so the middle half, where the text is, stays.
 constexpr double fallback_frame_inset = 3.0;
 constexpr double fallback_inset_limit = 0.25;
-// The edge every region leaves out, run hulls included: a border is at
-// least this wide, and a run's box can reach the node's edge.
-constexpr double edge_inset = 1.0;
+// The edge every region leaves out, run hulls included: a border and the
+// keyline inside it (a relieved plate's inner light or shade line), each
+// a unit wide; a run's line box can reach the node's edge, as on a short
+// button.
+constexpr double edge_inset = 2.0;
 // The least opacity a text run is read at: 26 of 255, a tenth. Below it a
 // run is not text the window presents to be read: an empty or cleared
 // editor's caret-width placeholder run, or a run fading in or out (the
@@ -271,12 +273,18 @@ std::string colour_text(Color colour) {
 }
 
 // The pixel span of [start, start + length) at `scale`, clipped to
-// [0, limit).
+// [0, limit): the pixels wholly inside it, so a border on a fractional
+// edge, blended into the pixel it half covers, stays out; the pixels it
+// touches where none lies wholly inside.
 void pixel_span(double start, double length, double scale, std::uint32_t limit, std::uint32_t& first,
                 std::uint32_t& end) noexcept {
     const double top = static_cast<double>(limit);
-    const double low = std::clamp(std::floor(start * scale), 0.0, top);
-    const double high = std::clamp(std::ceil((start + length) * scale), 0.0, top);
+    double low = std::clamp(std::ceil(start * scale), 0.0, top);
+    double high = std::clamp(std::floor((start + length) * scale), 0.0, top);
+    if (high <= low) {
+        low = std::clamp(std::floor(start * scale), 0.0, top);
+        high = std::clamp(std::ceil((start + length) * scale), 0.0, top);
+    }
     first = static_cast<std::uint32_t>(low);
     end = static_cast<std::uint32_t>(high);
 }
