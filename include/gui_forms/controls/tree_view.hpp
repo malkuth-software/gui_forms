@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/diagnostics/hit_areas/hit_areas.hpp"
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
 #include "gui_forms/basic_controls.hpp"
 #include "gui_forms/scheduler.hpp"
@@ -97,6 +98,10 @@ public:
     void on_text_input(TextInputEvent& event) override;
     void on_focus_changed(bool focused) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // Each shown expander's hit area (collect_hit_areas): the 12-unit
+    // square drawn, and the band a press on it lands in (expander_area,
+    // which the press reads).
+    void append_hit_areas(std::vector<HitArea>& areas) const;
     // A finger pans the rows when they overflow (TouchAction); its pan
     // position is the top row in logical units plus the offset a
     // precise wheel left in the top row; its snap travel is the way to the
@@ -172,6 +177,11 @@ private:
     // publish_realized_item_geometry publishes, with where and in which
     // states on_paint draws each part as drawn facts.
     [[nodiscard]] ItemParts item_parts(std::size_t item) const;
+    // Realized row `item`'s expander in local units, as shown (mirrored
+    // right to left): drawn, its 12-unit square; with `slop`, where a
+    // press on it lands, from 3 units before the square's start to 12
+    // after the arrow, over the whole row; without, the square alone.
+    [[nodiscard]] Rect expander_area(std::size_t item, bool slop, bool drawn) const;
     // Repaints the uncut plate of visible row `row` when it is shown; a row
     // outside the shown window has nothing on screen to repaint.
     void invalidate_row(std::size_t row);

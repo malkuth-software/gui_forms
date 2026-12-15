@@ -1143,6 +1143,17 @@ public:
     // validate_presentation_settings, changing nothing.
     void set_presentation_settings(PresentationSettings settings);
     void set_text_scale(double text_scale);
+    // Hit slop, a diagnostic switch (owner, 2026-12-15): on, the default,
+    // the parts that take presses outside what they draw take them as they
+    // always have: a SplitContainer's or MasterDetailView's seam, a
+    // DockSite's seam, a ListView's or TreeListView's column divider, a
+    // TreeView's or PropertyList's expander, a DateTimePicker's check box.
+    // Off, each takes a press only inside what it draws. collect_hit_areas
+    // (diagnostics/hit_areas) reports both areas. Recorded here and applied
+    // at the next settle, which lays the window out again; reading
+    // hit_slop() gives the setting in force. Root thread.
+    void set_hit_slop(bool enabled);
+    [[nodiscard]] bool hit_slop() const noexcept { return hit_slop_; }
     // The window's own settings, before its overrides.
     [[nodiscard]] const PresentationSettings& presentation_base() const noexcept { return presentation_base_; }
     // Overrides fields of the window's settings, copy on write (the
@@ -2943,6 +2954,9 @@ private:
     // change, the window's theme's records in the resources' palette (or
     // none) are made the ones in force. Nothing otherwise.
     void apply_host_high_contrast();
+    // At the settle, before any mark is applied: a hit slop setting recorded
+    // by set_hit_slop takes force. Nothing otherwise.
+    void apply_hit_slop() noexcept;
     // The application's switch for following the host's color scheme
     // changed (ApplicationResources::set_automatic_colour_scheme): on, the
     // window takes the scheme the host last reported.
@@ -5222,6 +5236,10 @@ private:
     // A host high-contrast palette change was recorded and the settle has
     // not applied it yet (show_host_high_contrast, apply_host_high_contrast).
     bool host_high_contrast_changed_{};
+    // The hit slop in force (hit_slop) and the one set_hit_slop recorded for
+    // the next settle.
+    bool hit_slop_{true};
+    bool hit_slop_requested_{true};
     void apply_occlusion();
     // The display timing frames are paced to (set_display_timing), and the
     // latest presentation time a poll handed to its frames, which the next

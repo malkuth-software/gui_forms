@@ -1541,6 +1541,7 @@ add_library(gui_forms_controls STATIC
     src/controls/panel/object_view/object_view.cpp
     src/controls/panel/list_view/list_view.cpp
     src/controls/panel/tree_list_view/tree_list_view.cpp
+    src/controls/hit_areas/hit_areas.cpp
     src/controls/panel/card/card.cpp
     src/controls/container/master_detail_view/master_detail_view.cpp
     src/controls/collections/expandable_sections.cpp
@@ -2842,6 +2843,7 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         src/controls/gallery/pages/node-graphs.cpp
         src/controls/gallery/pages/composite-controls.cpp
         src/controls/gallery/pages/lookups-and-pickers.cpp
+        src/controls/gallery/pages/hit-areas.cpp
         src/controls/gallery/pages/media-and-motion.cpp
         src/controls/gallery/pages/graphics_exhibit.cpp
         src/controls/gallery/pages/graphics-polygons.cpp

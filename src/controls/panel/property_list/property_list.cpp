@@ -262,6 +262,59 @@ struct PropertyList::Impl final {
         return std::max(property_group_height, line_height() + 8.0) * scale();
     }
 
+    // Whether the window's hit slop is on (SurfaceRoot::set_hit_slop): the
+    // expanders take presses past the squares they draw.
+    [[nodiscard]] bool hit_slop() const noexcept {
+        const bool slop = owner.surface_root() == nullptr || (*owner.surface_root()).hit_slop();
+        return slop;
+    }
+
+    // A row's expander as drawn: a 10-unit square before the first line of
+    // its name slot `name`, in the name's coordinates.
+    [[nodiscard]] Rect row_expander_square(const Rect& name) const {
+        const double s = scale();
+        const double side = 10.0 * s;
+        const FontSpec font_of_names = name_font();
+        const double baseline = name.y + std::max(15.0 * s, font_of_names.size);
+        const Rect square{std::max(2.0 * s, name.x - 13.0 * s), baseline - font_of_names.size * 0.35 - side * 0.5,
+                          side, side};
+        return square;
+    }
+
+    // A group's expander as drawn: a 10-unit square centred in the header
+    // band that starts at `top`, in the band's coordinates.
+    [[nodiscard]] Rect group_expander_square(double top) const {
+        const double s = scale();
+        const double side = 10.0 * s;
+        const Rect square{6.0 * s, top + (group_extent() - side) * 0.5, side, side};
+        return square;
+    }
+
+    // Where a press on `state`'s expander lands, in content coordinates
+    // (scrolled by scroll_offset): with `slop`, from 16 units before the
+    // name through the name, over the row; without, the square it draws.
+    [[nodiscard]] Rect row_disclosure_area(const RowState& state, bool slop) const {
+        if (!slop) {
+            return row_expander_square(state.name_bounds);
+        }
+        const double right = state.name_bounds.x;
+        const double left = std::max(0.0, right - 16.0 * scale());
+        const Rect band{left, state.row_bounds.y, right + state.name_bounds.width - left, state.row_bounds.height};
+        const Rect area = Rect::intersection(band, state.row_bounds);
+        return area;
+    }
+
+    // Where a press on the group whose header band starts at `top` (content
+    // coordinates) toggles it: with `slop`, the whole band; without, the
+    // square it draws.
+    [[nodiscard]] Rect group_toggle_area(double top, double width, bool slop) const {
+        if (!slop) {
+            return group_expander_square(top);
+        }
+        const Rect band{0.0, top, width, group_extent()};
+        return band;
+    }
+
     void apply_editor_font(const Control::Ptr& editor) const {
         if (!font_overridden || !editor) {
             return;
@@ -638,11 +691,16 @@ struct PropertyList::Impl final {
         if (!bounds.contains(absolute)) {
             return {};
         }
-        const double y_target = owner.point_from_window(absolute).y + scroll_offset;
+        const Point pointer = owner.point_from_window(absolute);
+        const Point content{pointer.x, pointer.y + scroll_offset};
         const double group_height = group_extent();
+        const bool slop = hit_slop();
         double y{header_height};
         for (std::size_t group_index = 0; group_index < groups.size(); ++group_index) {
-            if (y_target >= y && y_target < y + group_height) {
+            if (content.y >= y && content.y < y + group_height) {
+                if (!group_toggle_area(y, bounds.width, slop).contains(content)) {
+                    return {};
+                }
                 return group_index;
             }
             y += group_height;
@@ -669,17 +727,14 @@ struct PropertyList::Impl final {
         }
         const Point pointer = (*mapped.value());
         const Point local{pointer.x, pointer.y + scroll_offset};
+        const bool slop = hit_slop();
         for (RowState& state : rows) {
             const PropertyRowSpec& row = spec(state);
             if (!groups[state.group_index].expanded || !row_visible(state) ||
                 !row.expandable || !state.row_bounds.contains(local)) {
                 continue;
             }
-            const double disclosure_right = state.name_bounds.x;
-            const double disclosure_left = std::max(
-                0.0, disclosure_right - 16.0 * scale());
-            if (local.x >= disclosure_left &&
-                local.x <= disclosure_right + state.name_bounds.width) {
+            if (row_disclosure_area(state, slop).contains(local)) {
                 return &state;
             }
         }
@@ -1781,7 +1836,6 @@ PropertyList::ItemParts PropertyList::entry_parts(const ItemEntry& entry) const 
     AnatomyStateSet states = anatomy_states();
     states.erase(AnatomyState::hot);
     const double s = effective_text_scale();
-    const double expander_side = 10.0 * s;
     if (entry.group) {
         const double group_height = (*impl_).group_extent();
         const Rect band{0.0, entry.group_y, bounds.width, group_height};
@@ -1794,8 +1848,7 @@ PropertyList::ItemParts PropertyList::entry_parts(const ItemEntry& entry) const 
         const PropertyGroupSpec& group = (*impl_).groups[entry.group_index];
         record.group_header.drawn.set(band);
         record.group_header.drawn_states.set(states);
-        record.group_expander.drawn.set(Rect{6.0 * s, entry.group_y + (group_height - expander_side) * 0.5,
-                                             expander_side, expander_side});
+        record.group_expander.drawn.set((*impl_).group_expander_square(entry.group_y));
         AnatomyStateSet expander_states = states;
         if (group.expanded) {
             expander_states.insert(AnatomyState::open);
@@ -1848,9 +1901,7 @@ PropertyList::ItemParts PropertyList::entry_parts(const ItemEntry& entry) const 
         const FontSpec name_font = (*impl_).name_font();
         const double name_baseline = name.y + std::max(15.0 * s, name_font.size);
         if (row.expandable) {
-            record.row_expander.drawn.set(Rect{std::max(2.0 * s, name.x - 13.0 * s),
-                                               name_baseline - name_font.size * 0.35 - expander_side * 0.5,
-                                               expander_side, expander_side});
+            record.row_expander.drawn.set((*impl_).row_expander_square(name));
             AnatomyStateSet expander_states = row_states;
             if (row.expanded) {
                 expander_states.insert(AnatomyState::open);
@@ -1941,6 +1992,37 @@ std::vector<PropertyList::Item> PropertyList::realized_items() const {
         records.push_back(record);
     }
     return records;
+}
+
+void PropertyList::append_hit_areas(std::vector<HitArea>& areas) const {
+    // Content coordinates less the scroll are local ones; the walk is the
+    // one the items make (item_entries).
+    const Rect bounds = local_bounds();
+    const bool slop = (*impl_).hit_slop();
+    const double offset = (*impl_).scroll_offset;
+    const ScaleFrame frame = committed_window_frame();
+    for (const ItemEntry& entry : item_entries()) {
+        HitArea area{};
+        area.runtime_id = runtime_id().value;
+        if (entry.group) {
+            area.part = "group_expander";
+            area.drawn = (*impl_).group_expander_square(entry.group_y);
+            area.hit = (*impl_).group_toggle_area(entry.group_y, bounds.width, slop);
+        } else {
+            const Impl::RowState& state = (*impl_).rows[entry.row_index];
+            if (!(*impl_).spec(state).expandable) {
+                continue;
+            }
+            area.part = "row_expander";
+            const Rect drawn = (*impl_).row_expander_square(state.name_bounds);
+            const Rect hit = (*impl_).row_disclosure_area(state, slop);
+            area.drawn = {drawn.x, drawn.y - offset, drawn.width, drawn.height};
+            area.hit = {hit.x, hit.y - offset, hit.width, hit.height};
+        }
+        area.drawn = frame_to_outer(frame, Rect::intersection(area.drawn, bounds));
+        area.hit = frame_to_outer(frame, Rect::intersection(area.hit, bounds));
+        areas.push_back(area);
+    }
 }
 
 std::vector<PropertyList::ItemEntry> PropertyList::item_entries() const {
