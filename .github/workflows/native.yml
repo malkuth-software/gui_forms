@@ -407,7 +407,8 @@ jobs:
   # (gui_forms_tests tools/abi_tsan.py, tools/sanitizer/tsan.supp). STXlib's
   # tsan legs are the model (its ci.yml). It runs only on a dispatch with
   # run_thread_sanitizer, and publishes the cache under the commit it ran
-  # on. Sanitizer jobs do not run on a checkpoint pull request (owner,
+  # on. The daily build of the newest checkpoint's head is sanitizers.yml's
+  # thread job, on the NUC, under the same cache keys. Sanitizer jobs do not run on a checkpoint pull request (owner,
   # 2026-12-06: they run on their own pull request or elsewhere, never on
   # the merge-stacked one).
   # Clang 23 against libc++ 23, as every Linux job (cmake/llvm.cmake).
@@ -550,7 +551,9 @@ jobs:
   # remotely unless someone requests a run by hand (workflow_dispatch with
   # run_sanitizers; one planned at 1.0). Pull requests, pushes, merge groups
   # and the schedule skip this job, and it is not a required check. The gate
-  # is the local sanitized run of every test at checkpoint fold time.
+  # is the local sanitized run of every test at checkpoint fold time. The
+  # daily build of the newest checkpoint's head is sanitizers.yml's address
+  # job, on the NUC, under the same cache keys.
   # Like every Linux job it builds with Clang 23 against libc++ 23 and
   # libc++abi (cmake/llvm.cmake; tools/install_linux_ci_packages.sh
   # installs them).
