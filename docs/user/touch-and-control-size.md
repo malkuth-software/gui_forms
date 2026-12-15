@@ -76,8 +76,9 @@ where w × h is the visible box, and dx, dy are the point's distance
 outside that box on each axis (0 inside). g is the part's size grown out to
 the point. The candidate with the largest A wins, which is the one with the
 smallest g. The code compares g in fixed point (1/1024 u) and takes no
-square root. A tie goes to the smaller visible box, then to the topmost
-target. `touch_scorer` names the law (`grown_size_pull`) and
+square root. A tie goes to the part whose visible box is nearer the point
+(the smaller dx² + dy², 0 inside), then to the smaller visible box, then
+to the topmost target. `touch_scorer` names the law (`grown_size_pull`) and
 `select_touch_target` applies it.
 
 Where paddings overlap, or a padding covers another part's box, the
@@ -179,14 +180,14 @@ just as small and just as close.
 
 ### Equal neighbours
 
-Padding cannot separate parts of equal size that touch. Two equal parts
-pull equally at every point between them, so each part keeps only its own
-box, plus half of any gap between them. When the shorter axis decides g
-for both parts (two 24 × 21 tool buttons side by side), the grown sizes
-are equal throughout the shared padding. Precedence then decides the
-whole overlap, which favours one part over the other. Stacked rows,
-spin-button halves, scroll arrows and calendar cells fall into this
-case. Each one passes only through a size change (24 u on the touching
+Padding cannot enlarge parts of equal size that touch. Equal neighbours
+meet at the midline: each keeps its own box plus half of any gap, and
+neither reaches into the other's box. Where the shorter axis sets g for
+both (two 24 × 21 tool buttons side by side), their pulls are equal over
+the shared padding, and the tie goes to the nearer box, so the line
+between them is still the midline. Stacked rows, spin-button halves,
+scroll arrows and calendar cells therefore gain no touch extent toward
+their neighbours. Each one passes only through a size change (24 u on the touching
 axis) or a gap (enough that a 24 u circle on each centre stays inside
 that part's own region).
 
@@ -204,24 +205,25 @@ font's line height.
 | TextBox, ComboBox field | w × (line_h + 8) | 4 / max(4, (16 − line_h) / 2) | (w + 8) × (line_h + 16) for line_h ≥ 8 | pass |
 | NumericUpDown spin half | 18 × 11, touching | 4 / 6.5 | 26 × 17.5 | fail |
 | TrackBar (whole control) | w × 28 | 4 / 4 | (w + 8) × 36 | pass |
-| Scroll bar arrow, at the window edge | 16 × 16 | 4 / 4 | 20 × 20 | pass (spacing) |
-| Scroll bar thumb | 16 × at least 18 | 4 / 4 | 20 × 28 for a 24 u thumb | fail |
+| Scroll bar arrow, at the window edge | 16 × 16, touching the track | 4 / 4 | 20 × 16 | fail |
+| Scroll bar thumb | 16 × at least 18, touching the track | 4 / 4 | 20 × h | fail |
 | ListView row | w × max(18, line_h + 6), touching | 4 / 4 | (w + 8) × row | pass when the row is 24 or more (`min-height: 24` in a theme) |
 | TreeView expander | 12 × 12 | 6 / 6 | 24 × 24 | pass |
 | PageStrip close | 14 × 14 | 5 / 5 | 24 × 24 | pass |
 | PageStrip back, forward, list | 16 × 24, touching | 4 / 4 | 16 to 20 × 32 | fail |
-| ToolStrip icon button | 24 × (max(25, line_h + 10) − 4), touching | 4 / 4 | 32 × 29 at line_h ≤ 15, where precedence decides the shared padding | pass |
+| ToolStrip icon button, first in the strip | 24 × (max(25, line_h + 10) − 4), touching | 4 / 4 | 28 × 29 at line_h ≤ 15 | pass |
 | ToolStrip overflow | 12 × the item height | 6 / 4 | 22.5 × 29 at line_h ≤ 15 | fail |
 | Ribbon small button | 70 × 22, stacked | 4 / 4 | 78 × 22 to 26 | fail in the middle row |
 | Ribbon dialog launcher | 13 × 13 | 5.5 / 5.5 | 24 × 24 | pass |
-| RibbonGallery up, down, more | 16 × 22, stacked | 4 / 4 | 24 × 26 to 30 | pass |
-| Caption button (DockSite, MDI) | 16 × 16, 1 apart | 4 / 4 | 20 × 24 | fail |
+| RibbonGallery up, down, more | 16 × 22, stacked | 4 / 4 | 24 × 26 (up, more), 24 × 22 (down) | pass, fail in the middle |
+| Caption button (DockSite, MDI), middle | 16 × 16, 1 apart | 4 / 4 | 17 × 24 | fail |
 | TokenBox close | 14 × 14 | 5 / 5 | 24 × 24 | pass |
 | Rating item | 20 × 20, 4 apart | 4 / 4 | 24 × 28 | pass |
-| MonthCalendar day | 30 × 22, touching | 4 / 4 | 34 × 22 | fail |
+| MonthCalendar day | 30 × 22, touching | 4 / 4 | 30 × 22 | fail |
 | SplitContainer seam | 3 × h | 10.5 / 4 | 24 × (h + 8) | pass |
 | DateTimePicker check | 14 × 14 | 5 / 5 | 24 × 24 | pass |
 
-The failing rows are the equal-neighbour case. Fixing each one takes a
+The failing rows are parts with an equal or larger neighbour touching
+them or within 8 u. Fixing each one takes a
 gap or a size change in the control, which a theme cannot make except
 for ListView and TreeListView rows and the Ribbon.

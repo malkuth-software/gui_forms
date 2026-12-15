@@ -232,7 +232,8 @@ struct GUI_FORMS_API TouchSelection final {
 // reported point (no contact size, shape or orientation is read): the
 // candidates are the targets, not hidden, whose padded box holds `point`,
 // drawn box or padding alike, and the largest `scorer` pull wins, a tie
-// going to the smaller drawn box, then to the topmost. A point that one
+// going to the drawn box nearer the point (squared distance, 0 inside),
+// then to the smaller drawn box, then to the topmost. A point that one
 // candidate covers is that one's (a direct hit); where a smaller part's
 // padding lies over a larger part's box, the law decides (overlaps are
 // shared padding). With a null `scorer`, the topmost target painting the

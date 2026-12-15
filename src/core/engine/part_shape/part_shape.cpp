@@ -263,13 +263,15 @@ bool rect_closed_holds(Rect rect, Point point) noexcept {
 constexpr double grown_size_unit = 1024.0;
 
 // The touch selection by `scorer` among the targets whose padded box holds
-// `point`: the largest pull, at a tie the smaller drawn box, then the
+// `point`: the largest pull; at a tie the drawn box nearer the point
+// (squared distance, 0 inside), then the smaller drawn box, then the
 // topmost. `regions` is laid out, or empty to work each region out on
 // demand.
 TouchSelection scored_hit(std::span<const HitTarget> targets, std::span<const HitRegion> regions, Point point,
                           TouchScorer scorer) noexcept {
     TouchSelection selection{};
     double best = 0.0;
+    double best_distance = 0.0;
     double best_area = 0.0;
     double sum = 0.0;
     for (std::size_t index = 0U; index < targets.size(); ++index) {
@@ -284,11 +286,15 @@ TouchSelection scored_hit(std::span<const HitTarget> targets, std::span<const Hi
         }
         ++selection.candidates;
         sum += *value;
+        const double distance = squared_distance_to_rect(targets[index].bounds, point);
         const double area = targets[index].bounds.width * targets[index].bounds.height;
-        const bool better = selection.target.absent() || *value > best || (*value == best && area < best_area);
+        const bool tied = *value == best;
+        const bool better = selection.target.absent() || *value > best ||
+                            (tied && (distance < best_distance || (distance == best_distance && area < best_area)));
         if (better) {
             selection.target = stxlib::Optional<std::size_t>::of(index);
             best = *value;
+            best_distance = distance;
             best_area = area;
         }
     }
