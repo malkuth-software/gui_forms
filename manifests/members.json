@@ -613,6 +613,7 @@
       {"kind": "method", "winforms": null, "gui_forms": "snap_text_baseline", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "method", "winforms": null, "gui_forms": "subscribe_property_changed", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/binding_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "supports_dialog_command", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
+      {"kind": "method", "winforms": null, "gui_forms": "takes_touch_press", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "method", "winforms": null, "gui_forms": "text_font", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/app_font_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "text_input_caret", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/content_text_editor_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "theme_role_colours", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/theme_language/theme_colour_role_css_tests.cpp"},
@@ -3658,7 +3659,7 @@
       {"kind": "method", "winforms": null, "gui_forms": "show_detail", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/composition_controls_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "show_master", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/breaker_state_copies_tests.cpp"}
     ]},
-    {"type": "ScrollableControl", "winforms": "ScrollableControl", "gui_forms_base": "Control", "winforms_base": "Control", "status": "supported", "basis": "test", "evidence": "tests/binding_tests.cpp", "members": [
+    {"type": "ScrollableControl", "winforms": "ScrollableControl", "gui_forms_base": "Control", "winforms_base": "Control", "status": "supported", "basis": "test", "evidence": "tests/backplane_replay_scene.hpp", "members": [
       {"kind": "constructor", "winforms": "ScrollableControl", "scope": "admitted", "gui_forms": "ScrollableControl", "status": "supported", "basis": "test", "evidence": "tests/a661/a661_mcp_tests.cpp"},
       {"kind": "property", "winforms": "AutoScroll", "scope": "admitted", "gui_forms": "auto_scroll", "status": "supported", "basis": "test", "evidence": "tests/anatomy_tests.cpp"},
       {"kind": "property", "winforms": "AutoScrollMargin", "scope": "admitted", "gui_forms": "auto_scroll_margin", "status": "supported", "basis": "test", "evidence": "tests/form_language/form_generator_tests.cpp"},

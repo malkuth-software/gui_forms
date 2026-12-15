@@ -212,6 +212,10 @@ gui_forms::CommandBar
 
    .. rubric:: Extension points
 
+   .. cpp:function:: Size measure(Size available) override
+
+      As tall as its tallest item; as wide as its offer, or, offered none, its items side by side. Placed in a flow, it was otherwise zero high.
+
    .. cpp:function:: void arrange(Rect bounds) override
 
       Overrides ``Panel::arrange``: A moved or resized line-bordered panel repaints the bordered panels whose shared edges it may have joined or left: its siblings and its children.

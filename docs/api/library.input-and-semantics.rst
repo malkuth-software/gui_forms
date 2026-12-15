@@ -3486,6 +3486,10 @@ Functions, constants and aliases
 
    Appends a target_size finding for each undersized, crowded target. An item of a list, tree, table or tree grid that is short only where the collection's viewport cuts it (a row half scrolled out) is judged by its whole box, which scrolling shows, and is not reported.
 
+.. cpp:function:: void check_touch_target_sizes(const SemanticSnapshot& snapshot, std::vector<WindowGuidelineFinding>& findings)
+
+   Appends a touch_target_size finding for each small target that fails the touch rule (R6). A collection's item cut by its viewport is not judged, as for check_target_sizes; it is still another target's neighbour. The window is the hull of the snapshot's roots. Nothing is judged for more than maximum_hit_targets targets.
+
 .. cpp:function:: void check_named_actions(const SemanticSnapshot& snapshot, std::vector<WindowGuidelineFinding>& findings)
 
    Appends a named_action finding for each node with an action and no name.
@@ -3508,7 +3512,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool audit_window_guidelines(Window& window, std::vector<WindowGuidelineFinding>& findings)
 
-   All three over ``window`` as it stands: its snapshot, and a capture of it for the contrast check. Fills ``findings``, replacing what it held. False when the window gives no capture (no framebuffer painter: a headless window), after the other two checks ran.
+   All four over ``window`` as it stands: its snapshot, and a capture of it for the contrast check. Fills ``findings``, replacing what it held. False when the window gives no capture (no framebuffer painter: a headless window), after the other three checks ran.
 
 .. cpp:function:: std::string window_guideline_finding_text(const WindowGuidelineFinding& finding)
 

@@ -619,6 +619,7 @@
     _ZGVZN9gui_forms14ToastDismissal*;
     _ZGVZN9gui_forms14ToolStripPanel*;
     _ZGVZN9gui_forms14ToolTipRequest*;
+    _ZGVZN9gui_forms14TouchSelection*;
     _ZGVZN9gui_forms14TreeListColumn*;
     _ZGVZN9gui_forms14UserThemeFiles*;
     _ZGVZN9gui_forms14VectorDocument*;
@@ -1979,6 +1980,7 @@
     _ZGVZN9gui_forms9GridTrack*;
     _ZGVZN9gui_forms9HelpPlace*;
     _ZGVZN9gui_forms9HelpTopic*;
+    _ZGVZN9gui_forms9HitRegion*;
     _ZGVZN9gui_forms9HitTarget*;
     _ZGVZN9gui_forms9HostEvent*;
     _ZGVZN9gui_forms9HostImage*;
@@ -2633,6 +2635,7 @@
     _ZGVZNK9gui_forms14ToastDismissal*;
     _ZGVZNK9gui_forms14ToolStripPanel*;
     _ZGVZNK9gui_forms14ToolTipRequest*;
+    _ZGVZNK9gui_forms14TouchSelection*;
     _ZGVZNK9gui_forms14TreeListColumn*;
     _ZGVZNK9gui_forms14UserThemeFiles*;
     _ZGVZNK9gui_forms14VectorDocument*;
@@ -3993,6 +3996,7 @@
     _ZGVZNK9gui_forms9GridTrack*;
     _ZGVZNK9gui_forms9HelpPlace*;
     _ZGVZNK9gui_forms9HelpTopic*;
+    _ZGVZNK9gui_forms9HitRegion*;
     _ZGVZNK9gui_forms9HitTarget*;
     _ZGVZNK9gui_forms9HostEvent*;
     _ZGVZNK9gui_forms9HostImage*;
@@ -4487,6 +4491,8 @@
     _ZN9gui_forms11unit_formatE*;
     _ZN9gui_forms11used_insetsB*;
     _ZN9gui_forms11used_insetsE*;
+    _ZN9gui_forms11weigh_touchB*;
+    _ZN9gui_forms11weigh_touchE*;
     _ZN9gui_forms12ActiveBorder*;
     _ZN9gui_forms12AlertRequest*;
     _ZN9gui_forms12BackdropStep*;
@@ -4796,6 +4802,8 @@
     _ZN9gui_forms13finite_lengthE*;
     _ZN9gui_forms13hit_dock_dropB*;
     _ZN9gui_forms13hit_dock_dropE*;
+    _ZN9gui_forms13hit_region_atB*;
+    _ZN9gui_forms13hit_region_atE*;
     _ZN9gui_forms13motion_easingB*;
     _ZN9gui_forms13motion_easingE*;
     _ZN9gui_forms13partition_hitB*;
@@ -4933,6 +4941,7 @@
     _ZN9gui_forms14ToastDismissal*;
     _ZN9gui_forms14ToolStripPanel*;
     _ZN9gui_forms14ToolTipRequest*;
+    _ZN9gui_forms14TouchSelection*;
     _ZN9gui_forms14TreeListColumn*;
     _ZN9gui_forms14UserThemeFiles*;
     _ZN9gui_forms14VectorDocument*;
@@ -5171,6 +5180,8 @@
     _ZN9gui_forms15dock_style_nameE*;
     _ZN9gui_forms15find_text_matchB*;
     _ZN9gui_forms15find_text_matchE*;
+    _ZN9gui_forms15grown_size_pullB*;
+    _ZN9gui_forms15grown_size_pullE*;
     _ZN9gui_forms15gui_forms_themeB*;
     _ZN9gui_forms15gui_forms_themeE*;
     _ZN9gui_forms15help_field_nameB*;
@@ -5381,6 +5392,8 @@
     _ZN9gui_forms16help_entry_fieldE*;
     _ZN9gui_forms16hit_target_reachB*;
     _ZN9gui_forms16hit_target_reachE*;
+    _ZN9gui_forms16hit_target_smallB*;
+    _ZN9gui_forms16hit_target_smallE*;
     _ZN9gui_forms16host_accent_seedB*;
     _ZN9gui_forms16host_accent_seedE*;
     _ZN9gui_forms16host_locale_jsonB*;
@@ -5647,6 +5660,8 @@
     _ZN9gui_forms17measure_paragraphE*;
     _ZN9gui_forms17next_presentationB*;
     _ZN9gui_forms17next_presentationE*;
+    _ZN9gui_forms17owned_hit_paddingB*;
+    _ZN9gui_forms17owned_hit_paddingE*;
     _ZN9gui_forms17paint_canvas_lampB*;
     _ZN9gui_forms17paint_canvas_lampE*;
     _ZN9gui_forms17paint_canvas_linkB*;
@@ -5842,6 +5857,10 @@
     _ZN9gui_forms18apply_ribbon_stateE*;
     _ZN9gui_forms18arrange_grid_itemsB*;
     _ZN9gui_forms18arrange_grid_itemsE*;
+    _ZN9gui_forms18assign_hit_paddingB*;
+    _ZN9gui_forms18assign_hit_paddingE*;
+    _ZN9gui_forms18assign_hit_regionsB*;
+    _ZN9gui_forms18assign_hit_regionsE*;
     _ZN9gui_forms18binding_value_kindB*;
     _ZN9gui_forms18binding_value_kindE*;
     _ZN9gui_forms18bundled_face_bytesB*;
@@ -6241,6 +6260,8 @@
     _ZN9gui_forms19rotated_text_boundsE*;
     _ZN9gui_forms19same_representationB*;
     _ZN9gui_forms19same_representationE*;
+    _ZN9gui_forms19select_touch_targetB*;
+    _ZN9gui_forms19select_touch_targetE*;
     _ZN9gui_forms19semantic_state_nameB*;
     _ZN9gui_forms19semantic_state_nameE*;
     _ZN9gui_forms19show_specimen_stateB*;
@@ -7120,6 +7141,8 @@
     _ZN9gui_forms24bundled_font_diagnosticsE*;
     _ZN9gui_forms24bundled_font_source_nameB*;
     _ZN9gui_forms24bundled_font_source_nameE*;
+    _ZN9gui_forms24check_touch_target_sizesB*;
+    _ZN9gui_forms24check_touch_target_sizesE*;
     _ZN9gui_forms24compile_helpbook_sectionB*;
     _ZN9gui_forms24compile_helpbook_sectionE*;
     _ZN9gui_forms24compositor_presence_nameB*;
@@ -7357,6 +7380,8 @@
     _ZN9gui_forms26check_geometry_declarationE*;
     _ZN9gui_forms26check_perceptual_relationsB*;
     _ZN9gui_forms26check_perceptual_relationsE*;
+    _ZN9gui_forms26click_target_meets_minimumB*;
+    _ZN9gui_forms26click_target_meets_minimumE*;
     _ZN9gui_forms26content_frame_extent_bytesB*;
     _ZN9gui_forms26content_frame_extent_bytesE*;
     _ZN9gui_forms26content_layout_result_nameB*;
@@ -8323,6 +8348,7 @@
     _ZN9gui_forms9GridTrack*;
     _ZN9gui_forms9HelpPlace*;
     _ZN9gui_forms9HelpTopic*;
+    _ZN9gui_forms9HitRegion*;
     _ZN9gui_forms9HitTarget*;
     _ZN9gui_forms9HostEvent*;
     _ZN9gui_forms9HostImage*;
@@ -9037,6 +9063,7 @@
     _ZNK[RO]9gui_forms14ToastDismissal*;
     _ZNK[RO]9gui_forms14ToolStripPanel*;
     _ZNK[RO]9gui_forms14ToolTipRequest*;
+    _ZNK[RO]9gui_forms14TouchSelection*;
     _ZNK[RO]9gui_forms14TreeListColumn*;
     _ZNK[RO]9gui_forms14UserThemeFiles*;
     _ZNK[RO]9gui_forms14VectorDocument*;
@@ -10397,6 +10424,7 @@
     _ZNK[RO]9gui_forms9GridTrack*;
     _ZNK[RO]9gui_forms9HelpPlace*;
     _ZNK[RO]9gui_forms9HelpTopic*;
+    _ZNK[RO]9gui_forms9HitRegion*;
     _ZNK[RO]9gui_forms9HitTarget*;
     _ZNK[RO]9gui_forms9HostEvent*;
     _ZNK[RO]9gui_forms9HostImage*;
@@ -11051,6 +11079,7 @@
     _ZN[KRO]9gui_forms14ToastDismissal*;
     _ZN[KRO]9gui_forms14ToolStripPanel*;
     _ZN[KRO]9gui_forms14ToolTipRequest*;
+    _ZN[KRO]9gui_forms14TouchSelection*;
     _ZN[KRO]9gui_forms14TreeListColumn*;
     _ZN[KRO]9gui_forms14UserThemeFiles*;
     _ZN[KRO]9gui_forms14VectorDocument*;
@@ -12411,6 +12440,7 @@
     _ZN[KRO]9gui_forms9GridTrack*;
     _ZN[KRO]9gui_forms9HelpPlace*;
     _ZN[KRO]9gui_forms9HelpTopic*;
+    _ZN[KRO]9gui_forms9HitRegion*;
     _ZN[KRO]9gui_forms9HitTarget*;
     _ZN[KRO]9gui_forms9HostEvent*;
     _ZN[KRO]9gui_forms9HostImage*;
@@ -13065,6 +13095,7 @@
     _ZT[VIST]N9gui_forms14ToastDismissal*E;
     _ZT[VIST]N9gui_forms14ToolStripPanel*E;
     _ZT[VIST]N9gui_forms14ToolTipRequest*E;
+    _ZT[VIST]N9gui_forms14TouchSelection*E;
     _ZT[VIST]N9gui_forms14TreeListColumn*E;
     _ZT[VIST]N9gui_forms14UserThemeFiles*E;
     _ZT[VIST]N9gui_forms14VectorDocument*E;
@@ -14425,6 +14456,7 @@
     _ZT[VIST]N9gui_forms9GridTrack*E;
     _ZT[VIST]N9gui_forms9HelpPlace*E;
     _ZT[VIST]N9gui_forms9HelpTopic*E;
+    _ZT[VIST]N9gui_forms9HitRegion*E;
     _ZT[VIST]N9gui_forms9HitTarget*E;
     _ZT[VIST]N9gui_forms9HostEvent*E;
     _ZT[VIST]N9gui_forms9HostImage*E;
@@ -15079,6 +15111,7 @@
     _ZT[hvc]*9gui_forms14ToastDismissal*;
     _ZT[hvc]*9gui_forms14ToolStripPanel*;
     _ZT[hvc]*9gui_forms14ToolTipRequest*;
+    _ZT[hvc]*9gui_forms14TouchSelection*;
     _ZT[hvc]*9gui_forms14TreeListColumn*;
     _ZT[hvc]*9gui_forms14UserThemeFiles*;
     _ZT[hvc]*9gui_forms14VectorDocument*;
@@ -16439,6 +16472,7 @@
     _ZT[hvc]*9gui_forms9GridTrack*;
     _ZT[hvc]*9gui_forms9HelpPlace*;
     _ZT[hvc]*9gui_forms9HelpTopic*;
+    _ZT[hvc]*9gui_forms9HitRegion*;
     _ZT[hvc]*9gui_forms9HitTarget*;
     _ZT[hvc]*9gui_forms9HostEvent*;
     _ZT[hvc]*9gui_forms9HostImage*;
@@ -17093,6 +17127,7 @@
     _ZZN9gui_forms14ToastDismissal*;
     _ZZN9gui_forms14ToolStripPanel*;
     _ZZN9gui_forms14ToolTipRequest*;
+    _ZZN9gui_forms14TouchSelection*;
     _ZZN9gui_forms14TreeListColumn*;
     _ZZN9gui_forms14UserThemeFiles*;
     _ZZN9gui_forms14VectorDocument*;
@@ -18453,6 +18488,7 @@
     _ZZN9gui_forms9GridTrack*;
     _ZZN9gui_forms9HelpPlace*;
     _ZZN9gui_forms9HelpTopic*;
+    _ZZN9gui_forms9HitRegion*;
     _ZZN9gui_forms9HitTarget*;
     _ZZN9gui_forms9HostEvent*;
     _ZZN9gui_forms9HostImage*;
@@ -19107,6 +19143,7 @@
     _ZZNK9gui_forms14ToastDismissal*;
     _ZZNK9gui_forms14ToolStripPanel*;
     _ZZNK9gui_forms14ToolTipRequest*;
+    _ZZNK9gui_forms14TouchSelection*;
     _ZZNK9gui_forms14TreeListColumn*;
     _ZZNK9gui_forms14UserThemeFiles*;
     _ZZNK9gui_forms14VectorDocument*;
@@ -20467,6 +20504,7 @@
     _ZZNK9gui_forms9GridTrack*;
     _ZZNK9gui_forms9HelpPlace*;
     _ZZNK9gui_forms9HelpTopic*;
+    _ZZNK9gui_forms9HitRegion*;
     _ZZNK9gui_forms9HitTarget*;
     _ZZNK9gui_forms9HostEvent*;
     _ZZNK9gui_forms9HostImage*;

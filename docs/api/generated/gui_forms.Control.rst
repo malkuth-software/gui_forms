@@ -2760,6 +2760,10 @@ gui_forms::Control
 
       Whether Click, MouseClick, DoubleClick and MouseDoubleClick are raised for the primary button only. The base answers false: as in WinForms, a release of any button over the control it pressed is a click. ButtonBase answers true.
 
+   .. cpp:function:: virtual bool takes_touch_press() const
+
+      Whether the control is a touch target: a touch in its owned padding (owned_hit_padding, part_shape.hpp) outside its bounds may select it (SurfaceRoot's touch selection, read when the window lays out its touch targets). The base answers :cpp:member:`focusable <gui_forms::Control::focusable>`: a control that takes focus takes presses. A type that takes presses without focus (a link, a strip of items) answers true. A click never reads it.
+
    .. cpp:function:: virtual const ControlAnatomy& anatomy() const noexcept
 
       Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
@@ -3331,6 +3335,12 @@ gui_forms::Control
 
       Where the dock and anchor layout puts ``child``, an undocked child, in ``client``: its anchor reference carried to ``client``, or its requested bounds before a sized layout took a reference. A scrolling container measures its content by it, since a child anchored to an edge moves with that edge and is never overflow, whatever its requested bounds.
 
+   .. cpp:function:: Size anchored_child_reach(const Control& child, Rect client) const noexcept
+
+      *Protected.*
+
+      How far ``child``, an undocked child, reaches in ``client`` on each axis, from the control's origin: the client extent it needs not to be cut off. On an axis it is anchored to the far edge of, it follows that edge, so a narrower viewport (a scroll bar's share) moves it in: there it needs its distances from the anchored edges and, anchored to the far edge alone, its size; elsewhere, where it lies (the far edge of anchored_child_bounds, its near edge no less than 0).
+
    .. cpp:function:: void set_child_layout(const Ptr& child, Rect bounds)
 
       *Protected.*
@@ -3565,7 +3575,7 @@ gui_forms::Control
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Control``. Members declared here and by the counterpart: 343 supported, 52 deferred, 115 excluded, 108 unclassified; 261 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Control``. Members declared here and by the counterpart: 343 supported, 52 deferred, 115 excluded, 109 unclassified; 262 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -6007,6 +6017,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 343 supp
    * - method
      - GUI.Forms-only
      - ``supports_dialog_command``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``takes_touch_press``
      - unclassified (untested)
    * - method
      - GUI.Forms-only
