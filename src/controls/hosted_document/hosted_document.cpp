@@ -1131,6 +1131,17 @@ void HostedDocument::append_interactions(std::vector<InteractionDeclaration>& in
     interactions.insert(interactions.end(), hosted_document_interactions.begin(), hosted_document_interactions.end());
 }
 
+const ControlAnatomy& HostedDocument::anatomy() const noexcept {
+    static const ControlAnatomy document{
+        .control_id = "hosted_document",
+        .parts = base_control_anatomy().parts,
+        .states = base_control_anatomy().states,
+        .custom_states = {},
+        .item_systems = {},
+    };
+    return document;
+}
+
 SemanticDescriptor HostedDocument::semantic_descriptor() const {
     SemanticDescriptor descriptor{};
     descriptor.role = SemanticRole::document;

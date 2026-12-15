@@ -236,6 +236,8 @@ public:
     [[nodiscard]] Event<>& menu_changed() noexcept { return menu_changed_; }
 
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
+    // The base anatomy (region and focus) under the registry's name.
+    [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
     bool on_semantic_child_action(std::string_view stable_id, SemanticAction action,
