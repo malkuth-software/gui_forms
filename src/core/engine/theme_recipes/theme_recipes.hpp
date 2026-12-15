@@ -24,17 +24,39 @@ namespace gui_forms::detail {
 // outline no width.
 void apply_recipe_fields(const CompiledThemeRules::RecipeResolution& fields, ControlVisualRecipe& recipe) noexcept;
 
+// The text a state layer keeps readable (gui-study item 27): the part's
+// text, which is also the colour the layer lays, its muted text, and the
+// floor both hold over the layered ground (text_contrast_minimum).
+struct StateLayerText final {
+    Color text{};
+    Color muted_text{};
+    double floor{};
+};
+
+// `recipe`'s text and muted text, with the floor of the presentation
+// (`high_contrast`, GUI.Forms' own high contrast).
+[[nodiscard]] StateLayerText state_layer_text(const ControlVisualRecipe& recipe, bool high_contrast) noexcept;
+
 // The state derivation (gui-study item 27; gui_forms/theme/state_layers)
 // over a material assembled from `resolution`'s fields, in place: each fill
 // layer a declaration set whose rule names no derived state (the colour
 // layer, from `background-color`; the image layers, from the `background`
-// layers) takes `content` laid over it at the layer's strength, then,
+// layers) takes `text.text` laid over it at the layer's strength, then,
 // disabled, keeps `table.disabled_ground` of its alpha; a disabled part's
 // border colours so set keep `table.disabled_content` of theirs. Layers the
 // floor gave are left alone: the floor's record for the state is derived
 // already. Nothing for a part with no layer and no disabled state.
+//
+// The strength is capped at the floor: an enabled part's layer is the
+// table's strength where `text.text` and `text.muted_text` still reach
+// `text.floor` over the layered face, else the highest strength below it at
+// which both do (measured as the contrast report measures a face). A face
+// below the floor at rest keeps its rest ratio: the layer never lowers it.
+// The text colours are never changed. A disabled part's text is exempt
+// from the floor (WCAG 2 exempts inactive components) and takes the
+// table's strength. Copies `material` while it measures, so it allocates.
 void apply_state_layers(const StateLayerTable& table, const CompiledThemeRules::Resolution& resolution,
-                        Color content, SurfaceMaterial& material) noexcept;
+                        const StateLayerText& text, SurfaceMaterial& material);
 
 // As apply_state_layers for the recipe's text colours: a disabled
 // control's text, muted text and glyph colours that `fields` set without
@@ -54,9 +76,9 @@ void apply_disabled_text(const StateLayerTable& table, const CompiledThemeRules:
 // box-independent geometry (gradients without corners, absolute corners),
 // plain colours and lengths (no currentcolor, inherit or em). Every state
 // slot no state-naming rule sets follows `table` (apply_state_layers and
-// apply_disabled_text, the content colour the record's text). The high
-// contrast and dark records are left at their defaults, as Theme::create
-// fills them.
+// apply_disabled_text, the content colour the record's text, the floor
+// the ordinary presentation's). The high contrast and dark records are
+// left at their defaults, as Theme::create fills them.
 void fill_family_recipes(const CompiledThemeRules& rules, ControlVisualRole role, const ControlVisualRecipe& base,
                          const StateLayerTable& table, ControlRoleRecipes& recipes);
 

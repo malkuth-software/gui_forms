@@ -2,10 +2,13 @@
 
 #include "gui_forms/theme/theme/theme.hpp"
 
+#include "../../theme/contrast/theme_contrast.hpp"
 #include "../../theme/theme/visual_context_states.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
+#include <span>
 #include <stxlib/optional.hpp>
 #include <utility>
 
@@ -340,6 +343,102 @@ void derive_fill_layer(const StateLayerTable& table, double strength, bool disab
     }
 }
 
+// The fill layers the rule derives (apply_state_layers): the colour layer
+// compose_fills made first, where it shows, and the declared image layers
+// it made last, each through derive_fill_layer.
+void derive_fills(const StateLayerTable& table, const CompiledThemeRules::Resolution& resolution, double strength,
+                  bool disabled, Color content, SurfaceMaterial& material) noexcept {
+    const MaterialDeclaration* const colour =
+        resolution.materials[static_cast<std::size_t>(MaterialField::background_colour)];
+    const MaterialDeclaration* const images = resolution.materials[static_cast<std::size_t>(MaterialField::fills)];
+    if (derives(resolution, MaterialField::background_colour) && (*colour).colour.alpha != 0U &&
+        !material.fills.empty() && material.fills.front().kind == MaterialFillKind::solid) {
+        derive_fill_layer(table, strength, disabled, content, material.fills.front());
+    }
+    if (derives(resolution, MaterialField::fills)) {
+        const std::size_t declared = std::min((*images).fills.size(), material.fills.size());
+        for (std::size_t at = material.fills.size() - declared; at < material.fills.size(); ++at) {
+            derive_fill_layer(table, strength, disabled, content, material.fills[at]);
+        }
+    }
+}
+
+// The surround a layered face is measured over: white paper, where the
+// contrast report's surround begins. The layer keeps each fill's alpha, so
+// an opaque face (every stock layered face is one) reads the same over any
+// surround; a translucent one is measured as if over paper.
+constexpr Color measured_paper = Color::rgba(255, 255, 255);
+
+// Halvings of the search for the capped strength: 2^-12 of the table's
+// strength is finer than one step of an 8-bit channel (1/255), so a finer
+// strength would not change the layered colour.
+constexpr std::size_t cap_halvings = 12U;
+
+// The text a layer keeps readable (StateLayerText) as the contrast report
+// measures it: the text, then the muted text.
+constexpr std::size_t measured_ink_count = 2U;
+using MeasuredInks = std::array<Color, measured_ink_count>;
+using InkRatios = std::array<double, measured_ink_count>;
+
+// Whether every ink in `material` derived at `strength` reaches its
+// target, the derivation made in `trial` (a copy kept for the search, its
+// fills assigned again from `material` each time, so it reuses their
+// storage). A face that cannot be sampled reaches none.
+bool layer_holds(const StateLayerTable& table, const CompiledThemeRules::Resolution& resolution, double strength,
+                 const MeasuredInks& inks, const InkRatios& targets, const SurfaceMaterial& material,
+                 SurfaceMaterial& trial) {
+    trial.fills = material.fills;
+    derive_fills(table, resolution, strength, false, inks[0], trial);
+    InkRatios ratios{};
+    const std::span<const Color> measured(inks.data(), inks.size());
+    if (!worst_text_contrast(trial, measured_paper, measured, std::span<double>(ratios.data(), ratios.size()))) {
+        return false;
+    }
+    bool holds = true;
+    for (std::size_t index = 0U; index < measured_ink_count; ++index) {
+        holds = holds && ratios[index] >= targets[index];
+    }
+    return holds;
+}
+
+// The strength an enabled part's layer takes (apply_state_layers): the
+// table's `strength` where the text keeps its floor over the layered face,
+// else the highest strength below it at which it does. Each ink's target
+// is the floor, or its own ratio at rest where that is lower already: a
+// face below its floor at rest is the theme's, and the layer only never
+// lowers it further (each ink apart, since a layer toward the text colour
+// can lift a dark muted text while it sinks the text). The search keeps a
+// strength measured holding (0 holds by construction), so its answer
+// holds even where a ratio does not fall steadily with the strength. A
+// face that cannot be sampled is not measured by the report either and
+// keeps the table's strength.
+double capped_strength(const StateLayerTable& table, const CompiledThemeRules::Resolution& resolution,
+                       double strength, const StateLayerText& text, const SurfaceMaterial& material) {
+    const MeasuredInks inks{text.text, text.muted_text};
+    InkRatios rest{};
+    const std::span<const Color> measured(inks.data(), inks.size());
+    if (!worst_text_contrast(material, measured_paper, measured, std::span<double>(rest.data(), rest.size()))) {
+        return strength;
+    }
+    InkRatios targets{};
+    for (std::size_t index = 0U; index < measured_ink_count; ++index) {
+        targets[index] = std::min(text.floor, rest[index]);
+    }
+    SurfaceMaterial trial = material;
+    if (layer_holds(table, resolution, strength, inks, targets, material, trial)) {
+        return strength;
+    }
+    double held = 0.0;
+    double over = strength;
+    for (std::size_t halving = 0U; halving < cap_halvings; ++halving) {
+        const double middle = 0.5 * (held + over);
+        const bool holds = layer_holds(table, resolution, middle, inks, targets, material, trial);
+        held = holds ? middle : held;
+        over = holds ? over : middle;
+    }
+    return held;
+}
+
 void lower_border(const StateLayerTable& table, const CompiledThemeRules::Resolution& resolution,
                   MaterialField colour_field, stxlib::Optional<MaterialBorder>& edge) noexcept {
     MaterialBorder* const border = edge.value();
@@ -360,28 +459,24 @@ void lower_text(const StateLayerTable& table, const CompiledThemeRules::RecipeRe
 
 } // namespace
 
+StateLayerText state_layer_text(const ControlVisualRecipe& recipe, bool high_contrast) noexcept {
+    const StateLayerText text{recipe.text, recipe.muted_text, text_contrast_minimum(high_contrast)};
+    return text;
+}
+
 void apply_state_layers(const StateLayerTable& table, const CompiledThemeRules::Resolution& resolution,
-                        Color content, SurfaceMaterial& material) noexcept {
-    const double strength = state_layer_strength(table, resolution.state_layer);
+                        const StateLayerText& text, SurfaceMaterial& material) {
+    const double table_strength = state_layer_strength(table, resolution.state_layer);
     const bool disabled = resolution.state_disabled;
-    if (strength <= 0.0 && !disabled) {
+    if (table_strength <= 0.0 && !disabled) {
         return;
     }
-    // The layers compose_fills made: the declared colour first (where it
-    // shows), the declared image layers last.
-    const MaterialDeclaration* const colour =
-        resolution.materials[static_cast<std::size_t>(MaterialField::background_colour)];
-    const MaterialDeclaration* const images = resolution.materials[static_cast<std::size_t>(MaterialField::fills)];
-    if (derives(resolution, MaterialField::background_colour) && (*colour).colour.alpha != 0U &&
-        !material.fills.empty() && material.fills.front().kind == MaterialFillKind::solid) {
-        derive_fill_layer(table, strength, disabled, content, material.fills.front());
-    }
-    if (derives(resolution, MaterialField::fills)) {
-        const std::size_t declared = std::min((*images).fills.size(), material.fills.size());
-        for (std::size_t at = material.fills.size() - declared; at < material.fills.size(); ++at) {
-            derive_fill_layer(table, strength, disabled, content, material.fills[at]);
-        }
-    }
+    // The cap holds enabled text to its floor; a disabled part's text is
+    // exempt (WCAG 2's inactive components), so its layer is the table's.
+    const bool capped = table_strength > 0.0 && !disabled;
+    const double strength =
+        capped ? capped_strength(table, resolution, table_strength, text, material) : table_strength;
+    derive_fills(table, resolution, strength, disabled, text.text, material);
     if (!disabled) {
         return;
     }
@@ -420,7 +515,7 @@ void fill_family_recipes(const CompiledThemeRules& rules, ControlVisualRole role
             ControlVisualRecipe value = base;
             assemble_material(base.material, resolution.materials, unit_box, value.material);
             apply_recipe_fields(fields, value);
-            apply_state_layers(table, resolution, value.text, value.material);
+            apply_state_layers(table, resolution, state_layer_text(value, false), value.material);
             apply_disabled_text(table, fields, value);
             ControlVisualRecipe& target = context.selected ? recipes.selected[index] : recipes.ordinary[index];
             target = std::move(value);
@@ -445,7 +540,7 @@ ControlVisualRecipe resolve_family_recipe(const Theme& theme, ControlVisualRole 
     assemble_material(floor.material, resolution.materials, unit_box, value.material);
     apply_recipe_fields(fields, value);
     const StateLayerTable& table = theme.structure().state_layers;
-    apply_state_layers(table, resolution, value.text, value.material);
+    apply_state_layers(table, resolution, state_layer_text(value, context.high_contrast), value.material);
     apply_disabled_text(table, fields, value);
     return value;
 }

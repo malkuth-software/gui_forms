@@ -13,7 +13,12 @@
 // naming the state sets the slot itself, which is then used as set:
 //
 // - hover, focus, pressed and dragged are a layer of the part's content
-//   colour (its text) over its ground (its fills) at the state's strength;
+//   colour (its text) over its ground (its fills) at the state's strength,
+//   capped at the floor: where the table's strength would take the part's
+//   text or muted text below its contrast floor over the layered ground
+//   (4.5:1, 7:1 in GUI.Forms' high contrast), the layer takes the highest
+//   strength at which both still reach it, measured from the part's own
+//   colours. The text colours never change;
 // - disabled lowers the content and the ground by fixed shares of their
 //   alpha.
 //
@@ -41,7 +46,8 @@ enum class StateLayer : std::uint8_t {
 };
 
 // The derivation's strengths: each interaction layer's share of the content
-// colour over the ground (0 to 1), and the shares of alpha a disabled part
+// colour over the ground (0 to 1; the most a layer takes, capped per part
+// at the contrast floor), and the shares of alpha a disabled part
 // keeps of its content and its ground (0 to 1).
 struct GUI_FORMS_API StateLayerTable final {
     double hover{0.08};

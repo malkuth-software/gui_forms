@@ -183,10 +183,13 @@ struct GUI_FORMS_API AssembledPartMaterial final {
     // The part's device pixel, for its physical lengths (gui-study item 25).
     double device_pixel{};
     // The state rule's inputs (gui-study item 27): the part's layer, its
-    // disabled state and the content colour laid over its fills.
+    // disabled state, the content colour laid over its fills, and the muted
+    // text and floor that cap the layer's strength with it.
     StateLayer state_layer{StateLayer::none};
     bool state_disabled{};
     Color state_content{};
+    Color state_muted_text{};
+    double state_floor{};
     SurfaceMaterial floor{};
     SurfaceMaterial material{};
 };

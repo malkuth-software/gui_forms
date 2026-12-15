@@ -834,11 +834,12 @@ constexpr double built_in_group_margin = 4.0;
 // Whether `assembled` was assembled from `floor` and the winning fields of
 // `resolution` in the compiled rules numbered `rules_serial`.
 // What the state rule derives an assembly with (gui-study item 27): the
-// theme's table and the part's content colour; no table where the pass
+// theme's table, and the part's text (the colour laid over its fills), muted
+// text and their floor, which cap the layer; no table where the pass
 // derives nothing (forced high contrast's content colours).
 struct StateRuleInput final {
     const StateLayerTable* table{};
-    Color content{};
+    detail::StateLayerText text{};
 };
 
 bool same_assembly(const AssembledPartMaterial& assembled, std::uint64_t rules_serial, const SurfaceMaterial& floor,
@@ -865,7 +866,8 @@ bool same_assembly(const AssembledPartMaterial& assembled, std::uint64_t rules_s
     const StateLayer layer = state.table != nullptr ? resolution.state_layer : StateLayer::none;
     const bool disabled = state.table != nullptr && resolution.state_disabled;
     if (assembled.state_layer != layer || assembled.state_disabled != disabled ||
-        !(assembled.state_content == state.content)) {
+        !(assembled.state_content == state.text.text) || !(assembled.state_muted_text == state.text.muted_text) ||
+        assembled.state_floor != state.text.floor) {
         return false;
     }
     const bool same_floor = assembled.floor == floor;
@@ -889,11 +891,13 @@ void assemble_into(AssembledPartMaterial& held, std::uint64_t rules_serial, cons
     held.current_colour = context.current_colour;
     held.state_layer = state.table != nullptr ? resolution.state_layer : StateLayer::none;
     held.state_disabled = state.table != nullptr && resolution.state_disabled;
-    held.state_content = state.content;
+    held.state_content = state.text.text;
+    held.state_muted_text = state.text.muted_text;
+    held.state_floor = state.text.floor;
     held.floor = floor;
     assemble_material(floor, resolution.materials, size, context, held.material);
     if (state.table != nullptr) {
-        detail::apply_state_layers(*state.table, resolution, state.content, held.material);
+        detail::apply_state_layers(*state.table, resolution, state.text, held.material);
     }
 }
 
@@ -1904,7 +1908,7 @@ const SurfaceMaterial* ThemeEngine::built_in_part_material(const Control& contro
     StateRuleInput state{};
     if (!part.content_color.present()) {
         state.table = &theme.structure().state_layers;
-        state.content = floor.recipe().text;
+        state.text = detail::state_layer_text(floor.recipe(), context.high_contrast);
     }
     if (darkened) {
         const stxlib::Optional<ControlVisualRole> darkened_role = stxlib::Optional<ControlVisualRole>::of(part.family);
@@ -2096,7 +2100,7 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
                                     (*window).metrics()};
             StateRuleInput state{};
             state.table = &theme.structure().state_layers;
-            state.content = light.text;
+            state.text = detail::state_layer_text(light, light_context.high_contrast);
             request.target.material = &unkept_assembly(unkept, rules_.serial(), light.material, part.bounds,
                                                        relative, resolution,
                                                        stxlib::Optional<ControlVisualRole>::of((*material_role.value())),
@@ -2121,7 +2125,7 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
             StateRuleInput state{};
             if (!part.content_color.present()) {
                 state.table = &control.effective_theme().structure().state_layers;
-                state.content = recipe.text;
+                state.text = detail::state_layer_text(recipe, context.high_contrast);
             }
             request.target.material = &authored_material(unkept, run.kept, rules_.serial(), recipe.material,
                                                          part.bounds, relative, resolution, (*window).metrics(), state);
