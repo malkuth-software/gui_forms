@@ -31,14 +31,17 @@ struct SettingsFieldsState;
 // also write them by hand.
 //
 // Each setting is kept in the preferences file of gui_forms::Settings
-// (settings.hpp, over stxlib::settings), so the store's rules hold: only
-// changed values are written (a key the user never changed stays at the
-// schema's default, and a later default reaches it), a kept value that
-// fails its type or range is read as the default with a diagnostic, keys a
-// newer schema added read as their defaults beside the old values, and keys
-// an older one does not know are kept. A schema adds keys without changing
-// the preferences version; the version (SettingsPlan::create) changes only
-// with a migration.
+// (settings.hpp, over stxlib::settings), as one line of text or none.
+// Defaults are not stored: a setting set to its default (or reset) has no
+// line, so a later default reaches it. Opening checks every stored value
+// against the current declarations, whatever the preferences version: a
+// value whose key and type still match and which still reads (its range,
+// its choices, its bound) is kept; a value of a setting whose type changed,
+// or which no longer reads, is dropped with one diagnostic, as is a setting
+// the earlier declarations named and these do not. Keys a newer schema added
+// read as their defaults. Raising the version (SettingsPlan::create) never
+// loses the values that still read: declare_settings adds a step from every
+// older version that keeps the file's entries.
 //
 // A form binds a control to a setting by its key, with no handler code:
 // the key is the field of one record a SettingsFields serves
@@ -102,14 +105,19 @@ struct GUI_FORMS_API SettingDeclaration final {
 };
 
 // Declares `declarations` among `plan`'s preferences
-// (SettingsPlan::preferences), before Settings::open: a boolean, integer,
-// real or choice key as itself, a text or path as text of its bound, a
-// colour as nine bytes of text. Fails, as the schema's add_* calls fail,
-// at the first declaration the schema refuses (a repeated, malformed or
-// secret key, a default outside its range), the keys before it added; and
-// with invalid_argument (invalid_name) for a key under "ribbon." or
-// "bookmarks.", or one that is not a stable ID's spelling, before anything
-// is added.
+// (SettingsPlan::preferences), before Settings::open, once per plan: each
+// key as a list of at most one text (the stored value, or none for the
+// default), and "gui-forms.setting-types", the declared types a later
+// schema compares with. These keys are SettingsFields' own: read and write
+// them through it, not through Settings::preferences(). Adds a migration
+// step that keeps every entry from each version below the plan's, except a
+// version whose step the program added first (add_migration before this
+// call). Fails with invalid_argument before anything is added:
+// invalid_name for a key that is not a stable ID's spelling, is repeated,
+// names a secret or lies under "ribbon.", "bookmarks." or "gui-forms.";
+// invalid_value for a default outside its range or bound, an integer range
+// past setting_integer_limit, or a choice list that is empty or repeats a
+// name. Then fails as the schema's add_text_list fails.
 [[nodiscard]] GUI_FORMS_API stxlib::OperationStatus declare_settings(SettingsPlan& plan,
                                                                      std::span<const SettingDeclaration> declarations);
 
@@ -122,9 +130,16 @@ enum class SettingIssue : std::uint8_t {
     not_a_colour = 1,
     // A path holding a control byte.
     not_a_path = 2,
+    // The setting's type differs from the one the earlier declarations
+    // recorded; its stored value is dropped.
+    type_changed = 3,
+    // The earlier declarations named this key and these do not; its line,
+    // if any, is no longer read (stxlib keeps a key it does not declare).
+    removed = 4,
 };
 
-// One refused kept value: the setting reads as its default.
+// One refused kept value: the setting reads as its default (for removed,
+// the key is no longer declared).
 struct GUI_FORMS_API SettingDiagnostic final {
     std::string key{};
     SettingIssue issue{SettingIssue::invalid_value};
@@ -133,10 +148,10 @@ struct GUI_FORMS_API SettingDiagnostic final {
 // The declared settings of one open Settings, as typed values and as the
 // fields of one record a form binds. Move-only.
 //
-// Opening (the constructor) reads every declared key once. A kept colour or
-// path that does not read is reset to its default, a change the next save
-// writes, so the file's bad value goes and the default is not stored; every
-// refused value, the store's or this layer's, is one diagnostic.
+// Opening (the constructor) checks every stored value once against its
+// declaration (above). A dropped value is a change the next save writes,
+// so it leaves the file; every dropped value and removed key is one
+// diagnostic.
 //
 // The record (make_binding_source) has one field per key, named by the key:
 // boolean a boolean, integer and number a number, text and path text,
@@ -151,6 +166,8 @@ public:
     // this and every source it made. The declarations must be those
     // declare_settings added to the plan `settings` opened with: a key the
     // store does not declare fails fast (stxlib::settings::Store's rule).
+    // A read-only store (a newer program's file) keeps what it cannot drop;
+    // those settings read as their defaults all the same.
     // Throws std::bad_alloc.
     SettingsFields(Settings& settings, std::span<const SettingDeclaration> declarations);
 
@@ -180,8 +197,10 @@ public:
     // Changes, kept until Settings::save. A value outside the setting's
     // range or type fails with invalid_argument (invalid_value), changing
     // nothing; text that is not UTF-8, a path with a control byte or a
-    // choice index past the choices too. Setting the default writes it as
-    // a change (the store's rule); reset() goes back to the default.
+    // choice index past the choices too. A value equal to the default
+    // removes the stored value, as reset() does: after any sequence of
+    // writes the store holds exactly the settings that differ from their
+    // defaults.
     [[nodiscard]] stxlib::OperationStatus set_boolean(std::string_view key, bool value);
     [[nodiscard]] stxlib::OperationStatus set_integer(std::string_view key, std::int64_t value);
     [[nodiscard]] stxlib::OperationStatus set_number(std::string_view key, double value);

@@ -109,6 +109,9 @@ constexpr stx::Array<std::string_view, 8> secret_segments{
     if (key.starts_with("ribbon.") || key.starts_with("bookmarks.")) {
         return "ribbon. and bookmarks. are gui_forms::Settings' own: " + std::string(key);
     }
+    if (key.starts_with("gui-forms.")) {
+        return "gui-forms. is the settings layer's own: " + std::string(key);
+    }
     const std::size_t dot = key.rfind('.');
     const std::string_view last = dot == std::string_view::npos ? key : key.substr(dot + 1U);
     for (const std::string_view secret : secret_segments.view()) {

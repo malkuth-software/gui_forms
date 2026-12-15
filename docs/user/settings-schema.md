@@ -60,13 +60,13 @@ std::shared_ptr<gui_forms::BindingSource> source = settings.fields().make_bindin
 
 | Type | Default | Further attributes | Editor in the settings form | Kept as |
 |---|---|---|---|---|
-| `bool` | `true`, `false` | | `check-box`, `checked` | boolean |
-| `integer` | an integer in range | `minimum`, `maximum` (within ±2^53) | `numeric-up-down`, `value`, no decimals | integer |
-| `number` | a number in range | `minimum`, `maximum`, `decimal-places` (0–12, default 2) | `numeric-up-down`, `value` | real |
-| `text` | the text | `maximum-bytes` (1–65536, default 1024) | `text-box`, `text` | text |
-| `choice` | an option's `name` | 1–256 `option` children, each with `name` and `label` | `combo-box`, `selected-index` | choice |
-| `colour` | `#RRGGBB` or `#RRGGBBAA` | | `color-value-editor`, `value` | text `#RRGGBBAA` |
-| `path` | the path | `maximum-bytes` (default 4096); no control characters | `text-box`, `text` | text |
+| `bool` | `true`, `false` | | `check-box`, `checked` | `true` or `false` |
+| `integer` | an integer in range | `minimum`, `maximum` (within ±2^53) | `numeric-up-down`, `value`, no decimals | decimal |
+| `number` | a number in range | `minimum`, `maximum`, `decimal-places` (0–12, default 2) | `numeric-up-down`, `value` | shortest decimal |
+| `text` | the text | `maximum-bytes` (1–65536, default 1024) | `text-box`, `text` | the text |
+| `choice` | an option's `name` | 1–256 `option` children, each with `name` and `label` | `combo-box`, `selected-index` | the option's `name` |
+| `colour` | `#RRGGBB` or `#RRGGBBAA` | | `color-value-editor`, `value` | `#RRGGBBAA` |
+| `path` | the path | `maximum-bytes` (default 4096); no control characters | `text-box`, `text` | the path |
 
 Every setting takes a `key`, a `type`, a `default` and a non-empty `label`, and
 may take a `description`. In the settings form, the label is the pair lead's
@@ -76,7 +76,8 @@ A key is made of dotted segments. Each segment is lowercase letters and digits,
 joined by `-`. The first segment begins with a letter, and the whole key is at
 most 64 bytes. Two kinds of key are refused:
 
-- keys under `ribbon.` or `bookmarks.`, which `Settings` uses itself;
+- keys under `ribbon.` or `bookmarks.`, which `Settings` uses itself, and
+  under `gui-forms.`, which the settings layer uses;
 - keys whose last segment names a secret, such as `password` or `token`.
   Settings files are not a secret store.
 
@@ -85,21 +86,37 @@ member names come out the same are refused.
 
 ## Loading, defaults and diagnostics
 
-Only changed values are written. A setting that was never changed has no line
-in the file and reads as its declared default. Changing the default in the
-schema therefore moves every user who has not changed that setting.
+Defaults are not stored. A setting that holds its default has no line in the
+file and reads as its declared default. Setting a value equal to the default,
+or calling `reset`, removes the line. After any sequence of writes the file
+holds exactly the settings whose values differ from their defaults. Changing a
+default in the schema therefore moves every user who has not changed that
+setting.
 
-A stored value outside its declared type or range is refused when the file is
-loaded. That setting then reads as its default, and the refusal is reported as
-one [`SettingDiagnostic`](../api/generated/gui_forms.SettingDiagnostic.rst) in
-`SettingsFields::diagnostics()`. This covers three cases:
+Beside the settings, the file keeps one line per setting under
+`gui-forms.setting-types`, naming its declared type. It is written once a
+setting holds a value, and again when the declarations change. A later schema
+compares its own types with it.
 
-- an integer out of range or not an integer;
-- a choice that names no option;
-- a colour or path the settings layer cannot read.
+Opening checks every stored value against the current declarations. A value is
+kept when its key and type still match and the value still passes the
+setting's checks: its range, its options, its byte bound. Otherwise the value
+is dropped, and the setting reads as its default. Each dropped value is one
+[`SettingDiagnostic`](../api/generated/gui_forms.SettingDiagnostic.rst) in
+`SettingsFields::diagnostics()`:
 
-A colour or path that cannot be read is also reset, so the next save removes
-it from the file.
+| Issue | Cause |
+|---|---|
+| `invalid_value` | an integer or number out of range or malformed, a choice that names no option, a text past its bound |
+| `not_a_colour` | a colour that is not `#RRGGBB` or `#RRGGBBAA` |
+| `not_a_path` | a path holding a control character |
+| `type_changed` | a setting whose declared type changed (an `integer` that became a `text`, for example) |
+| `removed` | a key the earlier declarations named and these do not |
+
+A dropped value is a change, so the next save removes it from the file. A
+removed key is no longer read. Its line stays in the file, because
+`stxlib::settings` keeps keys it does not declare for the programs that still
+do.
 
 Writes are checked the same way. A setter, or an editor's write through the
 binding, outside the type or range returns a failure (`out_of_range` for a
@@ -107,12 +124,13 @@ binding write) and the stored value stays unchanged. Reading or writing a key
 the schema does not declare, or as another type, is a defect in the program,
 and it fails fast.
 
-Adding a setting needs no version change. A file saved before the setting
-existed keeps all its other values, and the new setting reads as its default.
-Removing or renaming a setting, or changing its type, is a migration: raise the
-`preferences_version` of `SettingsPlan::create` and add the step
-(`Schema::add_migration`). If you raise the version without a step, older files
-are refused and their values are lost.
+None of this depends on the version. Adding, removing or retyping a setting,
+or narrowing its range, needs no version change. Raising the
+`preferences_version` of `SettingsPlan::create` keeps every value that still
+passes its checks. For each older version, `declare_settings` adds a migration
+step that carries the file's entries forward. A program that renames a key
+adds its own step (`Schema::add_migration`) before `declare_settings`, which
+then fills in only the versions without one.
 
 ## Refusals
 
