@@ -28,6 +28,8 @@
 // adds no second inset (the alignment audit, item 23, reports a doubled
 // one).
 
+#include "gui_forms/export/application_export.hpp"
+
 #include <array>
 #include <cstdint>
 #include <optional>
@@ -37,7 +39,7 @@ namespace gui_forms {
 
 enum class Spacing : std::uint8_t { optical, part, related, group, groups, section, region };
 
-struct SpacingName final {
+struct GUI_FORMS_API SpacingName final {
     std::string_view name{};
     Spacing spacing{};
     // Logical pixels.

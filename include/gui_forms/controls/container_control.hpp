@@ -91,7 +91,7 @@ protected:
     [[nodiscard]] virtual bool lays_out_runs() const noexcept;
 
     // What a layout reads of one item's operators (index_operators).
-    struct OperatorItem final {
+    struct GUI_FORMS_API OperatorItem final {
         PairRole role{PairRole::none};
         // On a subject: its lead; on a lead: its subject. Both are current
         // (direct children, alive and visible) or the item has no role.

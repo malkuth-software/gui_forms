@@ -4,6 +4,7 @@
 // once, at construction, and the inspection read finds it from any control.
 
 #include "gui_forms/control.hpp"
+#include "gui_forms/export/application_export.hpp"
 #include "gui_forms/layout/geometry/geometry_facts.hpp"
 #include "gui_forms/layout/geometry/geometry_store.hpp"
 
@@ -11,7 +12,7 @@
 
 namespace gui_forms::detail {
 
-class ControlGeometryAccess final {
+class GUI_FORMS_API ControlGeometryAccess final {
 public:
     // Registers `store`, a member of `container`, and its client offset.
     static void hold(Control& container, const GeometryStore& store, GeometryClientOffset offset) noexcept {

@@ -28,7 +28,7 @@ inline constexpr std::uint32_t geometry_no_line = 0xFFFF'FFFFU;
 // content box's top left is the origin, before scrolling): its stable ID,
 // border and margin boxes, and its line (0-based), if any. `control` is
 // the item, written to by the relation facts; borrowed for the resolve.
-struct GeometryItemView final {
+struct GUI_FORMS_API GeometryItemView final {
     std::string_view id{};
     Rect border{};
     Rect margin{};
@@ -37,20 +37,20 @@ struct GeometryItemView final {
 };
 
 // A named grid area, in the same coordinates.
-struct GeometryAreaView final {
+struct GUI_FORMS_API GeometryAreaView final {
     std::string_view name{};
     Rect bounds{};
 };
 
 // A gap between two rows (`row`: a horizontal band) or two columns.
-struct GeometryGutter final {
+struct GUI_FORMS_API GeometryGutter final {
     Rect bounds{};
     bool row{};
 };
 
 // What a container's kept layout gives its geometry. Borrowed for the
 // resolve.
-struct GeometryLayoutView final {
+struct GUI_FORMS_API GeometryLayoutView final {
     Size content{};
     bool right_to_left{};
     // The container's font basis, for em and rem lengths.
