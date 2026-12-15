@@ -438,7 +438,9 @@ std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowC
                             consumed_invalidations, chunks_rebuilt, chunks_reused);
         }
     }
-    // The focus ring over every plane, as the screen shows it.
+    // The focus ring over every plane, as the screen shows it: it is the
+    // window's, so a window capture has it and a control capture
+    // (capture_control) does not.
     const stx::Array<Rect, 1> ring_bounds{window_bounds};
     Access::emit_focus_ring(surface_, nullptr, ring_bounds);
     if (options.include_model_sign) {
@@ -510,7 +512,9 @@ std::optional<WindowCapture> detail::FrameSequence::capture_window(const WindowC
 
 // capture_window's sequence over one subtree: validate; record the
 // backplane under the area and the subtree's planes; replay offscreen; copy
-// the pixels out.
+// the pixels out. The picture is the subtree's own paint, so the window's
+// focus ring, drawn over every control rather than by one, is not in it,
+// even within the margin; the control's inner focus cues are.
 std::optional<WindowCapture> detail::FrameSequence::capture_control(const Control::Ptr& control,
                                                          const ControlCaptureOptions& options) {
     require_root_thread("capture_control");
@@ -1097,8 +1101,9 @@ stxlib::Optional<PaintReceipt> detail::FrameSequence::paint_rectangles_in_frame(
         // its colour lets it. Composed at present time instead (owner
         // ruling, 2026-12-04), the host draws it over its raster's copy.
         // The focus ring over every plane and overlay (gui-study item 26),
-        // unclipped by any control: under the band, which frames the
-        // window.
+        // clipped only by the window: under the band, which frames the
+        // window. Its damage is the overlay plane's, so no control under
+        // it repaints.
         Access::emit_focus_ring(surface_, direct, painted);
         if (!Access::band_composed_at_present(surface_)) {
             Access::emit_band(surface_, direct, painted);

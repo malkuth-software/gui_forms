@@ -1251,9 +1251,13 @@ Insets ButtonBase::resolved_visual_outsets(
     const Rect arranged = committed_arranged_bounds();
     Insets result = connected_surface_visual_outsets(
         recipe.material, connection_topology_, Size{arranged.width, arranged.height});
+    // The authored outline's room outside the box, only where the button
+    // paints that outline itself: where its window draws the focus ring,
+    // the outline stands down (paint_theme_cues), and room kept for it
+    // would make focus damage the neighbours under the window's ring.
     double cue_extent = 0.0;
     if (context.focused && recipe.authored_focus_outline &&
-        recipe.focus_width > 0.0) {
+        recipe.focus_width > 0.0 && !window_draws_focus_ring(*this)) {
         cue_extent = std::max(0.0, recipe.focus_offset + recipe.focus_width);
     }
     result.left = std::max(

@@ -2408,9 +2408,10 @@ protected:
     // and disconnects it otherwise. Root thread; does nothing on a root
     // with no Window.
     void refresh_band();
-    // The focus ring at the settle (gui-study item 26): where the focused
-    // control lies now, read from committed geometry after the layout,
-    // whether the cue shows and its colours. A ring that moved damages its
+    // The focus ring at the settle (gui-study item 26): the part of the
+    // focused control its ancestors show now (none when they show none),
+    // read from committed geometry after the layout, whether the cue shows
+    // and its colours. A ring that moved damages its
     // old and new rectangles in the overlay plane only: no control is
     // invalidated. Arms the pulse wake while a ring shows and motion runs,
     // and disconnects it otherwise. Root thread.

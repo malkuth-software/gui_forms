@@ -269,8 +269,14 @@ part, or its client rectangle when the control declares none.
   window ring through the theme. Inner cues still draw: a row's `row_focus`, a cell's
   `cell_focus`, a tab's `tab_focus`, an item's `item_focus` and the node canvas's node
   rings show which item inside the control has focus.
-- **Never clipped.** No control's clip or scroll viewport cuts the ring. A control
-  scrolled wholly out of its viewport shows none.
+- **Clipped only by the window.** The ring belongs to the window and is drawn above all
+  controls, so a panel's clip or scroll viewport never cuts it: around a control at a
+  clipping panel's edge it lies its outset past that edge. It goes around the part of
+  the control you can see, the control's box cut to each ancestor's client rectangle.
+  A control a panel clips is ringed around its visible part; a control scrolled wholly
+  out of view has no ring.
+- **No room in the control.** A control keeps no visual outset for an outer focus ring
+  it does not draw, so focus damages nothing outside the control's box.
 - **Physical lengths.** The stroke is 3 device pixels wide and lies 2 device pixels
   outside the part at every display scale. Both are `dpx` lengths the theme sets: a
   floor sheet's `@structure` writes `focus-ring: <width> <offset>`
@@ -284,7 +290,10 @@ part, or its client rectangle when the control declares none.
 - **Shown when** the focus cue is visible (`SurfaceRoot::focus_cue_visible`): keyboard
   and semantic navigation show it; a primary-pointer focus does not.
 
-Window captures (`capture_window`) include the ring as the screen shows it.
+Window captures (`capture_window`) include the ring as the screen shows it. A control
+capture (`capture_control`, `snapshot_control`) is the control's own paint: it has the
+control's inner cues but never the window's ring, even within its margin. Test the outer
+ring from a window capture.
 WPF and WinUI draw the focus visual in an adorner layer too, but they lay it out as an
 element per control. Here the window draws one ring, and it costs no layout.
 
