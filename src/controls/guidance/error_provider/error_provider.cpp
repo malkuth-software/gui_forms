@@ -45,6 +45,11 @@ struct ErrorProvider::Entry final {
     // window closes the overlay (its target disposed or hidden, a text-scale
     // change, the window going).
     SubscriptionToken closed_subscription;
+    // Visuals opened for the entry: each opening's layer and glyph take
+    // their own stable ids. A visual closed in this turn (a text-scale
+    // change closes every overlay) can still hold its ids until the window
+    // settles, and the one opened again at once must not reuse them.
+    std::uint64_t openings{};
 };
 
 struct ErrorProvider::TargetBoundsObserver final {
@@ -731,7 +736,9 @@ void ErrorProvider::open_visual(Entry& entry, const std::shared_ptr<Control>& ta
     Window* owner = bound_window();
     const std::uint64_t id = (*target).runtime_id().value;
     const std::string error_text = entry.error;
-    const std::string prefix = "error-provider." + std::to_string(provider_id_) + "." + std::to_string(id);
+    ++entry.openings;
+    const std::string prefix = "error-provider." + std::to_string(provider_id_) + "." + std::to_string(id) + "." +
+                               std::to_string(entry.openings);
     const std::shared_ptr<ErrorLayer> layer = make_control<ErrorLayer>(StableId(prefix + ".layer"));
     (*layer).set_requested_bounds({0.0, 0.0, (*owner).client_size().width, (*owner).client_size().height});
     const std::shared_ptr<ErrorGlyph> glyph = make_control<ErrorGlyph>(StableId(prefix + ".glyph"));
