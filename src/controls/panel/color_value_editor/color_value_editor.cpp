@@ -41,6 +41,8 @@ void ColorValueEditor::initialize_control_tree() {
         StableId(std::string(stable_id().value()) + ".text"),
         format_value(value_));
     (*editor_).font = FontSpec{FontRole::monospace, 9.5, 400, false};
+    // The field is a control of its own in the tree: it needs its own name.
+    (*editor_).accessible_name = "Colour value";
     // Enter commits the text (commit_text) and Escape restores the value
     // (cancel); neither goes further.
     (*editor_).accepts_enter = true;

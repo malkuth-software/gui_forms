@@ -22,8 +22,10 @@
 namespace gui_forms::gallery::pages {
 namespace {
 
-[[nodiscard]] std::shared_ptr<PlotView> plot_of(const char* stem, std::shared_ptr<PlotCustomSeries> series) {
+[[nodiscard]] std::shared_ptr<PlotView> plot_of(const char* stem, const char* name,
+                                                std::shared_ptr<PlotCustomSeries> series) {
     const std::shared_ptr<PlotView> plot = make_control<PlotView>(StableId(std::string("gallery.chart-marks.") + stem));
+    (*plot).accessible_name = name;
     const std::shared_ptr<PlotSeriesItem> item =
         make_control<PlotSeriesItem>(StableId(std::string("gallery.chart-marks.") + stem + ".series"));
     (*item).set_custom(std::move(series));
@@ -78,13 +80,13 @@ void add_chart_marks(const std::shared_ptr<Surface>& page, const std::shared_ptr
                      "the built-in kinds.");
     const std::shared_ptr<LayoutGroup> stock = group("gallery.chart-marks.stock-group", "Candlestick", {460.0, 300.0});
     body.add_at(stock, {24.0, 92.0, 460.0, 300.0});
-    (*stock).add_at(plot_of("candles", candles()), {12.0, 30.0, 436.0, 258.0});
+    (*stock).add_at(plot_of("candles", "Candlestick chart", candles()), {12.0, 30.0, 436.0, 258.0});
     const std::shared_ptr<LayoutGroup> spider = group("gallery.chart-marks.radar-group", "Radar", {460.0, 300.0});
     body.add_at(spider, {504.0, 92.0, 460.0, 300.0});
-    (*spider).add_at(plot_of("radar", radar()), {12.0, 30.0, 436.0, 258.0});
+    (*spider).add_at(plot_of("radar", "Radar chart", radar()), {12.0, 30.0, 436.0, 258.0});
     const std::shared_ptr<LayoutGroup> flows = group("gallery.chart-marks.sankey-group", "Sankey", {940.0, 220.0});
     body.add_at(flows, {24.0, 404.0, 940.0, 220.0});
-    (*flows).add_at(plot_of("sankey", sankey()), {12.0, 30.0, 916.0, 178.0});
+    (*flows).add_at(plot_of("sankey", "Sankey diagram", sankey()), {12.0, 30.0, 916.0, 178.0});
 }
 
 } // namespace gui_forms::gallery::pages

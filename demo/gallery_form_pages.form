@@ -83,6 +83,7 @@
       <bind property="value" to="slider"/>
     </track-bar>
     <progress-bar id="gallery.progress"
+        accessible-name="Progress"
         minimum="0"
         maximum="100"
         bounds="10 56 640 20">

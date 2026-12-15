@@ -157,6 +157,7 @@ public:
             (*gauge).maximum = 100.0;
             (*gauge).tick_frequency = 2.0;
             (*gauge).units = "kPa";
+            (*gauge).accessible_name = std::string(sample.caption);
             (*gauge).value = sample.value;
             (*gauge).backlight = sample.backlight;
             (*gauge).set_theme_override(material);

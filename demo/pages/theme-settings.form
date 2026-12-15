@@ -136,9 +136,11 @@
                 checked="true"/>
             <span anchor="1 0" columns="2"/>
             <text-box id="gallery.theme-settings.preview.text"
+                accessible-name="Preview text"
                 cell="1 0"
                 text="Editable text"/>
             <combo-box id="gallery.theme-settings.preview.choice"
+                accessible-name="Preview choice"
                 items="'First choice' 'Second choice' 'Third choice'"/>
             <color-value-editor id="gallery.theme-settings.preview.seed"
                 accessible-name="Seed color for lodestone and candy"/>

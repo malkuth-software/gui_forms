@@ -251,6 +251,7 @@
               visual-style="command"
               bounds="0 0 136 30"/>
           <progress-bar id="gallery.layout.table.progress"
+              accessible-name="Table share"
               bounds="0 0 230 24"/>
         </table-layout-panel-compat>
       </flex-panel>
