@@ -228,6 +228,10 @@ gui_forms::HostedDocument
 
    .. rubric:: Extension points
 
+   .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
+
+      Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
       Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
