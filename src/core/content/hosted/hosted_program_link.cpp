@@ -118,7 +118,15 @@ HostedProgramOutcome handle_layer(HostedProgramState& state, std::span<const std
             }
             HostedLayerView view{};
             view.layer = record.layer;
-            view.surface = LiveSurface::create(LiveSurfaceDescription{});
+            // A 1 x 1 placeholder until the first frame reshapes it, as a
+            // content channel's (a description of zero size makes none).
+            LiveSurfaceDescription placeholder{};
+            placeholder.width = 1U;
+            placeholder.height = 1U;
+            view.surface = LiveSurface::create(placeholder);
+            if (!view.surface) {
+                return breach("no surface for a new layer");
+            }
             state.layers.append_or_throw(std::move(view));
             placed.opened = true;
         } else if ((*existing).kind != record.kind &&
