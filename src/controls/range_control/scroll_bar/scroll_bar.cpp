@@ -454,6 +454,10 @@ void ScrollBar::on_mouse_up(MouseEventArgs& arguments) {
             invalidate(Dirty::paint);
         }
         arguments.handled = true;
+        // A dragged thumb's release ends the drag where it stands.
+        if (was_thumb && !end_thumb_drag(value.read())) {
+            return;
+        }
     }
     RangeControl::on_mouse_up(arguments);
 }
@@ -552,6 +556,7 @@ void ScrollBar::on_mouse_capture_changed() {
     stop_interaction();
     if (was_thumb) {
         invalidate(Dirty::paint | Dirty::semantics);
+        static_cast<void>(end_thumb_drag(value.read()));
     } else {
         invalidate(Dirty::paint);
     }

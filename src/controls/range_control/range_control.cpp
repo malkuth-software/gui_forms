@@ -217,6 +217,24 @@ bool RangeControl::set_value_from_input(double requested, RangeAction action) {
     return true;
 }
 
+bool RangeControl::end_thumb_drag(double requested) {
+    const Control::Ptr retained = weak_from_this().lock();
+    if (set_value_from_input(requested, RangeAction::thumb_position)) {
+        return is_alive();
+    }
+    if (!is_alive()) {
+        return false;
+    }
+    // The value stands (the drag ended where it last tracked, or a binding
+    // refused the move): the end is announced at the value held.
+    const double current = checked_value();
+    const RangeScrollEvent event{current, current, RangeAction::thumb_position};
+    if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), scroll_, event)) {
+        return false;
+    }
+    return is_alive();
+}
+
 namespace {
 
 constexpr stx::Array<PartField<RangeControl::Parts>, 2> range_control_part_fields{{

@@ -384,9 +384,10 @@ void TrackBar::on_mouse_up(MouseEventArgs& arguments) {
     if (arguments.button == PointerButton::primary && tracking_) {
         tracking_ = false;
         invalidate_states();
-        set_value_from_input(value_from_window_point(arguments.window_position, value.read()),
-                             RangeAction::thumb_position);
         arguments.handled = true;
+        if (!end_thumb_drag(value_from_window_point(arguments.window_position, value.read()))) {
+            return;
+        }
     }
     RangeControl::on_mouse_up(arguments);
 }
