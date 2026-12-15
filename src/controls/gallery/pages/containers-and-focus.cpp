@@ -56,8 +56,10 @@ private:
         split.second_minimum = 280.0;
         const std::shared_ptr<SplitterPanel> first = split.first_panel();
         const std::shared_ptr<SplitterPanel> second = split.second_panel();
-        (*first).background = Color::rgba(225, 235, 243);
-        (*second).background = paper;
+        // Theme classes, not literal colours: the panes follow the scheme,
+        // and their headings' dark-scheme ink is read on a dark ground.
+        static_cast<void>((*first).add_class("navigation-tint"));
+        static_cast<void>((*second).add_class("paper"));
 
         std::shared_ptr<Label> first_title = label(
             "gallery.containers.first.title", "NAVIGATION PANE", 13.0, 700,

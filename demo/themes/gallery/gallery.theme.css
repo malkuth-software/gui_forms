@@ -17,7 +17,7 @@
   color-scheme: light dark;
   ink-on-paper: #182d42 on #ffffff;
   muted-ink-on-paper: #5b6b79 on #ffffff;
-  success-on-paper: #318b5e on #ffffff;
+  success-on-paper: #26774f on #ffffff;
   ink-on-soft-paper: #1c2732 on #ffffff;
   command-link-ink-on-paper: #2774b8 on #ffffff;
 }
@@ -77,6 +77,7 @@
 .canvas-cool::part(face) { background: #f5f5f3; }
 .canvas-mist::part(face) { background: #fbfbf9; }
 .container-face::part(face) { background: #f1f1ef; }
+.navigation-tint::part(face) { background: #e1ebf3; }
 .lifecycle-face::part(face) { background: #f4f4f2; }
 /* The basics page's lifecycle card (gallery-lifecycle-card): a near-white
    plate, slightly translucent over its group, under the theme's ink. Its
@@ -159,6 +160,7 @@
   .canvas-cool::part(face) { background: #1f1f1d; }
   .canvas-mist::part(face) { background: #21211f; }
   .container-face::part(face) { background: #2a2a28; }
+  .navigation-tint::part(face) { background: #232a31; }
   .lifecycle-face::part(face) { background: #292927; }
   .lifecycle-card::part(face) { background: rgb(42 48 54 / 93%); }
   .picture-light::part(face) { background: #2d2d2b; }
