@@ -339,12 +339,9 @@ GeometryOutcome FlexPanel::remove_geometry(std::string_view name) {
 
 void FlexPanel::resolve_geometry(const FlexContainerInput& container, const FlexLayoutWorkspace& workspace,
                                  Size content) {
-    if (geometry_.empty()) {
-        if (geometry_.clear_shapes(*this)) {
-            invalidate(Dirty::paint);
-        }
-        return;
-    }
+    // A panel without geometry still resolves: the relation facts (joined
+    // and free edges) are its children's whether or not it declares any
+    // object, and the theme's :edge() rules read them.
     const BorrowedSpan<FlexItemResult> results = workspace.items();
     geometry_items_.clear();
     for (std::size_t index = 0U; index < children_.size() && index < results.size(); ++index) {

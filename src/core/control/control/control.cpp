@@ -6462,6 +6462,15 @@ void Control::arrange(Rect final_bounds) {
     }
 }
 
+Rect Control::anchored_child_bounds(const Control& child, Rect client) const noexcept {
+    if (child.anchor_reference_.absent()) {
+        return child.requested_bounds_;
+    }
+    const AnchorReference& reference = *child.anchor_reference_.value();
+    const Rect anchored = anchored_bounds(reference.bounds, reference.client, client, child.anchor.read());
+    return anchored;
+}
+
 std::vector<Control::Ptr> Control::snapshot_layout_children() const {
     return children_;
 }

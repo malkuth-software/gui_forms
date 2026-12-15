@@ -87,11 +87,12 @@ public:
     // Resolves the shapes from the container's kept layout, an O(objects)
     // pass (O(objects + items) for the relation facts), unless the view and
     // the declarations are exactly those of the last resolve. Called only
-    // from the container's final arrange. Returns whether the shapes
-    // changed, which owes the container a repaint.
+    // from the container's final arrange, with or without declarations: the
+    // relation facts need none. Returns whether the shapes changed, which
+    // owes the container a repaint (never, for a store that held none).
     bool resolve(const GeometryLayoutView& view);
     // Forgets the shapes (the container laid out as contents, or its solve
-    // refused, or it holds no geometry) and the facts written on
+    // refused) and the facts written on
     // `container`'s children; returns whether there were shapes.
     bool clear_shapes(Control& container);
 

@@ -328,13 +328,23 @@ Size ScrollableControl::content_extent() {
         std::max({0.0, auto_scroll_min_size.read().width, std::isfinite(painted.width) ? painted.width : 0.0}),
         std::max({0.0, auto_scroll_min_size.read().height, std::isfinite(painted.height) ? painted.height : 0.0})};
     const Insets own_padding = padding.read();
+    // The anchor layout's client, before any bar takes its share: a bar
+    // only narrows it further, and a child anchored to the far edge moves in.
+    const Rect client = client_rectangle();
+    const Rect anchor_client{client.x + own_padding.left, client.y + own_padding.top,
+                             std::max(0.0, client.width - own_padding.left - own_padding.right),
+                             std::max(0.0, client.height - own_padding.top - own_padding.bottom)};
     const std::vector<Control::Ptr> retained = snapshot_layout_children();
     for (const Control::Ptr& child : retained) {
         if (!is_current_layout_child(child) || !(*child).visible.read() ||
             (*child).dock.read() != DockStyle::none) {
             continue;
         }
-        Rect bounds = (*child).requested_bounds();
+        // Where the layout puts it, not where it was written: a child
+        // anchored right keeps its distance from the right edge as the
+        // control narrows, where its requested bounds would overhang.
+        Rect bounds = (*child).auto_size.read() ? (*child).requested_bounds()
+                                                : anchored_child_bounds(*child, anchor_client);
         if ((*child).auto_size.read()) {
             const Size preferred = (*child).get_preferred_size({0.0, 0.0});
             if (!is_alive()) {

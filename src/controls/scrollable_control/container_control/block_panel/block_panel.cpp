@@ -279,12 +279,9 @@ GeometryOutcome BlockPanel::remove_geometry(std::string_view name) {
 }
 
 void BlockPanel::resolve_geometry(const BlockFlowLayoutWorkspace& workspace, Size content) {
-    if (geometry_.empty()) {
-        if (geometry_.clear_shapes(*this)) {
-            invalidate(Dirty::paint);
-        }
-        return;
-    }
+    // A panel without geometry still resolves: the relation facts (joined
+    // and free edges) are its children's whether or not it declares any
+    // object, and the theme's :edge() rules read them.
     const bool right_to_left = effective_layout_direction() == LayoutDirection::right_to_left;
     const BorrowedSpan<BlockFlowItemResult> results = workspace.items();
     geometry_items_.clear();
