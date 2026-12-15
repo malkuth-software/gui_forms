@@ -16,6 +16,7 @@
 
 #include "../../platform/stxlib_bridge.hpp"
 
+#include <stxlib/capabilities.hpp>
 #include <stxlib/error.hpp>
 #include <stxlib/settings.hpp>
 
