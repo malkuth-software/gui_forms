@@ -135,9 +135,12 @@ else()
 find_dependency(X11)
 find_dependency(PkgConfig)
 if(NOT TARGET PkgConfig::GUI_FORMS_ATK)
-    pkg_check_modules(GUI_FORMS_ATK REQUIRED IMPORTED_TARGET atk atk-bridge-2.0 gio-2.0)
+    pkg_check_modules(GUI_FORMS_ATK REQUIRED IMPORTED_TARGET @GUI_FORMS_LINUX_PKG_MODULES_TEXT@)
 endif()
 ]=])
+    # The modules the host was built with (GUI_FORMS_LINUX_ACCESSIBILITY).
+    string(REPLACE ";" " " GUI_FORMS_LINUX_PKG_MODULES_TEXT "${GUI_FORMS_LINUX_PKG_MODULES}")
+    string(CONFIGURE "${GUI_FORMS_PACKAGE_FIND_DEPENDENCIES}" GUI_FORMS_PACKAGE_FIND_DEPENDENCIES @ONLY)
     set(GUI_FORMS_PACKAGE_SYSTEM_LIBRARIES "X11::X11;X11::Xfixes;X11::Xrender;PkgConfig::GUI_FORMS_ATK")
     foreach(_gf_package_x11 IN ITEMS Xcursor Xrandr Xext Xi)
         if(TARGET X11::${_gf_package_x11})
@@ -162,6 +165,12 @@ endif()
 set(GUI_FORMS_PACKAGE_MCP_LIBRARIES "")
 if(GUI_FORMS_MCP AND NOT GUI_FORMS_HIGH_INTEGRITY AND TARGET stxlib::mcp)
     set(GUI_FORMS_PACKAGE_MCP_LIBRARIES "stxlib::mcp;")
+endif()
+# The Linux host's D-Bus client (CMakeLists.txt: gui_forms_host_linux links
+# stxlib::dbus privately when STXlib has it), named the same way.
+set(GUI_FORMS_PACKAGE_DBUS_LIBRARIES "")
+if(GUI_FORMS_ENABLE_LINUX_HOST AND TARGET stxlib::dbus)
+    set(GUI_FORMS_PACKAGE_DBUS_LIBRARIES "stxlib::dbus;")
 endif()
 # The prefix, from lib/cmake/GUIForms where the targets file is installed.
 file(RELATIVE_PATH GUI_FORMS_PACKAGE_PREFIX_FROM_CONFIG

@@ -1252,6 +1252,13 @@ Runtime::Runtime() {
     }
     compositor = std::make_unique<X11CompositorWatch>(display, DefaultScreen(display));
   input_settings = std::make_unique<XSettingsWatch>(display, DefaultScreen(display));
+#if defined(GUI_FORMS_LINUX_DBUS)
+  LinuxDesktopBus* const bus = LinuxDesktopBus::acquire();
+  if (bus != nullptr) {
+    desktop_bus_held = true;
+    desktop_bus = std::make_unique<DesktopBusWatch>(*bus);
+  }
+#endif
   if (session_end_wake < 0) {
     session_end_signalled = 0;
     session_end_wake = wake_pipe[1];
@@ -1341,6 +1348,13 @@ void Runtime::close_down() {
 #endif
   compositor.reset();
   input_settings.reset();
+#if defined(GUI_FORMS_LINUX_DBUS)
+  desktop_bus.reset();
+  if (desktop_bus_held) {
+    desktop_bus_held = false;
+    LinuxDesktopBus::release();
+  }
+#endif
   actions.reset();
   if (input_method != nullptr) {
         XCloseIM(input_method);
@@ -1704,8 +1718,7 @@ void NativeWindow::report_compositor_state() {
   const bool present = (*runtime.compositor).compositor_present();
   // Read by the copy path's host scroll (X11CopyPath::scrolls).
   compositor_running = present;
-  const bool reduced_motion = runtime.input_settings && (*runtime.input_settings).reduced_motion();
-  const CompositorState state = x11_compositor_state(present, argb, reduced_motion, next);
+  const CompositorState state = x11_compositor_state(present, argb, runtime.desktop_preferences(), next);
   CompositorState unchanged = state;
   unchanged.generation = (*entry.model).compositor_state().generation;
   if (compositor_generation.value != 0U && unchanged == (*entry.model).compositor_state()) {
@@ -3159,8 +3172,40 @@ bool Runtime::run_woken_work() {
         }
     }
   accessibility_dispatch();
+  take_desktop_bus_changes();
   const bool ran = !queued.empty();
   return ran;
+}
+X11DesktopPreferences Runtime::desktop_preferences() const {
+  X11DesktopPreferences preferences{};
+  preferences.reduced_motion = input_settings && (*input_settings).reduced_motion();
+#if defined(GUI_FORMS_LINUX_DBUS)
+  if (desktop_bus) {
+    // The portal's reduced-motion key, where it has one, before the
+    // settings manager's Gtk/EnableAnimations.
+    const PortalAppearance &appearance = (*desktop_bus).appearance();
+    if (appearance.reduced_motion.has_value()) {
+      preferences.reduced_motion = *appearance.reduced_motion;
+    }
+    preferences.high_contrast = appearance.high_contrast.value_or(false);
+    preferences.dark_scheme = appearance.dark_scheme.value_or(false);
+    preferences.assistive_technology = (*desktop_bus).assistive_technology();
+  }
+#endif
+  return preferences;
+}
+void Runtime::take_desktop_bus_changes() {
+#if defined(GUI_FORMS_LINUX_DBUS)
+  if (!desktop_bus || !(*desktop_bus).take_changed()) {
+    return;
+  }
+  // In window-open order, as for a compositor change; an unchanged state
+  // is not sent again.
+  const std::vector<std::shared_ptr<NativeWindow>> reporting = windows;
+  for (std::size_t i = 0; i < reporting.size(); ++i) {
+    (*reporting[i]).report_compositor_state();
+  }
+#endif
 }
 RunWait Runtime::service_windows(int maximum_wait) {
   RunWait result{maximum_wait, false};
@@ -3743,9 +3788,14 @@ HostCapabilities linux_capabilities() {
               HostCapability::window_ordering |
               HostCapability::transparent_windows |
               HostCapability::compositor_notifications |
-              // Reduced motion only (Gtk/EnableAnimations); text size is
-              // the Xft.dpi scale.
+              // Reduced motion (the portal's reduced-motion, else
+              // Gtk/EnableAnimations); text size is the Xft.dpi scale.
               HostCapability::accessibility_preferences |
+#if defined(GUI_FORMS_LINUX_DBUS)
+              // High contrast and the color scheme from the desktop portal
+              // (desktop_bus_watch.hpp).
+              HostCapability::presentation_preferences |
+#endif
               HostCapability::transient_surfaces |
               HostCapability::opaque_transient_surfaces |
               HostCapability::window_state_reports |

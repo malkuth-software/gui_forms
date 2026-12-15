@@ -1,15 +1,21 @@
 #pragma once
+#include "../application/linux_event_wait.hpp"
 #include "gui_forms/window.hpp"
 #include <X11/Xlib.h>
 #include <memory>
 #include <string>
 namespace gui_forms::host::linux_detail {
 // ATK/AT-SPI is a native accessibility service only; it owns no widgets,
-// rendering, event routing, or document state.
+// rendering, event routing, or document state. Two implementations, chosen
+// by the build option GUI_FORMS_LINUX_ACCESSIBILITY: atk (default;
+// linux_accessibility.cpp, ATK with GNOME's atk-bridge) and atspi
+// (atspi_bridge.cpp, GUI.Forms' own AT-SPI bridge on STXlib's D-Bus
+// client, no ATK, GLib or GObject).
 //
 // Execution context: every ATK entry point is called by the AT-SPI bridge
-// from the default GLib main context, which the host iterates on the UI
-// thread (accessibility_dispatch and accessibility_wait). The semantic tree
+// from the default GLib main context, and every call of the atspi bridge
+// arrives on the process's bus loop; the host runs both on the UI thread
+// (accessibility_dispatch and accessibility_wait, linux_event_wait.hpp). The semantic tree
 // has one owner, that thread; nothing here is called from another thread.
 //
 // Identity: each published object is keyed by the runtime identity of the
@@ -41,6 +47,4 @@ class LinuxAccessibility final {
   private:
     std::unique_ptr<Impl> impl_;
 };
-void accessibility_dispatch();
-void accessibility_wait(int display_fd, int wake_fd, int milliseconds);
 }
