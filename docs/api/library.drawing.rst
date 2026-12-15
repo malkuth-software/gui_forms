@@ -5832,7 +5832,7 @@ Functions, constants and aliases
 
 .. cpp:function:: bool decode_hosted_menu(std::span<const std::byte> payload, HostedMenuRecord& out)
 
-   At most maximum_hosted_menu_items items with distinct nonempty ids, each parent an earlier item's id (so no cycle), at most maximum_menu_depth levels, kinds in range.
+   At most maximum_hosted_menu_items items with distinct nonempty ids, each parent an earlier item's id (so no cycle), at most maximum_hosted_menu_depth levels, kinds in range.
 
 .. cpp:function:: void encode_hosted_automation_call(std::vector<std::byte>& payload, const HostedAutomationCallRecord& record)
 
@@ -5891,6 +5891,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t maximum_hosted_menu_text_bytes
 
    Value: ``1024U``.
+
+.. cpp:var:: constexpr std::size_t maximum_hosted_menu_depth
+
+   The deepest submenu chain a hosted menu may declare: ContextMenu's maximum_menu_depth (hosted_document.cpp checks the two agree; the wire names no control). Value: ``8U``.
 
 .. cpp:var:: constexpr std::size_t maximum_hosted_tool_name_bytes
 
