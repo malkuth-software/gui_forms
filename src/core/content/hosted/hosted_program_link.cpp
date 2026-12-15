@@ -807,15 +807,13 @@ void HostedProgramLink::forget_automation_call(std::uint64_t call) noexcept {
     HostedProgramState& state = *state_;
     const stxlib::ScopedLock lock(state.mutex);
     stx::Vector<std::uint64_t> kept{};
-    try {
-        for (const std::uint64_t waiting : state.calls.view()) {
-            if (waiting != call) {
-                kept.append_or_throw(std::uint64_t(waiting));
-            }
+    for (const std::uint64_t waiting : state.calls.view()) {
+        if (waiting != call && kept.push(std::uint64_t(waiting)).failed()) {
+            // Out of memory: the rest of the waiting list is lost, so a
+            // reply that arrives later for one of them is dropped as if
+            // forgotten.
+            break;
         }
-    } catch (...) {
-        // Out of memory: the waiting list is lost, so every reply that
-        // arrives later is dropped as if forgotten.
     }
     state.calls = std::move(kept);
 }

@@ -109,7 +109,7 @@ void ContainerControl::set_child_relations(const std::shared_ptr<const ChildRela
         } else {
             share_lead_column(std::shared_ptr<LeadColumn>{});
         }
-    } catch (...) {
+    } catch (const std::exception&) {
         clear_operators();
         if (before) {
             for (const ChildRelations::Pair& pair : (*before).pairs) {

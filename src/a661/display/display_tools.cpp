@@ -16,6 +16,7 @@
 #include "gui_forms/automation/tools/model_tools.hpp"
 #include "gui_forms/binding/value/binding_value.hpp"
 #include "gui_forms/control/control/control.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/window/window.hpp"
 
 #include "../../core/json/json_reader/json_reader.hpp"
@@ -28,6 +29,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <type_traits>
 #include <string_view>
 #include <system_error>
 #include <utility>
@@ -40,15 +42,21 @@ namespace {
 
 namespace automation = gui_forms::automation;
 
-// The live displays (UI thread), and whether the tools are registered.
+// The live displays (UI thread), and whether the tools are registered:
+// built once and never destroyed, so nothing runs for them at exit.
+using HeldDisplays = gui_forms::detail::ProcessStatic<std::vector<Display*>>;
+using HeldFlag = gui_forms::detail::ProcessStatic<bool>;
+static_assert(std::is_trivially_destructible_v<HeldDisplays>);
+static_assert(std::is_trivially_destructible_v<HeldFlag>);
+
 std::vector<Display*>& display_list() {
-    static std::vector<Display*> displays{};
-    return displays;
+    static const HeldDisplays displays{};
+    return displays.get();
 }
 
 bool& tools_registered() {
-    static bool registered = false;
-    return registered;
+    static const HeldFlag registered{};
+    return registered.get();
 }
 
 // ---- writing JSON -------------------------------------------------------------

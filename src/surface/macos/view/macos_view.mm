@@ -9,6 +9,9 @@
 #include "../application/macos_main_work.hpp"
 #include "../application/macos_values.hpp"
 #include "macos_touch_source.hpp"
+
+#include <atomic>
+
 #if !defined(GUI_FORMS_HIGH_INTEGRITY)
 #include "../services/appkit_drag_release.hpp"
 #endif
@@ -138,8 +141,9 @@ void run_view_accessibility_display_options_changed(GUIFormsView* object, NSNoti
 void run_view_voice_over_changed(GUIFormsView* object) {
     [object answerVoiceOverChanged];
 }
-// The key-value observing context of voiceOverEnabled: its address only.
-char voice_over_context = 0;
+// The key-value observing context of voiceOverEnabled: its address only,
+// never written (atomic, so the static is safe to share all the same).
+std::atomic<char> voice_over_context{0};
 void run_view_system_colours_changed(GUIFormsView* object, NSNotification* notification) {
     [object answerSystemColoursChanged:notification];
 }

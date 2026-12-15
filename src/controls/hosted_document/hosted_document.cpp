@@ -10,6 +10,7 @@
 #include "gui_forms/automation/tools/model_tools.hpp"
 #include "gui_forms/components/context_menu/context_menu.hpp"
 #include "gui_forms/controls/button.hpp"
+#include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/host/services/host_services.hpp"
 #include "gui_forms/dispatcher/window_dispatcher/window_dispatcher.hpp"
 #include "gui_forms/events/mouse_events/mouse_events.hpp"
@@ -22,6 +23,7 @@
 #include <filesystem>
 #include <fstream>
 #include <system_error>
+#include <type_traits>
 #include <iterator>
 #include <stdexcept>
 #include <string>
@@ -377,14 +379,22 @@ void check_name(const std::string& name) {
 // The documents started and not destroyed (HostedDocument::running), and
 // the kinds whose tools were asked for. UI thread: a frame's documents
 // live on its UI thread.
+// Built once and never destroyed, so nothing runs for them at exit.
+using HeldDocuments = detail::ProcessStatic<std::vector<std::weak_ptr<HostedDocument>>>;
+using HeldKinds = detail::ProcessStatic<std::vector<std::string>>;
+using HeldFlag = detail::ProcessStatic<bool>;
+static_assert(std::is_trivially_destructible_v<HeldDocuments>);
+static_assert(std::is_trivially_destructible_v<HeldKinds>);
+static_assert(std::is_trivially_destructible_v<HeldFlag>);
+
 std::vector<std::weak_ptr<HostedDocument>>& document_registry() {
-    static std::vector<std::weak_ptr<HostedDocument>> documents{};
-    return documents;
+    static const HeldDocuments documents{};
+    return documents.get();
 }
 
 std::vector<std::string>& asked_kinds() {
-    static std::vector<std::string> kinds{};
-    return kinds;
+    static const HeldKinds kinds{};
+    return kinds.get();
 }
 
 // A path given as UTF-8 text (the options' texts), and a path as UTF-8.
@@ -463,7 +473,8 @@ void kind_tool_unrouted(void* context, const ModelToolCall& call, ModelToolReply
 }
 
 void register_documents_tool() {
-    static bool registered = false;
+    static const HeldFlag held_registered{};
+    bool& registered = held_registered.get();
     if (registered) {
         return;
     }

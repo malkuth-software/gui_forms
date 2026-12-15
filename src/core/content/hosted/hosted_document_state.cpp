@@ -1,15 +1,19 @@
 #include "gui_forms/content/hosted/hosted_document_state.hpp"
 
+#include "gui_forms/detail/process_static.hpp"
+
 #include <stxlib/threads.hpp>
 
 #include <atomic>
 #include <chrono>
 #include <cstdint>
+#include <exception>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
 #include <system_error>
+#include <type_traits>
 #include <utility>
 
 namespace gui_forms {
@@ -62,9 +66,13 @@ bool write_copy(const std::string& path, const std::string& contents) {
     return !error;
 }
 
+// Built once and never destroyed: a worker may still ask at exit.
+using HeldDocumentState = detail::ProcessStatic<DocumentState>;
+static_assert(std::is_trivially_destructible_v<HeldDocumentState>);
+
 DocumentState& document_state() noexcept {
-    static DocumentState state{};
-    return state;
+    static const HeldDocumentState state{};
+    return state.get();
 }
 
 } // namespace
@@ -135,7 +143,7 @@ void discard_hosted_recovery() noexcept {
         std::error_code error{};
         std::filesystem::remove(utf8_path(path), error);
         document_state().copy_written = false;
-    } catch (...) {
+    } catch (const std::exception&) {
         return;
     }
 }

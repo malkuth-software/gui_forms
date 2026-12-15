@@ -31,6 +31,7 @@
 #include <X11/Xatom.h>
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -195,7 +196,9 @@ struct Application final {
     bool closing{false};
 };
 
-Application* application = nullptr;
+// The process-wide bridge while a window has one (UI thread). Atomic so the
+// pointer itself is safe to share; what it points to is the UI thread's.
+std::atomic<Application*> application{nullptr};
 
 // A depth count for the handlers and the deferred run, restored on every
 // exit: the graveyard is emptied only at depth zero.

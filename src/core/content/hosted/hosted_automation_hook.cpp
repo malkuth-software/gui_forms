@@ -3,7 +3,11 @@
 
 #include "hosted_wire_codec.hpp"
 
+#include "gui_forms/detail/process_static.hpp"
+
 #include <stxlib/threads.hpp>
+
+#include <type_traits>
 
 namespace gui_forms::detail {
 
@@ -20,9 +24,13 @@ struct HostedAutomationSlot final {
     void* context{};
 };
 
+// Built once and never destroyed: a call still running at exit finds it.
+using HeldSlot = ProcessStatic<HostedAutomationSlot>;
+static_assert(std::is_trivially_destructible_v<HeldSlot>);
+
 HostedAutomationSlot& slot() noexcept {
-    static HostedAutomationSlot instance{};
-    return instance;
+    static const HeldSlot instance{};
+    return instance.get();
 }
 
 } // namespace

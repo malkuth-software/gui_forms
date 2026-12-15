@@ -6933,6 +6933,9 @@ const SemanticCustomActionBinding* find_custom_binding(const std::vector<Semanti
     }
     return nullptr;
 }
+// A temporary list's binding would outlive the list.
+const SemanticCustomActionBinding* find_custom_binding(std::vector<SemanticCustomActionBinding>&& actions,
+                                                       std::string_view id) noexcept = delete;
 
 // Gives each node of `nodes` and below the custom actions `facts` holds for
 // its identity, and the custom action itself.
