@@ -83,6 +83,34 @@ def check_windows_sdk_imports(sdk: Path) -> None:
         print(f'installed {dll.relative_to(sdk)}: imports {", ".join(own) if own else "system DLLs only"}', flush=True)
 
 
+def check_application_identity(host: str, examples: Path) -> None:
+    """The packaging check of GUI.Forms application identity (cmake/GUIFormsApplicationIdentity.cmake).
+
+    The installed reference example identity_probe declares an identity
+    through the installed SDK. On Windows its image must carry the ICON
+    group 1, VERSIONINFO and the manifest (llvm-readobj --coff-resources);
+    on macOS its bundle's Info.plist must name an .icns its Resources hold;
+    on Linux its install must hold the .desktop file and the hicolor sizes.
+    """
+    checker: Path = ROOT / 'gui_forms/tools/check_application_identity.py'
+    identifier: str = 'dev.guiforms.reference.identityprobe'
+    if host == 'windows':
+        readobj: str = shutil.which('llvm-readobj') or ''
+        clang: str = shutil.which('clang') or ''
+        if not readobj and clang:
+            beside: Path = Path(clang).parent / 'llvm-readobj.exe'
+            readobj = str(beside) if beside.is_file() else ''
+        if not readobj:
+            raise SystemExit('ci_build.py: no llvm-readobj for the application identity check')
+        run(sys.executable, '-B', checker, 'windows', examples / 'identity_probe.exe', '--readobj', readobj)
+    elif host == 'macos':
+        run(sys.executable, '-B', checker, 'macos', examples / 'identity_probe.app', '--id', identifier)
+    else:
+        prefix: Path = examples.parent / 'installed-reference-examples-prefix'
+        run('cmake', '--install', examples, '--prefix', prefix)
+        run(sys.executable, '-B', checker, 'linux', prefix, '--id', identifier)
+
+
 def check_installed_notices(sdk: Path) -> None:
     """Fail unless the installed SDK carries THIRD_PARTY_NOTICES.md and no GPL
     text (the rules of package_notices.py). FreeType is no longer built
@@ -497,6 +525,7 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
             *toolchain_options(ROOT / 'gui_forms'))
         run('cmake', '--build', examples, '--parallel', jobs)
         run('ctest', '--test-dir', examples, '--output-on-failure')
+        check_application_identity(host, examples)
         # Every demonstrator serves --mcp-fcfs (tools/check_mcp_launch.py; CMake
         # lists them in demonstrators.txt when the automation is built).
         demonstrators: Path = toolkit / 'demonstrators.txt'

@@ -86,8 +86,12 @@ struct GUI_FORMS_API ProgramIdentity final {
 // it was. A program sets it before it shows a card; a card already shown
 // shows the new identity when it next paints. UI thread.
 GUI_FORMS_API void set_program_identity(const ProgramIdentity& identity);
-// The identity last set; every field empty before the first set. The
-// reference stays valid until the next set_program_identity. UI thread.
+// The identity last set. Before the first set it is empty, and once a
+// card is made it is the build's application identity (product, version,
+// vendor, website and copyright from gui_forms_application_identity,
+// gui_forms/application/application_identity), so a program that sets
+// nothing shows its declared name. The reference stays valid until the
+// next set_program_identity. UI thread.
 [[nodiscard]] GUI_FORMS_API const ProgramIdentity& program_identity() noexcept;
 
 // The optional remark source: a program that speaks through

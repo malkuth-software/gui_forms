@@ -28,6 +28,22 @@ set_target_properties(owned_events PROPERTIES NO_SYSTEM_FROM_IMPORTED TRUE)
 enable_testing()
 add_test(NAME owned_events COMMAND owned_events)
 
+# GUI.Forms application identity (gui_forms_application_identity): the
+# icon, name, version, vendor and identifier in the executable and its
+# package. The function registers identity_probe_application_identity, which
+# checks the Windows resources, the macOS bundle or the Linux staged tree;
+# tools/ci_build.py checks the installed Linux tree as well.
+add_executable(identity_probe MACOSX_BUNDLE identity_probe.cpp)
+target_compile_features(identity_probe PRIVATE cxx_std_20)
+target_link_libraries(identity_probe PRIVATE GUIForms::Controls)
+set_target_properties(identity_probe PROPERTIES NO_SYSTEM_FROM_IMPORTED TRUE)
+gui_forms_application_identity(identity_probe
+    NAME "Identity Probe" ID dev.guiforms.reference.identityprobe VERSION 1.2.3 VENDOR "GUI.Forms"
+    ICON identity/identity_probe.svg DESCRIPTION "GUI.Forms application identity reference"
+    COPYRIGHT "GUI.Forms contributors" CATEGORIES "Development;")
+add_test(NAME identity_probe COMMAND identity_probe)
+install(TARGETS identity_probe RUNTIME DESTINATION bin BUNDLE DESTINATION .)
+
 foreach(example_name IN ITEMS bound_values window_rules shared_state collection_state cooperative_worker multiline_scrollbars mouse_events form_mockup)
     add_executable(${example_name} ${example_name}.cpp)
     target_compile_features(${example_name} PRIVATE cxx_std_20)

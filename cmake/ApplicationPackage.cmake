@@ -13,7 +13,9 @@
 #                                         Skia adapter and text engine),
 #                                         linked whole into the program;
 #   lib/libgui_forms_application_deps.a   stx_skia and every theme bake
-#                                         (gui_forms_theme_bakes_all), linked
+#                                         (gui_forms_theme_bakes_all) and the
+#                                         empty application identity
+#                                         (gui_forms_application_identity_none), linked
 #                                         ordinarily, so
 #                                         the program takes only the members
 #                                         it reaches;
@@ -44,8 +46,11 @@ endforeach()
 set(_gf_package_dependency_inputs "")
 # gui_forms_theme_bakes_all: every theme bake, linked ordinarily, so a
 # program that defines its own program_theme_bakes does not take it
-# (cmake/GUIFormsThemeBakes.cmake).
-foreach(_gf_package_dependency IN ITEMS stx_skia::stx_skia gui_forms_theme_bakes_all)
+# (cmake/GUIFormsThemeBakes.cmake); gui_forms_application_identity_none
+# the same way for program_application_identity
+# (cmake/GUIFormsApplicationIdentity.cmake).
+foreach(_gf_package_dependency IN ITEMS stx_skia::stx_skia gui_forms_theme_bakes_all
+                                        gui_forms_application_identity_none)
     if(TARGET ${_gf_package_dependency})
         list(APPEND _gf_package_dependency_inputs "$<TARGET_FILE:${_gf_package_dependency}>")
     endif()

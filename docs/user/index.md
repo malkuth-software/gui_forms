@@ -35,6 +35,7 @@ lifecycle
 multiple-windows
 overlays-popups-and-splash
 host-dialogs
+application-identity
 business-card
 window-band
 transparency

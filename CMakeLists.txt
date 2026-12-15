@@ -567,6 +567,16 @@ _gui_forms_theme_bakes_command(${GUI_FORMS_THEME_BAKES_ALL_SOURCE} "every bake: 
 add_library(gui_forms_theme_bakes_all STATIC ${GUI_FORMS_THEME_BAKES_ALL_SOURCE})
 target_compile_features(gui_forms_theme_bakes_all PRIVATE cxx_std_20)
 
+# GUI.Forms application identity (cmake/GUIFormsApplicationIdentity.cmake):
+# a program that declares one compiles its own program_application_identity;
+# every other program takes the empty identity from this archive, which
+# Core names as an ordinary library (as gui_forms_theme_bakes_all), so its
+# one member is linked only where the program defines none.
+add_library(gui_forms_application_identity_none STATIC
+    src/core/resources/application_identity/application_identity_none.cpp)
+target_compile_features(gui_forms_application_identity_none PRIVATE cxx_std_20)
+target_include_directories(gui_forms_application_identity_none PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/include)
+
 # The theme packages that ship with GUI.Forms (runtime themes, owner
 # 2026-11-29): each built-in theme is a package directory in assets/themes
 # (theme.json, floor.css, floor-dark.css where it has one, parts.css),
@@ -715,6 +725,7 @@ add_library(gui_forms_core STATIC
     src/core/engine/light_planes/light_planes.cpp
     src/core/resources/bundled_images/bundled_images.cpp
     src/core/resources/theme_bakes/theme_bakes.cpp
+    src/core/resources/application_identity/application_identity.cpp
     src/core/resources/page_files/content_arrival.cpp
     src/core/resources/page_files/page_files.cpp
     ${GUI_FORMS_THEME_PACKAGE_RECORDS}
@@ -1149,6 +1160,8 @@ endif()
 # (not the Application package, whose dependency archive carries it) takes
 # program_theme_bakes from it unless it defines its own.
 target_link_libraries(gui_forms_core PUBLIC gui_forms_theme_bakes_all)
+# The empty application identity, for a program that declares none (above).
+target_link_libraries(gui_forms_core PUBLIC gui_forms_application_identity_none)
 if(WIN32)
     target_compile_definitions(gui_forms_core PUBLIC _WIN32_WINNT=0x0A00 WINVER=0x0A00)
     if(MINGW)
@@ -1841,6 +1854,23 @@ if(GUI_FORMS_BUILD_FORM_COMPILER)
             FILE GUIFormsThemeCheckTargets.cmake
             NAMESPACE GUIForms::
             DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
+    # GUI.Forms application identity's icon tool
+    # (cmake/GUIFormsApplicationIdentity.cmake): the .ico, .icns, hicolor
+    # sizes and compiled-in identity from one SVG or PNG source, drawn with
+    # Core's vector drawing and PNG path. Built and installed with the form
+    # compiler, the SDK's other build-time tools; a cross build runs the
+    # host's (cmake/HostTools.cmake).
+    add_executable(gui_forms_icon_tool tools/icon_tool/icon_tool.cpp)
+    target_compile_features(gui_forms_icon_tool PRIVATE cxx_std_20)
+    target_link_libraries(gui_forms_icon_tool PRIVATE gui_forms_core stx_png::stx_png stxlib::boundary stxlib::state)
+    set_target_properties(gui_forms_icon_tool PROPERTIES EXPORT_NAME icon_tool)
+    add_executable(GUIForms::icon_tool ALIAS gui_forms_icon_tool)
+    install(TARGETS gui_forms_icon_tool EXPORT GUIFormsIconToolTargets
+            RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(EXPORT GUIFormsIconToolTargets
+            FILE GUIFormsIconToolTargets.cmake
+            NAMESPACE GUIForms::
+            DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
 endif()
 # gui_forms_add_form(): form documents generated at build time, here and for
 # SDK consumers.
@@ -1851,6 +1881,12 @@ install(FILES cmake/GUIFormsForms.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmak
 install(FILES cmake/HostTools.cmake DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms RENAME GUIFormsHostTools.cmake)
 include(cmake/GUIFormsThemes.cmake)
 install(FILES cmake/GUIFormsThemes.cmake cmake/GUIFormsThemeEmbed.cmake
+        DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
+# gui_forms_application_identity(): a program's icon, name, version, vendor
+# and identifier in its executable and package, here and for SDK consumers.
+include(cmake/GUIFormsApplicationIdentity.cmake)
+install(FILES cmake/GUIFormsApplicationIdentity.cmake cmake/GUIFormsApplicationInfo.plist.in
+              tools/check_application_identity.py
         DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
 # The ledgers an importer maps Windows Forms names through (controls,
 # members and the recorded behaviour differences), for tools built against
@@ -1912,7 +1948,7 @@ install(FILES $<TARGET_FILE:stx_skia::swizzle> DESTINATION ${CMAKE_INSTALL_LIBDI
 # them), privately in the same way: installed beside it and imported by GUIFormsConfig.
 install(FILES $<TARGET_FILE:stx_skia::blit> DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(TARGETS gui_forms_threading gui_forms_memory gui_forms_core gui_forms_controls gui_drawing_core
-        gui_forms_plot_primitives gui_forms_theme_bakes_all
+        gui_forms_plot_primitives gui_forms_theme_bakes_all gui_forms_application_identity_none
         EXPORT GUIFormsTargets
         ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
         LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
@@ -2172,6 +2208,7 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
         src/surface/macos/application/macos_host.mm
         src/surface/macos/application/macos_application_run.mm
         src/surface/macos/application/macos_host_start.mm
+        src/surface/macos/application/macos_identity_icon.mm
         src/surface/macos/application/macos_window_delegates.mm
         src/surface/macos/application/macos_window_requests.mm
         src/surface/macos/application/macos_main_work.mm
@@ -2282,6 +2319,7 @@ if(GUI_FORMS_ENABLE_LINUX_HOST)
     endif()
     add_library(gui_forms_host_linux STATIC
         src/surface/linux/application/linux_host.cpp
+        src/surface/linux/application/linux_identity_icon.cpp
         $<TARGET_OBJECTS:gui_forms_sealed_pages_objects>
         src/surface/linux/application/x11_windowing.cpp
         src/surface/linux/application/x11_shm_present.cpp

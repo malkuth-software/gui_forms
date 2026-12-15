@@ -1035,6 +1035,7 @@ int run_macos_application(std::vector<MacApplicationWindow> windows,
         // installed is left as it is.
         NSApplication* nativeApplication = [NSApplication sharedApplication];
         [nativeApplication setActivationPolicy:NSApplicationActivationPolicyRegular];
+        apply_identity_dock_icon();
         if (!macos_connected_menu_current()) {
             detail::install_application_menu();
         }
