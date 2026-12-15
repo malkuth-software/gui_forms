@@ -6186,6 +6186,8 @@ Size Control::measure(Size available) {
     return result;
 }
 
+void Control::append_hit_areas(std::vector<HitArea>& areas) const { static_cast<void>(areas); }
+
 // recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
 Size Control::measure_for_layout(const LayoutConstraint& constraint) {
     // The cache is UI-thread state, like the tree the answer reads.

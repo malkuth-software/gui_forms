@@ -57,7 +57,7 @@ public:
     // The seam's hit area (collect_hit_areas): drawn between the panels,
     // hit where the splitter control lies; none while a panel is
     // collapsed.
-    void append_hit_areas(std::vector<HitArea>& areas) const;
+    void append_hit_areas(std::vector<HitArea>& areas) const override;
     [[nodiscard]] bool first_collapsed() const noexcept { return first_collapsed_; }
     [[nodiscard]] SplitCollapseOrigin first_collapse_origin() const noexcept {
         return first_collapse_origin_;

@@ -389,7 +389,7 @@ public:
     // Each shown column divider's hit area (collect_hit_areas): the drawn
     // divider and the band a press on it lands in (details_detail::
     // divider_hit_area, which the hit test reads).
-    void append_hit_areas(std::vector<HitArea>& areas) const;
+    void append_hit_areas(std::vector<HitArea>& areas) const override;
     // A finger pans the rows when they overflow (TouchAction); its pan
     // position is the top row in logical units plus the offset a
     // precise wheel left in the top row; its snap travel is the way to the

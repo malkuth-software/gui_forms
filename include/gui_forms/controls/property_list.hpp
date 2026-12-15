@@ -72,7 +72,7 @@ public:
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     // Each shown expander's hit area (collect_hit_areas): a group's and an
     // expandable row's 10-unit square, and where a press on it lands.
-    void append_hit_areas(std::vector<HitArea>& areas) const;
+    void append_hit_areas(std::vector<HitArea>& areas) const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
     // The names shortened with an ellipsis, each with its full name as its
     // tooltip (as Windows Forms' PropertyGrid shows it).

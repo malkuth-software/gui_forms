@@ -64,7 +64,7 @@ public:
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     // The check box's hit area while it shows (collect_hit_areas): the
     // 14-unit box drawn, and where a press on it lands.
-    void append_hit_areas(std::vector<HitArea>& areas) const;
+    void append_hit_areas(std::vector<HitArea>& areas) const override;
     bool on_semantic_action(SemanticAction action,
                             std::string_view action_value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;

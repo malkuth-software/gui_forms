@@ -604,7 +604,7 @@ public:
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     // Each seam's hit area (collect_hit_areas): its bar, and the band a
     // press on it lands in, as the last layout placed them.
-    void append_hit_areas(std::vector<HitArea>& areas) const;
+    void append_hit_areas(std::vector<HitArea>& areas) const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
     bool on_semantic_child_action(std::string_view stable_id, SemanticAction action,
                                   std::string_view value) override;
