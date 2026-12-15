@@ -12,6 +12,7 @@ endif()
 file(GLOB page_source_files RELATIVE "${ROOT}"
     "${ROOT}/src/controls/gallery/pages/*.cpp"
     "${ROOT}/src/controls/gallery/pages/demo_parts.hpp"
+    "${ROOT}/src/controls/gallery/pages/graphics_exhibit.hpp"
     "${ROOT}/demo/pages/*.form"
     "${ROOT}/demo/pages/templates/*.form"
     "${ROOT}/demo/gallery_form_pages.form")

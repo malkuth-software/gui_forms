@@ -1,4 +1,5 @@
 #include "../../core/collections/array.hpp"
+#include "../../graphics/graphics_scene3d/raster3d_bridge.hpp"
 #include "gui_forms/plots/plot3d_scene/plot3d_scene.hpp"
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
@@ -16,6 +17,7 @@
 #include <stx_raster3d/raster.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -171,12 +173,9 @@ namespace {
 
 using State = detail::Plot3DSceneState;
 
+// The colour conversion the graphics engine's 3D scene shares.
 [[nodiscard]] stx_raster3d::Color raster_color(Color color) noexcept {
-    const stx_raster3d::Color converted{static_cast<float>(color.red) / 255.0f,
-                                        static_cast<float>(color.green) / 255.0f,
-                                        static_cast<float>(color.blue) / 255.0f,
-                                        static_cast<float>(color.alpha) / 255.0f};
-    return converted;
+    return gui_forms::graphics::detail::raster3d_color(color);
 }
 
 [[nodiscard]] stx_raster3d::MarkerShape marker_shape(Plot3DMarker marker) noexcept {
@@ -1298,12 +1297,26 @@ DeviceExtent Plot3DScene::device_extent(const Plot3DFrame& frame) noexcept {
 }
 
 Plot3DCheck Plot3DScene::render(const Plot3DFrame& frame, const PartRasterView& destination) {
+    const DeviceExtent extent = device_extent(frame);
+    if (validate_raster_view(destination) != RasterViewDefect::none || !(destination.extent == extent)) {
+        return Plot3DCheck::invalid_frame;
+    }
+    return render_rows(frame, destination.pixels.data(), destination.row_bytes);
+}
+
+Plot3DCheck Plot3DScene::render(const Plot3DFrame& frame, const graphics::GraphicsTarget& destination) {
+    const DeviceExtent extent = device_extent(frame);
+    if (!graphics::valid_graphics_target(destination) || destination.width != extent.width ||
+        destination.height != extent.height) {
+        return Plot3DCheck::invalid_frame;
+    }
+    return render_rows(frame, destination.pixels.data(), destination.row_bytes);
+}
+
+Plot3DCheck Plot3DScene::render_rows(const Plot3DFrame& frame, void* pixels, std::size_t row_bytes) {
     State& state = *state_;
     const DeviceExtent extent = device_extent(frame);
     if (extent.width == 0U || frame.supersample < 1U || frame.supersample > stx_raster3d::Renderer::maximum_supersample) {
-        return Plot3DCheck::invalid_frame;
-    }
-    if (validate_raster_view(destination) != RasterViewDefect::none || !(destination.extent == extent)) {
         return Plot3DCheck::invalid_frame;
     }
     if (state.data_dirty) {
@@ -1348,10 +1361,7 @@ Plot3DCheck Plot3DScene::render(const Plot3DFrame& frame, const PartRasterView& 
     }
     // The picture's rows are packed; the destination's may be padded.
     const std::span<const std::uint8_t> picture = state.renderer.picture();
-    const std::size_t row_length = static_cast<std::size_t>(extent.width) * part_raster_bytes_per_pixel;
-    for (std::size_t row = 0U; row < extent.height; ++row) {
-        std::memcpy(destination.pixels.data() + row * destination.row_bytes, picture.data() + row * row_length, row_length);
-    }
+    gui_forms::graphics::detail::copy_raster3d_picture(picture, extent.width, extent.height, pixels, row_bytes);
     state.view = view;
     state.distance = distance;
     state.view_width = frame.width;
@@ -1527,6 +1537,64 @@ std::uint64_t Plot3DScene::mesh_build_count() const noexcept {
 
 std::size_t Plot3DScene::triangles_drawn() const noexcept {
     return (*state_).renderer.statistics().triangles_drawn;
+}
+
+namespace {
+
+// A 3D plot as a whole-frame source of the graphics presenter.
+class Plot3DSource final : public graphics::GraphicsFrameSource {
+public:
+    Plot3DSource(Plot3DScene& scene, std::size_t supersample, Color ground) noexcept
+        : scene_(scene), supersample_(supersample), ground_(ground) {}
+
+    [[nodiscard]] bool changed() const override { return true; }
+
+    [[nodiscard]] graphics::GraphicsCheck draw(const graphics::GraphicsTarget& target,
+                                               graphics::GraphicsStatistics& statistics) override {
+        Plot3DFrame frame{};
+        frame.width = static_cast<double>(target.width);
+        frame.height = static_cast<double>(target.height);
+        frame.scale = DeviceScale{1.0};
+        frame.supersample = supersample_;
+        const Plot3DCheck check = scene_.render(frame, target);
+        if (check != Plot3DCheck::ok) {
+            return check == Plot3DCheck::out_of_memory ? graphics::GraphicsCheck::out_of_memory
+                                                       : graphics::GraphicsCheck::invalid_argument;
+        }
+        // Premultiplied BGRA over an opaque ground: c + ground * (1 - a).
+        const std::array<std::uint32_t, 3> ground{ground_.blue, ground_.green, ground_.red};
+        for (std::uint32_t y = 0U; y < target.height; ++y) {
+            std::byte* const row = target.pixels.data() + static_cast<std::size_t>(y) * target.row_bytes;
+            for (std::uint32_t x = 0U; x < target.width; ++x) {
+                std::byte* const pixel = row + static_cast<std::size_t>(x) * 4U;
+                const std::uint32_t remaining = 255U - std::to_integer<std::uint32_t>(pixel[3]);
+                for (std::size_t channel = 0U; channel < 3U; ++channel) {
+                    const std::uint32_t value = std::to_integer<std::uint32_t>(pixel[channel]) +
+                                                (ground[channel] * remaining + 127U) / 255U;
+                    pixel[channel] = static_cast<std::byte>(std::min<std::uint32_t>(value, 255U));
+                }
+                pixel[3] = static_cast<std::byte>(255U);
+            }
+        }
+        statistics.triangles_drawn = statistics.triangles_drawn + scene_.triangles_drawn();
+        statistics.rectangles_repaired = statistics.rectangles_repaired + 1U;
+        statistics.pixels_repaired = statistics.pixels_repaired +
+                                     static_cast<std::uint64_t>(target.width) * static_cast<std::uint64_t>(target.height);
+        return graphics::GraphicsCheck::ok;
+    }
+
+private:
+    Plot3DScene& scene_;
+    std::size_t supersample_;
+    Color ground_;
+};
+
+} // namespace
+
+graphics::GraphicsPresented present_plot3d(graphics::GraphicsPresenter& presenter, Plot3DScene& scene,
+                                           std::size_t supersample, Color ground) {
+    Plot3DSource source(scene, supersample, ground);
+    return presenter.present(source);
 }
 
 } // namespace gui_forms::plots

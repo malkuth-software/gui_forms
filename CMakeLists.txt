@@ -690,6 +690,9 @@ add_library(gui_forms_core STATIC
     src/core/types/rect/rect.cpp
     src/core/types/string/string.cpp
     src/core/types/linear_light/linear_light.cpp
+    # The shaded-triangle raster GUI.Drawing's fill_triangles and the graphics
+    # engine's meshes share (one copy; gui_drawing_skia links Core).
+    src/core/raster/shaded_triangles/shaded_triangles.cpp
     src/core/types/published_checking/published_checking.cpp
     src/core/types/item_pieces/item_pieces.cpp
     src/core/theme/theme/theme.cpp
@@ -1441,7 +1444,19 @@ target_link_libraries(gui_forms_host_headless PUBLIC gui_forms_core)
 # model, legend layout, signal programs and the batched mark painters.
 # Beside the core and the controls; the controls link it for Sparkline.
 add_library(gui_forms_plot_primitives STATIC
+    # The graphics engine (include/gui_forms/graphics): the retained 2D scene
+    # and its coverage rasterizer, stroker and paint kernels, the 3D scene
+    # over stx_raster3d (the 3D plots' renderer), and the LiveSurface
+    # presenter. The plots draw through the same kernels.
+    src/graphics/graphics_types.cpp
+    src/graphics/coverage/coverage_raster.cpp
+    src/graphics/stroke/stroke_outline.cpp
+    src/graphics/paint/paint_kernels.cpp
+    src/graphics/graphics_scene/graphics_scene.cpp
+    src/graphics/graphics_scene3d/graphics_scene3d.cpp
+    src/graphics/graphics_presenter/graphics_presenter.cpp
     src/plots/axis/axis.cpp
+    src/plots/chart_marks/chart_marks.cpp
     src/plots/colormap/colormap.cpp
     src/plots/mark_painters/mark_painters.cpp
     src/plots/plot3d_scene/plot3d_scene.cpp
@@ -1714,6 +1729,7 @@ add_library(gui_forms_controls STATIC
     src/controls/plots/plot_axis_item/plot_axis_item.cpp
     src/controls/plots/plot_series_item/plot_series_item.cpp
     src/controls/plots/plot_series_item/plot_series_item_custom.cpp
+    src/controls/plots/plot_series_item/plot_series_chart_marks.cpp
     src/controls/plots/plot_annotation_item/plot_annotation_item.cpp
     src/controls/plots/plot_view/plot_engine.cpp
     src/controls/plots/pie_chart/pie_chart.cpp
@@ -2763,6 +2779,15 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         src/controls/gallery/pages/composite-controls.cpp
         src/controls/gallery/pages/lookups-and-pickers.cpp
         src/controls/gallery/pages/media-and-motion.cpp
+        src/controls/gallery/pages/graphics_exhibit.cpp
+        src/controls/gallery/pages/graphics-polygons.cpp
+        src/controls/gallery/pages/graphics-curves.cpp
+        src/controls/gallery/pages/graphics-paths.cpp
+        src/controls/gallery/pages/graphics-stress.cpp
+        src/controls/gallery/pages/graphics-spheres.cpp
+        src/controls/gallery/pages/graphics-mesh.cpp
+        src/controls/gallery/pages/graphics-surface.cpp
+        src/controls/gallery/pages/chart-marks.cpp
         src/controls/gallery/pages/navigation-patterns.cpp
         src/controls/gallery/pages/dashboard-pieces.cpp
         src/controls/gallery/pages/lcd-panes.cpp
