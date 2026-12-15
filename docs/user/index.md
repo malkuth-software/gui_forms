@@ -20,6 +20,7 @@ or [diagnose a problem](debugging.md). Look up individual types in the
 
 why-gui-forms
 about-gui-forms
+anywhere-from-anywhere
 get-started
 first-window
 download

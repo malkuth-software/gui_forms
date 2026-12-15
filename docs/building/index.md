@@ -11,9 +11,8 @@ SDK. This page covers the full build of this repository: its options, its
 third-party packages, the test cache the tests build against and the
 installed layout. All commands run from the repository root. The toolchain
 and builds for other targets are on
-[GUI.Forms toolchain and cross builds](compile-anywhere.md),
-[Windows builds](windows-builds.md) and
-[A tentative path to cross-compiling without the Apple SDK or an Apple device](macos-from-linux.md); sanitizer and
+[GUI.Forms toolchain and cross builds](compile-anywhere.md) and
+[Windows builds](windows-builds.md); sanitizer and
 ThreadSanitizer builds are on [Sanitized builds](sanitized-builds.md).
 
 ## Standard native build
@@ -213,7 +212,6 @@ and documents each character set. The install has two license components:
 ../user/install
 compile-anywhere
 windows-builds
-macos-from-linux
 sanitized-builds
 fast-builds
 reusing-ci-caches
