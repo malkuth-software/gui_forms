@@ -17,6 +17,7 @@
 #include "gui_forms/diagnostics/blend_study/blend_study.hpp"
 #include "gui_forms/diagnostics/invalidation_overlay/invalidation_overlay.hpp"
 #include "gui_forms/engine/motion_clock/motion_clock.hpp"
+#include "gui_forms/engine/part_shape/part_shape.hpp"
 #include "gui_forms/engine/part_table/engine_part_table.hpp"
 #include "gui_forms/live_surface/wake_connection/live_surface_wake_connection.hpp"
 #include "gui_forms/event.hpp"
@@ -2762,15 +2763,45 @@ private:
     struct PointerHit final {
         Control::Ptr target{};
         Point position{};
+        // What the hit was taken for: a touch's hit may differ from a
+        // click's at the same point (touch_hit_test).
+        PointerSource source{PointerSource::mouse};
         std::uint64_t semantic_generation{};
         std::uint64_t layout_pass{};
         std::uint64_t mutation{};
         bool taken{};
     };
-    [[nodiscard]] PointerHit take_pointer_hit(Point position);
-    // `hit`'s target when it was taken at `position` and is still current;
-    // otherwise a new hit test's, kept in `hit`.
-    [[nodiscard]] Control::Ptr reuse_pointer_hit(PointerHit& hit, Point position);
+    [[nodiscard]] PointerHit take_pointer_hit(Point position, PointerSource source);
+    // `hit`'s target when it was taken at `position` for `source` and is
+    // still current; otherwise a new hit test's, kept in `hit`.
+    [[nodiscard]] Control::Ptr reuse_pointer_hit(PointerHit& hit, Point position, PointerSource source);
+    // The control a touch at `position` selects: the touch target
+    // (Control::takes_touch_press) that select_touch_target with
+    // touch_scorer (part_shape.hpp, the grown-size law) chooses over the
+    // touch index among those whose visible box or owned padding holds the
+    // point; hit_test's control where none does. Over a control that is no
+    // touch target, a padding reaches only for a target inside it. A click
+    // never comes here.
+    [[nodiscard]] Control::Ptr touch_hit_test(Point position);
+    // The touch index: every touch target in the window, topmost first, its
+    // window box cut to what its ancestors show, and its padding
+    // (assign_hit_padding). Laid out again only when the layout, the tree or
+    // the semantics changed since, and only when a touch asks. A press
+    // scores only the targets whose padded box holds it.
+    struct TouchIndex final {
+        std::vector<HitTarget> targets{};
+        std::vector<HitRegion> regions{};
+        std::vector<std::weak_ptr<Control>> controls{};
+        std::uint64_t semantic_generation{};
+        std::uint64_t layout_pass{};
+        std::uint64_t mutation{};
+        bool built{};
+    };
+    void lay_out_touch_index();
+    // Appends `control`'s touch targets and its descendants', front to
+    // back, the boxes cut to `shown` (window units). `parent_frame` as for
+    // hit_test_recursive.
+    void collect_touch_targets(const Control::Ptr& control, const ScaleFrame& parent_frame, Rect shown);
     // dispatch_pointer's route of one event to its target: preview, target
     // and bubble. Sets `pressed_for_release` to the control a release ends
     // the press of (any button), `target_out` to the event's target, and
@@ -3612,6 +3643,7 @@ private:
     // walks its ancestors (audit N83).
     [[nodiscard]] Control::Ptr hit_test_recursive(const Control::Ptr& control, const ScaleFrame& parent_frame,
                                                   Point window_position) const;
+    TouchIndex touch_index_{};
     // Paints the window's backplane into one painted rectangle of the
     // candidate, in a copy group when the window starts clear.
     void paint_backplane_rectangle(Painter& candidate, Rect rectangle,

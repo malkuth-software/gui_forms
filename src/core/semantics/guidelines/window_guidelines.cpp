@@ -3,6 +3,7 @@
 #include "../../json/json_text/json_text.hpp"
 #include "../../theme/contrast/theme_contrast.hpp"
 #include "gui_forms/control/control/control.hpp"
+#include "gui_forms/engine/part_shape/part_shape.hpp"
 #include "gui_forms/types/paint_recipes/paint_recipes.hpp"
 #include "gui_forms/visual_inspection/types/visual_inspection_types.hpp"
 #include "gui_forms/window/window.hpp"
@@ -25,6 +26,7 @@ namespace gui_forms {
 namespace {
 
 constexpr std::string_view target_size_check = "target_size";
+constexpr std::string_view touch_target_size_check = "touch_target_size";
 constexpr std::string_view named_action_check = "named_action";
 constexpr std::string_view text_contrast_check = "text_contrast";
 
@@ -685,6 +687,54 @@ void check_target_sizes(const SemanticSnapshot& snapshot, std::vector<WindowGuid
     }
 }
 
+void check_touch_target_sizes(const SemanticSnapshot& snapshot, std::vector<WindowGuidelineFinding>& findings) {
+    std::vector<const SemanticNode*> nodes{};
+    std::vector<bool> cut{};
+    collect_targets(snapshot.roots, nullptr, nodes, cut);
+    if (nodes.empty() || nodes.size() > maximum_hit_targets) {
+        return;
+    }
+    // The window: the hull of the snapshot's roots; no touch arrives
+    // outside it.
+    Rect room = snapshot.roots.front().bounds;
+    for (const SemanticNode& root : snapshot.roots) {
+        const double left = std::min(room.x, root.bounds.x);
+        const double top = std::min(room.y, root.bounds.y);
+        const double right = std::max(room.x + room.width, root.bounds.x + root.bounds.width);
+        const double bottom = std::max(room.y + room.height, root.bounds.y + root.bounds.height);
+        room = Rect{left, top, right - left, bottom - top};
+    }
+    // Topmost first: the snapshot lists a node before what lies on it.
+    std::vector<HitTarget> targets(nodes.size());
+    for (std::size_t index = 0U; index < nodes.size(); ++index) {
+        targets[nodes.size() - 1U - index].bounds = (*nodes[index]).bounds;
+    }
+    std::vector<HitRegion> regions(targets.size());
+    if (!assign_hit_regions(targets, room, regions)) {
+        return;
+    }
+    for (std::size_t index = 0U; index < nodes.size(); ++index) {
+        const std::size_t placed = nodes.size() - 1U - index;
+        if (cut[index] || regions[placed].kind == HitRegionKind::larger ||
+            hit_target_meets_minimum(targets, regions, placed)) {
+            continue;
+        }
+        const SemanticNode& node = *nodes[index];
+        const Rect& effective = regions[placed].effective;
+        const std::string drawn = number_text(node.bounds.width) + " by " + number_text(node.bounds.height);
+        if (regions[placed].kind == HitRegionKind::hidden) {
+            add_finding(touch_target_size_check, node, drawn + " drawn, covered by a larger target above it", findings);
+            continue;
+        }
+        add_finding(touch_target_size_check, node,
+                    drawn + " drawn, " + number_text(effective.width) + " by " + number_text(effective.height) +
+                        " assigned to a touch: under " + number_text(minimum_target_extent) + " by " +
+                        number_text(minimum_target_extent) + ", and the " + number_text(minimum_target_extent) +
+                        "-unit circle on its centre touches another target's region",
+                    findings);
+    }
+}
+
 void check_named_actions(const SemanticSnapshot& snapshot, std::vector<WindowGuidelineFinding>& findings) {
     check_names(snapshot.roots, findings);
 }
@@ -917,6 +967,7 @@ bool audit_window_guidelines(Window& window, std::vector<WindowGuidelineFinding>
     findings.clear();
     const SemanticSnapshot snapshot = window.semantic_snapshot();
     check_target_sizes(snapshot, findings);
+    check_touch_target_sizes(snapshot, findings);
     check_named_actions(snapshot, findings);
     const std::optional<WindowCapture> capture = window.capture_window();
     if (!capture) {

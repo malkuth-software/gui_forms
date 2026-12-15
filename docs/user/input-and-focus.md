@@ -39,24 +39,33 @@ up.
 
 ### Target size and the hit partition
 
-A pointer target is at least 24 × 24 logical units (`minimum_hit_target`),
-or smaller with no other target inside a 24-unit circle on its centre
-(`hit_target_meets_minimum`; WCAG 2.2's 2.5.8). Where a target paints less
-than that, its hit region grows past its painted bounds, and only into space
-no other target paints:
+A click hits what is drawn. A mouse, touchpad, trackpad or pen press goes to
+the topmost target painting the point, or to a part whose author declared a
+`hit-expand`; nothing invisible is clickable. A pen is treated as a click by
+one switch, `owned_band_applies`.
 
-- painted bounds always win: a press on a scroll bar's drawn area is the
-  scroll bar's, even where a list row's grown region covers it;
-- between two grown regions the boundary is the midline: the target nearest
-  the pointer, by distance to its painted bounds, takes it;
-- growth stays inside the room the partition is given, such as the
-  control's client area.
+A touch is the reported point alone: the host says only that the press is a
+touch (`pointer_source` of the event's pointer ID) and where it is; no
+platform's contact size, shape or orientation is read. Every touch target
+owns a padding around its box, `owned_hit_padding`: max(4, (24 − size) / 2)
+per axis, never drawn. The candidates for a touch are the targets whose box
+or padding covers the point, and the grown-size law, `touch_scorer`, picks
+the one whose size grown out to the point is smallest, so a smaller part
+wins shared padding against a larger one. `select_touch_target` applies it
+to laid-out geometry. In the control tree a touch target is a control whose
+`takes_touch_press` answers true (by default, a focusable one), and
+`SurfaceRoot` keeps a touch index laid out with the tree.
 
-`partition_hit` applies the rule to a list of targets, and composite
-controls apply it to their parts. Mouse, pen and touch use one rule. Unlike
-WPF's or UWP's hit testing, which ends at the drawn bounds, a target never
-falls below the minimum, and unlike Android's touch delegate the growth is
-decided by the partition, not per control.
+`assign_hit_regions` lays out each target's padding, and the region the
+selection assigns it, when the targets are laid out; `hit_region_at`
+decides a press from them. Composite controls, PageStrip and RibbonGallery
+apply it to their parts. A touch target meets the minimum when its assigned
+region is 24 × 24, or a 24-unit circle on its centre touches no other
+target's region (`hit_target_meets_minimum`); a click target meets WCAG
+2.2's 2.5.8 on what is drawn (`click_target_meets_minimum`). The window
+guidelines report both (`target_size`, `touch_target_size`).
+[Touch and control size](touch-and-control-size.md) gives the law, the
+figures and the size of every built-in part.
 
 `Window::capture_pointer(control, pointer_id)` routes every later event for
 that pointer to the control until release, regardless of position. Capture is

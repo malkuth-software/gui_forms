@@ -727,6 +727,22 @@ void CompositeControl::ensure_geometry() const {
         }
         geometry_.published[index] = published;
     }
+    // The hit partition's targets, topmost (last declared) first, and their
+    // touch regions in the client area.
+    geometry_.hit_count = 0U;
+    for (std::size_t offset = geometry_.count; offset > 2U; --offset) {
+        const std::size_t index = offset - 1U;
+        const CompositePartDefinition& part = (*definition_).parts[index];
+        if (part.hit == ControlPartHit::none || !geometry_.present[index]) {
+            continue;
+        }
+        geometry_.hit_targets[geometry_.hit_count] = part_hit_target(part, geometry_.published[index]);
+        geometry_.hit_parts[geometry_.hit_count] = index;
+        ++geometry_.hit_count;
+    }
+    const std::span<const HitTarget> targets(geometry_.hit_targets.data(), geometry_.hit_count);
+    const std::span<HitRegion> regions(geometry_.hit_regions.data(), geometry_.hit_count);
+    static_cast<void>(assign_hit_regions(targets, client, regions));
     geometry_.valid = true;
     ++statistics_.geometry_passes;
 }
@@ -1043,45 +1059,19 @@ void CompositeControl::on_paint(Painter& painter, const Rect local_damage) {
 void CompositeControl::paint_hook(Painter&, const CompositePaintHook&) {}
 
 // The hit partition over the composite's parts (part_shape.hpp,
-// partition_hit; owner ruling of 2026-12-15), without gathering them: the
-// topmost part painting the point takes it; elsewhere the part whose grown
-// region holds the point, within the client area, nearest by distance to
-// its box, the topmost at a tie.
-stxlib::Optional<std::size_t> CompositeControl::part_at(const Point local_point) const {
+// hit_region_at): a click hits the topmost part painting the point, or an
+// authored hit-expand; a touch is selected with the parts' owned padding
+// (select_touch_target), laid out with the geometry (ensure_geometry).
+stxlib::Optional<std::size_t> CompositeControl::part_at(const Point local_point, const PointerSource source) const {
     ensure_geometry();
-    const Rect client = client_rectangle();
-    // Painted bounds win, the topmost (last declared) first.
-    for (std::size_t offset = geometry_.count; offset > 2U; --offset) {
-        const std::size_t index = offset - 1U;
-        const CompositePartDefinition& part = (*definition_).parts[index];
-        if (part.hit == ControlPartHit::none || !geometry_.present[index]) {
-            continue;
-        }
-        if (hit_target_paints(part_hit_target((*definition_).parts[index], geometry_.published[index]), local_point)) {
-            return stxlib::Optional<std::size_t>::of(index);
-        }
+    const std::span<const HitTarget> targets(geometry_.hit_targets.data(), geometry_.hit_count);
+    const std::span<const HitRegion> regions(geometry_.hit_regions.data(), geometry_.hit_count);
+    const stxlib::Optional<std::size_t> hit = hit_region_at(targets, regions, local_point, source);
+    const std::size_t* const position = hit.value();
+    if (position == nullptr) {
+        return stxlib::Optional<std::size_t>::none();
     }
-    // Unclaimed space: the nearest grown region; a strictly nearer one
-    // replaces the choice, so the topmost wins a tie.
-    stxlib::Optional<std::size_t> chosen = stxlib::Optional<std::size_t>::none();
-    double nearest = 0.0;
-    for (std::size_t offset = geometry_.count; offset > 2U; --offset) {
-        const std::size_t index = offset - 1U;
-        const CompositePartDefinition& part = (*definition_).parts[index];
-        if (part.hit == ControlPartHit::none || !geometry_.present[index]) {
-            continue;
-        }
-        const stxlib::Optional<double> reach = hit_target_reach(part_hit_target((*definition_).parts[index], geometry_.published[index]), client, local_point);
-        const double* const distance = reach.value();
-        if (distance == nullptr) {
-            continue;
-        }
-        if (chosen.absent() || *distance < nearest) {
-            chosen = stxlib::Optional<std::size_t>::of(index);
-            nearest = *distance;
-        }
-    }
-    return chosen;
+    return stxlib::Optional<std::size_t>::of(geometry_.hit_parts[*position]);
 }
 
 // -- input -------------------------------------------------------------------------
@@ -1097,7 +1087,7 @@ void CompositeControl::activate_part(const std::size_t part) {
 void CompositeControl::on_mouse_down(MouseEventArgs& arguments) {
     if (arguments.button == PointerButton::primary) {
         released_part_.reset();
-        const stxlib::Optional<std::size_t> part = part_at(arguments.location);
+        const stxlib::Optional<std::size_t> part = part_at(arguments.location, pointer_source(arguments.pointer_id));
         if (part.present()) {
             const CompositePartDefinition& declared = (*definition_).parts[(*part.value())];
             pressed_part_ = part;
@@ -1147,7 +1137,7 @@ void CompositeControl::on_mouse_move(MouseEventArgs& arguments) {
             arguments.handled = true;
         }
     }
-    const stxlib::Optional<std::size_t> part = part_at(arguments.location);
+    const stxlib::Optional<std::size_t> part = part_at(arguments.location, pointer_source(arguments.pointer_id));
     const bool inside = pressed_part_.present() && part == pressed_part_;
     if (part != hot_part_ || inside != pressed_inside_) {
         hot_part_ = part;
@@ -1170,7 +1160,7 @@ void CompositeControl::on_mouse_up(MouseEventArgs& arguments) {
                 arguments.suppress_click = true;
             }
         }
-        const stxlib::Optional<std::size_t> part = part_at(arguments.location);
+        const stxlib::Optional<std::size_t> part = part_at(arguments.location, pointer_source(arguments.pointer_id));
         if (pressed_part_.present() && part == pressed_part_ && !arguments.suppress_click) {
             released_part_ = pressed_part_;
         }

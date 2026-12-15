@@ -2717,7 +2717,7 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
     }
     PointerHit hit{};
     if (event.action == PointerAction::move) {
-        hit = take_pointer_hit(event.position);
+        hit = take_pointer_hit(event.position, pointer_source(event.pointer_id));
         Control::Ptr next_hover = hit.target;
         Control::Ptr previous_hover = hovered_.lock();
         if (previous_hover != next_hover) {
@@ -2831,10 +2831,13 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
     return handled;
 }
 
-SurfaceRoot::PointerHit SurfaceRoot::take_pointer_hit(Point position) {
+SurfaceRoot::PointerHit SurfaceRoot::take_pointer_hit(Point position, PointerSource source) {
     PointerHit hit{};
-    hit.target = hit_test(position);
+    // A touch may select a target through its owned padding; a click hits
+    // what is drawn.
+    hit.target = owned_band_applies(source) ? touch_hit_test(position) : hit_test(position);
     hit.position = position;
+    hit.source = source;
     hit.semantic_generation = semantic_generation_;
     hit.layout_pass = layout_pass_sequence_;
     hit.mutation = mutation_sequence_;
@@ -2842,13 +2845,14 @@ SurfaceRoot::PointerHit SurfaceRoot::take_pointer_hit(Point position) {
     return hit;
 }
 
-Control::Ptr SurfaceRoot::reuse_pointer_hit(PointerHit& hit, Point position) {
-    const bool current = hit.taken && hit.position.x == position.x && hit.position.y == position.y &&
+Control::Ptr SurfaceRoot::reuse_pointer_hit(PointerHit& hit, Point position, PointerSource source) {
+    const bool current = hit.taken && hit.source == source && hit.position.x == position.x &&
+                         hit.position.y == position.y &&
                          hit.semantic_generation == semantic_generation_ &&
                          hit.layout_pass == layout_pass_sequence_ && hit.mutation == mutation_sequence_ &&
                          !layout_dirty_ && (!hit.target || detail::ControlTreeAccess::indexed_by(*hit.target, segment()));
     if (!current) {
-        hit = take_pointer_hit(position);
+        hit = take_pointer_hit(position, source);
     }
     return hit.target;
 }
@@ -2865,7 +2869,7 @@ bool SurfaceRoot::route_pointer(PointerEvent& event, Control::Ptr& pressed_for_r
         target = touch_pan_target(event);
     }
     if (!target) {
-        target = reuse_pointer_hit(hit, event.position);
+        target = reuse_pointer_hit(hit, event.position, pointer_source(event.pointer_id));
     }
     if (event.action == PointerAction::wheel && event.wheel_phase == WheelPhase::began) {
         wheel_latch_ = target;
@@ -3267,7 +3271,7 @@ void SurfaceRoot::raise_release_clicks(const PointerEvent& event, Control& targe
     const std::shared_ptr<detail::WindowLifetime> lifetime = lifetime_;
     Window* const presenting = (*lifetime).window;
     MouseEventArgs args = mouse_event_arguments(target, event);
-    const Control::Ptr released_over = reuse_pointer_hit(hit, event.position);
+    const Control::Ptr released_over = reuse_pointer_hit(hit, event.position, pointer_source(event.pointer_id));
     const bool primary = event.button == PointerButton::primary;
     const bool clicked = !click_suppressed && pressed_for_release && pressed_for_release == released_over &&
                          click_sequence_intact(pressed_for_release, sequence_breaks, lifetime, presenting) &&
@@ -7152,6 +7156,110 @@ Control::Ptr SurfaceRoot::hit_test_recursive(const Control::Ptr& control, const 
     return hit && eligible(control) && detail::ControlTreeAccess::indexed_by(*control, segment()) &&
             detail::ControlTreeAccess::parent_(*control).lock().get() == retained_parent
         ? control : Control::Ptr{};
+}
+
+// Recurses once per control level: bounded by maximum_control_tree_depth
+// (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 256 bytes per level
+void SurfaceRoot::collect_touch_targets(const Control::Ptr& control, const ScaleFrame& parent_frame, Rect shown) {
+    if (!eligible(control) || touch_index_.targets.size() >= maximum_hit_targets) {
+        return;
+    }
+    const Rect bounds = placed_bounds(*control, parent_frame);
+    const Rect seen = Rect::intersection(bounds, shown);
+    const ScaleFrame local_frame = local_frame_at(*control, parent_frame);
+    const Rect child_viewport =
+        frame_to_outer(local_frame, detail::ControlTreeAccess::child_viewport_rectangle(*control));
+    const Rect inner = Rect::intersection(child_viewport, seen);
+    // Children lie over their parent: front to back, before it.
+    if (!inner.empty()) {
+        const ScaleFrame origin = children_frame_at(*control, local_frame);
+        for (std::size_t position = detail::ControlTreeAccess::children_(*control).size(); position > 0U; --position) {
+            if (position > detail::ControlTreeAccess::children_(*control).size()) {
+                continue;
+            }
+            const Control::Ptr child = detail::ControlTreeAccess::children_(*control)[position - 1U];
+            if (!child || detail::ControlTreeAccess::parent_link_(*child) != control.get()) {
+                continue;
+            }
+            collect_touch_targets(child, origin, inner);
+        }
+    }
+    if (seen.empty() || (*control).hit_test_transparent.read() || touch_index_.targets.size() >= maximum_hit_targets) {
+        return;
+    }
+    // Held: a const query the window makes of this control, which it holds.
+    if (!detail::call_out_held_to(&Control::takes_touch_press, *control)) {
+        return;
+    }
+    // The owned padding follows the visible box (owned_hit_padding, read
+    // by the selection), in window units.
+    HitTarget target{};
+    target.bounds = seen;
+    touch_index_.targets.push_back(target);
+    touch_index_.controls.push_back(control);
+}
+
+void SurfaceRoot::lay_out_touch_index() {
+    const bool current = touch_index_.built && touch_index_.semantic_generation == semantic_generation_ &&
+                         touch_index_.layout_pass == layout_pass_sequence_ &&
+                         touch_index_.mutation == mutation_sequence_ && !layout_dirty_;
+    if (current) {
+        return;
+    }
+    touch_index_.targets.clear();
+    touch_index_.controls.clear();
+    const Rect everywhere{-1.0e9, -1.0e9, 2.0e9, 2.0e9};
+    // Overlays lie over the root, the last attached topmost.
+    for (std::size_t position = overlays_.size(); position > 0U; --position) {
+        const std::shared_ptr<gui_forms::detail::OverlayAttachment>& overlay = overlays_[position - 1U];
+        const Control::Ptr overlay_root = overlay ? (*overlay).overlay() : Control::Ptr{};
+        if (overlay_root && (*overlay_root).is_alive() && detail::ControlTreeAccess::indexed_by(*overlay_root, segment())) {
+            collect_touch_targets(overlay_root, parent_frame_of(*overlay_root), everywhere);
+        }
+    }
+    if (root_) {
+        collect_touch_targets(root_, parent_frame_of(*root_), everywhere);
+    }
+    touch_index_.regions.resize(touch_index_.targets.size());
+    static_cast<void>(assign_hit_padding(touch_index_.targets, touch_index_.regions));
+    touch_index_.semantic_generation = semantic_generation_;
+    touch_index_.layout_pass = layout_pass_sequence_;
+    touch_index_.mutation = mutation_sequence_;
+    touch_index_.built = true;
+}
+
+Control::Ptr SurfaceRoot::touch_hit_test(Point position) {
+    const Control::Ptr direct = hit_test(position);
+    if (band_contains(position)) {
+        return direct;
+    }
+    lay_out_touch_index();
+    const stxlib::Optional<std::size_t> selected =
+        select_touch_target(touch_index_.targets, touch_index_.regions, position, touch_scorer);
+    const std::size_t* const index = selected.value();
+    if (index == nullptr) {
+        return direct;
+    }
+    const Control::Ptr chosen = touch_index_.controls[*index].lock();
+    if (!eligible(chosen)) {
+        return direct;
+    }
+    // On a touch target (or inside one: a button's label), the law decides
+    // among the candidates, a neighbour's padding over this box included.
+    // On a control that is no touch target, the padding reaches only over
+    // what holds the chosen target (its parent, a container around it),
+    // never over a control drawn across it that is no part of it.
+    bool on_target = false;
+    for (const Control* current = direct.get(); current != nullptr && !on_target;
+         current = detail::ControlTreeAccess::parent_link_(*current)) {
+        // Held: a const query the window makes of a control it holds.
+        on_target = detail::call_out_held_to(&Control::takes_touch_press, *current);
+    }
+    if (direct && !on_target && !contains_control(direct, chosen)) {
+        return direct;
+    }
+    return chosen;
 }
 
 // Recurses once per control level: bounded by maximum_control_tree_depth

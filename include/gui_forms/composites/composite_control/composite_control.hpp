@@ -89,6 +89,7 @@
 #include "gui_forms/commands/command/command.hpp"
 #include "gui_forms/controls/user_control.hpp"
 #include "gui_forms/drag/drag_tracker/drag_tracker.hpp"
+#include "gui_forms/engine/part_shape/part_shape.hpp"
 #include "gui_forms/event.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/scheduler.hpp"
@@ -365,6 +366,13 @@ private:
         std::array<Rect, maximum_control_parts> published{};
         std::array<bool, maximum_control_parts> present{};
         std::array<bool, maximum_control_parts> disabled{};
+        // The parts a press can hit, topmost (last declared) first: each
+        // one's target, its part index and its touch region, laid out with
+        // the boxes (assign_hit_regions), never per press.
+        std::array<HitTarget, maximum_control_parts> hit_targets{};
+        std::array<std::size_t, maximum_control_parts> hit_parts{};
+        std::array<HitRegion, maximum_control_parts> hit_regions{};
+        std::size_t hit_count{};
         std::size_t count{};
         bool valid{};
     };
@@ -389,7 +397,10 @@ private:
 
     void ensure_geometry() const;
     void invalidate_geometry() noexcept;
-    [[nodiscard]] stxlib::Optional<std::size_t> part_at(Point local_point) const;
+    // The part a press from `source` at `local_point` hits (hit_region_at:
+    // a click what is drawn, a touch selected with the parts' owned
+    // padding).
+    [[nodiscard]] stxlib::Optional<std::size_t> part_at(Point local_point, PointerSource source) const;
     [[nodiscard]] AnatomyStateSet part_states(std::size_t part) const;
 
     // What a property write did.

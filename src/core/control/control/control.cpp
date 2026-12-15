@@ -6488,6 +6488,39 @@ Rect Control::anchored_child_bounds(const Control& child, Rect client) const noe
     return anchored;
 }
 
+Size Control::anchored_child_reach(const Control& child, Rect client) const noexcept {
+    const Rect anchored = anchored_child_bounds(child, client);
+    Size reach{std::max(0.0, anchored.x) + anchored.width, std::max(0.0, anchored.y) + anchored.height};
+    if (child.anchor_reference_.absent()) {
+        return reach;
+    }
+    const AnchorReference& reference = *child.anchor_reference_.value();
+    const Rect written = reference.bounds;
+    const Rect taken = reference.client;
+    const AnchorStyles anchor = child.anchor.read();
+    const double left = written.x - taken.x;
+    const double right = taken.x + taken.width - (written.x + written.width);
+    const double top = written.y - taken.y;
+    const double bottom = taken.y + taken.height - (written.y + written.height);
+    // Distances below zero (a child overhanging its client) keep where it
+    // lies: such a child overflows whatever the viewport.
+    if (has_anchor(anchor, AnchorStyles::right) && right >= 0.0) {
+        const bool stretched = has_anchor(anchor, AnchorStyles::left);
+        const double near = stretched ? left : written.width;
+        if (near >= 0.0) {
+            reach.width = client.x + near + right;
+        }
+    }
+    if (has_anchor(anchor, AnchorStyles::bottom) && bottom >= 0.0) {
+        const bool stretched = has_anchor(anchor, AnchorStyles::top);
+        const double near = stretched ? top : written.height;
+        if (near >= 0.0) {
+            reach.height = client.y + near + bottom;
+        }
+    }
+    return reach;
+}
+
 std::vector<Control::Ptr> Control::snapshot_layout_children() const {
     return children_;
 }
@@ -7550,6 +7583,11 @@ bool Control::paints_content() const noexcept {
 
 bool Control::clicks_primary_button_only() const noexcept {
     return false;
+}
+
+bool Control::takes_touch_press() const {
+    const bool takes = focusable.read();
+    return takes;
 }
 
 Control::MouseEvents& Control::mouse_events() {
