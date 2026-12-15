@@ -1253,10 +1253,10 @@ Runtime::Runtime() {
     compositor = std::make_unique<X11CompositorWatch>(display, DefaultScreen(display));
   input_settings = std::make_unique<XSettingsWatch>(display, DefaultScreen(display));
 #if defined(GUI_FORMS_LINUX_DBUS)
-  LinuxDesktopBus* const bus = LinuxDesktopBus::acquire();
-  if (bus != nullptr) {
+  LinuxDesktopBus* const process_bus = LinuxDesktopBus::acquire();
+  if (process_bus != nullptr) {
     desktop_bus_held = true;
-    desktop_bus = std::make_unique<DesktopBusWatch>(*bus);
+    desktop_bus = std::make_unique<DesktopBusWatch>(*process_bus);
   }
 #endif
   if (session_end_wake < 0) {
