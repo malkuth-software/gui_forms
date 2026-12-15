@@ -1620,9 +1620,10 @@ ListView::Layout ListView::layout_for(Rect client) const {
     const double line = text_line_height();
     placed.text_line = line;
     // One text line and its padding, or the theme's least row height
-    // (`min-height` on the item's cell part) where that is taller.
+    // (`min-height` on the item's cell part, a floor in layout units that
+    // the text scale does not scale) where that is taller.
     double row = std::max(minimum_row_height * scale, line + row_text_padding * scale);
-    row = std::max(row, collection_detail::theme_row_minimum(*this, "cell") * scale);
+    row = std::max(row, collection_detail::theme_row_minimum(*this, "cell"));
     if (check_boxes.read()) {
         row = std::max(row, (check_size + cell_padding) * scale);
     }
