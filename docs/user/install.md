@@ -89,9 +89,9 @@ Windows
 : GUI.Forms builds for x86_64-pc-windows-msvc on STXlib's own runtime
   (`cmake/llvm-windows-msvc.cmake` with `GUI_FORMS_MSVC_RUNTIME=OWN`):
   every header and library is STXlib's (its C library and Windows API
-  headers, its startup and C++ runtime, import libraries made from its
-  export lists) or libc++ 23.1.7 built against them, and the one system C
-  library is `ucrtbase.dll`. No MinGW, Visual C++ tools or Windows SDK
+  headers, its startup, C++ runtime and C library, import libraries made
+  from its export lists) or libc++ 23.1.7 built against them, and no
+  program imports a C runtime DLL. No MinGW, Visual C++ tools or Windows SDK
   folder is searched. Only LLVM 23.1.7's binaries are needed: clang, lld
   and the LLVM tools, with CMake, Ninja and Python. CI takes LLVM's own
   Windows release archive, CMake, Ninja and ccache, which the template

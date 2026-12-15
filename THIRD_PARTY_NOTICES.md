@@ -14,9 +14,10 @@ fonts' `ATTRIBUTION.md`, the Unicode data provenance and the provenance
 records of the vendored sources. The Windows rows were checked again on
 2026-11-24, after the switch to STXlib's own runtime, from the link commands
 `tools/own_runtime.py evidence` reads: every Windows link names libc++
-23.1.7 (`libc++.lib`, `libc++experimental.lib`), STXlib's startup and C++
-runtime, STXlib's import libraries and GUID data (`ucrtbase.lib`,
-`kernel32.lib`, `uuid.lib` and the others) and GUI.Forms' and stx's own
+23.1.7 (`libc++.lib`, `libc++experimental.lib`), STXlib's startup, C++
+runtime and C library (`stxlib_libc.lib`, which compiles llvm-libc 23.1.7's
+portable core in), STXlib's import libraries and GUID data
+(`kernel32.lib`, `uuid.lib` and the others) and GUI.Forms' and stx's own
 archives, and nothing else. gui_forms_devkit's `programs/tools/package_programs.py` checks every
 program package against this file (see the end of this file).
 
@@ -64,8 +65,8 @@ Font provenance (commits and byte hashes) is in `fonts/ATTRIBUTION.md`.
 - System libraries a program loads from the operating system and that
   GUI.Forms does not distribute: on Linux, the C and C++ runtimes, X11 and
   the ATK/AT-SPI bridge (LGPL 2.1 or later, dynamically linked); on macOS,
-  the system frameworks; on Windows, the system DLLs, the C runtime
-  `ucrtbase.dll` among them.
+  the system frameworks; on Windows, the system DLLs (no C runtime DLL:
+  STXlib's C library is linked in).
 - STXlib's Windows C library headers, Windows API headers, startup, C++
   runtime and import libraries, which the Windows binaries are built and
   linked with, are STXlib's own code under its MIT licence (the STXlib row);

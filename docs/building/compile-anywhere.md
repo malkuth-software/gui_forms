@@ -115,9 +115,9 @@ Every platform builds against LLVM's libc++ 22.
   whose C++ library is not libc++ 23. The Clang plugin
   (`GUI_FORMS_LOCALIZABLE_PLUGIN`) is the exception: it is built with the
   distribution's libstdc++, which the compiler it loads into links.
-- **Windows:** libc++ 23.1.7, built static against STXlib's own C runtime
-  and startup, over `ucrtbase.dll`, the C library every Windows 10 and 11
-  installation carries ([Windows builds](windows-builds.md)).
+- **Windows:** libc++ 23.1.7, built static against STXlib's own C library
+  and startup, which import `kernel32.dll` only; no image imports a C runtime
+  DLL ([Windows builds](windows-builds.md)).
 
 On Linux and Windows each executable and shared library holds its own copy
 of libc++, and a program package depends on no C++ runtime library.
