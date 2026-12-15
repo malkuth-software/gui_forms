@@ -10,6 +10,16 @@
 //   gui_forms_form_compiler --schema --output <schema.json>
 //                           [--type <description>]... [--composite <description>]...
 //                           [--controls <declarations file>]... [--check]
+//   gui_forms_form_compiler <document.settings> --settings --class <Name> --output <header>
+//                           --form <settings.form> [--namespace <a::b>] [--form-root <id>]
+//                           [--form-source <member>] [--check]
+//
+// With --settings the document is a settings schema
+// (src/core/form_language/settings_schema): the header holds its typed
+// class over gui_forms::SettingsFields, and --form names the settings form
+// document written beside it, which a build compiles like any form. Its
+// root is --form-root (default `settings`) and its bindings read the
+// owner's --form-source (default `settings`).
 //
 // With --schema there is no document: the output is the form schema as a
 // designer reads it (form_schema_export.hpp), every type a document
@@ -51,6 +61,7 @@
 #include "../../src/core/form_language/form_model/form_model.hpp"
 #include "../../src/core/form_language/form_schema_export/form_schema_export.hpp"
 #include "../../src/core/form_language/form_xml/form_xml.hpp"
+#include "../../src/core/form_language/settings_schema/settings_schema.hpp"
 #include "../../src/core/theme_language/diagnostics/theme_diagnostics.hpp"
 #include "../../src/core/theme_language/source_text/theme_source_text.hpp"
 
@@ -103,6 +114,11 @@ struct Arguments final {
     // Control declarations files whose types' style properties the schema
     // lists (--controls, schema mode).
     std::vector<std::string> controls{};
+    // A settings schema instead of a form (--settings): its form document's
+    // path and the options both outputs share.
+    bool settings{};
+    std::string form_output{};
+    gui_forms::form_language::SettingsGeneratorOptions settings_options{};
 };
 
 void print_usage() {
@@ -117,7 +133,10 @@ void print_usage() {
                  "       gui_forms_form_compiler --schema --output <schema.json>\n"
                  "                               [--type <name>,<class>,<base>,<header>]...\n"
                  "                               [--composite <document>,<class>,<header>]...\n"
-                 "                               [--controls <declarations file>]... [--check]\n";
+                 "                               [--controls <declarations file>]... [--check]\n"
+                 "       gui_forms_form_compiler <document.settings> --settings --class <Name> --output <header>\n"
+                 "                               --form <settings.form> [--namespace <a::b>] [--form-root <id>]\n"
+                 "                               [--form-source <member>] [--check]\n";
 }
 
 // The command line as views. The elements before argc are never null; one
@@ -143,6 +162,17 @@ std::optional<Arguments> read_arguments(const std::span<const std::string_view> 
             arguments.control = true;
         } else if (word == "--schema") {
             arguments.schema = true;
+        } else if (word == "--settings") {
+            arguments.settings = true;
+        } else if (word == "--form" && has_value) {
+            ++index;
+            arguments.form_output = words[index];
+        } else if (word == "--form-root" && has_value) {
+            ++index;
+            arguments.settings_options.form_root_id = words[index];
+        } else if (word == "--form-source" && has_value) {
+            ++index;
+            arguments.settings_options.form_source = words[index];
         } else if (word == "--class" && has_value) {
             ++index;
             arguments.options.class_name = words[index];
@@ -190,6 +220,23 @@ std::optional<Arguments> read_arguments(const std::span<const std::string_view> 
     }
     // --controls is the schema mode's.
     if (!arguments.controls.empty()) {
+        return std::nullopt;
+    }
+    // A settings schema names no types and makes no form class of its own;
+    // --form and the form options are its alone.
+    if (arguments.settings) {
+        const bool alone = !arguments.control && !arguments.options.derived &&
+                           arguments.options.model_header.empty() && !arguments.options.export_document &&
+                           arguments.types.empty() && arguments.composites.empty();
+        if (!alone || arguments.input.empty() || arguments.output.empty() || arguments.form_output.empty() ||
+            arguments.options.class_name.empty()) {
+            return std::nullopt;
+        }
+        arguments.settings_options.class_name = arguments.options.class_name;
+        arguments.settings_options.namespace_name = arguments.options.namespace_name;
+        return arguments;
+    }
+    if (!arguments.form_output.empty()) {
         return std::nullopt;
     }
     if (arguments.input.empty() || arguments.output.empty() || arguments.options.class_name.empty()) {
@@ -300,8 +347,69 @@ bool generate_control(const Arguments& arguments, const ThemeSource& source, For
     return made;
 }
 
+// Writes `generated` to `path` when its bytes change; with --check, writes
+// nothing and fails when they would. Returns the exit status.
+std::int32_t write_output(const Arguments& arguments, const std::string& path, const std::string& generated) {
+    const std::optional<std::string> existing = read_file(path);
+    const bool current = existing && *existing == generated;
+    if (arguments.check) {
+        if (current) {
+            return exit_done;
+        }
+        std::cerr << path << ": stale; generate it again"
+                  << (arguments.schema ? std::string() : " from " + arguments.input) << '\n';
+        return exit_refused;
+    }
+    if (current) {
+        return exit_done;
+    }
+    std::ofstream stream(path, std::ios::binary | std::ios::trunc);
+    stream << generated;
+    stream.close();
+    if (!stream) {
+        std::cerr << path << ": cannot be written\n";
+        return exit_usage;
+    }
+    return exit_done;
+}
+
+// A settings schema's class and form (--settings); returns the exit status.
+std::int32_t compile_settings(const Arguments& arguments) {
+    const std::optional<std::string> text = read_file(arguments.input);
+    if (!text) {
+        std::cerr << arguments.input << ": cannot be read\n";
+        return exit_usage;
+    }
+    ThemeSource source{};
+    source.file = arguments.input;
+    source.text = *text;
+    gui_forms::form_language::SettingsSchemaDocument document{};
+    ThemeDiagnosticList diagnostics{};
+    const gui_forms::form_language::SettingsSchemaOutcome read =
+        gui_forms::form_language::read_settings_schema(source, document, diagnostics);
+    print_diagnostics(diagnostics);
+    if (read != gui_forms::form_language::SettingsSchemaOutcome::read) {
+        return exit_refused;
+    }
+    gui_forms::form_language::SettingsGeneratorOptions options = arguments.settings_options;
+    options.source_name = file_name(arguments.input);
+    std::string header{};
+    std::string form{};
+    gui_forms::form_language::generate_settings_cpp(document, options, header);
+    gui_forms::form_language::generate_settings_form(document, options, form);
+    const std::int32_t header_status = write_output(arguments, arguments.output, header);
+    const std::int32_t form_status = write_output(arguments, arguments.form_output, form);
+    const std::int32_t status = header_status != exit_done ? header_status : form_status;
+    return status;
+}
+
 // Reads, checks and generates; returns the exit status.
 std::int32_t compile(const Arguments& arguments) {
+    // A settings schema needs no form schema: it names no control.
+    if (arguments.settings) {
+        const std::int32_t status = compile_settings(arguments);
+        return status;
+    }
     FormSchema schema = gui_forms::form_compiler::registry_form_schema();
     for (const std::string& type : arguments.types) {
         gui_forms::form_compiler::add_application_type(schema, type);
@@ -361,28 +469,8 @@ std::int32_t compile(const Arguments& arguments) {
     if (!made) {
         return exit_refused;
     }
-
-    const std::optional<std::string> existing = read_file(arguments.output);
-    const bool current = existing && *existing == generated;
-    if (arguments.check) {
-        if (current) {
-            return exit_done;
-        }
-        std::cerr << arguments.output << ": stale; generate it again"
-                  << (arguments.schema ? std::string() : " from " + arguments.input) << '\n';
-        return exit_refused;
-    }
-    if (current) {
-        return exit_done;
-    }
-    std::ofstream stream(arguments.output, std::ios::binary | std::ios::trunc);
-    stream << generated;
-    stream.close();
-    if (!stream) {
-        std::cerr << arguments.output << ": cannot be written\n";
-        return exit_usage;
-    }
-    return exit_done;
+    const std::int32_t status = write_output(arguments, arguments.output, generated);
+    return status;
 }
 
 // The program, relayed by main: a std::exception it throws reaches main's
