@@ -169,6 +169,7 @@ BLANK_REASONS: Mapping[str, str] = {
     "ribbon_color_picker": "a small split button: with no icon image in the catalog only its color bar shows",
     "sub_surface_host": "hosts a program's own surface and is empty until one is attached",
     "content_surface": "shows the frames a consumer renders and is empty until content publishes one",
+    "hosted_document": "shows another program's document and is empty until a program is started",
     "content_text_editor": "shows the text a consumer renders and is empty until content publishes a frame",
     "lcd_gauge": "under a theme that dresses no LCD (the catalog's own) it is drawn plainly: its face and its value",
 }
