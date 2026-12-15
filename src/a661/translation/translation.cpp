@@ -338,8 +338,16 @@ constexpr std::array<PropertyRule, 9> picture_rules{
 constexpr std::array<PropertyRule, 10> active_area_rules{
     {ident, enable, visible, position_x, position_y, size_x, size_y, style_set, next_focus, focus_motion}};
 
-// The bounds come from the DF, never from the text.
+// The bounds come from the DF, never from the text (placed layout only).
 constexpr std::array<FixedAttribute, 1> fixed_size{{{"auto-size", "false"}}};
+
+// The flow layout's panels (TranslationLayout::flow): the display stacks
+// its layers, a layer stacks its widgets, and a container wraps its own.
+// The gaps are the form's geometry, not the theme's.
+constexpr std::string_view display_flow_style = "flex-direction: column; align-items: stretch; row-gap: 12px";
+constexpr std::string_view layer_flow_style = "flex-direction: column; align-items: flex-start; row-gap: 8px";
+constexpr std::string_view container_flow_style =
+    "flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 8px; row-gap: 8px";
 
 constexpr std::array<EventRule, 1> selection_on_clicked{{{EventId::selection, "clicked", PayloadKind::none}}};
 constexpr std::array<EventRule, 1> selection_on_click{{{EventId::selection, "click", PayloadKind::none}}};
@@ -347,21 +355,19 @@ constexpr std::array<EventRule, 1> state_on_checked{{{EventId::state_change, "ch
 constexpr std::array<EventRule, 1> value_on_value{{{EventId::value_change, "value_changed", PayloadKind::value}}};
 constexpr std::array<EventRule, 1> entry_on_selection{
     {{EventId::selected_entry_change, "selected_index_changed", PayloadKind::entry}}};
+// A list's first visible entry is its top row (ListBox::top_index_changed).
 constexpr std::array<EventRule, 2> scroll_list_events{{
     {EventId::selected_entry_change, "selected_index_changed", PayloadKind::entry},
-    {EventId::first_visible_entry_change, "", PayloadKind::entry},
+    {EventId::first_visible_entry_change, "top_index_changed", PayloadKind::entry},
 }};
-constexpr std::array<EventRule, 4> edit_box_text_events{{
-    {EventId::string_change, "text_changed", PayloadKind::text},
-    {EventId::string_confirmed, "committed", PayloadKind::text},
-    {EventId::string_change_aborted, "", PayloadKind::text},
-    {EventId::edit_box_opened, "", PayloadKind::none},
-}};
-constexpr std::array<EventRule, 4> edit_box_numeric_events{{
-    {EventId::string_confirmed, "value_changed", PayloadKind::value},
-    {EventId::string_change, "", PayloadKind::text},
-    {EventId::string_change_aborted, "", PayloadKind::text},
-    {EventId::edit_box_opened, "", PayloadKind::none},
+// An edit box is an edit session the display keeps over the control's text
+// field (display.hpp, Edit sessions): the edit_ interactions are the
+// session's, not a control's.
+constexpr std::array<EventRule, 4> edit_box_events{{
+    {EventId::string_change_aborted, "edit_aborted", PayloadKind::text},
+    {EventId::string_change, "edit_changed", PayloadKind::text},
+    {EventId::string_confirmed, "edit_confirmed", PayloadKind::text},
+    {EventId::edit_box_opened, "edit_opened", PayloadKind::none},
 }};
 
 constexpr std::span<const FixedAttribute> no_fixed{};
@@ -378,8 +384,8 @@ constexpr std::array<TypeRule, 14> type_rules{{
     {"A661_TOGGLE_BUTTON", "check_box", true, toggle_button_rules, fixed_size, state_on_checked},
     {"A661_SLIDER", "track_bar", true, slider_rules, no_fixed, value_on_value},
     {"A661_COMBO_BOX", "combo_box", true, combo_box_rules, no_fixed, entry_on_selection},
-    {"A661_EDIT_BOX_TEXT", "text_box", true, edit_box_text_rules, no_fixed, edit_box_text_events},
-    {"A661_EDIT_BOX_NUMERIC", "numeric_up_down", true, edit_box_numeric_rules, no_fixed, edit_box_numeric_events},
+    {"A661_EDIT_BOX_TEXT", "text_box", true, edit_box_text_rules, no_fixed, edit_box_events},
+    {"A661_EDIT_BOX_NUMERIC", "numeric_up_down", true, edit_box_numeric_rules, no_fixed, edit_box_events},
     {"A661_SCROLL_LIST", "list_box", true, scroll_list_rules, no_fixed, scroll_list_events},
     {"A661_PICTURE", "picture_box", true, picture_rules, no_fixed, no_events},
     {"A661_ACTIVE_AREA", "panel", true, active_area_rules, no_fixed, selection_on_click},
@@ -573,6 +579,7 @@ private:
     [[nodiscard]] std::string bounds_text(std::int64_t x, std::int64_t y, std::int64_t width,
                                           std::int64_t height) const;
     [[nodiscard]] Translation assemble();
+    [[nodiscard]] bool flow() const noexcept { return options_.layout == TranslationLayout::flow; }
     void refuse(RefusalCode code, XmlSourcePosition position, std::string construct, std::string detail);
 
     const Definition& definition_;
@@ -622,15 +629,21 @@ void Translator::translate_layer(const std::uint32_t index) {
     address.layer = layer.layer_id;
     address.widget = 0U;
     XmlElement& element = layer_elements_[index];
-    element.name = "panel";
     element.attributes.push_back(XmlAttribute{"id", stable_id_for(address)});
-    element.attributes.push_back(XmlAttribute{"bounds", bounds_text(0, 0, layer.width, layer.height)});
+    if (flow()) {
+        element.name = "flex-panel";
+        element.attributes.push_back(XmlAttribute{"margin", "0"});
+        element.attributes.push_back(XmlAttribute{"style", std::string(layer_flow_style)});
+    } else {
+        element.name = "panel";
+        element.attributes.push_back(XmlAttribute{"bounds", bounds_text(0, 0, layer.width, layer.height)});
+    }
     element.attributes.push_back(XmlAttribute{"classes", "a661-layer"});
     AddressEntry entry{};
     entry.address = address;
     entry.stable_id = stable_id_for(address);
     entry.widget_type = "A661_LAYER";
-    entry.control_type = "panel";
+    entry.control_type = flow() ? "flex_panel" : "panel";
     entry.recorded = layer.properties;
     entries_.push_back(std::move(entry));
 }
@@ -656,14 +669,18 @@ void Translator::translate_widget(const std::uint32_t index) {
     address.application = definition_.application_id;
     address.layer = definition_.layers[widget.layer.value].layer_id;
     address.widget = widget.ident;
+    // In the flow layout a container is a wrapping flex panel.
+    const WidgetType* const mapped = find_widget_type(widget.type);
+    const bool flowed_container = flow() && mapped != nullptr && (*mapped).container;
+    const std::string_view control = flowed_container ? std::string_view("flex_panel") : (*type).control;
     XmlElement& element = widget_elements_[index];
-    element.name = kebab((*type).control);
+    element.name = kebab(control);
     element.attributes.push_back(XmlAttribute{"id", stable_id_for(address)});
     AddressEntry entry{};
     entry.address = address;
     entry.stable_id = stable_id_for(address);
     entry.widget_type = widget.type;
-    entry.control_type = std::string((*type).control);
+    entry.control_type = std::string(control);
     entry.widget = WidgetIndex{index};
     Geometry geometry{};
     std::string classes = type_class(widget.type);
@@ -673,8 +690,15 @@ void Translator::translate_widget(const std::uint32_t index) {
         skipped_[index] = 1U;
         return;
     }
-    for (const FixedAttribute& fixed : (*type).fixed) {
-        element.attributes.push_back(XmlAttribute{std::string(fixed.name), std::string(fixed.value)});
+    if (flow()) {
+        element.attributes.push_back(XmlAttribute{"margin", "0"});
+        if (flowed_container) {
+            element.attributes.push_back(XmlAttribute{"style", std::string(container_flow_style)});
+        }
+    } else {
+        for (const FixedAttribute& fixed : (*type).fixed) {
+            element.attributes.push_back(XmlAttribute{std::string(fixed.name), std::string(fixed.value)});
+        }
     }
     element.attributes.push_back(XmlAttribute{"classes", std::move(classes)});
     for (const PropertyRule& rule : (*type).properties) {
@@ -949,6 +973,17 @@ bool Translator::place(const Widget& widget, const TypeRule& type, const Geometr
         return false;
     }
     extents_[index] = extent;
+    if (flow()) {
+        // A widget with no natural size (a picture, an active area) keeps
+        // its DF size; the rest measure themselves, and the flex panels
+        // place them.
+        const bool natural = type.control != "picture_box" && type.type != "A661_ACTIVE_AREA";
+        if (!natural) {
+            const XmlAttribute bounds{"bounds", bounds_text(0, 0, extent.width, extent.height)};
+            element.attributes.insert(element.attributes.begin() + 1, bounds);
+        }
+        return true;
+    }
     // ARINC 661 places from the parent's bottom left, y upwards.
     const std::int64_t top = parent.height - *geometry.y - extent.height;
     const XmlAttribute bounds{"bounds", bounds_text(*geometry.x, top, extent.width, extent.height)};
@@ -1001,10 +1036,14 @@ Translation Translator::assemble() {
     std::int64_t width = 0;
     std::int64_t height = 0;
     XmlElement display{};
-    display.name = "panel";
+    display.name = flow() ? "flex-panel" : "panel";
     Address root{};
     root.application = definition_.application_id;
     const std::string root_id = "a661.ua" + std::to_string(root.application);
+    const bool control_root = options_.root == TranslationRoot::control;
+    if (control_root) {
+        display.attributes.push_back(XmlAttribute{"xmlns", "urn:gui-forms:form:1"});
+    }
     display.attributes.push_back(XmlAttribute{"id", root_id + ".display"});
     for (std::size_t index = 0U; index < layer_elements_.size(); ++index) {
         const Layer& layer = definition_.layers[index];
@@ -1017,8 +1056,14 @@ Translation Translator::assemble() {
         }
         display.children.push_back(std::move(element));
     }
-    display.attributes.push_back(XmlAttribute{"bounds", bounds_text(0, 0, width, height)});
+    if (flow()) {
+        display.attributes.push_back(XmlAttribute{"margin", "0"});
+        display.attributes.push_back(XmlAttribute{"style", std::string(display_flow_style)});
+    } else {
+        display.attributes.push_back(XmlAttribute{"bounds", bounds_text(0, 0, width, height)});
+    }
     display.attributes.push_back(XmlAttribute{"classes", "a661-display"});
+    // A control root is the display panel alone.
     XmlElement form{};
     form.name = "form";
     form.attributes.push_back(XmlAttribute{"xmlns", "urn:gui-forms:form:1"});
@@ -1031,6 +1076,10 @@ Translation Translator::assemble() {
     form.attributes.push_back(XmlAttribute{"text", std::move(title)});
     form.attributes.push_back(XmlAttribute{"client-size", scaled(width) + " " + scaled(height)});
     form.children.push_back(std::move(display));
+    if (control_root) {
+        XmlElement panel = std::move(form.children.front());
+        form = std::move(panel);
+    }
     // The form is three levels deeper than the widgets' nesting, and its
     // lists can be longer than one input value: limits above the reader's.
     XmlLimits limits{};

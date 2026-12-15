@@ -11,9 +11,11 @@
 //     // compiler, load_form_document_window or a mockup.
 //     // (*form).table: one entry per layer and widget, sorted by address.
 //
-// The form: one `form` whose root panel holds one panel per layer, each at
-// the window's origin with its layer's extent, holding the layer's widgets
-// in document order. Every object's stable ID is a function of its address
+// The form: one `form` (or, for TranslationRoot::control, its panel alone)
+// whose root panel holds one panel per layer, holding the layer's widgets
+// in document order: placed, each layer at the window's origin with its
+// layer's extent; or flowed (TranslationLayout::flow), the layers and
+// containers as flex panels. Every object's stable ID is a function of its address
 // alone (stable_id_for), so it is unique within a display of several
 // applications and does not change when other widgets are added, removed or
 // reordered. ARINC 661 places a widget from the bottom left corner of its
@@ -120,7 +122,10 @@ struct ParameterRoute final {
 };
 
 // One event a widget raises and the GUI.Forms interaction (registered name)
-// it comes from: `clicked`, `checked_changed`, `selected_index_changed`.
+// it comes from: `clicked`, `checked_changed`, `selected_index_changed`,
+// `top_index_changed`; or, beginning `edit_`, the edit session the display
+// keeps over an edit box (display.hpp): `edit_opened`, `edit_changed`,
+// `edit_confirmed`, `edit_aborted`.
 // An empty interaction is an event GUI.Forms has no counterpart for yet; it
 // is listed so the table is the widget's whole contract.
 struct EventRoute final {
@@ -167,6 +172,30 @@ private:
     std::uint32_t first_entry_index_{1U};
 };
 
+// How the form places the widgets.
+enum class TranslationLayout : std::uint8_t {
+    // As the DF does: each widget at its PosX and PosY, its SizeX by SizeY,
+    // in absolute bounds. Reproduces the DF's display; text that grows
+    // with the text scale is clipped by the DF's sizes.
+    placed,
+    // In reading order: each layer a flex column, each container a
+    // wrapping flex row, in document order; a widget with a natural size
+    // (text, a list, a slider) takes it and grows with the text scale, one
+    // without (a picture, an active area) keeps its DF size. Positions are
+    // checked as in placed, then not written.
+    flow,
+};
+
+// What the form document's root is.
+enum class TranslationRoot : std::uint8_t {
+    // A `form`, with the title and a client size: a window
+    // (load_form_document_window, the form compiler's window class).
+    form,
+    // The display panel itself (stable ID `a661.ua<A>.display`): a control
+    // tree to mount in another form or page (load_form_document_controls).
+    control,
+};
+
 struct TranslationOptions final {
     // Pixels per screen unit of the DF. 0.048 shows a 10000-unit layer at
     // 480 pixels. Must be finite and above zero.
@@ -174,8 +203,11 @@ struct TranslationOptions final {
     // The index of a list's first entry in SelectedEntry and in the entry
     // events: 1, with 0 for no entry, by default.
     std::uint32_t first_entry_index{1U};
-    // The form's title; the DF's name when empty.
+    // The form's title; the DF's name when empty. Not written for a
+    // control root.
     std::string title{};
+    TranslationLayout layout{TranslationLayout::placed};
+    TranslationRoot root{TranslationRoot::form};
 };
 
 struct TranslatedForm final {

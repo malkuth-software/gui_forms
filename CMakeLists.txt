@@ -2730,12 +2730,25 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         src/controls/gallery/pages/authoring-pieces.cpp
         src/controls/gallery/pages/workspaces-and-themes.cpp
         src/controls/gallery/pages/ui-templates.cpp
-        src/controls/gallery/pages/bridge_panels.cpp
-        src/controls/gallery/pages/avionics-panel.cpp
-        src/controls/gallery/pages/naval-panel.cpp
-        src/controls/gallery/pages/radio-panel.cpp
-        src/controls/gallery/pages/engine-room-panel.cpp
     )
+    # The four bridge panels show an ARINC 661 half imported from definition
+    # files (GUIForms::A661): without GUI_FORMS_BUILD_A661 they are left out
+    # of the model and of its page lists (GUI_FORMS_GALLERY_BRIDGE_PANELS,
+    # demo/gallery_page_specs.hpp and pages.hpp), and every other page is
+    # built unchanged. (cmake/A661.cmake is included only outside a
+    # high-integrity build, which has no Gallery model either.)
+    if(GUI_FORMS_BUILD_A661 AND NOT GUI_FORMS_HIGH_INTEGRITY)
+        set(gui_forms_gallery_bridge_panels 1)
+        list(APPEND gui_forms_gallery_page_sources
+            src/controls/gallery/pages/bridge_panels.cpp
+            src/controls/gallery/pages/bridge_panels_a661.cpp
+            src/controls/gallery/pages/avionics-panel.cpp
+            src/controls/gallery/pages/naval-panel.cpp
+            src/controls/gallery/pages/radio-panel.cpp
+            src/controls/gallery/pages/engine-room-panel.cpp)
+    else()
+        set(gui_forms_gallery_bridge_panels 0)
+    endif()
     add_library(gui_forms_gallery_model STATIC
         src/controls/gallery_controls.cpp
         src/controls/gallery_pages.cpp
@@ -2783,6 +2796,16 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
     # Installed, the model names GUIForms::Lab (GUI_FORMS_INSTALL_LAB) and
     # GUIForms::DemoControls (installed beside it).
     target_link_libraries(gui_forms_gallery_model PUBLIC gui_forms_lab gui_forms_demo_controls)
+    # Whether the four bridge panels are in the model: public, so that every
+    # reader of the page lists (the shell, the tests, an installed model's
+    # programs) sees the same pages. The panels import their ARINC 661
+    # halves through GUIForms::A661 (cmake/A661.cmake, included later: the
+    # name is resolved at generation).
+    target_compile_definitions(gui_forms_gallery_model PUBLIC
+        GUI_FORMS_GALLERY_BRIDGE_PANELS=${gui_forms_gallery_bridge_panels})
+    if(gui_forms_gallery_bridge_panels)
+        target_link_libraries(gui_forms_gallery_model PRIVATE gui_forms_a661)
+    endif()
     # The Gallery's window (stage B): demo/gallery.form, compiled into
     # gallery_window.hpp, the GalleryWindow class bound to its GalleryModel
     # (demo/gallery_model.hpp); gallery_context.hpp includes it, so its
@@ -2938,143 +2961,145 @@ if(GUI_FORMS_BUILD_GALLERY_MODEL)
         COMPOSITES
             "demo/composites/toggle-pill.control,gui_forms::gallery::composites::TogglePill,toggle_pill_control.hpp"
             "demo/composites/card-with-action.control,gui_forms::gallery::composites::CardWithAction,card_with_action_control.hpp")
-    # The four bridge panels: the bridge composites (demo/bridge/controls),
-    # OpenBridge-style controls made of stock controls, generated as classes
-    # for the panel pages; the panel forms naming them; and the Lodestar
-    # theme the pages set on each panel (its sheet only: the theme sets no
-    # lengths, and its palette is its own).
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-alert-button.control
-        CLASS BridgeAlertButton NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-alert-row.control
-        CLASS BridgeAlertRow NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-attitude.control
-        CLASS BridgeAttitude NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-bar-gauge.control
-        CLASS BridgeBarGauge NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-brilliance.control
-        CLASS BridgeBrilliance NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-command-lever.control
-        CLASS BridgeCommandLever NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-frequency.control
-        CLASS BridgeFrequency NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-heading.control
-        CLASS BridgeHeading NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-mode-key.control
-        CLASS BridgeModeKey NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-radial-gauge.control
-        CLASS BridgeRadialGauge NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-rate-of-turn.control
-        CLASS BridgeRateOfTurn NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-readout.control
-        CLASS BridgeReadout NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-rudder.control
-        CLASS BridgeRudder NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-setpoint-readout.control
-        CLASS BridgeSetpointReadout NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-switch-unit.control
-        CLASS BridgeSwitchUnit NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-top-bar.control
-        CLASS BridgeTopBar NAMESPACE gui_forms::gallery::bridge
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/avionics-panel.form
-        CLASS AvionicsPanelDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/avionics-panel.cpp
-        COMPOSITES
-            "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
-            "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
-            "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
-            "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
-            "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
-            "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
-            "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
-            "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
-            "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
-            "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
-            "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
-            "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
-            "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
-            "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
-            "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
-            "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/naval-panel.form
-        CLASS NavalPanelDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/naval-panel.cpp
-        COMPOSITES
-            "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
-            "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
-            "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
-            "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
-            "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
-            "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
-            "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
-            "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
-            "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
-            "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
-            "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
-            "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
-            "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
-            "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
-            "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
-            "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/radio-panel.form
-        CLASS RadioPanelDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/radio-panel.cpp
-        COMPOSITES
-            "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
-            "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
-            "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
-            "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
-            "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
-            "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
-            "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
-            "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
-            "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
-            "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
-            "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
-            "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
-            "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
-            "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
-            "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
-            "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
-    gui_forms_add_form(gui_forms_gallery_model demo/pages/engine-room-panel.form
-        CLASS EngineRoomPanelDocument NAMESPACE gui_forms::gallery::pages
-        USED_BY src/controls/gallery/pages/engine-room-panel.cpp
-        COMPOSITES
-            "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
-            "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
-            "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
-            "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
-            "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
-            "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
-            "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
-            "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
-            "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
-            "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
-            "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
-            "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
-            "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
-            "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
-            "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
-            "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
-    gui_forms_add_theme(gui_forms_gallery_model demo/themes/lodestar CHECK
-        FUNCTION lodestar_theme_package NAMESPACE gui_forms::gallery
-        FORMS demo/pages/avionics-panel.form demo/pages/naval-panel.form
-            demo/pages/radio-panel.form demo/pages/engine-room-panel.form)
+    if(gui_forms_gallery_bridge_panels)
+        # The four bridge panels: the bridge composites (demo/bridge/controls),
+        # OpenBridge-style controls made of stock controls, generated as classes
+        # for the panel pages; the panel forms naming them; and the Lodestar
+        # theme the pages set on each panel (its sheet only: the theme sets no
+        # lengths, and its palette is its own).
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-alert-button.control
+            CLASS BridgeAlertButton NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-alert-row.control
+            CLASS BridgeAlertRow NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-attitude.control
+            CLASS BridgeAttitude NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-bar-gauge.control
+            CLASS BridgeBarGauge NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-brilliance.control
+            CLASS BridgeBrilliance NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-command-lever.control
+            CLASS BridgeCommandLever NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-frequency.control
+            CLASS BridgeFrequency NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-heading.control
+            CLASS BridgeHeading NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-mode-key.control
+            CLASS BridgeModeKey NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-radial-gauge.control
+            CLASS BridgeRadialGauge NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-rate-of-turn.control
+            CLASS BridgeRateOfTurn NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-readout.control
+            CLASS BridgeReadout NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-rudder.control
+            CLASS BridgeRudder NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-setpoint-readout.control
+            CLASS BridgeSetpointReadout NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-switch-unit.control
+            CLASS BridgeSwitchUnit NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_control(gui_forms_gallery_model demo/bridge/controls/bridge-top-bar.control
+            CLASS BridgeTopBar NAMESPACE gui_forms::gallery::bridge
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp src/controls/gallery/pages/naval-panel.cpp src/controls/gallery/pages/radio-panel.cpp src/controls/gallery/pages/engine-room-panel.cpp)
+        gui_forms_add_form(gui_forms_gallery_model demo/pages/avionics-panel.form
+            CLASS AvionicsPanelDocument NAMESPACE gui_forms::gallery::pages
+            USED_BY src/controls/gallery/pages/avionics-panel.cpp
+            COMPOSITES
+                "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
+                "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
+                "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
+                "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
+                "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
+                "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
+                "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
+                "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
+                "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
+                "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
+                "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
+                "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
+                "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
+                "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
+                "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
+                "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
+        gui_forms_add_form(gui_forms_gallery_model demo/pages/naval-panel.form
+            CLASS NavalPanelDocument NAMESPACE gui_forms::gallery::pages
+            USED_BY src/controls/gallery/pages/naval-panel.cpp
+            COMPOSITES
+                "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
+                "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
+                "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
+                "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
+                "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
+                "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
+                "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
+                "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
+                "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
+                "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
+                "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
+                "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
+                "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
+                "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
+                "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
+                "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
+        gui_forms_add_form(gui_forms_gallery_model demo/pages/radio-panel.form
+            CLASS RadioPanelDocument NAMESPACE gui_forms::gallery::pages
+            USED_BY src/controls/gallery/pages/radio-panel.cpp
+            COMPOSITES
+                "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
+                "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
+                "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
+                "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
+                "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
+                "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
+                "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
+                "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
+                "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
+                "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
+                "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
+                "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
+                "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
+                "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
+                "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
+                "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
+        gui_forms_add_form(gui_forms_gallery_model demo/pages/engine-room-panel.form
+            CLASS EngineRoomPanelDocument NAMESPACE gui_forms::gallery::pages
+            USED_BY src/controls/gallery/pages/engine-room-panel.cpp
+            COMPOSITES
+                "demo/bridge/controls/bridge-alert-button.control,gui_forms::gallery::bridge::BridgeAlertButton,bridge_alert_button_control.hpp"
+                "demo/bridge/controls/bridge-alert-row.control,gui_forms::gallery::bridge::BridgeAlertRow,bridge_alert_row_control.hpp"
+                "demo/bridge/controls/bridge-attitude.control,gui_forms::gallery::bridge::BridgeAttitude,bridge_attitude_control.hpp"
+                "demo/bridge/controls/bridge-bar-gauge.control,gui_forms::gallery::bridge::BridgeBarGauge,bridge_bar_gauge_control.hpp"
+                "demo/bridge/controls/bridge-brilliance.control,gui_forms::gallery::bridge::BridgeBrilliance,bridge_brilliance_control.hpp"
+                "demo/bridge/controls/bridge-command-lever.control,gui_forms::gallery::bridge::BridgeCommandLever,bridge_command_lever_control.hpp"
+                "demo/bridge/controls/bridge-frequency.control,gui_forms::gallery::bridge::BridgeFrequency,bridge_frequency_control.hpp"
+                "demo/bridge/controls/bridge-heading.control,gui_forms::gallery::bridge::BridgeHeading,bridge_heading_control.hpp"
+                "demo/bridge/controls/bridge-mode-key.control,gui_forms::gallery::bridge::BridgeModeKey,bridge_mode_key_control.hpp"
+                "demo/bridge/controls/bridge-radial-gauge.control,gui_forms::gallery::bridge::BridgeRadialGauge,bridge_radial_gauge_control.hpp"
+                "demo/bridge/controls/bridge-rate-of-turn.control,gui_forms::gallery::bridge::BridgeRateOfTurn,bridge_rate_of_turn_control.hpp"
+                "demo/bridge/controls/bridge-readout.control,gui_forms::gallery::bridge::BridgeReadout,bridge_readout_control.hpp"
+                "demo/bridge/controls/bridge-rudder.control,gui_forms::gallery::bridge::BridgeRudder,bridge_rudder_control.hpp"
+                "demo/bridge/controls/bridge-setpoint-readout.control,gui_forms::gallery::bridge::BridgeSetpointReadout,bridge_setpoint_readout_control.hpp"
+                "demo/bridge/controls/bridge-switch-unit.control,gui_forms::gallery::bridge::BridgeSwitchUnit,bridge_switch_unit_control.hpp"
+                "demo/bridge/controls/bridge-top-bar.control,gui_forms::gallery::bridge::BridgeTopBar,bridge_top_bar_control.hpp")
+        gui_forms_add_theme(gui_forms_gallery_model demo/themes/lodestar CHECK
+            FUNCTION lodestar_theme_package NAMESPACE gui_forms::gallery
+            FORMS demo/pages/avionics-panel.form demo/pages/naval-panel.form
+                demo/pages/radio-panel.form demo/pages/engine-room-panel.form)
+    endif()
     # The ui-templates page's four starting screens, one document class
     # each, placed on the page whole.
     gui_forms_add_form(gui_forms_gallery_model demo/pages/templates/template-sign-in.form

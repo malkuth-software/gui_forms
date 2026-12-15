@@ -34,9 +34,19 @@ inline constexpr std::string_view navigation_id_prefix = "gallery.page.";
 inline constexpr std::string_view surface_id_prefix = "gallery.surface.";
 inline constexpr std::string_view body_id_prefix = "gallery.body.";
 
+// Whether the four bridge panels are in the Gallery: the build sets it with
+// GUIForms::A661 (GUI_FORMS_BUILD_A661), whose importer the panels' ARINC
+// 661 halves need; without it the other pages are unchanged.
+#ifndef GUI_FORMS_GALLERY_BRIDGE_PANELS
+#define GUI_FORMS_GALLERY_BRIDGE_PANELS 1
+#endif
+inline constexpr bool gallery_has_bridge_panels = GUI_FORMS_GALLERY_BRIDGE_PANELS != 0;
+inline constexpr std::array<std::string_view, 4> gallery_bridge_panel_pages{
+    "avionics-panel", "naval-panel", "radio-panel", "engine-room-panel"};
+
 // Form-document pages first (their content is declared in gallery.form), then the
 // pages migrated from the retired Complete Showcase in their former order.
-inline constexpr std::array<GalleryPageSpec, 56> gallery_pages {{
+inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 56U : 52U> gallery_pages {{
     {"basics", "Basic controls",
      "Form-document group of public TextBox, Button, CheckBox, RadioButton, LinkLabel and Label instances plus a composed UserControl lifecycle card.",
      false, "Information display"},
@@ -168,8 +178,9 @@ inline constexpr std::array<GalleryPageSpec, 56> gallery_pages {{
      "TogglePill and CardWithAction written as .control documents, generated at build time and placed by a form that fills the card's slot.",
      false, "Components"},
     // The four bridge panels: OpenBridge-style composites (demo/bridge/
-    // controls) and ARINC 661-style widgets on one page each, under the
-    // Lodestar theme (demo/themes/lodestar).
+    // controls) and ARINC 661 widgets imported from definition files on one
+    // page each, under the Lodestar theme (demo/themes/lodestar).
+#if GUI_FORMS_GALLERY_BRIDGE_PANELS
     {"avionics-panel", "Avionics panel",
      "A flight deck panel in the OpenBridge and ARINC 661 styles: heading, attitude, air data, an engine gauge, mode keys and an alert.",
      false, "Information display"},
@@ -182,6 +193,7 @@ inline constexpr std::array<GalleryPageSpec, 56> gallery_pages {{
     {"engine-room-panel", "Engine room panel",
      "An engine control room panel in the OpenBridge and ARINC 661 styles: the engine lever, gauges, pumps and valves, tanks and alerts.",
      false, "Information display"},
+#endif
     {"controls-inspection", "Controls inspection",
      "Every stock control at rest in a fixed labeled grid of states, drawn by the window's theme alone.",
      true, "Diagnostics"},

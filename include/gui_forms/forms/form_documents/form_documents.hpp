@@ -24,12 +24,15 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/binding/value/binding_value.hpp"
 
+#include <memory>
+
 #include "stxlib/types.hpp"
 #include "stxlib/unique.hpp"
 #include "stxlib/view.hpp"
 
 namespace gui_forms {
 
+class Control;
 class Window;
 class FormDocumentCheck;
 
@@ -37,6 +40,7 @@ namespace detail {
 struct FormDocumentSchemaState;
 struct FormDocumentCheckState;
 struct FormDocumentWindowState;
+struct FormDocumentControlsState;
 // The implementation's access to the classes below.
 struct FormDocumentAccess;
 } // namespace detail
@@ -173,6 +177,45 @@ private:
     stxlib::Unique<detail::FormDocumentWindowState> state_{};
     FormDocumentCheck check_{};
 };
+
+// A document whose root is a control, loaded as a control tree to mount in
+// a window or page the program already has: the root, and the load's
+// check. The components the document makes (commands among them) live as
+// long as this value; the controls live as long as their owners (the root,
+// once the program adds it to a parent, its parent's). Move-only.
+class GUI_FORMS_API FormDocumentControls final {
+public:
+    FormDocumentControls() noexcept;
+    FormDocumentControls(FormDocumentControls&& other) noexcept;
+    FormDocumentControls& operator=(FormDocumentControls&& other) noexcept;
+    FormDocumentControls(const FormDocumentControls&) = delete;
+    FormDocumentControls& operator=(const FormDocumentControls&) = delete;
+    ~FormDocumentControls();
+
+    // The root control, or null when the load was refused (the check says
+    // why).
+    [[nodiscard]] std::shared_ptr<Control> root() const noexcept;
+    [[nodiscard]] const FormDocumentCheck& check() const& noexcept { return check_; }
+    const FormDocumentCheck& check() const&& = delete;
+
+private:
+    friend struct detail::FormDocumentAccess;
+    FormDocumentControls(stxlib::Unique<detail::FormDocumentControlsState> state, FormDocumentCheck check) noexcept;
+
+    stxlib::Unique<detail::FormDocumentControlsState> state_{};
+    FormDocumentCheck check_{};
+};
+
+// `document` whose root is a control (a panel, a flex panel ...) loaded
+// against `schema` as a detached control tree, with no model: a document
+// that binds (`<bind>`) is refused, and so is one whose root is a form
+// (load_form_document_window makes that one). Nothing is attached: the
+// caller adds the root where it belongs. UI thread.
+[[nodiscard]] GUI_FORMS_API FormDocumentControls load_form_document_controls(const FormDocumentSchema& schema,
+                                                                             const char* file,
+                                                                             stxlib::usize file_bytes,
+                                                                             const char* document,
+                                                                             stxlib::usize document_bytes);
 
 // `document` loaded against `schema` into a window of the current
 // application (or, with none, a window with its own resources), with no

@@ -52,6 +52,12 @@ struct FormDocumentWindowState final {
     std::string title{};
 };
 
+// A loaded control tree, with the components only the load owns.
+struct FormDocumentControlsState final {
+    FormDocumentControlsState() noexcept = default;
+    std::vector<Component::Ptr> components{};
+    Control::Ptr root{};
+};
 struct FormDocumentAccess final {
     [[nodiscard]] static const FormDocumentSchemaState* state(const FormDocumentSchema& schema) noexcept {
         return schema.state_;
@@ -62,6 +68,11 @@ struct FormDocumentAccess final {
     [[nodiscard]] static FormDocumentCheck make_check(stxlib::Unique<FormDocumentCheckState> state) noexcept {
         FormDocumentCheck check(std::move(state));
         return check;
+    }
+    [[nodiscard]] static FormDocumentControls make_controls(stxlib::Unique<FormDocumentControlsState> state,
+                                                            FormDocumentCheck check) noexcept {
+        FormDocumentControls controls(std::move(state), std::move(check));
+        return controls;
     }
     [[nodiscard]] static FormDocumentWindow make_window(stxlib::Unique<FormDocumentWindowState> state,
                                                         FormDocumentCheck check) noexcept {

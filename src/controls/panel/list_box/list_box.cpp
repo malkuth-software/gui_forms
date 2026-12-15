@@ -165,6 +165,7 @@ void ListBox::written(const decltype(items)&, const CollectionEdit& edit) {
         effects |= Dirty::paint;
     }
     invalidate(effects);
+    report_top_index();
     if (selection_changed) {
         const bool index_moved = record_selected_index(first_selected(selected_));
         publish_change(selection_changed_,
@@ -347,6 +348,7 @@ void ListBox::write_view(const decltype(top_index)&, std::size_t incoming) {
         invalidate(Dirty::semantics);
         mark_items_moved();
     }
+    report_top_index();
 }
 
 TouchDeclaration ListBox::touch_declaration(Point window_position) const {
@@ -405,6 +407,15 @@ void ListBox::ensure_visible(std::size_t index) {
         hovered_index_.reset();
         row_offset_ = 0.0;
     }
+    report_top_index();
+}
+
+void ListBox::report_top_index() {
+    if (top_index_ == reported_top_index_) {
+        return;
+    }
+    reported_top_index_ = top_index_;
+    publish_change(top_index_changed_, top_index_);
 }
 
 void ListBox::arrange(Rect final_bounds) {

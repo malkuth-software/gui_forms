@@ -9,6 +9,7 @@ get_filename_component(_gui_a661_root "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
 add_library(gui_forms_a661 STATIC
     "${_gui_a661_root}/src/a661/definition/definition.cpp"
     "${_gui_a661_root}/src/a661/display/display.cpp"
+    "${_gui_a661_root}/src/a661/display/display_tools.cpp"
     "${_gui_a661_root}/src/a661/translation/translation.cpp"
     "${_gui_a661_root}/src/a661/values/values.cpp"
     "${_gui_a661_root}/src/a661/widget_types/widget_types.cpp")
@@ -18,7 +19,9 @@ target_compile_features(gui_forms_a661 PUBLIC cxx_std_20)
 target_include_directories(gui_forms_a661 PUBLIC
     $<BUILD_INTERFACE:${_gui_a661_root}/include> $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 # The reader walks the core's located XML document (src/core/xml), which is
-# stxlib::xml's, in stxlib::algorithms; no public a661 header includes it.
+# stxlib::xml's, in stxlib::algorithms; the display's model tools read
+# their arguments with the core's JSON reader (src/core/json). No public
+# a661 header includes either.
 target_link_libraries(gui_forms_a661 PUBLIC gui_forms_controls PRIVATE stxlib::algorithms)
 install(TARGETS gui_forms_a661 EXPORT GUIFormsA661Targets ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(EXPORT GUIFormsA661Targets NAMESPACE GUIForms:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/GUIForms)
