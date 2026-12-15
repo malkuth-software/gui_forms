@@ -26,8 +26,10 @@ of clipping it.
       style="grid-template-columns: auto 1fr; grid-template-rows: auto 1fr auto; gap: 0.5rem 0.75rem">
     <label id="rename.caption" text="New name"/>
     <text-box id="rename.name"/>
-    <text-box id="rename.notes" multiline="true" item-style="grid-column: 1 / 3"/>
-    <flex-panel id="rename.actions" item-style="grid-column: 1 / 3"
+    <span anchor="1 0" columns="2"/>
+    <span anchor="2 0" columns="2"/>
+    <text-box id="rename.notes" multiline="true" cell="1 0"/>
+    <flex-panel id="rename.actions" cell="2 0"
         style="justify-content: end; column-gap: 0.5rem">
       <button id="rename.ok" text="Rename"/>
       <button id="rename.cancel" text="Cancel"/>
@@ -258,10 +260,10 @@ place. It keeps its place in the semantic tree and paints nothing of its
 own; hit testing passes through it to its children.
 
 Grid track lists name their lines: `grid-template-columns: [side] 10rem
-[main-start] 1fr [main-end]`. An item is placed by `grid-column: main`,
-`main-start / main-end`, or `side 1 / 2` for the first line named
-`side`; `area="main"` on a child takes the lines `main-start` and
-`main-end` where the template names them.
+[main-start] 1fr [main-end]`. An item style admits no placement lines:
+`area="main"` on a child takes the lines `main-start` and `main-end`
+where the template names them, `cell="row column"` places it at a cell,
+and a `span` block fuses cells from its anchor.
 
 `FlexPanel`
 : CSS Flexbox, as in Flexbox section 9.

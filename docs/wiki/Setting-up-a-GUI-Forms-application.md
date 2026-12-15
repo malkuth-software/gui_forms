@@ -96,14 +96,17 @@ program code.
     client-size="content"
     accept-button="notes.add">
   <grid-panel id="notes.root" padding="16"
-      style="grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr auto; gap: 8px; min-height: 18em">
-    <label id="notes.heading" text="Notes" classes="heading" item-style="grid-column: 1 / 3"/>
+      style="grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr auto; gap: 8px">
+    <span anchor="0 0" columns="2"/>
+    <span anchor="2 0" columns="2"/>
+    <span anchor="3 0" columns="2"/>
+    <label id="notes.heading" text="Notes" classes="heading" cell="0 0"/>
     <text-box id="notes.entry" placeholder-text="Type a note"/>
     <button id="notes.add" text="Add">
       <bind property="command" to="add"/>
     </button>
-    <list-box id="notes.list" item-style="grid-column: 1 / 3"/>
-    <label id="notes.status" text="No notes yet." classes="status" item-style="grid-column: 1 / 3"/>
+    <list-box id="notes.list" cell="2 0"/>
+    <label id="notes.status" text="No notes yet." classes="status" cell="3 0"/>
   </grid-panel>
 </form>
 ```
