@@ -260,7 +260,7 @@ class WindowsDeploymentShardWiringTests(unittest.TestCase):
     def test_the_keys_are_the_deployment_jobs(self) -> None:
         key: str
         prefix: str
-        for prefix in ('gui-stx-package-v1-windows-x64-', 'gui-own-runtime-v1-'):
+        for prefix in ('gui-stx-package-v1-windows-x64-', 'gui-own-runtime-v2-'):
             found: re.Match[str] | None = re.search(r'key: (' + re.escape(prefix) + r'.* }})\s*$',
                                                     self.deployment, re.MULTILINE)
             self.assertIsNotNone(found, prefix)
