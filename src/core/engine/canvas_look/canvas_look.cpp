@@ -759,16 +759,18 @@ namespace {
         look.port_labels[index] = label.text;
     }
 
-    // The focus ring: a rule's line colour, else the recipe's focus ring
-    // colour (already the scheme's, and forced high contrast's focus
-    // colour there); never narrower than the rule's minimum.
+    // The focus ring around a node or port, an inner cue (gui-study item
+    // 26): a rule's line colour, else the stock accent, as every canvas
+    // part's stock is the basic style's. It never takes the selection
+    // family's focus ring colour, which is the control's outer ring's and
+    // gives way to the window's ring. Forced high contrast draws the
+    // pass's focus colour. Never narrower than the rule's minimum.
     const CanvasPartQuery focus_query = canvas_query("focus", ControlVisualRole::selection, context, rest);
     const CanvasPartPaint focus = resolve_canvas_part(resolver, focus_query);
     look.focus.fill = clear_colour;
-    look.focus.stroke = focus.focus;
-    if (focus.canvas.stroke.present() && !context.high_contrast) {
-        look.focus.stroke = canvas_colour(focus.canvas.stroke, focus.focus, detail::DarkColourClass::cue, colouring);
-    }
+    look.focus.stroke = context.high_contrast
+                            ? focus.focus
+                            : canvas_colour(focus.canvas.stroke, basic.accent, detail::DarkColourClass::cue, colouring);
     look.focus.stroke_width = std::max(canvas_length(focus.canvas.stroke_width, 2.0), minimum_canvas_focus_width);
     look.focus.corner_radius = canvas_length(focus.canvas.corner_radius, 0.0);
 

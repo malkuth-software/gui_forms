@@ -32,6 +32,11 @@ These are warnings that drop the declaration: `rotate`, `transform-origin` and t
 
 ## Borders and keylines
 
+- `outline` and its longhands are the focus ring's, set on a control. The window draws
+  the control's outer ring itself ([Input and focus](input-and-focus.md)); an inner
+  focus cue, a part whose name ends `-focus` such as `list-box::part(row-focus)`,
+  `::part(cell-focus)` or `::part(tab-focus)`, takes them too, and a rule naming the cue
+  sets its ring over the family's. On any other part they are dropped with a warning.
 - `default-outline: <width> <color>`, on a control, is the default button's second
   perimeter.
 - `keylines` is `none`, or one or two comma-separated rings of one to four colors in box

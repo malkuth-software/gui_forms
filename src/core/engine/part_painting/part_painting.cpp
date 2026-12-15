@@ -2071,7 +2071,9 @@ void paint_part_with_built_in_recipe(Painter& painter, const Control& control, c
     // named `focus`, or one painted with no key. An inner cue, a keyed
     // focus part of another name (`row_focus`, `cell_focus`, `tab_focus`,
     // `item_focus` and their kind), shows which item inside the control
-    // has focus and still draws.
+    // has focus and still draws, resolved above by its own name: a rule
+    // naming it (`::part(row-focus)`) sets its outline fields
+    // (engine/theme_rules/focus_cue_parts.hpp) over the family's.
     if (part.role == PartRole::focus && (part_name.empty() || part_name == "focus") &&
         window_draws_focus_ring(control)) {
         return;

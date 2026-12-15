@@ -14,6 +14,7 @@
 #include "gui_forms/types/string/string.hpp"
 #include "../../failure/proven_calls.hpp"
 #include "../../failure/fail_fast.hpp"
+#include "focus_cue_parts.hpp"
 
 #include <exception>
 #include <algorithm>
@@ -1338,9 +1339,13 @@ void CompiledThemeRules::add_recipe_fields(std::vector<RuleDiagnostic>& diagnost
     // muted text and glyphs: Theme::resolve with the part's name), its font
     // (Theme::resolve_font with the part's name), the dial and scrim fields
     // and its metrics and shape (RecipeField::block_size on), which are a
-    // named part's own geometry.
+    // named part's own geometry; and on an inner focus cue (row_focus,
+    // cell_focus, tab_focus and their kind: focus_cue_parts.hpp) its outline
+    // fields, the cue's own look, so it never takes the family's focus ring
+    // colour where its rule sets one.
     const bool on_role = rule.selector.role.present();
     const bool on_named_part = !rule.selector.part.empty() && !on_role;
+    const bool on_focus_cue = on_named_part && detail::inner_focus_cue_part(rule.selector.part);
     std::array<bool, recipe_field_count> declared{};
     for (const RecipeDeclaration& declaration : rule.recipe_fields) {
         const std::size_t position = static_cast<std::size_t>(declaration.field);
@@ -1358,7 +1363,11 @@ void CompiledThemeRules::add_recipe_fields(std::vector<RuleDiagnostic>& diagnost
         const bool part_geometry = declaration.field == RecipeField::stroke_width ||
                                    declaration.field == RecipeField::needle_shape ||
                                    declaration.field == RecipeField::scrim_colour;
-        if (on_role || (on_named_part && !text_colour && !font && !part_field && !part_geometry)) {
+        const bool cue_outline = on_focus_cue && (declaration.field == RecipeField::outline_style ||
+                                                  declaration.field == RecipeField::outline_colour ||
+                                                  declaration.field == RecipeField::outline_width ||
+                                                  declaration.field == RecipeField::outline_offset);
+        if (on_role || (on_named_part && !text_colour && !font && !part_field && !part_geometry && !cue_outline)) {
             diagnostics.push_back(diagnostic(RuleDiagnosticKind::recipe_field_on_part, index, rule, name));
             continue;
         }
