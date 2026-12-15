@@ -220,7 +220,7 @@
           style="flex-direction: row; align-items: flex-start; column-gap: 20px">
         <ribbon id="gallery.commands.ribbon-file-area.bar"
             accessible-name="Ribbon with a file area"
-            item-style="width: 430px; height: 112px"/>
+            item-style="width: 430px"/>
         <backstage-view id="gallery.commands.ribbon-file-area.backstage-in-place"
             accessible-name="Backstage in place"
             item-style="width: 430px; height: 180px"/>
