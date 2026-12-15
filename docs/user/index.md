@@ -83,6 +83,7 @@ layer-order
 animation-and-live-content
 surfaces
 live-surfaces
+graphics-engine
 sub-surfaces
 content-surfaces
 ```
