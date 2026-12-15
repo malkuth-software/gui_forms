@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -263,14 +264,24 @@ void collect_text_subjects(const Window& window, std::vector<SemanticNode>&& nod
                            std::vector<TextSubject>& subjects) = delete;
 
 // Where the text a control's paint list draws lies (the contrast check's
-// regions): the boxes of its text runs, in window units, are
-// boxes[first, end) of the caller's box list; `clip` is the control's
+// regions): its text runs, in window units, are runs[first, end) of the
+// caller's run list; `clip` is the control's
 // effective clip, what its ancestors let it show.
 struct ControlText final {
     std::uint64_t runtime_id{};
     Rect clip{};
     std::size_t first{};
     std::size_t end{};
+    // The picture is the control's present one (display_chunk_current), so
+    // its runs' colours are what the capture drew.
+    bool current{};
+};
+
+// One text run a paint list draws: its box in window units and the colour
+// its operation names.
+struct PlacedRun final {
+    Rect box{};
+    Color color{};
 };
 
 struct ControlTextOrder final {
@@ -343,11 +354,11 @@ bool text_run_box(const VisualPaintOperationSnapshot& operation, Rect& box) noex
     return placed;
 }
 
-// Appends to `boxes` the window-unit box of each text run `control`'s
+// Appends to `runs` the window-unit box and colour of each text run `control`'s
 // listed operations draw, replaying their saves, moves and clips. Nothing
 // when its picture was drawn at another size than the control has now
 // (stale, so its runs may lie elsewhere) or it has none.
-void place_text_runs(const VisualControlInspection& control, RunPlacementStacks& stacks, std::vector<Rect>& boxes) {
+void place_text_runs(const VisualControlInspection& control, RunPlacementStacks& stacks, std::vector<PlacedRun>& runs) {
     // The control's units to the window's: its arranged box is its paint
     // list's, its absolute box where the window shows it.
     const Rect& absolute = control.layout.absolute_bounds;
@@ -413,7 +424,7 @@ void place_text_runs(const VisualControlInspection& control, RunPlacementStacks&
             }
             const Rect seen{absolute.x + placed.x * scale_x, absolute.y + placed.y * scale_y, placed.width * scale_x,
                             placed.height * scale_y};
-            boxes.push_back(seen);
+            runs.push_back(PlacedRun{seen, operation.color});
             break;
         }
         // Every other operation draws without moving or clipping what follows.
@@ -423,21 +434,22 @@ void place_text_runs(const VisualControlInspection& control, RunPlacementStacks&
     }
 }
 
-// Fills `texts` (sorted by runtime ID) and `boxes` from `inspection`'s
+// Fills `texts` (sorted by runtime ID) and `runs` from `inspection`'s
 // controls, replacing what they held.
 void collect_control_text(const VisualInspectionSnapshot& inspection, std::vector<ControlText>& texts,
-                          std::vector<Rect>& boxes) {
+                          std::vector<PlacedRun>& runs) {
     texts.clear();
-    boxes.clear();
+    runs.clear();
     texts.reserve(inspection.controls.size());
     RunPlacementStacks stacks{};
     for (const VisualControlInspection& control : inspection.controls) {
         ControlText text{};
         text.runtime_id = control.runtime_id.value;
         text.clip = control.layout.effective_clip;
-        text.first = boxes.size();
-        place_text_runs(control, stacks, boxes);
-        text.end = boxes.size();
+        text.current = control.display_chunk_current;
+        text.first = runs.size();
+        place_text_runs(control, stacks, runs);
+        text.end = runs.size();
         texts.push_back(text);
     }
     std::sort(texts.begin(), texts.end(), ControlTextOrder{});
@@ -471,17 +483,26 @@ Rect inset_bounds(const SemanticNode& node, double frame, const Insets& padding)
 // where the paint list places none there, the bounds less
 // fallback_frame_inset and the control's padding; then what the control's
 // ancestors let it show. A border, an indicator or a part beside the text
-// is left out, so it is not read as the text.
+// is left out, so it is not read as the text. `colours` is filled with the
+// colours of the runs the hull took when the control's picture is current,
+// and left empty otherwise (the raster pair is read instead).
 Rect text_region(const TextSubject& subject, const std::vector<ControlText>& texts,
-                 const std::vector<Rect>& boxes) noexcept {
+                 const std::vector<PlacedRun>& runs, std::vector<Color>& colours) {
+    colours.clear();
     const SemanticNode& node = *subject.node;
     const ControlText* const text = find_control_text(texts, subject.painter.runtime_id);
     const Rect inner = inset_bounds(node, edge_inset, Insets{});
     Rect hull{};
     if (text != nullptr) {
         for (std::size_t index = (*text).first; index < (*text).end; ++index) {
-            const Rect inside = Rect::intersection(boxes[index], inner);
+            const Rect inside = Rect::intersection(runs[index].box, inner);
+            if (inside.empty()) {
+                continue;
+            }
             hull = Rect::united(hull, inside);
+            if ((*text).current) {
+                colours.push_back(runs[index].color);
+            }
         }
     }
     Rect region = hull.empty() ? inset_bounds(node, fallback_frame_inset, subject.painter.padding) : hull;
@@ -526,12 +547,17 @@ void check_named_actions(const SemanticSnapshot& snapshot, std::vector<WindowGui
     check_names(snapshot.roots, findings);
 }
 
-TextContrastReading read_text_contrast(const WindowCapture& capture, Rect bounds,
-                                       std::vector<std::uint32_t>& scratch) {
-    TextContrastReading reading{};
+namespace {
+
+// Fills `scratch` with the pixels of `capture` inside `bounds` (window
+// units, clipped to the capture), packed as straight_colour reads them and
+// sorted so each colour is one run. False, `scratch` empty, when the
+// capture is short or the region holds no pixel.
+bool gather_region(const WindowCapture& capture, Rect bounds, std::vector<std::uint32_t>& scratch) {
+    scratch.clear();
     const std::size_t needed = static_cast<std::size_t>(capture.pixel_width) * capture.pixel_height * 4U;
     if (capture.bgra.size() < needed || !bounds.finite()) {
-        return reading;
+        return false;
     }
     const double scale = capture.scale > 0.0 ? capture.scale : 1.0;
     std::uint32_t left = 0U;
@@ -541,10 +567,8 @@ TextContrastReading read_text_contrast(const WindowCapture& capture, Rect bounds
     pixel_span(bounds.x, bounds.width, scale, capture.pixel_width, left, right);
     pixel_span(bounds.y, bounds.height, scale, capture.pixel_height, top, bottom);
     if (right <= left || bottom <= top) {
-        return reading;
+        return false;
     }
-    // The region's pixels, packed, then sorted so each colour is one run.
-    scratch.clear();
     scratch.reserve(static_cast<std::size_t>(right - left) * (bottom - top));
     const std::size_t row_bytes = static_cast<std::size_t>(capture.pixel_width) * 4U;
     for (std::uint32_t y = top; y < bottom; ++y) {
@@ -560,6 +584,44 @@ TextContrastReading read_text_contrast(const WindowCapture& capture, Rect bounds
         }
     }
     std::sort(scratch.begin(), scratch.end());
+    return true;
+}
+
+// `run` composited over the opaque `ground` (source over, straight
+// colours, rounded to the nearest level): what a translucent run's glyph
+// cores show.
+Color composite_over(Color run, Color ground) noexcept {
+    const std::uint32_t alpha = run.alpha;
+    const std::uint32_t rest = 255U - alpha;
+    const Color shown = Color::rgba(static_cast<std::uint8_t>((run.red * alpha + ground.red * rest + 127U) / 255U),
+                                    static_cast<std::uint8_t>((run.green * alpha + ground.green * rest + 127U) / 255U),
+                                    static_cast<std::uint8_t>((run.blue * alpha + ground.blue * rest + 127U) / 255U));
+    return shown;
+}
+
+bool same_rgb(Color left, Color right) noexcept {
+    const bool same = left.red == right.red && left.green == right.green && left.blue == right.blue;
+    return same;
+}
+
+// Whether `colour` is the colour an opaque run of `runs` paints.
+bool painted_by_opaque_run(Color colour, std::span<const Color> runs) noexcept {
+    for (const Color run : runs) {
+        if (run.alpha == 255U && same_rgb(run, colour)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
+TextContrastReading read_text_contrast(const WindowCapture& capture, Rect bounds,
+                                       std::vector<std::uint32_t>& scratch) {
+    TextContrastReading reading{};
+    if (!gather_region(capture, bounds, scratch)) {
+        return reading;
+    }
     reading.pixels = scratch.size();
     // First pass: the luminance range of the colours present.
     double darkest = 2.0;
@@ -605,6 +667,57 @@ TextContrastReading read_text_contrast(const WindowCapture& capture, Rect bounds
     return reading;
 }
 
+TextContrastReading read_painted_text_contrast(const WindowCapture& capture, Rect bounds,
+                                               std::span<const Color> runs, std::vector<std::uint32_t>& scratch) {
+    TextContrastReading reading{};
+    if (!gather_region(capture, bounds, scratch)) {
+        return reading;
+    }
+    reading.pixels = scratch.size();
+    // The ground: the most frequent pixel not of an opaque run's colour
+    // (a heavy run can outnumber its ground).
+    std::size_t ground_count = 0U;
+    Color ground{};
+    std::size_t run = 0U;
+    while (run < scratch.size()) {
+        std::size_t next = run + 1U;
+        while (next < scratch.size() && scratch[next] == scratch[run]) {
+            ++next;
+        }
+        const std::size_t count = next - run;
+        const Color colour = straight_colour(scratch[run]);
+        if (count > ground_count && !painted_by_opaque_run(colour, runs)) {
+            ground_count = count;
+            ground = colour;
+        }
+        run = next;
+    }
+    if (ground_count == 0U) {
+        return reading;
+    }
+    ground.alpha = 255U;
+    // The text: each visible run's colour over the ground; the worst pair
+    // is the reading.
+    bool measured = false;
+    for (const Color paint : runs) {
+        if (paint.alpha == 0U) {
+            continue;
+        }
+        const Color text = composite_over(paint, ground);
+        const double ratio = wcag_contrast_ratio(text, ground);
+        if (measured && ratio >= reading.ratio) {
+            continue;
+        }
+        const bool text_darker = detail::relative_luminance(text) < detail::relative_luminance(ground);
+        reading.dark = text_darker ? text : ground;
+        reading.light = text_darker ? ground : text;
+        reading.ratio = ratio;
+        measured = true;
+    }
+    reading.judged = measured;
+    return reading;
+}
+
 double required_text_contrast(double size, std::uint16_t weight) noexcept {
     const bool large = size >= large_text_size || (size >= large_bold_text_size && weight >= bold_text_weight);
     const double required = large ? large_text_contrast : normal_text_contrast;
@@ -624,13 +737,19 @@ void check_text_contrast(Window& window, const SemanticSnapshot& snapshot, const
     options.include_resolved_text = true;
     const VisualInspectionSnapshot inspection = window.visual_inspection_snapshot(options);
     std::vector<ControlText> texts{};
-    std::vector<Rect> boxes{};
-    collect_control_text(inspection, texts, boxes);
+    std::vector<PlacedRun> runs{};
+    collect_control_text(inspection, texts, runs);
     std::vector<std::uint32_t> scratch{};
+    std::vector<Color> colours{};
     for (const TextSubject& subject : subjects) {
         const SemanticNode& node = *subject.node;
-        const Rect region = text_region(subject, texts, boxes);
-        const TextContrastReading reading = read_text_contrast(capture, region, scratch);
+        const Rect region = text_region(subject, texts, runs, colours);
+        // The runs' own colours where the paint list gives them (anti-
+        // aliased glyphs have few pixels of their nominal colour), the
+        // raster's two groups where it does not.
+        const TextContrastReading reading = colours.empty()
+                                                ? read_text_contrast(capture, region, scratch)
+                                                : read_painted_text_contrast(capture, region, colours, scratch);
         if (!reading.judged) {
             continue;
         }

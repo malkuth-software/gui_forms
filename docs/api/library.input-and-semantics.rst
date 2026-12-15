@@ -3494,13 +3494,17 @@ Functions, constants and aliases
 
    Reads ``capture`` (premultiplied BGRA, opaque where the window's backplane is) inside ``bounds``, in window units, clipped to the capture. ``scratch`` is the caller's storage for the region's pixels, reused.
 
+.. cpp:function:: TextContrastReading read_painted_text_contrast(const WindowCapture& capture, Rect bounds, std::span<const Color> runs, std::vector<std::uint32_t>& scratch)
+
+   Reads ``capture`` inside ``bounds`` as read_text_contrast does, with the text's colours given: the ground is the region's most frequent pixel that is not an opaque run's colour; each of ``runs`` with any opacity is composited over it, and the reading is the pair with the lowest ratio (``dark`` and ``light`` the darker and the lighter of the two). Not judged when the region has no pixel, no ground or no visible run.
+
 .. cpp:function:: double required_text_contrast(double size, std::uint16_t weight) noexcept
 
    The ratio text of ``size`` (window units, as seen) and ``weight`` needs: 3 for large text (at least 18, or at least 14 at weight 700 or more), else 4.5.
 
 .. cpp:function:: void check_text_contrast(Window& window, const SemanticSnapshot& snapshot, const WindowCapture& capture, std::vector<WindowGuidelineFinding>& findings)
 
-   Appends a text_contrast finding for each node of ``snapshot`` that shows text whose reading in ``capture``, inside the node's text region, is below its required ratio. A node's font is its control's (Control::layout_font; a virtual child's, its nearest control's), at the node's effective scale. The text regions come from the window's visual inspection snapshot (SurfaceRoot::visual_inspection_snapshot), which brings layout to its read barrier and never forces painting; the check writes nothing else, and a control's layout_font override is the only control code it runs.
+   Appends a text_contrast finding for each node of ``snapshot`` that shows text whose reading in ``capture``, inside the node's text region, is below its required ratio (read_painted_text_contrast with its runs' colours where the paint list gives them, read_text_contrast elsewhere). The capture must show the window as it stands, in its own scheme and contrast, which its paint lists were drawn in. A node's font is its control's (Control::layout_font; a virtual child's, its nearest control's), at the node's effective scale. The text regions come from the window's visual inspection snapshot (SurfaceRoot::visual_inspection_snapshot), which brings layout to its read barrier and never forces painting; the check writes nothing else, and a control's layout_font override is the only control code it runs.
 
 .. cpp:function:: bool audit_window_guidelines(Window& window, std::vector<WindowGuidelineFinding>& findings)
 

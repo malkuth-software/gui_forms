@@ -8,6 +8,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -30,11 +31,15 @@ class Window;
 // - Named actions ("named_action"): every node that publishes an action
 //   has a non-empty name.
 // - Rendered text contrast ("text_contrast"): for every enabled, shown node
-//   that shows text, the window's raster inside its text region is split
-//   at the middle luminance of the colours there into a light and a dark
-//   group; the most frequent colour of each is taken as the ground and the
-//   text, and their WCAG ratio must reach 4.5, or 3 for large text (18
-//   units, or 14 bold). The text region is the hull of the boxes of the
+//   that shows text, the text's colour is measured against its ground
+//   inside its text region, and their WCAG ratio must reach 4.5, or 3 for
+//   large text (18 units, or 14 bold). Where the control's present paint
+//   list places text runs there, the text is each run's own colour (over
+//   the ground where it is translucent) and the ground the region's most
+//   frequent pixel, so anti-aliased glyphs measure at their nominal
+//   colour; elsewhere the raster is split at the middle luminance of the
+//   colours there into a light and a dark group, and the most frequent
+//   colour of each is taken as the ground and the text. The text region is the hull of the boxes of the
 //   text runs the node's control's paint list draws inside the node's
 //   bounds less a 1-unit edge (its own control's, or its nearest control's for a virtual
 //   child), so a border, a check box's indicator or a spin button is not
@@ -80,6 +85,15 @@ struct GUI_FORMS_API TextContrastReading final {
 // `scratch` is the caller's storage for the region's pixels, reused.
 [[nodiscard]] GUI_FORMS_API TextContrastReading read_text_contrast(const WindowCapture& capture, Rect bounds,
                                                                    std::vector<std::uint32_t>& scratch);
+// Reads `capture` inside `bounds` as read_text_contrast does, with the
+// text's colours given: the ground is the region's most frequent pixel
+// that is not an opaque run's colour; each of `runs` with any opacity is
+// composited over it, and the reading is the pair with the lowest ratio
+// (`dark` and `light` the darker and the lighter of the two). Not judged
+// when the region has no pixel, no ground or no visible run.
+[[nodiscard]] GUI_FORMS_API TextContrastReading read_painted_text_contrast(const WindowCapture& capture, Rect bounds,
+                                                                           std::span<const Color> runs,
+                                                                           std::vector<std::uint32_t>& scratch);
 // The ratio text of `size` (window units, as seen) and `weight` needs: 3
 // for large text (at least 18, or at least 14 at weight 700 or more), else
 // 4.5.
@@ -87,13 +101,16 @@ struct GUI_FORMS_API TextContrastReading final {
 
 // Appends a text_contrast finding for each node of `snapshot` that shows
 // text whose reading in `capture`, inside the node's text region, is below
-// its required ratio. A node's font is its control's (Control::layout_font;
-// a virtual child's, its nearest control's), at the node's effective
-// scale. The text regions come from the window's visual inspection
-// snapshot (SurfaceRoot::visual_inspection_snapshot), which brings layout
-// to its read barrier and never forces painting; the check writes nothing
-// else, and a control's layout_font override is the only control code it
-// runs.
+// its required ratio (read_painted_text_contrast with its runs' colours
+// where the paint list gives them, read_text_contrast elsewhere). The
+// capture must show the window as it stands, in its own scheme and
+// contrast, which its paint lists were drawn in. A node's font is its
+// control's (Control::layout_font; a virtual child's, its nearest
+// control's), at the node's effective scale. The text regions come from
+// the window's visual inspection snapshot
+// (SurfaceRoot::visual_inspection_snapshot), which brings layout to its
+// read barrier and never forces painting; the check writes nothing else,
+// and a control's layout_font override is the only control code it runs.
 GUI_FORMS_API void check_text_contrast(Window& window, const SemanticSnapshot& snapshot,
                                        const WindowCapture& capture, std::vector<WindowGuidelineFinding>& findings);
 
