@@ -253,10 +253,12 @@ part, or its client rectangle when the control declares none.
 - **Never invalidates.** The ring is computed at the settle from committed layout. A move
   damages its old and new rectangles in the overlay plane only, and the controls beneath
   are presented again from their retained chunks. Focus moves the ring in one frame,
-  with nothing animated between. It is the only focus ring: while the window draws it,
-  no focus part a control paints draws anything, whether its recipe is the theme's or
-  one the program set (`ButtonBase::set_visual_recipes`). A program that wants another
-  look styles the window ring through the theme.
+  with nothing animated between. It replaces each control's own outer focus ring,
+  whether its recipe is the theme's or one the program set
+  (`ButtonBase::set_visual_recipes`). A program that wants another look styles the
+  window ring through the theme. Inner cues still draw: a row's `row_focus`, a cell's
+  `cell_focus`, a tab's `tab_focus`, an item's `item_focus` and the node canvas's node
+  rings show which item inside the control has focus.
 - **Never clipped.** No control's clip or scroll viewport cuts the ring. A control
   scrolled wholly out of its viewport shows none.
 - **Physical lengths.** The stroke is 3 device pixels wide and lies 2 device pixels

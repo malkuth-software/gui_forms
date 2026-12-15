@@ -304,8 +304,9 @@ void NodeCanvas::on_paint(Painter& painter, Rect) {
     if (focused_node_.present()) {
         node_carries_focus = std::binary_search(visible_nodes_.begin(), visible_nodes_.end(), (*focused_node_.value()).index);
     }
-    // The window's ring is the only focus ring where it draws one
-    // (gui-study item 26).
+    // The canvas ring is the control's outer ring: the window's ring
+    // replaces it (gui-study item 26). The node rings are inner cues and
+    // still draw.
     if (focused_ && !node_carries_focus && surface_focus_cue_visible() && !window_draws_focus_ring(*this)) {
         const double inset = canvas_focus_gap + std::max(minimum_canvas_focus_width, look_.focus.stroke_width);
         const Rect inside{client.x + inset, client.y + inset, std::max(0.0, client.width - 2.0 * inset),

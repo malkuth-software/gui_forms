@@ -2030,10 +2030,15 @@ void paint_part_with_built_in_recipe(Painter& painter, const Control& control, c
         paint_overlay_shadow(painter, part, recipe, theme.overlay_shadow(context.high_contrast));
         return;
     }
-    // Every focus part stands down where the window draws the ring over
-    // the overlay plane (gui-study item 26): the window's ring is the only
-    // focus ring.
-    if (part.role == PartRole::focus && window_draws_focus_ring(control)) {
+    // The control's own outer focus ring stands down where the window
+    // draws the ring over the overlay plane (gui-study item 26): the
+    // window's ring is the only outer ring. That ring is the focus part
+    // named `focus`, or one painted with no key. An inner cue, a keyed
+    // focus part of another name (`row_focus`, `cell_focus`, `tab_focus`,
+    // `item_focus` and their kind), shows which item inside the control
+    // has focus and still draws.
+    if (part.role == PartRole::focus && (part_name.empty() || part_name == "focus") &&
+        window_draws_focus_ring(control)) {
         return;
     }
     // Authored colours (owner decision T4-1) stand in a copy of the recipe,
