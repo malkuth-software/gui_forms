@@ -1730,6 +1730,13 @@ public:
     // release of any button over the control it pressed is a click.
     // ButtonBase answers true.
     [[nodiscard]] virtual bool clicks_primary_button_only() const noexcept;
+    // Whether the control is a touch target: a touch in its owned padding
+    // (owned_hit_padding, part_shape.hpp) outside its bounds may select it
+    // (SurfaceRoot's touch selection, read when the window lays out its
+    // touch targets). The base answers `focusable`: a control that takes
+    // focus takes presses. A type that takes presses without focus (a
+    // link, a strip of items) answers true. A click never reads it.
+    [[nodiscard]] virtual bool takes_touch_press() const;
 
     // Anatomy. A control type opts in by overriding anatomy(),
     // publish_part_geometry() and anatomy_states() together; the defaults

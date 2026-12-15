@@ -7585,6 +7585,11 @@ bool Control::clicks_primary_button_only() const noexcept {
     return false;
 }
 
+bool Control::takes_touch_press() const {
+    const bool takes = focusable.read();
+    return takes;
+}
+
 Control::MouseEvents& Control::mouse_events() {
     if (!mouse_events_) {
         mouse_events_ = std::make_unique<MouseEvents>();

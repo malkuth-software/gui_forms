@@ -46,14 +46,15 @@ one switch, `owned_band_applies`.
 
 A touch is the reported point alone: the host says only that the press is a
 touch (`pointer_source` of the event's pointer ID) and where it is; no
-platform's contact size, shape or orientation is read. Every target owns a
-padding around its box, `owned_hit_padding` per axis (4 layout units for
-now, so it scales with the control). It is never drawn. A touch on a drawn
-box is that box's, by the same precedence as a click. A touch elsewhere is
-decided by `select_touch_target`, a pure function of the laid-out geometry:
-the candidates are the targets whose padding holds the point, and a scorer
-picks among them. The scorer in use is `touch_scorer`; for now it is
-`nearest_boundary_score`, the nearest box.
+platform's contact size, shape or orientation is read. Every touch target
+owns a padding around its box, `owned_hit_padding`: max(4, (24 − size) / 2)
+per axis, never drawn. The candidates for a touch are the targets whose box
+or padding covers the point, and the grown-size law, `touch_scorer`, picks
+the one whose size grown out to the point is smallest, so a smaller part
+wins shared padding against a larger one. `select_touch_target` applies it
+to laid-out geometry. In the control tree a touch target is a control whose
+`takes_touch_press` answers true (by default, a focusable one), and
+`SurfaceRoot` keeps a touch index laid out with the tree.
 
 `assign_hit_regions` lays out each target's padding, and the region the
 selection assigns it, when the targets are laid out; `hit_region_at`
@@ -63,6 +64,8 @@ region is 24 × 24, or a 24-unit circle on its centre touches no other
 target's region (`hit_target_meets_minimum`); a click target meets WCAG
 2.2's 2.5.8 on what is drawn (`click_target_meets_minimum`). The window
 guidelines report both (`target_size`, `touch_target_size`).
+[Touch and control size](touch-and-control-size.md) gives the law, the
+figures and the size of every built-in part.
 
 `Window::capture_pointer(control, pointer_id)` routes every later event for
 that pointer to the control until release, regardless of position. Capture is

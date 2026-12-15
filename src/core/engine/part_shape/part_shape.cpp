@@ -251,40 +251,58 @@ stxlib::Optional<std::size_t> click_hit(std::span<const HitTarget> targets, Poin
     return chosen;
 }
 
-// The touch selection after no direct hit: among the targets whose padded
-// box holds `point`, the highest score `scorer` gives; at a tie the nearer
-// box centre, then the topmost. `regions` is laid out, or empty to work
-// each region out on demand.
-stxlib::Optional<std::size_t> scored_hit(std::span<const HitTarget> targets, std::span<const HitRegion> regions,
-                                         Point point, TouchScorer scorer) noexcept {
-    stxlib::Optional<std::size_t> chosen = stxlib::Optional<std::size_t>::none();
+// Whether `point` lies in `rect` or on its edge: the padded box includes
+// its outer edges (a point exactly a padding away is still a candidate).
+bool rect_closed_holds(Rect rect, Point point) noexcept {
+    const bool inside =
+        point.x >= rect.x && point.x <= rect.x + rect.width && point.y >= rect.y && point.y <= rect.y + rect.height;
+    return inside;
+}
+
+// The fixed-point unit of the grown size: 1/1024 of a layout unit.
+constexpr double grown_size_unit = 1024.0;
+
+// The touch selection by `scorer` among the targets whose padded box holds
+// `point`: the largest pull, at a tie the smaller drawn box, then the
+// topmost. `regions` is laid out, or empty to work each region out on
+// demand.
+TouchSelection scored_hit(std::span<const HitTarget> targets, std::span<const HitRegion> regions, Point point,
+                          TouchScorer scorer) noexcept {
+    TouchSelection selection{};
     double best = 0.0;
-    double best_centre = 0.0;
+    double best_area = 0.0;
+    double sum = 0.0;
     for (std::size_t index = 0U; index < targets.size(); ++index) {
         const HitRegion region = regions.empty() ? selection_region(targets, index) : regions[index];
-        if (region.kind == HitRegionKind::hidden || !rect_holds(region.padded, point)) {
+        if (region.kind == HitRegionKind::hidden || !rect_closed_holds(region.padded, point)) {
             continue;
         }
         const stxlib::Optional<double> score = scorer(targets[index], region, point);
         const double* const value = score.value();
-        if (value == nullptr || !std::isfinite(*value)) {
+        if (value == nullptr || !std::isfinite(*value) || !(*value > 0.0)) {
             continue;
         }
-        const double centre = squared_distance_to_centre(targets[index].bounds, point);
-        const bool better = chosen.absent() || *value > best || (*value == best && centre < best_centre);
+        ++selection.candidates;
+        sum += *value;
+        const double area = targets[index].bounds.width * targets[index].bounds.height;
+        const bool better = selection.target.absent() || *value > best || (*value == best && area < best_area);
         if (better) {
-            chosen = stxlib::Optional<std::size_t>::of(index);
+            selection.target = stxlib::Optional<std::size_t>::of(index);
             best = *value;
-            best_centre = centre;
+            best_area = area;
         }
     }
-    return chosen;
+    selection.share = sum > 0.0 ? best / sum : 0.0;
+    return selection;
 }
 
-stxlib::Optional<std::size_t> touch_hit(std::span<const HitTarget> targets, std::span<const HitRegion> regions,
-                                        Point point, TouchScorer scorer) noexcept {
-    const stxlib::Optional<std::size_t> direct = direct_hit(targets, point);
-    if (direct.present() || scorer == nullptr) {
+TouchSelection touch_hit(std::span<const HitTarget> targets, std::span<const HitRegion> regions, Point point,
+                         TouchScorer scorer) noexcept {
+    if (scorer == nullptr) {
+        TouchSelection direct{};
+        direct.target = direct_hit(targets, point);
+        direct.candidates = direct.target.present() ? 1U : 0U;
+        direct.share = direct.target.present() ? 1.0 : 0.0;
         return direct;
     }
     return scored_hit(targets, regions, point, scorer);
@@ -304,7 +322,7 @@ double probed_reach(std::span<const HitTarget> targets, std::span<const HitRegio
         if (!rect_holds(room, probe)) {
             break;
         }
-        const stxlib::Optional<std::size_t> chosen = touch_hit(targets, regions, probe, touch_scorer);
+        const stxlib::Optional<std::size_t> chosen = touch_hit(targets, regions, probe, touch_scorer).target;
         if (chosen != stxlib::Optional<std::size_t>::of(index)) {
             break;
         }
@@ -326,8 +344,10 @@ bool circle_reaches(Point centre, double radius, Rect rect) noexcept {
 } // namespace
 
 Size owned_hit_padding(Rect box) noexcept {
-    static_cast<void>(box);
-    const Size padding{owned_hit_band, owned_hit_band};
+    const double width = std::isfinite(box.width) ? box.width : minimum_hit_target;
+    const double height = std::isfinite(box.height) ? box.height : minimum_hit_target;
+    const Size padding{std::max(owned_hit_band, (minimum_hit_target - width) * 0.5),
+                       std::max(owned_hit_band, (minimum_hit_target - height) * 0.5)};
     return padding;
 }
 
@@ -359,11 +379,21 @@ stxlib::Optional<double> hit_target_reach(const HitTarget& target, Rect room, Po
     return stxlib::Optional<double>::of(distance);
 }
 
-stxlib::Optional<double> nearest_boundary_score(const HitTarget& target, const HitRegion& region,
-                                                Point point) noexcept {
-    static_cast<void>(region);
-    const double score = -squared_distance_to_rect(target.bounds, point);
-    return stxlib::Optional<double>::of(score);
+stxlib::Optional<double> grown_size_pull(const HitTarget& target, const HitRegion& region, Point point) noexcept {
+    const Rect box = target.bounds;
+    if (empty_box(box) || !box.finite() || !rect_closed_holds(region.padded, point)) {
+        return stxlib::Optional<double>::none();
+    }
+    const double across = std::max({box.x - point.x, 0.0, point.x - (box.x + box.width)});
+    const double down = std::max({box.y - point.y, 0.0, point.y - (box.y + box.height)});
+    const double grown = std::min(box.width + across * 2.0, box.height + down * 2.0);
+    const double fixed = std::round(grown * grown_size_unit);
+    if (!(fixed >= 1.0)) {
+        return stxlib::Optional<double>::none();
+    }
+    const double ratio = minimum_hit_target * grown_size_unit / fixed;
+    const double pull = ratio * ratio;
+    return stxlib::Optional<double>::of(pull);
 }
 
 bool assign_hit_regions(std::span<const HitTarget> targets, Rect room, std::span<HitRegion> regions) noexcept {
@@ -398,11 +428,29 @@ bool assign_hit_regions(std::span<const HitTarget> targets, Rect room, std::span
     return true;
 }
 
+bool assign_hit_padding(std::span<const HitTarget> targets, std::span<HitRegion> regions) noexcept {
+    if (targets.size() != regions.size() || targets.size() > maximum_hit_targets) {
+        return false;
+    }
+    for (std::size_t index = 0U; index < targets.size(); ++index) {
+        regions[index] = selection_region(targets, index);
+    }
+    return true;
+}
+
 stxlib::Optional<std::size_t> select_touch_target(std::span<const HitTarget> targets,
                                                   std::span<const HitRegion> regions, Point point,
                                                   TouchScorer scorer) noexcept {
     if (targets.size() != regions.size() || targets.size() > maximum_hit_targets) {
         return stxlib::Optional<std::size_t>::none();
+    }
+    return touch_hit(targets, regions, point, scorer).target;
+}
+
+TouchSelection weigh_touch(std::span<const HitTarget> targets, std::span<const HitRegion> regions, Point point,
+                           TouchScorer scorer) noexcept {
+    if (targets.size() != regions.size() || targets.size() > maximum_hit_targets) {
+        return TouchSelection{};
     }
     return touch_hit(targets, regions, point, scorer);
 }
@@ -415,7 +463,7 @@ stxlib::Optional<std::size_t> hit_region_at(std::span<const HitTarget> targets, 
     if (!owned_band_applies(source)) {
         return click_hit(targets, point);
     }
-    return touch_hit(targets, regions, point, touch_scorer);
+    return touch_hit(targets, regions, point, touch_scorer).target;
 }
 
 stxlib::Optional<std::size_t> partition_hit(std::span<const HitTarget> targets, Point point,
@@ -426,7 +474,7 @@ stxlib::Optional<std::size_t> partition_hit(std::span<const HitTarget> targets, 
     if (!owned_band_applies(source)) {
         return click_hit(targets, point);
     }
-    return touch_hit(targets, std::span<const HitRegion>{}, point, touch_scorer);
+    return touch_hit(targets, std::span<const HitRegion>{}, point, touch_scorer).target;
 }
 
 bool hit_target_meets_minimum(std::span<const HitTarget> targets, std::span<const HitRegion> regions,

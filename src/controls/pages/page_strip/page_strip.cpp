@@ -1635,7 +1635,9 @@ PageStrip::Hit PageStrip::hit_at(Point window_point, PointerSource source) const
     Hit hit{};
     const ScaleFrame local_frame = window_frame();
     const Rect absolute = frame_to_outer(local_frame, client_rectangle());
-    if (!absolute.contains(window_point)) {
+    // A touch the window selected through the strip's owned padding may lie
+    // outside it (SurfaceRoot::touch_hit_test).
+    if (!absolute.contains(window_point) && !owned_band_applies(source)) {
         return hit;
     }
     const Point local = frame_to_inner(local_frame, window_point);

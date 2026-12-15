@@ -133,9 +133,10 @@ inline constexpr std::size_t maximum_hit_targets = 4096U;
 // Whether `bounds` misses minimum_hit_target on either axis.
 [[nodiscard]] GUI_FORMS_API bool hit_target_small(Rect bounds) noexcept;
 
-// The padding a target with drawn box `box` owns on each axis: the one
-// function that sets it (owned_hit_band on both axes for now). A target's
-// authored reach widens it.
+// The padding a target with drawn box `box` owns on each axis (the owner's
+// law, 2026-12-15): max(owned_hit_band, (minimum_hit_target - size) / 2),
+// so that a part short of 24 on an axis owns up to 24 there. The one
+// function that sets it; a target's authored reach widens it.
 [[nodiscard]] GUI_FORMS_API Size owned_hit_padding(Rect box) noexcept;
 
 // The space `target` claims for a click beyond what it paints: its bounds
@@ -161,7 +162,7 @@ enum class HitRegionKind : std::uint8_t { small, larger, hidden };
 
 // A target's touch geometry, laid out with the targets:
 // - padded: its box grown by its owned padding (owned_hit_padding), the
-//   space in which a touch may select it;
+//   space in which a touch may select it (its edges included);
 // - effective: the region the selection actually assigns it, its box and
 //   as far out from the middle of each side as select_touch_target with
 //   touch_scorer keeps choosing it, cut at the room's edge. The touch
@@ -176,23 +177,40 @@ struct GUI_FORMS_API HitRegion final {
     }
 };
 
-// A touch scorer: how strongly a touch at `point`, which lies in the
-// target's padded box and on no target's drawn box, speaks for `target`.
-// The highest score wins; none rules the target out. The owner is still
-// settling the scoring (2026-12-15); select_touch_target takes it as a
+// A touch scorer: the pull of `target` on a touch at `point`, which lies in
+// the target's padded box (in its drawn box or around it). The largest
+// pull wins; none rules the target out. select_touch_target takes it as a
 // parameter and touch_scorer names the one in use.
 using TouchScorer = stxlib::Optional<double> (*)(const HitTarget& target, const HitRegion& region,
                                                  Point point) noexcept;
 
-// The placeholder scorer: the nearest boundary, scored as the negated
-// squared distance from `point` to the target's box (no square root).
-[[nodiscard]] GUI_FORMS_API stxlib::Optional<double> nearest_boundary_score(const HitTarget& target,
-                                                                            const HitRegion& region,
-                                                                            Point point) noexcept;
+// The grown-size law (the owner's, approved 2026-12-15): a part pulls a
+// touch with A = (24 / g)², g = min(w + 2·dx, h + 2·dy), where w × h is its
+// drawn box and dx, dy the point's distance outside it on each axis (0
+// inside). The smallest grown size wins: g is taken in fixed point
+// (1/1024 u), so equal sizes give equal pulls and comparing pulls is
+// comparing g; no square root is taken. None outside the padded box.
+[[nodiscard]] GUI_FORMS_API stxlib::Optional<double> grown_size_pull(const HitTarget& target,
+                                                                     const HitRegion& region,
+                                                                     Point point) noexcept;
 
-// The scorer every touch selection uses: the one place to plug in the
-// owner's settled math.
-inline constexpr TouchScorer touch_scorer = &nearest_boundary_score;
+// The scorer every touch selection uses.
+inline constexpr TouchScorer touch_scorer = &grown_size_pull;
+
+// One touch selection with what it weighed, for diagnostics: the chosen
+// target, its share of the summed pulls of the candidates (1 when it is
+// the only one), and how many candidates there were. Nothing branches on
+// the share.
+struct GUI_FORMS_API TouchSelection final {
+    stxlib::Optional<std::size_t> target{};
+    double share{};
+    std::size_t candidates{};
+};
+
+// select_touch_target with its share (TouchSelection).
+[[nodiscard]] GUI_FORMS_API TouchSelection weigh_touch(std::span<const HitTarget> targets,
+                                                       std::span<const HitRegion> regions, Point point,
+                                                       TouchScorer scorer) noexcept;
 
 // Lays out the touch geometry of `targets`, listed topmost first, inside
 // `room` (the window, or the control's client area for its parts), one
@@ -202,13 +220,23 @@ inline constexpr TouchScorer touch_scorer = &nearest_boundary_score;
 [[nodiscard]] GUI_FORMS_API bool assign_hit_regions(std::span<const HitTarget> targets, Rect room,
                                                    std::span<HitRegion> regions) noexcept;
 
+// The part of assign_hit_regions the selection reads: each target's padded
+// box and kind, with no assigned region probed (`effective` stays empty).
+// For a window's many targets (SurfaceRoot's touch index), in time linear
+// in the targets for each one. False, `regions` untouched, as for
+// assign_hit_regions.
+[[nodiscard]] GUI_FORMS_API bool assign_hit_padding(std::span<const HitTarget> targets,
+                                                   std::span<HitRegion> regions) noexcept;
+
 // The touch selection, a pure function of the settled geometry and the
-// reported point (no contact size, shape or orientation is read): a direct
-// hit, the topmost target painting `point`, is absolute; otherwise the
+// reported point (no contact size, shape or orientation is read): the
 // candidates are the targets, not hidden, whose padded box holds `point`,
-// and the highest `scorer` score wins, a tie going to the nearer box
-// centre, then to the topmost. None where no candidate scores, with a null
-// `scorer` where there is no direct hit, or when the spans differ in size.
+// drawn box or padding alike, and the largest `scorer` pull wins, a tie
+// going to the smaller drawn box, then to the topmost. A point that one
+// candidate covers is that one's (a direct hit); where a smaller part's
+// padding lies over a larger part's box, the law decides (overlaps are
+// shared padding). With a null `scorer`, the topmost target painting the
+// point. None where no candidate scores, or when the spans differ in size.
 [[nodiscard]] GUI_FORMS_API stxlib::Optional<std::size_t> select_touch_target(std::span<const HitTarget> targets,
                                                                              std::span<const HitRegion> regions,
                                                                              Point point,
