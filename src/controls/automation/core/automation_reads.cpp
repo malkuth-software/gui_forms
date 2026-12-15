@@ -7,6 +7,7 @@
 #include "gui_forms/automation/marks/automation_marks.hpp"
 #include "gui_forms/host/session/host_session.hpp"
 #include "gui_forms/semantics/contracts/semantic_contracts.hpp"
+#include "gui_forms/semantics/guidelines/window_guidelines.hpp"
 #include "gui_forms/visual_inspection/types/visual_inspection_types.hpp"
 #include "gui_forms/window.hpp"
 
@@ -279,6 +280,26 @@ void contracts_section(void* context, const InspectRequest& request, std::string
             " nodes\n";
     for (const SemanticContractFinding& finding : findings) {
         text += semantic_contract_finding_text(finding);
+        text += '\n';
+    }
+}
+
+// The window's guideline findings (gui-study item 16): target size, named
+// actions and rendered text contrast, over the whole window.
+void guidelines_section(void* context, const InspectRequest& request, std::string& text) {
+    static_cast<void>(context);
+    std::vector<WindowGuidelineFinding> findings{};
+    const bool rendered = audit_window_guidelines(*request.window, findings);
+    if (!rendered) {
+        text += "no capture of the window: text contrast not read\n";
+    }
+    if (findings.empty()) {
+        text += "every target, action and text keeps the guidelines\n";
+        return;
+    }
+    text += std::to_string(findings.size()) + " guideline findings\n";
+    for (const WindowGuidelineFinding& finding : findings) {
+        text += window_guideline_finding_text(finding);
         text += '\n';
     }
 }
@@ -980,6 +1001,9 @@ void register_core_inspect_sections(ToolRegistry& tools) {
     static_cast<void>(tools.add_inspect_section("contracts",
                                                 "the window's semantic nodes that break their role's contract",
                                                 &string_section<&contracts_section>, nullptr));
+    static_cast<void>(tools.add_inspect_section("guidelines",
+                                                "the window's undersized targets, unnamed actions and low-contrast text",
+                                                &string_section<&guidelines_section>, nullptr));
 }
 
 } // namespace gui_forms::automation::detail

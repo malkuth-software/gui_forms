@@ -94,13 +94,54 @@ session without high contrast report no palette; a window with
 - A tooltip opened from the keyboard stays until focus moves or Escape closes it.
   A pointer tooltip stays while the pointer is over its control or the bubble; it
   closes after `ToolTipSettings::auto_pop_delay` only when the program sets one.
-- A toast's duration stops while the pointer or focus is inside it or the window is
-  inactive, and runs again with at least one second left. F6 moves focus into the
+- A toast's duration stops while the pointer or focus is inside it, the window is
+  inactive or a screen reader is attached (`PresentationSettings::
+  assistive_technology_active`), and runs again with at least one second left. With a
+  reader attached a timed toast stays until it is closed, replaced or acted on. F6 moves focus into the
   toast that shows and back; Escape closes a closable toast. A toast that would
   cover the focused control shows at the top of the client area.
 - No library blink is faster than three flashes a second (`minimum_flash_phase`,
   167 ms a phase).
 - Reduced motion settles animations at their end state.
+
+## Focus after a removal
+
+When the focused control is disabled, hidden, detached, made unfocusable or begins
+initialization, focus moves at the next settle to the next Tab stop in the active focus
+scope, else the previous one, and to the window only when the scope has none. A screen
+reader then announces that control, not the whole window.
+`Window::focus_successor_proposed` names the removed control and the proposal first; a
+handler may choose another focusable control in the scope
+([Input and focus](input-and-focus.md#focus)).
+
+## Checks any window runs
+
+Two audits run on any window, through MCP's `inspect` sections and as functions a test
+calls.
+
+- **Role contracts** (`audit_semantic_contracts`,
+  `gui_forms/semantics/contracts/semantic_contracts.hpp`). One table,
+  `semantic_role_contracts()`, holds every role's structural rules: a tab is selectable and
+  sits in a tab list, and a controlled panel is a tab panel; rows, cells and headers sit in
+  a table or tree grid within its counts; menu items sit in a menu or menu bar; radio
+  buttons sit in a radio group; a slider, progress bar or meter has a value inside a
+  minimum below a maximum. For every node, a position in a set comes with the set's size,
+  and every stable identity is unique on its surface. A role absent from the table fails
+  as `no_contract`. Builds without `NDEBUG` audit every semantic snapshot and write each
+  defect once to standard error, with the node's stable ID. MCP section: `contracts`.
+- **Guidelines** (`audit_window_guidelines`,
+  `gui_forms/semantics/guidelines/window_guidelines.hpp`). Target size: a press or select
+  target is 24 by 24 units, or smaller with no other target inside the 24-unit circle on
+  its centre. Named actions: every node with an action has a name. Rendered text
+  contrast: the window's raster inside a text node's bounds is split at the middle
+  luminance, and the two groups' most frequent colours must reach 4.5:1, or 3:1 for text
+  of 18 units or 14 units bold. The raster is the same on every host, so the result is
+  too. MCP section: `guidelines`.
+
+The Gallery keeps both: `gui_forms_semantic_gallery_tests` audits the contracts on every
+page, the lints check target size and names, and
+`gui_forms_window_guideline_gallery_tests` checks text contrast on every page in the
+stock theme, light and dark.
 
 ## Program checklist
 
@@ -109,7 +150,8 @@ session without high contrast report no palette; a window with
 2. Keep the visible text inside the accessible name when both are set.
 3. Keep Tab order equal to reading order, and every control reachable by Tab.
    Declare F6 regions (`set_focus_regions`) for a window with panes.
-4. Keep pointer targets at least 24 by 24 units, or 24 units apart.
+4. Keep pointer targets at least 24 by 24 units, or keep every other target outside the
+   24-unit circle on a smaller one's centre.
 5. Run the window at `text_scale` 2 and check that nothing is cut off.
 6. Give images and figures a description.
 7. Use an error severity only for errors: an error toast interrupts.
