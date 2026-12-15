@@ -37,7 +37,8 @@
         "enumeration": null,
         "reset": null,
         "registry": false,
-        "binding_direction": "two_way"
+        "binding_direction": "two_way",
+        "content_value": true
       },
       "hooks": "hand",
       "hand": [

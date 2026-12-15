@@ -539,6 +539,7 @@ constexpr PropertySpec color_value_editor_value_spec{
     .default_value = PropertyDefault::color(Color::rgba(0, 0, 0)),
     .effects = Dirty::paint | Dirty::semantics,
     .operations = {true, true, false, true},
+    .content_value = true,
     .assignable_member = true,
     .binding_direction = PropertyBindingDirection::two_way,
 };
