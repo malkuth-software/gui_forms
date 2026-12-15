@@ -41,6 +41,7 @@
 
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "gui_forms/control/control/control.hpp"
+#include "gui_forms/layout/geometry/geometry_access.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/types/paint_path/paint_path.hpp"
 #include "gui_forms/types/painter/painter.hpp"
