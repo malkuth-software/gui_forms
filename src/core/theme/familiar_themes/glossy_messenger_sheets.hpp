@@ -67,7 +67,7 @@ inline constexpr std::string_view glossy_messenger_floor_sheet =
   border: 1px solid #a2a2a2;
   border-radius: 0;
 }
-:family(card), :family(notice) {
+:family(card), :family(popup), :family(notice) {
   background: #ffffff;
   border: 1px solid #8a8a88;
   border-radius: 0;
@@ -78,7 +78,7 @@ inline constexpr std::string_view glossy_messenger_floor_sheet =
   border-radius: 2px;
   color: #000000;
 }
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected),
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected),
 :family(notice):state(selected), :family(tool-tip):state(selected) {
   background: #e2d8f1;
   border-color: #6641bf;

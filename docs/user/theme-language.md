@@ -75,7 +75,12 @@ Ancestors more than 256 levels up are not matched.
 
 The families are `window`, `panel`, `card`, `button`, `accent-button`,
 `command-button`, `choice`, `editor`, `menu-item`, `selection`, `progress`, `tool-tip`,
-`link` and `visited-link`. An `:item()` selects a node canvas's node, port or link
+`link`, `visited-link`, `notice`, `badge` and `popup`. `:family(popup)` is the one
+surface every popup draws its plate and text from: a menu, a drop-down list, a lookup
+list and a date picker's calendar. A theme styles all of them with one rule, as a WinUI
+flyout presenter style does, and a `menu-item` or `selection` rule styles the rows on it.
+The family says nothing about elevation: stacking is drawn by the overlay shadow alone.
+The `popup` surface selector names a native popup window, not this family. An `:item()` selects a node canvas's node, port or link
 ([Control-specific theme properties](theme-control-parts.md#the-node-canvas)), never a
 control's own part.
 

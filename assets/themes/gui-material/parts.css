@@ -81,19 +81,19 @@ button:family(button):disabled::part(face), button:family(accent-button):disable
    rim hugs its edges, the colour splash spread through its empty space (a
    different one in each well); a section inside a section is flat. Depth
    only where it is earned. */
-:family(panel)::role(face), :family(card)::role(face), :family(notice)::role(face) {
+:family(panel)::role(face), :family(card)::role(face), :family(popup)::role(face), :family(notice)::role(face) {
   primitive: material;
   background: #f4f5f6;
   rim-relief: none;
   overlay-image: none;
 }
-panel :family(panel)::role(face), panel :family(card)::role(face), panel :family(notice)::role(face) {
+panel :family(panel)::role(face), panel :family(card)::role(face), panel :family(popup)::role(face), panel :family(notice)::role(face) {
   primitive: material;
   background: #f4f5f6;
   rim-relief: none;
   overlay-image: none;
 }
-panel panel :family(panel)::role(face), panel panel :family(card)::role(face), panel panel :family(notice)::role(face) {
+panel panel :family(panel)::role(face), panel panel :family(card)::role(face), panel panel :family(popup)::role(face), panel panel :family(notice)::role(face) {
   primitive: material;
   background: #f4f5f6;
   rim-relief: none;
@@ -357,19 +357,19 @@ lcd-gauge::part(needle) {
   sweep: 58;
 }
 @media (prefers-color-scheme: dark) {
-:family(panel)::role(face), :family(card)::role(face), :family(notice)::role(face) {
+:family(panel)::role(face), :family(card)::role(face), :family(popup)::role(face), :family(notice)::role(face) {
   primitive: material;
   background: #1c1f23;
   rim-relief: none;
   overlay-image: none;
 }
-panel :family(panel)::role(face), panel :family(card)::role(face), panel :family(notice)::role(face) {
+panel :family(panel)::role(face), panel :family(card)::role(face), panel :family(popup)::role(face), panel :family(notice)::role(face) {
   primitive: material;
   background: #1c1f23;
   rim-relief: none;
   overlay-image: none;
 }
-panel panel :family(panel)::role(face), panel panel :family(card)::role(face), panel panel :family(notice)::role(face) {
+panel panel :family(panel)::role(face), panel panel :family(card)::role(face), panel panel :family(popup)::role(face), panel panel :family(notice)::role(face) {
   primitive: material;
   background: #1c1f23;
   rim-relief: none;

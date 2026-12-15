@@ -63,7 +63,7 @@ constexpr std::string_view floor_sheet = R"css(/* gui-forms: the default theme's
    quiet line. A selected one takes the pale selection. Tooltips are
    windows-professional's pale yellow (owner decision RB-38), with black
    text (owner mandate 2026-11-11). */
-:family(window), :family(panel), :family(card), :family(tool-tip) {
+:family(window), :family(panel), :family(card), :family(popup), :family(tool-tip) {
   color: #1b2733;
   glyph-color: #1b2733;
 }
@@ -77,7 +77,7 @@ constexpr std::string_view floor_sheet = R"css(/* gui-forms: the default theme's
   border: 1px solid #cdd1d6;
   border-radius: 0;
 }
-:family(card) {
+:family(card), :family(popup) {
   background: #ffffff;
   border: 1px solid #70829c;
   border-radius: 4px;
@@ -88,7 +88,7 @@ constexpr std::string_view floor_sheet = R"css(/* gui-forms: the default theme's
   border-radius: 0;
   color: #000000;
 }
-:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected),
+:family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected),
 :family(tool-tip):state(selected) {
   background: #cfe2fa;
   border-color: #6384b2;
@@ -373,7 +373,7 @@ constexpr std::string_view floor_sheet = R"css(/* gui-forms: the default theme's
 }
 
 /* Disabled text on the stock, wells, rows, links, notices and badges. */
-:family(window):disabled, :family(panel):disabled, :family(card):disabled, :family(tool-tip):disabled,
+:family(window):disabled, :family(panel):disabled, :family(card):disabled, :family(popup):disabled, :family(tool-tip):disabled,
 :family(choice):disabled, :family(editor):disabled, :family(progress):disabled, :family(menu-item):disabled,
 :family(selection):disabled, :family(link):disabled, :family(visited-link):disabled, :family(notice):disabled,
 :family(badge):disabled {

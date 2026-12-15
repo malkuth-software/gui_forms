@@ -92,7 +92,7 @@ void append_floor(std::string& sheet, const PerceptualPalette& palette) {
 
     // The raised layer: cards and notices; the overlay: tooltips (black
     // text in light, the owner's mandate of 2026-11-11).
-    open_rule(sheet, ":family(card), :family(notice)");
+    open_rule(sheet, ":family(card), :family(popup), :family(notice)");
     declare_plate(sheet, palette.plates[raised][rest]);
     declare_border(sheet, palette.boundary);
     declare(sheet, "border-radius", "6px");
@@ -106,7 +106,7 @@ void append_floor(std::string& sheet, const PerceptualPalette& palette) {
     declare(sheet, "border-radius", "4px");
     close_rule(sheet);
     open_rule(sheet,
-              ":family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), "
+              ":family(window):state(selected), :family(panel):state(selected), :family(card):state(selected), :family(popup):state(selected), "
               ":family(notice):state(selected), :family(tool-tip):state(selected)");
     declare_plate(sheet, palette.plates[surface][selected]);
     declare(sheet, "border-color", colour_hex(palette.focus));

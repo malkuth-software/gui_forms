@@ -5,10 +5,10 @@
   "engine": ">=0.3",
   "floor": {
     "path": "floor.css",
-    "sha256": "1405b36f3771d06acb5e4bc234e9cda879c83012059996e9ea3539d50ad17320"
+    "sha256": "0982fd078426d5e6a4c6d66f8392c87862f507daeac2aa82ea18e4ac83483435"
   },
   "sheet": {
     "path": "parts.css",
-    "sha256": "fc8bdf9085fb573a7d147eea782f2242bef1c878fb4254338523fea638ae61cd"
+    "sha256": "500972fa4817366accc7035a2f5531810ae316286f26854ce0b305d0c506ca9e"
   }
 }

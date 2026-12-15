@@ -535,6 +535,7 @@ SheetDepthLayer default_family_depth_layer(ControlVisualRole family) noexcept {
     case ControlVisualRole::editor:
     case ControlVisualRole::notice: return SheetDepthLayer::raised;
     case ControlVisualRole::menu_item:
+    case ControlVisualRole::popup:
     case ControlVisualRole::tool_tip: return SheetDepthLayer::overlay;
     case ControlVisualRole::accent_button:
     case ControlVisualRole::selection:

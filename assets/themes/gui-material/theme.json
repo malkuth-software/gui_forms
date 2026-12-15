@@ -5,14 +5,14 @@
   "engine": ">=0.3",
   "floor": {
     "path": "floor.css",
-    "sha256": "cf624d1668c6cd4fda291b2a5d2a550df59e2e3a3a6823a7306132af34dc020e"
+    "sha256": "7c3dd987b6251a28977c6b9e0b3c32aa8a5fcaa01d9a578ef98227bc6b6fb0b7"
   },
   "sheet": {
     "path": "parts.css",
-    "sha256": "81bb766f02af6817f8f60ba914438b3eee35ea19a6aad85f8fc36eb698ae26d6"
+    "sha256": "56e2ca6e7d112d5717851e1e80f21973ed5d099fc797a60138be2a9698106548"
   },
   "floor-dark": {
     "path": "floor-dark.css",
-    "sha256": "e0c653d70734abc2d4912354ffa013ae404b0a83bdea7e7130384477d46b3940"
+    "sha256": "141c58ab7ac1ac153e6f9c2cc7bde27322618cc0bbb86e4aec14f790fd8353ea"
   }
 }

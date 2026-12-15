@@ -187,19 +187,19 @@ window {
      deepening in lavender toward its empty lower right, where the scattered
      light fills the void (a different light in each well);
    - a section inside a section is flat: wells do not nest. */
-:family(panel)::role(face), :family(card)::role(face), :family(notice)::role(face) {
+:family(panel)::role(face), :family(card)::role(face), :family(popup)::role(face), :family(notice)::role(face) {
   primitive: material;
   background: oklch(from var(--dye) 0.9707 0.0095 calc(h + 7.79));
   rim-relief: none;
   overlay-image: none;
 }
-panel :family(panel)::role(face), panel :family(card)::role(face), panel :family(notice)::role(face) {
+panel :family(panel)::role(face), panel :family(card)::role(face), panel :family(popup)::role(face), panel :family(notice)::role(face) {
   primitive: material;
   background: oklch(from var(--dye) 0.9707 0.0095 calc(h + 7.79));
   rim-relief: none;
   overlay-image: none;
 }
-panel panel :family(panel)::role(face), panel panel :family(card)::role(face), panel panel :family(notice)::role(face) {
+panel panel :family(panel)::role(face), panel panel :family(card)::role(face), panel panel :family(popup)::role(face), panel panel :family(notice)::role(face) {
   primitive: material;
   background: oklch(from var(--dye) 0.9707 0.0095 calc(h + 7.79));
   rim-relief: none;

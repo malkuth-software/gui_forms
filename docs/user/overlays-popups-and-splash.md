@@ -216,7 +216,9 @@ which applies to a window during a run.
 ## Styling
 
 A menu, a tooltip or a dialog panel is the owner's control subtree, so the
-owner's theme styles it with ordinary control rules and the `tool-tip` and
-`menu-item` families ([The theme language](theme-language.md#selectors)).
+owner's theme styles it with ordinary control rules: the `popup` family for the plate
+of every menu, drop-down, lookup list and calendar, the `menu-item` and `selection`
+families for their rows, and the `tool-tip` family for tooltips
+([The theme language](theme-language.md#selectors)).
 Popup windows take their backdrop from `NativePopupOptions::backdrop`; the
 theme language's `popup` rules are compiled but not applied to them.
