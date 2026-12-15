@@ -7003,6 +7003,15 @@ void Control::apply_provider_semantics(SemanticDescriptor& descriptor) const {
     if (descriptor.scroll.absent()) {
         descriptor.scroll = semantic_scroll();
     }
+    // A named control that scrolls is a pane assistive technology can
+    // scroll (gui-study item 13): it publishes its node, which takes the
+    // scroll action. An unnamed one stays structure, as it was.
+    if (!descriptor.exposed && descriptor.scroll.present() && !descriptor.name.empty()) {
+        descriptor.exposed = true;
+        if (descriptor.role == SemanticRole::generic) {
+            descriptor.role = SemanticRole::pane;
+        }
+    }
     if ((!provider_errors_.empty() || !provider_help_.empty()) &&
         !descriptor.exposed) {
         descriptor.exposed = true;
