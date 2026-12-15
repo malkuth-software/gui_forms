@@ -3,6 +3,7 @@
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/controls/ribbon.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "../../core/failure/fail_fast.hpp"
 
 #include "../menu/command_tool_tips.hpp"
@@ -1242,7 +1243,20 @@ Size Ribbon::measure(Size available) {
         invalidate(Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
     }
     const double height = tab_row_height() + (minimized.read() || plane_hidden_ ? 0.0 : plane_height()) + below;
-    const Size result{available.width, std::min(available.height, height)};
+    // A Ribbon takes the width it is offered. Offered none (an unconstrained
+    // proposal, practical_unbounded_extent), it reports its natural width:
+    // its selected tab's widest ladder entry, every group at its largest,
+    // plus its own padding. Echoing the proposal made a 1e9-wide Ribbon.
+    double width = available.width;
+    if (width >= practical_unbounded_extent) {
+        const Insets own_padding = padding.read();
+        double widest = 0.0;
+        if (selected_tab_.present() && !tabs_[*selected_tab_.value()].groups.empty()) {
+            widest = tab_scaling(*selected_tab_.value()).ladder.front().width;
+        }
+        width = widest + own_padding.left + own_padding.right;
+    }
+    const Size result{width, std::min(available.height, height)};
     return result;
 }
 
