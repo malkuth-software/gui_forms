@@ -107,8 +107,10 @@ keeps the `.form` extension.
   `grid-panel`, `block-panel`) take their container declarations as their
   `style` property, and each child its `item-style`:
   `style="grid-template-columns: 1fr 2fr; column-gap: 6px"`. These are
-  layout declarations, in `px`, `em`, `rem`, `ch` and percentages; a
-  theme sets no lengths. A flex panel can decorate its gaps with solid
+  layout declarations, in `px`, `em`, `rem`, `ch`, percentages and the
+  spacing names (`related`, `group`, ...; see
+  [Spacing names](layout.md#spacing-names)); a theme sets no lengths.
+  `padding` and `margin` attributes take the names too. A flex panel can decorate its gaps with solid
   rules using the panel's text colour (a draft CSS feature: see
   [Draft CSS](layout.md#draft-css)).
   See [Layout](layout.md). A grid's named spans are `span`

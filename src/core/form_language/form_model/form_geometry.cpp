@@ -3,6 +3,7 @@
 #include "form_geometry.hpp"
 
 #include "../../collections/array.hpp"
+#include "gui_forms/layout/spacing/spacing.hpp"
 
 #include <charconv>
 #include <cmath>
@@ -69,13 +70,19 @@ constexpr stx::Array<std::string_view, 10> coordinate_attributes{
 
 std::optional<LengthPercentage> read_geometry_length(std::string_view text, bool percent) {
     const std::string_view written = trimmed(text);
+    LengthPercentage length{};
+    // A spacing name (gui-study item 22) is that many rem.
+    const std::optional<Spacing> spacing = spacing_named(written);
+    if (spacing) {
+        length.rem = spacing_rem(*spacing);
+        return length;
+    }
     std::size_t used = 0U;
     const std::optional<double> number = leading_number(written, used);
     if (!number) {
         return std::nullopt;
     }
     const std::string_view unit = written.substr(used);
-    LengthPercentage length{};
     if (unit == "px") {
         length.length = LogicalLength{*number};
     } else if (unit == "em") {

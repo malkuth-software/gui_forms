@@ -95,6 +95,38 @@ Bounds are `Rect{x, y, width, height}` in the parent's client space:
 
 Reading arranged or absolute geometry may trigger the layout read barrier.
 
+### Spacing names
+
+A gap between or around controls is named by what the two things are to
+each other ({src}`include/gui_forms/layout/spacing/spacing.hpp`). Each name
+is a fixed multiple of the root font size, set by GUI.Forms and not by a
+theme: a theme's root font size makes the whole scale denser or roomier
+together.
+
+| Name | The two things are | Value |
+| --- | --- | --- |
+| `optical` | a glyph and its box, a correction | 0.125rem |
+| `part` | parts of one control: icon and label, title and description | 0.25rem |
+| `related` | controls that work together: OK and Cancel | 0.5rem |
+| `group` | items of one group: fields of one section | 0.75rem |
+| `groups` | separate groups in one section | 1rem |
+| `section` | sections of a page | 1.5rem |
+| `region` | major regions | 2rem |
+
+- The layout language reads a name wherever it reads a length:
+  `column-gap: group`, `padding: related part`, `width: calc(100% - region)`,
+  a geometry length.
+- A form attribute in logical pixels (`padding="related"`,
+  `margin="part group"`, a size) takes names too, resolved at the
+  reference root font size of 16 px: a pixel count does not follow the
+  root font size either. A child of a CSS layout panel that must follow it
+  writes the name in its `item-style`.
+- Equal gaps mean equal relationships.
+- Inside before outside: a control's padding is its own, the gap between
+  controls is the parent's, and a control placed in a padded container
+  adds no second inset. The layout audit reports a doubled one
+  ([Alignment audit](#alignment-audit)).
+
 ## Base policy on every control
 
 Every `Control` carries the inputs the containers consume:

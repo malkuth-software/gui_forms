@@ -17,6 +17,7 @@
 #include "../../theme_language/syntax_tree/theme_syntax_tree.hpp"
 
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
+#include "gui_forms/layout/spacing/spacing.hpp"
 
 #include <algorithm>
 #include <array>
@@ -703,6 +704,22 @@ bool read_length_unit(std::string_view unit, double number, LengthPercentage& va
     return true;
 }
 
+// A spacing name (gui-study item 22: optical, part, related, group,
+// groups, section, region) as the multiple of the root font size it
+// stands for. False for any other word.
+bool read_spacing_name(const ValueReader& reader, std::size_t index, LengthPercentage& value) noexcept {
+    const std::string_view written = value_text(reader, index);
+    for (const SpacingName& entry : spacing_names) {
+        if (equals_ascii_folded(written, entry.name)) {
+            LengthPercentage read{};
+            read.rem = entry.rem;
+            value = read;
+            return true;
+        }
+    }
+    return false;
+}
+
 bool length_function(const ValueReader& reader, std::size_t index, std::size_t last) noexcept {
     return is_function(reader, index, last, "min") || is_function(reader, index, last, "max") ||
            is_function(reader, index, last, "clamp");
@@ -989,6 +1006,13 @@ bool read_calc_factor(ValueReader& reader, std::size_t& index, std::size_t last,
         ++index;
         return true;
     }
+    if (kind == TokenKind::ident) {
+        value = CalcValue{};
+        if (read_spacing_name(reader, index, value.value)) {
+            ++index;
+            return true;
+        }
+    }
     if (kind == TokenKind::left_paren || is_function(reader, index, last, "calc")) {
         const bool read = read_calc_group(reader, index, value);
         return read;
@@ -1131,6 +1155,8 @@ bool read_length_percentage(ValueReader& reader, std::size_t& index, std::size_t
         if (number != 0.0) {
             return refuse(reader, DiagnosticCode::value_wrong_kind, index, "a length needs a unit");
         }
+    } else if (kind == TokenKind::ident && read_spacing_name(reader, index, read)) {
+        // A spacing name: that many rem.
     } else {
         return refuse_not_a_quantity(reader, index);
     }
