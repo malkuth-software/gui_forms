@@ -3288,6 +3288,11 @@ private:
     void mark_paint_dirty(Control& control, Rect local_damage);
     void mark_subtree_dirty(Control& control, Dirty dirty,
                             detail::tracker::StateOnlyMark states_only = detail::tracker::StateOnlyMark::none);
+    // A change of the text class factors in `changed` (bit n for TextClass
+    // n; gui-study item 29): every control of `control`'s subtree that read
+    // a changed class (Control::reads_text_class) is measured again; the
+    // others keep their layout.
+    void mark_text_class_readers(Control& control, std::uint8_t changed);
     // A content region of `control` noted its first pending item since its
     // last gather (Control::request_content_gather): the control is
     // gathered after the next layout and a paint is requested. May throw

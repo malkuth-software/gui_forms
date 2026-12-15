@@ -53,17 +53,31 @@ namespace gui_forms {
 double text_role_em(const Control& control, TextRole role) noexcept {
     const ThemeTypographyTokens& tokens = control.effective_theme().structure().typography;
     double size = tokens.control.size;
+    // The role's text class (gui-study item 29): its user factor scales it.
+    TextClass text_class = TextClass::body;
     switch (role) {
     case TextRole::ui: size = tokens.control.size; break;
     case TextRole::field: size = tokens.field.size; break;
-    case TextRole::caption: size = tokens.caption.size; break;
-    case TextRole::heading: size = tokens.heading.size; break;
-    case TextRole::title: size = tokens.title.size; break;
-    case TextRole::monospace: size = tokens.monospace.size; break;
+    case TextRole::caption:
+        size = tokens.caption.size;
+        text_class = TextClass::caption;
+        break;
+    case TextRole::heading:
+        size = tokens.heading.size;
+        text_class = TextClass::title;
+        break;
+    case TextRole::title:
+        size = tokens.title.size;
+        text_class = TextClass::title;
+        break;
+    case TextRole::monospace:
+        size = tokens.monospace.size;
+        text_class = TextClass::monospace;
+        break;
     case TextRole::count:
     default: break; // Not a role: the ui role's size.
     }
-    const double em = size * control.effective_text_scale();
+    const double em = size * control.effective_text_scale(text_class);
     return em;
 }
 

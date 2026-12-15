@@ -594,6 +594,23 @@ public:
     // look: look_rules()) and in a sub-surface (a root that presents no
     // Window), and is dropped everywhere else.
     [[nodiscard]] double effective_text_scale() const noexcept;
+    // The text scale of one class (gui-study item 29): the surface's text
+    // scale times the user's factor for `text_class`. The plain
+    // effective_text_scale is the body class's. Each call records the class
+    // as read (reads_text_class), so a change of its factor alone measures
+    // this control again.
+    [[nodiscard]] double effective_text_scale(TextClass text_class) const noexcept;
+    // The user's factor for the theme's minimum control sizes
+    // (TextClass::minimum_size), recorded as read.
+    [[nodiscard]] double effective_minimum_size_scale() const noexcept;
+    // Whether this control has read `text_class`'s scale since it was made:
+    // a font of the class (effective_font, text_font), a role's em
+    // (text_role_em) or the class's scale. A control that never read a class
+    // is not measured again when only that class's factor changes.
+    [[nodiscard]] bool reads_text_class(TextClass text_class) const noexcept;
+    // `authored` scaled for where the control is. Its class is the theme's
+    // typography token it is (the caption token a caption, the heading and
+    // title tokens a title, the monospace token monospace), else body.
     [[nodiscard]] FontSpec effective_font(FontSpec authored) const noexcept;
     // The control's primary text font (T4 fonts, owner ruling of
     // 2026-11-04), scaled as effective_font: `own`, the font the control
@@ -2623,6 +2640,12 @@ private:
         ResolvedFont resolved{};
     };
     mutable LastTextFont last_text_font_{};
+    // The text classes read (bit n for TextClass n; reads_text_class).
+    mutable std::uint8_t text_classes_read_{};
+    // The class `font` belongs to, by the theme's typography tokens.
+    [[nodiscard]] TextClass text_class_of_font(const FontSpec& font) const noexcept;
+    // `authored` admitted and scaled for `text_class`.
+    [[nodiscard]] FontSpec classed_font(FontSpec authored, TextClass text_class) const noexcept;
     bool font_from_code_{};
     // Laid out as `display: contents` by its parent (laid_out_as_contents).
     bool laid_out_as_contents_{};

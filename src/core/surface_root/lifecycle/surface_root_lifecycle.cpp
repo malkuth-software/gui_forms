@@ -22,6 +22,8 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <cstdio>
 #include <cstdlib>
@@ -365,11 +367,29 @@ bool valid_caret_settings(const CaretSettings& settings) noexcept {
     return phase && origin;
 }
 
+double text_class_factor(const TextClassFactors& factors, TextClass text_class) noexcept {
+    switch (text_class) {
+    case TextClass::body: return factors.body;
+    case TextClass::caption: return factors.caption;
+    case TextClass::title: return factors.title;
+    case TextClass::monospace: return factors.monospace;
+    case TextClass::minimum_size: return factors.minimum_size;
+    case TextClass::count:
+    default: return 1.0;
+    }
+}
+
 void validate_presentation_settings(const PresentationSettings& settings) {
     if (!std::isfinite(settings.text_scale) ||
         settings.text_scale < 0.5 || settings.text_scale > 4.0) {
         throw std::invalid_argument(
             "GUI.Forms text scale must be finite and between 0.5 and 4.0");
+    }
+    for (std::size_t index = 0U; index < static_cast<std::size_t>(TextClass::count); ++index) {
+        const double factor = text_class_factor(settings.text_classes, static_cast<TextClass>(index));
+        if (!std::isfinite(factor) || factor < 0.5 || factor > 4.0) {
+            throw std::invalid_argument("GUI.Forms text class factors must be finite and between 0.5 and 4.0");
+        }
     }
     if (!std::isfinite(settings.minimum_content_scale) || !(settings.minimum_content_scale > 0.0) ||
         settings.minimum_content_scale > 1.0) {
@@ -481,9 +501,34 @@ void SurfaceRoot::set_host_presentation(PresentationSettings settings) {
     set_presentation_settings(settings);
 }
 
+void SurfaceRoot::mark_text_class_readers(Control& control, std::uint8_t changed) {
+    bool reads = false;
+    for (std::size_t index = 0U; index < static_cast<std::size_t>(TextClass::count); ++index) {
+        if ((changed & (1U << index)) != 0U && control.reads_text_class(static_cast<TextClass>(index))) {
+            reads = true;
+        }
+    }
+    if (reads) {
+        mark_dirty(control, Dirty::measure | Dirty::arrange | Dirty::paint);
+    }
+    for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
+        mark_text_class_readers(*child, changed);
+    }
+}
+
 bool SurfaceRoot::apply_presentation(PresentationSettings settings) {
     if (presentation_settings_ == settings) {
         return true;
+    }
+    // The class factors (gui-study item 29), by class: a change re-measures
+    // only the controls that read a changed class, after the rest.
+    std::uint8_t classes_changed = 0U;
+    for (std::size_t index = 0U; index < static_cast<std::size_t>(TextClass::count); ++index) {
+        const TextClass text_class = static_cast<TextClass>(index);
+        if (text_class_factor(presentation_settings_.text_classes, text_class) !=
+            text_class_factor(settings.text_classes, text_class)) {
+            classes_changed = static_cast<std::uint8_t>(classes_changed | (1U << index));
+        }
     }
     const bool text_scale_changed =
         presentation_settings_.text_scale != settings.text_scale;
@@ -509,10 +554,13 @@ bool SurfaceRoot::apply_presentation(PresentationSettings settings) {
     // A text-scale transition dismisses them deterministically; reopening
     // rebuilds rows, hit regions, focus scope, and screen-edge placement from
     // the new logical metrics.
-    if (text_scale_changed) {
+    if (text_scale_changed || classes_changed != 0U) {
         while (!overlays_.empty()) {
             (*overlays_.back()).disconnect();
         }
+    }
+    if (classes_changed != 0U && !drawing_changed) {
+        mark_text_class_readers(*root_, classes_changed);
     }
     if (drawing_changed) {
         mark_subtree_dirty(*root_, invalidation::conservative_subtree);

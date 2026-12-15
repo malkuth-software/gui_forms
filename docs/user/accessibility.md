@@ -59,6 +59,24 @@ reports replaces the window's `PresentationSettings::reduced_motion` and
 macOS Increase Contrast is reported as `CompositorState::increased_contrast` and
 never turns on `high_contrast`.
 
+### Text and size classes
+
+`PresentationSettings::text_classes` (`TextClassFactors`) gives each class its own
+factor, 1 by default and 0.5 to 4: titles (the theme's heading and title fonts),
+captions, body (every other text), monospace, and minimum control sizes. The factor
+multiplies the class's scaled lengths after `text_scale`. A user can enlarge captions
+alone without changing the theme or the global scale. Physical lengths (device pixels)
+are not affected. A font's class is the theme typography token it is: a control that
+takes `product::typography(control).caption` through `text_font` or `effective_font` is
+a caption reader, and so is one that reads a role's em (`text_role_em`). The minimum-size
+factor scales the theme's control heights (`Control::effective_minimum_size_scale`;
+today the card's header and footer).
+
+A change reaches layout as a text-scale change does, but only the controls that read a
+changed class are measured again (`Control::reads_text_class`). Windows has the single
+text-size slider, and macOS Dynamic Type sizes text styles together; neither enlarges
+one class alone.
+
 ### High-contrast palette
 
 While Windows high contrast is on, GUI.Forms draws high contrast in the
