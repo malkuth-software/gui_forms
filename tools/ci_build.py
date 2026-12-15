@@ -29,7 +29,6 @@ import re
 import shutil
 import subprocess
 import sys
-import tarfile
 import time
 
 import harness_link  # noqa: F401  (puts the harness's tools on sys.path)
@@ -38,8 +37,7 @@ from ci_compile_shard import parse_shard
 from ci_build_steps import (BUILT_EVERYTHING, BUILT_NOTHING, BUILT_SELECTED, DEBUG_INFO_FLAGS,  # noqa: F401
                             DEBUG_INFO_VARIABLE, SANITIZER_FLAGS, SANITIZER_LINK_FLAGS, build_record_path,
                             configure_tree, debug_info_mode, run, sanitizer_options, write_build_record)
-from toolkit_configure import (HOST_OPTION_NAMES, host_label, host_options, linux_cross, prepare_host,  # noqa: F401
-                               stx_options,
+from toolkit_configure import (HOST_OPTION_NAMES, host_label, host_options, prepare_host, stx_options,  # noqa: F401
                                toolchain_options, toolkit_options)
 
 ROOT: Path = Path(__file__).resolve().parents[2]
@@ -276,12 +274,10 @@ def check_stxc_passes(toolkit: Path, jobs: int, shard: tuple[str, ...] = ()) -> 
     run(sys.executable, '-B', script, 'check', '--build', toolkit, '--jobs', jobs, *selection, *shard)
 
 
-def check_subdirectory_consumer(host: str, build: Path, toolkit: Path, jobs: int, stx_package_dir: str,
-                                run_probe: bool = True) -> None:
+def check_subdirectory_consumer(host: str, build: Path, toolkit: Path, jobs: int, stx_package_dir: str) -> None:
     """Builds tools/subdirectory_consumer, a project that adds GUI.Forms with
     add_subdirectory and opts its program into the library allocator, and
-    runs that program (unless run_probe is false: a cross build, whose run
-    pack carries it), the allocator probe, which fails unless the
+    runs that program, the allocator probe, which fails unless the
     replacement is live. Only the probe and what it links are built. It links
     the stx package the toolkit's build made or linked (GUI_FORMS_STX_PREFIX:
     as is, never rebuilt), with the same package choices (skia, and vorbis
@@ -297,129 +293,8 @@ def check_subdirectory_consumer(host: str, build: Path, toolkit: Path, jobs: int
         '-DGUI_FORMS_LOCALIZABLE_PLUGIN=OFF', '-DGUI_FORMS_BUILD_GALLERY_MODEL=OFF',
         *host_options(host), *stx_options(stx_prefix, ''))
     run('cmake', '--build', consumer, '--parallel', str(jobs), '--target', 'subdirectory_consumer_probe')
-    if run_probe:
-        suffix: str = '.exe' if host == 'windows' else ''
-        run(consumer / ('subdirectory_consumer_probe' + suffix))
-
-
-def run_examples(build: Path, toolkit: Path) -> None:
-    """The installed reference examples' tests, then every demonstrator's
-    --mcp-fcfs launch check (CMake lists them in demonstrators.txt when the
-    automation is built): the toolkit's smoke run, after the SDK is
-    installed and the examples are built against it."""
-    run('ctest', '--test-dir', build / 'installed-reference-examples', '--output-on-failure')
-    demonstrators: Path = toolkit / 'demonstrators.txt'
-    if demonstrators.is_file():
-        programs: list[str] = [line for line in demonstrators.read_text(encoding='utf-8').splitlines() if line]
-        if programs:
-            # Each one opts into the library allocator (CMakeLists.txt), and
-            # the check fails a program whose opt-in is not live.
-            run(sys.executable, '-B', ROOT / 'gui_forms/tools/check_mcp_launch.py',
-                '--require-library-allocator', *programs)
-
-
-# The run pack (--cross-pack, --run-pack): what a cross build built and its
-# build host cannot run, for the test host that can. Paths are relative to
-# the workspace (ROOT), which is the same on both hosts (the test host's
-# runner lives at the build host's path), so the absolute paths CTest and
-# the programs recorded still hold.
-RUN_PACK_MANIFEST: str = '.ci/run-pack/PACK.json'
-
-
-def run_inputs(build: Path, toolkit: Path) -> list[Path]:
-    """Everything the run phase (run_packed) reads from the build: the
-    allocator probes, the installed SDK and the reference examples built on
-    it, the subdirectory consumer's probe, the demonstrators and every
-    shared library of the tree they load. One list for the packer and the
-    runner, so a pack never lacks what its run reads."""
-    inputs: list[Path] = [toolkit / 'gui_forms_allocator_probe', toolkit / 'gui_forms_allocator_probe_control',
-                          build / 'gui-forms-sdk', build / 'installed-reference-examples',
-                          build / 'subdirectory-consumer/subdirectory_consumer_probe']
-    demonstrators: Path = toolkit / 'demonstrators.txt'
-    if demonstrators.is_file():
-        inputs.append(demonstrators)
-        line: str
-        for line in demonstrators.read_text(encoding='utf-8').splitlines():
-            if line:
-                inputs.append(Path(line))
-    library: Path
-    for library in sorted(toolkit.rglob('*.so*')):
-        if library.is_file() and 'CMakeFiles' not in library.parts and (
-                library.name.endswith('.so') or '.so.' in library.name):
-            inputs.append(library)
-    return inputs
-
-
-def relative_to_root(path: Path) -> str:
-    try:
-        return path.resolve().relative_to(ROOT.resolve()).as_posix()
-    except ValueError:
-        raise SystemExit(f'ci_build.py: {path} is outside the workspace {ROOT}; a run pack holds workspace '
-                         'paths only') from None
-
-
-def checkout_revision() -> str:
-    return subprocess.run(['git', '-C', str(ROOT / 'gui_forms'), 'rev-parse', 'HEAD'], check=True,
-                          capture_output=True, text=True).stdout.strip()
-
-
-def skip_objects(member: tarfile.TarInfo) -> tarfile.TarInfo | None:
-    """Leaves out what no run reads: object files and CMake's scratch."""
-    if member.name.endswith(('.o', '.obj', '.ninja_deps', '.ninja_log')) or '/CMakeFiles/' in member.name:
-        return None
-    return member
-
-
-def write_run_pack(build: Path, toolkit: Path, platform_label: str, out: Path) -> None:
-    """Packs run_inputs into out (tar.gz), with RUN_PACK_MANIFEST naming the
-    platform, the gui_forms revision and every input."""
-    inputs: list[Path] = run_inputs(build, toolkit)
-    missing: list[str] = [str(path) for path in inputs if not path.exists()]
-    if missing:
-        raise SystemExit('ci_build.py --cross-pack: the build lacks ' + ', '.join(missing))
-    names: list[str] = [relative_to_root(path) for path in inputs]
-    manifest: dict[str, object] = {'schema': 1, 'platform': platform_label, 'revision': checkout_revision(),
-                                   'build': relative_to_root(build), 'toolkit': relative_to_root(toolkit),
-                                   'inputs': names}
-    manifest_path: Path = ROOT / RUN_PACK_MANIFEST
-    manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    manifest_path.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
-    out.parent.mkdir(parents=True, exist_ok=True)
-    archive: tarfile.TarFile
-    with tarfile.open(out, 'w:gz', compresslevel=1) as archive:
-        archive.add(manifest_path, arcname=RUN_PACK_MANIFEST)
-        name: str
-        for name in names:
-            archive.add(ROOT / name, arcname=name, filter=skip_objects)
-    print(f'ci_build.py --cross-pack: {len(names)} inputs of {platform_label} in {out} '
-          f'({out.stat().st_size / 2**20:.1f} MiB)', flush=True)
-
-
-def run_packed(pack: Path, host: str, platform_label: str) -> None:
-    """Unpacks a run pack at the workspace and runs what it holds, as a
-    native build runs it after its install (the allocator probes, the
-    examples' tests, the demonstrators' launch check, the subdirectory
-    consumer's probe). The pack must be of this machine's platform and of
-    this checkout's revision, and hold every run input."""
-    archive: tarfile.TarFile
-    with tarfile.open(pack, 'r:gz') as archive:
-        archive.extractall(ROOT, filter='tar')
-    manifest: dict[str, object] = json.loads((ROOT / RUN_PACK_MANIFEST).read_text(encoding='utf-8'))
-    if manifest.get('platform') != platform_label:
-        raise SystemExit(f'ci_build.py --run-pack: the pack is {manifest.get("platform")}, this host {platform_label}')
-    revision: str = checkout_revision()
-    if manifest.get('revision') != revision:
-        raise SystemExit(f'ci_build.py --run-pack: the pack is of {manifest.get("revision")}, the checkout {revision}')
-    build: Path = ROOT / str(manifest['build'])
-    toolkit: Path = ROOT / str(manifest['toolkit'])
-    missing: list[str] = [str(path) for path in run_inputs(build, toolkit) if not path.exists()]
-    if missing:
-        raise SystemExit('ci_build.py --run-pack: the pack lacks ' + ', '.join(missing))
-    os.environ['GUI_FORMS_FONT_DIR'] = str(ROOT / 'gui_forms/assets/fonts')
-    check_allocator_probes(toolkit, host)
-    run_examples(build, toolkit)
-    run(build / 'subdirectory-consumer/subdirectory_consumer_probe')
-    print(f'ci_build.py --run-pack: {platform_label} ran on this host', flush=True)
+    suffix: str = '.exe' if host == 'windows' else ''
+    run(consumer / ('subdirectory_consumer_probe' + suffix))
 
 
 def run_gates(toolkit: Path, jobs: int, tidy: bool, stxc: bool) -> None:
@@ -473,7 +348,7 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
                   sanitize: bool = False, debug_info: str = 'lines', install_only: bool = False,
                   test_cache: Path | None = None, platform_label: str = '', defer_gates: bool = False,
                   compile_shard: tuple[int, int] | None = None, compile_only: bool = False,
-                  host_tools: str = '', cross_pack: Path | None = None) -> None:
+                  host_tools: str = '') -> None:
     """Build the tree, install it into sdk, check the install, and pack the test cache.
 
     The tree is configured for the test cache (GUI_FORMS_TEST_CACHE, with
@@ -500,12 +375,6 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
     host_tools, a list of folders separated by semicolons, is
     GUI_FORMS_HOST_TOOLS_DIR (cmake/HostTools.cmake): where a cross build
     finds the build-time tools of a native build of the same commit.
-    cross_pack, a file, is a Linux cross build's mode (linux_cross: the build
-    host compiles linux-arm64 for the arm64 test host): everything a native
-    build does but run what it built. The SDK is installed and checked, the
-    reference examples and the subdirectory consumer are built against it,
-    the test cache is packed, and run_inputs go into the run pack, which
-    --run-pack runs on the target (run_packed).
     """
     toolkit: Path = build / ('gui-forms-sanitize' if sanitize else 'gui-forms')
     build_record_path(toolkit).unlink(missing_ok=True)
@@ -597,8 +466,7 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
         print(f'ci_build.py --compile-only: {platform_label} compiled and linked; nothing is run, '
               'installed or packed', flush=True)
         return
-    if cross_pack is None:
-        check_allocator_probes(toolkit, host)
+    check_allocator_probes(toolkit, host)
     if defer_gates and (tidy or stxc):
         print('ci_build.py: the source gates (CERT tidy, analyser, STXC passes) run in their own job '
               '(--gates-only)', flush=True)
@@ -628,11 +496,18 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
             f'-DPython3_EXECUTABLE={sys.executable}',
             *toolchain_options(ROOT / 'gui_forms'))
         run('cmake', '--build', examples, '--parallel', jobs)
-        if cross_pack is None:
-            run_examples(build, toolkit)
-        check_subdirectory_consumer(host, build, toolkit, jobs, stx_package_dir, run_probe=cross_pack is None)
-    if cross_pack is not None:
-        write_run_pack(build, toolkit, platform_label, cross_pack)
+        run('ctest', '--test-dir', examples, '--output-on-failure')
+        # Every demonstrator serves --mcp-fcfs (tools/check_mcp_launch.py; CMake
+        # lists them in demonstrators.txt when the automation is built).
+        demonstrators: Path = toolkit / 'demonstrators.txt'
+        if demonstrators.is_file():
+            programs: list[str] = [line for line in demonstrators.read_text(encoding='utf-8').splitlines() if line]
+            if programs:
+                # Each one opts into the library allocator (CMakeLists.txt), and
+                # the check fails a program whose opt-in is not live.
+                run(sys.executable, '-B', ROOT / 'gui_forms/tools/check_mcp_launch.py',
+                    '--require-library-allocator', *programs)
+        check_subdirectory_consumer(host, build, toolkit, jobs, stx_package_dir)
     if install_only or test_cache is None:
         return
     run(sys.executable, '-B', ROOT / 'gui_forms/tools/test_cache.py', 'pack', '--build-dir', toolkit,
@@ -708,12 +583,6 @@ def main() -> None:
     parser.add_argument('--compile-only', action='store_true',
                         help='build the plain tree whole and stop: run, install and pack nothing (a cross '
                              'build, which cannot run what it builds)')
-    parser.add_argument('--cross-pack', type=Path, default=None,
-                        help='a Linux cross build (GUI_FORMS_LINUX_TARGET names another target): build, install '
-                             'and pack as a native build does, run nothing, and pack what the run reads into this '
-                             'file for --run-pack on the target')
-    parser.add_argument('--run-pack', type=Path, default=None,
-                        help='build nothing: unpack a --cross-pack file at the workspace and run it on this host')
     parser.add_argument('--host-tools', default='',
                         help='GUI_FORMS_HOST_TOOLS_DIR: folders (separated by ;) holding the build-time tools '
                              'of a native build of the same commit (cmake/HostTools.cmake)')
@@ -757,16 +626,6 @@ def main() -> None:
                               or args.gates_only or args.compile_shard):
         parser.error('--compile-only builds the plain tree and packs nothing; it takes --jobs, --defer-gates '
                      'and --host-tools')
-    if args.cross_pack and (args.sanitize or args.install_only or args.high_integrity or args.gates_only
-                            or args.compile_shard or args.compile_only or args.run_pack):
-        parser.error('--cross-pack builds and packs the plain tree; it takes --jobs, --test-cache, --defer-gates '
-                     'and --host-tools')
-    if args.cross_pack and not linux_cross():
-        parser.error('--cross-pack is for a Linux build whose GUI_FORMS_LINUX_TARGET is not this machine')
-    if args.run_pack and (args.sanitize or args.install_only or args.high_integrity or args.gates_only
-                          or args.compile_shard or args.compile_only or args.test_cache or args.defer_gates
-                          or args.host_tools):
-        parser.error('--run-pack builds nothing; it takes the pack alone')
     if args.host_tools and (args.high_integrity or args.gates_only):
         parser.error('--host-tools applies to a build of the plain or sanitized tree')
     debug_info: str = 'lines'
@@ -787,9 +646,6 @@ def main() -> None:
     build_root.mkdir(parents=True, exist_ok=True)
     build: Path = build_root.resolve() / ('native-' + platform_label)
     build.mkdir(parents=True, exist_ok=True)
-    if args.run_pack:
-        run_packed(args.run_pack.resolve(), host, platform_label)
-        return
     if args.high_integrity:
         build_high_integrity(host, build, args.jobs, args.allow_clipboard_text, test_cache, platform_label)
         return
@@ -800,8 +656,7 @@ def main() -> None:
     build_toolkit(host, build, build / 'gui-forms-sdk', args.jobs,
                   args.sanitize, debug_info, args.install_only,
                   test_cache, platform_label, args.defer_gates, compile_shard,
-                  args.compile_only, args.host_tools,
-                  args.cross_pack.resolve() if args.cross_pack else None)
+                  args.compile_only, args.host_tools)
 
 
 if __name__ == '__main__':
