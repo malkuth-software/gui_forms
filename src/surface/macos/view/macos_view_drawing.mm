@@ -160,6 +160,13 @@ using gui_forms::host::macos::MacPresentedFrame;
     // A nested event loop inside the draw would replace the lists this draw
     // indexes (audit M4): the second entry fails fast.
     const gui_forms::host::DrawReentryGuard reentry(_drawing, "macos.draw_retained_rect");
+    // The requests this draw answers; those made from here on (inside the
+    // draw) are the next draw's.
+    _drawRequested = _displayRequested;
+    _drawRequestedCount = _displayRequestedCount;
+    _drawRequestedWhole = _displayRequestedWhole;
+    _displayRequestedCount = 0U;
+    _displayRequestedWhole = NO;
     std::optional<MacCpuScope> cpuScope{};
     if (_cpuAttribution.enabled) {
         cpuScope.emplace(_cpuAttribution, 0U);
@@ -808,6 +815,7 @@ using gui_forms::host::macos::MacPresentedFrame;
     // CoreGraphics draw below (copyFramePixels:), which AppKit clips to the
     // rectangles being drawn, so the whole raster is named as the damage.
     if (_rasterHasContent == YES && pixels != nullptr && liveDrawsSucceeded) {
+        [self decidePresentClip:dirtyRect plan:plan];
         gui_forms::host::presentation::PresentationShim& presenter = [self presenter];
         gui_forms::host::presentation::PresentFrame frame{};
         frame.source.pixels = static_cast<const std::byte*>(pixels);
@@ -906,6 +914,11 @@ using gui_forms::host::macos::MacPresentedFrame;
         const std::chrono::steady_clock::time_point drawStarted =
             std::chrono::steady_clock::now();
         CGContextSaveGState(context);
+        // Only what this view asked for, inside AppKit's own clip (its
+        // coalesced bounding box): the layer keeps its pixels elsewhere.
+        if (_presentClipCount > 0U) {
+            CGContextClipToRects(context, _presentClip.data(), _presentClipCount);
+        }
         CGContextSetBlendMode(context, kCGBlendModeCopy);
         CGContextTranslateCTM(context, 0.0, presentationSize.height);
         CGContextScaleCTM(context, 1.0, -1.0);
@@ -930,6 +943,47 @@ using gui_forms::host::macos::MacPresentedFrame;
         std::chrono::steady_clock::now();
     _cgReleasePhase.record(releaseStarted, releaseEnded);
     return drawn;
+}
+
+// This draw's clip for the copy (_presentClip): the rectangles the view
+// asked for since the last draw, when AppKit's request is only their
+// coalesced bounding box (a layer-backed view's requests are coalesced) over
+// a raster and a layer that hold the last presentation; none, which copies
+// all AppKit asked for, otherwise.
+- (void)decidePresentClip:(NSRect)dirtyRect plan:(const MacDrawPlan&)plan {
+    _presentClipCount = 0U;
+    // The layer keeps its earlier pixels only when the view is opaque; the
+    // raster holds the last presentation only when it was reusable. A
+    // whole-view request (the view's own, or AppKit's: an exposure, a new
+    // backing, a capture) copies everything.
+    const NSRect bounds = self.bounds;
+    if (!self.opaque || !plan.reusable_raster || _drawRequestedWhole == YES || _drawRequestedCount == 0U ||
+        NSContainsRect(dirtyRect, bounds)) {
+        return;
+    }
+    const double scale = plan.extent.scale;
+    // Each request outward to whole device pixels, as AppKit draws them.
+    GFRect requestedBounds{};
+    for (std::size_t index = 0U; index < _drawRequestedCount; ++index) {
+        const GFRect aligned = gui_forms::detail::align_damage_outward(_drawRequested[index], scale);
+        _presentClip[index] = CGRectMake(aligned.x, aligned.y, aligned.width, aligned.height);
+        requestedBounds = index == 0U ? aligned : GFRect::united(requestedBounds, aligned);
+    }
+    // AppKit asks for no more than the requests' bounding box (within a
+    // device pixel) when it only coalesced them; a rectangle outside it is
+    // AppKit's own, and the draw copies everything.
+    const double pixel = scale > 0.0 ? 1.0 / scale : 1.0;
+    const NSRect box = NSMakeRect(requestedBounds.x - pixel, requestedBounds.y - pixel,
+                                  requestedBounds.width + 2.0 * pixel, requestedBounds.height + 2.0 * pixel);
+    const NSInteger drawnCount = plan.drawn_count;
+    const NSInteger checkedCount = drawnCount == 0 ? 1 : drawnCount;
+    for (NSInteger index = 0; index < checkedCount; ++index) {
+        const NSRect drawn = drawnCount == 0 ? dirtyRect : plan.drawn_rects[index];
+        if (!NSContainsRect(box, drawn)) {
+            return;
+        }
+    }
+    _presentClipCount = _drawRequestedCount;
 }
 
 // The shim with the copy path, the macOS host's only path (the IOSurface
