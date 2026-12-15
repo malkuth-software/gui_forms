@@ -130,6 +130,7 @@ enum class MaterialProperty : std::uint8_t {
     // the control that lays the part out (RecipeField::block_size on).
     height,
     min_width,
+    min_height,
     padding_inline,
     gap,
     margin_top,

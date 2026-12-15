@@ -64,6 +64,10 @@ struct ControlledPair final {
     std::string target{};
     std::string controller{};
     std::size_t order{};
+    // A tab naming its panel (controlled_panel on a tab node), and whether
+    // that tab is selected: the panel is labelled by its tab.
+    bool tab_panel{};
+    bool selected{};
 };
 
 bool controlled_less(const ControlledPair& left, const ControlledPair& right) noexcept {
@@ -169,6 +173,8 @@ void note_controlled(const SemanticNode& node, RelationTables& tables) {
         pair.target = node.controlled_panel;
         pair.controller = node.stable_id;
         pair.order = tables.controlled.size();
+        pair.tab_panel = node.role == SemanticRole::tab;
+        pair.selected = has_semantic_state(node.states, SemanticState::selected);
         tables.controlled.append_or_throw(std::move(pair));
     }
     for (const std::string& target : node.controlled_nodes) {
@@ -250,22 +256,36 @@ void apply_relations(std::vector<SemanticNode>& nodes, RelationTables& tables, s
     }
 }
 
-// Gives every node the controllers that name it, in tree order.
-// recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 96 bytes per level
-void apply_controlled_by(std::vector<SemanticNode>& nodes, const stx::Vector<ControlledPair>& pairs) {
+// Gives every node the controllers that name it, in tree order. A tab's
+// panel without a labeller of its own is labelled by its tab: the selected
+// one where several tabs share one panel (a ribbon's command plane), else
+// the first; a panel without a name takes that tab's.
+// recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; stack 112 bytes per level
+void apply_controlled_by(std::vector<SemanticNode>& nodes, const RelationTables& tables) {
     for (SemanticNode& node : nodes) {
         node.controlled_by.clear();
         if (!node.stable_id.empty()) {
-            const stx::Vector<ControlledPair>::Read sorted = pairs.view();
+            const stx::Vector<ControlledPair>::Read sorted = tables.controlled.view();
             stx::Vector<ControlledPair>::Read::Iterator found =
                 std::lower_bound(sorted.begin(), sorted.end(), std::string_view(node.stable_id),
                                  controlled_before_target);
+            const ControlledPair* tab = nullptr;
             while (found != sorted.end() && (*found).target == node.stable_id) {
                 node.controlled_by.push_back((*found).controller);
+                if ((*found).tab_panel && (tab == nullptr || (!(*tab).selected && (*found).selected))) {
+                    tab = &(*found);
+                }
                 ++found;
             }
+            if (tab != nullptr && node.labelled_by.empty()) {
+                node.labelled_by = (*tab).controller;
+                const NamedNode* const labeller = find_named(tables.nodes, node.labelled_by);
+                if (labeller != nullptr && node.name.empty()) {
+                    node.name = (*labeller).name;
+                }
+            }
         }
-        apply_controlled_by(node.children, pairs);
+        apply_controlled_by(node.children, tables);
     }
 }
 
@@ -356,7 +376,7 @@ void complete_semantic_relations(std::vector<SemanticNode>& roots, std::string_v
         const stx::Vector<ControlledPair>::Write order = tables.controlled.mutable_view();
         std::sort(order.begin(), order.end(), controlled_less);
     }
-    apply_controlled_by(roots, tables.controlled);
+    apply_controlled_by(roots, tables);
 }
 
 } // namespace gui_forms::detail
