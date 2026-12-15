@@ -125,20 +125,23 @@ const NamedNode* find_named(const stx::Vector<NamedNode>& nodes, std::string_vie
     return named;
 }
 
-// Whether a published identity names no node of this snapshot: a relation
-// to it is dropped (gui-study item 6: a hidden page's node is no target).
+// Whether a published identity names no node of this snapshot, or the node
+// itself: a relation to it is dropped (gui-study item 6: a hidden page's
+// node is no target; a node never relates to itself).
 struct DanglingIdentity final {
     const stx::Vector<NamedNode>* nodes{};
+    std::string_view self;
     bool operator()(const std::string& id) const noexcept {
-        const bool dangling = find_named(*nodes, id) == nullptr;
+        const bool dangling = id == self || find_named(*nodes, id) == nullptr;
         return dangling;
     }
 };
 
-// Drops the identities of `ids` that name no node of the snapshot, and
-// repeats of one identity, keeping the order of the rest.
-void drop_dangling(std::vector<std::string>& ids, const stx::Vector<NamedNode>& nodes) {
-    const std::vector<std::string>::iterator kept = std::remove_if(ids.begin(), ids.end(), DanglingIdentity{&nodes});
+// Drops the identities of `ids` that name no node of the snapshot or name
+// `self`, and repeats of one identity, keeping the order of the rest.
+void drop_dangling(std::vector<std::string>& ids, const stx::Vector<NamedNode>& nodes, std::string_view self) {
+    const std::vector<std::string>::iterator kept =
+        std::remove_if(ids.begin(), ids.end(), DanglingIdentity{&nodes, self});
     ids.erase(kept, ids.end());
     std::size_t write = 0U;
     for (std::size_t read = 0U; read < ids.size(); ++read) {
@@ -160,7 +163,8 @@ void note_controlled(const SemanticNode& node, RelationTables& tables) {
     if (node.stable_id.empty()) {
         return;
     }
-    if (!node.controlled_panel.empty() && find_named(tables.nodes, node.controlled_panel) != nullptr) {
+    if (!node.controlled_panel.empty() && node.controlled_panel != node.stable_id &&
+        find_named(tables.nodes, node.controlled_panel) != nullptr) {
         ControlledPair pair{};
         pair.target = node.controlled_panel;
         pair.controller = node.stable_id;
@@ -220,8 +224,9 @@ void apply_relations(std::vector<SemanticNode>& nodes, RelationTables& tables, s
                 node.name = (*labeller).name;
             }
         }
-        drop_dangling(node.described_by, tables.nodes);
-        if (!node.error_by.empty() && find_named(tables.nodes, node.error_by) == nullptr) {
+        drop_dangling(node.described_by, tables.nodes, node.stable_id);
+        if (!node.error_by.empty() &&
+            (node.error_by == node.stable_id || find_named(tables.nodes, node.error_by) == nullptr)) {
             node.error_by.clear();
         }
         // The node naming why this one is invalid describes it too.
@@ -229,7 +234,7 @@ void apply_relations(std::vector<SemanticNode>& nodes, RelationTables& tables, s
             std::find(node.described_by.begin(), node.described_by.end(), node.error_by) == node.described_by.end()) {
             node.described_by.push_back(node.error_by);
         }
-        drop_dangling(node.controlled_nodes, tables.nodes);
+        drop_dangling(node.controlled_nodes, tables.nodes, node.stable_id);
         note_controlled(node, tables);
         if (node.language.empty()) {
             node.language = std::string(language);
