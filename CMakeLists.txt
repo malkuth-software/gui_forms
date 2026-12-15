@@ -1461,6 +1461,7 @@ add_library(gui_forms_controls STATIC
     src/controls/form_catalog/form_catalog.cpp
     src/controls/connected_controls/connected_controls.cpp
     src/controls/panel/panel.cpp
+    src/controls/layout_audit/layout_audit.cpp
     src/controls/panel/group_box/group_box.cpp
     src/controls/panel/picture_box/picture_box.cpp
     src/controls/label/label.cpp

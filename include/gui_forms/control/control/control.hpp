@@ -1431,6 +1431,17 @@ public:
     // the strips the resize exposed or vacated are repainted. The default is
     // the resize_redraw style, which is on unless the control clears it.
     [[nodiscard]] virtual bool paint_depends_on_size() const noexcept;
+    // A hairline belongs to one boundary (gui-study item 24): where two
+    // regions meet, exactly one draws the line between them, the container
+    // holding both or, between siblings, the earlier one in child order
+    // (shared_boundary_owner, gui_forms/controls/layout_audit.hpp).
+    // claims_boundary_line: this control's look puts a line on `side` (a
+    // Panel's line border). draws_boundary_line: its paint draws that line
+    // now, the claim less the edges another region owns. Both false by
+    // default; a control that draws a boundary line answers both, and the
+    // layout audit reports two regions that both draw one edge's line.
+    [[nodiscard]] virtual bool claims_boundary_line(BoundarySide side) const noexcept;
+    [[nodiscard]] virtual bool draws_boundary_line(BoundarySide side) const noexcept;
     // The axes of the control's own size along which its children's layout
     // changes: a resize along another axis leaves every child where it was.
     // Read by the arrange pass when the control's size changes and kept as

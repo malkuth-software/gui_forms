@@ -117,6 +117,7 @@ default is `state`, `layout`, `schema`; without one, `metrics`, `dispatcher`,
 | `layout_reasons` | Why the control has its place and size, with overflow records |
 | `geometry` | A container's registered geometry: each well, seam, fold, shelf and relief, and where its last layout placed it |
 | `paint` | The control's recorded paint operations |
+| `alignment` | The window's layout audit: misaligned edges, mismatched gaps, doubled insets and doubled lines, each naming the two controls and the owner that sets the value ([Layout](layout.md#alignment-audit)) |
 | `schema` | The node's role and fallback role, its actions (destructive ones marked), description and tooltip |
 | `summary` | The window in one paragraph |
 | `metrics` | The window's counters, as JSON |

@@ -47,6 +47,16 @@ public:
     // False for a borderless panel without scroll bars whose face is a
     // solid color or a size-invariant material (surface_material_size_invariant).
     [[nodiscard]] bool paint_depends_on_size() const noexcept override;
+    // A line border claims a line on every side; it draws the sides whose
+    // edge no other region owns (gui-study item 24, shared_boundary_owner):
+    // a side on a bordered parent's edge is the parent's, a side touching
+    // an earlier bordered sibling is the sibling's.
+    [[nodiscard]] bool claims_boundary_line(BoundarySide side) const noexcept override;
+    [[nodiscard]] bool draws_boundary_line(BoundarySide side) const noexcept override;
+    // A moved or resized line-bordered panel repaints the bordered panels
+    // whose shared edges it may have joined or left: its siblings and its
+    // children.
+    void arrange(Rect final_bounds) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     // The parts it publishes, as dot members: the scrollable parts, a face and an edge.
@@ -73,6 +83,9 @@ private:
     // outside high contrast (Control::paint_back_color's rule); none keeps
     // the material.
     [[nodiscard]] stxlib::Optional<Color> face_colour() const noexcept;
+    // Repaints the line-bordered panels among this panel's siblings and
+    // children (their shared edges may have changed hands).
+    void repaint_boundary_neighbours();
     // The face part paint_panel draws over `bounds`, keyed "face" so that a
     // theme rule can select it (G3).
     [[nodiscard]] PartPaint face_part(Rect bounds) const noexcept;

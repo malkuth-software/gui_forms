@@ -6461,6 +6461,14 @@ bool Control::paint_depends_on_size() const noexcept {
     return depends;
 }
 
+bool Control::claims_boundary_line(BoundarySide) const noexcept {
+    return false;
+}
+
+bool Control::draws_boundary_line(BoundarySide) const noexcept {
+    return false;
+}
+
 namespace {
 
 // What one child's dock and anchor layout asks of its parent's extent

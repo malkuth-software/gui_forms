@@ -119,8 +119,8 @@ together.
 - A form attribute in logical pixels (`padding="related"`,
   `margin="part group"`, a size) takes names too, resolved at the
   reference root font size of 16 px: a pixel count does not follow the
-  root font size either. A child of a CSS layout panel that must follow it
-  writes the name in its `item-style`.
+  root font size either. Gaps, sizes and insets written in a layout style
+  follow it.
 - Equal gaps mean equal relationships.
 - Inside before outside: a control's padding is its own, the gap between
   controls is the parent's, and a control placed in a padded container
@@ -822,6 +822,35 @@ with what you expect.
 No content is outside its viewport unless the viewport's owner answers that
 overflow, and the window records every overflow:
 [GUI.Forms visible-area guarantee](visible-area.md).
+
+## Alignment audit
+
+`audit_layout(root, options)` ({src}`include/gui_forms/controls/layout_audit.hpp`)
+checks a window's committed layout; the automation's `inspect` section
+`alignment` runs it over the window, and tests call it. Each finding names
+the two controls and the owner that sets the value: the fix is at that
+owner, never an offset.
+
+| Finding | What it is | Owner |
+| --- | --- | --- |
+| `edge_misaligned` | Siblings meant to share an edge differ by one device pixel or more: a container's pair leads, its subjects, a FlexPanel column's start-aligned items | the member whose margin differs, else the container |
+| `gap_mismatched` | One gap declaration resolves to different spacing between consecutive packed items of a FlexPanel line (runs, auto margins and space distributions excepted) | the item whose margin widens the gap, else the panel |
+| `inset_doubled` | A padded container placed on a padded container's content edge, on the same side | the inner container |
+| `line_doubled` | Two regions both draw the line of an edge they share | the edge's owner |
+
+### A hairline belongs to one boundary
+
+Where two regions meet, exactly one draws the line between them: the
+container holding both, when the region's edge lies on the container's own
+line, or the earlier region in child order when they are siblings
+(`shared_boundary_owner`). A `Panel` with a line border claims a line on
+each side and draws only the sides it owns, so two bordered panels side by
+side, or a bordered panel flush inside another, show one line on the shared
+edge. Edges within one logical pixel (the keyline's width) of each other,
+overlapping along the edge, are shared. A control that draws a boundary
+line of its own answers `Control::claims_boundary_line` and
+`draws_boundary_line`; the audit reports two regions that both draw one
+edge's line.
 
 ## Instrumentation
 

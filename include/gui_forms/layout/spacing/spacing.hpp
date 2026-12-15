@@ -21,8 +21,8 @@
 // many rem. A form attribute that takes insets or a size in logical pixels
 // (`padding="related"`, `margin="part group"`) resolves a name at
 // spacing_reference_root_font_size, as a pixel count does not follow the
-// root font size either; a CSS panel's child that must follow it writes
-// the name in its item-style.
+// root font size either; gaps, sizes and insets written in a layout style
+// follow it.
 //
 // Two rules come with the names: equal gaps mean equal relationships, and
 // inside before outside: a control's padding is its own, the gap between
