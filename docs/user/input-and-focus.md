@@ -174,7 +174,17 @@ again.
 effectively visible and enabled, and the current control's validation allows
 it. `focused_control()` returns the focused control. Focus is revoked, and
 `focus_revocations` incremented, when the focused control is disabled, hidden,
-detached or begins initialization.
+detached, made unfocusable or begins initialization.
+
+Focus successor
+: A revocation keeps the control's place in tab order. At the next settle,
+  unless focus was given elsewhere meanwhile, `focus_successor_proposed`
+  names the control and the proposed successor: the next Tab stop within the
+  active focus scope, else the previous one. A handler may set another live,
+  focusable control in the same scope as `successor`. Focus then moves there;
+  it stays with the window only when the scope has no candidate. Nothing runs
+  inside the removal itself. The window's own root withdrawn keeps
+  `restore_focus`'s rule.
 
 Tab order
 : `tab_index` orders siblings; `tab_stop` removes a control from Tab traversal

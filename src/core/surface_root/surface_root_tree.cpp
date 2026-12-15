@@ -4378,6 +4378,7 @@ void SurfaceRoot::revoke_interaction_for_subtree(const Control::Ptr& control,
         note_focused_record(nullptr);
         metrics_.record_focus_transition();
         metrics_.record_focus_revocation();
+        plan_focus_succession(control, focused);
         if (notify_focus && focused && (*focused).is_alive()) {
             // The publication's handlers may destroy this root: the rest of
             // the revocation reads it, so it ends there.
@@ -4446,6 +4447,125 @@ void SurfaceRoot::revoke_focus_scopes_for_subtree(
     while (closed-- > 0U) {
         metrics_.record_focus_scope_closed(false, focus_scope_depth());
     }
+}
+
+void SurfaceRoot::plan_focus_succession(const Control::Ptr& removed, const Control::Ptr& focused) {
+    focus_succession_ = PendingSuccession{};
+    // The window's own root withdrawn is restore_focus's: no successor.
+    if (!removed || !focused || removed == root_) {
+        return;
+    }
+    const Control::Ptr scope = active_focus_scope_root();
+    const Control::Ptr traversal_root = scope ? scope : root_;
+    SuccessionWalk walk{};
+    collect_succession_candidates(traversal_root, removed, walk);
+    PendingSuccession pending{};
+    pending.owed = true;
+    pending.removed_id = (*focused).runtime_id();
+    pending.removed_stable_id = std::string((*focused).stable_id().value());
+    if (walk.removed_seen) {
+        const std::size_t count = walk.candidates.size();
+        pending.candidates.reserve(count);
+        for (std::size_t index = walk.removed_at; index < count; ++index) {
+            pending.candidates.push_back(walk.candidates[index]);
+        }
+        for (std::size_t index = walk.removed_at; index > 0U; --index) {
+            pending.candidates.push_back(walk.candidates[index - 1U]);
+        }
+    }
+    focus_succession_ = std::move(pending);
+}
+
+// The walk collect_focus_candidates makes, except that the removed subtree
+// is not entered and its place is kept: it may already be ineligible (a
+// disable or hide) or still eligible (a detach in progress).
+// Recurses once per control level: bounded by maximum_control_tree_depth
+// (control.hpp), within its stack budget of 4 KiB per level.
+// recursion-bound: maximum_control_tree_depth; stack 128 bytes per level
+void SurfaceRoot::collect_succession_candidates(const Control::Ptr& control, const Control::Ptr& removed,
+                                                SuccessionWalk& walk) const {
+    if (!control) {
+        return;
+    }
+    if (control == removed) {
+        walk.removed_at = walk.candidates.size();
+        walk.removed_seen = true;
+        return;
+    }
+    if (!eligible(control)) {
+        return;
+    }
+    if ((*control).focusable.read() && (*control).tab_stop.read()) {
+        walk.candidates.push_back(control);
+    }
+    ControlList children(detail::ControlTreeAccess::children_(*control).begin(),
+                         detail::ControlTreeAccess::children_(*control).end());
+    std::stable_sort(children.begin(), children.end(), tab_order_less);
+    for (const Control::Ptr& child : children) {
+        collect_succession_candidates(child, removed, walk);
+    }
+}
+
+bool SurfaceRoot::succession_target(const Control::Ptr& control) const {
+    if (!control || !(*control).is_alive() || detail::ControlTreeAccess::surface_root(*control) != this) {
+        return false;
+    }
+    const Control::Ptr scope = active_focus_scope_root();
+    const Control::Ptr traversal_root = scope ? scope : root_;
+    const bool takes = eligible(control) && (*control).focusable.read() &&
+                       contains_control(traversal_root, control) && focus_allowed_by_active_scope(control);
+    return takes;
+}
+
+bool SurfaceRoot::settle_focus_succession() {
+    // Taken first: a removal the handlers make plans its own succession.
+    PendingSuccession pending = std::move(focus_succession_);
+    focus_succession_ = PendingSuccession{};
+    // Focus given elsewhere since the removal has settled it.
+    if (!pending.owed || focused_.lock()) {
+        return true;
+    }
+    FocusSuccession succession{};
+    succession.removed_id = pending.removed_id;
+    succession.removed_stable_id = pending.removed_stable_id;
+    for (const Control::WeakPtr& candidate : pending.candidates) {
+        const Control::Ptr live = candidate.lock();
+        if (succession_target(live)) {
+            succession.proposed = live;
+            break;
+        }
+    }
+    succession.successor = succession.proposed;
+    const detail::CallOutCaller caller = call_out_caller();
+    if (!detail::call_out(caller, focus_successor_proposed_, succession)) {
+        return false;
+    }
+    // A handler that gave focus itself, or removed more, has decided.
+    if (focused_.lock() || focus_succession_.owed) {
+        return true;
+    }
+    const Control::Ptr chosen = succession.successor;
+    if (chosen && chosen != succession.proposed && succession_target(chosen) && request_focus(chosen)) {
+        return caller.survived();
+    }
+    if (!caller.survived()) {
+        return false;
+    }
+    // The proposal, then the candidates after it, as they stand now.
+    for (const Control::WeakPtr& candidate : pending.candidates) {
+        const Control::Ptr live = candidate.lock();
+        if (!succession_target(live)) {
+            continue;
+        }
+        const bool moved = request_focus(live);
+        if (!caller.survived()) {
+            return false;
+        }
+        if (moved || focused_.lock()) {
+            return true;
+        }
+    }
+    return true;
 }
 
 Control::Ptr SurfaceRoot::restore_focus() {
@@ -6471,6 +6591,14 @@ void SurfaceRoot::ensure_layout(bool read_barrier) {
         // A window closed by an on_scale_settled override touches nothing
         // of itself afterwards.
         if (!settle_scale_change()) {
+            return;
+        }
+        settle_dirty();
+    }
+    // The focus successor (item 14): after the removal's bookkeeping, before
+    // layout; its handlers may change the tree, which settles again.
+    if (focus_succession_.owed && !laying_out()) {
+        if (!settle_focus_succession()) {
             return;
         }
         settle_dirty();
