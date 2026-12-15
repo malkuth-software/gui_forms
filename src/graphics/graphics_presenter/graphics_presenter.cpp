@@ -35,7 +35,7 @@ namespace {
 }
 
 [[nodiscard]] GraphicsTarget target_of(LiveSurfaceWriteLease& lease) noexcept {
-    const std::span<std::byte> pixels = lease.pixels();
+    const std::span<std::byte> pixels = static_cast<std::span<std::byte>>(lease.pixels());
     const GraphicsTarget target{pixels, lease.width(), lease.height(), static_cast<std::size_t>(lease.row_bytes())};
     return target;
 }
