@@ -101,8 +101,9 @@ using TextWidthResolver = std::function<double(std::string_view)>;
     const TextWidthResolver& resolve_width, std::size_t maximum_lines = 0U);
 // The default ring, then the focus ring, drawn from a recipe the program
 // authored (ButtonBase::set_visual_recipes), which the theme's engine does
-// not resolve.
-void paint_theme_cues(Painter& painter, Rect bounds,
+// not resolve. The focus ring only where `control`'s window draws none
+// (window_draws_focus_ring): the window's ring is the only one.
+void paint_theme_cues(Painter& painter, const Control& control, Rect bounds,
                       const ControlVisualRecipe& recipe,
                       ControlVisualContext context);
 // The bytes label wrapping breaks at: the six ASCII whitespace characters

@@ -1123,7 +1123,7 @@ void ButtonBase::paint_themed_button(Painter& painter,
             if (connection_topology_.present()) {
                 cue_recipe.material.corner_radius = 0.0;
             }
-            paint_theme_cues(painter, visual_bounds, cue_recipe, context);
+            paint_theme_cues(painter, *this, visual_bounds, cue_recipe, context);
         } else {
             PartPaint cue;
             cue.family = role;

@@ -473,6 +473,11 @@ struct GUI_FORMS_API PartPaint final {
 // inherited foreground, and its own background, or an inherited one on any
 // role but a well.
 GUI_FORMS_API void paint_part(Painter& painter, const Control& control, const PartPaint& part);
+// Whether `control`'s window draws the focus ring (gui-study item 26): the
+// window's ring is then the only one, and no focus part a control paints
+// (PartRole::focus, whatever recipe it comes from, stock or the program's
+// own) draws anything.
+[[nodiscard]] GUI_FORMS_API bool window_draws_focus_ring(const Control& control) noexcept;
 
 namespace detail {
 // paint_part's first step: while the

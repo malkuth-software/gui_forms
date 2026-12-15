@@ -2030,14 +2030,11 @@ void paint_part_with_built_in_recipe(Painter& painter, const Control& control, c
         paint_overlay_shadow(painter, part, recipe, theme.overlay_shadow(context.high_contrast));
         return;
     }
-    // The control's own focus part stands down where its window draws the
-    // ring over the overlay plane (gui-study item 26); an item's focus
-    // part (`item_focus`, a row's cue) is the control's to draw.
-    if (part.role == PartRole::focus && part_name == "focus") {
-        const SurfaceRoot* const window = control.attached_surface_root();
-        if (window != nullptr && detail::SurfaceEngineAccess::draws_focus_ring(*window)) {
-            return;
-        }
+    // Every focus part stands down where the window draws the ring over
+    // the overlay plane (gui-study item 26): the window's ring is the only
+    // focus ring.
+    if (part.role == PartRole::focus && window_draws_focus_ring(control)) {
+        return;
     }
     // Authored colours (owner decision T4-1) stand in a copy of the recipe,
     // made only for a part that carries them, and never in high contrast;
@@ -2084,6 +2081,12 @@ void paint_part_with_built_in_recipe(Painter& painter, const Control& control, c
     const Color tint = theme.accent(*part.accent.value());
     const double radius = part_corner_radius(part, recipe);
     painter.fill_rounded_rect(part.bounds, radius, tint);
+}
+
+bool window_draws_focus_ring(const Control& control) noexcept {
+    const SurfaceRoot* const window = control.attached_surface_root();
+    const bool drawn = window != nullptr && detail::SurfaceEngineAccess::draws_focus_ring(*window);
+    return drawn;
 }
 
 void paint_part_from_recipe(Painter& painter, const PartPaint& part,
