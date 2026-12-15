@@ -14,9 +14,15 @@
 namespace gui_forms::gallery::pages {
 namespace {
 
-class SpheresContent final : public Scene3DExhibit {
+class SpheresContent final {
 public:
-    void build(std::uint32_t, std::uint32_t, double) override {
+    [[nodiscard]] graphics::GraphicsPresented present(graphics::GraphicsPresenter& presenter) {
+        return presenter.present(scene_);
+    }
+
+    void presented(const graphics::GraphicsPresented&, double) {}
+
+    void build(std::uint32_t, std::uint32_t, double) {
         if (!spheres_.empty()) {
             return;
         }
@@ -42,7 +48,7 @@ public:
         static_cast<void>(advance(0.0));
     }
 
-    [[nodiscard]] bool advance(double seconds) override {
+    [[nodiscard]] bool advance(double seconds) {
         time_ += seconds;
         for (const Sphere& sphere : spheres_) {
             const double angle = sphere.phase + time_ * sphere.speed;
@@ -56,6 +62,8 @@ public:
         return true;
     }
 
+    [[nodiscard]] bool pointer(PointerAction, Point) { return false; }
+
 private:
     struct Sphere final {
         graphics::GraphicsNodeId id{};
@@ -67,19 +75,19 @@ private:
 
     std::vector<Sphere> spheres_{};
     double time_{};
+    graphics::GraphicsScene3D scene_{};
+    graphics::GraphicsCamera3D camera_{};
 };
 
 } // namespace
 
-void add_graphics_spheres(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>&) {
+void add_graphics_spheres(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context) {
     Surface& body = *page;
     add_page_heading(body, "graphics-spheres", "SHADED SPHERES",
                      "Nine lit spheres in 3D, drawn by the renderer the 3D plots use: exact depth order, back "
                      "faces culled, Lambert and Blinn shading once per pixel.");
-    const std::shared_ptr<GraphicsExhibitView> view = make_control<GraphicsExhibitView>(
-        StableId("gallery.graphics-spheres.view"), std::make_unique<SpheresContent>());
-    (*view).accessible_name = "Shaded spheres";
-    body.add_at(view, {24.0, 92.0, 940.0, 520.0});
+    static_cast<void>(add_exhibit<SpheresContent>(body, *context, "gallery.graphics-spheres.view", "Shaded spheres",
+                                                 Rect{24.0, 92.0, 940.0, 520.0}));
 }
 
 } // namespace gui_forms::gallery::pages

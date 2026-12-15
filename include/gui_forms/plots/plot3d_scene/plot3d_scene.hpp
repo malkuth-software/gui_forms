@@ -34,6 +34,7 @@
 // moved-from scene can only be destroyed or assigned. One thread: the
 // scene's owner.
 
+#include "gui_forms/graphics/graphics_presenter/graphics_presenter.hpp"
 #include "gui_forms/graphics/graphics_types/graphics_types.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/types/engine_types/engine_types.hpp"
@@ -336,5 +337,12 @@ private:
 
     std::unique_ptr<detail::Plot3DSceneState> state_;
 };
+
+// Draws `scene` whole as the presenter's next frame, one device pixel per
+// logical unit, `supersample` per side, its transparent ground flattened
+// onto `ground` so the frame goes out opaque. The caller presents only when
+// the scene or its camera changed.
+GUI_FORMS_API graphics::GraphicsPresented present_plot3d(graphics::GraphicsPresenter& presenter, Plot3DScene& scene,
+                                                         std::size_t supersample, Color ground);
 
 } // namespace gui_forms::plots

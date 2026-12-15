@@ -51,40 +51,53 @@ constexpr double pi = 3.14159265358979323846;
     return path;
 }
 
-class PathsContent final : public SceneExhibit {
+class PathsContent final {
 public:
-    [[nodiscard]] bool advance(double seconds) override {
+    void build(std::uint32_t width, std::uint32_t height, double scale) {
+        scene2d_.reset(width, height, scale);
+        build_scene(scene2d_.logical);
+    }
+
+    [[nodiscard]] graphics::GraphicsPresented present(graphics::GraphicsPresenter& presenter) {
+        return presenter.present(scene2d_.scene);
+    }
+
+    [[nodiscard]] bool advance(double seconds) {
         time_ += seconds;
         const graphics::GraphicsTransform pose = graphics::GraphicsTransform::rotation(time_ * 0.5)
                                                      .then(graphics::GraphicsTransform::translation(wheel_at_.x, wheel_at_.y));
-        static_cast<void>(scene_.set_transform(wheel_, pose));
+        static_cast<void>(scene2d_.scene.set_transform(wheel_, pose));
         return true;
     }
 
+    void presented(const graphics::GraphicsPresented&, double) {}
+
+    [[nodiscard]] bool pointer(PointerAction, Point) { return false; }
+
 private:
     void place(graphics::GraphicsNodeId node, double x, double y) {
-        static_cast<void>(scene_.set_transform(node, graphics::GraphicsTransform::translation(x, y)));
+        static_cast<void>(scene2d_.scene.set_transform(node, graphics::GraphicsTransform::translation(x, y)));
     }
 
-    void build_scene(Size logical) override {
-        scene_.set_background(paper);
+    void build_scene(Size logical) {
+        scene2d_.scene.set_background(paper);
         const double column = logical.width / 4.0;
         const double row = logical.height / 3.0;
         // Row 1: fill rules.
         const PaintPath crossed = pentagram(row * 0.38);
-        place(scene_.add_fill(crossed.view(), PolygonFillRule::even_odd, graphics::GraphicsPaint::solid(accent)).id,
+        place(scene2d_.scene.add_fill(crossed.view(), PolygonFillRule::even_odd, graphics::GraphicsPaint::solid(accent)).id,
               column * 0.5, row * 0.5);
-        place(scene_.add_fill(crossed.view(), PolygonFillRule::nonzero, graphics::GraphicsPaint::solid(green)).id,
+        place(scene2d_.scene.add_fill(crossed.view(), PolygonFillRule::nonzero, graphics::GraphicsPaint::solid(green)).id,
               column * 1.5, row * 0.5);
         PaintPath ring;
         ring.arc_to(Point{}, Size{row * 0.38, row * 0.38}, 0.0, 360.0);
         ring.close();
         ring.arc_to(Point{}, Size{row * 0.2, row * 0.2}, 0.0, -360.0);
         ring.close();
-        place(scene_.add_fill(ring.view(), PolygonFillRule::nonzero, graphics::GraphicsPaint::solid(orange)).id,
+        place(scene2d_.scene.add_fill(ring.view(), PolygonFillRule::nonzero, graphics::GraphicsPaint::solid(orange)).id,
               column * 2.5, row * 0.5);
         const PaintPath sharp = star(row * 0.4, row * 0.17, 7U);
-        place(scene_.add_fill(sharp.view(), PolygonFillRule::nonzero, graphics::GraphicsPaint::solid(violet)).id,
+        place(scene2d_.scene.add_fill(sharp.view(), PolygonFillRule::nonzero, graphics::GraphicsPaint::solid(violet)).id,
               column * 3.5, row * 0.5);
         // Row 2: joins, then caps.
         PaintPath zigzag;
@@ -97,7 +110,7 @@ private:
             graphics::GraphicsStroke stroke{};
             stroke.width = 14.0;
             stroke.join = joins[index];
-            place(scene_.add_stroke(zigzag.view(), stroke, graphics::GraphicsPaint::solid(exhibit_color(index))).id,
+            place(scene2d_.scene.add_stroke(zigzag.view(), stroke, graphics::GraphicsPaint::solid(exhibit_color(index))).id,
                   column * (0.5 + static_cast<double>(index)), row * 1.5);
         }
         constexpr std::array<StrokeCap, 3> caps{StrokeCap::butt, StrokeCap::round, StrokeCap::square};
@@ -109,7 +122,7 @@ private:
             graphics::GraphicsStroke stroke{};
             stroke.width = 12.0;
             stroke.cap = caps[index];
-            static_cast<void>(scene_.add_stroke(line.view(), stroke, graphics::GraphicsPaint::solid(ink)));
+            static_cast<void>(scene2d_.scene.add_stroke(line.view(), stroke, graphics::GraphicsPaint::solid(ink)));
         }
         // Row 3: gradients under each spread, and the turning wheel.
         const std::array<GradientStop, 3> stops{GradientStop{0.0, accent}, GradientStop{0.5, Color::rgba(250, 240, 180)},
@@ -127,13 +140,13 @@ private:
                 index == 0U ? graphics::GraphicsPaint::linear(Point{-column * 0.2, 0.0}, Point{column * 0.2, 0.0}, stops,
                                                               spreads[index])
                             : graphics::GraphicsPaint::radial(Point{}, row * 0.14, stops, spreads[index]);
-            place(scene_.add_fill(panel.view(), PolygonFillRule::nonzero, paint).id,
+            place(scene2d_.scene.add_fill(panel.view(), PolygonFillRule::nonzero, paint).id,
                   column * (0.5 + static_cast<double>(index)), row * 2.5);
         }
         const PaintPath wheel = regular_polygon(12U, row * 0.4);
         const graphics::GraphicsPaint sweep =
             graphics::GraphicsPaint::linear(Point{-row * 0.4, 0.0}, Point{row * 0.4, 0.0}, stops, GradientSpreadMode::pad);
-        wheel_ = scene_.add_fill(wheel.view(), PolygonFillRule::nonzero, sweep).id;
+        wheel_ = scene2d_.scene.add_fill(wheel.view(), PolygonFillRule::nonzero, sweep).id;
         wheel_at_ = Point{column * 3.5, row * 2.5};
         static_cast<void>(advance(0.0));
     }
@@ -141,19 +154,18 @@ private:
     graphics::GraphicsNodeId wheel_{};
     Point wheel_at_{};
     double time_{};
+    ExhibitScene2D scene2d_{};
 };
 
 } // namespace
 
-void add_graphics_paths(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>&) {
+void add_graphics_paths(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context) {
     Surface& body = *page;
     add_page_heading(body, "graphics-paths", "PATHS AND GRADIENTS",
                      "Fill rules, joins, caps and gradient spreads, drawn by the engine's exact-area rasterizer; "
                      "gradient stops mix in linear light.");
-    const std::shared_ptr<GraphicsExhibitView> view = make_control<GraphicsExhibitView>(
-        StableId("gallery.graphics-paths.view"), std::make_unique<PathsContent>());
-    (*view).accessible_name = "Paths and gradients";
-    body.add_at(view, {24.0, 92.0, 940.0, 520.0});
+    static_cast<void>(add_exhibit<PathsContent>(body, *context, "gallery.graphics-paths.view", "Paths and gradients",
+                                                 Rect{24.0, 92.0, 940.0, 520.0}));
 }
 
 } // namespace gui_forms::gallery::pages

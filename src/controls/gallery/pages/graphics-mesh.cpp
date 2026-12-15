@@ -12,9 +12,15 @@
 namespace gui_forms::gallery::pages {
 namespace {
 
-class MeshContent final : public Scene3DExhibit {
+class MeshContent final {
 public:
-    void build(std::uint32_t, std::uint32_t, double) override {
+    [[nodiscard]] graphics::GraphicsPresented present(graphics::GraphicsPresenter& presenter) {
+        return presenter.present(scene_);
+    }
+
+    void presented(const graphics::GraphicsPresented&, double) {}
+
+    void build(std::uint32_t, std::uint32_t, double) {
         if (built_) {
             return;
         }
@@ -37,7 +43,7 @@ public:
         static_cast<void>(advance(0.0));
     }
 
-    [[nodiscard]] bool advance(double seconds) override {
+    [[nodiscard]] bool advance(double seconds) {
         time_ += seconds;
         const graphics::GraphicsTransform3D turn =
             graphics::GraphicsTransform3D::rotation_x(time_ * 0.7).then(graphics::GraphicsTransform3D::rotation_z(time_ * 0.4));
@@ -53,7 +59,7 @@ public:
         return true;
     }
 
-    [[nodiscard]] bool pointer(PointerAction action, Point device) override {
+    [[nodiscard]] bool pointer(PointerAction action, Point device) {
         if (action == PointerAction::down) {
             dragging_ = true;
             last_ = device;
@@ -80,18 +86,18 @@ private:
     double time_{};
     bool dragging_{};
     Point last_{};
+    graphics::GraphicsScene3D scene_{};
+    graphics::GraphicsCamera3D camera_{};
 };
 
 } // namespace
 
-void add_graphics_mesh(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>&) {
+void add_graphics_mesh(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context) {
     Surface& body = *page;
     add_page_heading(body, "graphics-mesh", "ROTATING MESH",
                      "A torus and a ring of spheres turning in 3D. Drag to orbit the camera.");
-    const std::shared_ptr<GraphicsExhibitView> view = make_control<GraphicsExhibitView>(
-        StableId("gallery.graphics-mesh.view"), std::make_unique<MeshContent>());
-    (*view).accessible_name = "Rotating mesh";
-    body.add_at(view, {24.0, 92.0, 940.0, 520.0});
+    static_cast<void>(add_exhibit<MeshContent>(body, *context, "gallery.graphics-mesh.view", "Rotating mesh",
+                                                 Rect{24.0, 92.0, 940.0, 520.0}));
 }
 
 } // namespace gui_forms::gallery::pages

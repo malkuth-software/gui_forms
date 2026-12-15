@@ -27,36 +27,45 @@ namespace {
 
 constexpr std::size_t most_shapes = 4000U;
 
-class StressContent final : public SceneExhibit {
+class StressContent final {
 public:
-    explicit StressContent(std::shared_ptr<Label> counter) : counter_(std::move(counter)) {}
+    void build(std::uint32_t width, std::uint32_t height, double scale) {
+        scene2d_.reset(width, height, scale);
+        build_scene(scene2d_.logical);
+    }
+
+    [[nodiscard]] graphics::GraphicsPresented present(graphics::GraphicsPresenter& presenter) {
+        return presenter.present(scene2d_.scene);
+    }
+
+    void set_counter(std::shared_ptr<Label> counter) { counter_ = std::move(counter); }
 
     void set_count(std::size_t count) {
         wanted_ = std::clamp<std::size_t>(count, 1U, most_shapes);
         fit_count();
     }
 
-    [[nodiscard]] bool advance(double seconds) override {
+    [[nodiscard]] bool advance(double seconds) {
         for (Shape& shape : shapes_) {
             shape.x += shape.dx * seconds;
             shape.y += shape.dy * seconds;
-            if (shape.x < 0.0 || shape.x > logical_.width) {
+            if (shape.x < 0.0 || shape.x > scene2d_.logical.width) {
                 shape.dx = -shape.dx;
-                shape.x = std::clamp(shape.x, 0.0, logical_.width);
+                shape.x = std::clamp(shape.x, 0.0, scene2d_.logical.width);
             }
-            if (shape.y < 0.0 || shape.y > logical_.height) {
+            if (shape.y < 0.0 || shape.y > scene2d_.logical.height) {
                 shape.dy = -shape.dy;
-                shape.y = std::clamp(shape.y, 0.0, logical_.height);
+                shape.y = std::clamp(shape.y, 0.0, scene2d_.logical.height);
             }
             shape.angle += shape.spin * seconds;
             const graphics::GraphicsTransform pose = graphics::GraphicsTransform::rotation(shape.angle)
                                                          .then(graphics::GraphicsTransform::translation(shape.x, shape.y));
-            static_cast<void>(scene_.set_transform(shape.node, pose));
+            static_cast<void>(scene2d_.scene.set_transform(shape.node, pose));
         }
         return !shapes_.empty();
     }
 
-    void presented(const graphics::GraphicsPresented& frame, double now_seconds) override {
+    void presented(const graphics::GraphicsPresented& frame, double now_seconds) {
         if (frame.outcome != graphics::GraphicsPresentOutcome::published) {
             return;
         }
@@ -79,7 +88,9 @@ public:
                       shapes_.size(), static_cast<double>(draw_microseconds_) / count / 1000.0,
                       static_cast<double>(nodes_) / count, static_cast<double>(rectangles_) / count,
                       static_cast<double>(pixels_) / count, count / elapsed);
-        (*counter_).text = std::string(text.data());
+        if (counter_) {
+            (*counter_).text = std::string(text.data());
+        }
         frames_ = 0U;
         draw_microseconds_ = 0U;
         nodes_ = 0U;
@@ -87,6 +98,8 @@ public:
         pixels_ = 0U;
         window_start_ = now_seconds;
     }
+
+    [[nodiscard]] bool pointer(PointerAction, Point) { return false; }
 
 private:
     struct Shape final {
@@ -99,9 +112,9 @@ private:
         double spin{};
     };
 
-    void build_scene(Size) override {
+    void build_scene(Size) {
         shapes_.clear();
-        scene_.set_background(paper);
+        scene2d_.scene.set_background(paper);
         for (std::size_t sides = 3U; sides < 3U + paths_.size(); ++sides) {
             paths_[sides - 3U] = regular_polygon(sides, 5.0 + static_cast<double>(sides));
         }
@@ -111,7 +124,7 @@ private:
     // Adds or removes shapes to the wanted count; the rest keep moving.
     void fit_count() {
         while (shapes_.size() > wanted_) {
-            static_cast<void>(scene_.remove(shapes_.back().node));
+            static_cast<void>(scene2d_.scene.remove(shapes_.back().node));
             shapes_.pop_back();
         }
         while (shapes_.size() < wanted_) {
@@ -121,22 +134,22 @@ private:
             const double a = static_cast<double>((seed_ >> 33U) & 0xffffU) / 65535.0;
             const double b = static_cast<double>((seed_ >> 17U) & 0xffffU) / 65535.0;
             Shape shape{};
-            shape.x = a * logical_.width;
-            shape.y = b * logical_.height;
+            shape.x = a * scene2d_.logical.width;
+            shape.y = b * scene2d_.logical.height;
             const double heading = 6.283185307179586 * a + 3.0 * b;
             const double speed = 40.0 + 120.0 * b;
             shape.dx = speed * stxlib::math::cos(heading);
             shape.dy = speed * stxlib::math::sin(heading);
             shape.spin = (a - 0.5) * 4.0;
             const PaintPath& path = paths_[index % paths_.size()];
-            shape.node = scene_.add_fill(path.view(), PolygonFillRule::nonzero,
+            shape.node = scene2d_.scene.add_fill(path.view(), PolygonFillRule::nonzero,
                                          graphics::GraphicsPaint::solid(exhibit_color(index)))
                              .id;
             shapes_.push_back(shape);
         }
     }
 
-    std::shared_ptr<Label> counter_;
+    std::shared_ptr<Label> counter_{};
     std::array<PaintPath, 4> paths_{};
     std::vector<Shape> shapes_{};
     std::size_t wanted_{500U};
@@ -147,11 +160,12 @@ private:
     std::uint64_t rectangles_{};
     std::uint64_t pixels_{};
     double window_start_{-1.0};
+    ExhibitScene2D scene2d_{};
 };
 
 class GraphicsStressPage final : public gui_forms::Component {
 public:
-    explicit GraphicsStressPage(const std::shared_ptr<Surface>& body) {
+    GraphicsStressPage(const std::shared_ptr<Surface>& body, PageContext& context) {
         Surface& page = *body;
         add_page_heading(page, "graphics-stress", "STRESS",
                          "Up to 4000 shapes, each moved every frame. The counter reads the engine's own cost "
@@ -164,31 +178,27 @@ public:
         page.add_at(count_, {24.0, 92.0, 420.0, 28.0});
         counter_ = label("gallery.graphics-stress.counter", "Measuring…", 11.0, 600, "ink");
         page.add_at(counter_, {460.0, 96.0, 504.0, 22.0});
-        std::unique_ptr<StressContent> content = std::make_unique<StressContent>(counter_);
-        content_ = content.get();
-        view_ = make_control<GraphicsExhibitView>(StableId("gallery.graphics-stress.view"), std::move(content));
-        (*view_).accessible_name = "Stress exhibit";
-        page.add_at(view_, {24.0, 128.0, 940.0, 484.0});
+        exhibit_ = add_exhibit<StressContent>(page, context, "gallery.graphics-stress.view", "Stress exhibit",
+                                              Rect{24.0, 128.0, 940.0, 484.0});
+        (*exhibit_).content().set_counter(counter_);
         on((*count_).value_changed(), *this, &GraphicsStressPage::on_count);
     }
 
 private:
     void on_count(double value) {
-        (*content_).set_count(static_cast<std::size_t>(std::lround(value)));
-        (*view_).wake();
+        (*exhibit_).content().set_count(static_cast<std::size_t>(std::lround(value)));
+        (*exhibit_).wake();
     }
 
     std::shared_ptr<TrackBar> count_;
     std::shared_ptr<Label> counter_;
-    std::shared_ptr<GraphicsExhibitView> view_;
-    // Owned by view_.
-    StressContent* content_{};
+    std::shared_ptr<GraphicsExhibit<StressContent>> exhibit_;
 };
 
 } // namespace
 
 void add_graphics_stress(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context) {
-    (*context).components.add(gui_forms::detail::make_library_shared<GraphicsStressPage>(page));
+    (*context).components.add(gui_forms::detail::make_library_shared<GraphicsStressPage>(page, *context));
 }
 
 } // namespace gui_forms::gallery::pages

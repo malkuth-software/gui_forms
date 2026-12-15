@@ -20,12 +20,21 @@ namespace {
 constexpr double handle_radius = 6.0;
 constexpr double grab_radius = 12.0;
 
-class CurvesContent final : public SceneExhibit {
+class CurvesContent final {
 public:
-    [[nodiscard]] bool advance(double) override { return false; }
+    void build(std::uint32_t width, std::uint32_t height, double scale) {
+        scene2d_.reset(width, height, scale);
+        build_scene(scene2d_.logical);
+    }
 
-    [[nodiscard]] bool pointer(PointerAction action, Point device) override {
-        const Point at = logical(device);
+    [[nodiscard]] graphics::GraphicsPresented present(graphics::GraphicsPresenter& presenter) {
+        return presenter.present(scene2d_.scene);
+    }
+
+    [[nodiscard]] bool advance(double) { return false; }
+
+    [[nodiscard]] bool pointer(PointerAction action, Point device) {
+        const Point at = scene2d_.logical_point(device);
         if (action == PointerAction::down) {
             held_curve_ = curves_.size();
             double best = grab_radius;
@@ -50,13 +59,15 @@ public:
             return false;
         }
         Curve& curve = curves_[held_curve_];
-        curve.points[held_point_] = Point{std::clamp(at.x, 0.0, logical_.width), std::clamp(at.y, 0.0, logical_.height)};
+        curve.points[held_point_] = Point{std::clamp(at.x, 0.0, scene2d_.logical.width), std::clamp(at.y, 0.0, scene2d_.logical.height)};
         reshape(curve);
         const Point moved = curve.points[held_point_];
-        static_cast<void>(scene_.set_transform(curve.handles[held_point_],
+        static_cast<void>(scene2d_.scene.set_transform(curve.handles[held_point_],
                                                graphics::GraphicsTransform::translation(moved.x, moved.y)));
         return true;
     }
+
+    void presented(const graphics::GraphicsPresented&, double) {}
 
 private:
     struct Curve final {
@@ -70,19 +81,19 @@ private:
         PaintPath path;
         path.move_to(curve.points[0]);
         path.cubic_to(curve.points[1], curve.points[2], curve.points[3]);
-        static_cast<void>(scene_.set_path(curve.stroke, path.view()));
+        static_cast<void>(scene2d_.scene.set_path(curve.stroke, path.view()));
         PaintPath polygon;
         polygon.move_to(curve.points[0]);
         polygon.line_to(curve.points[1]);
         polygon.line_to(curve.points[2]);
         polygon.line_to(curve.points[3]);
-        static_cast<void>(scene_.set_path(curve.polygon, polygon.view()));
+        static_cast<void>(scene2d_.scene.set_path(curve.polygon, polygon.view()));
     }
 
-    void build_scene(Size logical) override {
+    void build_scene(Size logical) {
         curves_.clear();
         held_curve_ = 0U;
-        scene_.set_background(paper);
+        scene2d_.scene.set_background(paper);
         constexpr std::size_t count = 3U;
         for (std::size_t index = 0U; index < count; ++index) {
             const double band = logical.height / static_cast<double>(count);
@@ -93,20 +104,20 @@ private:
             const PaintPath placeholder = circle_path(Point{}, 1.0);
             graphics::GraphicsStroke thin{};
             thin.width = 1.0;
-            curve.polygon = scene_.add_stroke(placeholder.view(), thin, graphics::GraphicsPaint::solid(rule)).id;
+            curve.polygon = scene2d_.scene.add_stroke(placeholder.view(), thin, graphics::GraphicsPaint::solid(rule)).id;
             graphics::GraphicsStroke thick{};
             thick.width = 3.0 + 2.0 * static_cast<double>(index);
             thick.cap = StrokeCap::round;
             thick.join = StrokeJoin::round;
             curve.stroke =
-                scene_.add_stroke(placeholder.view(), thick, graphics::GraphicsPaint::solid(exhibit_color(index))).id;
+                scene2d_.scene.add_stroke(placeholder.view(), thick, graphics::GraphicsPaint::solid(exhibit_color(index))).id;
             const PaintPath handle = circle_path(Point{}, handle_radius);
             for (std::size_t point = 0U; point < 4U; ++point) {
                 const bool end = point == 0U || point == 3U;
                 curve.handles[point] =
-                    scene_.add_fill(handle.view(), PolygonFillRule::nonzero, graphics::GraphicsPaint::solid(end ? ink : muted))
+                    scene2d_.scene.add_fill(handle.view(), PolygonFillRule::nonzero, graphics::GraphicsPaint::solid(end ? ink : muted))
                         .id;
-                static_cast<void>(scene_.set_transform(
+                static_cast<void>(scene2d_.scene.set_transform(
                     curve.handles[point], graphics::GraphicsTransform::translation(curve.points[point].x,
                                                                                    curve.points[point].y)));
             }
@@ -119,19 +130,18 @@ private:
     std::vector<Curve> curves_{};
     std::size_t held_curve_{};
     std::size_t held_point_{};
+    ExhibitScene2D scene2d_{};
 };
 
 } // namespace
 
-void add_graphics_curves(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>&) {
+void add_graphics_curves(const std::shared_ptr<Surface>& page, const std::shared_ptr<PageContext>& context) {
     Surface& body = *page;
     add_page_heading(body, "graphics-curves", "BEZIER CURVES",
                      "Drag a control point. Only the dragged curve is flattened again; the surface idles when "
                      "nothing moves.");
-    const std::shared_ptr<GraphicsExhibitView> view = make_control<GraphicsExhibitView>(
-        StableId("gallery.graphics-curves.view"), std::make_unique<CurvesContent>());
-    (*view).accessible_name = "Bezier curves with draggable control points";
-    body.add_at(view, {24.0, 92.0, 940.0, 520.0});
+    static_cast<void>(add_exhibit<CurvesContent>(body, *context, "gallery.graphics-curves.view", "Bezier curves with draggable control points",
+                                                 Rect{24.0, 92.0, 940.0, 520.0}));
 }
 
 } // namespace gui_forms::gallery::pages

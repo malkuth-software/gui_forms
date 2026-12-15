@@ -16,6 +16,7 @@
 #include <stx_raster3d/raster.hpp>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
@@ -1535,6 +1536,64 @@ std::uint64_t Plot3DScene::mesh_build_count() const noexcept {
 
 std::size_t Plot3DScene::triangles_drawn() const noexcept {
     return (*state_).renderer.statistics().triangles_drawn;
+}
+
+namespace {
+
+// A 3D plot as a whole-frame source of the graphics presenter.
+class Plot3DSource final : public graphics::GraphicsFrameSource {
+public:
+    Plot3DSource(Plot3DScene& scene, std::size_t supersample, Color ground) noexcept
+        : scene_(scene), supersample_(supersample), ground_(ground) {}
+
+    [[nodiscard]] bool changed() const override { return true; }
+
+    [[nodiscard]] graphics::GraphicsCheck draw(const graphics::GraphicsTarget& target,
+                                               graphics::GraphicsStatistics& statistics) override {
+        Plot3DFrame frame{};
+        frame.width = static_cast<double>(target.width);
+        frame.height = static_cast<double>(target.height);
+        frame.scale = DeviceScale{1.0};
+        frame.supersample = supersample_;
+        const Plot3DCheck check = scene_.render(frame, target);
+        if (check != Plot3DCheck::ok) {
+            return check == Plot3DCheck::out_of_memory ? graphics::GraphicsCheck::out_of_memory
+                                                       : graphics::GraphicsCheck::invalid_argument;
+        }
+        // Premultiplied BGRA over an opaque ground: c + ground * (1 - a).
+        const std::array<std::uint32_t, 3> ground{ground_.blue, ground_.green, ground_.red};
+        for (std::uint32_t y = 0U; y < target.height; ++y) {
+            std::byte* const row = target.pixels.data() + static_cast<std::size_t>(y) * target.row_bytes;
+            for (std::uint32_t x = 0U; x < target.width; ++x) {
+                std::byte* const pixel = row + static_cast<std::size_t>(x) * 4U;
+                const std::uint32_t remaining = 255U - std::to_integer<std::uint32_t>(pixel[3]);
+                for (std::size_t channel = 0U; channel < 3U; ++channel) {
+                    const std::uint32_t value = std::to_integer<std::uint32_t>(pixel[channel]) +
+                                                (ground[channel] * remaining + 127U) / 255U;
+                    pixel[channel] = static_cast<std::byte>(std::min<std::uint32_t>(value, 255U));
+                }
+                pixel[3] = static_cast<std::byte>(255U);
+            }
+        }
+        statistics.triangles_drawn = statistics.triangles_drawn + scene_.triangles_drawn();
+        statistics.rectangles_repaired = statistics.rectangles_repaired + 1U;
+        statistics.pixels_repaired = statistics.pixels_repaired +
+                                     static_cast<std::uint64_t>(target.width) * static_cast<std::uint64_t>(target.height);
+        return graphics::GraphicsCheck::ok;
+    }
+
+private:
+    Plot3DScene& scene_;
+    std::size_t supersample_;
+    Color ground_;
+};
+
+} // namespace
+
+graphics::GraphicsPresented present_plot3d(graphics::GraphicsPresenter& presenter, Plot3DScene& scene,
+                                           std::size_t supersample, Color ground) {
+    Plot3DSource source(scene, supersample, ground);
+    return presenter.present(source);
 }
 
 } // namespace gui_forms::plots
