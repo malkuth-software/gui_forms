@@ -103,14 +103,18 @@
    the blasted enamel over ГОСТ 397 (ГОСТ 22133-86's colorimetry;
    demo/themes/gost_paints/SOURCES.md), its title band the heavier coat
    over ГОСТ 832, both at the study's seed 11 over the fitted presets'
-   metal, lit from the dialog's upper left; its type is the study's ivory.
+   metal, lit from the dialog's upper left; its type is the study's ivory
+   (ГОСТ 224, #ccc7ac) lightened in OKLCH lightness alone, hue and chroma
+   kept, to the least step that holds 4.5:1 on each coat: #e4dfc4 on the
+   body, #f6f1d5 on the title band.
    A glint is far past the bake budget on a panel this size, so it is
    painted from the window's world finish tiles. The carbon fibre swatch
    is a twill of 4px tows (one 16px repeat per tile). A finish and a
    pattern paint the same in light and dark. */
 :root {
-  color-roles: enamel-ink from ink-on-paper;
-  enamel-ink: #ccc7ac on #4d676d;
+  color-roles: enamel-ink from ink-on-paper, enamel-band-ink from ink-on-paper;
+  enamel-ink: #e4dfc4 on #4d676d;
+  enamel-band-ink: #f6f1d5 on #656f74;
   --enamel-body: #4d676d;   /* ГОСТ 397, blue-green */
   --enamel-band: #656f74;   /* ГОСТ 832, dark grey */
   --enamel-metal: #a3a3a3;  /* the blast's metal, as the fitted presets */
@@ -120,6 +124,7 @@
 .blasted-enamel::part(face) { background: finish(blasted-enamel-glint, var(--enamel-body), var(--enamel-metal), 11); }
 .blasted-enamel-heavy::part(face) { background: finish(blasted-enamel-heavy-glint, var(--enamel-band), var(--enamel-metal), 11); }
 .enamel-ink { color: role(enamel-ink); }
+.enamel-band-ink { color: role(enamel-band-ink); }
 .dialog-title { font-family: control; font-size: 13px; font-weight: 400; letter-spacing: 1px; }
 .dialog-heading { font-family: control; font-size: 18px; font-weight: 400; letter-spacing: 1px; }
 .dialog-subtitle { font-family: control; font-size: 10px; font-weight: 400; letter-spacing: 0.5px; }
@@ -150,7 +155,8 @@
     muted-ink-on-paper: #9eacb9 on #1f252b;
     success-on-paper: #63c494 on #1f252b;
     ink-on-soft-paper: #d6dee6 on #1f252b;
-    enamel-ink: #ccc7ac on #4d676d;
+    enamel-ink: #e4dfc4 on #4d676d;
+    enamel-band-ink: #f6f1d5 on #656f74;
     command-link-ink-on-paper: #74b4ee on #1f252b;
   }
   .paper::part(face) { background: #252523; }

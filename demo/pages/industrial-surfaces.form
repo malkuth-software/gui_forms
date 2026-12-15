@@ -55,7 +55,7 @@
             bounds="0 0 500 39"/>
         <label id="gallery.industrial.dialog.title"
             text="PROCESS CONTROL"
-            classes="enamel-ink dialog-title"
+            classes="enamel-band-ink dialog-title"
             bounds="17 8 320 24"/>
         <label id="gallery.industrial.dialog.heading"
             text="START TRANSFER"

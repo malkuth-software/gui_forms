@@ -53,6 +53,16 @@ constexpr double fallback_inset_limit = 0.25;
 // The edge every region leaves out, run hulls included: a border is at
 // least this wide, and a run's box can reach the node's edge.
 constexpr double edge_inset = 1.0;
+// The least opacity a text run is read at: 26 of 255, a tenth. Below it a
+// run is not text the window presents to be read: an empty or cleared
+// editor's caret-width placeholder run, or a run fading in or out (the
+// shell's cross-fades start and end at 0 and pass a tenth within a frame
+// or two), and a run that faint could not reach 3:1 on any ground, so
+// measuring it reports only its fade.
+constexpr std::uint8_t minimum_read_run_alpha = 26U;
+// The most parent links followed to ask whether one control lies inside
+// another: maximum_control_tree_depth (64) with room to spare.
+constexpr std::size_t maximum_ancestor_steps = 256U;
 // How far a transform's linear part may be from the identity and still be
 // followed as a plain move.
 constexpr double translation_tolerance = 1e-9;
@@ -269,6 +279,8 @@ void collect_text_subjects(const Window& window, std::vector<SemanticNode>&& nod
 // effective clip, what its ancestors let it show.
 struct ControlText final {
     std::uint64_t runtime_id{};
+    // The control's parent's, 0 for a root.
+    std::uint64_t parent_runtime_id{};
     Rect clip{};
     std::size_t first{};
     std::size_t end{};
@@ -283,6 +295,11 @@ struct PlacedRun final {
     Rect box{};
     Color color{};
 };
+
+// How a node's text is read (text_region): from its runs' colours, from
+// the raster's two groups (no current paint list to say what is drawn), or
+// not at all (its control's current paint list draws no text there).
+enum class TextRead : std::uint8_t { skip, raster, painted };
 
 struct ControlTextOrder final {
     bool operator()(const ControlText& left, const ControlText& right) const noexcept {
@@ -424,6 +441,10 @@ void place_text_runs(const VisualControlInspection& control, RunPlacementStacks&
             }
             const Rect seen{absolute.x + placed.x * scale_x, absolute.y + placed.y * scale_y, placed.width * scale_x,
                             placed.height * scale_y};
+            // An empty or near-transparent run draws no text to be read.
+            if (operation.color.alpha < minimum_read_run_alpha) {
+                break;
+            }
             runs.push_back(PlacedRun{seen, operation.color});
             break;
         }
@@ -445,6 +466,8 @@ void collect_control_text(const VisualInspectionSnapshot& inspection, std::vecto
     for (const VisualControlInspection& control : inspection.controls) {
         ControlText text{};
         text.runtime_id = control.runtime_id.value;
+        const RuntimeId* const parent = control.parent_runtime_id.value();
+        text.parent_runtime_id = parent != nullptr ? (*parent).value : 0U;
         text.clip = control.layout.effective_clip;
         text.current = control.display_chunk_current;
         text.first = runs.size();
@@ -478,38 +501,100 @@ Rect inset_bounds(const SemanticNode& node, double frame, const Insets& padding)
     return inside;
 }
 
-// The part of `subject`'s node whose pixels the check reads: the hull of
-// its control's text runs inside the node's bounds less edge_inset, or,
-// where the paint list places none there, the bounds less
-// fallback_frame_inset and the control's padding; then what the control's
-// ancestors let it show. A border, an indicator or a part beside the text
-// is left out, so it is not read as the text. `colours` is filled with the
-// colours of the runs the hull took when the control's picture is current,
-// and left empty otherwise (the raster pair is read instead).
-Rect text_region(const TextSubject& subject, const std::vector<ControlText>& texts,
-                 const std::vector<PlacedRun>& runs, std::vector<Color>& colours) {
-    colours.clear();
-    const SemanticNode& node = *subject.node;
-    const ControlText* const text = find_control_text(texts, subject.painter.runtime_id);
-    const Rect inner = inset_bounds(node, edge_inset, Insets{});
-    Rect hull{};
-    if (text != nullptr) {
-        for (std::size_t index = (*text).first; index < (*text).end; ++index) {
-            const Rect inside = Rect::intersection(runs[index].box, inner);
-            if (inside.empty()) {
-                continue;
-            }
-            hull = Rect::united(hull, inside);
-            if ((*text).current) {
-                colours.push_back(runs[index].color);
-            }
+// Whether `text`'s control is `ancestor`'s or lies inside it, following
+// parent links at most maximum_ancestor_steps times.
+bool inside_control(const std::vector<ControlText>& texts, const ControlText& text, std::uint64_t ancestor) noexcept {
+    std::uint64_t at = text.runtime_id;
+    for (std::size_t step = 0U; step < maximum_ancestor_steps; ++step) {
+        if (at == ancestor) {
+            return true;
+        }
+        const ControlText* const entry = find_control_text(texts, at);
+        if (entry == nullptr || (*entry).parent_runtime_id == 0U) {
+            return false;
+        }
+        at = (*entry).parent_runtime_id;
+    }
+    return false;
+}
+
+// Adds to `hull` the parts of `text`'s runs inside `inner`, and their
+// colours to `colours` where its picture is current; clears `all_current`
+// where a run is taken from a picture that is not.
+void take_runs(const ControlText& text, const std::vector<PlacedRun>& runs, const Rect& inner, Rect& hull,
+               std::vector<Color>& colours, bool& all_current) {
+    for (std::size_t index = text.first; index < text.end; ++index) {
+        const Rect inside = Rect::intersection(runs[index].box, inner);
+        if (inside.empty()) {
+            continue;
+        }
+        hull = Rect::united(hull, inside);
+        if (text.current) {
+            colours.push_back(runs[index].color);
+        } else {
+            all_current = false;
         }
     }
-    Rect region = hull.empty() ? inset_bounds(node, fallback_frame_inset, subject.painter.padding) : hull;
-    if (text != nullptr) {
-        region = Rect::intersection(region, (*text).clip);
+}
+
+// Whether any of `text`'s runs lies inside `inner`.
+bool runs_inside(const ControlText& text, const std::vector<PlacedRun>& runs, const Rect& inner) noexcept {
+    for (std::size_t index = text.first; index < text.end; ++index) {
+        if (!Rect::intersection(runs[index].box, inner).empty()) {
+            return true;
+        }
     }
-    return region;
+    return false;
+}
+
+// The part of `subject`'s node whose pixels the check reads, in `region`,
+// and how to read it. The text runs are its control's (its nearest
+// control's, for a virtual child) inside the node's bounds less
+// edge_inset, or, where it draws none there, those of controls inside it
+// (a composite's inner editor or strip, which publish no node of their
+// own); their hull is the region, so a border, an indicator or a part
+// beside the text is left out. Read painted, with `colours` the runs'
+// colours, where every run taken is from a current picture; read from the
+// raster where one is not, or where no picture is known (the bounds less
+// fallback_frame_inset and the padding then); skipped where the control's
+// current picture places no run there: it draws no text, and what the
+// raster shows there (a border, a lamp, a port) is not text. Each region
+// is cut to what the control's ancestors let it show.
+TextRead text_region(const TextSubject& subject, const std::vector<ControlText>& texts,
+                     const std::vector<PlacedRun>& runs, std::vector<Color>& colours, Rect& region) {
+    colours.clear();
+    const SemanticNode& node = *subject.node;
+    const std::uint64_t owner = subject.painter.runtime_id;
+    const ControlText* const text = find_control_text(texts, owner);
+    const Rect inner = inset_bounds(node, edge_inset, Insets{});
+    Rect hull{};
+    bool all_current = true;
+    if (text != nullptr) {
+        take_runs(*text, runs, inner, hull, colours, all_current);
+    }
+    if (hull.empty() && text != nullptr) {
+        for (const ControlText& other : texts) {
+            if (other.runtime_id == owner || !runs_inside(other, runs, inner) ||
+                !inside_control(texts, other, owner)) {
+                continue;
+            }
+            take_runs(other, runs, inner, hull, colours, all_current);
+        }
+    }
+    if (hull.empty()) {
+        if (text != nullptr && (*text).current) {
+            region = Rect{};
+            return TextRead::skip;
+        }
+        region = inset_bounds(node, fallback_frame_inset, subject.painter.padding);
+        if (text != nullptr) {
+            region = Rect::intersection(region, (*text).clip);
+        }
+        return TextRead::raster;
+    }
+    region = Rect::intersection(hull, (*text).clip);
+    const TextRead read = all_current && !colours.empty() ? TextRead::painted : TextRead::raster;
+    return read;
 }
 
 } // namespace
@@ -700,7 +785,7 @@ TextContrastReading read_painted_text_contrast(const WindowCapture& capture, Rec
     // is the reading.
     bool measured = false;
     for (const Color paint : runs) {
-        if (paint.alpha == 0U) {
+        if (paint.alpha < minimum_read_run_alpha) {
             continue;
         }
         const Color text = composite_over(paint, ground);
@@ -743,13 +828,17 @@ void check_text_contrast(Window& window, const SemanticSnapshot& snapshot, const
     std::vector<Color> colours{};
     for (const TextSubject& subject : subjects) {
         const SemanticNode& node = *subject.node;
-        const Rect region = text_region(subject, texts, runs, colours);
+        Rect region{};
+        const TextRead read = text_region(subject, texts, runs, colours, region);
+        if (read == TextRead::skip) {
+            continue;
+        }
         // The runs' own colours where the paint list gives them (anti-
         // aliased glyphs have few pixels of their nominal colour), the
-        // raster's two groups where it does not.
-        const TextContrastReading reading = colours.empty()
-                                                ? read_text_contrast(capture, region, scratch)
-                                                : read_painted_text_contrast(capture, region, colours, scratch);
+        // raster's two groups where no current paint list does.
+        const TextContrastReading reading = read == TextRead::painted
+                                                ? read_painted_text_contrast(capture, region, colours, scratch)
+                                                : read_text_contrast(capture, region, scratch);
         if (!reading.judged) {
             continue;
         }

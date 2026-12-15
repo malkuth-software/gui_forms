@@ -3496,7 +3496,7 @@ Functions, constants and aliases
 
 .. cpp:function:: TextContrastReading read_painted_text_contrast(const WindowCapture& capture, Rect bounds, std::span<const Color> runs, std::vector<std::uint32_t>& scratch)
 
-   Reads ``capture`` inside ``bounds`` as read_text_contrast does, with the text's colours given: the ground is the region's most frequent pixel that is not an opaque run's colour; each of ``runs`` with any opacity is composited over it, and the reading is the pair with the lowest ratio (``dark`` and ``light`` the darker and the lighter of the two). Not judged when the region has no pixel, no ground or no visible run.
+   Reads ``capture`` inside ``bounds`` as read_text_contrast does, with the text's colours given: the ground is the region's most frequent pixel that is not an opaque run's colour; each of ``runs`` at least a tenth opaque (26 of 255: fainter is no text to be read) is composited over it, and the reading is the pair with the lowest ratio (``dark`` and ``light`` the darker and the lighter of the two). Not judged when the region has no pixel, no ground or no such run.
 
 .. cpp:function:: double required_text_contrast(double size, std::uint16_t weight) noexcept
 
