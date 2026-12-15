@@ -23,6 +23,8 @@ Owner-drawn, live and raster surfaces.
      - A region of a window drawn by a sub-surface: content with its own control tree on its own thread, composed into the window frame by frame.
    * - :cpp:class:`ContentSurface <gui_forms::ContentSurface>`
      - A region whose pixels a consumer renders itself, on its own thread, with its own engine and fonts.
+   * - :cpp:class:`HostedDocument <gui_forms::HostedDocument>`
+     - Document of a frame program that is another GUI.Forms program in its own process: shows its primary window as content and its popups, menus and modal windows as the frame's overlays and sheets; forwards keys in order with unhandled ones returned, answers its requests, stitches its semantic trees and menu, and ends only that program on a crash, hang or breach.
    * - :cpp:class:`ContentTextEditor <gui_forms::ContentTextEditor>`
      - Editable text a consumer lays out and renders itself, edited by GUI.Forms.
    * - :cpp:class:`NodeGraph <gui_forms::NodeGraph>`
@@ -37,6 +39,7 @@ Owner-drawn, live and raster surfaces.
    generated/gui_forms.LiveSurface
    generated/gui_forms.SubSurfaceHost
    generated/gui_forms.ContentSurface
+   generated/gui_forms.HostedDocument
    generated/gui_forms.ContentTextEditor
    generated/gui_forms.NodeGraph
 
@@ -75,6 +78,16 @@ Related types
      - An operation's result: the status and, for add_node and connect, the new record's identity (zero otherwise).
    * - :cpp:class:`GraphSaveResult <gui_forms::GraphSaveResult>`
      - save's result: the status, the bytes written (zero unless ok) and the document's size in bytes (always set, so save with empty storage measures).
+   * - :cpp:class:`HostedCloseSequence <gui_forms::HostedCloseSequence>`
+     - Closing a frame with documents: each document's own save question in turn, each asked when the one before agreed; a refusal stops the sequence (the frame stays open).
+   * - :cpp:class:`HostedDocumentOptions <gui_forms::HostedDocumentOptions>`
+     -  
+   * - :cpp:class:`HostedDocumentRequest <gui_forms::HostedDocumentRequest>`
+     - A request of the program, before the frame's own handling: a handler that shows the request itself sets ``handled`` and answers later with HostedDocument::answer_request.
+   * - :cpp:class:`HostedDocumentStatistics <gui_forms::HostedDocumentStatistics>`
+     - What the control counted: every key sent comes back at most once, and a returned key either continues in the frame or is discarded because the focus moved on meanwhile.
+   * - :cpp:class:`HostedRecoveryOffer <gui_forms::HostedRecoveryOffer>`
+     - A recovery copy found when the program starts (start, Reopen): left in place for the program to read (read_hosted_recovery) unless a handler clears ``recover``, which deletes it.
    * - :cpp:class:`LinkFlow <gui_forms::LinkFlow>`
      - The flow: one dashed stroke per link, its dash pattern moved along the link by the phase.
    * - :cpp:class:`LinkId <gui_forms::LinkId>`
@@ -515,6 +528,138 @@ Related types
    .. cpp:member:: std::size_t written
 
    .. cpp:member:: std::size_t required
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: HostedCloseSequence final : public Component
+
+   ``#include <gui_forms/controls/hosted_document.hpp>`` (:src:`source <include/gui_forms/controls/hosted_document.hpp>`)
+
+   Closing a frame with documents: each document's own save question in turn, each asked when the one before agreed; a refusal stops the sequence (the frame stays open). finished(true) when every document agreed (or had stopped), finished(false) at the first refusal. The frame cancels its own close, runs the sequence, and closes when it finished with true. UI thread.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: explicit HostedCloseSequence(std::vector<std::shared_ptr<HostedDocument>> documents)
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: bool running() const noexcept
+
+
+   .. rubric:: Events
+
+   .. cpp:function:: Event<bool>& finished() noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: void begin()
+
+      Asks the first document; a sequence with none to ask finishes at once.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedDocumentOptions final
+
+   ``#include <gui_forms/controls/hosted_document.hpp>`` (:src:`source <include/gui_forms/controls/hosted_document.hpp>`)
+
+   .. cpp:member:: FilePath executable
+
+      The program, by absolute path, and its arguments.
+
+   .. cpp:member:: std::vector<std::string> arguments
+
+   .. cpp:member:: std::string name
+
+      The document's name in the frame's paths (``doc2``): a dotted-path segment, so no '.'; empty takes the last segment of the control's stable ID.
+
+   .. cpp:member:: std::string kind
+
+      What kind of document it is (the program's own word: ``editor``, ``viewer``); the frame's tools for the kind are registered once per kind (docs/user/frame-programs.md).
+
+   .. cpp:member:: std::vector<std::string> file_roots
+
+      The folders a model's paths may lie in, handed to the program.
+
+   .. cpp:member:: std::string recovery_path
+
+      Where the program writes its recovery copy; empty for none. A frame gives each document its own, in the user's application data for the frame, kept across the frame's runs.
+
+   .. cpp:member:: std::string log_path
+
+      The document's log: its lifecycle lines and the program's standard output and error are appended to this file; empty for none.
+
+   .. cpp:member:: std::uint64_t slot_bytes
+
+      Default: ``{default_hosted_slot_bytes}``.
+
+   .. cpp:member:: std::chrono::milliseconds start_timeout
+
+      Default: ``{default_hosted_start_timeout}``.
+
+   .. cpp:member:: std::chrono::milliseconds stop_grace
+
+      Default: ``{default_hosted_stop_grace}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedDocumentRequest final
+
+   ``#include <gui_forms/controls/hosted_document.hpp>`` (:src:`source <include/gui_forms/controls/hosted_document.hpp>`)
+
+   A request of the program, before the frame's own handling: a handler that shows the request itself sets ``handled`` and answers later with HostedDocument::answer_request.
+
+   .. cpp:member:: HostedRequestRecord request
+
+   .. cpp:member:: bool handled
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedDocumentStatistics final
+
+   ``#include <gui_forms/controls/hosted_document.hpp>`` (:src:`source <include/gui_forms/controls/hosted_document.hpp>`)
+
+   What the control counted: every key sent comes back at most once, and a returned key either continues in the frame or is discarded because the focus moved on meanwhile.
+
+   .. cpp:member:: std::uint64_t keys_sent
+
+   .. cpp:member:: std::uint64_t keys_returned
+
+   .. cpp:member:: std::uint64_t returned_keys_resumed
+
+   .. cpp:member:: std::uint64_t returned_keys_discarded
+
+   .. cpp:member:: std::uint64_t layers_opened
+
+   .. cpp:member:: std::uint64_t layers_closed
+
+   .. cpp:member:: std::uint64_t requests_raised
+
+   .. cpp:member:: std::uint64_t requests_answered
+
+   .. cpp:member:: std::uint64_t requests_revoked
+
+   .. cpp:member:: std::uint64_t semantic_trees
+
+   .. cpp:member:: std::uint64_t generation
+
+      How many times the program was started (start, Reopen).
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedRecoveryOffer final
+
+   ``#include <gui_forms/controls/hosted_document.hpp>`` (:src:`source <include/gui_forms/controls/hosted_document.hpp>`)
+
+   A recovery copy found when the program starts (start, Reopen): left in place for the program to read (read_hosted_recovery) unless a handler clears ``recover``, which deletes it.
+
+   .. cpp:member:: std::string path
+
+   .. cpp:member:: bool recover
+
+      Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 

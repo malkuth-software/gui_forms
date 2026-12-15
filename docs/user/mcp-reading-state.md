@@ -115,7 +115,9 @@ default is `state`, `layout`, `schema`; without one, `metrics`, `dispatcher`,
 | `state` | The control's visual state: visible, enabled, hovered, pressed |
 | `layout` | The control's requested, arranged and clipped bounds |
 | `layout_reasons` | Why the control has its place and size, with overflow records |
+| `geometry` | A container's registered geometry: each well, seam, fold, shelf and relief, and where its last layout placed it |
 | `paint` | The control's recorded paint operations |
+| `alignment` | The window's layout audit: misaligned edges, mismatched gaps, doubled insets and doubled lines, each naming the two controls and the owner that sets the value ([Layout](layout.md#alignment-audit)) |
 | `schema` | The node's role and fallback role, its actions (destructive ones marked), description and tooltip |
 | `summary` | The window in one paragraph |
 | `metrics` | The window's counters, as JSON |
@@ -125,6 +127,8 @@ default is `state`, `layout`, `schema`; without one, `metrics`, `dispatcher`,
 | `events` | The last 128 routed pointer and key events and where each went |
 | `resources` | The window's images and the counted allocations by subsystem |
 | `clipboard` | The clipboard's text, when the program allows a model to read it |
+| `contracts` | Every node of the window that breaks its role's contract ([accessibility](accessibility.md#checks-any-window-runs)), one line each |
+| `guidelines` | The window's undersized targets, unnamed actions and low-contrast text, one line each |
 | `versions`, `frame`, `parts` | Diagnostics ([GUI.Forms AI mode](ai-mode.md#appearance-review-and-diagnostics)) |
 
 A program adds sections of its own ([Add a program's own MCP tools](mcp-program-tools.md)).

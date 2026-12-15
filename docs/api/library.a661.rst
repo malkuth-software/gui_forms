@@ -31,7 +31,7 @@ Types
    * - :cpp:class:`EventPayload <gui_forms::a661::EventPayload>`
      - What an event carries (PayloadKind).
    * - :cpp:class:`EventRoute <gui_forms::a661::EventRoute>`
-     - One event a widget raises and the GUI.Forms interaction (registered name) it comes from: ``clicked``, ``checked_changed``, ``selected_index_changed``.
+     - One event a widget raises and the GUI.Forms interaction (registered name) it comes from: ``clicked``, ``checked_changed``, ``selected_index_changed``, ``top_index_changed``; or, beginning ``edit_``, the edit session the display keeps over an edit box (display.hpp): ``edit_opened``, ``edit_changed``, ``edit_confirmed``, ``edit_aborted``.
    * - :cpp:class:`IdentEntry <gui_forms::a661::IdentEntry>`
      - A layer's widget with one ident.
    * - :cpp:class:`Layer <gui_forms::a661::Layer>`
@@ -226,7 +226,7 @@ Types
 
    .. cpp:function:: Display(Control& root, const AddressTable& table)
 
-      Attaches to the controls under ``root`` (root included) whose stable IDs ``table`` names, and subscribes to the interactions their entries route. Borrows ``root`` for the call and keeps weak references to the controls; copies what it needs of ``table``. UI thread.
+      Attaches to the controls under :cpp:func:`root <gui_forms::a661::Display::root>` (root included) whose stable IDs :cpp:func:`table <gui_forms::a661::Display::table>` names, and subscribes to the interactions their entries route. Borrows :cpp:func:`root <gui_forms::a661::Display::root>` for the call and keeps weak references to the controls; copies what it needs of :cpp:func:`table <gui_forms::a661::Display::table>`. UI thread.
 
 
    .. rubric:: Properties
@@ -247,8 +247,24 @@ Types
 
       Notifications caused by set_parameter, not raised as events.
 
+   .. cpp:function:: const AddressTable& table() const& noexcept
+
+      The table the display was made over (its own copy).
+
+   .. cpp:function:: std::shared_ptr<Control> root() const
+
+      The root the display was made over, while it lives.
+
+   .. cpp:function:: std::span<const WidgetEvent> recent_events() const& noexcept
+
+      The newest crew events raised, oldest first, at most recent_event_capacity, whether or not a sink is set. Borrows from this display until its next event.
+
 
    .. rubric:: Methods
+
+   .. cpp:function:: std::shared_ptr<Control> control_at(const Address& address) const
+
+      The control at ``address`` while it is in the tree; null for an address the display did not attach, or a control since removed.
 
    .. cpp:function:: void set_event_sink(EventSink sink, void* context) noexcept
 
@@ -257,6 +273,10 @@ Types
    .. cpp:function:: ParameterOutcome set_parameter(const Address& address, std::string_view parameter, const ParameterValue& value)
 
       Sets the parameter named ``parameter`` of the widget at ``address``, as an application's set-parameter command does. Raises no event. On any outcome but applied, nothing changed.
+
+   .. cpp:member:: constexpr std::size_t recent_event_capacity
+
+      Default: ``64U``.
 
 .. cpp:namespace:: gui_forms::a661
 
@@ -300,7 +320,7 @@ Types
 
    ``#include <gui_forms/a661/translation/translation.hpp>`` (:src:`source <include/gui_forms/a661/translation/translation.hpp>`)
 
-   One event a widget raises and the GUI.Forms interaction (registered name) it comes from: ``clicked``, ``checked_changed``, ``selected_index_changed``. An empty interaction is an event GUI.Forms has no counterpart for yet; it is listed so the table is the widget's whole contract.
+   One event a widget raises and the GUI.Forms interaction (registered name) it comes from: ``clicked``, ``checked_changed``, ``selected_index_changed``, ``top_index_changed``; or, beginning ``edit_``, the edit session the display keeps over an edit box (display.hpp): ``edit_opened``, ``edit_changed``, ``edit_confirmed``, ``edit_aborted``. An empty interaction is an event GUI.Forms has no counterpart for yet; it is listed so the table is the widget's whole contract.
 
    .. cpp:member:: EventId event
 
@@ -515,7 +535,15 @@ Types
 
    .. cpp:member:: std::string title
 
-      The form's title; the DF's name when empty.
+      The form's title; the DF's name when empty. Not written for a control root.
+
+   .. cpp:member:: TranslationLayout layout
+
+      Default: ``{TranslationLayout::placed}``.
+
+   .. cpp:member:: TranslationRoot root
+
+      Default: ``{TranslationRoot::form}``.
 
 .. cpp:namespace:: gui_forms::a661
 
@@ -731,6 +759,26 @@ Enumerations
 
 .. cpp:namespace:: gui_forms::a661
 
+.. cpp:enum-class:: TranslationLayout
+
+   ``#include <gui_forms/a661/translation/translation.hpp>`` (:src:`source <include/gui_forms/a661/translation/translation.hpp>`)
+
+   .. cpp:enumerator:: placed
+
+   .. cpp:enumerator:: flow
+
+.. cpp:namespace:: gui_forms::a661
+
+.. cpp:enum-class:: TranslationRoot
+
+   ``#include <gui_forms/a661/translation/translation.hpp>`` (:src:`source <include/gui_forms/a661/translation/translation.hpp>`)
+
+   .. cpp:enumerator:: form
+
+   .. cpp:enumerator:: control
+
+.. cpp:namespace:: gui_forms::a661
+
 .. cpp:enum-class:: WidgetStatus
 
    ``#include <gui_forms/a661/widget_types/widget_types.hpp>`` (:src:`source <include/gui_forms/a661/widget_types/widget_types.hpp>`)
@@ -811,6 +859,10 @@ Functions, constants and aliases
 .. cpp:function:: const WidgetType* find_widget_type(std::string_view name) noexcept
 
    The type named ``name`` (``A661_PUSH_BUTTON``), or null. Static storage.
+
+.. cpp:function:: std::span<const std::string_view> widget_events(std::string_view type) noexcept
+
+   The ARINC 661 events a widget of ``type`` raises (``A661_EVT_SELECTION`` and the rest), as the J661 data lists them, in its order; empty for a type that raises none and for a name not in the map. The contract an imported widget is held to: the translation routes each of them for a translated type (translation.hpp, AddressEntry::events). Static storage. lifetimebound: none, the result is static storage, not a piece of the type name
 
 .. cpp:function:: bool widget_type_in_supplement(const WidgetType& type, std::uint8_t supplement) noexcept
 

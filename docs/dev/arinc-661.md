@@ -17,9 +17,14 @@ A 480-unit square preview of this layer puts button 51 at `(0, 408)` with size `
 The following fragment comes from a GUI.Forms mockup of this example.
 
 ```xml
-<button id="ua1.layer56.w51" bounds="0 408 168 72"
-        text="CLICK ME!" classes="style0" on-clicked="selection"/>
+<scaled-panel id="ua1.layer56" placement="absolute" design-size="480 480">
+  <button id="ua1.layer56.w51" bounds="0 408 168 72"
+          text="CLICK ME!" classes="style0" on-clicked="selection"/>
+</scaled-panel>
 ```
+
+An ARINC 661 layer places its widgets by position, so the layer's container
+writes `placement="absolute"`.
 
 The stable ID lets a reader find this object in the running tree. A translator must also preserve its numeric address, the loaded definition, the widget type and the focus reference. A replacement definition might reuse all three numbers. A delayed event from the old button still belongs to the old definition.
 

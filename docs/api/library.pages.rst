@@ -35,7 +35,7 @@ Related types
    * - :cpp:class:`PagePosition <gui_forms::PagePosition>`
      - A position in a set's current order, counted from 0 at the first pinned page (or the first page when nothing is pinned).
    * - :cpp:class:`PageRecord <gui_forms::PageRecord>`
-     - The descriptive fields of one page.
+     -  
    * - :cpp:class:`PageSelectingEvent <gui_forms::PageSelectingEvent>`
      - Raised before a requested selection changes.
    * - :cpp:class:`PageSelectionChange <gui_forms::PageSelectionChange>`
@@ -48,6 +48,8 @@ Related types
      - The capacity bounds of a :cpp:class:`PageSet <gui_forms::PageSet>`: ``default_capacity``, 256 pages, and ``maximum_capacity``, 4096 pages.
    * - :cpp:class:`PageSetOptions <gui_forms::PageSetOptions>`
      - How a :cpp:class:`PageSet <gui_forms::PageSet>` is made: which page is selected after the selected page leaves (``fallback``: the neighbor that took its position, else the one before it; or the most recently activated page), whether pinned pages are allowed (off by default), and the ``capacity``, 1 to 4096 pages (256 by default); an insert or put past it is refused with ``capacity_reached``.
+   * - :cpp:class:`PageStatus <gui_forms::PageStatus>`
+     - A tab's status hint, set by its page's content (PageSet::set_status); the tab only shows it.
    * - :cpp:class:`PageTakeResult <gui_forms::PageTakeResult>`
      - The result of ``PageSet::take``: on success the page with its content; on a refusal an empty page and the reason.
    * - :cpp:class:`TakenPage <gui_forms::TakenPage>`
@@ -112,8 +114,6 @@ Related types
 
    ``#include <gui_forms/pages/types/page_set_types.hpp>`` (:src:`source <include/gui_forms/pages/types/page_set_types.hpp>`)
 
-   The descriptive fields of one page. The presenter decides how they look: ``title`` may carry a mnemonic marker, ``image_key`` names an image in the presenter's image list (empty: none).
-
    .. cpp:member:: PageId id
 
    .. cpp:member:: std::string title
@@ -131,6 +131,10 @@ Related types
    .. cpp:member:: bool modified
 
       The page's content has unsaved changes (a document). Display only: the presenter shows it and the set attaches no meaning to it. Default: ``{false}``.
+
+   .. cpp:member:: PageStatus status
+
+      The tab's status hint (gui-study item 30). Display only.
 
 .. cpp:namespace:: gui_forms
 
@@ -256,6 +260,22 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: PageStatus final
+
+   ``#include <gui_forms/pages/types/page_set_types.hpp>`` (:src:`source <include/gui_forms/pages/types/page_set_types.hpp>`)
+
+   A tab's status hint, set by its page's content (PageSet::set_status); the tab only shows it. ``count`` is shown for kind count (above 99 as "99+"); ``text`` is the state shown for kind state and, for a count, the noun its spoken form adds ("3 unread"). Display and speech only: the set attaches no meaning to it.
+
+   .. cpp:member:: PageStatusKind kind
+
+      Default: ``{PageStatusKind::none}``.
+
+   .. cpp:member:: std::uint32_t count
+
+   .. cpp:member:: std::string text
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: PageTakeResult final
 
    ``#include <gui_forms/pages/types/page_set_types.hpp>`` (:src:`source <include/gui_forms/pages/types/page_set_types.hpp>`)
@@ -363,6 +383,20 @@ Enumerations
 
    .. cpp:enumerator:: selection
 
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: PageStatusKind
+
+   ``#include <gui_forms/pages/types/page_set_types.hpp>`` (:src:`source <include/gui_forms/pages/types/page_set_types.hpp>`)
+
+   .. cpp:enumerator:: none
+
+   .. cpp:enumerator:: attention
+
+   .. cpp:enumerator:: count
+
+   .. cpp:enumerator:: state
+
 Functions, constants and aliases
 --------------------------------
 
@@ -370,4 +404,16 @@ Functions, constants and aliases
 
 ``#include <gui_forms/pages/types/page_set_types.hpp>`` (:src:`source <include/gui_forms/pages/types/page_set_types.hpp>`)
 
+.. cpp:function:: std::string page_status_shown_text(const PageStatus& status)
+
+   The text a tab draws for ``status``: "!" for attention, the count, the state; empty for none.
+
+.. cpp:function:: std::string page_status_spoken_text(const PageStatus& status)
+
+   The words its tab's node publishes as item status: "needs attention", the count with its noun, the state; empty for none.
+
 .. cpp:function:: constexpr bool page_edit_succeeded(PageEditStatus status) noexcept
+
+.. cpp:var:: constexpr std::size_t maximum_page_status_bytes
+
+   The most bytes of PageStatus::text (a short state, not a sentence). Value: ``48U``.

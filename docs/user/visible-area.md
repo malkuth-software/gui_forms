@@ -69,6 +69,7 @@ not, is listed on the window.
 ```cpp
 std::shared_ptr<gf::Panel> viewer = gf::make_control<gf::Panel>(gf::StableId("viewer"));
 std::shared_ptr<gf::Label> page = gf::make_control<gf::Label>(gf::StableId("viewer.page"), "A long page");
+// placement: absolute. The page is placed larger than its Panel on purpose.
 (*page).set_requested_bounds({0.0, 0.0, 600.0, 900.0});
 (*viewer).add_child(page);
 

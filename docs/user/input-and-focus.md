@@ -37,6 +37,27 @@ ends the route. `on_mouse_enter` and `on_mouse_leave` follow the window's
 hover tracking, not the route. `pressed` state is retained between down and
 up.
 
+### Target size and the hit partition
+
+A pointer target is at least 24 × 24 logical units (`minimum_hit_target`),
+or smaller with no other target inside a 24-unit circle on its centre
+(`hit_target_meets_minimum`; WCAG 2.2's 2.5.8). Where a target paints less
+than that, its hit region grows past its painted bounds, and only into space
+no other target paints:
+
+- painted bounds always win: a press on a scroll bar's drawn area is the
+  scroll bar's, even where a list row's grown region covers it;
+- between two grown regions the boundary is the midline: the target nearest
+  the pointer, by distance to its painted bounds, takes it;
+- growth stays inside the room the partition is given, such as the
+  control's client area.
+
+`partition_hit` applies the rule to a list of targets, and composite
+controls apply it to their parts. Mouse, pen and touch use one rule. Unlike
+WPF's or UWP's hit testing, which ends at the drawn bounds, a target never
+falls below the minimum, and unlike Android's touch delegate the growth is
+decided by the partition, not per control.
+
 `Window::capture_pointer(control, pointer_id)` routes every later event for
 that pointer to the control until release, regardless of position. Capture is
 synchronous; a window holds one captured control/pointer-ID pair at a time.
@@ -174,7 +195,17 @@ again.
 effectively visible and enabled, and the current control's validation allows
 it. `focused_control()` returns the focused control. Focus is revoked, and
 `focus_revocations` incremented, when the focused control is disabled, hidden,
-detached or begins initialization.
+detached, made unfocusable or begins initialization.
+
+Focus successor
+: A revocation keeps the control's place in tab order. At the next settle,
+  unless focus was given elsewhere meanwhile, `focus_successor_proposed`
+  names the control and the proposed successor: the next Tab stop within the
+  active focus scope, else the previous one. A handler may set another live,
+  focusable control in the same scope as `successor`. Focus then moves there;
+  it stays with the window only when the scope has no candidate. Nothing runs
+  inside the removal itself. The window's own root withdrawn keeps
+  `restore_focus`'s rule.
 
 Tab order
 : `tab_index` orders siblings; `tab_stop` removes a control from Tab traversal
@@ -220,6 +251,42 @@ From C
   `GF_STATUS_INVALID_STATE` when the control cannot take it.
   `controls.focus_state` reads Focused and ContainsFocus.
   `windows.focused_control` reads a window's focused control.
+
+### The focus ring
+
+The window draws the focus ring, not the control. GUI.Forms takes the window's MCP sign
+(the outer band's sweep, `WindowBandState::sweeping`) and makes it small: a sapphire
+stroke around the active control with two gold glints that taper both ways, on opposite
+corners. The ring sits above every plane and overlay. It follows the control's `focus`
+part, or its client rectangle when the control declares none.
+
+- **Never invalidates.** The ring is computed at the settle from committed layout. A move
+  damages its old and new rectangles in the overlay plane only, and the controls beneath
+  are presented again from their retained chunks. Focus moves the ring in one frame,
+  with nothing animated between. It replaces each control's own outer focus ring,
+  whether its recipe is the theme's or one the program set
+  (`ButtonBase::set_visual_recipes`). A program that wants another look styles the
+  window ring through the theme. Inner cues still draw: a row's `row_focus`, a cell's
+  `cell_focus`, a tab's `tab_focus`, an item's `item_focus` and the node canvas's node
+  rings show which item inside the control has focus.
+- **Never clipped.** No control's clip or scroll viewport cuts the ring. A control
+  scrolled wholly out of its viewport shows none.
+- **Physical lengths.** The stroke is 3 device pixels wide and lies 2 device pixels
+  outside the part at every display scale. Both are `dpx` lengths the theme sets: a
+  floor sheet's `@structure` writes `focus-ring: <width> <offset>`
+  (`ThemeGeometryTokens::focus_ring_width` and `focus_ring_offset`). No text scale or
+  text class factor reaches them.
+- **Soft pulse.** The gold breathes once every two seconds, stepped at 24 frames a second
+  by an ambient wake that damages only the ring. Reduced motion, ambient motion off and
+  an occluded window hold it still at full gold.
+- **Theme.** A theme whose keys take no focus outline (`outline-style: none`) draws no
+  ring. Forced high contrast draws the palette's focus colour, solid and still.
+- **Shown when** the focus cue is visible (`SurfaceRoot::focus_cue_visible`): keyboard
+  and semantic navigation show it; a primary-pointer focus does not.
+
+Window captures (`capture_window`) include the ring as the screen shows it.
+WPF and WinUI draw the focus visual in an adorner layer too, but they lay it out as an
+element per control. Here the window draws one ring, and it costs no layout.
 
 ## Activation and dialog keys
 

@@ -274,6 +274,8 @@ Related types
      - gui.material's accent: the color its keys' lamps take the hue of (candidate 1's green the reference).
    * - :cpp:class:`HatchPattern <gui_forms::HatchPattern>`
      - A hatch: square cells ``cell`` units wide, each divided into hatch_cell_squares by hatch_cell_squares squares, with the corner of a cell at ``anchor`` (so the pattern stays put while the filled rectangle moves).
+   * - :cpp:class:`HitTarget <gui_forms::HitTarget>`
+     - One target of a hit partition: its painted bounds and the shape drawn in them, and ``reach``, an authored growth beyond the bounds on every side (a seam's or a composite part's ``hit-expand``), in the bounds' units.
    * - :cpp:class:`HostHighContrast <gui_forms::HostHighContrast>`
      - A theme's high-contrast records derived again in a host's palette (derive_high_contrast_recipes with ``palette``): the records Theme::resolve draws for ``theme`` while a context carries them (ControlVisualContext:: host_high_contrast).
    * - :cpp:class:`ImageDrawOpacity <gui_forms::ImageDrawOpacity>`
@@ -451,7 +453,7 @@ Related types
    * - :cpp:class:`PartGeneratorMemo <gui_forms::PartGeneratorMemo>`
      - What a generator keeps between rasters of one part while a control moves one of its numbers (PartGeneratorInputs::moving): planes derived from everything but the moving numbers, with the key they were derived for.
    * - :cpp:class:`PartHitRegion <gui_forms::PartHitRegion>`
-     - A part's hit region (T1's hand-off): its shape in its bounds, never less than the minimum target.
+     - A part's hit region (T1's hand-off) as the only target in its room: a point hits when it lies inside the shape in the bounds or inside the grown bounds (grown_hit_bounds with no reach).
    * - :cpp:class:`PartItemIdentity <gui_forms::PartItemIdentity>`
      - One row or item of a list, as its routine names it to a PartItemScope (stage C, 2.9): the row's index, or a stable identity the list keeps per item, and the list's item or model revision where it has one (else 0).
    * - :cpp:class:`PartItemScope <gui_forms::PartItemScope>`
@@ -572,6 +574,8 @@ Related types
      - Everything a sheet declares about depth; empty for a sheet that uses none of it, which compiles as it did before.
    * - :cpp:class:`SheetLayerTag <gui_forms::SheetLayerTag>`
      - ``layer: <layer>`` in a ``:family()`` rule, or ``layer(<layer>)`` after a palette role's colors: the family or role named, kebab case.
+   * - :cpp:class:`SheetPhysicalLength <gui_forms::SheetPhysicalLength>`
+     - One physical length a sheet writes (gui-study item 25): a ``dpx`` length, an audited exception to lengths following the display and text scale.
    * - :cpp:class:`SheetReservedColour <gui_forms::SheetReservedColour>`
      - ``reserved: <name> role(<role> [side])`` or ``reserved: <name> <colour>`` on ``:root``: a color the theme keeps for one meaning (the active gold), as resolved in each scheme (the dark one the light one's where the sheet writes none for dark).
    * - :cpp:class:`SheetSeed <gui_forms::SheetSeed>`
@@ -579,11 +583,13 @@ Related types
    * - :cpp:class:`SheetStockIcon <gui_forms::SheetStockIcon>`
      - A stock icon variant a sheet replaces with one of its SVG resources (``@stock-icons { outline-24-academic-cap: url("resource:cap.svg"); }``; DESIGN_OUTPUT_FIRST.md, Q6).
    * - :cpp:class:`SheetStructure <gui_forms::SheetStructure>`
-     - What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), how near the pointer comes before a split seam's dotted grip shows (``splitter-grip-reach: <length>``, 0 to 256px), and the compatibility colors controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``).
+     - What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), the window's focus ring in device pixels (``focus-ring: <width> <offset>``, two ``dpx`` lengths, 3dpx 2dpx by default; gui-study items 25 and 26), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), how near the pointer comes before a split seam's dotted grip shows (``splitter-grip-reach: <length>``, 0 to 256px), the state derivation's table (``state-layers: <hover> <focus> <pressed> <dragged> <disabled-content> <disabled-ground>``, six fractions or percentages from 0 to 1; StateLayerTable), and the compatibility colors controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``).
    * - :cpp:class:`Size <gui_forms::Size>`
      - Size is a renderer-neutral logical width and height.
    * - :cpp:class:`SliceAxis <gui_forms::SliceAxis>`
      - One axis of a slice plan.
+   * - :cpp:class:`StateLayerTable <gui_forms::StateLayerTable>`
+     - The derivation's strengths: each interaction layer's share of the content colour over the ground (0 to 1), and the shares of alpha a disabled part keeps of its content and its ground (0 to 1).
    * - :cpp:class:`String <gui_forms::String>`
      - GUI.Forms' text type for public records whose text sits inside a ``stxlib::Optional`` (such as :cpp:class:`PieSliceSelection <gui_forms::PieSliceSelection>`, :cpp:class:`TaskDialogResult <gui_forms::TaskDialogResult>` and :cpp:class:`DockPanelId <gui_forms::DockPanelId>`), over ``stxlib::Utf8String``; everywhere else the API uses ``std::string``.
    * - :cpp:class:`StrokeStyle <gui_forms::StrokeStyle>`
@@ -637,7 +643,7 @@ Related types
    * - :cpp:class:`ThemeOverrides <gui_forms::ThemeOverrides>`
      - Run-time styling written as typed values instead of theme-language text: each entry names a stock control type, optionally one of its parts and states, and a material or recipe property with a typed value, or redefines one of the design language's color roles.
    * - :cpp:class:`ThemeOverrideTarget <gui_forms::ThemeOverrideTarget>`
-     - Where an entry applies: a stock control type by its id (``button``, ``track_bar``), optionally one of its parts by name (``face``, empty for the control as a whole) and one of its states (none for every state).
+     - Where an entry applies: a stock control type by its id (``button``, ``track_bar``), or a visual family by its registered name (``button``, ``menu_item``; ``family``, with ``control`` empty), optionally a part by name (``face``, empty for the control or family as a whole) and one state (none for every state).
    * - :cpp:class:`ThemePackage <gui_forms::ThemePackage>`
      - A theme package: its manifest's bytes and its files.
    * - :cpp:class:`ThemePackageExport <gui_forms::ThemePackageExport>`
@@ -783,6 +789,18 @@ Related types
       The part's em and text color, where a field reads them (T3 P8c); else 0 and transparent black.
 
    .. cpp:member:: Color current_colour
+
+   .. cpp:member:: double device_pixel
+
+      The part's device pixel, for its physical lengths (gui-study item 25).
+
+   .. cpp:member:: StateLayer state_layer
+
+      The state rule's inputs (gui-study item 27): the part's layer, its disabled state and the content colour laid over its fills. Default: ``{StateLayer::none}``.
+
+   .. cpp:member:: bool state_disabled
+
+   .. cpp:member:: Color state_content
 
    .. cpp:member:: SurfaceMaterial floor
 
@@ -1750,6 +1768,12 @@ Related types
 
    .. cpp:member:: bool authored
 
+   .. cpp:member:: bool state_disabled
+
+      As Resolution's (gui-study item 27): whether the control's states are disabled, and, by each field's position, whether the winning declaration's rule names a derived state.
+
+   .. cpp:member:: std::array<bool, recipe_field_count> fields_state_named
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: CompiledThemeRules::Resolution final
@@ -1779,6 +1803,12 @@ Related types
       Each number parameter's em coefficient (P8c), by its position: the engine adds the part's em times it to the value, within the parameter's range. :cpp:member:`parameters_read_em <gui_forms::CompiledThemeRules::Resolution::parameters_read_em>` is whether any is not 0.
 
    .. cpp:member:: bool parameters_read_em
+
+   .. cpp:member:: std::array<double, maximum_primitive_parameters> parameter_dpx
+
+      Each number parameter's physical length in whole device pixels (gui-study item 25), by its position: the engine takes it at the part's surface scale, within the parameter's range, in place of the value. :cpp:member:`parameters_read_dpx <gui_forms::CompiledThemeRules::Resolution::parameters_read_dpx>` is whether any is not 0.
+
+   .. cpp:member:: bool parameters_read_dpx
 
    .. cpp:member:: std::array<ColourOrigin, maximum_primitive_parameters> parameter_origins
 
@@ -1823,6 +1853,14 @@ Related types
       The winning declaration of each material field (EC1), by the field's position, or null where no matching rule sets it; they belong to the compiled rules. :cpp:member:`materials_authored <gui_forms::CompiledThemeRules::Resolution::materials_authored>` is whether any is set.
 
    .. cpp:member:: bool materials_authored
+
+   .. cpp:member:: StateLayer state_layer
+
+      The state derivation's inputs (gui-study item 27; gui_forms/theme/ state_layers): the layer the part's states take where its family is layered (state_layered_family), whether its states are disabled, and, by each material field's position, whether the winning declaration's rule names a derived state (derived_state), which sets the slot as written; every other set slot follows the rule. Default: ``{StateLayer::none}``.
+
+   .. cpp:member:: bool state_disabled
+
+   .. cpp:member:: std::array<bool, material_field_count> materials_state_named
 
    .. cpp:member:: std::uint64_t inline_serial
 
@@ -3862,6 +3900,20 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: HitTarget final
+
+   ``#include <gui_forms/engine/part_shape/part_shape.hpp>`` (:src:`source <include/gui_forms/engine/part_shape/part_shape.hpp>`)
+
+   One target of a hit partition: its painted bounds and the shape drawn in them, and ``reach``, an authored growth beyond the bounds on every side (a seam's or a composite part's ``hit-expand``), in the bounds' units.
+
+   .. cpp:member:: Rect bounds
+
+   .. cpp:member:: PartShape shape
+
+   .. cpp:member:: double reach
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: HostHighContrast final
 
    ``#include <gui_forms/theme/types/theme_types.hpp>`` (:src:`source <include/gui_forms/theme/types/theme_types.hpp>`)
@@ -4902,6 +4954,10 @@ Related types
 
    .. cpp:member:: Color current_colour
 
+   .. cpp:member:: double device_pixel
+
+      One device pixel of the part's surface in logical units (1 / its scale), what a physical length counts in (gui-study item 25); zero reads as 1.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: MaterialBlocks final
@@ -5205,6 +5261,10 @@ Related types
    .. cpp:member:: std::vector<double> em_lengths
 
       Its lengths in em: empty, or one coefficient for each length material_declaration_lengths lists, in its order; each length is its value plus the part's em times its coefficient (add_material_em).
+
+   .. cpp:member:: std::vector<double> dpx_lengths
+
+      Its physical lengths (gui-study item 25): empty, or one whole number of device pixels for each length material_declaration_lengths lists, in its order (0 for a scaled length); each such length is that many device pixels at the part's surface scale (add_material_dpx).
 
    .. cpp:member:: std::vector<std::uint16_t> current_colours
 
@@ -6379,7 +6439,7 @@ Related types
 
    ``#include <gui_forms/engine/part_shape/part_shape.hpp>`` (:src:`source <include/gui_forms/engine/part_shape/part_shape.hpp>`)
 
-   A part's hit region (T1's hand-off): its shape in its bounds, never less than the minimum target. A point hits when it lies in the bounds and either inside the shape or inside the minimum target centered in the bounds (clipped to them), so a hit region may exceed what is drawn but never falls below the minimum.
+   A part's hit region (T1's hand-off) as the only target in its room: a point hits when it lies inside the shape in the bounds or inside the grown bounds (grown_hit_bounds with no reach). A part with neighbours takes partition_hit over all of them instead, so that its growth never crosses another target's painted bounds or its midline.
 
    .. cpp:member:: Rect bounds
 
@@ -7772,6 +7832,10 @@ Related types
 
       A number parameter's em coefficient (T3 P8c): its value is :cpp:member:`number <gui_forms::RuleDeclaration::number>` plus the part's em times it, held within the parameter's range when the part is painted. The rules check :cpp:member:`number <gui_forms::RuleDeclaration::number>` against the range only where this is 0.
 
+   .. cpp:member:: double number_dpx
+
+      A number parameter's physical length (gui-study item 25): a whole number of device pixels, which the part takes at its surface's scale (one device pixel is 1 / the scale in logical units), within the parameter's range; 0 for a scaled value. Never with number_em.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: RuleDiagnostic final
@@ -7996,6 +8060,20 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: SheetPhysicalLength final
+
+   ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
+
+   One physical length a sheet writes (gui-study item 25): a ``dpx`` length, an audited exception to lengths following the display and text scale. ``property`` is the declaration's property as written, ``device_pixels`` its count, and ``source_offset`` the byte where its value's token begins.
+
+   .. cpp:member:: std::string property
+
+   .. cpp:member:: double device_pixels
+
+   .. cpp:member:: std::uint32_t source_offset
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: SheetReservedColour final
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
@@ -8060,7 +8138,7 @@ Related types
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
 
-   What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), how near the pointer comes before a split seam's dotted grip shows (``splitter-grip-reach: <length>``, 0 to 256px), and the compatibility colors controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``). A theme package with a floor (its manifest's ``floor``) declares it in the floor sheet; the Windows-familiar themes are such packages. Each field holds its default where the sheet does not set it.
+   What a floor sheet's recipes cannot say (``@structure``, runtime themes, owner 2026-11-29): its focus ring (``focus: dotted | solid <width>``), the window's focus ring in device pixels (``focus-ring: <width> <offset>``, two ``dpx`` lengths, 3dpx 2dpx by default; gui-study items 25 and 26), whether pressed content moves (``pressed-offset: <x> <y>``), whether scroll bars draw arrow buttons (``scroll-arrows: auto | none``), how near the pointer comes before a split seam's dotted grip shows (``splitter-grip-reach: <length>``, 0 to 256px), the state derivation's table (``state-layers: <hover> <focus> <pressed> <dragged> <disabled-content> <disabled-ground>``, six fractions or percentages from 0 to 1; StateLayerTable), and the compatibility colors controls outside the role model read (``face``, ``face-light``, ``paper``, ``border``, ``dark-border``, ``text``, ``disabled-text``, ``accent``, ``accent-light``, ``link``, ``visited-link``). A theme package with a floor (its manifest's ``floor``) declares it in the floor sheet; the Windows-familiar themes are such packages. Each field holds its default where the sheet does not set it.
 
    .. cpp:member:: bool dotted_focus
 
@@ -8077,6 +8155,14 @@ Related types
    .. cpp:member:: double splitter_grip_reach
 
       Default: ``{40.0}``.
+
+   .. cpp:member:: double focus_ring_width
+
+      Default: ``{3.0}``.
+
+   .. cpp:member:: double focus_ring_offset
+
+      Default: ``{2.0}``.
 
    .. cpp:member:: Color face
 
@@ -8122,6 +8208,8 @@ Related types
 
       Default: ``{Color::rgba(128, 0, 128)}``.
 
+   .. cpp:member:: StateLayerTable state_layers
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: Size
@@ -8153,6 +8241,38 @@ Related types
    .. cpp:member:: std::uint32_t period
 
       Default: ``{1U}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: StateLayerTable final
+
+   ``#include <gui_forms/theme/state_layers/state_layers.hpp>`` (:src:`source <include/gui_forms/theme/state_layers/state_layers.hpp>`)
+
+   The derivation's strengths: each interaction layer's share of the content colour over the ground (0 to 1), and the shares of alpha a disabled part keeps of its content and its ground (0 to 1).
+
+   .. cpp:member:: double hover
+
+      Default: ``{0.08}``.
+
+   .. cpp:member:: double focus
+
+      Default: ``{0.10}``.
+
+   .. cpp:member:: double pressed
+
+      Default: ``{0.12}``.
+
+   .. cpp:member:: double dragged
+
+      Default: ``{0.16}``.
+
+   .. cpp:member:: double disabled_content
+
+      Default: ``{0.38}``.
+
+   .. cpp:member:: double disabled_ground
+
+      Default: ``{0.50}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -8315,6 +8435,10 @@ Related types
    .. cpp:member:: double number
 
    .. cpp:member:: double em
+
+   .. cpp:member:: double dpx
+
+      A length's physical part (gui-study item 25): a whole number of device pixels, taken at the control's surface scale; never with :cpp:member:`em <gui_forms::StyleDeclaration::em>` or :cpp:member:`number <gui_forms::StyleDeclaration::number>`.
 
    .. cpp:member:: Color colour
 
@@ -9046,6 +9170,14 @@ Related types
 
       Whether scroll bars draw their arrow buttons: false gives the track the whole bar, as a macOS scroller (ScrollBar and the scroll bars of a ScrollableControl; their button extent then reads as zero). Default: ``{true}``.
 
+   .. cpp:member:: double focus_ring_width
+
+      The window's focus ring (gui-study item 26) in physical lengths (``dpx``, gui-study item 25): its stroke's width and its gap outside the focused part, each a whole number of device pixels from 1 to 64 (admitted_physical_length) that stays that many at every scale. The floor sheet's ``focus-ring: <width> <offset>``. Default: ``{3.0}``.
+
+   .. cpp:member:: double focus_ring_offset
+
+      Default: ``{2.0}``.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: ThemeItem final
@@ -9149,6 +9281,14 @@ Related types
 
       Removes every entry.
 
+   .. cpp:function:: UserThemeFiles user_theme_files(std::string_view name) const
+
+      The overrides as a user theme named ``name`` (a theme name as a user theme folder's file would carry, such as ``my-colours``): sheet_text as its main sheet, its header implied. Compile it with ApplicationResources::compile_user_theme and select it with set_user_theme, before the first window.
+
+   .. cpp:function:: ThemePackage package(std::string_view name) const
+
+      The overrides as a theme package named ``name``, for the end of the program's packages (compile_theme_packages), so that a role reaches every family drawn from it.
+
    .. cpp:function:: ThemeOverrideCheck set_role_colour(ColourRole role, Color foreground, stxlib::Optional<Color> background = {})
 
       Redefines a color role: ``foreground`` alone for a single role, ``foreground`` on ``background`` for a paired one (colour_role_paired). Setting a role again replaces its colors in place.
@@ -9171,13 +9311,15 @@ Related types
 
    ``#include <gui_forms/theme/theme_overrides/theme_overrides.hpp>`` (:src:`source <include/gui_forms/theme/theme_overrides/theme_overrides.hpp>`)
 
-   Where an entry applies: a stock control type by its id (``button``, ``track_bar``), optionally one of its parts by name (``face``, empty for the control as a whole) and one of its states (none for every state).
+   Where an entry applies: a stock control type by its id (``button``, ``track_bar``), or a visual family by its registered name (``button``, ``menu_item``; ``family``, with ``control`` empty), optionally a part by name (``face``, empty for the control or family as a whole) and one state (none for every state). A family target's part is one some stock control declares, and its state a standard one.
 
    .. cpp:member:: std::string control
 
    .. cpp:member:: std::string part
 
    .. cpp:member:: stxlib::Optional<AnatomyState> state
+
+   .. cpp:member:: std::string family
 
 .. cpp:namespace:: gui_forms
 
@@ -9371,6 +9513,10 @@ Related types
 
       The stock icon variants the sheet replaces (``@stock-icons``), each variant once, a later declaration's standing.
 
+   .. cpp:member:: std::vector<SheetPhysicalLength> physical_lengths
+
+      Every physical length the sheet writes, in the order lowered (each once, however many rules a selector list expands it into): the compiler's audited exceptions to lengths following the scale.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: ThemeSpacingTokens final
@@ -9422,6 +9568,10 @@ Related types
    .. cpp:member:: ThemeTypographyTokens typography
 
    .. cpp:member:: ThemeMotionTokens motion
+
+   .. cpp:member:: StateLayerTable state_layers
+
+      The state derivation's table (gui-study item 27): every unset state slot of every family follows it.
 
 .. cpp:namespace:: gui_forms
 
@@ -9936,6 +10086,8 @@ Enumerations
    .. cpp:enumerator:: notice
 
    .. cpp:enumerator:: badge
+
+   .. cpp:enumerator:: popup
 
    .. cpp:enumerator:: count
 
@@ -11245,6 +11397,8 @@ Enumerations
 
    .. cpp:enumerator:: back
 
+   .. cpp:enumerator:: star
+
    .. cpp:enumerator:: count
 
 .. cpp:namespace:: gui_forms
@@ -11843,6 +11997,24 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: StateLayer
+
+   ``#include <gui_forms/theme/state_layers/state_layers.hpp>`` (:src:`source <include/gui_forms/theme/state_layers/state_layers.hpp>`)
+
+   .. cpp:enumerator:: none
+
+   .. cpp:enumerator:: hover
+
+   .. cpp:enumerator:: focus
+
+   .. cpp:enumerator:: pressed
+
+   .. cpp:enumerator:: dragged
+
+   .. cpp:enumerator:: count
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: StripeGloss
 
    ``#include <gui_forms/theme/theme_rules/theme_rules.hpp>`` (:src:`source <include/gui_forms/theme/theme_rules/theme_rules.hpp>`)
@@ -12054,6 +12226,8 @@ Enumerations
    .. cpp:enumerator:: value_out_of_range
 
    .. cpp:enumerator:: too_many
+
+   .. cpp:enumerator:: unknown_family
 
 .. cpp:namespace:: gui_forms
 
@@ -12778,6 +12952,10 @@ Functions, constants and aliases
 
    Paints one part of ``control`` by its role (see PartPaint), through the engine of the control's effective theme. Roles that draw nothing of their own (region, edge, perimeter, sheen) are no-ops: the material of the surface they belong to draws them. An empty or non-finite ``bounds`` paints nothing. What disabled means (owner, 2026-10-20: "a change in font color or control highlighting. grayed out"): a disabled part grays the control's chrome, through the recipes' disabled states: the text color of labels and captions, and the highlighting (edge, well, hot and selected plates). Content never changes: - the image role (T2 GIVEN H1-1) is a content picture, such as the docking stamp's snapshot, drawn exactly as given into ``bounds``, never tinted, dimmed or resized by a theme, disabled or not; - a content color (GIVEN E2-1) is drawn exactly as given, disabled or not. An icon is chrome, the theme's or the command's symbol, and keeps its disabled treatment: 45 % opacity. The shadow role paints the theme's overlay shadow: ``bounds`` is the rect of the surface that casts it (a tooltip's face, a menu's panel), with the corner radius of ``corner_radius`` or else of the ``family`` recipe, and the shadow falls outside it, down and right. Paint it before the surface. Only surfaces that really overlap content cast it; a control's own contact shadow stays in its material. Nothing is painted where the theme casts no overlay shadow (high contrast, by default). A control that paints a shadow part reports overlay_shadow_outsets from its visual_outsets, so that damage and replay cover the blur. A part without its own authored colors takes the control's (Control::set_back_color and set_fore_color): the control's own or inherited foreground, and its own background, or an inherited one on any role but a well.
 
+.. cpp:function:: bool window_draws_focus_ring(const Control& control) noexcept
+
+   Whether ``control``'s window draws the focus ring (gui-study item 26): the window's ring then replaces the control's own outer focus ring, whatever recipe it comes from, stock or the program's own (the focus part named ``focus``, or one painted with no key). Inner cues, the keyed focus parts of other names that show which row, cell, tab or item has focus, still draw.
+
 .. cpp:function:: void paint_text_part_at(Painter& painter, const Control& control, PartPaint part, Point origin, double width)
 
    A text part (label, caption or content) placed by its baseline, as controls that lay out text by baseline draw it: ``part``'s bounds become its line box with the text starting at ``origin`` (a point on the baseline), at least ``width`` wide and never narrower than the text, and paint_part draws it. The line box is the one paint_part centers text in, so the text lands on ``origin`` exactly. A part without text draws nothing. A part that carries its text's measurement (PartPaint::measured_text) is not measured again.
@@ -12826,6 +13004,26 @@ Functions, constants and aliases
 
    How much of the device pixel (x, y) ``shape`` covers when drawn in ``box`` (logical units) at ``scale`` device pixels per unit, from 0 to 1: one half minus the signed distance of the pixel's center in device pixels, clamped. The same inputs give the same coverage on every host.
 
+.. cpp:function:: Rect grown_hit_bounds(const HitTarget& target) noexcept
+
+   The space ``target`` may claim beyond what it paints: its bounds grown on every side by its reach, then about their centre on each axis shorter than minimum_hit_target to that length.
+
+.. cpp:function:: bool hit_target_paints(const HitTarget& target, Point point) noexcept
+
+   Whether ``point`` lies on what ``target`` paints: inside its shape in its bounds.
+
+.. cpp:function:: stxlib::Optional<double> hit_target_reach(const HitTarget& target, Rect room, Point point) noexcept
+
+   The distance from ``point`` to ``target``'s painted bounds where ``point`` lies in its grown bounds and in ``room`` (the space targets may grow into, such as their control's client area); none elsewhere. 0 inside the bounds.
+
+.. cpp:function:: stxlib::Optional<std::size_t> partition_hit(std::span<const HitTarget> targets, Rect room, Point point) noexcept
+
+   The hit-region partition (owner ruling of 2026-12-15): which of ``targets``, listed topmost first, a pointer at ``point`` hits. - Painted bounds always win: the topmost target painting ``point`` (hit_target_paints) takes it, whatever another target's growth covers. - Elsewhere a region grows only into space no target paints, within ``room``: among the targets whose grown bounds hold ``point``, the nearest by distance to its painted bounds takes it, so the boundary between two grown regions is their midline; at equal distances the topmost. - None where no region reaches ``point``, or for more than maximum_hit_targets targets. The same partition serves mouse, pen and touch.
+
+.. cpp:function:: bool hit_target_meets_minimum(std::span<const HitTarget> targets, std::size_t index) noexcept
+
+   Whether ``targets[index]`` meets the minimum (WCAG 2.2, 2.5.8's spacing exception): its bounds 24 × 24 or larger, or a circle of minimum_hit_target diameter on its centre crossing no other target's bounds and no other undersized target's circle. False for an index out of range.
+
 .. cpp:function:: bool part_hit(const PartHitRegion& region, Point point) noexcept
 
 .. cpp:var:: constexpr std::size_t part_shape_kind_count
@@ -12838,7 +13036,11 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr double minimum_hit_target
 
-   The pointer target minimum of dense chrome (design language §7.4, 20 × 20 logical units, proposed). Value: ``20.0``.
+   The least pointer target (owner ruling of 2026-12-15, design language §7.4): 24 × 24 logical units, or a smaller target with no other target inside a circle of this diameter on its centre. One rule for mouse, pen and touch. Value: ``24.0``.
+
+.. cpp:var:: constexpr std::size_t maximum_hit_targets
+
+   The most targets one partition reads (partition_hit refuses more). Value: ``4096U``.
 
 .. cpp:namespace:: gui_forms
 
@@ -12995,6 +13197,10 @@ Functions, constants and aliases
 .. cpp:function:: double text_role_em(const Control& control, TextRole role) noexcept
 
    The em of text in ``role`` on ``control`` (D5): the role's size in the control's theme's typography tokens times its window's text scale.
+
+.. cpp:function:: double device_pixel_size(const Control& control) noexcept
+
+   One device pixel of ``control``'s surface in logical units: 1 / the surface's display scale, or 1 while the control is on no surface. A physical length (gui-study item 25) of n device pixels is n times it, so it stays n device pixels at every scale.
 
 .. cpp:var:: constexpr double maximum_material_block_side
 
@@ -13488,6 +13694,46 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms
 
+``#include <gui_forms/theme/state_layers/state_layers.hpp>`` (:src:`source <include/gui_forms/theme/state_layers/state_layers.hpp>`)
+
+.. cpp:function:: bool valid_state_layer_table(const StateLayerTable& table) noexcept
+
+   Whether every strength and share is finite, from 0 to 1.
+
+.. cpp:function:: StateLayer state_layer_of(AnatomyStateSet states) noexcept
+
+   The layer a part in ``states`` takes: dragged (captured) over pressed over focus (focus_visible) over hover (hot); none otherwise.
+
+.. cpp:function:: bool state_layer_disabled(AnatomyStateSet states) noexcept
+
+   Whether ``states`` hold a disabled or unavailable state.
+
+.. cpp:function:: bool derived_state(AnatomyState state) noexcept
+
+   Whether ``state`` is one the rule derives: a rule naming it sets its slots.
+
+.. cpp:function:: bool state_layered_family(std::string_view family) noexcept
+
+   Whether the families an interaction layer applies to include ``family`` (registered snake_case name): those a pointer or key acts on, button, accent_button, command_button, choice, editor, menu_item and selection. The others (window, panel, card, popup, tool_tip, progress, link, visited_link, notice, badge) take only the disabled shares: a hovered panel does not tint.
+
+.. cpp:function:: bool state_surface_family(std::string_view family) noexcept
+
+   Whether ``family`` (registered snake_case name) is a surface other parts draw over: window, panel, card, popup, tool_tip and notice. A disabled surface keeps its colours (its children show the disabled look, and a window's plate stays opaque); every other family takes the disabled shares.
+
+.. cpp:function:: double state_layer_strength(const StateLayerTable& table, StateLayer layer) noexcept
+
+   ``layer``'s strength in ``table``; 0 for none.
+
+.. cpp:function:: Color layered_colour(Color ground, Color content, double strength) noexcept
+
+   ``ground`` with ``content`` laid over it at ``strength`` (0 to 1): source over, channel by channel, the ground's alpha kept.
+
+.. cpp:function:: Color lowered_colour(Color colour, double share) noexcept
+
+   ``colour`` with its alpha lowered to ``share`` (0 to 1) of itself.
+
+.. cpp:namespace:: gui_forms
+
 ``#include <gui_forms/theme/stock_anatomies/stock_anatomies.hpp>`` (:src:`source <include/gui_forms/theme/stock_anatomies/stock_anatomies.hpp>`)
 
 .. cpp:function:: std::span<const ControlAnatomy> stock_control_anatomies() noexcept
@@ -13652,6 +13898,10 @@ Functions, constants and aliases
 
    Adds ``em`` times each of the declaration's em_lengths to its length.
 
+.. cpp:function:: void add_material_dpx(MaterialDeclaration& declaration, double device_pixel) noexcept
+
+   Adds ``device_pixel`` (one device pixel in logical units) times each of the declaration's dpx_lengths to its length.
+
 .. cpp:function:: void material_declaration_colours(const MaterialDeclaration& declaration, std::vector<Color>& colours)
 
    The colors of ``declaration``, into ``colours`` (cleared first), in a fixed order: its color; each authored gradient's stop colors; each shadow's, glow's and keyline's color; the drop shadow's.
@@ -13670,7 +13920,7 @@ Functions, constants and aliases
 
 .. cpp:function:: void assemble_material(const SurfaceMaterial& floor, const std::array<const MaterialDeclaration*, material_field_count>& fields, Size box, MaterialAssemblyContext context, SurfaceMaterial& material)
 
-   With ``context``, each declaration's em lengths are first added at the part's em (add_material_em) and its current colors set (set_material_current_colour); the overload without it assembles at an em of 0, its current colors as written.
+   With ``context``, each declaration's em lengths are first added at the part's em (add_material_em), its physical lengths at its device pixel (add_material_dpx), and its current colors set (set_material_current_colour); the overload without it assembles at an em of 0, its current colors as written.
 
 .. cpp:function:: void assemble_material(const SurfaceMaterial& floor, const std::array<const MaterialDeclaration*, material_field_count>& fields, Size box, SurfaceMaterial& material)
 
@@ -13681,6 +13931,10 @@ Functions, constants and aliases
 .. cpp:function:: bool material_fields_read_em(const std::array<const MaterialDeclaration*, material_field_count>& fields) noexcept
 
    Whether assembling ``fields`` reads the part's em: a declaration with em lengths.
+
+.. cpp:function:: bool material_fields_read_dpx(const std::array<const MaterialDeclaration*, material_field_count>& fields) noexcept
+
+   Whether assembling ``fields`` reads the part's device pixel: a declaration with physical lengths (gui-study item 25).
 
 .. cpp:function:: bool material_fields_read_current_colour(const std::array<const MaterialDeclaration*, material_field_count>& fields) noexcept
 

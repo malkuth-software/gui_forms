@@ -48,6 +48,10 @@ Related types
      - Everything an application is made with.
    * - :cpp:class:`ApplicationCreateResult <gui_forms::ApplicationCreateResult>`
      - What Application::create gave: an application owned by the caller, with the theme compile's warnings in ``findings``, or a refusal with nothing made and, for theme_refused, the compile's diagnostics.
+   * - :cpp:class:`ApplicationIconImage <gui_forms::ApplicationIconImage>`
+     - One size of the program's icon: a PNG file of ``side`` x ``side`` pixels (static storage).
+   * - :cpp:class:`ApplicationIdentity <gui_forms::ApplicationIdentity>`
+     - The program's identity, all static storage.
    * - :cpp:class:`ApplicationModalResult <gui_forms::ApplicationModalResult>`
      - What ApplicationWindows::show_modal gives back.
    * - :cpp:class:`ApplicationResult <gui_forms::ApplicationResult>`
@@ -357,6 +361,47 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: ApplicationIconImage final
+
+   ``#include <gui_forms/application/application_identity/application_identity.hpp>`` (:src:`source <include/gui_forms/application/application_identity/application_identity.hpp>`)
+
+   One size of the program's icon: a PNG file of ``side`` x ``side`` pixels (static storage).
+
+   .. cpp:member:: std::uint32_t side
+
+   .. cpp:member:: std::span<const unsigned char> png
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: ApplicationIdentity final
+
+   ``#include <gui_forms/application/application_identity/application_identity.hpp>`` (:src:`source <include/gui_forms/application/application_identity/application_identity.hpp>`)
+
+   The program's identity, all static storage. Every text is UTF-8; ``identifier`` is reverse-DNS ("com.example.ledger"). ``icon`` holds the sizes the build embedded, smallest first: empty on Windows, where the executable's ICON resource carries them, and for a program that declares no identity (identifier empty).
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: constexpr bool declared() const noexcept
+
+   .. cpp:member:: std::string_view name
+
+   .. cpp:member:: std::string_view identifier
+
+   .. cpp:member:: std::string_view version
+
+   .. cpp:member:: std::string_view vendor
+
+   .. cpp:member:: std::string_view description
+
+   .. cpp:member:: std::string_view copyright
+
+   .. cpp:member:: std::string_view website
+
+   .. cpp:member:: std::span<const ApplicationIconImage> icon
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: ApplicationModalResult final
 
    ``#include <gui_forms/application/application.hpp>`` (:src:`source <include/gui_forms/application/application.hpp>`)
@@ -583,6 +628,10 @@ Related types
    .. cpp:member:: bool dark_scheme
 
       The host's color-scheme preference (T4 theme variants): dark where the user chose dark applications; false where the host has no such setting. A window follows it only while its application's automatic color scheme is on (ApplicationResources::set_automatic_colour_scheme).
+
+   .. cpp:member:: bool assistive_technology
+
+      An assistive technology (a screen reader, or another accessibility client) is reading the host's accessibility tree: Windows UiaClientsAreListening, macOS VoiceOver, Linux org.a11y.Status IsEnabled or ScreenReaderEnabled. False where the host cannot say. A window copies it into PresentationSettings::assistive_technology_active; it never changes how a window lays out or draws.
 
    .. cpp:member:: SystemColourHints system_colours
 
@@ -4327,6 +4376,14 @@ Functions, constants and aliases
 .. cpp:function:: std::string_view application_window_refusal_text(ApplicationWindowRefusal refusal) noexcept
 
    A short English sentence for ``refusal``, for logs and the C ABI's failure message. Static storage; empty for none.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/application/application_identity/application_identity.hpp>`` (:src:`source <include/gui_forms/application/application_identity/application_identity.hpp>`)
+
+.. cpp:function:: const ApplicationIdentity& application_identity() noexcept
+
+   The identity the program's build declared; every field empty when it declared none. Any thread.
 
 .. cpp:namespace:: gui_forms
 

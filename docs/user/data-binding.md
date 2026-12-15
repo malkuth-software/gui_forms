@@ -12,11 +12,11 @@ formatting and validation, in the manner of Windows Forms. The types are
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- forms/person.form -->
-<form xmlns="urn:gui-forms:form:1" id="person.window" text="Person" client-size="320 120">
-  <panel id="person.root">
-    <text-box id="person.name" bounds="12 12 296 28"/>
-    <check-box id="person.active" text="Active" bounds="12 52 296 28"/>
-  </panel>
+<form xmlns="urn:gui-forms:form:1" id="person.window" text="Person" client-size="content">
+  <flex-panel id="person.root" padding="12" style="flex-direction: column; row-gap: 0.75rem">
+    <text-box id="person.name"/>
+    <check-box id="person.active" text="Active"/>
+  </flex-panel>
 </form>
 ```
 

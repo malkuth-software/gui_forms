@@ -93,11 +93,13 @@ gui_forms::BlockPanel
          ``refused_too_many_items`` (more than 65,536 children), which lays no
          child out.
 
+      **geometry** : ``std::span<const GeometryDeclaration>``, read-only
+
    :Inherited:
 
-      From :cpp:class:`ContainerControl <gui_forms::ContainerControl>`: properties :cpp:member:`auto_validate <gui_forms::ContainerControl::auto_validate>`, :cpp:func:`active_control <gui_forms::ContainerControl::active_control>`, :cpp:func:`effective_auto_validate <gui_forms::ContainerControl::effective_auto_validate>`; events :cpp:func:`auto_validate_changed <gui_forms::ContainerControl::auto_validate_changed>`; methods :cpp:func:`clear_active_control <gui_forms::ContainerControl::clear_active_control>`, :cpp:func:`contains_descendant <gui_forms::ContainerControl::contains_descendant>`, :cpp:func:`request_active_control <gui_forms::ContainerControl::request_active_control>`, :cpp:func:`validate <gui_forms::ContainerControl::validate>`, :cpp:func:`validate_children <gui_forms::ContainerControl::validate_children>`.
+      From :cpp:class:`ContainerControl <gui_forms::ContainerControl>`: properties :cpp:member:`auto_validate <gui_forms::ContainerControl::auto_validate>`, :cpp:func:`active_control <gui_forms::ContainerControl::active_control>`, :cpp:func:`effective_auto_validate <gui_forms::ContainerControl::effective_auto_validate>`, :cpp:func:`lead_column <gui_forms::ContainerControl::lead_column>`, :cpp:func:`used_lead_width <gui_forms::ContainerControl::used_lead_width>`; events :cpp:func:`auto_validate_changed <gui_forms::ContainerControl::auto_validate_changed>`; methods :cpp:func:`clear_active_control <gui_forms::ContainerControl::clear_active_control>`, :cpp:func:`contains_descendant <gui_forms::ContainerControl::contains_descendant>`, :cpp:func:`pair_children <gui_forms::ContainerControl::pair_children>`, :cpp:func:`pair_lead <gui_forms::ContainerControl::pair_lead>`, :cpp:func:`pair_subject <gui_forms::ContainerControl::pair_subject>`, :cpp:func:`remove_pair <gui_forms::ContainerControl::remove_pair>`, :cpp:func:`remove_run <gui_forms::ContainerControl::remove_run>`, :cpp:func:`request_active_control <gui_forms::ContainerControl::request_active_control>`, :cpp:func:`run_children <gui_forms::ContainerControl::run_children>`, :cpp:func:`share_lead_column <gui_forms::ContainerControl::share_lead_column>`, :cpp:func:`validate <gui_forms::ContainerControl::validate>`, :cpp:func:`validate_children <gui_forms::ContainerControl::validate_children>`.
 
-      From :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`: properties :cpp:member:`auto_scroll <gui_forms::ScrollableControl::auto_scroll>`, :cpp:member:`auto_scroll_margin <gui_forms::ScrollableControl::auto_scroll_margin>`, :cpp:member:`auto_scroll_min_size <gui_forms::ScrollableControl::auto_scroll_min_size>`, :cpp:member:`auto_scroll_position <gui_forms::ScrollableControl::auto_scroll_position>`, :cpp:member:`wheel_scrolls <gui_forms::ScrollableControl::wheel_scrolls>`, :cpp:member:`scroll_snap <gui_forms::ScrollableControl::scroll_snap>`, :cpp:func:`scroll_position <gui_forms::ScrollableControl::scroll_position>`, :cpp:func:`viewport_rectangle <gui_forms::ScrollableControl::viewport_rectangle>`, :cpp:func:`horizontal_scroll <gui_forms::ScrollableControl::horizontal_scroll>`, :cpp:func:`vertical_scroll <gui_forms::ScrollableControl::vertical_scroll>`, :cpp:func:`hscroll <gui_forms::ScrollableControl::hscroll>`, :cpp:func:`vscroll <gui_forms::ScrollableControl::vscroll>`, :cpp:func:`last_scroll_event <gui_forms::ScrollableControl::last_scroll_event>`, :cpp:func:`scroll_event_revision <gui_forms::ScrollableControl::scroll_event_revision>`, :cpp:func:`scroll_snapshot <gui_forms::ScrollableControl::scroll_snapshot>`, :cpp:func:`scroll_target <gui_forms::ScrollableControl::scroll_target>`, :cpp:func:`scrolling_smoothly <gui_forms::ScrollableControl::scrolling_smoothly>`, :cpp:func:`parts <gui_forms::ScrollableControl::parts>`, :cpp:func:`states <gui_forms::ScrollableControl::states>`; events :cpp:func:`scroll <gui_forms::ScrollableControl::scroll>`; methods :cpp:func:`get_scroll_state <gui_forms::ScrollableControl::get_scroll_state>`, :cpp:func:`horizontal_scroll <gui_forms::ScrollableControl::horizontal_scroll>`, :cpp:func:`scroll_by <gui_forms::ScrollableControl::scroll_by>`, :cpp:func:`scroll_control_into_view <gui_forms::ScrollableControl::scroll_control_into_view>`, :cpp:func:`scroll_to <gui_forms::ScrollableControl::scroll_to>`, :cpp:func:`scrollable_control_property_entries <gui_forms::ScrollableControl::scrollable_control_property_entries>`, :cpp:func:`set_scroll_state <gui_forms::ScrollableControl::set_scroll_state>`, :cpp:func:`vertical_scroll <gui_forms::ScrollableControl::vertical_scroll>`.
+      From :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`: properties :cpp:member:`auto_scroll <gui_forms::ScrollableControl::auto_scroll>`, :cpp:member:`has_scrollbars <gui_forms::ScrollableControl::has_scrollbars>`, :cpp:member:`auto_scroll_margin <gui_forms::ScrollableControl::auto_scroll_margin>`, :cpp:member:`auto_scroll_min_size <gui_forms::ScrollableControl::auto_scroll_min_size>`, :cpp:member:`auto_scroll_position <gui_forms::ScrollableControl::auto_scroll_position>`, :cpp:member:`wheel_scrolls <gui_forms::ScrollableControl::wheel_scrolls>`, :cpp:member:`scroll_snap <gui_forms::ScrollableControl::scroll_snap>`, :cpp:func:`scroll_position <gui_forms::ScrollableControl::scroll_position>`, :cpp:func:`viewport_rectangle <gui_forms::ScrollableControl::viewport_rectangle>`, :cpp:func:`horizontal_scroll <gui_forms::ScrollableControl::horizontal_scroll>`, :cpp:func:`vertical_scroll <gui_forms::ScrollableControl::vertical_scroll>`, :cpp:func:`hscroll <gui_forms::ScrollableControl::hscroll>`, :cpp:func:`vscroll <gui_forms::ScrollableControl::vscroll>`, :cpp:func:`scroll_bars_autohide <gui_forms::ScrollableControl::scroll_bars_autohide>`, :cpp:func:`scroll_bars_revealed <gui_forms::ScrollableControl::scroll_bars_revealed>`, :cpp:func:`last_scroll_event <gui_forms::ScrollableControl::last_scroll_event>`, :cpp:func:`scroll_event_revision <gui_forms::ScrollableControl::scroll_event_revision>`, :cpp:func:`scroll_snapshot <gui_forms::ScrollableControl::scroll_snapshot>`, :cpp:func:`scroll_target <gui_forms::ScrollableControl::scroll_target>`, :cpp:func:`scrolling_smoothly <gui_forms::ScrollableControl::scrolling_smoothly>`, :cpp:func:`parts <gui_forms::ScrollableControl::parts>`, :cpp:func:`states <gui_forms::ScrollableControl::states>`; events :cpp:func:`scroll <gui_forms::ScrollableControl::scroll>`; methods :cpp:func:`get_scroll_state <gui_forms::ScrollableControl::get_scroll_state>`, :cpp:func:`horizontal_scroll <gui_forms::ScrollableControl::horizontal_scroll>`, :cpp:func:`scroll_by <gui_forms::ScrollableControl::scroll_by>`, :cpp:func:`scroll_control_into_view <gui_forms::ScrollableControl::scroll_control_into_view>`, :cpp:func:`scroll_to <gui_forms::ScrollableControl::scroll_to>`, :cpp:func:`scrollable_control_property_entries <gui_forms::ScrollableControl::scrollable_control_property_entries>`, :cpp:func:`set_scroll_state <gui_forms::ScrollableControl::set_scroll_state>`, :cpp:func:`vertical_scroll <gui_forms::ScrollableControl::vertical_scroll>`.
 
       It also has every member of :cpp:class:`Control <gui_forms::Control>` and :cpp:class:`Component <gui_forms::Component>`: geometry, layout, visibility, focus, input routing, painting and disposal.
 
@@ -115,6 +117,10 @@ gui_forms::BlockPanel
         - The child's ``position`` and insets, without copying its whole record; static for a control that is not a live direct child.
       * - :cpp:func:`shared_margins <gui_forms::BlockPanel::shared_margins>`
         - ``shared_margins(width)`` reports the margins this panel's content collapses through its top and bottom edges when it is laid out at that border-box width as a block item of another block flow panel, which reads them; for any other panel it reports none.
+      * - :cpp:func:`define_geometry <gui_forms::BlockPanel::define_geometry>`
+        - The panel's registered geometry (layout study 9.5), in declaration order, placed from the kept layout at each arrange that changed it and described behind the children.
+      * - :cpp:func:`remove_geometry <gui_forms::BlockPanel::remove_geometry>`
+        -  
       * - :cpp:func:`block_panel_property_entries <gui_forms::BlockPanel::block_panel_property_entries>`
         - The property table of :cpp:class:`BlockPanel <gui_forms::BlockPanel>`: :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`'s entries, then its own one, ``style``.
       * - :cpp:func:`set_item_layout <gui_forms::BlockPanel::set_item_layout>`
@@ -283,6 +289,8 @@ gui_forms::BlockPanel
       ``refused_too_many_items`` (more than 65,536 children), which lays no
       child out.
 
+   .. cpp:function:: std::span<const GeometryDeclaration> geometry() const& noexcept
+
 
    .. rubric:: Methods
 
@@ -305,6 +313,12 @@ gui_forms::BlockPanel
       collapses through its top and bottom edges when it is laid out at that
       border-box width as a block item of another block flow panel, which
       reads them; for any other panel it reports none.
+
+   .. cpp:function:: GeometryOutcome define_geometry(GeometryDeclaration declaration)
+
+      The panel's registered geometry (layout study 9.5), in declaration order, placed from the kept layout at each arrange that changed it and described behind the children. Placements: fill, around, between, edge, line (a line box), under, control, points; a block flow has no grid areas and no gaps. Each edit marks only the arrange; a refusal changes nothing. The borrow lasts until the next edit.
+
+   .. cpp:function:: GeometryOutcome remove_geometry(std::string_view name)
 
    .. cpp:function:: static const std::array<PropertyEntry, block_panel_property_count>& block_panel_property_entries() noexcept
 
@@ -360,6 +374,10 @@ gui_forms::BlockPanel
 
       Whether the last layout's item records use ``rem``.
 
+   .. cpp:function:: bool uses_device_pixel_units() const noexcept override
+
+      Overrides ``Control::uses_device_pixel_units``: Whether this control's layout reads physical lengths (``dpx``, a whole number of device pixels; gui-study item 25): then a display scale change lays it out again, at the settle's scale step. The CSS containers answer from their last layout; the default is false.
+
    .. cpp:function:: SemanticDescriptor semantic_descriptor() const override
 
       Overrides ``Control::semantic_descriptor``: Override to describe the control to assistive technology: role, name,
@@ -369,6 +387,18 @@ gui_forms::BlockPanel
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
       Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
+
+   .. cpp:function:: void on_paint(Painter& painter, Rect local_damage) override
+
+      *Protected.*
+
+      Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
+
+   .. cpp:function:: bool paints_scrolled_content() const noexcept override
+
+      *Protected.*
+
+      Overrides ``ScrollableControl::paints_scrolled_content``: True for a control that paints content of its own at the scroll position (a text box's lines), which a copy of its children's pixels would not move: its scrolls repaint the viewport. False by default: the scroll position moves only the children this class arranges.
 
    .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
 
@@ -392,7 +422,7 @@ gui_forms::BlockPanel
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 7 supported, 0 deferred, 0 excluded, 5 unclassified; 12 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 9 supported, 0 deferred, 0 excluded, 6 unclassified; 15 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -403,6 +433,10 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 7 su
      - Windows Forms
      - GUI.Forms
      - Status
+   * - property
+     - GUI.Forms-only
+     - ``geometry``
+     - unclassified (untested)
    * - property
      - GUI.Forms-only
      - ``laid_out_children``
@@ -437,11 +471,19 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 7 su
      - unclassified (untested)
    * - method
      - GUI.Forms-only
+     - ``define_geometry``
+     - supported
+   * - method
+     - GUI.Forms-only
      - ``item_layout``
      - supported
    * - method
      - GUI.Forms-only
      - ``item_positioning``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``remove_geometry``
      - supported
    * - method
      - GUI.Forms-only

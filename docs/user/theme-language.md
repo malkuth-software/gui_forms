@@ -64,6 +64,8 @@ Ancestors more than 256 levels up are not matched.
 | part | `::part(scroll-thumb)` |
 | part role | `::role(face)` |
 | state | `:hover` `:active` `:focus` `:focus-visible` `:checked` `:indeterminate` `:disabled` `:enabled` `:read-only` `:invalid` `:open` `:default`, and every other published state as `:state(drag-proximate)` |
+| relation fact | `:within(well)`, `:depth(1)` to `:depth(4)` (4 or deeper), `:edge(top, joined)` (a side, then `free`, `seam`, `well` or `joined`), `:on(shelf)`, `:near(fold)`: where a geometry panel's layout put the control (layout.md, Geometry); paint only, like a state |
+| geometry object | `well`, `seam`, `fold`, `shelf`, `relief` as subjects, with `#name` and classes: `flex-panel seam.between` |
 | custom state | `button::part(face):state(danger)`: a state the control type declares (below) |
 | either of | `button:is(:hover, :focus-visible)::part(face)`, at most 32 arguments |
 | either of, counting nothing | `button:where(.primary, #save)` |
@@ -75,7 +77,12 @@ Ancestors more than 256 levels up are not matched.
 
 The families are `window`, `panel`, `card`, `button`, `accent-button`,
 `command-button`, `choice`, `editor`, `menu-item`, `selection`, `progress`, `tool-tip`,
-`link` and `visited-link`. An `:item()` selects a node canvas's node, port or link
+`link`, `visited-link`, `notice`, `badge` and `popup`. `:family(popup)` is the one
+surface every popup draws its plate and text from: a menu, a drop-down list, a lookup
+list and a date picker's calendar. A theme styles all of them with one rule, as a WinUI
+flyout presenter style does, and a `menu-item` or `selection` rule styles the rows on it.
+The family says nothing about elevation: stacking is drawn by the overlay shadow alone.
+The `popup` surface selector names a native popup window, not this family. An `:item()` selects a node canvas's node, port or link
 ([Control-specific theme properties](theme-control-parts.md#the-node-canvas)), never a
 control's own part.
 

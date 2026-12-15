@@ -1277,6 +1277,10 @@ Related types
 
       The dot of a modified page, while its close button is not shown.
 
+   .. cpp:member:: PartGeometry tab_status
+
+      The page's status hint (PageRecord::status) after the label: its text, or "!" for attention; absent without a hint.
+
    .. cpp:member:: PartGeometry tab_close
 
       The :cpp:member:`tab_close <gui_forms::PageStrip::ItemParts::tab_close>` part of one realized item: its bounds, presence and states (PartGeometry).

@@ -836,6 +836,10 @@ Related types
 
       Default: ``{true}``.
 
+   .. cpp:member:: bool assistive_technology_active
+
+      PresentationSettings::assistive_technology_active: the host says an assistive technology reads the window.
+
    .. cpp:member:: std::string theme_id
 
    .. cpp:member:: bool window_active

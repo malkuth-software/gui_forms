@@ -9,16 +9,16 @@ else. The build generates a C++ class from it.
 <!-- forms/settings.form -->
 <form xmlns="urn:gui-forms:form:1" id="settings.window"
     text="Settings"
-    client-size="480 320"
+    client-size="content"
     accept-button="settings.ok">
-  <panel id="settings.root">
-    <check-box id="settings.autosave" text="Save automatically" bounds="16 16 300 28">
+  <flex-panel id="settings.root" padding="16" style="flex-direction: column; row-gap: 1rem">
+    <check-box id="settings.autosave" text="Save automatically">
       <bind property="checked" to="autosave"/>
     </check-box>
-    <button id="settings.ok" text="OK" bounds="376 272 88 32" classes="default-action">
+    <button id="settings.ok" text="OK" classes="default-action" item-style="align-self: end">
       <bind property="command" to="accept"/>
     </button>
-  </panel>
+  </flex-panel>
 </form>
 ```
 
@@ -41,6 +41,11 @@ gui_forms_add_form(my_app forms/settings.form CLASS SettingsWindow NAMESPACE my_
 - **No look, no code.** Colours and fonts belong to the theme (E813); the
   form names roles with `classes`. Handlers and rules belong to program code
   (E816 for an `on-...` handler attribute).
+- **Layout panels place the controls.** A FlexPanel, GridPanel or
+  BlockPanel places its children, and each takes its content's size; a
+  child of one writes no `bounds` (E822). Placing by coordinates is the
+  exception, on a panel or group box that writes `placement="absolute"`.
+  `client-size="content"` sizes the window to its control.
 - **Grids** declare spans and place children by area or cell:
   `<span name="footer" anchor="2 0" columns="3"/>`, then `area="footer"` or
   `cell="0 2"` on a child.
@@ -48,5 +53,5 @@ gui_forms_add_form(my_app forms/settings.form CLASS SettingsWindow NAMESPACE my_
   edit of one property changes only its bytes.
 
 Every defect is reported at build time with its code, file, line and column
-(E801 to E821, E999). Full page, with the refusal table:
+(E801 to E823, E999). Full page, with the refusal table:
 [Forms](https://gui-forms.readthedocs.io/en/latest/user/forms.html).

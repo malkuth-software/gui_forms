@@ -811,7 +811,7 @@ gui_forms::TreeListView
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 37 supported, 0 deferred, 0 excluded, 6 unclassified; 43 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 38 supported, 0 deferred, 0 excluded, 5 unclassified; 43 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -869,7 +869,7 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 37 s
    * - property
      - GUI.Forms-only
      - ``scroll_snap``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``sort_column``

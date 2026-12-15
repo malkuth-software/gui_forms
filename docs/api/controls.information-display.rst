@@ -405,6 +405,8 @@ Related types
      - The smallest value shown until a gesture or a fit moves the view; finite (std::invalid_argument otherwise).
    * - :cpp:class:`PlotAxisItemScaleCapability <gui_forms::PlotAxisItemScaleCapability>`
      - How the axis maps values: linear, log10, symlog, time (UTC seconds) or category.
+   * - :cpp:class:`PlotCandlestickSeries <gui_forms::PlotCandlestickSeries>`
+     - Candles over a time or index x axis; rising candles in the rising colour (by default the series colour), falling ones in the falling colour.
    * - :cpp:class:`PlotCustomExtent <gui_forms::PlotCustomExtent>`
      - The data rectangle a custom series covers, in its axes' units; either range invalid (PlotRange::valid) when it covers nothing.
    * - :cpp:class:`PlotCustomSeries <gui_forms::PlotCustomSeries>`
@@ -423,6 +425,10 @@ Related types
      - A point the pointer or the keyboard cursor picked (PlotView::point_picked).
    * - :cpp:class:`PlotQuery <gui_forms::PlotQuery>`
      - A query rectangle (Ctrl + right drag, owner ruling 3a) in the first axes' data units (PlotView::selection_changed); ``present`` false when the selection was cleared.
+   * - :cpp:class:`PlotRadarSeries <gui_forms::PlotRadarSeries>`
+     - Radar (spider) polygons over shared spokes, drawn in data units about the origin ([-1, 1] both ways), so the plot's fit keeps them round when its aspect is locked.
+   * - :cpp:class:`PlotSankeySeries <gui_forms::PlotSankeySeries>`
+     - A Sankey diagram laid out in the unit square of data space: nodes as boxes in the series colour, bands in their source node's colour (the colours given, cycled, or the series colour) at ``band_alpha``.
    * - :cpp:class:`PlotSeriesItemCapabilities <gui_forms::PlotSeriesItemCapabilities>`
      - Every PlotSeriesItem capability, in the order the declaring class takes them.
    * - :cpp:class:`PlotSeriesItemHiddenCapability <gui_forms::PlotSeriesItemHiddenCapability>`
@@ -3891,6 +3897,43 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:class:: PlotCandlestickSeries final : public PlotCustomSeries
+
+   ``#include <gui_forms/controls/plot_series_chart_marks.hpp>`` (:src:`source <include/gui_forms/controls/plot_series_chart_marks.hpp>`)
+
+   Candles over a time or index x axis; rising candles in the rising colour (by default the series colour), falling ones in the falling colour.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: std::span<const plots::Candle> candles() const& noexcept
+
+   .. cpp:function:: void set_candles(std::span<const plots::Candle> candles, double body_width)
+
+      Copies :cpp:func:`candles <gui_forms::PlotCandlestickSeries::candles>` (each valid_candle). ``body_width`` is in x units.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: void set_colors(Color rising, Color falling) noexcept
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: PlotCustomExtent extent() const override
+
+      Overrides ``PlotCustomSeries::extent``: The data it covers, for fitting the axes.
+
+   .. cpp:function:: plots::MarkStatistics paint(Painter& painter, const plots::PlotTransform& transform, plots::SeriesMarkPainter& marks, Color color) override
+
+      Overrides ``PlotCustomSeries::paint``: Draws the marks through ``painter`` under the plot's clip, mapping data through ``transform``. ``color`` is the series' theme color (plot_series_color); ``marks`` is the plot's reused mark painter.
+
+   .. cpp:function:: plots::PickResult pick(Point device, const plots::PlotTransform& transform) const override
+
+      The candle whose wick or body holds the pointer's x (element its index, y its close).
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: PlotCustomExtent final
 
    ``#include <gui_forms/controls/plot_series_item_custom.hpp>`` (:src:`source <include/gui_forms/controls/plot_series_item_custom.hpp>`)
@@ -4151,6 +4194,71 @@ Related types
    .. cpp:member:: double y_minimum
 
    .. cpp:member:: double y_maximum
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: PlotRadarSeries final : public PlotCustomSeries
+
+   ``#include <gui_forms/controls/plot_series_chart_marks.hpp>`` (:src:`source <include/gui_forms/controls/plot_series_chart_marks.hpp>`)
+
+   Radar (spider) polygons over shared spokes, drawn in data units about the origin ([-1, 1] both ways), so the plot's fit keeps them round when its aspect is locked. Each polygon fills with its colour at ``fill_alpha`` and is outlined in it.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: void set_polygons(const plots::RadarFrame& frame, std::span<const double> values)
+
+      ``values`` row-major: one row of frame.axes values per polygon.
+
+   .. cpp:function:: void set_style(std::uint8_t fill_alpha, double outline_width) noexcept
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: PlotCustomExtent extent() const override
+
+      Overrides ``PlotCustomSeries::extent``: The data it covers, for fitting the axes.
+
+   .. cpp:function:: plots::MarkStatistics paint(Painter& painter, const plots::PlotTransform& transform, plots::SeriesMarkPainter& marks, Color color) override
+
+      Overrides ``PlotCustomSeries::paint``: Draws the marks through ``painter`` under the plot's clip, mapping data through ``transform``. ``color`` is the series' theme color (plot_series_color); ``marks`` is the plot's reused mark painter.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: PlotSankeySeries final : public PlotCustomSeries
+
+   ``#include <gui_forms/controls/plot_series_chart_marks.hpp>`` (:src:`source <include/gui_forms/controls/plot_series_chart_marks.hpp>`)
+
+   A Sankey diagram laid out in the unit square of data space: nodes as boxes in the series colour, bands in their source node's colour (the colours given, cycled, or the series colour) at ``band_alpha``.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: std::span<const Rect> nodes() const& noexcept
+
+   .. cpp:function:: std::span<const plots::SankeyBand> bands() const& noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: void set_flows(std::span<const std::size_t> columns, std::span<const plots::SankeyLink> links, const plots::SankeyLayoutOptions& options)
+
+   .. cpp:function:: void set_colors(std::span<const Color> node_colors, std::uint8_t band_alpha)
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: PlotCustomExtent extent() const override
+
+      Overrides ``PlotCustomSeries::extent``: The data it covers, for fitting the axes.
+
+   .. cpp:function:: plots::MarkStatistics paint(Painter& painter, const plots::PlotTransform& transform, plots::SeriesMarkPainter& marks, Color color) override
+
+      Overrides ``PlotCustomSeries::paint``: Draws the marks through ``painter`` under the plot's clip, mapping data through ``transform``. ``color`` is the series' theme color (plot_series_color); ``marks`` is the plot's reused mark painter.
+
+   .. cpp:member:: constexpr std::size_t band_steps
+
+      Chords per band edge. Default: ``32U``.
 
 .. cpp:namespace:: gui_forms
 

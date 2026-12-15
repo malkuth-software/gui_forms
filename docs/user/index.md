@@ -20,6 +20,7 @@ or [diagnose a problem](debugging.md). Look up individual types in the
 
 why-gui-forms
 about-gui-forms
+anywhere-from-anywhere
 get-started
 first-window
 download
@@ -35,6 +36,7 @@ lifecycle
 multiple-windows
 overlays-popups-and-splash
 host-dialogs
+application-identity
 business-card
 window-band
 transparency
@@ -66,6 +68,7 @@ converting-an-app
 values-commands-and-binding
 rules
 data-binding
+settings-schema
 a661-definition-files
 ```
 
@@ -83,8 +86,10 @@ layer-order
 animation-and-live-content
 surfaces
 live-surfaces
+graphics-engine
 sub-surfaces
 content-surfaces
+frame-programs
 ```
 
 ```{toctree}
