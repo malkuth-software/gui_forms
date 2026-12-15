@@ -21,10 +21,6 @@ namespace gui_forms {
 
 ScaledPanel::ScaledPanel(StableId stable_id, Size initial_design_size) : Panel(std::move(stable_id)) {
     design_size = initial_design_size;
-    // It scales its design to fit, never scrolls it (auto_scroll is on by
-    // default since 2b739f0ae, and a scroll would answer the design's
-    // overflow before the stretch).
-    auto_scroll = false;
 }
 
 void ScaledPanel::add_at(Control::Ptr child, Rect design_bounds) {
