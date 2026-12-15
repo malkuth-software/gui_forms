@@ -480,6 +480,15 @@ void append_semantic_nodes(const Control::Ptr& control,
                             std::make_move_iterator(virtual_children.end()));
     }
     if (!descriptor.exposed) {
+        // The nodes take the place of this control's, so its language
+        // reaches those that set none, as it would through its node.
+        if (!descriptor.language.empty()) {
+            for (SemanticNode& descendant : descendants) {
+                if (descendant.language.empty()) {
+                    descendant.language = descriptor.language;
+                }
+            }
+        }
         destination.insert(destination.end(),
                            std::make_move_iterator(descendants.begin()),
                            std::make_move_iterator(descendants.end()));
