@@ -186,6 +186,8 @@ using gui_forms::host::macos::MacAccessibilityChanges;
 - (NSRange)answerAccessibilityStyleRangeForIndex:(NSInteger)index;
 - (BOOL)answerIsAccessibilitySelectorAllowed:(SEL)selector;
 - (BOOL)answerAccessibilityIsAttributeSettable:(NSAccessibilityAttributeName)attribute;
+- (NSArray*)answerAccessibilityActionNames;
+- (void)answerAccessibilityPerformAction:(NSAccessibilityActionName)action;
 @end
 
 namespace gui_forms::host::macos {
