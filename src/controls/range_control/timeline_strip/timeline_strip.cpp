@@ -3,6 +3,7 @@
 
 #include "gui_forms/control/product/resolved_product.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -31,6 +32,9 @@ constexpr double thumb_padding = 4.0;
 // down a horizontal one.
 constexpr double preferred_vertical_breadth = 96.0;
 constexpr double preferred_horizontal_breadth = 28.0;
+// The length along the axis where the container leaves it unbounded
+// (a max-content query): a natural size, not the query's extent.
+constexpr double preferred_length = 200.0;
 
 constexpr stx::Array<PartField<TimelineStrip::Parts>, 5> strip_part_fields{{
     {.declaration = {.name = "region", .role = PartRole::region, .composed_from = {}, .states = {}},
@@ -277,10 +281,12 @@ Rect TimelineStrip::thumb_face() const noexcept {
 Size TimelineStrip::measure(const Size available) {
     const Rect requested = requested_bounds();
     const bool upright = vertical();
+    const double along_width = available.width >= practical_unbounded_extent ? preferred_length : available.width;
+    const double along_height = available.height >= practical_unbounded_extent ? preferred_length : available.height;
     const double width = requested.width > 0.0 ? requested.width
-                                               : (upright ? preferred_vertical_breadth : available.width);
+                                               : (upright ? preferred_vertical_breadth : along_width);
     const double height = requested.height > 0.0 ? requested.height
-                                                 : (upright ? available.height : preferred_horizontal_breadth);
+                                                 : (upright ? along_height : preferred_horizontal_breadth);
     const Size measured{std::min(available.width, width), std::min(available.height, height)};
     return measured;
 }

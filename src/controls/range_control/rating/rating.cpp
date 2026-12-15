@@ -123,6 +123,27 @@ Rect Rating::item_bounds(const std::size_t index) const noexcept {
     return square;
 }
 
+namespace {
+
+// The next step from `value` towards `direction` (+1 or -1) on the grid
+// of `unit` from `low`, within the range: one step from a value on the
+// grid, else the first step past it, so an arrow key from a value off the
+// grid lands on the step it was between.
+struct next_step_t final {
+    double operator()(const double value, const double direction, const double low, const double high,
+                      const double unit) const noexcept {
+        const double steps = (value - low) / unit;
+        const double whole = std::round(steps);
+        const bool on_grid = std::abs(steps - whole) <= 1.0e-9;
+        const double next = on_grid ? whole + direction : (direction > 0.0 ? std::ceil(steps) : std::floor(steps));
+        const double result = std::clamp(low + next * unit, low, high);
+        return result;
+    }
+};
+inline constexpr next_step_t next_step{};
+
+} // namespace
+
 double Rating::on_step(const double requested) const noexcept {
     const double low = minimum.read();
     const double high = maximum.read();
@@ -322,12 +343,12 @@ void Rating::on_key_down(KeyEventArgs& arguments) {
     switch (key) {
     case PhysicalKey::left:
     case PhysicalKey::down:
-        next = on_step(value.read() - step());
+        next = next_step(value.read(), -1.0, minimum.read(), maximum.read(), step());
         action = RangeAction::small_decrement;
         break;
     case PhysicalKey::right:
     case PhysicalKey::up:
-        next = on_step(value.read() + step());
+        next = next_step(value.read(), 1.0, minimum.read(), maximum.read(), step());
         action = RangeAction::small_increment;
         break;
     case PhysicalKey::page_down:
