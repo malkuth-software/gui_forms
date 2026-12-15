@@ -322,6 +322,10 @@ void DataGridView::initialize_control_tree() {
     (*editor_).font = font.read();
     vertical_bar_ = make_control<VScrollBar>(StableId(prefix + ".vertical-scroll"));
     horizontal_bar_ = make_control<HScrollBar>(StableId(prefix + ".horizontal-scroll"));
+    // Named as ScrollableControl names its own bars' nodes: a bar publishes
+    // increment, decrement and set_value, and an action needs a name.
+    (*vertical_bar_).accessible_name = "Vertical scroll bar";
+    (*horizontal_bar_).accessible_name = "Horizontal scroll bar";
     // The bars scroll the grid; keyboard focus stays on the grid.
     (*vertical_bar_).focusable = false;
     (*horizontal_bar_).focusable = false;

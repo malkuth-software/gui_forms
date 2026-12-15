@@ -100,6 +100,7 @@
         classes="shell-canvas"
         bounds="238 34 1042 742"
         dock="fill"
-        landmark="main"/>
+        landmark="main"
+        accessible-name="Page"/>
   </panel>
 </form>

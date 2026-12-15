@@ -258,6 +258,10 @@ void ListView::initialize_control_tree() {
     const std::string prefix(stable_id().value());
     vertical_bar_ = make_control<VScrollBar>(StableId(prefix + ".vertical-scroll-bar"));
     horizontal_bar_ = make_control<HScrollBar>(StableId(prefix + ".horizontal-scroll-bar"));
+    // Named as ScrollableControl names its own bars' nodes: a bar publishes
+    // increment, decrement and set_value, and an action needs a name.
+    (*vertical_bar_).accessible_name = "Vertical scroll bar";
+    (*horizontal_bar_).accessible_name = "Horizontal scroll bar";
     // The bars scroll with the pointer; the keyboard scrolls the view itself.
     (*vertical_bar_).focusable = false;
     (*horizontal_bar_).focusable = false;
