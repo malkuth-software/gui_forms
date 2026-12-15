@@ -242,6 +242,35 @@ From C
   `controls.focus_state` reads Focused and ContainsFocus.
   `windows.focused_control` reads a window's focused control.
 
+### The focus ring
+
+The window draws the focus ring, not the control. GUI.Forms takes the window's MCP sign
+(the outer band's sweep, `WindowBandState::sweeping`) and makes it small: a sapphire
+stroke around the active control with two gold glints that taper both ways, on opposite
+corners. The ring sits above every plane and overlay. It follows the control's `focus`
+part, or its client rectangle when the control declares none.
+
+- **Never invalidates.** The ring is computed at the settle from committed layout. A move
+  damages its old and new rectangles in the overlay plane only, and the controls beneath
+  are presented again from their retained chunks. Focus moves the ring in one frame,
+  with nothing animated between. A control's own `focus` part stands down while its
+  window draws the ring; item cues such as a row's `item_focus` stay the control's.
+- **Never clipped.** No control's clip or scroll viewport cuts the ring. A control
+  scrolled wholly out of its viewport shows none.
+- **Physical lengths.** The stroke is 3 device pixels wide and lies 2 device pixels
+  outside the part at every display scale.
+- **Soft pulse.** The gold breathes once every two seconds, stepped at 24 frames a second
+  by an ambient wake that damages only the ring. Reduced motion, ambient motion off and
+  an occluded window hold it still at full gold.
+- **Theme.** A theme whose keys take no focus outline (`outline-style: none`) draws no
+  ring. Forced high contrast draws the palette's focus colour, solid and still.
+- **Shown when** the focus cue is visible (`SurfaceRoot::focus_cue_visible`): keyboard
+  and semantic navigation show it; a primary-pointer focus does not.
+
+Window captures (`capture_window`) include the ring as the screen shows it.
+WPF and WinUI draw the focus visual in an adorner layer too, but they lay it out as an
+element per control. Here the window draws one ring, and it costs no layout.
+
 ## Activation and dialog keys
 
 The window holds retained accept and cancel targets. Return activates the

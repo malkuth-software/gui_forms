@@ -15,6 +15,7 @@
 #include "gui_forms/engine/theme_engine/theme_engine.hpp"
 #include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
+#include "../../surface_root/access/surface_engine_access.hpp"
 #include "gui_forms/surface_material/painting/surface_material_painting.hpp"
 #include "gui_forms/theme/theme/theme.hpp"
 #include "gui_forms/types/painter/painter.hpp"
@@ -2028,6 +2029,15 @@ void paint_part_with_built_in_recipe(Painter& painter, const Control& control, c
     if (part.role == PartRole::shadow) {
         paint_overlay_shadow(painter, part, recipe, theme.overlay_shadow(context.high_contrast));
         return;
+    }
+    // The control's own focus part stands down where its window draws the
+    // ring over the overlay plane (gui-study item 26); an item's focus
+    // part (`item_focus`, a row's cue) is the control's to draw.
+    if (part.role == PartRole::focus && part_name == "focus") {
+        const SurfaceRoot* const window = control.attached_surface_root();
+        if (window != nullptr && detail::SurfaceEngineAccess::draws_focus_ring(*window)) {
+            return;
+        }
     }
     // Authored colours (owner decision T4-1) stand in a copy of the recipe,
     // made only for a part that carries them, and never in high contrast;

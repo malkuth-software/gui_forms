@@ -216,6 +216,10 @@ public:
         return root.engine_recorders();
     }
     static void ensure_layout(SurfaceRoot& root, bool read_barrier) { root.ensure_layout(read_barrier); }
+    static void refresh_focus_ring(SurfaceRoot& root) { root.refresh_focus_ring(); }
+    static void emit_focus_ring(SurfaceRoot& root, Painter* direct, std::span<const Rect> painted) {
+        root.emit_focus_ring(direct, painted);
+    }
     [[nodiscard]] static bool find_paint_cover(SurfaceRoot& root, const Control::Ptr& control,
                                                const ScaleFrame& parent_frame, Rect damage, PaintPlane plane,
                                                std::vector<Control::Ptr>& path) {

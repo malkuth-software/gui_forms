@@ -2362,6 +2362,22 @@ protected:
     // and disconnects it otherwise. Root thread; does nothing on a root
     // with no Window.
     void refresh_band();
+    // The focus ring at the settle (gui-study item 26): where the focused
+    // control lies now, read from committed geometry after the layout,
+    // whether the cue shows and its colours. A ring that moved damages its
+    // old and new rectangles in the overlay plane only: no control is
+    // invalidated. Arms the pulse wake while a ring shows and motion runs,
+    // and disconnects it otherwise. Root thread.
+    void refresh_focus_ring();
+    // The pulse wake: the gold breathes one step, the ring's rectangle is
+    // damaged in the overlay plane, and the next wake is armed.
+    void focus_ring_due(FrameTime now);
+    // Draws the ring, clipped only to each painted rectangle: no control's
+    // clip or scroll viewport cuts it.
+    void paint_focus_ring(Painter& candidate, std::span<const Rect> painted);
+    // Damages `ring`'s rectangle (its outline grown by its width) in the
+    // overlay plane and asks for a paint; nothing for an empty one.
+    void damage_focus_ring_rect(Rect ring);
     // Damages the four strips of a band `widths` wide along the client
     // area's edges, in the overlay plane (the band is drawn after it), and
     // asks for a paint.
@@ -3521,6 +3537,10 @@ private:
     void emit_wash_end(Painter* direct);
     void emit_veil(Painter* direct, std::span<const Rect> painted);
     void emit_band(Painter* direct, std::span<const Rect> painted);
+    // The focus ring over the overlay plane (gui-study item 26;
+    // surface_root_focus_ring.cpp), recorded each frame it draws, as the
+    // veil is: nothing while no ring shows.
+    void emit_focus_ring(Painter* direct, std::span<const Rect> painted);
     // Drawing sub-plan 9: the window's pieces as chunks whose lists the
     // window writes itself, with no recorder, no painter call and no
     // recorded command (surface_root_direct_items.cpp). Null where a piece
@@ -4233,6 +4253,35 @@ private:
         WindowCornerReport corners{};
     };
     BandRecord band_{};
+    // The focus ring (gui-study item 26): the MCP band's sweep made small,
+    // sapphire with gold, drawn around the focused control in the overlay
+    // plane. Set only by refresh_focus_ring and focus_ring_due.
+    struct FocusRingRecord final {
+        // Whether the window draws focus rings at all: the controls' own
+        // `focus` parts stand down while it does.
+        bool enabled{true};
+        // Whether a ring shows now, and its centre line in client
+        // coordinates, corner radius and width (logical units, from
+        // device pixels).
+        bool shown{};
+        Rect line{};
+        double radius{};
+        double width{};
+        // The sapphire ground and the gold that runs over it; one solid
+        // colour (high contrast's focus colour) when `solid`.
+        Color sapphire{};
+        Color gold{};
+        bool solid{};
+        // The soft pulse: whether it runs (a ring shows and ambient motion
+        // is not suppressed), when it started, the gold's share now (1 at
+        // rest) and the frames it has damaged the ring for.
+        bool pulsing{};
+        FrameTime pulse_start{};
+        double gold_share{1.0};
+        std::uint64_t pulse_frames{};
+        FrameRequestToken pulse_wake{};
+    };
+    FocusRingRecord focus_ring_{};
     double scale_{1.0};
     PresentationSettings presentation_settings_{};
     // The window's own settings (from its application, its host or the
@@ -5084,6 +5133,8 @@ private:
     void band_flash_due(FrameTime now);
     // The flash wake's target (window_band.cpp).
     struct BandFlashWake;
+    // The focus ring's pulse wake target (surface_root_focus_ring.cpp).
+    struct FocusRingWake;
     // Draws what the last gather found; gathers nothing (stage C, 2.3: the
     // gather runs in settle_for_presenting, before presenting).
     void paint_model_veil(Painter& candidate, std::span<const Rect> painted);
