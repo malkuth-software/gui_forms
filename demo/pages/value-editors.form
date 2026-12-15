@@ -59,9 +59,9 @@
                 flag-names="Top Left Right Bottom"
                 checked-flags="Top Left"/>
           </pair>
-          <span anchor="1 0" columns="3"/>
+          <span anchor="2 0" columns="3"/>
           <label id="gallery.value-editors.editor-status"
-              cell="1 0"
+              cell="2 0"
               text="Enter commits · Esc restores · F4 drops the flags list down"
               classes="positive note-medium"
               text-wrapping="word"
