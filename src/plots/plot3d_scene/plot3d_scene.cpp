@@ -3,6 +3,7 @@
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 
 #include "gui_forms/plots/scale/scale.hpp"
+#include "stxlib/rounding.hpp"
 
 #include "stxlib/conv.hpp"
 
@@ -1429,8 +1430,8 @@ Plot3DHit Plot3DScene::hit(Point point) const {
         const double row_at = original_index(item.row_nodes, v);
         const double column_at = original_index(item.column_nodes, u);
         result.surface_parameter = std::array<double, 2>{row_at, column_at};
-        const std::size_t nearest_row = static_cast<std::size_t>(std::lround(row_at));
-        const std::size_t nearest_column = static_cast<std::size_t>(std::lround(column_at));
+        const std::size_t nearest_row = static_cast<std::size_t>(stxlib::round_to_i64_saturated(row_at));
+        const std::size_t nearest_column = static_cast<std::size_t>(stxlib::round_to_i64_saturated(column_at));
         result.index = std::min(nearest_row, item.rows - 1U) * item.columns + std::min(nearest_column, item.columns - 1U);
         result.data_point = std::array<double, 3>{from_box(state, 0U, position.x), from_box(state, 1U, position.y), height};
         result.depth = dot(position - state.view.eye(), state.view.forward());

@@ -4,6 +4,7 @@
 #include "gui_forms/drawing.hpp"
 #include "stxlib/math.hpp"
 #include "gui_forms/types/linear_light/linear_light.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <algorithm>
 #include <array>
@@ -372,7 +373,7 @@ inline void require_blend_positions(std::span<const double> positions,
     if (value >= 1.0) {
         return 255U;
     }
-    return static_cast<std::uint8_t>(std::lround(value * 255.0));
+    return static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(value * 255.0));
 }
 
 [[nodiscard]] inline std::size_t pixel_offset(const PixelStorage& storage,

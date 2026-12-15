@@ -1,6 +1,7 @@
 #include "pages.hpp"
 #include "gui_forms/controls/splitter.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "stxlib/rounding.hpp"
 
 #include "dock-and-anchor_form.hpp"
 
@@ -82,7 +83,7 @@ private:
     }
 
     void on_splitter_moved(const SplitterMoveEvent& move) {
-        const long width = std::lround(move.split_position);
+        const std::int64_t width = stxlib::round_to_i64_saturated(move.split_position);
         report("Splitter · Folders is " + std::to_string(width) + " wide");
     }
 

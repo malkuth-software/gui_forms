@@ -1,5 +1,6 @@
 #include "windows_accessibility.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "stxlib/rounding.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 
 #include "windows_automation.hpp"
@@ -881,10 +882,10 @@ HRESULT MsaaElement::answer_accLocation(LONG* x, LONG* y, LONG* width, LONG* hei
     const double scale = (*source_).scale;
     POINT origin{};
     ClientToScreen((*source_).hwnd, &origin);
-    *x = origin.x + static_cast<LONG>(std::lround(bounds.x * scale));
-    *y = origin.y + static_cast<LONG>(std::lround(bounds.y * scale));
-    *width = static_cast<LONG>(std::lround(bounds.width * scale));
-    *height = static_cast<LONG>(std::lround(bounds.height * scale));
+    *x = origin.x + static_cast<LONG>(stxlib::round_to_i64_saturated(bounds.x * scale));
+    *y = origin.y + static_cast<LONG>(stxlib::round_to_i64_saturated(bounds.y * scale));
+    *width = static_cast<LONG>(stxlib::round_to_i64_saturated(bounds.width * scale));
+    *height = static_cast<LONG>(stxlib::round_to_i64_saturated(bounds.height * scale));
     return S_OK;
 }
 HRESULT STDMETHODCALLTYPE MsaaElement::accLocation(LONG* x, LONG* y, LONG* width, LONG* height, VARIANT child) {

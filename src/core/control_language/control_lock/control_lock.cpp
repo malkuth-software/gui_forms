@@ -5,9 +5,11 @@
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -101,8 +103,19 @@ bool read_version(const std::string_view text, std::uint32_t& major, std::uint32
     if (text.find('.', dot + 1U) != std::string_view::npos) {
         return false;
     }
-    major = static_cast<std::uint32_t>(std::strtoul(std::string(major_text).c_str(), nullptr, 10));
-    minor = static_cast<std::uint32_t>(std::strtoul(std::string(minor_text).c_str(), nullptr, 10));
+    // Each part is one to six digits (checked above), so from_chars reads
+    // all of it and the value fits 32 bits.
+    std::uint32_t read_major = 0U;
+    std::uint32_t read_minor = 0U;
+    const std::from_chars_result major_read =
+        std::from_chars(major_text.data(), major_text.data() + major_text.size(), read_major);
+    const std::from_chars_result minor_read =
+        std::from_chars(minor_text.data(), minor_text.data() + minor_text.size(), read_minor);
+    if (major_read.ec != std::errc{} || minor_read.ec != std::errc{}) {
+        return false;
+    }
+    major = read_major;
+    minor = read_minor;
     return true;
 }
 

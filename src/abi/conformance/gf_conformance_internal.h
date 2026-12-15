@@ -6,6 +6,7 @@
 #include "gf_conformance.h"
 
 #include "gf_conformance_pthread.h"
+#include <inttypes.h>
 #include <stdint.h>
 #include <stdio.h>
 

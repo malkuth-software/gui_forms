@@ -135,10 +135,10 @@ public:
         size_ += taken;
     }
 
-    void append_number(const unsigned long long value) noexcept {
+    void append_number(const std::uint64_t value) noexcept {
         std::array<char, 24U> digits{};
         std::size_t first = digits.size();
-        unsigned long long left = value;
+        std::uint64_t left = value;
         do {
             first = first - 1U;
             digits[first] = static_cast<char>('0' + static_cast<std::int32_t>(left % 10U));
@@ -148,11 +148,11 @@ public:
     }
 
     // "0x" and lower-case hexadecimal digits, as "%llx" printed them.
-    void append_hex(const unsigned long long value) noexcept {
+    void append_hex(const std::uint64_t value) noexcept {
         constexpr std::string_view hex_digits = "0123456789abcdef";
         std::array<char, 24U> digits{};
         std::size_t first = digits.size();
-        unsigned long long left = value;
+        std::uint64_t left = value;
         do {
             first = first - 1U;
             digits[first] = hex_digits[static_cast<std::size_t>(left & 0xFU)];
@@ -214,7 +214,7 @@ void append_code_address(ReportLine& line, const stxlib::uptr value, const CodeA
     const stxlib::OperationResult<stxlib::AddressDescription> described =
         stxlib::describe_address(looked_up, image_view, symbol_view);
     if (!described.succeeded()) {
-        line.append_hex(static_cast<unsigned long long>(value));
+        line.append_hex(static_cast<std::uint64_t>(value));
         return;
     }
     const stxlib::AddressDescription& description = *described.value();
@@ -222,7 +222,7 @@ void append_code_address(ReportLine& line, const stxlib::uptr value, const CodeA
     const stxlib::uptr offset = value - description.image_base;
     line.append(image.empty() ? std::string_view("?") : image);
     line.append("+");
-    line.append_hex(static_cast<unsigned long long>(offset));
+    line.append_hex(static_cast<std::uint64_t>(offset));
     if (description.symbol_name.count() != 0U) {
         const std::string_view symbol(description.symbol_name.data(), description.symbol_name.count());
         line.append(" (");
@@ -246,7 +246,7 @@ void write_stack() noexcept {
     for (stxlib::usize index = 0U; index < count; ++index) {
         ReportLine line;
         line.append("  #");
-        line.append_number(static_cast<unsigned long long>(index));
+        line.append_number(static_cast<std::uint64_t>(index));
         line.append(" ");
         append_code_address(line, frames[index], CodeAddressKind::return_address);
         line.write();
@@ -276,7 +276,7 @@ void write_shadow_frames(const FailureSnapshot& snapshot) noexcept {
         line.append("  #");
         line.append_number(index);
         line.append(" kind ");
-        line.append_number(static_cast<unsigned long long>(frame.kind));
+        line.append_number(static_cast<std::uint64_t>(frame.kind));
         if (frame.kind == ShadowFrameKind::library_call) {
             line.append(" table ");
             line.append_number(frame.interface_id);
@@ -306,9 +306,9 @@ void write_record_facts(const stxlib::ErrorRecord& record) noexcept {
     const stxlib::ForeignCode foreign = record.foreign();
     if (foreign.present()) {
         facts.append(" foreign ");
-        facts.append_number(static_cast<unsigned long long>(foreign.family()));
+        facts.append_number(static_cast<std::uint64_t>(foreign.family()));
         facts.append(" ");
-        facts.append_number(static_cast<unsigned long long>(foreign.value()));
+        facts.append_number(static_cast<std::uint64_t>(foreign.value()));
     }
     facts.append(" sequence ");
     facts.append_number(record.sequence());
@@ -347,7 +347,7 @@ void write_throw_trace(const stxlib::ErrorRecord& record) noexcept {
     for (std::size_t index = 0U; index < count; ++index) {
         ReportLine line;
         line.append("  #");
-        line.append_number(static_cast<unsigned long long>(index));
+        line.append_number(static_cast<std::uint64_t>(index));
         line.append(" ");
         append_code_address(line, trace[index], CodeAddressKind::return_address);
         line.write();
@@ -442,7 +442,7 @@ void write_fail_fast_text(const std::string_view text) noexcept {
     line.write_partial();
 }
 
-void write_fail_fast_number(const unsigned long long value) noexcept {
+void write_fail_fast_number(const std::uint64_t value) noexcept {
     ReportLine line;
     line.append_number(value);
     line.write_partial();

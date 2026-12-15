@@ -12,6 +12,7 @@
 #include "gui_forms/text.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <algorithm>
 #include <array>
@@ -688,7 +689,7 @@ SemanticDescriptor FontDialog::semantic_descriptor() const {
     std::string value(face.family);
     value += selection_.weight >= 700U ? " Bold" : "";
     value += selection_.italic ? " Italic" : "";
-    value += " " + std::to_string(static_cast<std::int32_t>(std::lround(selection_.size)));
+    value += " " + std::to_string(static_cast<std::int32_t>(stxlib::round_to_i64_saturated(selection_.size)));
     descriptor.value = value;
     descriptor.description = accessible_description.read();
     descriptor.actions = {SemanticAction::focus};

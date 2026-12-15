@@ -4,6 +4,7 @@
 #include "stxlib/math.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
 #include "gui_forms/prepared_text/types/prepared_text_types.hpp"
+#include "stxlib/rounding.hpp"
 #include "../../theme/theme/material_layers.hpp"
 #include "painter_support.hpp"
 #include "text_turn.hpp"
@@ -216,7 +217,7 @@ void Painter::draw_box_shadow(Rect rect, double corner_radius, Point offset,
         const double amount = static_cast<double>(ring) / rings;
         const double expansion = spread + extent * amount;
         Color ring_color = color;
-        ring_color.alpha = static_cast<std::uint8_t>(std::lround(
+        ring_color.alpha = static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(
             static_cast<double>(color.alpha) * (1.0 - amount) /
             static_cast<double>(rings)));
         stroke_rounded_rect(
@@ -246,7 +247,7 @@ void Painter::draw_inset_box_shadow(Rect rect, double corner_radius,
         const double amount = static_cast<double>(ring) /
                               static_cast<double>(rings - 1U);
         Color ring_color = color;
-        ring_color.alpha = static_cast<std::uint8_t>(std::lround(
+        ring_color.alpha = static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(
             static_cast<double>(color.alpha) * (1.0 - amount) /
             static_cast<double>(rings)));
         const double inset = amount * reach;

@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <cinttypes>
 #include <cstdio>
 #include <limits>
 #include <memory>
@@ -139,7 +140,7 @@ void append_number(double value, std::string& out) {
 
 void append_unsigned(std::uint64_t value, std::string& out) {
     stx::Array<char, 32> buffer{};
-    const std::int32_t written = std::snprintf(buffer.data(), buffer.size(), "%llu", static_cast<unsigned long long>(value));
+    const std::int32_t written = std::snprintf(buffer.data(), buffer.size(), "%" PRIu64, value);
     if (written > 0) {
         out.append(buffer.data(), static_cast<std::size_t>(written));
     }

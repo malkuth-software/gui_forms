@@ -4706,8 +4706,8 @@ void SurfaceRoot::note_layout_request(Control& control, const Dirty requested_di
         if (sequence <= 2048U) {
             // Nowhere to report a failed write to standard error.
             static_cast<void>(std::fprintf(stderr,
-                                  "gui-forms-layout-dirty=%llu|control:%.*s|flags:%u\n",
-                                  static_cast<unsigned long long>(sequence),
+                                  "gui-forms-layout-dirty=%" PRIu64 "|control:%.*s|flags:%u\n",
+                                  static_cast<std::uint64_t>(sequence),
                                   static_cast<std::int32_t>(control.stable_id().value().size()),
                                   control.stable_id().value().data(),
                                   static_cast<std::uint32_t>(requested_dirty)));
@@ -5635,8 +5635,8 @@ std::string_view counter_text(const CounterLine& line GUI_FORMS_LIFETIMEBOUND, s
     return std::string_view(line.data(), length);
 }
 
-unsigned long long counter_value(std::uint64_t value) noexcept {
-    return static_cast<unsigned long long>(value);
+std::uint64_t counter_value(const std::uint64_t value) noexcept {
+    return value;
 }
 
 } // namespace
@@ -5648,27 +5648,34 @@ void SurfaceRoot::fill_overlay_counters() {
     stx::Array<std::string_view, line_count> views{};
     views.at<0>() = counter_text(lines.at<0>(), std::snprintf(lines.at<0>().data(), lines.at<0>().size(), "renderer %s",
                                                     figures.renderer_name.c_str()));
-    views.at<1>() = counter_text(lines.at<1>(), std::snprintf(lines.at<1>().data(), lines.at<1>().size(), "controls %llu ids %llu",
+    views.at<1>() = counter_text(lines.at<1>(), std::snprintf(lines.at<1>().data(), lines.at<1>().size(),
+                                                    "controls %" PRIu64 " ids %" PRIu64,
                                                     counter_value(figures.control_count),
                                                     counter_value(figures.stable_id_count)));
-    views.at<2>() = counter_text(lines.at<2>(), std::snprintf(lines.at<2>().data(), lines.at<2>().size(), "measure %llu arrange %llu",
+    views.at<2>() = counter_text(lines.at<2>(), std::snprintf(lines.at<2>().data(), lines.at<2>().size(),
+                                                    "measure %" PRIu64 " arrange %" PRIu64,
                                                     counter_value(figures.measure_passes),
                                                     counter_value(figures.arrange_passes)));
-    views.at<3>() = counter_text(lines.at<3>(), std::snprintf(lines.at<3>().data(), lines.at<3>().size(), "paint %llu damage %llu",
+    views.at<3>() = counter_text(lines.at<3>(), std::snprintf(lines.at<3>().data(), lines.at<3>().size(),
+                                                    "paint %" PRIu64 " damage %" PRIu64,
                                                     counter_value(figures.paint_passes),
                                                     counter_value(figures.damage_rectangles_painted)));
-    views.at<4>() = counter_text(lines.at<4>(), std::snprintf(lines.at<4>().data(), lines.at<4>().size(), "input %llu focus %llu",
+    views.at<4>() = counter_text(lines.at<4>(), std::snprintf(lines.at<4>().data(), lines.at<4>().size(),
+                                                    "input %" PRIu64 " focus %" PRIu64,
                                                     counter_value(figures.input_events),
                                                     counter_value(figures.focus_transitions)));
-    views.at<5>() = counter_text(lines.at<5>(), std::snprintf(lines.at<5>().data(), lines.at<5>().size(), "wake %llu ticks %llu",
+    views.at<5>() = counter_text(lines.at<5>(), std::snprintf(lines.at<5>().data(), lines.at<5>().size(),
+                                                    "wake %" PRIu64 " ticks %" PRIu64,
                                                     counter_value(figures.scheduler_wakes),
                                                     counter_value(figures.ui_timer_ticks)));
     const double worst = static_cast<double>(figures.worst_present_duration_nanoseconds) / 1'000'000.0;
-    views.at<6>() = counter_text(lines.at<6>(), std::snprintf(lines.at<6>().data(), lines.at<6>().size(), "present %llu worst %.2f ms",
+    views.at<6>() = counter_text(lines.at<6>(), std::snprintf(lines.at<6>().data(), lines.at<6>().size(),
+                                                    "present %" PRIu64 " worst %.2f ms",
                                                     counter_value(figures.frames_presented), worst));
     // The visible-area guarantee's evidence (stage VA): overflows now, and
     // how many of them are unanswered (a healthy window shows 0).
-    views.at<7>() = counter_text(lines.at<7>(), std::snprintf(lines.at<7>().data(), lines.at<7>().size(), "overflow %llu open %llu",
+    views.at<7>() = counter_text(lines.at<7>(), std::snprintf(lines.at<7>().data(), lines.at<7>().size(),
+                                                    "overflow %" PRIu64 " open %" PRIu64,
                                                     counter_value(overflow_records_.count()),
                                                     counter_value(unanswered_overflow_count())));
     (*invalidation_overlay_).set_counters(std::span<const std::string_view>(views.data(), views.size()));

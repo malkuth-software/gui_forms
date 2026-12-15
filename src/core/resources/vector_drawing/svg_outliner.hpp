@@ -8,6 +8,7 @@
 #include "gui_forms/resources/vector_drawing/vector_drawing.hpp"
 #include "gui_forms/text/types/text_types.hpp"
 #include "gui_forms/typography/font_families/font_families.hpp"
+#include "stxlib/rounding.hpp"
 #include "stx_svg/reader.hpp"
 #include "stxlib/casts.hpp"
 #include "stxlib/font_file.hpp"
@@ -90,7 +91,7 @@ public:
         const double word_spacing = static_cast<double>(style.word_spacing);
         const double scale = style.scale > 0.0F ? static_cast<double>(style.scale) : 1.0;
         const double raised = static_cast<double>(style.baseline_shift);
-        const std::int64_t size = std::max<std::int64_t>(1, std::llround(font_size * 64.0));
+        const std::int64_t size = std::max<std::int64_t>(1, stxlib::round_to_i64_saturated(font_size * 64.0));
         const Metrics metrics = metrics_of(primary, font_size);
         // Down is positive. Across a horizontal line, the chosen baseline
         // meets the run's origin, raised by baseline-shift; a vertical

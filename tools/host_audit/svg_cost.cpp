@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cinttypes>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <string>
@@ -21,7 +23,7 @@ void sample(const char* name, const std::string& source, unsigned iterations) {
         elapsed = std::chrono::duration<double,std::micro>(std::chrono::steady_clock::now() - start).count() / iterations;
     }
     std::sort(samples.begin(),samples.end());
-    std::printf("%s %.2f us %llu xml=%zu bytes\n", name, samples[2], static_cast<unsigned long long>(sum),
+    std::printf("%s %.2f us %" PRIu64 " xml=%zu bytes\n", name, samples[2], static_cast<std::uint64_t>(sum),
                 stx_svg::Reader::xml_block_bytes(text, stx_svg::Limits{}));
 }
 }

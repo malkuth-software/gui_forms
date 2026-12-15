@@ -26,6 +26,7 @@
 #include "gui_forms/types/saturating_cast/saturating_cast.hpp"
 #include "gui_forms/text/types/text_types.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "stxlib/rounding.hpp"
 #include <X11/XKBlib.h>
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
@@ -2797,8 +2798,9 @@ bool NativeWindow::gather_live_frames() {
         }
         // The region on whole device pixels, counted in device pixels.
     const Rect aligned = gui_forms::detail::align_damage_outward(region, scale());
-    const std::uint64_t columns = static_cast<std::uint64_t>(std::lround(aligned.width * scale()));
-    const std::uint64_t rows = static_cast<std::uint64_t>(std::lround(aligned.height * scale()));
+    const std::uint64_t columns =
+      static_cast<std::uint64_t>(stxlib::round_to_i64_saturated(aligned.width * scale()));
+    const std::uint64_t rows = static_cast<std::uint64_t>(stxlib::round_to_i64_saturated(aligned.height * scale()));
     live_frame_pixels[source] += columns * rows;
     ++live_frame_rectangles[source];
   }
@@ -3390,8 +3392,8 @@ HostServiceStatus NativeWindow::request_frame(Rect content) {
   // the window manager places its frame around it (ICCCM 4.1.2.3).
   XSizeHints hints{};
   hints.flags = PMinSize | USPosition | USSize | PWinGravity;
-  hints.x = static_cast<int>(std::lround(origin.x));
-  hints.y = static_cast<int>(std::lround(origin.y));
+  hints.x = static_cast<int>(stxlib::round_to_i64_saturated(origin.x));
+  hints.y = static_cast<int>(stxlib::round_to_i64_saturated(origin.y));
   hints.width = static_cast<int>(device_extent(content.width, target_scale));
   hints.height = static_cast<int>(device_extent(content.height, target_scale));
   hints.min_width = gui_forms::detail::saturating_cast<int>(std::ceil(minimum.width * target_scale));

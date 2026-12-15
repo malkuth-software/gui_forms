@@ -59,6 +59,7 @@
 #include "include/effects/SkGradient.h"
 #include "gui_forms/detail/process_static.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <stxlib/conv.hpp>
 #include <stxlib/files.hpp>
@@ -972,9 +973,9 @@ struct OrientedRunPlan final {
 };
 
 // The 64ths of a pixel past the whole pixel at which both oriented calls
-// place a run (glyph_run_raster.cpp: llround((device - floor(device)) * 64)).
+// place a run (glyph_run_raster.cpp: stxlib::round_to_i64_saturated((device - floor(device)) * 64)).
 [[nodiscard]] std::int64_t sixty_fourths(const double device) noexcept {
-    const std::int64_t part = std::llround((device - std::floor(device)) * 64.0);
+    const std::int64_t part = stxlib::round_to_i64_saturated((device - std::floor(device)) * 64.0);
     return part;
 }
 
@@ -1183,8 +1184,8 @@ public:
             !(device_height <= static_cast<double>(source_height))) {
             return nullptr;
         }
-        const std::int32_t width = static_cast<std::int32_t>(std::lround(device_width));
-        const std::int32_t height = static_cast<std::int32_t>(std::lround(device_height));
+        const std::int32_t width = static_cast<std::int32_t>(stxlib::round_to_i64_saturated(device_width));
+        const std::int32_t height = static_cast<std::int32_t>(stxlib::round_to_i64_saturated(device_height));
         if (width == source_width && height == source_height) {
             return nullptr;
         }
@@ -2537,27 +2538,31 @@ bool SkiaRaster::scroll_copy(const Rect clip, const Point offset) {
     }
     // Device rectangles: the clip within the surface, and the destination,
     // the clip's pixels that receive a pixel from inside it.
-    const long long width = pixels.width();
-    const long long height = pixels.height();
-    const long long left = std::clamp(std::llround(values[0]), 0LL, width);
-    const long long top = std::clamp(std::llround(values[1]), 0LL, height);
-    const long long right = std::clamp(std::llround(values[0] + values[2]), left, width);
-    const long long bottom = std::clamp(std::llround(values[1] + values[3]), top, height);
-    const long long dx = std::llround(values[4]);
-    const long long dy = std::llround(values[5]);
-    const long long destination_left = std::max(left, left + dx);
-    const long long destination_right = std::min(right, right + dx);
-    const long long destination_top = std::max(top, top + dy);
-    const long long destination_bottom = std::min(bottom, bottom + dy);
+    const std::int64_t width = pixels.width();
+    const std::int64_t height = pixels.height();
+    const std::int64_t rounded_left = stxlib::round_to_i64_saturated(values[0]);
+    const std::int64_t rounded_top = stxlib::round_to_i64_saturated(values[1]);
+    const std::int64_t rounded_right = stxlib::round_to_i64_saturated(values[0] + values[2]);
+    const std::int64_t rounded_bottom = stxlib::round_to_i64_saturated(values[1] + values[3]);
+    const std::int64_t left = std::clamp(rounded_left, std::int64_t{0}, width);
+    const std::int64_t top = std::clamp(rounded_top, std::int64_t{0}, height);
+    const std::int64_t right = std::clamp(rounded_right, left, width);
+    const std::int64_t bottom = std::clamp(rounded_bottom, top, height);
+    const std::int64_t dx = stxlib::round_to_i64_saturated(values[4]);
+    const std::int64_t dy = stxlib::round_to_i64_saturated(values[5]);
+    const std::int64_t destination_left = std::max(left, left + dx);
+    const std::int64_t destination_right = std::min(right, right + dx);
+    const std::int64_t destination_top = std::max(top, top + dy);
+    const std::int64_t destination_bottom = std::min(bottom, bottom + dy);
     if (destination_left >= destination_right || destination_top >= destination_bottom) {
         return true;
     }
     const std::size_t row_bytes = static_cast<std::size_t>(destination_right - destination_left) * 4U;
-    const long long rows = destination_bottom - destination_top;
+    const std::int64_t rows = destination_bottom - destination_top;
     // Rows move toward the copy's direction: a row is read before the copy
     // overwrites it. memmove handles the overlap within a row.
-    for (long long step = 0; step < rows; ++step) {
-        const long long row = dy > 0 ? destination_bottom - 1 - step : destination_top + step;
+    for (std::int64_t step = 0; step < rows; ++step) {
+        const std::int64_t row = dy > 0 ? destination_bottom - 1 - step : destination_top + step;
         void* const target = pixels.writable_addr(static_cast<std::int32_t>(destination_left), static_cast<std::int32_t>(row));
         const void* const source = pixels.addr(static_cast<std::int32_t>(destination_left - dx), static_cast<std::int32_t>(row - dy));
         std::memmove(target, source, row_bytes);
@@ -4230,8 +4235,8 @@ bool SkiaRaster::Impl::composite_part(SkCanvas& target, const PartRaster& raster
     const detail::PartRasterSource source{.pixels = unchecked_view(raster.pixels()),
                                           .width = extent.width, .height = extent.height,
                                           .row_bytes = raster.row_bytes(),
-                                          .left = std::llround(static_cast<double>(device.x())),
-                                          .top = std::llround(static_cast<double>(device.y())),
+                                          .left = stxlib::round_to_i64_saturated(static_cast<double>(device.x())),
+                                          .top = stxlib::round_to_i64_saturated(static_cast<double>(device.y())),
                                           .opaque = raster.opaque(),
                                           .opaque_left = interior.left,
                                           .opaque_top = interior.top,
@@ -4254,10 +4259,10 @@ bool SkiaRaster::Impl::composite_part_scaled(SkCanvas& target, const PartRaster&
                                                         static_cast<SkScalar>(destination.y)));
     const SkPoint last = matrix.mapPoint(SkPoint::Make(static_cast<SkScalar>(destination.x + destination.width),
                                                        static_cast<SkScalar>(destination.y + destination.height)));
-    const long long left = std::llround(static_cast<double>(first.x()));
-    const long long top = std::llround(static_cast<double>(first.y()));
-    const long long right = std::llround(static_cast<double>(last.x()));
-    const long long bottom = std::llround(static_cast<double>(last.y()));
+    const std::int64_t left = stxlib::round_to_i64_saturated(static_cast<double>(first.x()));
+    const std::int64_t top = stxlib::round_to_i64_saturated(static_cast<double>(first.y()));
+    const std::int64_t right = stxlib::round_to_i64_saturated(static_cast<double>(last.x()));
+    const std::int64_t bottom = stxlib::round_to_i64_saturated(static_cast<double>(last.y()));
     if (right <= left || bottom <= top) {
         return true;
     }
@@ -5237,8 +5242,9 @@ void SkiaRaster::draw_retained_baked_surface_material(const Rect bounds,
                                                              static_cast<SkScalar>(bounds.y - (*kept).outset)));
         (*canvas).save();
         (*canvas).resetMatrix();
-        (*canvas).drawImage(image, static_cast<SkScalar>(std::llround(static_cast<double>(device.x()))),
-                            static_cast<SkScalar>(std::llround(static_cast<double>(device.y()))));
+        (*canvas).drawImage(image,
+                            static_cast<SkScalar>(stxlib::round_to_i64_saturated(static_cast<double>(device.x()))),
+                            static_cast<SkScalar>(stxlib::round_to_i64_saturated(static_cast<double>(device.y()))));
         (*canvas).restore();
         return;
     }
@@ -5518,19 +5524,19 @@ bool every_pixel_opaque(const SkPixmap& pixels) {
 // (origin_x, origin_y), over `target` (device pixels, inside `pixels`) by
 // copying rows: what a source-over draw of an opaque tile without sampling
 // writes, byte for byte, without a shader per pixel.
-void copy_opaque_tile(const SkPixmap& pixels, const SkPixmap& tile, const long long origin_x,
-                      const long long origin_y, const SkIRect target) {
-    const long long tile_width = tile.width();
-    const long long tile_height = tile.height();
-    const long long first_column = ((target.left() - origin_x) % tile_width + tile_width) % tile_width;
+void copy_opaque_tile(const SkPixmap& pixels, const SkPixmap& tile, const std::int64_t origin_x,
+                      const std::int64_t origin_y, const SkIRect target) {
+    const std::int64_t tile_width = tile.width();
+    const std::int64_t tile_height = tile.height();
+    const std::int64_t first_column = ((target.left() - origin_x) % tile_width + tile_width) % tile_width;
     for (std::int32_t y = target.top(); y < target.bottom(); ++y) {
-        const long long tile_row = ((y - origin_y) % tile_height + tile_height) % tile_height;
+        const std::int64_t tile_row = ((y - origin_y) % tile_height + tile_height) % tile_height;
         const std::byte* source = static_cast<const std::byte*>(tile.addr(0, static_cast<std::int32_t>(tile_row)));
         std::byte* written = static_cast<std::byte*>(pixels.writable_addr(target.left(), y));
-        long long remaining = target.width();
-        long long column = first_column;
+        std::int64_t remaining = target.width();
+        std::int64_t column = first_column;
         while (remaining > 0) {
-            const long long run = std::min(remaining, tile_width - column);
+            const std::int64_t run = std::min(remaining, tile_width - column);
             std::memcpy(written, source + column * 4, static_cast<std::size_t>(run) * 4U);
             written += run * 4;
             remaining -= run;
@@ -5596,8 +5602,8 @@ bool fill_device_pattern(SkCanvas& canvas, const SkImage& image, sk_sp<SkImage>&
             const bool inside = target.intersect(canvas.getDeviceClipBounds()) &&
                                 target.intersect(SkIRect::MakeWH((*peeked).width(), (*peeked).height()));
             if (inside) {
-                copy_opaque_tile(*peeked, *tile_pixels, static_cast<long long>(origin_x),
-                                 static_cast<long long>(origin_y), target);
+                copy_opaque_tile(*peeked, *tile_pixels, static_cast<std::int64_t>(origin_x),
+                                 static_cast<std::int64_t>(origin_y), target);
             }
             return true;
         }
@@ -5996,8 +6002,8 @@ bool SkiaRaster::Impl::clip_by_coverage(SkCanvas& target,
     if (!(std::fabs(shift_x) < reach) || !(std::fabs(shift_y) < reach)) {
         return false;
     }
-    const double whole_x = static_cast<double>(std::llround(shift_x));
-    const double whole_y = static_cast<double>(std::llround(shift_y));
+    const double whole_x = static_cast<double>(stxlib::round_to_i64_saturated(shift_x));
+    const double whole_y = static_cast<double>(stxlib::round_to_i64_saturated(shift_y));
     const double left = static_cast<double>(made.left) + whole_x;
     const double top = static_cast<double>(made.top) + whole_y;
     if (!(std::fabs(left) < reach) || !(std::fabs(top) < reach)) {

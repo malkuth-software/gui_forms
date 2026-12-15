@@ -17,6 +17,7 @@
 #include "gui_forms/engine/motion_clock/motion_clock.hpp"
 #include "gui_forms/paint_framebuffer.hpp"
 #include "gui_forms/resources/image_atlas/image_atlas.hpp"
+#include "stxlib/rounding.hpp"
 
 #include "console_screen.hpp"
 
@@ -544,10 +545,14 @@ private:
             for (std::uint32_t x = 0U; x < cell_width; ++x) {
                 const float coverage = mask[static_cast<std::size_t>(y) * cell_width + x];
                 const std::size_t at = static_cast<std::size_t>(y) * row_bytes + (left + x) * 4U;
-                pixels[at] = std::byte{static_cast<unsigned char>(std::lround(rgb.b * coverage * 255.0))};
-                pixels[at + 1U] = std::byte{static_cast<unsigned char>(std::lround(rgb.g * coverage * 255.0))};
-                pixels[at + 2U] = std::byte{static_cast<unsigned char>(std::lround(rgb.r * coverage * 255.0))};
-                pixels[at + 3U] = std::byte{static_cast<unsigned char>(std::lround(coverage * 255.0))};
+                pixels[at] =
+                    std::byte{static_cast<unsigned char>(stxlib::round_to_i64_saturated(rgb.b * coverage * 255.0))};
+                pixels[at + 1U] =
+                    std::byte{static_cast<unsigned char>(stxlib::round_to_i64_saturated(rgb.g * coverage * 255.0))};
+                pixels[at + 2U] =
+                    std::byte{static_cast<unsigned char>(stxlib::round_to_i64_saturated(rgb.r * coverage * 255.0))};
+                pixels[at + 3U] =
+                    std::byte{static_cast<unsigned char>(stxlib::round_to_i64_saturated(coverage * 255.0))};
             }
         }
     }

@@ -5,6 +5,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/window.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "stxlib/rounding.hpp"
 
 #include "../container_layout_utilities.hpp"
 #include "../text_collection_property.hpp"
@@ -505,7 +506,7 @@ ResponsiveTrackResolution resolve_responsive_tracks(
             track.logical_start = cursor;
             track.logical_end = cursor;
             track.device_start = static_cast<std::int64_t>(
-                std::llround(cursor * device_scale));
+                stxlib::round_to_i64_saturated(cursor * device_scale));
             track.device_end = track.device_start;
             continue;
         }
@@ -516,9 +517,9 @@ ResponsiveTrackResolution resolve_responsive_tracks(
         track.logical_start = cursor;
         track.logical_end = cursor + track.allocated;
         track.device_start = static_cast<std::int64_t>(
-            std::llround(track.logical_start * device_scale));
+            stxlib::round_to_i64_saturated(track.logical_start * device_scale));
         track.device_end = static_cast<std::int64_t>(
-            std::llround(track.logical_end * device_scale));
+            stxlib::round_to_i64_saturated(track.logical_end * device_scale));
         cursor = track.logical_end;
     }
     result.allocated_extent = cursor;

@@ -3,6 +3,7 @@
 #include "../../../core/resources/fonts/program_typefaces.hpp"
 #include "../../../core/types/painter/text_turn.hpp"
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
+#include "stxlib/rounding.hpp"
 
 #include <stxlib/result.hpp>
 #include <stxlib/types.hpp>
@@ -26,7 +27,7 @@ constexpr std::int64_t maximum_extent = glyph_run_maximum_extent;
 // STXlib's largest size, 2^24 pixels to the em, in 26.6.
 constexpr double maximum_size_26_6 = 1073741824.0;
 // STXlib's largest thickening, in 26.6 (DrawStyle::thicken).
-constexpr long long maximum_thicken = 1024;
+constexpr std::int64_t maximum_thicken = 1024;
 
 std::int64_t floor_div_64(const std::int64_t value) noexcept {
     std::int64_t quotient = value / 64;
@@ -67,10 +68,10 @@ struct CoveragePiece final {
 
 GlyphRunOrigin glyph_run_origin(const double device_x, const double device_y) noexcept {
     GlyphRunOrigin origin{};
-    const std::int64_t fixed_x = std::llround(device_x * 64.0);
+    const std::int64_t fixed_x = stxlib::round_to_i64_saturated(device_x * 64.0);
     origin.pixel_x = floor_div_64(fixed_x);
     origin.phase_x = static_cast<std::int32_t>(fixed_x - origin.pixel_x * 64);
-    origin.pixel_y = std::llround(device_y);
+    origin.pixel_y = stxlib::round_to_i64_saturated(device_y);
     return origin;
 }
 
@@ -78,7 +79,7 @@ namespace {
 
 // How a run's glyphs reach device pixels. Device position of glyph (x, y),
 // in 26.6 relative to the origin pixel, is
-// offset + llround((linear * (x, y)) * 64).
+// offset + round_to_i64_saturated((linear * (x, y)) * 64).
 struct RunPlacement final {
     std::int64_t offset_x{};
     std::int64_t offset_y{};
@@ -185,7 +186,8 @@ std::int32_t thicken_strength(const double device_size) noexcept {
     if (!std::isfinite(fixed) || fixed >= static_cast<double>(maximum_thicken)) {
         return static_cast<std::int32_t>(maximum_thicken);
     }
-    const long long strength = std::max(0LL, std::llround(fixed));
+    const std::int64_t rounded = stxlib::round_to_i64_saturated(fixed);
+    const std::int64_t strength = std::max(std::int64_t{0}, rounded);
     return static_cast<std::int32_t>(strength);
 }
 
@@ -195,7 +197,7 @@ std::optional<std::int32_t> fixed_16_16(const double value) noexcept {
     if (!std::isfinite(value) || std::abs(value) >= 32768.0) {
         return result;
     }
-    result = static_cast<std::int32_t>(std::llround(value * 65536.0));
+    result = static_cast<std::int32_t>(stxlib::round_to_i64_saturated(value * 65536.0));
     return result;
 }
 
@@ -264,8 +266,8 @@ RunPlacement turned_placement(const stxlib::glyphs::TextMatrix& turn, const doub
     origin.pixel_y = static_cast<std::int64_t>(pixel_y);
     origin.phase_x = 0;
     stxlib::glyphs::Point part{};
-    part.x = static_cast<std::int32_t>(std::llround((device_x - pixel_x) * 64.0));
-    part.y = static_cast<std::int32_t>(std::llround((device_y - pixel_y) * 64.0));
+    part.x = static_cast<std::int32_t>(stxlib::round_to_i64_saturated((device_x - pixel_x) * 64.0));
+    part.y = static_cast<std::int32_t>(stxlib::round_to_i64_saturated((device_y - pixel_y) * 64.0));
     stxlib::glyphs::TextMatrix inverse{};
     inverse.xx = turn.xx;
     inverse.xy = turn.yx;
@@ -276,7 +278,7 @@ RunPlacement turned_placement(const stxlib::glyphs::TextMatrix& turn, const doub
     placement.offset_x = unturned.x;
     placement.offset_y = unturned.y;
     placement.linear = {scale, 0.0, 0.0, scale};
-    placement.style.size = static_cast<stxlib::i64>(std::llround(size_26_6));
+    placement.style.size = static_cast<stxlib::i64>(stxlib::round_to_i64_saturated(size_26_6));
     placement.style.fit = stxlib::glyphs::Fit::light;
     stxlib::glyphs::set_matrix(placement.style, turn);
     placement.style.turn_places = true;
@@ -399,8 +401,8 @@ private:
                 continue;
             }
             // Integer 26.6 placement relative to the origin pixel.
-            const std::int64_t device_x = placement.offset_x + std::llround(fixed_x);
-            const std::int64_t device_y = placement.offset_y + std::llround(fixed_y);
+            const std::int64_t device_x = placement.offset_x + stxlib::round_to_i64_saturated(fixed_x);
+            const std::int64_t device_y = placement.offset_y + stxlib::round_to_i64_saturated(fixed_y);
             if (device_x < low || device_x > high || device_y < low || device_y > high) {
                 result.outside_glyphs += 1U;
                 continue;
@@ -452,7 +454,7 @@ GlyphRunCoverage GlyphRunRasterizer::rasterize(const ShapedText& shaped, const F
     RunPlacement placement{};
     placement.offset_x = phase_x;
     placement.linear = {scale, 0.0, 0.0, scale};
-    placement.style.size = static_cast<stxlib::i64>(std::llround(size_26_6));
+    placement.style.size = static_cast<stxlib::i64>(stxlib::round_to_i64_saturated(size_26_6));
     placement.style.fit = stxlib::glyphs::Fit::light;
     if (synthesis.oblique) {
         // STXlib takes a matrix only unhinted: oblique text is the scaled outline, sheared.
@@ -516,10 +518,10 @@ GlyphRunCoverage GlyphRunRasterizer::rasterize_transformed(const ShapedText& sha
     origin.pixel_x = static_cast<std::int64_t>(pixel_x);
     origin.pixel_y = static_cast<std::int64_t>(pixel_y);
     origin.phase_x = 0;
-    placement.offset_x = std::llround((device_x - pixel_x) * 64.0);
-    placement.offset_y = std::llround((device_y - pixel_y) * 64.0);
+    placement.offset_x = stxlib::round_to_i64_saturated((device_x - pixel_x) * 64.0);
+    placement.offset_y = stxlib::round_to_i64_saturated((device_y - pixel_y) * 64.0);
     placement.linear = transform;
-    placement.style.size = static_cast<stxlib::i64>(std::llround(logical_size * 64.0));
+    placement.style.size = static_cast<stxlib::i64>(stxlib::round_to_i64_saturated(logical_size * 64.0));
     if (synthesis.thicken) {
         placement.style.thicken = thicken_strength(logical_size * std::sqrt(std::abs(determinant)));
     }

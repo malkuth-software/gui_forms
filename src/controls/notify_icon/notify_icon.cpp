@@ -211,8 +211,8 @@ HostServiceStatus NotifyIcon::show_balloon_tip(std::string title, std::string me
     notification.text = std::move(message);
     notification.icon = symbol;
     // At most ten minutes; zero or less is the host's default.
-    const long long milliseconds = timeout.count();
-    const long long bounded = std::clamp<long long>(milliseconds, 0, 600000);
+    const std::int64_t milliseconds = timeout.count();
+    const std::int64_t bounded = std::clamp<std::int64_t>(milliseconds, 0, 600000);
     notification.timeout_milliseconds = static_cast<std::uint32_t>(bounded);
     status_ = (*services).show_tray_notification(icon_id_, notification);
     return status_;

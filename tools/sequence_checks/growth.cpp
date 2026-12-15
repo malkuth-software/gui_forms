@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cinttypes>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <vector>
@@ -52,7 +54,7 @@ struct Cost final {
     std::size_t requests{};
     std::size_t relocated{};
     std::size_t peak{};
-    long long worst{};
+    std::int64_t worst{};
 };
 
 enum class Method { grow, reserve, reuse, bulk, flatten, drain };
@@ -98,7 +100,8 @@ void fill(Owner& owner, Input input, Cost& cost) {
                 owner.append_or_throw(T(Map{}(item)));
             }
             if constexpr (Sample) {
-                const long long ns = std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start).count();
+                const std::int64_t ns =
+                    std::chrono::duration_cast<std::chrono::nanoseconds>(Clock::now() - start).count();
                 cost.worst = std::max(cost.worst, ns);
                 if constexpr (contiguous) {
                     if (before != owner.capacity()) {
@@ -178,7 +181,7 @@ void measure(const char* name, Input input) {
         ns = std::chrono::duration<double, std::nano>(Clock::now() - begin).count() / repetitions;
     }
     std::sort(samples.begin(), samples.end());
-    std::printf("%s,%zu,%zu,%.2f,%zu,%zu,%zu,%lld,%u\n", name, sizeof(T), input.size(), samples[5],
+    std::printf("%s,%zu,%zu,%.2f,%zu,%zu,%zu,%" PRId64 ",%u\n", name, sizeof(T), input.size(), samples[5],
                 cost.requests, cost.relocated, cost.peak, cost.worst, unsigned(stxlib::memory::backend()));
 }
 template <typename T>

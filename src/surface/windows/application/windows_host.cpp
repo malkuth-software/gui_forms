@@ -63,6 +63,7 @@
 // The DIB lifecycle fixture builds a tinted Windows-professional theme
 // (Theme, ThemeDefinition and the role recipes).
 #include "gui_forms/theme/theme/theme.hpp"
+#include "stxlib/rounding.hpp"
 #endif
 
 #include <windows.h>
@@ -1343,7 +1344,7 @@ void adjust_client_frame(RECT& frame, DWORD style, DWORD extended_style,
         const AdjustForDpiFunction function = load_function<AdjustForDpiFunction>(
             user32, "AdjustWindowRectExForDpi");
         if (function != nullptr && function(&frame, style, FALSE, extended_style,
-                static_cast<UINT>(std::lround(frame_scale * 96.0)))) {
+                static_cast<UINT>(stxlib::round_to_i64_saturated(frame_scale * 96.0)))) {
             return;
         }
     }
@@ -3575,8 +3576,8 @@ private:
             return {HostServiceError::unsupported};
         }
         RECT frame{0, 0,
-                   static_cast<LONG>(std::lround(client_size.width * scale_)),
-                   static_cast<LONG>(std::lround(client_size.height * scale_))};
+                   static_cast<LONG>(stxlib::round_to_i64_saturated(client_size.width * scale_)),
+                   static_cast<LONG>(stxlib::round_to_i64_saturated(client_size.height * scale_))};
         adjust_client_frame(frame, static_cast<DWORD>(GetWindowLongPtrW(hwnd_, GWL_STYLE)),
             static_cast<DWORD>(GetWindowLongPtrW(hwnd_, GWL_EXSTYLE)), scale_);
         const BOOL moved = SetWindowPos(hwnd_, nullptr, 0, 0,
@@ -6493,9 +6494,9 @@ int run_windows(std::unique_ptr<Window> model, WindowsHostOptions options) {
     adjust_client_frame(frame, style, 0, initial_scale);
     const std::wstring title = wide_from_utf8(options.title);
     const int initial_x = options.popup_window
-        ? static_cast<int>(std::lround(options.initial_position.x)) : CW_USEDEFAULT;
+        ? static_cast<int>(stxlib::round_to_i64_saturated(options.initial_position.x)) : CW_USEDEFAULT;
     const int initial_y = options.popup_window
-        ? static_cast<int>(std::lround(options.initial_position.y)) : CW_USEDEFAULT;
+        ? static_cast<int>(stxlib::round_to_i64_saturated(options.initial_position.y)) : CW_USEDEFAULT;
     HWND window = CreateWindowExW(0, window_class_name, title.c_str(),
                                   style, initial_x, initial_y,
                                   frame.right - frame.left, frame.bottom - frame.top,

@@ -7,6 +7,7 @@
 #include "gui_forms/host/services/host_services.hpp"
 #include "gui_forms/rules/rule_set/rule_set.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "stxlib/rounding.hpp"
 
 #include "input-and-rules_form.hpp"
 #include "stxlib/math.hpp"
@@ -40,8 +41,8 @@ std::string_view button_name(const PointerButton button) noexcept {
 
 // "(12, 30)": a position in the target's own coordinates, to whole pixels.
 std::string position_text(const Point point) {
-    const std::int64_t x = static_cast<std::int64_t>(std::llround(point.x));
-    const std::int64_t y = static_cast<std::int64_t>(std::llround(point.y));
+    const std::int64_t x = stxlib::round_to_i64_saturated(point.x);
+    const std::int64_t y = stxlib::round_to_i64_saturated(point.y);
     std::string text = "(" + std::to_string(x) + ", " + std::to_string(y) + ")";
     return text;
 }
@@ -699,8 +700,10 @@ void InputAndRulesPage::TouchZoneProbe::on_gesture(const GestureEventArgs& args)
     }
     std::string text = std::string(args.kind == GestureKind::rotate ? "turn " : "pinch ") +
                        std::string(gesture_phase_name(args.gesture_phase));
-    text += " · scale " + std::to_string(std::lround(pinch_scale_ * 100.0)) + "%";
-    text += " · turn " + std::to_string(std::lround(pinch_turn_degrees_)) + "°";
+    const std::int64_t scale_percent = stxlib::round_to_i64_saturated(pinch_scale_ * 100.0);
+    const std::int64_t turn_degrees = stxlib::round_to_i64_saturated(pinch_turn_degrees_);
+    text += " · scale " + std::to_string(scale_percent) + "%";
+    text += " · turn " + std::to_string(turn_degrees) + "°";
     text += " · travel " + position_text(pinch_travel_);
     if (args.gesture_phase == GesturePhase::ended || args.gesture_phase == GesturePhase::cancelled) {
         took(Took::pinch);
@@ -830,8 +833,8 @@ void InputAndRulesPage::PictureProbe::on_context_requested(ContextMenuRequest& r
 // "At 135% · turned 12° · moved 40, -8", and the picture drawn so.
 void InputAndRulesPage::PictureProbe::show() {
     (*picture_).set_view(view_);
-    const std::int64_t percent = static_cast<std::int64_t>(std::llround(view_.scale * 100.0));
-    const std::int64_t degrees = static_cast<std::int64_t>(std::llround(view_.turn_degrees));
+    const std::int64_t percent = stxlib::round_to_i64_saturated(view_.scale * 100.0);
+    const std::int64_t degrees = stxlib::round_to_i64_saturated(view_.turn_degrees);
     std::string text = "At " + std::to_string(percent) + "% · turned " + std::to_string(degrees) + "° · moved " +
                        position_text(view_.offset);
     (*result_).text = std::move(text);
@@ -861,8 +864,9 @@ void InputAndRulesPage::SnapProbe::on_mouse_wheel(const MouseEventArgs& args) {
     // The list's own scroll position (TouchDeclaration::pan_position): its
     // top row's start plus the part of a row it is scrolled past it.
     const double position = cards.touch_declaration(Point{}).pan_position.y;
-    std::string text = "At rest on card " + std::to_string(top + 1U) + " · scrolled " +
-                       std::to_string(static_cast<std::int64_t>(std::llround(position))) + " px";
+    const std::int64_t scrolled = stxlib::round_to_i64_saturated(position);
+    std::string text = "At rest on card " + std::to_string(top + 1U) + " · scrolled " + std::to_string(scrolled) +
+                       " px";
     text += args.wheel_phase == WheelPhase::ended ? " (pan ended)" : " (momentum ended)";
     (*result_).text = text;
     (*page_).log_timed("scroll-snap " + name_ + " · " + text, args.timestamp_nanoseconds);
@@ -889,9 +893,9 @@ InputAndRulesPage::InputAndRulesPage(const std::shared_ptr<Surface>& body) {
 
 void InputAndRulesPage::mount_document(const std::shared_ptr<Surface>& body) {
     // The document's root is a declared boundary only: its children move
-    // into the shell's page body (its one child, a FlexPanel column, then
-    // takes the body's place). The copy of the child list keeps the
-    // iteration valid while the root shrinks.
+    // into the shell's page body, a design surface of the same 1000 x 660
+    // size. The copy of the child list keeps the iteration valid while the
+    // root shrinks.
     Control& root = *document_.gallery_input_and_rules_document;
     mount_form_children(root, *body);
 }
@@ -985,7 +989,7 @@ void InputAndRulesPage::log(std::string line) {
 void InputAndRulesPage::log_timed(std::string line, const std::uint64_t timestamp_nanoseconds) {
     if (previous_timestamp_ != 0U && timestamp_nanoseconds >= previous_timestamp_) {
         const double milliseconds = static_cast<double>(timestamp_nanoseconds - previous_timestamp_) / 1.0e6;
-        const std::int64_t tenths = static_cast<std::int64_t>(std::llround(milliseconds * 10.0));
+        const std::int64_t tenths = stxlib::round_to_i64_saturated(milliseconds * 10.0);
         line += " · +" + std::to_string(tenths / 10) + "." + std::to_string(tenths % 10) + " ms";
     }
     if (timestamp_nanoseconds != 0U) {
@@ -1161,10 +1165,11 @@ void InputAndRulesPage::on_gesture(const GestureEventArgs& args) {
     line += " · ";
     line += gesture_phase_name(args.gesture_phase);
     line += " at " + position_text(args.location);
-    const std::int64_t percent = static_cast<std::int64_t>(std::llround(args.scale * 100.0));
+    const std::int64_t percent = stxlib::round_to_i64_saturated(args.scale * 100.0);
     line += " · scale " + std::to_string(percent) + "%";
     if (args.rotation_degrees != 0.0) {
-        line += " · turn " + std::to_string(static_cast<std::int64_t>(std::llround(args.rotation_degrees))) + "°";
+        const std::int64_t turn_degrees = stxlib::round_to_i64_saturated(args.rotation_degrees);
+        line += " · turn " + std::to_string(turn_degrees) + "°";
     }
     line += " · travel " + position_text(args.translation);
     log_timed(std::move(line), args.timestamp_nanoseconds);

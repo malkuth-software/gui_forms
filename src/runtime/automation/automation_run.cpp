@@ -28,6 +28,7 @@
 #include <climits>
 #include <cstddef>
 #include <cstdint>
+#include <cinttypes>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
@@ -1497,8 +1498,9 @@ void require_library_allocator_if_asked() {
         // Nowhere to report a failed write to standard error.
         static_cast<void>(std::fprintf(stderr, "GUI.Forms: %s: %s\n", listing.address.c_str(), access.c_str()));
         if (!listing.door.empty()) {
-            static_cast<void>(std::fprintf(stderr, "GUI.Forms: %s (pid %lld): command folder %s, %s\n", listing.name.c_str(),
-                                           static_cast<long long>(listing.process), listing.door.c_str(),
+            static_cast<void>(std::fprintf(stderr, "GUI.Forms: %s (pid %" PRId64 "): command folder %s, %s\n",
+                                           listing.name.c_str(),
+                                           static_cast<std::int64_t>(listing.process), listing.door.c_str(),
                                            door_folder_path(listing.door).c_str()));
         }
         found = true;

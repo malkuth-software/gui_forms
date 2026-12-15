@@ -439,7 +439,7 @@ void focus_attachment() {
     Owner part = node(lives[2], 2);
     (*root).add_child(field);
     (*field).add_child(part);
-    const long before = part.use_count();
+    const std::int64_t before = part.use_count();
     std::unique_ptr<Window> window = std::make_unique<Window>(root, Size{80, 60});
     const abi1::FocusAttachment original(*window, *field, *part);
     require(original.current(*field, *part), "initial focus attachment");
