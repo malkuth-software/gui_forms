@@ -4147,6 +4147,8 @@ FontSpec Control::layout_font() const noexcept {
 
 bool Control::uses_root_font_units() const noexcept { return false; }
 
+bool Control::uses_device_pixel_units() const noexcept { return false; }
+
 void Control::note_containing_block(const Control& child, const Control& ancestor) {
     SurfaceRoot* const owning_root = attached_root();
     if (owning_root != nullptr) {

@@ -4765,21 +4765,35 @@ void SurfaceRoot::mark_root_font_users(Control& root) {
         if (current == &root || !(*current).uses_root_font_units()) {
             continue;
         }
-        // Marked as a write marks a layout (mark_dirty): the control, the
-        // subtree flags up to the root, and the ancestors its size reaches.
-        detail::ControlTreeAccess::add_dirty(*current, Dirty::layout);
-        detail::ControlTreeAccess::root_subtree_dirty(*current) |= Dirty::layout;
-        for (Control* ancestor = detail::ControlTreeAccess::parent_link_(*current); ancestor != nullptr;
-             ancestor = detail::ControlTreeAccess::parent_link_(*ancestor)) {
-            detail::ControlTreeAccess::root_subtree_dirty(*ancestor) |= Dirty::layout;
+        mark_unit_user(*current);
+    }
+}
+
+void SurfaceRoot::mark_device_pixel_users(Control& root) {
+    detail::SubtreeWalk walk(root);
+    for (Control* current = walk.next(); current != nullptr; current = walk.next()) {
+        if (!(*current).uses_device_pixel_units()) {
+            continue;
         }
-        mark_layout_ancestors(*current);
-        note_suspended_layout_request(*current);
-        ++mutation_sequence_;
-        layout_dirty_ = true;
-        if (laying_out()) {
-            second_layout_pass_requested_ = true;
-        }
+        mark_unit_user(*current);
+    }
+}
+
+void SurfaceRoot::mark_unit_user(Control& control) {
+    // Marked as a write marks a layout (mark_dirty): the control, the
+    // subtree flags up to the root, and the ancestors its size reaches.
+    detail::ControlTreeAccess::add_dirty(control, Dirty::layout);
+    detail::ControlTreeAccess::root_subtree_dirty(control) |= Dirty::layout;
+    for (Control* ancestor = detail::ControlTreeAccess::parent_link_(control); ancestor != nullptr;
+         ancestor = detail::ControlTreeAccess::parent_link_(*ancestor)) {
+        detail::ControlTreeAccess::root_subtree_dirty(*ancestor) |= Dirty::layout;
+    }
+    mark_layout_ancestors(control);
+    note_suspended_layout_request(control);
+    ++mutation_sequence_;
+    layout_dirty_ = true;
+    if (laying_out()) {
+        second_layout_pass_requested_ = true;
     }
 }
 
@@ -6540,6 +6554,17 @@ bool SurfaceRoot::settle_scale_change() {
                 pending.push_back(std::move(child));
             }
         }
+    }
+    // The physical lengths' logical size moved with the scale (gui-study
+    // item 25): the controls whose last layout read one lay out again, and
+    // only they, before this settle's layout pass.
+    for (const Control::Ptr& overlay_root : overlay_roots_now()) {
+        if ((*overlay_root).is_alive()) {
+            mark_device_pixel_users(*overlay_root);
+        }
+    }
+    if (root_ && (*root_).is_alive()) {
+        mark_device_pixel_users(*root_);
     }
     return true;
 }

@@ -180,6 +180,8 @@ struct GUI_FORMS_API AssembledPartMaterial final {
     // else 0 and transparent black.
     double em{};
     Color current_colour{};
+    // The part's device pixel, for its physical lengths (gui-study item 25).
+    double device_pixel{};
     SurfaceMaterial floor{};
     SurfaceMaterial material{};
 };

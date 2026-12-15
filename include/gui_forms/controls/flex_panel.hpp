@@ -132,6 +132,7 @@ public:
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     // Whether the last layout's style or item records use `rem`.
     [[nodiscard]] bool uses_root_font_units() const noexcept override { return uses_rem_; }
+    [[nodiscard]] bool uses_device_pixel_units() const noexcept override { return uses_dpx_; }
 
 protected:
     void on_paint(Painter& painter, Rect local_damage) override;
@@ -230,6 +231,9 @@ private:
     // The panel's own font basis, for its gaps.
     FontRelativeBasis container_font_{};
     bool uses_rem_{};
+    // Whether the last layout read a physical length (`dpx`): a display
+    // scale change then lays the panel out again.
+    bool uses_dpx_{};
     std::vector<FlexItemInput> inputs_{};
     std::vector<ItemContent> contents_{};
     std::vector<FlexItemCross> crosses_{};

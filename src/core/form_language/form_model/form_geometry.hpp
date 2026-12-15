@@ -1,8 +1,9 @@
 #pragma once
 // A geometry element's attribute values (form_model.hpp, Geometry): the
 // readers the form model applies, and the names of its attributes. The
-// values are words, not CSS: a length is one number with px, em, rem or %
-// (a bare number is 0 alone), a point a corner, side or center, optionally
+// values are words, not CSS: a length is one number with px, em, rem, %
+// or dpx (a whole number of device pixels from 1 to 64; a bare number is 0
+// alone), a point a corner, side or center, optionally
 // after a child's stable ID and a colon, optionally followed by a
 // percentage along the side.
 

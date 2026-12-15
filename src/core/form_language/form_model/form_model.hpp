@@ -586,6 +586,20 @@ struct FormGeometry final {
     theme_language::SourcePosition position{};
 };
 
+// One physical length a document writes (gui-study item 25): a `dpx`
+// length, which stays whole device pixels at every scale, is an audited
+// exception to lengths following the scale, so the compiler lists each.
+// `property` is the property's registered name (`style`, `item_style`),
+// or a geometry element's kind and member (`seam width`); `written` the
+// length as written (`1dpx`); `position` where the attribute or element
+// begins.
+struct FormPhysicalLength final {
+    ObjectIndex object{};
+    std::string property{};
+    std::string written{};
+    theme_language::SourcePosition position{};
+};
+
 // Caller-owned: replaced whole by a build that succeeds, left as it was by
 // one that refuses. Objects are in document order, each before its
 // children; spans and properties are in document order, an object's
@@ -599,7 +613,14 @@ struct FormModel final {
     std::vector<FormProperty> properties{};
     // In document order; empty unless the build admitted handlers.
     std::vector<FormHandler> handlers{};
+    // Every physical length written, in document order (FormPhysicalLength).
+    std::vector<FormPhysicalLength> physical_lengths{};
 };
+
+// Appends to `found` each `<number>dpx` length `text` writes, as written,
+// in order: a number (with its sign) directly followed by `dpx` (any ASCII
+// case) and no further name character. Borrowed from `text`.
+void find_physical_lengths(std::string_view text, std::vector<std::string_view>& found);
 
 // How a model is built. The form compiler, the generator, the editor and
 // the run-time loader take the defaults.

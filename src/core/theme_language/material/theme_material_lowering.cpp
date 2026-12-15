@@ -9,6 +9,7 @@
 #include "gui_forms/typography/font_families/font_families.hpp"
 
 #include "gui_forms/theme/authored_gradient/authored_gradient.hpp"
+#include "gui_forms/layout/style/layout_style.hpp"
 #include "stxlib/math.hpp"
 #include "stxlib/path_data.hpp"
 #include "stxlib/view.hpp"
@@ -928,10 +929,21 @@ bool MaterialReader::read_length(std::size_t index, bool percentages, bool negat
         return fail(DiagnosticCode::value_wrong_kind, component.token, expected);
     }
     const bool zero = component.unit == ValueUnit::none && component.number == 0.0;
-    const bool pixels = component.unit == ValueUnit::px || component.unit == ValueUnit::em;
+    const bool physical = component.unit == ValueUnit::dpx;
+    const bool pixels = component.unit == ValueUnit::px || component.unit == ValueUnit::em || physical;
     const bool percent = percentages && component.unit == ValueUnit::percent;
     if (!zero && !pixels && !percent) {
         return fail(DiagnosticCode::value_wrong_kind, component.token, expected);
+    }
+    // A physical length is a whole number of device pixels, at least one
+    // (gui-study item 25), read at the lowering's device pixel.
+    if (physical) {
+        if (!admitted_physical_length(component.number)) {
+            return fail(DiagnosticCode::value_out_of_range, component.token,
+                        "a dpx length is a whole number of device pixels from 1 to 64");
+        }
+        length = BoxLength{0.0, component.number * lowering_.device_pixel};
+        return true;
     }
     if (!negatives && component.number < 0.0) {
         return fail(DiagnosticCode::value_out_of_range, component.token, clipped_theme_detail(component.text));

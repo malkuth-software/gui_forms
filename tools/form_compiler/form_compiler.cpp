@@ -235,6 +235,17 @@ void print_diagnostics(const ThemeDiagnosticList& diagnostics) {
     }
 }
 
+// The document's physical lengths (gui-study item 25), the audited
+// exceptions to lengths following the scale, one line each on standard
+// output: `file:line:column: note: physical length 1dpx: <id> <property>`.
+void print_physical_lengths(const ThemeSource& source, const FormModel& model) {
+    for (const gui_forms::form_language::FormPhysicalLength& length : model.physical_lengths) {
+        const std::string& owner = model.objects[length.object.value].stable_id;
+        std::cout << source.file << ':' << length.position.line.value << ':' << length.position.column.value
+                  << ": note: physical length " << length.written << ": " << owner << ' ' << length.property << '\n';
+    }
+}
+
 // A form document's header in `generated`; false, with the diagnostics
 // printed, when the document or the generation is refused.
 bool generate_form(const Arguments& arguments, const ThemeSource& source, const FormSchema& schema,
@@ -250,6 +261,7 @@ bool generate_form(const Arguments& arguments, const ThemeSource& source, const 
         print_diagnostics(diagnostics);
         return false;
     }
+    print_physical_lengths(source, model);
     const FormGenerateOutcome outcome = gui_forms::form_language::generate_form_cpp(source, schema, model, options,
                                                                                     generated, diagnostics);
     print_diagnostics(diagnostics);

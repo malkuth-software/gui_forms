@@ -326,7 +326,7 @@ void FlexPanel::resolve_geometry(const FlexContainerInput& container, const Flex
     detail::GeometryLayoutView view{};
     view.content = content;
     view.right_to_left = container.layout_direction == LayoutDirection::right_to_left;
-    view.font = layout_style_property::font_relative_basis(*this, geometry_.font_units());
+    view.font = layout_style_property::font_relative_basis(*this, geometry_.font_units(), surface_scale());
     view.items = geometry_items_;
     view.lines = geometry_lines_;
     view.gutters = geometry_gutters_;
@@ -554,18 +554,20 @@ void FlexPanel::gather_children() {
         }
         const FontUnitUse use = layout_style_property::item_box_units(record);
         rem_use.rem = rem_use.rem || use.rem;
+        rem_use.dpx = rem_use.dpx || use.dpx;
         if (record.positioning.position == PositionKind::absolute) {
             absolute_children_.push_back(item);
             continue;
         }
         children_.push_back(item);
         effective_.push_back(record);
-        item_fonts_.push_back(layout_style_property::font_relative_basis(*item, use));
+        item_fonts_.push_back(layout_style_property::font_relative_basis(*item, use, surface_scale()));
     }
     uses_rem_ = rem_use.rem;
+    uses_dpx_ = rem_use.dpx || geometry_.font_units().dpx;
     FontUnitUse gap_use = font_units(row_gap.read());
     add_font_units(gap_use, column_gap.read());
-    container_font_ = layout_style_property::font_relative_basis(*this, gap_use);
+    container_font_ = layout_style_property::font_relative_basis(*this, gap_use, surface_scale());
 }
 
 FlexContainerInput FlexPanel::container_input(const SolveRequest& request) const {
@@ -1207,6 +1209,7 @@ void FlexPanel::place_absolute_children(Size client) {
     container.size = client;
     container.scroll = scroll_position();
     container.direction = effective_layout_direction();
+    container.scale = surface_scale();
     for (const Control::Ptr& child : absolute_children_) {
         if (!current_item(child)) {
             continue;

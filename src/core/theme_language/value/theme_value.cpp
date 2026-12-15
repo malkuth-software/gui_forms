@@ -222,8 +222,9 @@ constexpr double pi = 3.14159265358979323846;
 
 // The admitted units (A3). Units match in any ASCII case, as in CSS; every
 // other unit is an error.
-constexpr stx::Array<UnitName, 9> admitted_units{{
+constexpr stx::Array<UnitName, 10> admitted_units{{
     {"px", ValueUnit::px, 1.0, 1.0},
+    {"dpx", ValueUnit::dpx, 1.0, 1.0},
     {"em", ValueUnit::em, 1.0, 1.0},
     {"s", ValueUnit::seconds, 1.0, 1.0},
     {"ms", ValueUnit::seconds, 1.0, 1000.0},
@@ -2073,6 +2074,7 @@ std::string_view value_unit_name(ValueUnit unit) noexcept {
     case ValueUnit::seconds: return "seconds";
     case ValueUnit::degrees: return "degrees";
     case ValueUnit::dppx: return "dppx";
+    case ValueUnit::dpx: return "dpx";
     }
     return "unknown";
 }

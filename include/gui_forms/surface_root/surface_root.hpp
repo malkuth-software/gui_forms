@@ -3322,6 +3322,15 @@ private:
     // Marks for layout every control below `root` whose lengths use `rem`
     // (Control::uses_root_font_units), after the root's font moved.
     void mark_root_font_users(Control& root);
+    // Marks for layout every control of `root`'s tree, `root` included,
+    // whose lengths use `dpx` (Control::uses_device_pixel_units), after
+    // the surface's scale moved: a physical length's logical size is
+    // 1 / scale per device pixel.
+    void mark_device_pixel_users(Control& root);
+    // One control marked for layout as a write marks it (mark_dirty): the
+    // control, the subtree flags up to the root, and the ancestors its size
+    // reaches.
+    void mark_unit_user(Control& control);
     // A subtree mark's settle: every control of the subtree takes `kinds`
     // (apply_subtree_dirty, which also forgets the descendants' touches it
     // covers), the ancestors' flags and suspended notes, the layout

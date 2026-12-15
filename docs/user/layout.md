@@ -206,6 +206,13 @@ Units and functions:
   the root font size lays out again only the panels whose records use
   `rem`.
 - `ch`, the advance of `0` in the element's font.
+- `dpx`, device pixels: a physical length, a whole number from 1 to 64 that
+  stays that many device pixels at every display scale (a seam's width, a
+  hairline's inset). Every other unit is scaled. A `dpx` length stands
+  alone, never in `calc()`, `min()`, `max()` or `clamp()`, and a display
+  scale change lays out again only the panels whose records use it. The
+  form compiler lists each one as an audited exception (`note: physical
+  length`).
 - `calc()` sums and scales these and percentages; `min()`, `max()` and
   `clamp(lo, value, hi)` bound them. `clamp()` is `max(lo, min(value,
   hi))`, so `lo` wins over `hi`. A bounded length holds at most 16 terms.
@@ -766,7 +773,7 @@ is in `tests/layout_corpus/` in the `malkuth-software/gui_forms_tests` repositor
   - `position: fixed` and `sticky`;
   - `var()`, `env()` and `attr()`: a theme sets no lengths, so a gap or
     a size is written in the form;
-  - units other than `px`, `em`, `rem`, `ch`, `%` and `fr`.
+  - units other than `px`, `em`, `rem`, `ch`, `dpx`, `%` and `fr`.
 
   Reading a style refuses each of these by name, with a diagnostic.
 - **Virtualizing containers.** A container lays out every child. Large data

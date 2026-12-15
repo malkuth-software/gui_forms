@@ -714,7 +714,7 @@ void GridPanel::resolve_geometry(const GridLayoutWorkspace& workspace, Size cont
     detail::GeometryLayoutView view{};
     view.content = content;
     view.right_to_left = right_to_left;
-    view.font = layout_style_property::font_relative_basis(*this, geometry_.font_units());
+    view.font = layout_style_property::font_relative_basis(*this, geometry_.font_units(), surface_scale());
     view.items = geometry_items_;
     view.lines = geometry_lines_;
     view.gutters = geometry_gutters_;
@@ -1405,6 +1405,8 @@ void GridPanel::gather_children() {
     add_track_sizes_units(container_use, style_.auto_columns);
     add_track_sizes_units(container_use, style_.auto_rows);
     bool rem = container_use.rem;
+    bool dpx = container_use.dpx || geometry_.font_units().dpx;
+    const double scale = surface_scale();
     // The children in order; a child laid out as contents puts its own
     // children first, on `pending`, which allocates only then (a pass over
     // plain children allocates nothing).
@@ -1442,16 +1444,18 @@ void GridPanel::gather_children() {
         }
         const FontUnitUse use = layout_style_property::item_box_units(record);
         rem = rem || use.rem;
+        dpx = dpx || use.dpx;
         if (record.positioning.position == PositionKind::absolute) {
             absolute_children_.push_back(item);
             continue;
         }
         children_.push_back(item);
         effective_.push_back(record);
-        item_fonts_.push_back(layout_style_property::font_relative_basis(*item, use));
+        item_fonts_.push_back(layout_style_property::font_relative_basis(*item, use, scale));
     }
     uses_rem_ = rem;
-    container_font_ = layout_style_property::font_relative_basis(*this, container_use);
+    uses_dpx_ = dpx;
+    container_font_ = layout_style_property::font_relative_basis(*this, container_use, scale);
 }
 
 GridContainerInput GridPanel::container_input(const SolveRequest& request) const {
@@ -1980,6 +1984,7 @@ void GridPanel::place_absolute_children(Size client) {
     container.size = client;
     container.scroll = scroll_position();
     container.direction = effective_layout_direction();
+    container.scale = surface_scale();
     for (const Control::Ptr& child : absolute_children_) {
         if (!current_item(child)) {
             continue;

@@ -1314,6 +1314,11 @@ public:
     // containers answer from their last layout's styles and item records;
     // the default is false.
     [[nodiscard]] virtual bool uses_root_font_units() const noexcept;
+    // Whether this control's layout reads physical lengths (`dpx`, a whole
+    // number of device pixels; gui-study item 25): then a display scale
+    // change lays it out again, at the settle's scale step. The CSS
+    // containers answer from their last layout; the default is false.
+    [[nodiscard]] virtual bool uses_device_pixel_units() const noexcept;
     // The container's invalidation policy (property-capabilities study,
     // decision 9): the kinds of a descendant's touch that escalate to this
     // control's subtree mark instead of staying with the descendant (for

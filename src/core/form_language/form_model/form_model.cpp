@@ -1059,7 +1059,8 @@ void ModelBuilder::read_geometry(std::uint32_t index, GeometryKind kind, ObjectI
             const std::optional<LengthPercentage> length = read_geometry_length(written, member != "depth");
             if (!length) {
                 report(DiagnosticCode::form_value_invalid, value_offset, owner_id, member,
-                       member == "depth" ? "one length in px, em or rem" : "one length in px, em, rem or %");
+                       member == "depth" ? "one length in px, em, rem or dpx"
+                                         : "one length in px, em, rem, % or dpx");
                 valid = false;
                 continue;
             }
@@ -2326,6 +2327,105 @@ const PropertyDescriptor& form_property_descriptor(const FormSchema& schema, con
     return schema.types[parent.schema_type].child_properties[property.schema_property];
 }
 
+namespace {
+
+[[nodiscard]] bool name_character(char character) noexcept {
+    const bool letter = (character >= 'a' && character <= 'z') || (character >= 'A' && character <= 'Z');
+    const bool digit = character >= '0' && character <= '9';
+    return letter || digit || character == '-' || character == '_';
+}
+
+[[nodiscard]] bool number_character(char character) noexcept {
+    return (character >= '0' && character <= '9') || character == '.';
+}
+
+[[nodiscard]] char folded(char character) noexcept {
+    const bool upper = character >= 'A' && character <= 'Z';
+    const char lower = upper ? static_cast<char>(character - 'A' + 'a') : character;
+    return lower;
+}
+
+// The physical lengths of a geometry declaration's three lengths.
+void list_geometry_physical_lengths(const FormGeometry& geometry, std::vector<FormPhysicalLength>& found) {
+    const std::string_view kind = geometry_kind_name(geometry.declaration.kind);
+    const stx::Array<std::pair<std::string_view, const LengthPercentage*>, 3U> lengths{{
+        {"width", &geometry.declaration.width},
+        {"depth", &geometry.declaration.depth},
+        {"outset", &geometry.declaration.outset},
+    }};
+    for (const std::pair<std::string_view, const LengthPercentage*>& entry : lengths) {
+        if (!physical_length(*entry.second)) {
+            continue;
+        }
+        FormPhysicalLength length{};
+        length.object = geometry.owner;
+        length.property = std::string(kind) + " " + std::string(entry.first);
+        length.written = std::to_string(static_cast<std::int32_t>((*entry.second).dpx)) + "dpx";
+        length.position = geometry.position;
+        found.push_back(std::move(length));
+    }
+}
+
+// Every physical length the built model writes, into model.physical_lengths:
+// in the text properties' values (a layout style, an item style), then in
+// the geometry elements.
+void list_physical_lengths(const FormSchema& schema, FormModel& model) {
+    model.physical_lengths.clear();
+    std::vector<std::string_view> written{};
+    for (const FormProperty& property : model.properties) {
+        const std::string* const text = std::get_if<std::string>(&property.value);
+        if (text == nullptr || property.binding) {
+            continue;
+        }
+        written.clear();
+        find_physical_lengths(*text, written);
+        if (written.empty()) {
+            continue;
+        }
+        const PropertyDescriptor& descriptor = form_property_descriptor(schema, model, property);
+        for (const std::string_view length : written) {
+            FormPhysicalLength entry{};
+            entry.object = property.object;
+            entry.property = descriptor.name;
+            entry.written = std::string(length);
+            entry.position = property.position;
+            model.physical_lengths.push_back(std::move(entry));
+        }
+    }
+    for (const FormGeometry& geometry : model.geometry) {
+        list_geometry_physical_lengths(geometry, model.physical_lengths);
+    }
+}
+
+} // namespace
+
+void find_physical_lengths(std::string_view text, std::vector<std::string_view>& found) {
+    std::size_t index = 0U;
+    while (index + 3U <= text.size()) {
+        const bool unit = folded(text[index]) == 'd' && folded(text[index + 1U]) == 'p' &&
+                          folded(text[index + 2U]) == 'x';
+        const bool ends = index + 3U == text.size() || !name_character(text[index + 3U]);
+        if (!unit || !ends || index == 0U || !number_character(text[index - 1U])) {
+            ++index;
+            continue;
+        }
+        std::size_t start = index;
+        while (start > 0U && number_character(text[start - 1U])) {
+            --start;
+        }
+        if (start > 0U && (text[start - 1U] == '-' || text[start - 1U] == '+')) {
+            --start;
+        }
+        // A number inside a longer name (`a1dpx`) is no length.
+        const bool alone = start == 0U || !name_character(text[start - 1U]) || text[start] == '-' ||
+                           text[start] == '+';
+        if (alone) {
+            found.push_back(text.substr(start, index + 3U - start));
+        }
+        index += 3U;
+    }
+}
+
 FormModelOutcome build_form_model(const theme_language::ThemeSource& source, const FormSyntax& syntax,
                                   const FormSchema& schema, FormModel& model,
                                   theme_language::ThemeDiagnosticList& diagnostics) {
@@ -2347,6 +2447,7 @@ FormModelOutcome build_form_model(const theme_language::ThemeSource& source, con
     if (!builder.run(scratch)) {
         return FormModelOutcome::refused;
     }
+    list_physical_lengths(schema, scratch);
     model = std::move(scratch);
     return FormModelOutcome::model_built;
 }

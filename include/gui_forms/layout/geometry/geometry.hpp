@@ -128,9 +128,10 @@ struct GUI_FORMS_API GeometryPoint final {
 };
 
 // One object as the form declares it. Only the members its placement reads
-// are read. Lengths are the form's, in px, em, rem or a percentage (of the
-// content box's width for a width or an outset); a depth admits no
-// percentage. The theme sets none of them.
+// are read. Lengths are the form's, in px, em, rem, dpx (whole device
+// pixels, gui-study item 25) or a percentage (of the content box's width
+// for a width or an outset); a depth admits no percentage. The theme sets
+// none of them.
 struct GUI_FORMS_API GeometryDeclaration final {
     GeometryKind kind{GeometryKind::well};
     // In the container's geometry namespace: lowercase letters, digits and

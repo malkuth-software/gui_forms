@@ -15,6 +15,7 @@
 #include "../../../platform/stxlib_bridge.hpp"
 #include "../../failure/proven_calls.hpp"
 #include "../../layout/geometry/geometry_anatomy.hpp"
+#include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 
 #include <algorithm>
@@ -443,6 +444,17 @@ struct EmittedRule final {
     return std::nullopt;
 }
 
+// The token of the value's first physical length (`dpx`, gui-study item
+// 25), if it has one.
+[[nodiscard]] std::optional<std::uint32_t> first_dpx_length(const ThemeValue& value) noexcept {
+    for (const ValueComponent& component : value.components) {
+        if (component.kind == ValueComponentKind::number && component.unit == ValueUnit::dpx) {
+            return component.token;
+        }
+    }
+    return std::nullopt;
+}
+
 // Whether the value names CSS's currentcolor (P8c).
 [[nodiscard]] bool names_current_colour(const ThemeValue& value) noexcept {
     for (const ValueComponent& component : value.components) {
@@ -809,6 +821,14 @@ private:
     // empty range.
     [[nodiscard]] std::string_view range_text(TokenRange range) const noexcept;
     void report(DiagnosticCode code, std::uint32_t token, std::string detail);
+    // Lists the physical length of `count` device pixels written at `token`
+    // in the sheet's audited exceptions (ThemeRuleSheet::physical_lengths),
+    // once however often its declaration is lowered.
+    void note_physical_length(std::uint32_t token, double count);
+    // Lowers the material value again at a device pixel of 1: each length
+    // that differs is a physical one, its count kept in dpx_lengths. A
+    // recipe field may hold none.
+    [[nodiscard]] bool lower_dpx_pass(MaterialProperty property, std::uint32_t start);
 
     const ThemeCompileInput& input_;
     ThemeRuleSheet& sheet_;
@@ -3154,6 +3174,20 @@ bool CompilePass::lower_parameter(const SyntaxNode& node, const PrimitiveDescrip
             add_lowered(std::move(lowered));
             return true;
         }
+        if (first.kind == ValueComponentKind::number && first.unit == ValueUnit::dpx) {
+            // A physical length (gui-study item 25): whole device pixels,
+            // held within the range at the part's scale.
+            if (!admitted_physical_length(first.number)) {
+                report(DiagnosticCode::value_out_of_range, first.token,
+                       "a dpx length is a whole number of device pixels from 1 to 64");
+                return false;
+            }
+            lowered.declaration = RuleDeclaration::number_value(declared.name, 0.0);
+            lowered.declaration.number_dpx = first.number;
+            note_physical_length(first.token, first.number);
+            add_lowered(std::move(lowered));
+            return true;
+        }
         const bool length_or_number = first.unit == ValueUnit::none || first.unit == ValueUnit::px;
         if (first.kind == ValueComponentKind::number && length_or_number) {
             if (first.number < declared.minimum || first.number > declared.maximum) {
@@ -3936,10 +3970,12 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
     // A gradient whose em lengths or current colours the rules take stays
     // authored, so the walks reach them.
     const std::optional<std::uint32_t> em_token = first_em_length(value_);
+    const std::optional<std::uint32_t> dpx_token = first_dpx_length(value_);
     material_lowering_.em = 0.0;
+    material_lowering_.device_pixel = 0.0;
     material_lowering_.current_colour = Color::rgba(0, 0, 0, 255);
     material_lowering_.admit_app_fonts = input_.admit_app_fonts;
-    material_lowering_.keep_gradients = em_token.has_value() || names_current_colour(value_);
+    material_lowering_.keep_gradients = em_token.has_value() || dpx_token.has_value() || names_current_colour(value_);
     // The sheet's @filter rules, lent for the one lowering.
     material_lowering_.filters = filters_;
     lower_material_value(property, value_, node.content.first.value, input_.images, material_lowering_);
@@ -3959,7 +3995,15 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
                                   property == MaterialProperty::mask_mode ||
                                   property == MaterialProperty::mask_composite;
     if (content_property && rule_selects_controls()) {
-        return lower_content_effect(value_.components[0].token, em_token.has_value() || reads_current);
+        return lower_content_effect(value_.components[0].token,
+                                    em_token.has_value() || dpx_token.has_value() || reads_current);
+    }
+    if (dpx_token && !lower_dpx_pass(property, node.content.first.value)) {
+        if (material_lowering_.outcome == MaterialLoweringOutcome::lowered) {
+            report(DiagnosticCode::value_form_not_admitted, *dpx_token, "a dpx length here");
+            material_lowering_.outcome = MaterialLoweringOutcome::refused;
+        }
+        return material_lowering_.outcome == MaterialLoweringOutcome::dropped;
     }
     if ((em_token || reads_current) &&
         !lower_relative(property, node.content.first.value, em_token, reads_current)) {
@@ -4001,7 +4045,7 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
 bool CompilePass::lower_content_effect(std::uint32_t value_token, bool relative) {
     if (relative) {
         report(DiagnosticCode::value_form_not_admitted, value_token,
-               "an em length or currentcolor in a control's content effect");
+               "an em or dpx length or currentcolor in a control's content effect");
         return false;
     }
     // Checked whole before any is kept.
@@ -4083,6 +4127,59 @@ bool CompilePass::lower_relative(MaterialProperty property, std::uint32_t start,
 // of 1, it differs by its em coefficient, exactly, since a component is in
 // one unit. A length the walk does not list (material_declaration_lengths)
 // that em changes is not admitted.
+// Each length lowered at a device pixel of 0 is its scaled part; lowered
+// again at 1, a physical length differs by its count of device pixels,
+// exactly, since a component is in one unit. The counts go into the base
+// declarations' dpx_lengths, which the em and current colour passes after
+// it carry. A recipe field holds no physical length, and a length the walk
+// does not list (material_declaration_lengths) that the device pixel
+// changes is not admitted.
+bool CompilePass::lower_dpx_pass(MaterialProperty property, std::uint32_t start) {
+    std::vector<MaterialDeclaration> base(material_lowering_.declarations.begin(),
+                                          material_lowering_.declarations.end());
+    const std::vector<RecipeDeclaration> base_recipes(material_lowering_.recipe_fields.begin(),
+                                                      material_lowering_.recipe_fields.end());
+    material_lowering_.device_pixel = 1.0;
+    // The sheet's @filter rules, lent for the one lowering.
+    material_lowering_.filters = filters_;
+    lower_material_value(property, value_, start, input_.images, material_lowering_);
+    material_lowering_.filters = {};
+    material_lowering_.device_pixel = 0.0;
+    if (material_lowering_.outcome != MaterialLoweringOutcome::lowered) {
+        static_cast<void>(report_material_problem());
+        return false;
+    }
+    bool admitted = base.size() == material_lowering_.declarations.size() &&
+                    base_recipes == material_lowering_.recipe_fields;
+    for (std::size_t index = 0U; admitted && index < base.size(); ++index) {
+        MaterialDeclaration& pixels = base[index];
+        MaterialDeclaration& at_one = material_lowering_.declarations[index];
+        material_declaration_lengths(pixels, em_pixels_);
+        material_declaration_lengths(at_one, em_at_one_);
+        admitted = em_pixels_.size() == em_at_one_.size();
+        if (!admitted) {
+            break;
+        }
+        set_material_declaration_lengths(at_one, em_pixels_);
+        admitted = at_one == pixels;
+        if (em_coefficients(pixels.dpx_lengths)) {
+            continue;
+        }
+        pixels.dpx_lengths.clear();
+    }
+    // The base lowering stands, now with its counts.
+    material_lowering_.declarations.assign(base.begin(), base.end());
+    material_lowering_.recipe_fields.assign(base_recipes.begin(), base_recipes.end());
+    if (admitted) {
+        for (const ValueComponent& component : value_.components) {
+            if (component.kind == ValueComponentKind::number && component.unit == ValueUnit::dpx) {
+                note_physical_length(component.token, component.number);
+            }
+        }
+    }
+    return admitted;
+}
+
 bool CompilePass::lower_em_pass(MaterialProperty property, std::uint32_t start) {
     material_lowering_.em = 1.0;
     // The sheet's @filter rules, lent for the one lowering.
@@ -4106,6 +4203,8 @@ bool CompilePass::lower_em_pass(MaterialProperty property, std::uint32_t start) 
             break;
         }
         set_material_declaration_lengths(at_one, em_pixels_);
+        // The physical counts the device pixel pass found stand.
+        at_one.dpx_lengths = pixels.dpx_lengths;
         admitted = at_one == pixels;
         if (em_coefficients(pixels.em_lengths)) {
             continue;
@@ -4160,6 +4259,7 @@ bool CompilePass::lower_current_colour_pass(MaterialProperty property, std::uint
         }
         set_material_declaration_colours(at_white, base_colours_);
         at_white.em_lengths = base.em_lengths;
+        at_white.dpx_lengths = base.dpx_lengths;
         admitted = at_white == base;
         base.current_colours.clear();
         for (std::size_t position = 0U; position < base_colours_.size(); ++position) {
@@ -5750,7 +5850,8 @@ bool CompilePass::lower_style_value(const SyntaxNode& node, const StylePropertyD
         const bool zero = value.number == 0.0;
         bool admitted = value.unit == ValueUnit::none;
         if (registered.kind == StylePropertyKind::length) {
-            admitted = value.unit == ValueUnit::px || value.unit == ValueUnit::em || (zero && admitted);
+            admitted = value.unit == ValueUnit::px || value.unit == ValueUnit::em || value.unit == ValueUnit::dpx ||
+                       (zero && admitted);
         }
         if (registered.kind == StylePropertyKind::angle) {
             admitted = value.unit == ValueUnit::degrees || (zero && admitted);
@@ -5767,6 +5868,18 @@ bool CompilePass::lower_style_value(const SyntaxNode& node, const StylePropertyD
         // (product::part_value clamps it).
         if (value.unit == ValueUnit::em) {
             declaration.em = value.number;
+            return true;
+        }
+        // A physical length (gui-study item 25): whole device pixels, its
+        // range checked where the scale is known (declared_value clamps).
+        if (value.unit == ValueUnit::dpx) {
+            if (!admitted_physical_length(value.number)) {
+                report(DiagnosticCode::value_out_of_range, value.token,
+                       "a dpx length is a whole number of device pixels from 1 to 64");
+                return false;
+            }
+            declaration.dpx = value.number;
+            note_physical_length(value.token, value.number);
             return true;
         }
         if (value.number < registered.minimum || value.number > registered.maximum) {
@@ -6267,6 +6380,23 @@ RuleProvenance CompilePass::rule_provenance(std::uint32_t token) {
     return result;
 }
 
+void CompilePass::note_physical_length(std::uint32_t token, double count) {
+    if (token >= tokens_.tokens.size()) {
+        return;
+    }
+    const std::uint32_t offset = tokens_.tokens[token].offset.value;
+    for (const SheetPhysicalLength& listed : sheet_.physical_lengths) {
+        if (listed.source_offset == offset) {
+            return;
+        }
+    }
+    SheetPhysicalLength length{};
+    length.property = property_;
+    length.device_pixels = count;
+    length.source_offset = offset;
+    sheet_.physical_lengths.push_back(std::move(length));
+}
+
 void CompilePass::report(DiagnosticCode code, std::uint32_t token, std::string detail) {
     ThemeDiagnostic diagnostic{};
     diagnostic.code = code;
@@ -6295,6 +6425,7 @@ CompileOutcome ThemeCompiler::compile(const ThemeCompileInput& input, ThemeRuleS
     sheet.requires_engine = current_engine_version;
     sheet.colour_schemes.reset();
     sheet.application_roles.clear();
+    sheet.physical_lengths.clear();
     CompilePass pass(input, sheet, diagnostics, tokens_, lines_, tree_, custom_properties_, selectors_, substitution_,
                      reader_, lowered_selectors_, substituted_, value_, parameter_names_, declarations_, materials_,
                      material_lowering_, material_fields_, recipe_fields_, motion_, media_queries_, palette_,
@@ -6306,6 +6437,7 @@ CompileOutcome ThemeCompiler::compile(const ThemeCompileInput& input, ThemeRuleS
         sheet.requires_engine = current_engine_version;
         sheet.colour_schemes.reset();
         sheet.application_roles.clear();
+        sheet.physical_lengths.clear();
     }
     return outcome;
 }

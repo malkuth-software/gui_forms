@@ -116,7 +116,8 @@ std::string string_literal(std::string_view text) {
 std::string length_literal(const LengthPercentage& value) {
     std::string literal = "gui_forms::LengthPercentage{gui_forms::LogicalLength{" + double_literal(value.length.value()) +
                           "}, " + double_literal(value.percent) + ", " + double_literal(value.em) + ", " +
-                          double_literal(value.rem) + ", " + double_literal(value.ch) + ", {}}";
+                          double_literal(value.rem) + ", " + double_literal(value.ch) + ", " +
+                          double_literal(value.dpx) + ", {}}";
     return literal;
 }
 

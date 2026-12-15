@@ -82,6 +82,9 @@ std::optional<LengthPercentage> read_geometry_length(std::string_view text, bool
         length.em = *number;
     } else if (unit == "rem") {
         length.rem = *number;
+    } else if (unit == "dpx" && admitted_physical_length(*number)) {
+        // A physical length (gui-study item 25): whole device pixels.
+        length.dpx = *number;
     } else if (unit == "%" && percent) {
         length.percent = *number;
     } else if (unit.empty() && *number == 0.0) {
