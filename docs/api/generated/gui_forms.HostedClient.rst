@@ -35,6 +35,9 @@ gui_forms::HostedClient
          The number of frame slots in the shared region: 2, so the program draws
          one while the parent copies the other.
 
+      **role** : ``HostedRole``, read-only
+         Content, or a program that runs as a document of a frame program (the parent's GUI_FORMS_HOSTED_ROLE).
+
       **slot_bytes** : ``std::uint64_t``, read-only
          The size of each slot in bytes (32 MiB by default, a 4096 by 2048
          frame).
@@ -66,6 +69,8 @@ gui_forms::HostedClient
         - Connects to the parent the environment names, maps the frame region and sends hello.
       * - :cpp:func:`pump <gui_forms::HostedClient::pump>`
         - Waits up to ``timeout`` for parent messages and handles every one that arrived: configure updates request(), release frees a slot, input (key, text, pointer, focus) is queued for take_input, stop sets stop_requested().
+      * - :cpp:func:`wake <gui_forms::HostedClient::wake>`
+        - Ends a pump's current or next wait early (it then returns true with nothing handled).
       * - :cpp:func:`acquire_slot <gui_forms::HostedClient::acquire_slot>`
         - A slot the parent has released, pumping up to ``timeout`` for one; none on timeout, stop or a closed channel.
       * - :cpp:func:`slot_pixels <gui_forms::HostedClient::slot_pixels>`
@@ -80,6 +85,26 @@ gui_forms::HostedClient
         - Says the program is about to exit on its own.
       * - :cpp:func:`take_input <gui_forms::HostedClient::take_input>`
         - Moves the input received so far to the end of ``out``.
+      * - :cpp:func:`publish_layer <gui_forms::HostedClient::publish_layer>`
+        - A program's sends (role() is HostedRole::program; false otherwise, or when the channel is closed).
+      * - :cpp:func:`close_layer <gui_forms::HostedClient::close_layer>`
+        -  
+      * - :cpp:func:`publish_layer_frame <gui_forms::HostedClient::publish_layer_frame>`
+        - A frame of a layer other than the document's, in a slot acquire_slot gave; the slot is in use until the parent releases it.
+      * - :cpp:func:`return_key <gui_forms::HostedClient::return_key>`
+        - A layer_key the program left unhandled, back to the frame.
+      * - :cpp:func:`answer_close <gui_forms::HostedClient::answer_close>`
+        -  
+      * - :cpp:func:`publish_request <gui_forms::HostedClient::publish_request>`
+        - What only the frame can do (hosted_program_wire.hpp): a dialog's request is answered by an ``answer`` input; the published state, a layer's semantic tree and the main menu replace the last ones sent.
+      * - :cpp:func:`publish_state <gui_forms::HostedClient::publish_state>`
+        -  
+      * - :cpp:func:`publish_semantic_tree <gui_forms::HostedClient::publish_semantic_tree>`
+        -  
+      * - :cpp:func:`publish_menu <gui_forms::HostedClient::publish_menu>`
+        -  
+      * - :cpp:func:`publish_automation_reply <gui_forms::HostedClient::publish_automation_reply>`
+        -  
 
    .. seealso::
 
@@ -110,6 +135,10 @@ gui_forms::HostedClient
 
       The number of frame slots in the shared region: 2, so the program draws
       one while the parent copies the other.
+
+   .. cpp:function:: HostedRole role() const noexcept
+
+      Content, or a program that runs as a document of a frame program (the parent's GUI_FORMS_HOSTED_ROLE).
 
    .. cpp:function:: std::uint64_t slot_bytes() const noexcept
 
@@ -149,6 +178,10 @@ gui_forms::HostedClient
 
       Waits up to ``timeout`` for parent messages and handles every one that arrived: configure updates request(), release frees a slot, input (key, text, pointer, focus) is queued for take_input, stop sets stop_requested(). Returns false once a stop was asked for or the channel closed or broke.
 
+   .. cpp:function:: void wake() noexcept
+
+      Ends a pump's current or next wait early (it then returns true with nothing handled). The one call another thread may make, while the client lives.
+
    .. cpp:function:: stxlib::Optional<std::uint32_t> acquire_slot(std::chrono::milliseconds timeout)
 
       A slot the parent has released, pumping up to ``timeout`` for one; none on timeout, stop or a closed channel.
@@ -181,3 +214,31 @@ gui_forms::HostedClient
    .. cpp:function:: void take_input(std::vector<HostedClientInput>& out)
 
       Moves the input received so far to the end of ``out``.
+
+   .. cpp:function:: bool publish_layer(const HostedLayerRecord& record)
+
+      A program's sends (role() is HostedRole::program; false otherwise, or when the channel is closed). Throw what the encoders throw (hosted_protocol.hpp) for a record out of range. A window opened, or its place, kind or title changed.
+
+   .. cpp:function:: bool close_layer(std::uint32_t layer)
+
+   .. cpp:function:: bool publish_layer_frame(std::uint32_t layer, const HostedFrameRecord& record)
+
+      A frame of a layer other than the document's, in a slot acquire_slot gave; the slot is in use until the parent releases it.
+
+   .. cpp:function:: bool return_key(std::uint64_t sequence, const HostedKeyRecord& record)
+
+      A layer_key the program left unhandled, back to the frame.
+
+   .. cpp:function:: bool answer_close(std::uint64_t query, bool allowed)
+
+   .. cpp:function:: bool publish_request(const HostedRequestRecord& record)
+
+      What only the frame can do (hosted_program_wire.hpp): a dialog's request is answered by an ``answer`` input; the published state, a layer's semantic tree and the main menu replace the last ones sent.
+
+   .. cpp:function:: bool publish_state(const HostedPublishedRecord& record)
+
+   .. cpp:function:: bool publish_semantic_tree(std::uint32_t layer, const SemanticSnapshot& snapshot)
+
+   .. cpp:function:: bool publish_menu(const HostedMenuRecord& record)
+
+   .. cpp:function:: bool publish_automation_reply(const HostedAutomationReplyRecord& record)

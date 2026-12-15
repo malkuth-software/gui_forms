@@ -216,6 +216,12 @@ Related types
      - A child's placement in a grid: automatic (the item layout's lines, or auto-placed), into a span by name, or at a cell (a span's anchor places the child into that span's region).
    * - :cpp:class:`GroupSpecCapability <gui_forms::GroupSpecCapability>`
      - The group spec an overflow panel provides to its children (a child property, study sections 10 and 15.4): a direct child's sizing and collapse priority, or none for a non-collapsible child at its desired width.
+   * - :cpp:class:`LayoutAuditOptions <gui_forms::LayoutAuditOptions>`
+     -  
+   * - :cpp:class:`LayoutFinding <gui_forms::LayoutFinding>`
+     -  
+   * - :cpp:class:`LeadColumn <gui_forms::LeadColumn>`
+     - A lead column several containers share (the form language's ``lead-scope="yes"``): every pair of each container takes one lead width, the widest lead of all of them, so captions in separate group boxes line up.
    * - :cpp:class:`MasterDetailLayout <gui_forms::MasterDetailLayout>`
      - MasterDetailLayout defines bounded navigation width and inter-pane gap for deterministic responsive projection.
    * - :cpp:class:`MasterDetailPresentationChange <gui_forms::MasterDetailPresentationChange>`
@@ -2047,6 +2053,70 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: LayoutAuditOptions final
+
+   ``#include <gui_forms/controls/layout_audit.hpp>`` (:src:`source <include/gui_forms/controls/layout_audit.hpp>`)
+
+   .. cpp:member:: double scale
+
+      The window's display scale: an edge or gap differs when it differs by one device pixel or more. Default: ``{1.0}``.
+
+   .. cpp:member:: std::size_t maximum_findings
+
+      Default: ``{256U}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: LayoutFinding final
+
+   ``#include <gui_forms/controls/layout_audit.hpp>`` (:src:`source <include/gui_forms/controls/layout_audit.hpp>`)
+
+   .. cpp:member:: LayoutFindingKind kind
+
+   .. cpp:member:: std::string first
+
+      The stable IDs of the two controls, and of the owner that sets the value at fault.
+
+   .. cpp:member:: std::string second
+
+   .. cpp:member:: std::string owner
+
+   .. cpp:member:: std::string detail
+
+      What differs, in a short phrase ("start edges", "gap after", "left inset", "right line").
+
+   .. cpp:member:: double difference
+
+      The difference in logical pixels (zero for a doubled inset or line).
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: LeadColumn final
+
+   ``#include <gui_forms/controls/layout_operators.hpp>`` (:src:`source <include/gui_forms/controls/layout_operators.hpp>`)
+
+   A lead column several containers share (the form language's ``lead-scope="yes"``): every pair of each container takes one lead width, the widest lead of all of them, so captions in separate group boxes line up. Containers hold it (ContainerControl::share_lead_column); it holds them weakly. UI thread.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: double width() const noexcept
+
+      The width the last share returned.
+
+   .. cpp:function:: std::size_t container_count() const noexcept
+
+      How many live containers share the column.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: double share(Control& container, double widest)
+
+      Records ``widest``, the widest lead ``container`` lays out (its margin box), and returns the column's width: the widest recorded by any live container. When the width changes, every other live container sharing the column is marked for layout, so the column settles in the same layout flush. Linear in the containers sharing it.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: MasterDetailLayout final
 
    ``#include <gui_forms/controls/master_detail_view.hpp>`` (:src:`source <include/gui_forms/controls/master_detail_view.hpp>`)
@@ -3455,6 +3525,20 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: LayoutFindingKind
+
+   ``#include <gui_forms/controls/layout_audit.hpp>`` (:src:`source <include/gui_forms/controls/layout_audit.hpp>`)
+
+   .. cpp:enumerator:: edge_misaligned
+
+   .. cpp:enumerator:: gap_mismatched
+
+   .. cpp:enumerator:: inset_doubled
+
+   .. cpp:enumerator:: line_doubled
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: MasterDetailDisplayMode
 
    ``#include <gui_forms/controls/master_detail_view_values.hpp>`` (:src:`source <include/gui_forms/controls/master_detail_view_values.hpp>`)
@@ -3649,6 +3733,24 @@ Functions, constants and aliases
 .. cpp:var:: constexpr double drop_pulse_period_seconds
 
    One breath of the pulse. Value: ``1.2``.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/controls/layout_audit.hpp>`` (:src:`source <include/gui_forms/controls/layout_audit.hpp>`)
+
+.. cpp:function:: const Control* shared_boundary_owner(const Control& control, BoundarySide side) noexcept
+
+   Who draws the line on ``control``'s ``side`` where it meets another region (item 24): its parent when the parent claims a line on the same side and ``control``'s edge lies on that line; else the earlier sibling in child order that claims a line on the facing side and touches the edge (within one logical pixel, the keyline's width, and overlapping along the edge by more than that); else ``control`` itself when a later sibling does; null when the edge meets no claimed line. One owner per side: a side shared with an earlier and a later sibling is the earlier's along its whole length. Read at the committed layout.
+
+.. cpp:function:: std::string_view layout_finding_kind_name(LayoutFindingKind kind) noexcept
+
+.. cpp:function:: std::vector<LayoutFinding> audit_layout(const Control& root, const LayoutAuditOptions& options = {})
+
+   The findings over ``root`` and its descendants, in tree order.
+
+.. cpp:function:: std::string describe_layout_finding(const LayoutFinding& finding)
+
+   One line: kind, the two controls, the detail, the owner.
 
 .. cpp:namespace:: gui_forms
 

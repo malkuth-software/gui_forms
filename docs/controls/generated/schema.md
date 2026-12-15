@@ -29,9 +29,9 @@ The atoms controls declare and themes address (design language §8.5 and §12.7)
 
 Part roles: `region`, `shadow`, `face`, `edge`, `keyline`, `perimeter`, `sheen`, `seam`, `divider`, `caption`, `cap`, `well`, `track`, `fill`, `thumb`, `actuator`, `indicator`, `activity`, `glyph`, `icon`, `label`, `content`, `caret`, `disclosure`, `grip`, `chip`, `focus`, `preselect`, `selection`, `validation`, `drop`, `image`, `plot`, `graticule`, `trace`, `axis`, `tick`, `tick_label`, `grid_major`, `grid_minor`, `legend`, `legend_entry`, `marker`, `crosshair`, `annotation`, `color_scale`, `series`, `arc`, `needle`, `beak`, `scrim`, `node`, `header`, `port`, `link`, `lamp`, `marquee`.
 
-States: `normal`, `hot`, `pressed`, `captured`, `focused`, `focus_visible`, `preselect`, `selected`, `checked`, `indeterminate`, `current`, `active_tool`, `enabled`, `disabled`, `unavailable`, `read_only`, `invalid`, `pending`, `open`, `closed`, `expanding`, `collapsing`, `interrupted`, `drop_accepted`, `drop_rejected`, `key`, `secondary_participating`, `drag_proximate`, `deactivated`, `high_contrast`, `reduced_motion`.
+States: `normal`, `hot`, `pressed`, `captured`, `focused`, `focus_visible`, `preselect`, `selected`, `checked`, `indeterminate`, `current`, `active_tool`, `enabled`, `disabled`, `unavailable`, `read_only`, `invalid`, `pending`, `open`, `closed`, `expanding`, `collapsing`, `interrupted`, `drop_accepted`, `drop_rejected`, `key`, `secondary_participating`, `drag_proximate`, `deactivated`, `high_contrast`, `reduced_motion`, `within_well`, `depth_1`, `depth_2`, `depth_3`, `depth_4`, `edge_top_free`, `edge_top_seam`, `edge_top_well`, `edge_top_joined`, `edge_end_free`, `edge_end_seam`, `edge_end_well`, `edge_end_joined`, `edge_bottom_free`, `edge_bottom_seam`, `edge_bottom_well`, `edge_bottom_joined`, `edge_start_free`, `edge_start_seam`, `edge_start_well`, `edge_start_joined`, `on_shelf`, `near_fold`, `lead`, `subject`.
 
-Admitted custom states: `modified`, `pinned`.
+Admitted custom states: `modified`, `pinned`, `attention`.
 
 Marks: `check`, `indeterminate`, `radio_dot`, `toggle_knob`, `arrow_up`, `arrow_down`, `arrow_left`, `arrow_right`, `chevron_down`, `chevron_right`, `close`, `grip_dots`, `dialog_launcher`, `more`, `overflow`, `customize`, `pin`, `dock_shape`, `underline`, `pencil`, `asterisk`, `error`, `search`, `information`, `warning`, `success`, `chevron_left`, `minimize`, `maximize`, `restore`, `ellipsis`, `music`, `music_off`, `speaker`, `speaker_off`, `motion`, `motion_off`, `gear`, `back`.
 
@@ -39,15 +39,15 @@ Engine inputs: `pointer_x`, `pointer_y`, `time_in_state`, `display_scale`, `text
 
 Values: `accent_index`, `text_orientation`, `dock_region`, `content_color`, `authored_color`, `text_tone`, `pointed_face`, `part_profile`, `arc_angles`, `text_angle`.
 
-Recipe families: `window`, `panel`, `card`, `button`, `accent_button`, `command_button`, `choice`, `editor`, `menu_item`, `selection`, `progress`, `tool_tip`, `link`, `visited_link`, `notice`, `badge`.
+Recipe families: `window`, `panel`, `card`, `button`, `accent_button`, `command_button`, `choice`, `editor`, `menu_item`, `selection`, `progress`, `tool_tip`, `link`, `visited_link`, `notice`, `badge`, `popup`.
 
 Semantic roles: `generic`, `group`, `static_text`, `button`, `check_box`, `radio_button`, `link`, `text_box`, `list`, `list_item`, `check_list_item`, `combo_box`, `slider`, `scroll_bar`, `progress_bar`, `image`, `tab_group`, `tab`, `split_pane`, `numeric_field`, `tool_tip`, `date_picker`, `calendar`, `date_cell`, `property_grid`, `property_group`, `property_row`, `menu_bar`, `menu_bar_item`, `menu`, `menu_item`, `separator`, `toolbar`, `radio_group`, `split_button`, `menu_button`, `pane`, `tab_panel`, `tree`, `tree_item`, `table`, `row`, `cell`, `column_header`, `row_header`, `tree_grid`, `dialog`, `status_bar`, `live_region`, `meter`, `toggle_switch`, `search_box`, `figure`, `document`, `heading`.
 
-Semantic actions: `focus`, `press`, `select`, `increment`, `decrement`, `expand`, `collapse`, `show_menu`, `set_value`, `close`.
+Semantic actions: `focus`, `press`, `select`, `increment`, `decrement`, `expand`, `collapse`, `show_menu`, `set_value`, `close`, `scroll`, `custom`.
 
-Semantic states: `enabled`, `visible`, `focusable`, `focused`, `selected`, `checked`, `mixed`, `read_only`, `expanded`, `busy`, `protected_content`, `invalid`, `checkable`, `multiselectable`.
+Semantic states: `enabled`, `visible`, `focusable`, `focused`, `selected`, `checked`, `mixed`, `read_only`, `expanded`, `busy`, `protected_content`, `invalid`, `checkable`, `multiselectable`, `required`.
 
-Semantic node fields: `position_in_set`, `set_size`, `has_popup`, `controlled_panel`, `orientation`, `level`, `modal`, `row_index`, `column_index`, `row_count`, `column_count`, `access_key`, `small_step`, `large_step`, `text_selection`, `multiline`, `tool_tip`, `announces_on_appearance`, `unit`, `labelled_by`, `validation_message`, `dialog_button`, `label_for`, `placeholder`, `assertive`, `clipped`.
+Semantic node fields: `position_in_set`, `set_size`, `has_popup`, `controlled_panel`, `orientation`, `level`, `modal`, `row_index`, `column_index`, `row_count`, `column_count`, `access_key`, `small_step`, `large_step`, `text_selection`, `multiline`, `tool_tip`, `announces_on_appearance`, `unit`, `labelled_by`, `validation_message`, `dialog_button`, `label_for`, `placeholder`, `assertive`, `clipped`, `shortcuts`, `language`, `current_length`, `maximum_length`, `described_by`, `error_by`, `controlled_nodes`, `controlled_by`, `item_status`, `item_type`, `landmark`, `peripheral`, `custom_actions`, `scroll`, `source_file`, `source_line`.
 
 ## Engine
 
@@ -812,6 +812,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 | `selected_index_changed` | `stxlib::Optional<std::size_t>` |
 | `selection_changed` | `ListSelectionChange` |
 | `item_activated` | `std::size_t` |
+| `top_index_changed` | `std::size_t` |
 
 ## `checked_list_box` (CheckedListBox, control)
 
@@ -856,6 +857,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 | `selected_index_changed` | `stxlib::Optional<std::size_t>` |
 | `selection_changed` | `ListSelectionChange` |
 | `item_activated` | `std::size_t` |
+| `top_index_changed` | `std::size_t` |
 | `item_checking` | `ItemCheckEvent`, by reference |
 | `item_check_state_changed` | `std::size_t, CheckState` |
 
@@ -1476,6 +1478,24 @@ Properties beyond every control's: `maximum` (number), `minimum` (number), `valu
 States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`.
 
 Properties beyond every control's: `maximum` (number), `minimum` (number), `thumb_extent` (number), `tick_frequency` (number), `value` (number), `visual_style` (enumeration).
+
+| Interaction | Payload |
+|---|---|
+| `range_changed` | `double, double` |
+| `value_changed` | `double` |
+| `scroll` | `RangeScrollEvent` |
+
+## `rating` (Rating, control)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `item` | glyph |  |  |
+| `focus` | focus |  |  |
+
+States: `normal`, `pressed`, `captured`, `enabled`, `disabled`, `focused`, `focus_visible`, `selected`, `hot`.
+
+Properties beyond every control's: `allow_half` (boolean), `glyph` (enumeration), `maximum` (number), `minimum` (number), `value` (number).
 
 | Interaction | Payload |
 |---|---|
@@ -2135,6 +2155,7 @@ Item system `page`:
 | `tab_icon` | icon |  |  |
 | `tab_label` | label |  |  |
 | `tab_modified` | glyph |  |  |
+| `tab_status` | label |  |  |
 | `tab_close` | actuator | `button` | hot, pressed |
 | `tab_close_glyph` | glyph |  | hot, pressed |
 | `tab_pin` | actuator | `button` | hot, pressed, checked |
@@ -2142,7 +2163,7 @@ Item system `page`:
 | `tab_seam` | seam |  |  |
 | `tab_focus` | focus |  |  |
 
-Item states: `hot`, `pressed`, `captured`, `selected`, `disabled`, `focus_visible`. Application-defined: `pinned`, `modified`.
+Item states: `hot`, `pressed`, `captured`, `selected`, `disabled`, `focus_visible`. Application-defined: `pinned`, `modified`, `attention`.
 
 Properties beyond every control's: none.
 
@@ -2799,6 +2820,22 @@ Properties beyond every control's: `large_change` (number), `maximum` (number), 
 | `range_changed` | `double, double` |
 | `value_changed` | `double` |
 | `scroll` | `RangeScrollEvent` |
+
+## `timeline_strip` (TimelineStrip, control)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `label` | tick_label |  |  |
+| `tick` | tick |  |  |
+| `thumb_label` | face |  |  |
+| `thumb_text` | label |  |  |
+
+States: `normal`, `enabled`, `disabled`, `selected`.
+
+Properties beyond every control's: none.
+
+Interactions beyond every control's: none.
 
 ## `menu_strip` (MenuStrip, control)
 
@@ -3801,6 +3838,29 @@ Properties beyond every control's: none.
 | Interaction | Payload |
 |---|---|
 | `status_changed` | `ContentSurfaceStatus` |
+
+## `hosted_document` (HostedDocument, control)
+
+| Part | Role | Reuses | Own states |
+|---|---|---|---|
+| `region` | region |  |  |
+| `focus` | focus |  |  |
+
+States: `normal`, `enabled`, `disabled`, `focused`, `focus_visible`.
+
+Properties beyond every control's: none.
+
+| Interaction | Payload |
+|---|---|
+| `close_requested` | none |
+| `recovery_offered` | `HostedRecoveryOffer`, by reference |
+| `title_changed` | none |
+| `status_changed` | `ContentSurfaceStatus` |
+| `close_answered` | `bool` |
+| `request_raised` | `HostedDocumentRequest`, by reference |
+| `requests_revoked` | `std::vector<std::uint64_t>` |
+| `unsaved_changed` | `bool` |
+| `menu_changed` | none |
 
 ## `content_text_editor` (ContentTextEditor, control)
 

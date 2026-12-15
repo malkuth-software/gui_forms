@@ -164,8 +164,16 @@ Related types
      - Whether the user may choose more than one file (Windows Forms' Multiselect).
    * - :cpp:class:`OpenFileDialogTitleCapability <gui_forms::OpenFileDialogTitleCapability>`
      - The dialog's title; empty gives the host's own.
+   * - :cpp:class:`SettingChoice <gui_forms::SettingChoice>`
+     - One choice of a choice setting: the name kept in the file (a key's spelling) and the text the form shows.
+   * - :cpp:class:`SettingDeclaration <gui_forms::SettingDeclaration>`
+     - One setting.
+   * - :cpp:class:`SettingDiagnostic <gui_forms::SettingDiagnostic>`
+     - One refused kept value: the setting reads as its default (for removed, the key is no longer declared).
    * - :cpp:class:`Settings <gui_forms::Settings>`
      - One program's open settings.
+   * - :cpp:class:`SettingsFields <gui_forms::SettingsFields>`
+     - The declared settings of one open Settings, as typed values and as the fields of one record a form binds.
    * - :cpp:class:`SettingsPlan <gui_forms::SettingsPlan>`
      - What a program keeps, declared before Settings::open.
    * - :cpp:class:`ToastNotificationCapabilities <gui_forms::ToastNotificationCapabilities>`
@@ -1187,6 +1195,86 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: SettingChoice final
+
+   ``#include <gui_forms/controls/settings_schema.hpp>`` (:src:`source <include/gui_forms/controls/settings_schema.hpp>`)
+
+   One choice of a choice setting: the name kept in the file (a key's spelling) and the text the form shows.
+
+   .. cpp:member:: std::string_view name
+
+   .. cpp:member:: std::string_view label
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: SettingDeclaration final
+
+   ``#include <gui_forms/controls/settings_schema.hpp>`` (:src:`source <include/gui_forms/controls/settings_schema.hpp>`)
+
+   One setting. The texts and the choices are borrowed: static storage in a generated class. Only the fields of the setting's type are read.
+
+   .. cpp:member:: std::string_view key
+
+      Dotted segments of lowercase letters and digits joined by '-', the first beginning with a letter, at most 64 bytes: a stable ID's spelling (``editor.tab-width``). Not under "ribbon." or "bookmarks." (Settings' own), and no last segment naming a secret (stxlib).
+
+   .. cpp:member:: SettingType type
+
+      Default: ``{SettingType::boolean}``.
+
+   .. cpp:member:: std::string_view label
+
+      The caption the settings form shows in the setting's pair lead (with its mnemonic, ``_Tab width``), and the field's description.
+
+   .. cpp:member:: std::string_view description
+
+   .. cpp:member:: bool boolean_default
+
+   .. cpp:member:: std::int64_t integer_minimum
+
+   .. cpp:member:: std::int64_t integer_maximum
+
+   .. cpp:member:: std::int64_t integer_default
+
+   .. cpp:member:: double number_minimum
+
+   .. cpp:member:: double number_maximum
+
+   .. cpp:member:: double number_default
+
+   .. cpp:member:: std::uint32_t decimal_places
+
+      The places a number's editor shows, at most 12. Default: ``{2U}``.
+
+   .. cpp:member:: std::string_view text_default
+
+      A text or path's default and its bound in bytes.
+
+   .. cpp:member:: std::size_t maximum_bytes
+
+      Default: ``{setting_text_default_bytes}``.
+
+   .. cpp:member:: std::span<const SettingChoice> choices
+
+   .. cpp:member:: std::size_t choice_default
+
+   .. cpp:member:: Color colour_default
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: SettingDiagnostic final
+
+   ``#include <gui_forms/controls/settings_schema.hpp>`` (:src:`source <include/gui_forms/controls/settings_schema.hpp>`)
+
+   One refused kept value: the setting reads as its default (for removed, the key is no longer declared).
+
+   .. cpp:member:: std::string key
+
+   .. cpp:member:: SettingIssue issue
+
+      Default: ``{SettingIssue::invalid_value}``.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:class:: Settings final
 
    ``#include <gui_forms/controls/settings.hpp>`` (:src:`source <include/gui_forms/controls/settings.hpp>`)
@@ -1317,6 +1405,83 @@ Related types
    .. cpp:function:: stxlib::OperationStatus set_window_placement(std::string_view name, const WindowPlacement& placement)
 
    .. cpp:function:: stxlib::OperationStatus set_bookmarks(std::string_view name, std::span<const std::string_view> ids)
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: SettingsFields final
+
+   ``#include <gui_forms/controls/settings_schema.hpp>`` (:src:`source <include/gui_forms/controls/settings_schema.hpp>`)
+
+   The declared settings of one open Settings, as typed values and as the fields of one record a form binds. Move-only. Opening (the constructor) checks every stored value once against its declaration (above). A dropped value is a change the next save writes, so it leaves the file; every dropped value and removed key is one diagnostic. The record (make_binding_source) has one field per key, named by the key: boolean a boolean, integer and number a number, text and path text, choice the choice's index (a signed integer), colour a colour. A control bound two way writes its value into the store (in memory, until Settings::save); a value outside the setting's type or range is refused (BindingWriteStatus::out_of_range) and the store keeps its value. A program's own set\_\* is shown by every bound control at once.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: SettingsFields(Settings& settings, std::span<const SettingDeclaration> declarations)
+
+      Borrows ``settings`` and :cpp:func:`declarations <gui_forms::SettingsFields::declarations>` (static storage); both outlive this and every source it made. The declarations must be those declare_settings added to the plan ``settings`` opened with: a key the store does not declare fails fast (stxlib::settings::Store's rule). A read-only store (a newer program's file) keeps what it cannot drop; those settings read as their defaults all the same. Throws std::bad_alloc.
+
+   .. cpp:function:: SettingsFields(SettingsFields&&) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: std::span<const SettingDeclaration> declarations() const noexcept
+
+   .. cpp:function:: std::span<const SettingDiagnostic> diagnostics() const& noexcept
+
+      The kept values not used since opening, one per refused value.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: bool boolean(std::string_view key) const
+
+      Reads. A key that is not declared, or one of another type, fails fast (gui_forms::fail_fast): a defect in the program.
+
+   .. cpp:function:: std::int64_t integer(std::string_view key) const
+
+   .. cpp:function:: double number(std::string_view key) const
+
+   .. cpp:function:: std::string_view text(std::string_view key) const&
+
+      Borrowed until the next change of this key.
+
+   .. cpp:function:: std::size_t choice(std::string_view key) const
+
+      The index of the choice among the declaration's choices.
+
+   .. cpp:function:: Color colour(std::string_view key) const
+
+   .. cpp:function:: std::string_view path(std::string_view key) const&
+
+      Borrowed until the next change of this key.
+
+   .. cpp:function:: stxlib::OperationStatus reset(std::string_view key)
+
+   .. cpp:function:: std::shared_ptr<BindingSource> make_binding_source(Window& window)
+
+      A new BindingSource of ``window`` holding the one record, its current row set. Each source a call makes follows every change made here. Throws std::bad_alloc.
+
+   .. cpp:function:: void refresh()
+
+      Tells every source to read the record again: after Settings::reload_if_changed adopted another copy's values.
+
+   .. cpp:function:: stxlib::OperationStatus set_boolean(std::string_view key, bool value)
+
+      Changes, kept until Settings::save. A value outside the setting's range or type fails with invalid_argument (invalid_value), changing nothing; text that is not UTF-8, a path with a control byte or a choice index past the choices too. A value equal to the default removes the stored value, as reset() does: after any sequence of writes the store holds exactly the settings that differ from their defaults.
+
+   .. cpp:function:: stxlib::OperationStatus set_integer(std::string_view key, std::int64_t value)
+
+   .. cpp:function:: stxlib::OperationStatus set_number(std::string_view key, double value)
+
+   .. cpp:function:: stxlib::OperationStatus set_text(std::string_view key, std::string_view value)
+
+   .. cpp:function:: stxlib::OperationStatus set_choice(std::string_view key, std::size_t index)
+
+   .. cpp:function:: stxlib::OperationStatus set_colour(std::string_view key, Color value)
+
+   .. cpp:function:: stxlib::OperationStatus set_path(std::string_view key, std::string_view value)
 
 .. cpp:namespace:: gui_forms
 
@@ -1633,6 +1798,42 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: SettingIssue
+
+   ``#include <gui_forms/controls/settings_schema.hpp>`` (:src:`source <include/gui_forms/controls/settings_schema.hpp>`)
+
+   .. cpp:enumerator:: invalid_value
+
+   .. cpp:enumerator:: not_a_colour
+
+   .. cpp:enumerator:: not_a_path
+
+   .. cpp:enumerator:: type_changed
+
+   .. cpp:enumerator:: removed
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: SettingType
+
+   ``#include <gui_forms/controls/settings_schema.hpp>`` (:src:`source <include/gui_forms/controls/settings_schema.hpp>`)
+
+   .. cpp:enumerator:: boolean
+
+   .. cpp:enumerator:: integer
+
+   .. cpp:enumerator:: number
+
+   .. cpp:enumerator:: text
+
+   .. cpp:enumerator:: choice
+
+   .. cpp:enumerator:: colour
+
+   .. cpp:enumerator:: path
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: WindowPlacementState
 
    ``#include <gui_forms/controls/settings.hpp>`` (:src:`source <include/gui_forms/controls/settings.hpp>`)
@@ -1673,6 +1874,26 @@ Functions, constants and aliases
 .. cpp:function:: bool apply_grid_layout(DataGridView& grid, std::string_view text)
 
    Applies grid_layout_text's form to ``grid``: widths and visibility, then display indices in kept order, then the sort (where the rows allow it). Names the grid no longer has are skipped; its new columns keep theirs. false, changing nothing, when the text does not read.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/controls/settings_schema.hpp>`` (:src:`source <include/gui_forms/controls/settings_schema.hpp>`)
+
+.. cpp:function:: stxlib::OperationStatus declare_settings(SettingsPlan& plan, std::span<const SettingDeclaration> declarations)
+
+   Declares ``declarations`` among ``plan``'s preferences (SettingsPlan::preferences), before Settings::open, once per plan: a boolean, integer, real or choice key as itself, a text or path as text of its bound, a colour as nine bytes of text, and "gui-forms.setting-types", a list of the declared types a later schema compares with. Adds a migration step that keeps every entry from each version below the plan's, except a version whose step the program added first (add_migration before this call). Fails with invalid_argument (invalid_name), before anything is added, for a key that is not a stable ID's spelling or lies under "ribbon.", "bookmarks." or "gui-forms."; then as the schema's add\_\* calls fail, at the first declaration the schema refuses (a repeated or secret key, a default outside its range), the keys before it added.
+
+.. cpp:var:: constexpr std::size_t setting_text_default_bytes
+
+   The bounds a settings schema reader admits. Value: ``1024U``.
+
+.. cpp:var:: constexpr std::size_t setting_path_default_bytes
+
+   Value: ``4096U``.
+
+.. cpp:var:: constexpr std::int64_t setting_integer_limit
+
+   An integer setting is edited as a number, so its range is held to the integers a double represents exactly. Value: ``std::int64_t{1} << 53U``.
 
 .. cpp:namespace:: gui_forms
 

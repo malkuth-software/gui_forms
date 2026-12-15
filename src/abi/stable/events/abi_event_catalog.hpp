@@ -1659,6 +1659,7 @@ void append_field(EventFields& fields, std::string_view name, const TabSelection
 void append_field(EventFields& fields, std::string_view name, const TaskDialogButtonClick& value);
 void read_field(EventFields& fields, std::string_view name, TaskDialogButtonClick& value);
 void append_field(EventFields& fields, std::string_view name, const TaskDialogResult& value);
+void append_field(EventFields& fields, std::string_view name, const TextClassFactors& value);
 void append_field(EventFields& fields, std::string_view name, const TextLanguage& value);
 void read_field(EventFields& fields, std::string_view name, TextLanguage& value);
 void append_field(EventFields& fields, std::string_view name, const TextSelection& value);
@@ -3406,6 +3407,7 @@ inline void append_field(EventFields& fields, std::string_view name, const PortR
 inline void append_field(EventFields& fields, std::string_view name, const PresentationSettings& value) {
     const EventFieldPrefix prefix = fields.enter(name);
     append_field(fields, "text_scale", value.text_scale);
+    append_field(fields, "text_classes", value.text_classes);
     append_field(fields, "high_contrast", value.high_contrast);
     append_field(fields, "reduced_motion", value.reduced_motion);
     append_field(fields, "sound_enabled", value.sound_enabled);
@@ -3798,6 +3800,16 @@ inline void append_field(EventFields& fields, std::string_view name, const TaskD
     append_field(fields, "verification_checked", value.verification_checked);
     append_field(fields, "radio_button_id", value.radio_button_id);
     append_field(fields, "input_text", value.input_text);
+    fields.leave(prefix);
+}
+
+inline void append_field(EventFields& fields, std::string_view name, const TextClassFactors& value) {
+    const EventFieldPrefix prefix = fields.enter(name);
+    append_field(fields, "body", value.body);
+    append_field(fields, "caption", value.caption);
+    append_field(fields, "title", value.title);
+    append_field(fields, "monospace", value.monospace);
+    append_field(fields, "minimum_size", value.minimum_size);
     fields.leave(prefix);
 }
 

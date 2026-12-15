@@ -229,6 +229,10 @@ gui_forms::DockWorkspace
         - Registers each panel, then shows each in the list's order (register_panel, then show_panel with the program origin): a tool panel goes to its descriptor's default placement, a document to the document area, and the last panel shown is active.
       * - :cpp:func:`find_registration <gui_forms::DockWorkspace::find_registration>`
         - The registration of a panel, or null.
+      * - :cpp:func:`panel_status <gui_forms::DockWorkspace::panel_status>`
+        - The status hint set (none for an unregistered panel).
+      * - :cpp:func:`panel_modified <gui_forms::DockWorkspace::panel_modified>`
+        -  
       * - :cpp:func:`update_panel <gui_forms::DockWorkspace::update_panel>`
         - Replaces a registered panel's descriptor (DockLayout::update_panel): its restrictions, defaults and close button.
       * - :cpp:func:`panel_title <gui_forms::DockWorkspace::panel_title>`
@@ -305,6 +309,10 @@ gui_forms::DockWorkspace
         - The :cpp:class:`Ribbon <gui_forms::Ribbon>` set for a panel, or null.
       * - :cpp:func:`set_panel_title <gui_forms::DockWorkspace::set_panel_title>`
         - Retitles a panel's caption, tab and navigator row; false for an unregistered panel.
+      * - :cpp:func:`set_panel_status <gui_forms::DockWorkspace::set_panel_status>`
+        - Sets the status hint a registered panel's tabs show, in its stack and on its side tab (gui-study item 30): the panel's content sets it, the tab only shows it, and the tab's node publishes it as item status.
+      * - :cpp:func:`set_panel_modified <gui_forms::DockWorkspace::set_panel_modified>`
+        - Marks a registered panel's content as modified: its document tab shows the modified dot (PageRecord::modified) and its node the item status "modified".
       * - :cpp:func:`set_floating_window_shown_while_inactive <gui_forms::DockWorkspace::set_floating_window_shown_while_inactive>`
         - One floating site's override of the option above (none: the workspace's).
       * - :cpp:func:`set_frame_state <gui_forms::DockWorkspace::set_frame_state>`
@@ -697,6 +705,12 @@ gui_forms::DockWorkspace
 
       The registration of a panel, or null.
 
+   .. cpp:function:: PageStatus panel_status(const DockPanelId& panel) const
+
+      The status hint set (none for an unregistered panel).
+
+   .. cpp:function:: bool panel_modified(const DockPanelId& panel) const
+
    .. cpp:function:: bool update_panel(const DockPanelDescriptor& descriptor)
 
       Replaces a registered panel's descriptor (DockLayout::update_panel): its restrictions, defaults and close button. The sites show the new close button at once; where the panel stands is unchanged. False for an unregistered panel.
@@ -899,6 +913,14 @@ gui_forms::DockWorkspace
       Retitles a panel's caption, tab and navigator row; false for an
       unregistered panel.
 
+   .. cpp:function:: bool set_panel_status(const DockPanelId& panel, PageStatus status)
+
+      Sets the status hint a registered panel's tabs show, in its stack and on its side tab (gui-study item 30): the panel's content sets it, the tab only shows it, and the tab's node publishes it as item status. False for an unregistered panel; throws std::invalid_argument for a status PageSet::set_status refuses, changing nothing.
+
+   .. cpp:function:: bool set_panel_modified(const DockPanelId& panel, bool modified)
+
+      Marks a registered panel's content as modified: its document tab shows the modified dot (PageRecord::modified) and its node the item status "modified". False for an unregistered panel.
+
    .. cpp:function:: void set_floating_window_shown_while_inactive(DockSiteId site, stxlib::Optional<bool> shown)
 
       One floating site's override of the option above (none: the workspace's). Kept for the site while it exists, through a window opened again for it.
@@ -955,7 +977,7 @@ gui_forms::DockWorkspace
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 67 supported, 0 deferred, 0 excluded, 15 unclassified; 82 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 67 supported, 0 deferred, 0 excluded, 19 unclassified; 86 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -1232,8 +1254,16 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 67 s
      - supported
    * - method
      - GUI.Forms-only
+     - ``panel_modified``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
      - ``panel_ribbon``
      - supported
+   * - method
+     - GUI.Forms-only
+     - ``panel_status``
+     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``panel_title``
@@ -1276,8 +1306,16 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 67 s
      - supported
    * - method
      - GUI.Forms-only
+     - ``set_panel_modified``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
      - ``set_panel_ribbon``
      - supported
+   * - method
+     - GUI.Forms-only
+     - ``set_panel_status``
+     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``set_panel_title``

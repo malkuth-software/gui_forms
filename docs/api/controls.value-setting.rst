@@ -21,6 +21,8 @@ Check boxes, radio buttons, ranges, numeric and color editors, property grids an
      - The shared base of controls that show a number within a bounded range.
    * - :cpp:class:`TrackBar <gui_forms::TrackBar>`
      - A slider the user drags, clicks or steps with the keyboard to pick a value in a range.
+   * - :cpp:class:`Rating <gui_forms::Rating>`
+     - Row of stars or pips over RangeControl: a press, drag or the arrow keys set whole or half items, hovering previews, pressing the reached item clears it; a slider with value, minimum and maximum to assistive technology.
    * - :cpp:class:`ValueBar <gui_forms::ValueBar>`
      - A value bar: one number shown as a fill (the slider form) or a field (the number form), changed by scrubbing, typing and stepping, as in Blender.
    * - :cpp:class:`NumericUpDown <gui_forms::NumericUpDown>`
@@ -50,6 +52,7 @@ Check boxes, radio buttons, ranges, numeric and color editors, property grids an
    generated/gui_forms.ToggleSwitch
    generated/gui_forms.RangeControl
    generated/gui_forms.TrackBar
+   generated/gui_forms.Rating
    generated/gui_forms.ValueBar
    generated/gui_forms.NumericUpDown
    generated/gui_forms.DomainUpDown
@@ -280,6 +283,14 @@ Related types
      - The current value (Value), within minimum and maximum; a view onto the range's value.
    * - :cpp:class:`RangeScrollEvent <gui_forms::RangeScrollEvent>`
      - RangeScrollEvent is the typed transition payload shared by interactive range controls.
+   * - :cpp:class:`Rating::Parts <gui_forms::Rating::Parts>`
+     - The parts it publishes, as dot members (see Control::Parts).
+   * - :cpp:class:`RatingAllowHalfCapability <gui_forms::RatingAllowHalfCapability>`
+     - Whether input lands on half items as well as whole ones.
+   * - :cpp:class:`RatingCapabilities <gui_forms::RatingCapabilities>`
+     - Every Rating capability, in the order the declaring class takes them.
+   * - :cpp:class:`RatingGlyphChoiceCapability <gui_forms::RatingGlyphChoiceCapability>`
+     - What the items are drawn as: stars or pips (std::invalid_argument outside them).
    * - :cpp:class:`ScrubGlow <gui_forms::ScrubGlow>`
      - The scrub glow: an edge inside the field in the frame's primary color and a faint tint in its secondary, both at an opacity that follows the transition (smoothed).
    * - :cpp:class:`ToggleSwitch::Parts <gui_forms::ToggleSwitch::Parts>`
@@ -806,7 +817,7 @@ Related types
 
    .. cpp:member:: Color value
 
-      The edited color; a view, since committing the text moves it and an equal write still restores the text and the normal status. A write raises no event.
+      The edited color; a view, since committing the text moves it and an equal write still restores the text and the normal status. A change raises value_changed.
 
    .. cpp:member:: double swatch_width
 
@@ -837,7 +848,7 @@ Related types
 
    ``#include <gui_forms/controls/color_value_editor_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/color_value_editor_capabilities.hpp>`)
 
-   The edited color; a view, since committing the text moves it and an equal write still restores the text and the normal status. A write raises no event.
+   The edited color; a view, since committing the text moves it and an equal write still restores the text and the normal status. A change raises value_changed.
 
 
    .. rubric:: Methods
@@ -2927,6 +2938,83 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: Rating::Parts final
+
+   ``#include <gui_forms/controls/rating.hpp>`` (:src:`source <include/gui_forms/controls/rating.hpp>`)
+
+   The parts it publishes, as dot members (see Control::Parts). ``item`` is the row's extent.
+
+   .. cpp:member:: PartGeometry region
+
+      The :cpp:member:`region <gui_forms::Rating::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
+
+   .. cpp:member:: PartGeometry item
+
+      The :cpp:member:`item <gui_forms::Rating::Parts::item>` part of the control: its bounds, presence and states (PartGeometry).
+
+   .. cpp:member:: PartGeometry focus
+
+      The :cpp:member:`focus <gui_forms::Rating::Parts::focus>` part of the control: its bounds, presence and states (PartGeometry).
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> RatingAllowHalfCapability
+
+   ``#include <gui_forms/controls/rating_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/rating_capabilities.hpp>`)
+
+   Whether input lands on half items as well as whole ones.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static void assign(RatingAllowHalfCapability& capability, bool incoming)
+
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
+
+   .. cpp:member:: PropertyCell<bool, RatingAllowHalfCapability<Declaring>> allow_half
+
+      Whether input lands on half items as well as whole ones. Default: ``{false}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> RatingCapabilities : public RatingAllowHalfCapability<Declaring>, public RatingGlyphChoiceCapability<Declaring>
+
+   ``#include <gui_forms/controls/rating_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/rating_capabilities.hpp>`)
+
+   Every Rating capability, in the order the declaring class takes them.
+
+
+   .. rubric:: Properties
+
+   .. cpp:member:: bool allow_half
+
+      Whether input lands on half items as well as whole ones.
+
+   .. cpp:member:: RatingGlyph glyph
+
+      What the items are drawn as: stars or pips (std::invalid_argument outside them).
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> RatingGlyphChoiceCapability
+
+   ``#include <gui_forms/controls/rating_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/rating_capabilities.hpp>`)
+
+   What the items are drawn as: stars or pips (std::invalid_argument outside them).
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static void assign(RatingGlyphChoiceCapability& capability, RatingGlyph incoming)
+
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
+
+   .. cpp:member:: PropertyCell<RatingGlyph, RatingGlyphChoiceCapability<Declaring>> glyph
+
+      What the items are drawn as: stars or pips (std::invalid_argument outside them). Default: ``{RatingGlyph::star}``.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:class:: ScrubGlow final
 
    ``#include <gui_forms/controls/numeric_up_down_effects.hpp>`` (:src:`source <include/gui_forms/controls/numeric_up_down_effects.hpp>`)
@@ -3715,6 +3803,16 @@ Enumerations
    .. cpp:enumerator:: thumb_track
 
    .. cpp:enumerator:: thumb_position
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: RatingGlyph
+
+   ``#include <gui_forms/controls/rating_values.hpp>`` (:src:`source <include/gui_forms/controls/rating_values.hpp>`)
+
+   .. cpp:enumerator:: star
+
+   .. cpp:enumerator:: pip
 
 .. cpp:namespace:: gui_forms
 

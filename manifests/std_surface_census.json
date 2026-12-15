@@ -3,19 +3,19 @@
   "names": {
     "string": {
       "occurrences": 2077,
-      "headers": 291
+      "headers": 309
     },
     "vector": {
       "occurrences": 1637,
-      "headers": 256
+      "headers": 276
     },
     "shared_ptr": {
       "occurrences": 917,
-      "headers": 194
+      "headers": 206
     },
     "weak_ptr": {
       "occurrences": 111,
-      "headers": 50
+      "headers": 53
     },
     "make_shared": {
       "occurrences": 0,
@@ -35,7 +35,7 @@
     },
     "unique_ptr": {
       "occurrences": 178,
-      "headers": 79
+      "headers": 83
     },
     "make_unique": {
       "occurrences": 4,
@@ -43,19 +43,19 @@
     },
     "optional": {
       "occurrences": 117,
-      "headers": 38
+      "headers": 44
     },
     "nullopt": {
       "occurrences": 11,
-      "headers": 2
+      "headers": 4
     },
     "string_view": {
       "occurrences": 1199,
-      "headers": 220
+      "headers": 248
     },
     "span": {
       "occurrences": 1029,
-      "headers": 248
+      "headers": 270
     },
     "thread": {
       "occurrences": 0,

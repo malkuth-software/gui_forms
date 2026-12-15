@@ -89,6 +89,9 @@ gui_forms::ScrollBar
          held (which clears ``normal``), and ``captured`` while the user drags the
          thumb.
 
+      **semantic_scroll_axis** : ``SemanticScrollAxis``, read-only
+         The bar as one axis of its owner's scroll for assistive technology (gui-study item 13): whether it scrolls now (shown, enabled, a range past one page), its position in percent of the reachable range and the page in percent of the whole. ListView and DataGridView publish their bars' axes as their own node's scroll.
+
    :Inherited:
 
       From :cpp:class:`RangeControl <gui_forms::RangeControl>`: properties :cpp:member:`value <gui_forms::RangeControl::value>`, :cpp:member:`minimum <gui_forms::RangeControl::minimum>`, :cpp:member:`maximum <gui_forms::RangeControl::maximum>`, :cpp:member:`small_change <gui_forms::RangeControl::small_change>`, :cpp:member:`large_change <gui_forms::RangeControl::large_change>`, :cpp:member:`orientation <gui_forms::RangeControl::orientation>`, :cpp:func:`normalized_value <gui_forms::RangeControl::normalized_value>`, :cpp:func:`style <gui_forms::RangeControl::style>`; events :cpp:func:`range_changed <gui_forms::RangeControl::range_changed>`, :cpp:func:`value_changed <gui_forms::RangeControl::value_changed>`, :cpp:func:`scroll <gui_forms::RangeControl::scroll>`; methods :cpp:func:`bind <gui_forms::RangeControl::bind>`, :cpp:func:`increment <gui_forms::RangeControl::increment>`, :cpp:func:`range_control_property_entries <gui_forms::RangeControl::range_control_property_entries>`, :cpp:func:`set_range <gui_forms::RangeControl::set_range>`, :cpp:func:`unbind <gui_forms::RangeControl::unbind>`.
@@ -103,6 +106,8 @@ gui_forms::ScrollBar
 
       * - :cpp:func:`part_at <gui_forms::ScrollBar::part_at>`
         - Which part is under a point in the bar's coordinates: one of the buttons, the track before or after the thumb, the thumb, or :cpp:enumerator:`ScrollBarPart::none <gui_forms::ScrollBarPart::none>` outside the bar.
+      * - :cpp:func:`scroll_semantically <gui_forms::ScrollBar::scroll_semantically>`
+        - Moves the bar as a user's scroll of ``amount`` would (an arrow by the small change, the track by the large), or to ``percent`` of its reachable range when given; the owner hears the bar's change as from any input.
       * - :cpp:func:`scroll_bar_property_entries <gui_forms::ScrollBar::scroll_bar_property_entries>`
         - The property table of :cpp:class:`ScrollBar <gui_forms::ScrollBar>`: :cpp:class:`RangeControl <gui_forms::RangeControl>`'s entries, then its own one, ``large_change``.
 
@@ -260,6 +265,10 @@ gui_forms::ScrollBar
       held (which clears ``normal``), and ``captured`` while the user drags the
       thumb.
 
+   .. cpp:function:: SemanticScrollAxis semantic_scroll_axis() const
+
+      The bar as one axis of its owner's scroll for assistive technology (gui-study item 13): whether it scrolls now (shown, enabled, a range past one page), its position in percent of the reachable range and the page in percent of the whole. ListView and DataGridView publish their bars' axes as their own node's scroll.
+
 
    .. rubric:: Methods
 
@@ -268,6 +277,10 @@ gui_forms::ScrollBar
       Which part is under a point in the bar's coordinates: one of the
       buttons, the track before or after the thumb, the thumb, or
       :cpp:enumerator:`ScrollBarPart::none <gui_forms::ScrollBarPart::none>` outside the bar.
+
+   .. cpp:function:: bool scroll_semantically(SemanticScrollAmount amount, stxlib::Optional<double> percent)
+
+      Moves the bar as a user's scroll of ``amount`` would (an arrow by the small change, the track by the large), or to ``percent`` of its reachable range when given; the owner hears the bar's change as from any input. False when the bar does not scroll now or stays put.
 
    .. cpp:function:: static const std::array<PropertyEntry, scroll_bar_property_count>& scroll_bar_property_entries() noexcept
 
@@ -401,7 +414,7 @@ gui_forms::ScrollBar
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ScrollBar``. Members declared here and by the counterpart: 20 supported, 2 deferred, 10 excluded, 4 unclassified; 6 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ScrollBar``. Members declared here and by the counterpart: 20 supported, 2 deferred, 10 excluded, 6 unclassified; 8 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -542,6 +555,10 @@ Counterpart: ``ScrollBar``. Members declared here and by the counterpart: 20 sup
      - supported
    * - property
      - GUI.Forms-only
+     - ``semantic_scroll_axis``
+     - unclassified (untested)
+   * - property
+     - GUI.Forms-only
      - ``thumb_bounds``
      - supported
    * - property
@@ -555,4 +572,8 @@ Counterpart: ``ScrollBar``. Members declared here and by the counterpart: 20 sup
    * - method
      - GUI.Forms-only
      - ``scroll_bar_property_entries``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``scroll_semantically``
      - unclassified (untested)

@@ -101,6 +101,8 @@ Related types
      - FocusScopeId is a nonzero monotonically assigned transient-containment identity.
    * - :cpp:class:`FocusScopeOptions <gui_forms::FocusScopeOptions>`
      - FocusScopeOptions independently controls containment, prior-focus restoration, and first-descendant focus on open.
+   * - :cpp:class:`FocusSuccession <gui_forms::FocusSuccession>`
+     - Focus was taken from a control that was disabled, hidden, detached, made unfocusable or began initialization, and moves on at the settle that follows (SurfaceRoot::focus_successor_proposed).
    * - :cpp:class:`FrameDrawCounts <gui_forms::FrameDrawCounts>`
      - What the last completed paint pass drew (SurfaceRoot::frame_draw_counts; the draw engine's measurement, D-0): the controls the draw walk scanned, the chunks it replayed, the commands issued to the host painter, and the state calls among them (save, restore, translate and the clips).
    * - :cpp:class:`FrameEngineCounts <gui_forms::FrameEngineCounts>`
@@ -209,6 +211,8 @@ Related types
      - An answer to one request; ``id`` is the one the request API returned.
    * - :cpp:class:`SystemColourHints <gui_forms::SystemColourHints>`
      - The host's system colors, as hints a theme may read with ``env(system-accent, <fallback>)`` and ``env(system-highlight, <fallback>)`` (T4 theme variants, owner 2026-11-04): the accent color and the text selection color.
+   * - :cpp:class:`TextClassFactors <gui_forms::TextClassFactors>`
+     - Each class's user factor, 1 by default: it multiplies that class's scaled lengths, after the text scale, and reaches layout as a text-scale change does, re-measuring only the controls that read the class (Control::reads_text_class).
    * - :cpp:class:`ThemeFallback <gui_forms::ThemeFallback>`
      - Presentation preferences are logical UI policy and remain independent from the native/device pixel scale.
    * - :cpp:class:`ToastDismissal <gui_forms::ToastDismissal>`
@@ -1145,6 +1149,22 @@ Related types
    .. cpp:member:: bool focus_first
 
       If the previous focus is outside the scope, focus the first eligible descendant in stable retained-tree order. Default: ``{true}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: FocusSuccession final
+
+   ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
+
+   Focus was taken from a control that was disabled, hidden, detached, made unfocusable or began initialization, and moves on at the settle that follows (SurfaceRoot::focus_successor_proposed). ``removed_id`` and ``removed_stable_id`` name the control focus left, which may be gone by then. ``proposed`` is the next focusable control in tab order within the active focus scope, or the previous one when none follows; null when the scope has neither, and focus stays with the window. ``successor`` starts as ``proposed``; a handler may set another live, focusable control in the same scope. A choice that is not one is ignored and ``proposed`` taken instead.
+
+   .. cpp:member:: RuntimeId removed_id
+
+   .. cpp:member:: std::string removed_stable_id
+
+   .. cpp:member:: Control::Ptr proposed
+
+   .. cpp:member:: Control::Ptr successor
 
 .. cpp:namespace:: gui_forms
 
@@ -2203,6 +2223,10 @@ Related types
 
       Default: ``{1.0}``.
 
+   .. cpp:member:: TextClassFactors text_classes
+
+      The user's factors per text and size class (gui-study item 29).
+
    .. cpp:member:: bool high_contrast
 
    .. cpp:member:: bool reduced_motion
@@ -2242,6 +2266,10 @@ Related types
    .. cpp:member:: double minimum_content_scale
 
       The smallest effective scale controls are contained at (stage VA, decision 5): a contain of controls that would go smaller takes its viewport_fit's below_minimum at this scale instead. Media (Control:: shows_media_content) is bounded by its own minimum_scale alone. Above 0 and at most 1. Default: ``{0.5}``.
+
+   .. cpp:member:: bool assistive_technology_active
+
+      An assistive technology (a screen reader, or another client of the host's accessibility tree) is attached (CompositorState:: assistive_technology): the host's fact alone, with no override. It never changes layout or drawing; an application may read it to say more through its semantics, or to skip work no one would read.
 
 .. cpp:namespace:: gui_forms
 
@@ -2560,6 +2588,34 @@ Related types
    .. cpp:member:: stxlib::Optional<HighContrastPalette> high_contrast
 
       The platform's high-contrast palette while its high-contrast mode is on (Windows: GetSysColor, the active contrast theme, edited or not); none otherwise and on hosts without one. Every window of the resources then draws high contrast in it (ApplicationResources).
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: TextClassFactors final
+
+   ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
+
+   Each class's user factor, 1 by default: it multiplies that class's scaled lengths, after the text scale, and reaches layout as a text-scale change does, re-measuring only the controls that read the class (Control::reads_text_class). A physical length (``dpx``, gui-study item 25; physical_length) is not affected: it resolves from the device pixel (device_pixel_size), which no factor reads, as the focus ring's width and offset do. Each from 0.5 to 4.
+
+   .. cpp:member:: double body
+
+      Default: ``{1.0}``.
+
+   .. cpp:member:: double caption
+
+      Default: ``{1.0}``.
+
+   .. cpp:member:: double title
+
+      Default: ``{1.0}``.
+
+   .. cpp:member:: double monospace
+
+      Default: ``{1.0}``.
+
+   .. cpp:member:: double minimum_size
+
+      Default: ``{1.0}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3920,6 +3976,24 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: TextClass
+
+   ``#include <gui_forms/presentation/presentation_types.hpp>`` (:src:`source <include/gui_forms/presentation/presentation_types.hpp>`)
+
+   .. cpp:enumerator:: body
+
+   .. cpp:enumerator:: caption
+
+   .. cpp:enumerator:: title
+
+   .. cpp:enumerator:: monospace
+
+   .. cpp:enumerator:: minimum_size
+
+   .. cpp:enumerator:: count
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: ToastDismissReason
 
    ``#include <gui_forms/window/toasts/toasts.hpp>`` (:src:`source <include/gui_forms/window/toasts/toasts.hpp>`)
@@ -4499,9 +4573,13 @@ Functions, constants and aliases
 
    ``drawn`` grown about its centre to at least minimum_pointer_target each way; a box already that large is returned as it is.
 
+.. cpp:function:: double text_class_factor(const TextClassFactors& factors, TextClass text_class) noexcept
+
+   ``factors``' factor for ``text_class``; 1 for count.
+
 .. cpp:function:: void validate_presentation_settings(const PresentationSettings& settings)
 
-   Throws std::invalid_argument for settings no window takes: a text scale outside 0.5 to 4.0 or not finite, a minimum content scale not above 0 or above 1, a double-click interval outside 1 to maximum_double_click_milliseconds, pointer settings that are not valid_pointer_settings, caret settings that are not valid_caret_settings, or an origin or scheme outside its enum.
+   Throws std::invalid_argument for settings no window takes: a text scale or a text class factor outside 0.5 to 4.0 or not finite, a minimum content scale not above 0 or above 1, a double-click interval outside 1 to maximum_double_click_milliseconds, pointer settings that are not valid_pointer_settings, caret settings that are not valid_caret_settings, or an origin or scheme outside its enum.
 
 .. cpp:function:: PresentationSettings overridden_presentation(PresentationSettings settings, const PresentationOverrides& overrides) noexcept
 

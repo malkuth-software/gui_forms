@@ -2390,6 +2390,14 @@ gui_forms::DataGridView
       as list rows or tab headers, to assistive technology and automation. The
       base returns none.
 
+   .. cpp:function:: stxlib::Optional<SemanticScroll> semantic_scroll() const override
+
+      Its bars' axes (gui-study item 13); a scroll moves the bars as the user's input would.
+
+   .. cpp:function:: bool on_semantic_scroll(const SemanticScrollRequest& request) override
+
+      Overrides ``Control::on_semantic_scroll``: Scrolls as ``request`` asks, as the user's own scroll of that amount would (no other layout input changes). False when the control does not scroll that way. The window calls it for SemanticAction::scroll.
+
    .. cpp:function:: bool on_semantic_action(SemanticAction action, std::string_view value) override
 
       Overrides ``Control::on_semantic_action``: Override to perform a :cpp:enum:`SemanticAction <gui_forms::SemanticAction>` that assistive technology or
@@ -2642,7 +2650,7 @@ gui_forms::DataGridView
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``DataGridView``. Members declared here and by the counterpart: 216 supported, 63 deferred, 139 excluded, 35 unclassified; 72 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``DataGridView``. Members declared here and by the counterpart: 219 supported, 63 deferred, 139 excluded, 32 unclassified; 72 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -3048,7 +3056,7 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 216
    * - event
      - ``CellContextMenuStripNeeded``
      - ``context_menu_requested``
-     - unclassified (untested)
+     - supported
    * - event
      - ``CellDoubleClick``
      - ``cell_double_click``
@@ -3312,7 +3320,7 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 216
    * - event
      - ``RowContextMenuStripNeeded``
      - ``context_menu_requested``
-     - unclassified (untested)
+     - supported
    * - event
      - ``RowDefaultCellStyleChanged``
      - none
@@ -4204,7 +4212,7 @@ Counterpart: ``DataGridView``. Members declared here and by the counterpart: 216
    * - property
      - GUI.Forms-only
      - ``scroll_snap``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``scroll_statistics``

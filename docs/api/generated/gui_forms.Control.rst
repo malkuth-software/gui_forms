@@ -169,6 +169,15 @@ gui_forms::Control
       **keywords** : ``std::string``
          The control's help index keywords: ';' separates keywords and ',' a keyword from its subkeyword. A program value a language file's keywords translate. A malformed list throws std::invalid_argument, changing nothing.
 
+      **language** : ``std::string``
+         The node's language (gui-study item 4): a BCP 47 tag for this control and the controls below it that set none; empty inherits the window's. A view onto the control's semantic facts; a tag that is not letters, digits and '-' (at most maximum_language_tag_bytes, not starting or ending with '-') throws std::invalid_argument, changing nothing.
+
+      **required** : ``bool``
+         Whether the field must be filled before its form is submitted (gui-study item 5): the node's required state. A view onto the control's semantic facts.
+
+      **landmark** : ``SemanticLandmark``
+         The page structure the control marks (gui-study item 8): main, navigation, search, form or region; none marks nothing. A landmark on a control the tree would not expose exposes it as a group. A view onto the control's semantic facts.
+
       **ceremonial** : ``bool``, default ``false``
          Whether the application marks the control's surface ceremonial, as an
          installer's or a first run's world. On it and its
@@ -294,6 +303,9 @@ gui_forms::Control
          The attached window's presentation text scale, or 1 when detached.
          :cpp:func:`effective_font <gui_forms::Control::effective_font>` applies it to a font; custom controls use the result for
          both measuring and painting text.
+
+      **effective_minimum_size_scale** : ``double``, read-only
+         The user's factor for the theme's minimum control sizes (TextClass::minimum_size), recorded as read. It multiplies scaled lengths only, never a physical one (``dpx``, device_pixel_size).
 
       **declares_clarity** : ``bool``, read-only
          Whether the control's theme declares it clear (Theme::declares_clarity, owner decision 2026-11-04): a clear control reports no opaque cover (report_opaque_cover), so that a surface's backdrop is drawn beneath it. Read from the control's kept row, as text_font is.
@@ -547,6 +559,14 @@ gui_forms::Control
 
       **semantic_dialog_button** : ``SemanticDialogButton``
 
+      **semantic_facts** : ``detail::ControlSemanticFacts*``, read-only
+         The facts set, or null while none is.
+
+      **creation_file** : ``char*``, read-only
+         Where make_control was called for this control, in debug builds; null and 0 in release builds and for a control made another way.
+
+      **creation_line** : ``std::uint32_t``, read-only
+
       **parts** : ``Parts``, read-only
          The geometry of the parts every control publishes, as fields: ``region``
          and ``focus``, in local coordinates after layout. A type with its own
@@ -763,6 +783,10 @@ gui_forms::Control
         - Makes the control its parent's frontmost child.
       * - :cpp:func:`send_to_back <gui_forms::Control::send_to_back>`
         - Makes the control its parent's backmost child.
+      * - :cpp:func:`effective_text_scale <gui_forms::Control::effective_text_scale>`
+        - The attached window's presentation text scale, or 1 when detached.
+      * - :cpp:func:`reads_text_class <gui_forms::Control::reads_text_class>`
+        - Whether this control has read ``text_class``'s scale since it was made: a font of the class (effective_font, text_font), a role's em (text_role_em) or the class's scale.
       * - :cpp:func:`effective_font <gui_forms::Control::effective_font>`
         - Scales an authored font's size and letter spacing by :cpp:func:`effective_text_scale <gui_forms::Control::effective_text_scale>`.
       * - :cpp:func:`text_font <gui_forms::Control::text_font>`
@@ -863,6 +887,14 @@ gui_forms::Control
         - The MouseEventArgs a routed pointer event carries on this control, as the window builds its mouse raisers' (SurfaceRoot:: mouse_event_arguments), for a handler of the routed form that reads the raisers' fields; key_event_arguments is the keys' counterpart.
       * - :cpp:func:`apply_provider_semantics <gui_forms::Control::apply_provider_semantics>`
         - Extender providers enrich the final semantic projection after a stock or custom control has authored its own descriptor.
+      * - :cpp:func:`note_creation_site <gui_forms::Control::note_creation_site>`
+        - Records ``site`` as where the control was made.
+      * - :cpp:func:`perform_semantic_custom_action <gui_forms::Control::perform_semantic_custom_action>`
+        - Runs custom action ``id`` of this control's own node, or of its virtual child ``child_stable_id``, as SemanticAction::custom asks: false when the control lists no such action now (a stale one), when the child is no longer published, or when the action refused.
+      * - :cpp:func:`perform_semantic_child_custom_action <gui_forms::Control::perform_semantic_child_custom_action>`
+        -  
+      * - :cpp:func:`apply_provider_child_semantics <gui_forms::Control::apply_provider_child_semantics>`
+        - Adds the per-child custom actions to the control's published virtual children, for the window (apply_provider_semantics' counterpart).
       * - :cpp:func:`fill_part_geometry <gui_forms::Control::fill_part_geometry>`
         - Fills one record per declared part, in declaration order, in local coordinates after layout.
       * - :cpp:func:`realized_item_system <gui_forms::Control::realized_item_system>`
@@ -887,6 +919,32 @@ gui_forms::Control
         - Writes a named property from a ``BindingValue``, converted to the property's kind.
       * - :cpp:func:`set_child_property_value <gui_forms::Control::set_child_property_value>`
         - Writes ``child``'s value, converted to the property's kind.
+      * - :cpp:func:`set_child_relations <gui_forms::Control::set_child_relations>`
+        - Replaces the relations with ``relations``, as child_relations gave them, naming this control's direct children; null clears them.
+      * - :cpp:func:`set_semantic_language <gui_forms::Control::set_semantic_language>`
+        - The node facts of the gui-study handoff, set by a program or a stock control beside the control's own descriptor and added to it by apply_provider_semantics (a field the descriptor already sets wins).
+      * - :cpp:func:`set_semantic_required <gui_forms::Control::set_semantic_required>`
+        -  
+      * - :cpp:func:`set_semantic_labelled_by <gui_forms::Control::set_semantic_labelled_by>`
+        -  
+      * - :cpp:func:`set_semantic_described_by <gui_forms::Control::set_semantic_described_by>`
+        -  
+      * - :cpp:func:`set_semantic_controlled_nodes <gui_forms::Control::set_semantic_controlled_nodes>`
+        -  
+      * - :cpp:func:`set_semantic_item_status <gui_forms::Control::set_semantic_item_status>`
+        -  
+      * - :cpp:func:`set_semantic_item_type <gui_forms::Control::set_semantic_item_type>`
+        -  
+      * - :cpp:func:`set_semantic_landmark <gui_forms::Control::set_semantic_landmark>`
+        -  
+      * - :cpp:func:`set_semantic_peripheral <gui_forms::Control::set_semantic_peripheral>`
+        -  
+      * - :cpp:func:`set_semantic_custom_actions <gui_forms::Control::set_semantic_custom_actions>`
+        -  
+      * - :cpp:func:`set_semantic_child_custom_actions <gui_forms::Control::set_semantic_child_custom_actions>`
+        -  
+      * - :cpp:func:`set_semantic_command <gui_forms::Control::set_semantic_command>`
+        - The command this control presents (a CommandBinding's button), with its current state: its window's accelerators for ``command`` become the node's shortcuts (item 3; else ``state.shortcut``), and while the control is disabled and the command is, ``state.availability_reason`` is added to the node's description (item 10).
 
    .. seealso::
 
@@ -1169,6 +1227,18 @@ gui_forms::Control
 
       The control's help index keywords: ';' separates keywords and ',' a keyword from its subkeyword. A program value a language file's keywords translate. A malformed list throws std::invalid_argument, changing nothing.
 
+   .. cpp:member:: std::string language
+
+      The node's language (gui-study item 4): a BCP 47 tag for this control and the controls below it that set none; empty inherits the window's. A view onto the control's semantic facts; a tag that is not letters, digits and '-' (at most maximum_language_tag_bytes, not starting or ending with '-') throws std::invalid_argument, changing nothing.
+
+   .. cpp:member:: bool required
+
+      Whether the field must be filled before its form is submitted (gui-study item 5): the node's required state. A view onto the control's semantic facts.
+
+   .. cpp:member:: SemanticLandmark landmark
+
+      The page structure the control marks (gui-study item 8): main, navigation, search, form or region; none marks nothing. A landmark on a control the tree would not expose exposes it as a group. A view onto the control's semantic facts.
+
    .. cpp:member:: bool ceremonial
 
       Whether the application marks the control's surface ceremonial, as an
@@ -1329,6 +1399,10 @@ gui_forms::Control
       The attached window's presentation text scale, or 1 when detached.
       :cpp:func:`effective_font <gui_forms::Control::effective_font>` applies it to a font; custom controls use the result for
       both measuring and painting text.
+
+   .. cpp:function:: double effective_minimum_size_scale() const noexcept
+
+      The user's factor for the theme's minimum control sizes (TextClass::minimum_size), recorded as read. It multiplies scaled lengths only, never a physical one (``dpx``, device_pixel_size).
 
    .. cpp:function:: bool declares_clarity() const noexcept
 
@@ -1700,6 +1774,16 @@ gui_forms::Control
 
       The control's part in the dialog that holds it, published as its node's dialog_button (the MCP dialogs design, M9): a dialog whose buttons are not Button::default_button or a cancel dialog result (a task dialog's) names them here. none leaves the control's own.
 
+   .. cpp:function:: const detail::ControlSemanticFacts* semantic_facts() const noexcept
+
+      The facts set, or null while none is.
+
+   .. cpp:function:: const char* creation_file() const noexcept
+
+      Where make_control was called for this control, in debug builds; null and 0 in release builds and for a control made another way.
+
+   .. cpp:function:: std::uint32_t creation_line() const noexcept
+
    .. cpp:function:: Parts parts() const
 
       The geometry of the parts every control publishes, as fields: ``region``
@@ -2000,6 +2084,16 @@ gui_forms::Control
 
       Makes the control its parent's backmost child.
 
+   .. cpp:function:: double effective_text_scale(TextClass text_class) const noexcept
+
+      The attached window's presentation text scale, or 1 when detached.
+      :cpp:func:`effective_font <gui_forms::Control::effective_font>` applies it to a font; custom controls use the result for
+      both measuring and painting text.
+
+   .. cpp:function:: bool reads_text_class(TextClass text_class) const noexcept
+
+      Whether this control has read ``text_class``'s scale since it was made: a font of the class (effective_font, text_font), a role's em (text_role_em) or the class's scale. A control that never read a class is not measured again when only that class's factor changes.
+
    .. cpp:function:: FontSpec effective_font(FontSpec authored) const noexcept
 
       Scales an authored font's size and letter spacing by
@@ -2266,6 +2360,20 @@ gui_forms::Control
 
       Extender providers enrich the final semantic projection after a stock or custom control has authored its own descriptor. This keeps validation and help metadata from depending on every subclass remembering to call a particular base implementation.
 
+   .. cpp:function:: void note_creation_site(const std::source_location& site)
+
+      Records ``site`` as where the control was made. make_control calls it in debug builds. Throws std::bad_alloc when memory runs out.
+
+   .. cpp:function:: bool perform_semantic_custom_action(SurfaceRoot& window, std::string_view id)
+
+      Runs custom action ``id`` of this control's own node, or of its virtual child ``child_stable_id``, as SemanticAction::custom asks: false when the control lists no such action now (a stale one), when the child is no longer published, or when the action refused. Root thread.
+
+   .. cpp:function:: bool perform_semantic_child_custom_action(SurfaceRoot& window, std::string_view child_stable_id, std::string_view id)
+
+   .. cpp:function:: void apply_provider_child_semantics(std::vector<SemanticNode>& children) const
+
+      Adds the per-child custom actions to the control's published virtual children, for the window (apply_provider_semantics' counterpart).
+
    .. cpp:function:: void fill_part_geometry(std::span<PartGeometry> geometry) const
 
       Fills one record per declared part, in declaration order, in local coordinates after layout. ``geometry`` must hold exactly anatomy().parts.size() records; otherwise this throws std::invalid_argument and leaves ``geometry`` unchanged. This is the generic path for the engine, inspection and tools; C++ callers read parts() instead.
@@ -2323,6 +2431,38 @@ gui_forms::Control
    .. cpp:function:: void set_child_property_value(const Control& child, std::string_view name, const BindingValue& value)
 
       Writes ``child``'s value, converted to the property's kind. Throws std::invalid_argument for an unknown name, a value that does not convert or that the property refuses, or a ``child`` that is not a live direct child; nothing changes then.
+
+   .. cpp:function:: virtual void set_child_relations(const std::shared_ptr<const ChildRelations>& relations)
+
+      Replaces the relations with ``relations``, as child_relations gave them, naming this control's direct children; null clears them. Throws std::invalid_argument, keeping the relations it had, for a member that is no direct child or relations this control does not lay out. UI thread.
+
+   .. cpp:function:: void set_semantic_language(std::string tag)
+
+      The node facts of the gui-study handoff, set by a program or a stock control beside the control's own descriptor and added to it by apply_provider_semantics (a field the descriptor already sets wins). Each setter marks the control's semantics when the value changes and validates before it stores: a stable identity that breaks the segment rule, a language tag that is not letters, digits and '-' (at most maximum_language_tag_bytes), text that is not valid UTF-8 or a custom action ID that breaks the segment rule or repeats throws std::invalid_argument, changing nothing. Identities may name any node of the window, a control's or a virtual child's; one that names no node of a snapshot is dropped from it. - language: a BCP 47 tag for this node and the nodes below it that set none; empty inherits (item 4). Also the registered property :cpp:member:`language <gui_forms::Control::language>` (a form's language="fr"; control.language = "fr"). - required: SemanticState::required (item 5); also the registered property :cpp:member:`required <gui_forms::Control::required>`. - labelled_by: the node whose text names this one (item 6). Temporary until ``pair`` (item 18) sets it from its lead. - described_by and controlled_nodes: items 6 and 7. - item_status and item_type: item 8; landmark: item 8, also the registered property :cpp:member:`landmark <gui_forms::Control::landmark>` (a form's landmark="navigation"); peripheral: item 9. language, required and landmark are authored with the layout, so they are properties; the other facts come from a control's data, validation or bindings and stay setters. - custom actions: item 11; the control's own, and each virtual child's by the child's stable identity (an empty list removes them).
+
+   .. cpp:function:: void set_semantic_required(bool required)
+
+   .. cpp:function:: void set_semantic_labelled_by(std::string stable_id)
+
+   .. cpp:function:: void set_semantic_described_by(std::vector<std::string> stable_ids)
+
+   .. cpp:function:: void set_semantic_controlled_nodes(std::vector<std::string> stable_ids)
+
+   .. cpp:function:: void set_semantic_item_status(std::string status)
+
+   .. cpp:function:: void set_semantic_item_type(std::string type)
+
+   .. cpp:function:: void set_semantic_landmark(SemanticLandmark landmark)
+
+   .. cpp:function:: void set_semantic_peripheral(bool peripheral)
+
+   .. cpp:function:: void set_semantic_custom_actions(std::vector<SemanticCustomActionBinding> actions)
+
+   .. cpp:function:: void set_semantic_child_custom_actions(std::string child_stable_id, std::vector<SemanticCustomActionBinding> actions)
+
+   .. cpp:function:: void set_semantic_command(const std::shared_ptr<Component>& command, const CommandState& state)
+
+      The command this control presents (a CommandBinding's button), with its current state: its window's accelerators for ``command`` become the node's shortcuts (item 3; else ``state.shortcut``), and while the control is disabled and the command is, ``state.availability_reason`` is added to the node's description (item 10). The control observes the command and never keeps it alive. A null command clears it.
 
 
    .. rubric:: Extension points
@@ -2403,6 +2543,14 @@ gui_forms::Control
 
       Whether this control's layout reads the root's font through ``rem`` lengths: then a root font change lays it out again. The CSS containers answer from their last layout's styles and item records; the default is false.
 
+   .. cpp:function:: virtual bool uses_device_pixel_units() const noexcept
+
+      Whether this control's layout reads physical lengths (``dpx``, a whole number of device pixels; gui-study item 25): then a display scale change lays it out again, at the settle's scale step. The CSS containers answer from their last layout; the default is false.
+
+   .. cpp:function:: virtual std::shared_ptr<const ChildRelations> child_relations() const
+
+      The relations a container keeps over its own children (the GUI.Forms pairs, runs and shared lead column of a ContainerControl), held opaquely, so that children moved to another control can take theirs along (the form export's apply). Null when it keeps none.
+
    .. cpp:function:: virtual Dirty child_touch_escalation() const noexcept
 
       The container's invalidation policy (property-capabilities study, decision 9): the kinds of a descendant's touch that escalate to this control's subtree mark instead of staying with the descendant (for example measure, where one child's size change re-lays out every child anyway). The nearest ancestor escalating a kind takes it, at the settle. Constant per type. The default escalates nothing.
@@ -2460,6 +2608,12 @@ gui_forms::Control
 
       Whether what on_paint and on_paint_overlay draw at a point changes when only the control's size does. A control that answers false keeps its pixels inside its old extent when it is resized in place, and only the strips the resize exposed or vacated are repainted. The default is the resize_redraw style, which is on unless the control clears it.
 
+   .. cpp:function:: virtual bool claims_boundary_line(BoundarySide side) const noexcept
+
+      A hairline belongs to one boundary (gui-study item 24): where two regions meet, exactly one draws the line between them, the container holding both or, between siblings, the earlier one in child order (shared_boundary_owner, gui_forms/controls/layout_audit.hpp). claims_boundary_line: this control's look puts a line on ``side`` (a Panel's line border). draws_boundary_line: its paint draws that line now, the claim less the edges another region owns. Both false by default; a control that draws a boundary line answers both, and the layout audit reports two regions that both draw one edge's line.
+
+   .. cpp:function:: virtual bool draws_boundary_line(BoundarySide side) const noexcept
+
    .. cpp:function:: virtual ResizeAxes layout_resize_response() const noexcept
 
       The axes of the control's own size along which its children's layout changes: a resize along another axis leaves every child where it was. Read by the arrange pass when the control's size changes and kept as its resize registration in the segment, for resize damage and the resize_relayouts counter; arrange runs either way (reduced M0.4). When the last arrange ran Control::arrange (the dock and anchor layout), the default reads that layout over the visible children: docked fill answers both axes, top or bottom horizontal, left or right vertical; undocked, a child held by its right edge (or by neither side) answers horizontal and one held by its bottom edge (or by neither) vertical, with left and right exchanged in a right-to-left layout. A control whose arrange places its children by another engine answers both axes when it has children, unless it overrides this with its engine's answer.
@@ -2505,6 +2659,14 @@ gui_forms::Control
       Override to describe the control to assistive technology: role, name,
       value and states. The base version reports only :cpp:member:`accessible_name <gui_forms::Control::accessible_name>` and
       :cpp:member:`accessible_description <gui_forms::Control::accessible_description>`.
+
+   .. cpp:function:: virtual stxlib::Optional<SemanticScroll> semantic_scroll() const
+
+      The control's scroll position and view for assistive technology (item 13), or none for a control that does not scroll. apply_provider_semantics publishes it as the node's ``scroll``. ScrollableControl answers from its axes; a control scrolling another way answers its own.
+
+   .. cpp:function:: virtual bool on_semantic_scroll(const SemanticScrollRequest& request)
+
+      Scrolls as ``request`` asks, as the user's own scroll of that amount would (no other layout input changes). False when the control does not scroll that way. The window calls it for SemanticAction::scroll.
 
    .. cpp:function:: virtual std::vector<SemanticNode> semantic_virtual_children() const
 
@@ -3002,6 +3164,12 @@ gui_forms::Control
 
       Answers one measure_for_layout miss; ``constraint`` is already valid. The default maps the query onto measure(Size) through measure_available_size: a definite or at-most axis passes its extent and a content axis the practical unbounded extent, so a control that cannot rewrap reports its preferred size as both its min-content and its max-content size. A definite axis then reports exactly its extent. Text that wraps (Label) overrides it to answer min-content from its widest unbreakable segment.
 
+   .. cpp:function:: virtual Insets dock_insets() const noexcept
+
+      *Protected.*
+
+      The band inside the padding that docked children leave free (Windows Forms' DisplayRectangle less the client): none by default; GroupBox answers its caption band, so a child docked to fill sits below the caption. Children placed by bounds are not moved by it.
+
    .. cpp:function:: virtual void publish_part_geometry(std::span<PartGeometry> geometry) const
 
       *Protected.*
@@ -3387,11 +3555,11 @@ gui_forms::Control
 
    .. cpp:member:: constexpr std::size_t control_property_count
 
-      Control's own table (its capabilities' entries); a derived type joins it first (join_property_tables) and returns the joined table. Default: ``42U``.
+      Control's own table (its capabilities' entries); a derived type joins it first (join_property_tables) and returns the joined table. Default: ``45U``.
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Control``. Members declared here and by the counterpart: 323 supported, 52 deferred, 115 excluded, 96 unclassified; 229 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Control``. Members declared here and by the counterpart: 343 supported, 52 deferred, 115 excluded, 108 unclassified; 261 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -4944,6 +5112,14 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
      - unclassified (untested)
    * - property
      - GUI.Forms-only
+     - ``creation_file``
+     - unclassified (untested)
+   * - property
+     - GUI.Forms-only
+     - ``creation_line``
+     - unclassified (untested)
+   * - property
+     - GUI.Forms-only
      - ``declares_clarity``
      - supported
    * - property
@@ -4977,6 +5153,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
    * - property
      - GUI.Forms-only
      - ``effective_locale_generation``
+     - unclassified (untested)
+   * - property
+     - GUI.Forms-only
+     - ``effective_minimum_size_scale``
      - unclassified (untested)
    * - property
      - GUI.Forms-only
@@ -5057,7 +5237,15 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
    * - property
      - GUI.Forms-only
      - ``laid_out_as_contents``
-     - unclassified (untested)
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``landmark``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``language``
+     - supported
    * - property
      - GUI.Forms-only
      - ``layout_collapsed``
@@ -5112,12 +5300,20 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
      - supported
    * - property
      - GUI.Forms-only
+     - ``required``
+     - supported
+   * - property
+     - GUI.Forms-only
      - ``runtime_id``
      - supported
    * - property
      - GUI.Forms-only
      - ``semantic_dialog_button``
      - unclassified (untested)
+   * - property
+     - GUI.Forms-only
+     - ``semantic_facts``
+     - supported
    * - property
      - GUI.Forms-only
      - ``shown_content_effect``
@@ -5169,7 +5365,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
    * - property
      - GUI.Forms-only
      - ``touch_action``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``visual_status``
@@ -5240,6 +5436,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
      - supported
    * - method
      - GUI.Forms-only
+     - ``apply_provider_child_semantics``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
      - ``apply_provider_semantics``
      - unclassified (untested)
    * - method
@@ -5280,11 +5480,19 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
      - supported
    * - method
      - GUI.Forms-only
+     - ``child_relations``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
      - ``child_touch_escalation``
      - supported
    * - method
      - GUI.Forms-only
      - ``child_viewport_rectangle``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``claims_boundary_line``
      - supported
    * - method
      - GUI.Forms-only
@@ -5318,6 +5526,14 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
      - GUI.Forms-only
      - ``control_property_entries``
      - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``dock_insets``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``draws_boundary_line``
+     - supported
    * - method
      - GUI.Forms-only
      - ``effective_font``
@@ -5409,7 +5625,7 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
    * - method
      - GUI.Forms-only
      - ``layout_font``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``layout_resize_response``
@@ -5442,6 +5658,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
      - GUI.Forms-only
      - ``mouse_event_arguments``
      - supported
+   * - method
+     - GUI.Forms-only
+     - ``note_creation_site``
+     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``notify_default``
@@ -5528,6 +5748,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
      - supported
    * - method
      - GUI.Forms-only
+     - ``on_semantic_scroll``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
      - ``on_semantic_text_layout``
      - supported
    * - method
@@ -5549,6 +5773,14 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
    * - method
      - GUI.Forms-only
      - ``perform_dialog_command``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``perform_semantic_child_custom_action``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``perform_semantic_custom_action``
      - unclassified (untested)
    * - method
      - GUI.Forms-only
@@ -5582,6 +5814,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
      - GUI.Forms-only
      - ``read``
      - supported
+   * - method
+     - GUI.Forms-only
+     - ``reads_text_class``
+     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``realized_item_anatomy_states``
@@ -5648,12 +5884,20 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
      - supported
    * - method
      - GUI.Forms-only
+     - ``semantic_scroll``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
      - ``set_child_index_from_top``
      - supported
    * - method
      - GUI.Forms-only
      - ``set_child_property_value``
      - supported
+   * - method
+     - GUI.Forms-only
+     - ``set_child_relations``
+     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``set_composite_look``
@@ -5669,6 +5913,54 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
    * - method
      - GUI.Forms-only
      - ``set_property_value``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``set_semantic_child_custom_actions``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``set_semantic_command``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``set_semantic_controlled_nodes``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``set_semantic_custom_actions``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``set_semantic_described_by``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``set_semantic_item_status``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``set_semantic_item_type``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``set_semantic_labelled_by``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``set_semantic_landmark``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``set_semantic_language``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``set_semantic_peripheral``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``set_semantic_required``
      - supported
    * - method
      - GUI.Forms-only
@@ -5729,11 +6021,15 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 323 supp
    * - method
      - GUI.Forms-only
      - ``touch_declaration``
-     - unclassified (untested)
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``uses_device_pixel_units``
+     - supported
    * - method
      - GUI.Forms-only
      - ``uses_root_font_units``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``visual_context``

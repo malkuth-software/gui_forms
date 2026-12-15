@@ -46,6 +46,10 @@ Related types
      - What one binning call counted: the values placed in bins (``binned``), the NaN values (``gaps``), and the values ``below`` and ``above`` the bin range.
    * - :cpp:class:`BorrowedSeries <gui_forms::plots::BorrowedSeries>`
      - A reader's borrowed series: a validated view and the lease it is read under.
+   * - :cpp:class:`Candle <gui_forms::plots::Candle>`
+     - One period: open, high, low and close at ``x`` (data units).
+   * - :cpp:class:`CandleMarks <gui_forms::plots::CandleMarks>`
+     - One candle in device pixels: the body between open and close, ``body_width`` data units wide (at least one device pixel tall, so a doji shows), and the wick from low to high, ``wick_width`` device pixels wide, centred on x.
    * - :cpp:class:`ChirpSignal <gui_forms::plots::ChirpSignal>`
      - A linear chirp from ``frequency`` to ``end_frequency`` over each sweep of ``sweep_seconds``, repeating.
    * - :cpp:class:`CivilTime <gui_forms::plots::CivilTime>`
@@ -126,8 +130,16 @@ Related types
      - What one input changed.
    * - :cpp:class:`PlotZone <gui_forms::plots::PlotZone>`
      - Where a plot pointer input happens: outside the plot, in the plot rectangle, or over one axis (``x_axis`` or ``y_axis``, with the axis's position in the model in ``axis``).
+   * - :cpp:class:`RadarFrame <gui_forms::plots::RadarFrame>`
+     - ``axes`` spokes (3 or more) of equal angle, the first straight up, the rest clockwise; a value maps linearly from [minimum, maximum] to the radius [0, 1] about the origin (clamped).
    * - :cpp:class:`RectPick <gui_forms::plots::RectPick>`
      - Whether ``device`` lies in ``rects`` (bars, heatmap cells); the first containing rectangle's index, or none.
+   * - :cpp:class:`SankeyBand <gui_forms::plots::SankeyBand>`
+     - One link's band: it leaves its source node's right edge at source_x between source_low and source_high, and reaches its target's left edge at target_x between target_low and target_high.
+   * - :cpp:class:`SankeyLayoutOptions <gui_forms::plots::SankeyLayoutOptions>`
+     - The layout area in data units ([x, x + width] by [y, y + height], nodes stacked from the top, y + height), node width and the gap between nodes of a column in the same units.
+   * - :cpp:class:`SankeyLink <gui_forms::plots::SankeyLink>`
+     - A flow of ``value`` (positive) from node ``source`` to node ``target``, whose column must lie right of the source's.
    * - :cpp:class:`SawSignal <gui_forms::plots::SawSignal>`
      - A sawtooth signal program: ``offset + amplitude × (2f - 1)``, f being the fraction of the current cycle at ``frequency`` hertz, rising from -``amplitude`` to ``amplitude`` each cycle.
    * - :cpp:class:`Scale <gui_forms::plots::Scale>`
@@ -346,6 +358,40 @@ Related types
    .. cpp:function:: const std::shared_ptr<SeriesLeaseState>& lease() const noexcept
 
       The lease state the series is read under, shared by every copy.
+
+.. cpp:namespace:: gui_forms::plots
+
+.. cpp:struct:: Candle final
+
+   ``#include <gui_forms/plots/chart_marks/chart_marks.hpp>`` (:src:`source <include/gui_forms/plots/chart_marks/chart_marks.hpp>`)
+
+   One period: open, high, low and close at ``x`` (data units).
+
+   .. cpp:member:: double x
+
+   .. cpp:member:: double open
+
+   .. cpp:member:: double high
+
+   .. cpp:member:: double low
+
+   .. cpp:member:: double close
+
+.. cpp:namespace:: gui_forms::plots
+
+.. cpp:struct:: CandleMarks final
+
+   ``#include <gui_forms/plots/chart_marks/chart_marks.hpp>`` (:src:`source <include/gui_forms/plots/chart_marks/chart_marks.hpp>`)
+
+   One candle in device pixels: the body between open and close, ``body_width`` data units wide (at least one device pixel tall, so a doji shows), and the wick from low to high, ``wick_width`` device pixels wide, centred on x. ``rising`` when close >= open. Not drawn for an invalid candle or one the transform cannot place.
+
+   .. cpp:member:: Rect body
+
+   .. cpp:member:: Rect wick
+
+   .. cpp:member:: bool rising
+
+   .. cpp:member:: bool drawn
 
 .. cpp:namespace:: gui_forms::plots
 
@@ -1267,6 +1313,22 @@ Related types
 
 .. cpp:namespace:: gui_forms::plots
 
+.. cpp:struct:: RadarFrame final
+
+   ``#include <gui_forms/plots/chart_marks/chart_marks.hpp>`` (:src:`source <include/gui_forms/plots/chart_marks/chart_marks.hpp>`)
+
+   ``axes`` spokes (3 or more) of equal angle, the first straight up, the rest clockwise; a value maps linearly from [minimum, maximum] to the radius [0, 1] about the origin (clamped).
+
+   .. cpp:member:: std::size_t axes
+
+   .. cpp:member:: double minimum
+
+   .. cpp:member:: double maximum
+
+      Default: ``{1.0}``.
+
+.. cpp:namespace:: gui_forms::plots
+
 .. cpp:struct:: RectPick final
 
    ``#include <gui_forms/plots/series_picker/series_picker.hpp>`` (:src:`source <include/gui_forms/plots/series_picker/series_picker.hpp>`)
@@ -1276,6 +1338,62 @@ Related types
    .. cpp:member:: bool found
 
    .. cpp:member:: std::size_t index
+
+.. cpp:namespace:: gui_forms::plots
+
+.. cpp:struct:: SankeyBand final
+
+   ``#include <gui_forms/plots/chart_marks/chart_marks.hpp>`` (:src:`source <include/gui_forms/plots/chart_marks/chart_marks.hpp>`)
+
+   One link's band: it leaves its source node's right edge at source_x between source_low and source_high, and reaches its target's left edge at target_x between target_low and target_high. The two heights are equal: a band's thickness is its value at the layout's one scale.
+
+   .. cpp:member:: std::size_t link
+
+   .. cpp:member:: double source_x
+
+   .. cpp:member:: double source_low
+
+   .. cpp:member:: double source_high
+
+   .. cpp:member:: double target_x
+
+   .. cpp:member:: double target_low
+
+   .. cpp:member:: double target_high
+
+.. cpp:namespace:: gui_forms::plots
+
+.. cpp:struct:: SankeyLayoutOptions final
+
+   ``#include <gui_forms/plots/chart_marks/chart_marks.hpp>`` (:src:`source <include/gui_forms/plots/chart_marks/chart_marks.hpp>`)
+
+   The layout area in data units ([x, x + width] by [y, y + height], nodes stacked from the top, y + height), node width and the gap between nodes of a column in the same units.
+
+   .. cpp:member:: Rect area
+
+      Default: ``{0.0, 0.0, 1.0, 1.0}``.
+
+   .. cpp:member:: double node_width
+
+      Default: ``{0.04}``.
+
+   .. cpp:member:: double node_gap
+
+      Default: ``{0.04}``.
+
+.. cpp:namespace:: gui_forms::plots
+
+.. cpp:struct:: SankeyLink final
+
+   ``#include <gui_forms/plots/chart_marks/chart_marks.hpp>`` (:src:`source <include/gui_forms/plots/chart_marks/chart_marks.hpp>`)
+
+   A flow of ``value`` (positive) from node ``source`` to node ``target``, whose column must lie right of the source's.
+
+   .. cpp:member:: std::size_t source
+
+   .. cpp:member:: std::size_t target
+
+   .. cpp:member:: double value
 
 .. cpp:namespace:: gui_forms::plots
 
@@ -2526,6 +2644,18 @@ Enumerations
 
 .. cpp:namespace:: gui_forms::plots
 
+.. cpp:enum-class:: SankeyCheck
+
+   ``#include <gui_forms/plots/chart_marks/chart_marks.hpp>`` (:src:`source <include/gui_forms/plots/chart_marks/chart_marks.hpp>`)
+
+   .. cpp:enumerator:: ok
+
+   .. cpp:enumerator:: invalid_argument
+
+   .. cpp:enumerator:: too_small
+
+.. cpp:namespace:: gui_forms::plots
+
 .. cpp:enum-class:: ScaleCheck
 
    ``#include <gui_forms/plots/scale/scale.hpp>`` (:src:`source <include/gui_forms/plots/scale/scale.hpp>`)
@@ -2707,6 +2837,34 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms::plots
 
+``#include <gui_forms/plots/chart_marks/chart_marks.hpp>`` (:src:`source <include/gui_forms/plots/chart_marks/chart_marks.hpp>`)
+
+.. cpp:function:: bool valid_candle(const Candle& candle) noexcept
+
+   Finite, with low <= open, close <= high.
+
+.. cpp:function:: CandleMarks candle_marks(const Candle& candle, double body_width, double wick_width, const PlotTransform& transform) noexcept
+
+.. cpp:function:: bool valid_radar_frame(const RadarFrame& frame) noexcept
+
+.. cpp:function:: Point radar_point(const RadarFrame& frame, std::size_t axis, double value) noexcept
+
+   Axis ``axis`` at ``value``, in data units (y up). A non-finite value lies at the centre.
+
+.. cpp:function:: std::size_t radar_polygon(const RadarFrame& frame, std::span<const double> values, std::span<Point> points) noexcept
+
+   The polygon of ``values`` (one per axis): writes frame.axes points to ``points`` and returns how many; 0 for an invalid frame, a value count other than frame.axes or too little room.
+
+.. cpp:function:: SankeyCheck sankey_layout(std::span<const std::size_t> columns, std::span<const SankeyLink> links, const SankeyLayoutOptions& options, std::span<Rect> nodes, std::span<SankeyBand> bands) noexcept
+
+   Lays out nodes (node i in column columns[i]) and links: a node is as tall as the larger of its inflow and outflow at one scale for the whole chart (the tallest column filling the area less its gaps), columns spread evenly across, each centred vertically; bands stack on their nodes in link order. Writes columns.size() node boxes (data units) and links.size() bands.
+
+.. cpp:function:: std::size_t sankey_band_outline(const SankeyBand& band, std::size_t steps, std::span<Point> points) noexcept
+
+   Points of a band's outline in data units: its top edge as a cubic from source to target (horizontal at both ends), then its bottom edge back, each in ``steps`` chords. Writes 2 \* (steps + 1) points; returns how many (0 when ``points`` is too short or steps is 0).
+
+.. cpp:namespace:: gui_forms::plots
+
 ``#include <gui_forms/plots/colormap/colormap.hpp>`` (:src:`source <include/gui_forms/plots/colormap/colormap.hpp>`)
 
 .. cpp:function:: bool valid_colormap(const Colormap& map) noexcept
@@ -2790,6 +2948,14 @@ Functions, constants and aliases
 .. cpp:namespace:: gui_forms::plots
 
 ``#include <gui_forms/plots/mark_painters/mark_painter_kernels.hpp>`` (:src:`source <include/gui_forms/plots/mark_painters/mark_painter_kernels.hpp>`)
+
+.. cpp:namespace:: gui_forms::plots
+
+``#include <gui_forms/plots/plot3d_scene/plot3d_scene.hpp>`` (:src:`source <include/gui_forms/plots/plot3d_scene/plot3d_scene.hpp>`)
+
+.. cpp:function:: graphics::GraphicsPresented present_plot3d(graphics::GraphicsPresenter& presenter, Plot3DScene& scene, std::size_t supersample, Color ground)
+
+   Draws ``scene`` whole as the presenter's next frame, one device pixel per logical unit, ``supersample`` per side, its transparent ground flattened onto ``ground`` so the frame goes out opaque. The caller presents only when the scene or its camera changed.
 
 .. cpp:namespace:: gui_forms::plots
 

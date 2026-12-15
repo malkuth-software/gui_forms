@@ -8,13 +8,13 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 3748 | 694 | 1590 | 962 | 2600 |
+| 3810 | 694 | 1590 | 999 | 2699 |
 
 ## GUI.Forms types
 
 | Type | Windows Forms | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|---|---|
-| `Control` | `Control` | 328 | 52 | 115 | 91 | 229 |
+| `Control` | `Control` | 343 | 52 | 115 | 108 | 261 |
 | `Component` | `Component` | 11 | 2 | 5 | 2 | 11 |
 | `ButtonBase` | `ButtonBase` | 36 | 4 | 9 | 4 | 20 |
 | `Button` | `Button` | 15 | 0 | 0 | 1 | 9 |
@@ -48,7 +48,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `PlotAxisItem` | GUI.Forms-only | 9 | 0 | 0 | 1 | 10 |
 | `PlotSeriesItem` | GUI.Forms-only | 15 | 0 | 0 | 14 | 29 |
 | `PlotAnnotationItem` | GUI.Forms-only | 3 | 0 | 0 | 1 | 4 |
-| `ListBox` | `ListBox` | 24 | 17 | 10 | 9 | 11 |
+| `ListBox` | `ListBox` | 24 | 17 | 10 | 10 | 12 |
 | `CheckedListBox` | `CheckedListBox` | 15 | 6 | 5 | 1 | 3 |
 | `ComboBox` | `ComboBox` | 30 | 15 | 13 | 7 | 8 |
 | `TreeView` | `TreeView` | 25 | 31 | 24 | 3 | 5 |
@@ -64,7 +64,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ToggleSwitch` | GUI.Forms-only | 7 | 0 | 0 | 0 | 7 |
 | `RangeControl` | GUI.Forms-only | 13 | 0 | 0 | 1 | 14 |
 | `TrackBar` | `TrackBar` | 25 | 2 | 9 | 6 | 8 |
-| `Rating` | GUI.Forms-only | 0 | 0 | 0 | 4 | 4 |
+| `Rating` | GUI.Forms-only | 4 | 0 | 0 | 2 | 6 |
 | `ValueBar` | GUI.Forms-only | 33 | 0 | 0 | 4 | 37 |
 | `NumericUpDown` | `NumericUpDown` | 20 | 2 | 1 | 3 | 9 |
 | `DomainUpDown` | `DomainUpDown` | 9 | 1 | 1 | 4 | 4 |
@@ -81,7 +81,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `MaterialPanel` | GUI.Forms-only | 1 | 0 | 0 | 0 | 1 |
 | `Card` | GUI.Forms-only | 10 | 0 | 0 | 1 | 11 |
 | `ExpandableSections` | GUI.Forms-only | 7 | 0 | 0 | 0 | 7 |
-| `ContainerControl` | `ContainerControl` | 12 | 0 | 8 | 0 | 4 |
+| `ContainerControl` | `ContainerControl` | 18 | 0 | 8 | 5 | 15 |
 | `UserControl` | `UserControl` | 5 | 1 | 2 | 3 | 3 |
 | `CompositeControl` | GUI.Forms-only | 11 | 0 | 0 | 2 | 13 |
 | `TabControl` | `TabControl` | 26 | 8 | 14 | 4 | 7 |
@@ -90,10 +90,10 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `NavigationPane` | GUI.Forms-only | 19 | 0 | 0 | 2 | 21 |
 | `DockSite` | GUI.Forms-only | 53 | 0 | 0 | 6 | 59 |
 | `DockNavigator` | GUI.Forms-only | 10 | 0 | 0 | 4 | 14 |
-| `TabPage` | `TabPage` | 7 | 2 | 7 | 6 | 1 |
-| `FlexPanel` | GUI.Forms-only | 5 | 0 | 0 | 3 | 8 |
-| `GridPanel` | GUI.Forms-only | 11 | 0 | 0 | 3 | 14 |
-| `BlockPanel` | GUI.Forms-only | 7 | 0 | 0 | 5 | 12 |
+| `TabPage` | `TabPage` | 8 | 2 | 7 | 6 | 2 |
+| `FlexPanel` | GUI.Forms-only | 7 | 0 | 0 | 4 | 11 |
+| `GridPanel` | GUI.Forms-only | 13 | 0 | 0 | 4 | 17 |
+| `BlockPanel` | GUI.Forms-only | 9 | 0 | 0 | 6 | 15 |
 | `FlowLayoutPanelCompat` | `FlowLayoutPanel` | 8 | 0 | 0 | 4 | 7 |
 | `TableLayoutPanelCompat` | `TableLayoutPanel` | 20 | 2 | 1 | 12 | 9 |
 | `ResponsiveTrackPanel` | GUI.Forms-only | 8 | 0 | 0 | 3 | 11 |
@@ -104,11 +104,11 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `Splitter` | `Splitter` | 11 | 3 | 10 | 4 | 5 |
 | `CommandOverflowPanel` | GUI.Forms-only | 3 | 0 | 0 | 3 | 6 |
 | `MasterDetailView` | GUI.Forms-only | 11 | 0 | 0 | 1 | 12 |
-| `ScrollableControl` | `ScrollableControl` | 25 | 0 | 1 | 10 | 17 |
-| `ScrollBar` | `ScrollBar` | 20 | 2 | 10 | 4 | 6 |
+| `ScrollableControl` | `ScrollableControl` | 27 | 0 | 1 | 10 | 19 |
+| `ScrollBar` | `ScrollBar` | 20 | 2 | 10 | 6 | 8 |
 | `HScrollBar` | `HScrollBar` | 1 | 0 | 0 | 0 | 0 |
 | `VScrollBar` | `VScrollBar` | 1 | 0 | 0 | 1 | 0 |
-| `TimelineStrip` | GUI.Forms-only | 0 | 0 | 0 | 7 | 7 |
+| `TimelineStrip` | GUI.Forms-only | 7 | 0 | 0 | 0 | 7 |
 | `MenuStrip` | `MenuStrip` | 14 | 4 | 2 | 0 | 9 |
 | `ToolStrip` | `ToolStrip` | 30 | 22 | 22 | 18 | 17 |
 | `RibbonFontControl` | GUI.Forms-only | 9 | 0 | 0 | 1 | 10 |
@@ -122,7 +122,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `BindingNavigator` | `BindingNavigator` | 11 | 2 | 2 | 4 | 1 |
 | `Ribbon` | GUI.Forms-only | 50 | 0 | 0 | 5 | 55 |
 | `ContextMenu` | `ContextMenuStrip` | 10 | 0 | 0 | 0 | 5 |
-| `DockWorkspace` | GUI.Forms-only | 67 | 0 | 0 | 15 | 82 |
+| `DockWorkspace` | GUI.Forms-only | 67 | 0 | 0 | 19 | 86 |
 | `Command` | GUI.Forms-only | 15 | 0 | 0 | 4 | 19 |
 | `FontCommand` | GUI.Forms-only | 6 | 0 | 0 | 1 | 7 |
 | `ColorCommand` | GUI.Forms-only | 8 | 0 | 0 | 0 | 8 |
@@ -157,6 +157,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `LiveSurface` | GUI.Forms-only | 12 | 0 | 0 | 1 | 13 |
 | `SubSurfaceHost` | GUI.Forms-only | 15 | 0 | 0 | 1 | 16 |
 | `ContentSurface` | GUI.Forms-only | 18 | 0 | 0 | 2 | 20 |
+| `HostedDocument` | GUI.Forms-only | 19 | 0 | 0 | 12 | 31 |
 | `ContentTextEditor` | GUI.Forms-only | 26 | 0 | 0 | 2 | 28 |
 | `MetricsView` | GUI.Forms-only | 2 | 0 | 0 | 0 | 2 |
 | `PlotLinkGroup` | GUI.Forms-only | 6 | 0 | 0 | 1 | 7 |
@@ -180,7 +181,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ListControl` | `ListControl` | 2 | 23 | 8 | 2 | 1 |
 | `UpDownBase` | `UpDownBase` | 11 | 3 | 12 | 6 | 2 |
 | `BusinessCard` | GUI.Forms-only | 17 | 0 | 0 | 1 | 18 |
-| `Window` | `Form` | 321 | 27 | 52 | 48 | 308 |
+| `Window` | `Form` | 323 | 27 | 52 | 50 | 312 |
 
 ## Windows Forms types without a GUI.Forms type
 
@@ -320,7 +321,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `carried` | 125 |
 | `open` | 1 |
 | `review` | 13 |
-| `untested` | 709 |
+| `untested` | 746 |
 | `untested-mapped` | 109 |
 | `w-open` | 5 |
 
