@@ -2,6 +2,7 @@
 // another GUI.Forms program.
 #include "gui_forms/controls/hosted_document.hpp"
 
+#include "../../core/collections/array.hpp"
 #include "../../core/surface_root/access/surface_forwarding_access.hpp"
 #include "../../core/surface_root/sub_surface/sub_surface_nodes.hpp"
 #include "../../core/content/hosted/hosted_automation_hook.hpp"
