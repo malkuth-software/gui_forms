@@ -5,7 +5,7 @@
   "engine": ">=0.3",
   "floor": {
     "path": "floor.css",
-    "sha256": "0982fd078426d5e6a4c6d66f8392c87862f507daeac2aa82ea18e4ac83483435"
+    "sha256": "210ed4136e0d297b07ac0cf5dcd944e4312f6b161340963512a0ea2d9847609c"
   },
   "sheet": {
     "path": "parts.css",

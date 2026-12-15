@@ -91,6 +91,9 @@
 }
 :family(accent-button):hover {
   border-color: oklch(from var(--dye) 0.5494 0.0806 calc(h + 2.73));
+  /* The focus dye one shade deeper on the hot face only (#633ebc from the
+     theme's own dye): the lightest of its hue that keeps 3.0:1 there. */
+  outline-color: oklch(from var(--dye) 0.4797 0.1869 h);
 }
 :family(accent-button):active {
   background: oklch(from var(--dye) 0.7808 0.0998 calc(h + 9.28));

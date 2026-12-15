@@ -5,7 +5,7 @@
   "engine": ">=0.3",
   "floor": {
     "path": "floor.css",
-    "sha256": "770d3c16a3d10d8ac9933ff9a9792d2ec97363a16bdb209d0394dc5fae1e698d"
+    "sha256": "e9b199684c582e9a475a89d933afb4ee9c958226c02d7e8ff447a53bf2c5f4e6"
   },
   "sheet": {
     "path": "parts.css",
@@ -13,6 +13,6 @@
   },
   "floor-dark": {
     "path": "floor-dark.css",
-    "sha256": "65dcbde997aed56187f5dfd6ac7283502a4545576ae62190f01b155ba1675e5e"
+    "sha256": "d1ef17ad7a81384ddd388f453cbb18d3be9e9bf1e32f4a12a8c60503e36edb32"
   }
 }
