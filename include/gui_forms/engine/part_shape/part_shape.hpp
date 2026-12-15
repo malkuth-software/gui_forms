@@ -6,7 +6,9 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string_view>
+#include <stxlib/optional.hpp>
 
 namespace gui_forms {
 
@@ -88,15 +90,71 @@ struct GUI_FORMS_API PartShape final {
 [[nodiscard]] GUI_FORMS_API double shape_coverage(PartShape shape, Rect box, double scale, std::int64_t x,
                                     std::int64_t y) noexcept;
 
-// The pointer target minimum of dense chrome (design language §7.4, 20 × 20
-// logical units, proposed).
-inline constexpr double minimum_hit_target = 20.0;
+// The least pointer target (owner ruling of 2026-12-15, design language
+// §7.4): 24 × 24 logical units, or a smaller target with no other target
+// inside a circle of this diameter on its centre. One rule for mouse, pen
+// and touch.
+inline constexpr double minimum_hit_target = 24.0;
 
-// A part's hit region (T1's hand-off): its shape in its bounds, never less
-// than the minimum target. A point hits when it lies in the bounds and
-// either inside the shape or inside the minimum target centered in the
-// bounds (clipped to them), so a hit region may exceed what is drawn but
-// never falls below the minimum.
+// One target of a hit partition: its painted bounds and the shape drawn in
+// them, and `reach`, an authored growth beyond the bounds on every side
+// (a seam's or a composite part's `hit-expand`), in the bounds' units.
+struct GUI_FORMS_API HitTarget final {
+    Rect bounds{};
+    PartShape shape{};
+    double reach{};
+
+    friend constexpr bool operator==(const HitTarget& left, const HitTarget& right) noexcept {
+        return left.bounds == right.bounds && left.shape == right.shape && left.reach == right.reach;
+    }
+};
+
+// The most targets one partition reads (partition_hit refuses more).
+inline constexpr std::size_t maximum_hit_targets = 4096U;
+
+// The space `target` may claim beyond what it paints: its bounds grown on
+// every side by its reach, then about their centre on each axis shorter
+// than minimum_hit_target to that length.
+[[nodiscard]] GUI_FORMS_API Rect grown_hit_bounds(const HitTarget& target) noexcept;
+
+// Whether `point` lies on what `target` paints: inside its shape in its
+// bounds.
+[[nodiscard]] GUI_FORMS_API bool hit_target_paints(const HitTarget& target, Point point) noexcept;
+
+// The distance from `point` to `target`'s painted bounds where `point`
+// lies in its grown bounds and in `room` (the space targets may grow
+// into, such as their control's client area); none elsewhere. 0 inside
+// the bounds.
+[[nodiscard]] GUI_FORMS_API stxlib::Optional<double> hit_target_reach(const HitTarget& target, Rect room,
+                                                                     Point point) noexcept;
+
+// The hit-region partition (owner ruling of 2026-12-15): which of
+// `targets`, listed topmost first, a pointer at `point` hits.
+// - Painted bounds always win: the topmost target painting `point`
+//   (hit_target_paints) takes it, whatever another target's growth covers.
+// - Elsewhere a region grows only into space no target paints, within
+//   `room`: among the targets whose grown bounds hold `point`, the nearest
+//   by distance to its painted bounds takes it, so the boundary between
+//   two grown regions is their midline; at equal distances the topmost.
+// - None where no region reaches `point`, or for more than
+//   maximum_hit_targets targets.
+// The same partition serves mouse, pen and touch.
+[[nodiscard]] GUI_FORMS_API stxlib::Optional<std::size_t> partition_hit(std::span<const HitTarget> targets, Rect room,
+                                                                       Point point) noexcept;
+
+// Whether `targets[index]` meets the minimum (WCAG 2.2, 2.5.8's spacing
+// exception): its bounds 24 × 24 or larger, or a circle of
+// minimum_hit_target diameter on its centre crossing no other target's
+// bounds and no other undersized target's circle. False for an index out
+// of range.
+[[nodiscard]] GUI_FORMS_API bool hit_target_meets_minimum(std::span<const HitTarget> targets,
+                                                          std::size_t index) noexcept;
+
+// A part's hit region (T1's hand-off) as the only target in its room: a
+// point hits when it lies inside the shape in the bounds or inside the
+// grown bounds (grown_hit_bounds with no reach). A part with neighbours
+// takes partition_hit over all of them instead, so that its growth never
+// crosses another target's painted bounds or its midline.
 struct GUI_FORMS_API PartHitRegion final {
     Rect bounds{};
     PartShape shape{};

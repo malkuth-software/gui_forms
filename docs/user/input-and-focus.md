@@ -37,6 +37,27 @@ ends the route. `on_mouse_enter` and `on_mouse_leave` follow the window's
 hover tracking, not the route. `pressed` state is retained between down and
 up.
 
+### Target size and the hit partition
+
+A pointer target is at least 24 × 24 logical units (`minimum_hit_target`),
+or smaller with no other target inside a 24-unit circle on its centre
+(`hit_target_meets_minimum`; WCAG 2.2's 2.5.8). Where a target paints less
+than that, its hit region grows past its painted bounds, and only into space
+no other target paints:
+
+- painted bounds always win: a press on a scroll bar's drawn area is the
+  scroll bar's, even where a list row's grown region covers it;
+- between two grown regions the boundary is the midline: the target nearest
+  the pointer, by distance to its painted bounds, takes it;
+- growth stays inside the room the partition is given, such as the
+  control's client area.
+
+`partition_hit` applies the rule to a list of targets, and composite
+controls apply it to their parts. Mouse, pen and touch use one rule. Unlike
+WPF's or UWP's hit testing, which ends at the drawn bounds, a target never
+falls below the minimum, and unlike Android's touch delegate the growth is
+decided by the partition, not per control.
+
 `Window::capture_pointer(control, pointer_id)` routes every later event for
 that pointer to the control until release, regardless of position. Capture is
 synchronous; a window holds one captured control/pointer-ID pair at a time.
