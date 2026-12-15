@@ -679,6 +679,9 @@ add_library(gui_forms_core STATIC
     src/core/types/rect/rect.cpp
     src/core/types/string/string.cpp
     src/core/types/linear_light/linear_light.cpp
+    # The shaded-triangle raster GUI.Drawing's fill_triangles and the graphics
+    # engine's meshes share (one copy; gui_drawing_skia links Core).
+    src/core/raster/shaded_triangles/shaded_triangles.cpp
     src/core/types/published_checking/published_checking.cpp
     src/core/types/item_pieces/item_pieces.cpp
     src/core/theme/theme/theme.cpp
