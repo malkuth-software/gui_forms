@@ -3922,7 +3922,7 @@ Related types
 
    ``#include <gui_forms/theme/types/theme_types.hpp>`` (:src:`source <include/gui_forms/theme/types/theme_types.hpp>`)
 
-   A theme's high-contrast records derived again in a host's palette (derive_high_contrast_recipes with ``palette``): the records Theme::resolve draws for ``theme`` while a context carries them (ControlVisualContext:: host_high_contrast). ApplicationResources makes one per theme the first time a context asks for it while the host reports its palette, and keeps it until the palette or the program theme changes. ``theme`` is observed and named with its rules' serial (unique per theme), so a record never answers for a later theme at the same address.
+   A theme's high-contrast records derived again in a host's palette (derive_high_contrast_recipes with ``palette``): the records Theme::resolve draws for ``theme`` while a context carries them (ControlVisualContext:: host_high_contrast). The theme makes and owns its records (Theme::host_high_contrast), one per palette the host showed, for its life; a context only observes one. ``theme`` names the theme that made it, with its rules' serial.
 
    .. cpp:member:: const Theme* theme
 
@@ -8652,6 +8652,10 @@ Related types
 
       The theme's engine, which paint_part calls for every part. The theme owns it, so every window showing the theme shares it (T2 plan).
 
+   .. cpp:function:: const HostHighContrast* host_high_contrast_in_force() const noexcept
+
+      The records in force (host_high_contrast), or null; any thread.
+
 
    .. rubric:: Methods
 
@@ -8742,6 +8746,14 @@ Related types
    .. cpp:function:: stxlib::Optional<ThemeRoleColours> application_role(std::string_view name, const MediaFacts& facts, const HighContrastPalette& palette) const noexcept
 
       As above, a forced role's pair read from ``palette`` (the host's, high_contrast_palette_of) in place of GUI.Forms' own.
+
+   .. cpp:function:: const HostHighContrast* host_high_contrast(const HighContrastPalette& palette, bool make) const
+
+      This theme's records in the host's high-contrast ``palette`` (HostHighContrast), made in it the first time it is asked for and held by the theme for its life, one per distinct palette (bounded by the palettes the host shows), so a context's pointer to one stays valid while the theme lives. Asking makes them the records in force: resolve draws a context carrying a host record in this theme's records in force, never in an older palette's. ``make`` false (another thread) only answers the records in force when they are ``palette``'s, else null. ApplicationResources asks, on the UI thread, with the palette its hints hold (ApplicationResources::host_high_contrast); the records are made and switched there and at a window's settle, outside any paint. Throws std::bad_alloc when a record cannot be made, leaving the records in force as they were.
+
+   .. cpp:function:: void leave_host_high_contrast() const noexcept
+
+      The host reports no palette now: no records are in force, and a context still carrying one resolves in GUI.Forms' own palette. Kept records stay held. UI thread only.
 
 .. cpp:namespace:: gui_forms
 
