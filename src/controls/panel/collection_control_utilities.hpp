@@ -114,13 +114,13 @@ inline void paint_emphasized_text(Painter& painter, const Control& control, Poin
         }
         if (next > cursor) {
             run.text = lend_paint_text(text.substr(cursor, next - cursor));
-            const Size prefix = painter.measure_text_utf8(run.text, run.font);
+            const Size prefix = painter.measure_text_utf8(unchecked_view(run.text), run.font);
             run.measured_text.set(prefix);
             paint_text_part_at(painter, control, run, {x, origin.y}, prefix.width);
             x += prefix.width;
         }
         run.text = lend_paint_text(text.substr(next, length));
-        const Size emphasized = painter.measure_text_utf8(run.text, run.font);
+        const Size emphasized = painter.measure_text_utf8(unchecked_view(run.text), run.font);
         PartPaint highlight;
         highlight.family = ControlVisualRole::selection;
         highlight.role = PartRole::selection;

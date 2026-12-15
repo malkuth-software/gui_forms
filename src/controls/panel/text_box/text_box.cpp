@@ -157,7 +157,7 @@ void TextBox::set_edit_filter(Delegate<TextEdit&> filter) noexcept {
 // The text, read_only and maximum_length views: the editing engine holds
 // all three.
 std::string TextBox::read_view(const decltype(text)&) const {
-    std::string current((*editing_).text());
+    std::string current(unchecked_view((*editing_).text()));
     return current;
 }
 
@@ -225,7 +225,8 @@ void TextBox::write_view(const decltype(read_only)&, bool incoming) {
 void TextBox::prepare_write(const decltype(multiline)&, bool& incoming) {
     require_mutable();
     if (incoming && !multiline.read() &&
-        (password_protected() || validate_multiline_text((*editing_).text()) != MultilineValidation::valid)) {
+        (password_protected() ||
+         validate_multiline_text(unchecked_view((*editing_).text())) != MultilineValidation::valid)) {
         throw std::invalid_argument("Multiline TextBox requires unmasked valid UTF-8, at most 1 MiB total and 4096 bytes per line");
     }
 }
@@ -529,7 +530,7 @@ stxlib::Optional<double> TextBox::last_baseline(const double width) {
 
 std::string TextBox::display_text() const {
     if (!password_protected()) {
-        const std::string result((*editing_).store().utf8());
+        const std::string result(unchecked_view((*editing_).store().utf8()));
         return result;
     }
     const char32_t mask = use_system_password_character.read()
@@ -730,7 +731,7 @@ void TextBox::rebuild_multiline_rows(const double width) {
                     const Utf8Offset following = (*editing_).store().next_grapheme_boundary(position);
                     const std::size_t next = following.value();
                     const std::size_t prefix_bytes = next - run_start;
-                    const std::string_view prefix = source.substr(run_start, prefix_bytes);
+                    const std::string_view prefix = unchecked_view(source.substr(run_start, prefix_bytes));
                     const ResolvedTextLayout prefix_metrics = resolve_text_layout_utf8(prefix, run_font.font);
                     const double x = run_x + prefix_metrics.logical_size.width;
                     if (word_wrap.read() && x > width && line.offsets.size() > 1) {
@@ -773,7 +774,7 @@ void TextBox::rebuild_multiline_rows(const double width) {
         laying_lines_.push_back(laid);
     }
     visual_lines_.resize(row_count);
-    laid_text_.assign(source);
+    laid_text_.assign(unchecked_view(source));
     laid_lines_.swap(laying_lines_);
     multiline_revision_ = (*editing_).store().revision();
     multiline_font_ = content_font;
@@ -1565,7 +1566,7 @@ void TextBox::handle_key(KeyEvent& event) {
             return;
         }
         if (accepts_enter.read() && event.modifiers == Modifier::none) {
-            const std::string value((*editing_).text());
+            const std::string value(unchecked_view((*editing_).text()));
             if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this), committed_, value)) {
                 return;
             }
@@ -1770,7 +1771,7 @@ SemanticDescriptor TextBox::semantic_descriptor() const {
     SemanticDescriptor descriptor{};
     descriptor.role = SemanticRole::text_box;
     descriptor.name = accessible_name.read();
-    descriptor.value = password_protected() ? std::string{} : std::string((*editing_).text());
+    descriptor.value = password_protected() ? std::string{} : std::string(unchecked_view((*editing_).text()));
     descriptor.description = accessible_description.read().empty()
         ? placeholder_text.read() : accessible_description.read();
     descriptor.placeholder = placeholder_text.read();

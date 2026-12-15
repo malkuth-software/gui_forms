@@ -233,7 +233,7 @@ void TextBox::collect_auto_complete_candidates(std::string_view typed,
         return;
     }
     if (auto_complete_source.read() == AutoCompleteSource::custom_source) {
-        const std::span<const std::string> items = (*auto_complete_custom_source.read()).items();
+        const std::span<const std::string> items = unchecked_view((*auto_complete_custom_source.read()).items());
         for (const std::string& candidate : items) {
             add_match(candidate, typed, auto_complete_case_sensitive.read(), matches);
         }
@@ -269,7 +269,7 @@ void TextBox::auto_complete_after_edit(TextEditKind kind, bool composing) {
         return;
     }
     detail::TextBoxAutoCompleteSession& session = auto_complete_session();
-    session.typed = std::string((*editing_).text());
+    session.typed = std::string(unchecked_view((*editing_).text()));
     session.typed_selection = (*editing_).selection();
     session.highlighted.reset();
     session.shown = false;
@@ -363,7 +363,7 @@ bool TextBox::auto_complete_key(const KeyEvent& event) {
             return true;
         }
         if (pending) {
-            std::string accepted((*editing_).text());
+            std::string accepted(unchecked_view((*editing_).text()));
             accept_auto_complete(std::move(accepted));
             return true;
         }

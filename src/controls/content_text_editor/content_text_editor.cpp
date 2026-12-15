@@ -246,7 +246,7 @@ ContentTextEditor::~ContentTextEditor() {
 }
 
 std::string ContentTextEditor::text() const {
-    std::string result((*editing_).text());
+    std::string result(unchecked_view((*editing_).text()));
     return result;
 }
 
@@ -596,7 +596,7 @@ void ContentTextEditor::text_edited() {
     preferred_x_ = -1.0;
     reset_caret_blink();
     invalidate(Dirty::paint | Dirty::semantics);
-    const std::string current((*editing_).text());
+    const std::string current(unchecked_view((*editing_).text()));
     publish_change(text_changed_, current);
     publish_change(selection_changed_, (*editing_).selection());
     publish_change(layout_requested_, text_revision());
@@ -1072,7 +1072,7 @@ SemanticDescriptor ContentTextEditor::semantic_descriptor() const {
     SemanticDescriptor descriptor{};
     descriptor.role = SemanticRole::text_box;
     descriptor.name = accessible_name.read();
-    descriptor.value = std::string((*editing_).text());
+    descriptor.value = std::string(unchecked_view((*editing_).text()));
     descriptor.description = accessible_description.read();
     if ((*editing_).read_only()) {
         descriptor.states |= SemanticState::read_only;

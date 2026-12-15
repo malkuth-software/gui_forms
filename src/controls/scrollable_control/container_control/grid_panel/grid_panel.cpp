@@ -1562,7 +1562,7 @@ void GridPanel::measure_column_contributions(const SolveRequest& request, const 
         GridItemContribution& contribution = column_contributions_[index];
         contribution = GridItemContribution{};
         const GridItemArea& area = results[index].area;
-        const bool fixed = fixed_tracks(columns, area.column_start, area.column_end, definite);
+        const bool fixed = fixed_tracks(unchecked_view(columns), area.column_start, area.column_end, definite);
         const bool definite_width = plain_length(layout.width);
         // Fixed columns ignore contributions, and a stretched item takes
         // its area whatever its content: nothing to measure.

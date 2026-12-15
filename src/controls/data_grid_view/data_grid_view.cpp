@@ -174,7 +174,7 @@ std::int32_t result_sign(std::int32_t result) noexcept {
 // Orders unbound row indices by an application's DataGridViewRowComparer.
 struct RowComparerOrder final {
     const DataGridViewRowComparer* comparer{};
-    std::span<const DataGridViewRow> rows{};
+    BorrowedSpan<DataGridViewRow> rows{};
 
     std::int32_t operator()(std::size_t left, std::size_t right) const {
         const std::int32_t result = (*comparer).compare(rows[left], rows[right]);
@@ -2352,7 +2352,7 @@ bool DataGridView::sort(std::size_t column, DataGridViewSortDirection direction)
     const EventStatistics statistics = sort_compare_.statistics();
     const bool application_decides = statistics.subscriptions_connected > statistics.subscriptions_disconnected;
     if (!application_decides) {
-        const RowValueOrder compare{rows.read(), column, descending};
+        const RowValueOrder compare{unchecked_view(rows.read()), column, descending};
         std::stable_sort(order.begin(), order.end(), compare);
     } else {
         const SortingScope scope(*this);

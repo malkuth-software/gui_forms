@@ -73,7 +73,7 @@ protected:
         return revision;
     }
     [[nodiscard]] static std::span<DataGridViewRow> row_elements(DataGridViewRowsCapability& capability GUI_FORMS_LIFETIMEBOUND) noexcept {
-        const std::span<DataGridViewRow> elements = capability.rows.owner_elements();
+        const std::span<DataGridViewRow> elements = unchecked_view(capability.rows.owner_elements());
         return elements;
     }
     static void mark_row_replaced(DataGridViewRowsCapability& capability, std::size_t index) {

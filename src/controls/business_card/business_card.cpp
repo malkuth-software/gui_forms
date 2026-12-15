@@ -624,7 +624,7 @@ bool BusinessCard::render_face(SurfaceRoot& root, const Layout& at_origin, Size 
     const std::uint32_t height = (*framebuffer).height();
     const std::size_t source_row = (*framebuffer).row_bytes();
     const std::size_t row = static_cast<std::size_t>(width) * 4U;
-    const std::span<std::byte> pixels = (*framebuffer).pixels();
+    const std::span<std::byte> pixels = unchecked_view((*framebuffer).pixels());
     if (width == 0U || height == 0U || source_row < row || pixels.size() < source_row * height) {
         return false;
     }

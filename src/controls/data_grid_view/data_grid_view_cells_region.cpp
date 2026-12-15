@@ -100,7 +100,7 @@ bool DataGridView::send_cells_snapshot(const GridLayout& layout, const Parts& gr
     DataGridViewCellsSnapshot snapshot{};
     const std::span<const std::string> own_classes = classes.read();
     snapshot.look.classes.assign(own_classes.begin(), own_classes.end());
-    snapshot.look.inline_style = std::string(inline_style());
+    snapshot.look.inline_style = std::string(unchecked_view(inline_style()));
     snapshot.look.back_color = ambient_back_color();
     snapshot.look.fore_color = ambient_fore_color();
     snapshot.well = region_part(grid.well, offset);

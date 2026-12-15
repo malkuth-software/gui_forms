@@ -343,7 +343,7 @@ std::vector<RibbonColorPicker::Cell> RibbonColorPicker::cells() const {
     std::vector<Cell> all;
     std::span<const Color> recent{};
     if (command.read()) {
-        recent = (*command.read()).recent_colors();
+        recent = unchecked_view((*command.read()).recent_colors());
     }
     all.reserve(1U + palette_.size() + recent.size());
     all.push_back(Cell{RibbonPaletteEntryKind::automatic, stxlib::Optional<Color>::none(), {margin, margin, width, automatic_extent * scale}});
