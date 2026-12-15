@@ -1314,9 +1314,10 @@ void ModelBuilder::read_lead_scope(std::uint32_t index, std::uint32_t attribute,
         return;
     }
     const FormSchemaType& type = schema_.types[object.schema_type];
+    // Any control may scope the pairs below it; a component holds none.
     if (!type.holds_children) {
         report(DiagnosticCode::form_value_invalid, attribute_offset(index, attribute), object.stable_id,
-               form_lead_scope_attribute, "lead-scope belongs on a container: a " + type.name + " holds no pairs");
+               form_lead_scope_attribute, "lead-scope belongs on a control: a " + type.name + " holds no pairs");
         return;
     }
     const stxlib::xml::NodeRef element{index};

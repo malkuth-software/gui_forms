@@ -168,7 +168,7 @@
 // is E829; a run of pairs is admitted. The reserved attribute
 // `lead-scope="yes"` (or "no") on any container makes every pair below it
 // share one lead column (FormObject::lead_scope, LeadColumn); another
-// value, or the attribute on an object that holds no children, is E807.
+// value, or the attribute on a component, is E807.
 //
 // The root declares the vocabulary, `xmlns="urn:gui-forms:form:1"`
 // (form_namespace); a missing or other namespace, or any other `xmlns`
