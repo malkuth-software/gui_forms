@@ -108,9 +108,9 @@ have a single tab stop and arrow-key navigation.
 
 The control publishes the accessibility role `radio_button`. Radio buttons
 are grouped by their container to accessibility too: a container whose
-direct children include radio buttons publishes the role `radio_group`, or,
-when it has a role of its own (a `GroupBox` is a group), holds them in
-a `radio_group` node below its own.
+children are all radio buttons publishes the role `radio_group`; one with a
+role of its own (a `GroupBox` is a group), or with other children beside
+them, holds them in a `radio_group` node instead.
 
 Examples
 --------

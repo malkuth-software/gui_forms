@@ -423,9 +423,10 @@ void add_virtual_window_actions(std::vector<SemanticNode>& nodes) {
 }
 
 // Radio buttons are grouped by their container, as in Windows Forms: a
-// container whose direct child controls include radio buttons publishes the
-// radio_group role (append_semantic_nodes). A container with a role of its
-// own keeps it and holds its radio buttons in a radio_group node instead:
+// container with no role of its own whose nodes are all radio buttons
+// publishes the radio_group role (append_semantic_nodes). A container with
+// a role of its own, or with other nodes beside its radio buttons, keeps
+// its node (if any) and holds its radio buttons in a radio_group node:
 // this one, a virtual node named after the container, put where the first
 // of them was. `radios` holds the positions in `children` of the radio
 // buttons' nodes, ascending.
@@ -529,10 +530,11 @@ void append_semantic_nodes(const Control::Ptr& control,
     }
     // The radio buttons' container is their group (group_radio_buttons): it
     // publishes the radio_group role when it has no role of its own (it
-    // publishes no node, or a generic one), else a radio_group node holds
-    // them below its own.
+    // publishes no node, or a generic one) and holds nothing but them; else
+    // a radio_group node holds them below its own, beside its other nodes.
     if (!radios.empty() && descriptor.role != SemanticRole::radio_group) {
-        if (!descriptor.exposed || descriptor.role == SemanticRole::generic) {
+        const bool roleless = !descriptor.exposed || descriptor.role == SemanticRole::generic;
+        if (roleless && radios.size() == descendants.size()) {
             descriptor.exposed = true;
             descriptor.role = SemanticRole::radio_group;
         } else {

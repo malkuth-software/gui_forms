@@ -132,7 +132,7 @@ void TimelineStrip::set_labels(const std::span<const TimelineLabel> labels) {
     labels_ = std::move(sorted);
     thumb_section_present_ = false;
     lay_out();
-    invalidate(Dirty::paint);
+    invalidate(Dirty::paint | Dirty::semantics);
 }
 
 std::span<const TimelineLabel> TimelineStrip::labels() const& noexcept {
@@ -208,6 +208,8 @@ void TimelineStrip::on_value(const std::uint32_t generation, const double value)
         const TextExtent extent =
             present ? measure_text_extent_utf8(labels_[section].text, label_font()) : TextExtent{};
         thumb_text_size_ = extent.logical_size;
+        // The node's value is the section's text.
+        invalidate(Dirty::semantics);
     }
     if (dragging_) {
         invalidate(Dirty::paint);
@@ -338,11 +340,17 @@ void TimelineStrip::on_paint(Painter& painter, Rect) {
     paint_part(painter, *this, text);
 }
 
+// A group, as the read-only strips beside a control publish (a status
+// strip, a ribbon group): named, its value the section at the bar's value,
+// no actions, since the strip takes no input.
 SemanticDescriptor TimelineStrip::semantic_descriptor() const {
-    // The subject exposes its sections and the bar its value; the strip
-    // repeats them and is left out.
     SemanticDescriptor descriptor;
-    descriptor.exposed = false;
+    descriptor.role = SemanticRole::group;
+    descriptor.name = accessible_name.read().empty() ? std::string("Timeline") : accessible_name.read();
+    descriptor.value = std::string(thumb_text());
+    descriptor.description = accessible_description.read();
+    descriptor.orientation.set(vertical() ? SemanticOrientation::vertical : SemanticOrientation::horizontal);
+    descriptor.exposed = true;
     return descriptor;
 }
 

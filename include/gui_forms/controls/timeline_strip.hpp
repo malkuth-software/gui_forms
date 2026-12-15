@@ -39,8 +39,10 @@ struct GUI_FORMS_API TimelineLabel final {
 // Layout happens only when the labels, the bar's range or the strip's size
 // change, never per scroll event. A scroll changes paint only.
 //
-// To assistive technology the strip is not exposed: the subject exposes its
-// sections, and the bar its value.
+// To assistive technology the strip is a group named by its accessible name
+// ("Timeline" without one), whose value is the text of the section at the
+// bar's value, along the bar's orientation. It offers no actions: the bar
+// takes the input.
 //
 // Parts: `label`, each label's text (keyed as piece by index); `tick`, the
 // mark at each label's position; `thumb_label`, the label at the thumb
