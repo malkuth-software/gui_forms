@@ -30,12 +30,18 @@ class Window;
 // - Named actions ("named_action"): every node that publishes an action
 //   has a non-empty name.
 // - Rendered text contrast ("text_contrast"): for every enabled, shown node
-//   that shows text, the window's raster inside its bounds is split at the
-//   middle luminance of the colours there into a light and a dark group;
-//   the most frequent colour of each is taken as the ground and the text,
-//   and their WCAG ratio must reach 4.5, or 3 for large text (18 units, or
-//   14 bold). The raster is bit-identical across hosts, so the check is
-//   too.
+//   that shows text, the window's raster inside its text region is split
+//   at the middle luminance of the colours there into a light and a dark
+//   group; the most frequent colour of each is taken as the ground and the
+//   text, and their WCAG ratio must reach 4.5, or 3 for large text (18
+//   units, or 14 bold). The text region is the hull of the boxes of the
+//   text runs the node's control's paint list draws inside the node's
+//   bounds less a 1-unit edge (its own control's, or its nearest control's for a virtual
+//   child), so a border, a check box's indicator or a spin button is not
+//   read as the text; where the paint list places no run there, the
+//   bounds less a 3-unit frame and the control's padding. Either is cut to
+//   what the control's ancestors let it show. The raster is bit-identical
+//   across hosts, so the check is too.
 
 // The smallest target side, and the circle's diameter, in window units.
 inline constexpr double minimum_target_extent = 24.0;
@@ -80,11 +86,15 @@ struct GUI_FORMS_API TextContrastReading final {
 [[nodiscard]] GUI_FORMS_API double required_text_contrast(double size, std::uint16_t weight) noexcept;
 
 // Appends a text_contrast finding for each node of `snapshot` that shows
-// text whose reading in `capture` is below its required ratio. A node's
-// font is its control's (Control::layout_font; a virtual child's, its
-// nearest control's), at the node's effective scale. Writes nothing; a
-// control's layout_font override is the only control code it runs.
-GUI_FORMS_API void check_text_contrast(const Window& window, const SemanticSnapshot& snapshot,
+// text whose reading in `capture`, inside the node's text region, is below
+// its required ratio. A node's font is its control's (Control::layout_font;
+// a virtual child's, its nearest control's), at the node's effective
+// scale. The text regions come from the window's visual inspection
+// snapshot (SurfaceRoot::visual_inspection_snapshot), which brings layout
+// to its read barrier and never forces painting; the check writes nothing
+// else, and a control's layout_font override is the only control code it
+// runs.
+GUI_FORMS_API void check_text_contrast(Window& window, const SemanticSnapshot& snapshot,
                                        const WindowCapture& capture, std::vector<WindowGuidelineFinding>& findings);
 
 // All three over `window` as it stands: its snapshot, and a capture of it

@@ -4,6 +4,7 @@
 #include "../../theme/contrast/theme_contrast.hpp"
 #include "gui_forms/control/control/control.hpp"
 #include "gui_forms/types/paint_recipes/paint_recipes.hpp"
+#include "gui_forms/visual_inspection/types/visual_inspection_types.hpp"
 #include "gui_forms/window/window.hpp"
 
 #include <algorithm>
@@ -33,6 +34,27 @@ constexpr double large_bold_text_size = 14.0;
 constexpr std::uint16_t bold_text_weight = 700U;
 constexpr double normal_text_contrast = 4.5;
 constexpr double large_text_contrast = 3.0;
+
+// A text run's box when the paint list gives no resolved layout for it
+// (prepared text, or a window with no text metrics): per UTF-8 byte this
+// fraction of the font size across, and the font size above the baseline
+// and this fraction below. Only where the region lies depends on them, not
+// what it reads; a box past the node is cut to the node.
+constexpr double estimated_advance_per_byte = 0.6;
+constexpr double estimated_descent = 0.3;
+// The frame a node's region leaves out when its control's paint list
+// places no text (text in a part raster, a turned run, no chunk yet): the
+// border, a default ring and their fringe, in window units at scale 1,
+// with the control's padding inside it. At most a quarter of each side is
+// left out, so the middle half, where the text is, stays.
+constexpr double fallback_frame_inset = 3.0;
+constexpr double fallback_inset_limit = 0.25;
+// The edge every region leaves out, run hulls included: a border is at
+// least this wide, and a run's box can reach the node's edge.
+constexpr double edge_inset = 1.0;
+// How far a transform's linear part may be from the identity and still be
+// followed as a plain move.
+constexpr double translation_tolerance = 1e-9;
 
 std::string number_text(double number) {
     std::string text{};
@@ -201,21 +223,34 @@ void pixel_span(double start, double length, double scale, std::uint32_t limit, 
     end = static_cast<std::uint32_t>(high);
 }
 
-// A node and the font of the control that shows it.
-struct TextSubject final {
-    const SemanticNode* node{};
+// The control that paints a node: its runtime ID (the nearest control
+// node's, for a virtual child), its font and its padding.
+struct TextPainter final {
+    std::uint64_t runtime_id{};
     FontSpec font{};
+    Insets padding{};
 };
 
-// Recurses once per snapshot level. `font` is the nearest control's above.
-void collect_text_subjects(const Window& window, const std::vector<SemanticNode>& nodes, const FontSpec& font,
+// A node and the control that shows it.
+struct TextSubject final {
+    const SemanticNode* node{};
+    TextPainter painter{};
+};
+
+// Recurses once per snapshot level. `painter` is the nearest control's
+// above.
+void collect_text_subjects(const Window& window, const std::vector<SemanticNode>& nodes, const TextPainter& painter,
                            std::vector<TextSubject>& subjects) {
     for (const SemanticNode& node : nodes) {
-        FontSpec own = font;
-        if (!is_virtual_semantic_runtime_id(node.runtime_id) && !node.stable_id.empty()) {
-            const Control::Ptr control = window.find(node.stable_id);
-            if (control) {
-                own = (*control).layout_font();
+        TextPainter own = painter;
+        if (!is_virtual_semantic_runtime_id(node.runtime_id)) {
+            own.runtime_id = node.runtime_id;
+            if (!node.stable_id.empty()) {
+                const Control::Ptr control = window.find(node.stable_id);
+                if (control) {
+                    own.font = (*control).layout_font();
+                    own.padding = (*control).padding.read();
+                }
             }
         }
         if (enabled_and_shown(node) && shows_text(node)) {
@@ -224,8 +259,237 @@ void collect_text_subjects(const Window& window, const std::vector<SemanticNode>
         collect_text_subjects(window, node.children, own, subjects);
     }
 }
-void collect_text_subjects(const Window& window, std::vector<SemanticNode>&& nodes, const FontSpec& font,
+void collect_text_subjects(const Window& window, std::vector<SemanticNode>&& nodes, const TextPainter& painter,
                            std::vector<TextSubject>& subjects) = delete;
+
+// Where the text a control's paint list draws lies (the contrast check's
+// regions): the boxes of its text runs, in window units, are
+// boxes[first, end) of the caller's box list; `clip` is the control's
+// effective clip, what its ancestors let it show.
+struct ControlText final {
+    std::uint64_t runtime_id{};
+    Rect clip{};
+    std::size_t first{};
+    std::size_t end{};
+};
+
+struct ControlTextOrder final {
+    bool operator()(const ControlText& left, const ControlText& right) const noexcept {
+        const bool before = left.runtime_id < right.runtime_id;
+        return before;
+    }
+};
+
+struct ControlTextBefore final {
+    bool operator()(const ControlText& entry, std::uint64_t runtime_id) const noexcept {
+        const bool before = entry.runtime_id < runtime_id;
+        return before;
+    }
+};
+
+// The replay state of a control's paint list that places its text: the
+// origin its translations moved to, the clip so far (in the control's
+// units) and how many transforms that are more than a move are open (text
+// inside one is not placed).
+struct RunPlacement final {
+    Point origin{};
+    Rect clip{};
+    bool clipped{};
+    std::size_t turned_transforms{};
+};
+
+// Storage place_text_runs reuses from control to control.
+struct RunPlacementStacks final {
+    std::vector<RunPlacement> saved{};
+    std::vector<RunPlacement> transforms{};
+};
+
+void narrow_clip(RunPlacement& state, const Rect& rect) noexcept {
+    const Rect placed{rect.x + state.origin.x, rect.y + state.origin.y, rect.width, rect.height};
+    state.clip = state.clipped ? Rect::intersection(state.clip, placed) : placed;
+    state.clipped = true;
+}
+
+bool plain_move(const VisualPaintOperationSnapshot& operation) noexcept {
+    // A begin_transform's linear part: first (xx, yx), second (xy, yy).
+    const bool identity = std::abs(operation.first.x - 1.0) <= translation_tolerance &&
+                          std::abs(operation.first.y) <= translation_tolerance &&
+                          std::abs(operation.second.x) <= translation_tolerance &&
+                          std::abs(operation.second.y - 1.0) <= translation_tolerance;
+    return identity;
+}
+
+// A draw_text or draw_prepared_text operation's box in the paint list's
+// units before its origin: from the baseline start (`first`), the resolved
+// layout's width, ascent and descent, or the estimate without one. False
+// for a run it cannot place: turned or rotated, empty, or with no size.
+bool text_run_box(const VisualPaintOperationSnapshot& operation, Rect& box) noexcept {
+    const double size = operation.font.size;
+    const bool turned = operation.text_orientation != TextOrientation::horizontal || operation.text_degrees != 0.0;
+    if (turned || !(size > 0.0) || operation.text_byte_count == 0U) {
+        return false;
+    }
+    double width = static_cast<double>(operation.text_byte_count) * size * estimated_advance_per_byte;
+    double ascent = size;
+    double descent = size * estimated_descent;
+    if (operation.resolved_text) {
+        const ResolvedTextLayout& layout = *operation.resolved_text;
+        width = layout.logical_size.width;
+        ascent = layout.ascent;
+        descent = layout.descent;
+    }
+    box = Rect{operation.first.x, operation.first.y - ascent, width, ascent + descent};
+    const bool placed = box.finite() && !box.empty();
+    return placed;
+}
+
+// Appends to `boxes` the window-unit box of each text run `control`'s
+// listed operations draw, replaying their saves, moves and clips. Nothing
+// when its picture was drawn at another size than the control has now
+// (stale, so its runs may lie elsewhere) or it has none.
+void place_text_runs(const VisualControlInspection& control, RunPlacementStacks& stacks, std::vector<Rect>& boxes) {
+    // The control's units to the window's: its arranged box is its paint
+    // list's, its absolute box where the window shows it.
+    const Rect& absolute = control.layout.absolute_bounds;
+    const Rect& arranged = control.layout.arranged_bounds;
+    if (!control.display_chunk.present()) {
+        return;
+    }
+    const Rect& drawn = (*control.display_chunk.value()).logical_bounds;
+    if (!same_representation(Size{drawn.width, drawn.height}, Size{arranged.width, arranged.height})) {
+        return;
+    }
+    const double scale_x = arranged.width > 0.0 ? absolute.width / arranged.width : 1.0;
+    const double scale_y = arranged.height > 0.0 ? absolute.height / arranged.height : 1.0;
+    stacks.saved.clear();
+    stacks.transforms.clear();
+    RunPlacement state{};
+    for (const VisualPaintOperationSnapshot& operation : control.display_operations) {
+        switch (operation.operation) {
+        case VisualPaintOperation::save:
+            stacks.saved.push_back(state);
+            break;
+        case VisualPaintOperation::restore:
+            if (!stacks.saved.empty()) {
+                state = stacks.saved.back();
+                stacks.saved.pop_back();
+            }
+            break;
+        case VisualPaintOperation::translate:
+            state.origin = Point{state.origin.x + operation.first.x, state.origin.y + operation.first.y};
+            break;
+        case VisualPaintOperation::clip_rect:
+        case VisualPaintOperation::clip_rounded_rect:
+        case VisualPaintOperation::clip_path:
+            narrow_clip(state, operation.rect);
+            break;
+        case VisualPaintOperation::begin_transform:
+            stacks.transforms.push_back(state);
+            if (plain_move(operation)) {
+                // dx in scalar, dy in secondary_scalar.
+                state.origin = Point{state.origin.x + operation.scalar, state.origin.y + operation.secondary_scalar};
+            } else {
+                ++state.turned_transforms;
+            }
+            break;
+        case VisualPaintOperation::end_transform:
+            if (!stacks.transforms.empty()) {
+                state = stacks.transforms.back();
+                stacks.transforms.pop_back();
+            }
+            break;
+        case VisualPaintOperation::draw_text:
+        case VisualPaintOperation::draw_prepared_text: {
+            Rect local{};
+            if (state.turned_transforms != 0U || !text_run_box(operation, local)) {
+                break;
+            }
+            Rect placed{local.x + state.origin.x, local.y + state.origin.y, local.width, local.height};
+            if (state.clipped) {
+                placed = Rect::intersection(placed, state.clip);
+            }
+            if (placed.empty()) {
+                break;
+            }
+            const Rect seen{absolute.x + placed.x * scale_x, absolute.y + placed.y * scale_y, placed.width * scale_x,
+                            placed.height * scale_y};
+            boxes.push_back(seen);
+            break;
+        }
+        // Every other operation draws without moving or clipping what follows.
+        default:
+            break;
+        }
+    }
+}
+
+// Fills `texts` (sorted by runtime ID) and `boxes` from `inspection`'s
+// controls, replacing what they held.
+void collect_control_text(const VisualInspectionSnapshot& inspection, std::vector<ControlText>& texts,
+                          std::vector<Rect>& boxes) {
+    texts.clear();
+    boxes.clear();
+    texts.reserve(inspection.controls.size());
+    RunPlacementStacks stacks{};
+    for (const VisualControlInspection& control : inspection.controls) {
+        ControlText text{};
+        text.runtime_id = control.runtime_id.value;
+        text.clip = control.layout.effective_clip;
+        text.first = boxes.size();
+        place_text_runs(control, stacks, boxes);
+        text.end = boxes.size();
+        texts.push_back(text);
+    }
+    std::sort(texts.begin(), texts.end(), ControlTextOrder{});
+}
+
+const ControlText* find_control_text(const std::vector<ControlText>& texts, std::uint64_t runtime_id) noexcept {
+    const std::vector<ControlText>::const_iterator found =
+        std::lower_bound(texts.begin(), texts.end(), runtime_id, ControlTextBefore{});
+    const ControlText* text = found != texts.end() && (*found).runtime_id == runtime_id ? &*found : nullptr;
+    return text;
+}
+const ControlText* find_control_text(std::vector<ControlText>&& texts, std::uint64_t runtime_id) noexcept = delete;
+
+// `node`'s bounds less `frame` and `padding`, both at the node's scale,
+// each side at most fallback_inset_limit of its extent.
+Rect inset_bounds(const SemanticNode& node, double frame, const Insets& padding) noexcept {
+    const double scale = node.effective_scale > 0.0 ? node.effective_scale : 1.0;
+    const Rect& bounds = node.bounds;
+    const double most_x = bounds.width * fallback_inset_limit;
+    const double most_y = bounds.height * fallback_inset_limit;
+    const double left = std::min((frame + std::max(0.0, padding.left)) * scale, most_x);
+    const double right = std::min((frame + std::max(0.0, padding.right)) * scale, most_x);
+    const double top = std::min((frame + std::max(0.0, padding.top)) * scale, most_y);
+    const double bottom = std::min((frame + std::max(0.0, padding.bottom)) * scale, most_y);
+    const Rect inside{bounds.x + left, bounds.y + top, bounds.width - left - right, bounds.height - top - bottom};
+    return inside;
+}
+
+// The part of `subject`'s node whose pixels the check reads: the hull of
+// its control's text runs inside the node's bounds less edge_inset, or,
+// where the paint list places none there, the bounds less
+// fallback_frame_inset and the control's padding; then what the control's
+// ancestors let it show. A border, an indicator or a part beside the text
+// is left out, so it is not read as the text.
+Rect text_region(const TextSubject& subject, const std::vector<ControlText>& texts,
+                 const std::vector<Rect>& boxes) noexcept {
+    const SemanticNode& node = *subject.node;
+    const ControlText* const text = find_control_text(texts, subject.painter.runtime_id);
+    const Rect inner = inset_bounds(node, edge_inset, Insets{});
+    Rect hull{};
+    if (text != nullptr) {
+        for (std::size_t index = (*text).first; index < (*text).end; ++index) {
+            const Rect inside = Rect::intersection(boxes[index], inner);
+            hull = Rect::united(hull, inside);
+        }
+    }
+    Rect region = hull.empty() ? inset_bounds(node, fallback_frame_inset, subject.painter.padding) : hull;
+    if (text != nullptr) {
+        region = Rect::intersection(region, (*text).clip);
+    }
+    return region;
+}
 
 } // namespace
 
@@ -347,19 +611,31 @@ double required_text_contrast(double size, std::uint16_t weight) noexcept {
     return required;
 }
 
-void check_text_contrast(const Window& window, const SemanticSnapshot& snapshot, const WindowCapture& capture,
+void check_text_contrast(Window& window, const SemanticSnapshot& snapshot, const WindowCapture& capture,
                          std::vector<WindowGuidelineFinding>& findings) {
     std::vector<TextSubject> subjects{};
-    collect_text_subjects(window, snapshot.roots, FontSpec{}, subjects);
+    collect_text_subjects(window, snapshot.roots, TextPainter{}, subjects);
+    // Where each control's paint list draws its text.
+    VisualInspectionOptions options{};
+    options.maximum_controls = VisualInspectionOptions::maximum_allowed_controls;
+    options.maximum_operations_per_control = VisualInspectionOptions::maximum_allowed_operations_per_control;
+    options.include_display_operations = true;
+    options.include_text = false;
+    options.include_resolved_text = true;
+    const VisualInspectionSnapshot inspection = window.visual_inspection_snapshot(options);
+    std::vector<ControlText> texts{};
+    std::vector<Rect> boxes{};
+    collect_control_text(inspection, texts, boxes);
     std::vector<std::uint32_t> scratch{};
     for (const TextSubject& subject : subjects) {
         const SemanticNode& node = *subject.node;
-        const TextContrastReading reading = read_text_contrast(capture, node.bounds, scratch);
+        const Rect region = text_region(subject, texts, boxes);
+        const TextContrastReading reading = read_text_contrast(capture, region, scratch);
         if (!reading.judged) {
             continue;
         }
-        const double size = subject.font.size * node.effective_scale;
-        const double required = required_text_contrast(size, subject.font.weight);
+        const double size = subject.painter.font.size * node.effective_scale;
+        const double required = required_text_contrast(size, subject.painter.font.weight);
         if (reading.ratio >= required) {
             continue;
         }
@@ -367,7 +643,7 @@ void check_text_contrast(const Window& window, const SemanticSnapshot& snapshot,
                     "contrast " + number_text(std::round(reading.ratio * 100.0) / 100.0) + ":1 (" +
                         colour_text(reading.dark) + " on " + colour_text(reading.light) + "), needs " +
                         number_text(required) + ":1 for " + number_text(size) + "-unit text at weight " +
-                        std::to_string(subject.font.weight),
+                        std::to_string(subject.painter.font.weight),
                     findings);
     }
 }
