@@ -1498,9 +1498,10 @@ TreeListView::Layout TreeListView::layout_for(Rect client) const {
                        std::max(0.0, client.height - inset * 2.0)};
     const double line = text_line_height();
     // One text line and its padding, or the theme's least row height
-    // (`min-height` on the row part) where that is taller.
+    // (`min-height` on the row part, a floor in layout units that the text
+    // scale does not scale) where that is taller.
     double row = std::max(minimum_row_height * scale, line + row_text_padding * scale);
-    row = std::max(row, collection_detail::theme_row_minimum(*this, "row") * scale);
+    row = std::max(row, collection_detail::theme_row_minimum(*this, "row"));
     if (image_list.read()) {
         row = std::max(row, icon_size().height + cell_padding * scale);
     }
