@@ -24,7 +24,6 @@ import argparse
 import json
 import os
 from pathlib import Path
-import platform
 import re
 import shutil
 import subprocess
@@ -37,7 +36,8 @@ from ci_compile_shard import parse_shard
 from ci_build_steps import (BUILT_EVERYTHING, BUILT_NOTHING, BUILT_SELECTED, DEBUG_INFO_FLAGS,  # noqa: F401
                             DEBUG_INFO_VARIABLE, SANITIZER_FLAGS, SANITIZER_LINK_FLAGS, build_record_path,
                             configure_tree, debug_info_mode, run, sanitizer_options, write_build_record)
-from toolkit_configure import (HOST_OPTION_NAMES, host_label, host_options, prepare_host, stx_options,  # noqa: F401
+from toolkit_configure import (HOST_OPTION_NAMES, host_label, host_name, host_options, prepare_host,  # noqa: F401
+                               stx_options,
                                toolchain_options, toolkit_options)
 
 ROOT: Path = Path(__file__).resolve().parents[2]
@@ -230,6 +230,29 @@ def check_allocator_probes(toolkit: Path, host: str) -> None:
         run(toolkit / (name + suffix))
 
 
+# The allocator probes as a FreeBSD test host's job (--testhost-job): STXlib's run list
+# (runtime/testhost/run_list.h, the format template_harness runner/freebsd-pi/run_list.py writes),
+# which stxtest runs on the host after run-job.sh copies the job there.
+TESTHOST_PROBE_TIMEOUT_SECONDS: int = 30
+
+
+def write_testhost_job(toolkit: Path, job: Path) -> None:
+    """Writes job/run.tsv and a copy of the allocator probes (check_allocator_probes, which a cross
+    build cannot run here) at their paths under the toolkit tree."""
+    lines: list[str] = ['stxtest-run\t1', 'env\tGF_TEST_HOST=freebsd']
+    name: str
+    for name in ('gui_forms_allocator_probe', 'gui_forms_allocator_probe_control'):
+        program: Path = toolkit / name
+        if not program.is_file():
+            raise SystemExit(f'ci_build.py --testhost-job: the build has no {program}')
+        destination: Path = job / name
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(program, destination)
+        lines.append('\t'.join(('test', name, str(TESTHOST_PROBE_TIMEOUT_SECONDS), '.', name)))
+    (job / 'run.tsv').write_text('\n'.join(lines) + '\n', encoding='ascii')
+    print(f'ci_build.py --testhost-job: {len(lines) - 2} probes in {job}', flush=True)
+
+
 def cert_tidy_wanted(host: str, sanitize: bool, platform_label: str) -> bool:
     """Whether this build runs the CERT clang-tidy gate (tools/check_cert_tidy.py):
     the plain Linux x64 tree in CI, once per run. One host suffices for
@@ -377,7 +400,7 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
                   sanitize: bool = False, debug_info: str = 'lines', install_only: bool = False,
                   test_cache: Path | None = None, platform_label: str = '', defer_gates: bool = False,
                   compile_shard: tuple[int, int] | None = None, compile_only: bool = False,
-                  host_tools: str = '') -> None:
+                  host_tools: str = '', testhost_job: Path | None = None) -> None:
     """Build the tree, install it into sdk, check the install, and pack the test cache.
 
     The tree is configured for the test cache (GUI_FORMS_TEST_CACHE, with
@@ -494,6 +517,13 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
     if compile_only:
         print(f'ci_build.py --compile-only: {platform_label} compiled and linked; nothing is run, '
               'installed or packed', flush=True)
+        if testhost_job is not None:
+            write_testhost_job(toolkit, testhost_job)
+        if test_cache is not None:
+            # A FreeBSD build's test cache (main checks it is one), for gui_forms_tests' FreeBSD
+            # jobs, which build the suite against it here and run it on the test host.
+            run(sys.executable, '-B', ROOT / 'gui_forms/tools/test_cache.py', 'pack', '--build-dir', toolkit,
+                '--platform', platform_label, '--kind', 'normal', '--output', test_cache)
         return
     check_allocator_probes(toolkit, host)
     if defer_gates and (tidy or stxc):
@@ -613,6 +643,10 @@ def main() -> None:
     parser.add_argument('--compile-only', action='store_true',
                         help='build the plain tree whole and stop: run, install and pack nothing (a cross '
                              'build, which cannot run what it builds)')
+    parser.add_argument('--testhost-job', type=Path, default=None,
+                        help='with --compile-only, for FreeBSD (GUI_FORMS_FREEBSD_TARGET): write the allocator '
+                             'probes as a FreeBSD test host\'s job in this folder (template_harness '
+                             'runner/freebsd-pi/run-job.sh runs it)')
     parser.add_argument('--host-tools', default='',
                         help='GUI_FORMS_HOST_TOOLS_DIR: folders (separated by ;) holding the build-time tools '
                              'of a native build of the same commit (cmake/HostTools.cmake)')
@@ -652,7 +686,9 @@ def main() -> None:
             compile_shard = parse_shard(args.compile_shard)
         except ValueError as error:
             parser.error(str(error))
-    if args.compile_only and (args.sanitize or args.install_only or args.high_integrity or args.test_cache
+    if args.compile_only and args.test_cache and not host_name().startswith('freebsd'):
+        parser.error('--compile-only packs a test cache only for FreeBSD (GUI_FORMS_FREEBSD_TARGET)')
+    if args.compile_only and (args.sanitize or args.install_only or args.high_integrity
                               or args.gates_only or args.compile_shard):
         parser.error('--compile-only builds the plain tree and packs nothing; it takes --jobs, --defer-gates '
                      'and --host-tools')
@@ -663,8 +699,13 @@ def main() -> None:
         debug_info = debug_info_mode(args.debug_info, dict(os.environ))
     except ValueError as error:
         parser.error(str(error))
-    hosts: dict[str, str] = {'Darwin': 'macos', 'Linux': 'linux', 'Windows': 'windows'}
-    host: str = hosts[platform.system()]
+    # freebsd when GUI_FORMS_FREEBSD_TARGET names a target (toolkit_configure.freebsd_target).
+    host: str = host_name()
+    if host == 'freebsd' and not args.compile_only:
+        parser.error('a FreeBSD build is a cross build: it takes --compile-only (and --testhost-job), and the '
+                     'FreeBSD test host runs what it built')
+    if args.testhost_job and host != 'freebsd':
+        parser.error('--testhost-job writes a FreeBSD test host\'s job; set GUI_FORMS_FREEBSD_TARGET')
     # On Windows the label is the target's (windows-x64 or windows-arm64), never the emulated machine's.
     platform_label: str = host_label()
     test_cache: Path | None = args.test_cache.resolve() if args.test_cache else None
@@ -686,7 +727,8 @@ def main() -> None:
     build_toolkit(host, build, build / 'gui-forms-sdk', args.jobs,
                   args.sanitize, debug_info, args.install_only,
                   test_cache, platform_label, args.defer_gates, compile_shard,
-                  args.compile_only, args.host_tools)
+                  args.compile_only, args.host_tools,
+                  args.testhost_job.resolve() if args.testhost_job else None)
 
 
 if __name__ == '__main__':

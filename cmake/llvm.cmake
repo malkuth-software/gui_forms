@@ -287,7 +287,18 @@ elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
     # (1325 warnings a Linux build); the link flags keep it.
     set(_gf_cxx "-nostdinc++ -isystem \"${_gf_runtime}/include/c++/v1\"")
     set(_gf_link "${_gf_use_lld} -stdlib=libc++ -nostdlib++")
-    file(GLOB _gf_musl_loader "/lib/ld-musl-*.so.1")
+    # musl is the build host's own C library, so a FreeBSD target (cmake/llvm-freebsd.cmake,
+    # cross-compiled here) never reads the probe; its runtime must be one built for FreeBSD.
+    set(_gf_musl_loader "")
+    if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
+        file(READ "${_gf_runtime}/runtime-manifest.json" _gf_runtime_manifest)
+        if(NOT _gf_runtime_manifest MATCHES "freebsd")
+            message(FATAL_ERROR "GUI_FORMS_LLVM_RUNTIME (${_gf_runtime}) is not a FreeBSD runtime: a FreeBSD build "
+                                "links libc++ 23 built for the target (llvm-23.1.7-freebsd-<processor>)")
+        endif()
+    else()
+        file(GLOB _gf_musl_loader "/lib/ld-musl-*.so.1")
+    endif()
     if(_gf_musl_loader)
         string(APPEND _gf_link " -rtlib=compiler-rt -unwindlib=none")
     endif()

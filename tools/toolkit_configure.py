@@ -25,6 +25,13 @@ def run(*arguments: str | Path | int) -> None:
 
 HOST_OPTION_NAMES: dict[str, str] = {'WINDOWS': 'windows', 'MACOS': 'macos', 'LINUX': 'linux'}
 
+# The FreeBSD targets (owner, 2026-12-15: FreeBSD as a target, the Raspberry Pi 4 its first test host),
+# named by GUI_FORMS_FREEBSD_TARGET. FreeBSD runs the X11 host (GUI_FORMS_ENABLE_LINUX_HOST) once its
+# sysroot carries X11, ATK and GIO, which GUI_FORMS_FREEBSD_X11=1 says; the appliance's base has none.
+FREEBSD_ARCHES: tuple[str, ...] = ('x64', 'arm64')
+FREEBSD_TARGET_VARIABLE: str = 'GUI_FORMS_FREEBSD_TARGET'
+FREEBSD_X11_VARIABLE: str = 'GUI_FORMS_FREEBSD_X11'
+
 # The Windows targets (owner, 2026-12-05, the windows-arm64 study): x64
 # (x86_64-pc-windows-msvc) and arm64 (aarch64-pc-windows-msvc).
 WINDOWS_ARCHES: tuple[str, ...] = ('x64', 'arm64')
@@ -51,9 +58,34 @@ def windows_arch(environment: dict[str, str] | None = None) -> str:
     return result
 
 
+def freebsd_target(environment: dict[str, str] | None = None) -> str:
+    """A FreeBSD build's target, x64 or arm64, or '' for a build for this machine's own system.
+
+    FreeBSD is only cross-compiled, on the Linux build host (cmake/llvm-freebsd.cmake; template_harness
+    runner/freebsd-pi: the NUC compiles, the FreeBSD test hosts run): GUI_FORMS_FREEBSD_TARGET names it."""
+    values: dict[str, str] = dict(os.environ) if environment is None else environment
+    value: str = values.get(FREEBSD_TARGET_VARIABLE, '').strip().lower()
+    if value and value not in FREEBSD_ARCHES:
+        raise RuntimeError(f'{FREEBSD_TARGET_VARIABLE} is x64 or arm64, not {value}')
+    return value
+
+
+def host_name(environment: dict[str, str] | None = None) -> str:
+    """The host family a build is for, the key of host_options: macos, linux, windows, or freebsd when
+    freebsd_target names one."""
+    if freebsd_target(environment):
+        return 'freebsd'
+    systems: dict[str, str] = {'Darwin': 'macos', 'Linux': 'linux', 'Windows': 'windows'}
+    return systems[platform.system()]
+
+
 def host_label(environment: dict[str, str] | None = None) -> str:
-    """This build's platform label (macos-arm64, linux-x64, linux-arm64, windows-x64, windows-arm64): on
-    Windows the target's (windows_arch), elsewhere the machine's."""
+    """This build's platform label (macos-arm64, linux-x64, linux-arm64, windows-x64, windows-arm64,
+    freebsd-x64, freebsd-arm64): on Windows and for FreeBSD the target's (windows_arch, freebsd_target),
+    elsewhere the machine's."""
+    target: str = freebsd_target(environment)
+    if target:
+        return 'freebsd-' + target
     systems: dict[str, str] = {'Darwin': 'macos', 'Linux': 'linux', 'Windows': 'windows'}
     system: str = systems.get(platform.system(), platform.system().lower())
     if system == 'windows':
@@ -79,13 +111,17 @@ def host_options(host: str) -> list[str]:
     """The configure options that select host's native host and renderer.
 
     Every host builds the Skia adapters on stx_skia (from the stx package) and uses the
-    text engine (STXlib).
+    text engine (STXlib). freebsd builds the X11 host when FREEBSD_X11_VARIABLE is 1, else none:
+    the library, its offscreen raster and the surface host, which the FreeBSD test hosts run.
     """
     options: list[str] = []
+    native: str = host
+    if host == 'freebsd':
+        native = 'linux' if os.environ.get(FREEBSD_X11_VARIABLE) == '1' else ''
     name: str
     for name in HOST_OPTION_NAMES:
         enabled: str = 'OFF'
-        if HOST_OPTION_NAMES[name] == host:
+        if HOST_OPTION_NAMES[name] == native:
             enabled = 'ON'
         options.append(f'-DGUI_FORMS_ENABLE_{name}_HOST={enabled}')
     options.extend(['-DGUI_FORMS_ENABLE_SKIA=ON'])
@@ -116,13 +152,20 @@ OWN_RUNTIME_SETTINGS: tuple[str, ...] = ('GUI_FORMS_OWN_RUNTIME_SOURCE', 'GUI_FO
 def toolchain_options(source: Path) -> list[str]:
     """The toolchain file and its settings for this host.
 
-    Linux and macOS: cmake/llvm.cmake. Windows: x86_64-pc-windows-msvc or
+    Linux and macOS: cmake/llvm.cmake. FreeBSD (freebsd_target, cross-compiled on Linux):
+    cmake/llvm-freebsd.cmake with GUI_FORMS_FREEBSD_TARGET. Windows: x86_64-pc-windows-msvc or
     aarch64-pc-windows-msvc (GUI_FORMS_WINDOWS_ARCH, windows_arch) with STXlib's runtime (cmake/llvm-windows-msvc.cmake with
     GUI_FORMS_MSVC_RUNTIME=OWN; owner, 2026-11-24: no MinGW, Visual C++
     tools or Windows SDK), whose three locations tools/own_runtime.py build
     prints and sets in the environment. CI (GITHUB_ACTIONS) also writes a
     link map beside every image, which own_runtime.py evidence reads.
     """
+    target: str = freebsd_target()
+    if target:
+        if platform.system() != 'Linux':
+            raise RuntimeError('a FreeBSD build is cross-compiled on the Linux build host (cmake/llvm-freebsd.cmake)')
+        return ['-DCMAKE_TOOLCHAIN_FILE=' + str(source / 'cmake/llvm-freebsd.cmake'),
+                '-DGUI_FORMS_FREEBSD_TARGET=' + target]
     if platform.system() != 'Windows':
         return ['-DCMAKE_TOOLCHAIN_FILE=' + str(source / 'cmake/llvm.cmake')]
     missing: list[str] = [name for name in OWN_RUNTIME_SETTINGS if not os.environ.get(name)]

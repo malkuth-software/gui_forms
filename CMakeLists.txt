@@ -28,7 +28,8 @@ endif()
 # Linux builds against libc++ 23 (cmake/llvm.cmake), like macOS and
 # Windows: a tree that would compile against libstdc++ is refused here
 # rather than at the first library difference (owner decision, 2026-11-15).
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+# FreeBSD too: its base libc++ 21 over libcxxrt is refused (cmake/llvm-freebsd.cmake).
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
     include(CheckCXXSourceCompiles)
     check_cxx_source_compiles([=[
 #include <version>
@@ -51,6 +52,12 @@ endif()
 if(EMSCRIPTEN)
     set(GUI_FORMS_BUILD_GALLERY_MODEL OFF CACHE BOOL "Build the Gallery model")
     set(GUI_FORMS_BUILD_FORM_COMPILER OFF CACHE BOOL "Build and install the form compiler")
+    set(GUI_FORMS_LOCALIZABLE_PLUGIN OFF CACHE BOOL "Build the localizable-literal Clang plugin")
+    set(GUI_FORMS_EFFECT_VERIFY OFF CACHE BOOL "Verify effect programs with the Clang plugin's effect pass")
+endif()
+# A FreeBSD build is always a cross build (cmake/llvm-freebsd.cmake): the Clang
+# plugin passes load into the build host's LLVM, so they are built for no target.
+if(CMAKE_SYSTEM_NAME STREQUAL "FreeBSD" AND CMAKE_CROSSCOMPILING)
     set(GUI_FORMS_LOCALIZABLE_PLUGIN OFF CACHE BOOL "Build the localizable-literal Clang plugin")
     set(GUI_FORMS_EFFECT_VERIFY OFF CACHE BOOL "Verify effect programs with the Clang plugin's effect pass")
 endif()
@@ -185,7 +192,7 @@ option(GUI_FORMS_MCP_TEST_CONTROLS "Build the automation's test controls (suspen
 # Store build turns this off; its corners are then reported only from
 # macOS 26's public layout regions, or as unknown (drawn square).
 option(GUI_FORMS_MACOS_PRIVATE_CORNER_RADIUS "Read a macOS window's corner radius through AppKit's private getter where no public source reports it" ON)
-option(GUI_FORMS_ENABLE_LINUX_HOST "Build the native X11 host with the private CPU renderer" OFF)
+option(GUI_FORMS_ENABLE_LINUX_HOST "Build the native X11 host with the private CPU renderer (Linux, FreeBSD)" OFF)
 # The browser host (owner decisions, 2026-11-15): Emscripten only, through
 # cmake/emscripten.cmake; WebGL2 is its present backend and nothing else.
 option(GUI_FORMS_ENABLE_WEB_HOST "Build the browser host (Emscripten) with the private CPU renderer" ${EMSCRIPTEN})
@@ -2330,8 +2337,13 @@ if(GUI_FORMS_ENABLE_MACOS_HOST)
 endif()
 
 if(GUI_FORMS_ENABLE_LINUX_HOST)
-    if(NOT CMAKE_SYSTEM_NAME STREQUAL "Linux" OR NOT GUI_FORMS_ENABLE_SKIA)
-        message(FATAL_ERROR "The Linux X11 host requires Linux and the private CPU Skia adapter")
+    # FreeBSD runs the same X11 host: XInput 2 over evdev (xf86-input-libinput),
+    # no xdg-desktop-portal (the dialogs fall back as on a desktop without one) and
+    # the accessibility bus where at-spi2 is installed. Its sysroot must carry the
+    # X11, ATK and GIO packages; the appliance's base has none, so FreeBSD builds
+    # leave the host off until a sysroot with them is pinned (toolkit_configure.py).
+    if(NOT (CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "FreeBSD") OR NOT GUI_FORMS_ENABLE_SKIA)
+        message(FATAL_ERROR "The X11 host requires Linux or FreeBSD and the private CPU Skia adapter")
     endif()
     find_package(X11 REQUIRED)
     find_package(PkgConfig REQUIRED)
@@ -3568,10 +3580,10 @@ if(MINGW)
         endif()
     endforeach()
 endif()
-# Linux: the installed shared libraries embed libc++, libc++abi and LLVM's
+# Linux and FreeBSD: the installed shared libraries embed libc++, libc++abi and LLVM's
 # libunwind (cmake/llvm.cmake links their archives), so the SDK carries
 # their notices, the checked-in LLVM 23.1.7 files (packaging/licenses/llvm).
-if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" OR CMAKE_SYSTEM_NAME STREQUAL "FreeBSD")
     install(FILES packaging/licenses/llvm/libcxx-LICENSE.TXT DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME libcxx-LICENSE.txt)
     install(FILES packaging/licenses/llvm/libcxxabi-LICENSE.TXT DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME libcxxabi-LICENSE.txt)
     install(FILES packaging/licenses/llvm/libunwind-LICENSE.TXT DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/GUIForms RENAME libunwind-LICENSE.txt)
