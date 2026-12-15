@@ -15,6 +15,7 @@
 #include "../../../platform/stxlib_bridge.hpp"
 #include "../../failure/proven_calls.hpp"
 #include "../../layout/geometry/geometry_anatomy.hpp"
+#include "../../engine/theme_rules/focus_cue_parts.hpp"
 #include "gui_forms/layout/style/layout_style.hpp"
 #include "gui_forms/detail/storage_growth.hpp"
 
@@ -751,6 +752,7 @@ private:
     // fields are the control's (P6f).
     [[nodiscard]] bool rule_selects_part() const noexcept;
     [[nodiscard]] bool rule_names_parts_only() const noexcept;
+    [[nodiscard]] bool rule_names_focus_cues_only() const noexcept;
     // The advice for the first part the rule names that a themed control
     // does not paint, or does not let a rule reach, for a declaration of a
     // text colour (`text_colour`) or of anything else (part_not_themed);
@@ -3848,7 +3850,10 @@ bool CompilePass::read_backdrop_step(std::size_t function, BackdropStepKind kind
 // the text colours (`color`, `muted-color`, `glyph-color`,
 // `fill-text-color`) are admitted on a named part, whose text and marks
 // they colour, and so are the dial and scrim properties (`stroke-width`,
-// `needle-shape`, `scrim-color`), the named part's own geometry.
+// `needle-shape`, `scrim-color`), the named part's own geometry. The
+// outline properties are admitted on an inner focus cue
+// (`::part(row-focus)`; focus_cue_parts.hpp), whose ring they draw while
+// the window draws the outer one.
 bool CompilePass::lower_material(const SyntaxNode& node) {
     // folded_ holds the property's name, which classify() found listed.
     const MaterialProperty property = *material_property(folded_);
@@ -3883,9 +3888,13 @@ bool CompilePass::lower_material(const SyntaxNode& node) {
     const bool part_geometry = property == MaterialProperty::stroke_width ||
                                property == MaterialProperty::needle_shape ||
                                property == MaterialProperty::scrim_color;
+    const bool outline = property == MaterialProperty::outline || property == MaterialProperty::outline_color ||
+                         property == MaterialProperty::outline_style || property == MaterialProperty::outline_width ||
+                         property == MaterialProperty::outline_offset;
+    const bool cue_outline = outline && rule_names_focus_cues_only();
     // A named part's font is its own too (Theme::resolve_font with the part).
     const bool on_named_part =
-        (text_colour || part_field || part_geometry || font_property_of(property)) && named_part;
+        ((text_colour || part_field || part_geometry || font_property_of(property)) && named_part) || cue_outline;
     if (recipe && rule_selects_part() && !on_named_part) {
         report(DiagnosticCode::property_not_admitted, node.tokens.first.value, property_ + " on a part or a role");
         return true;
@@ -6076,6 +6085,20 @@ bool CompilePass::rule_names_parts_only() const noexcept {
     }
     for (const LoweredSelector& lowered : lowered_selectors_) {
         if (lowered.selector.part.empty()) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Whether every selector of the rule names an inner focus cue
+// (focus_cue_parts.hpp), such as `::part(row-focus)`.
+bool CompilePass::rule_names_focus_cues_only() const noexcept {
+    if (lowered_selectors_.empty()) {
+        return false;
+    }
+    for (const LoweredSelector& lowered : lowered_selectors_) {
+        if (lowered.selector.role.present() || !gui_forms::detail::inner_focus_cue_part(lowered.selector.part)) {
             return false;
         }
     }
