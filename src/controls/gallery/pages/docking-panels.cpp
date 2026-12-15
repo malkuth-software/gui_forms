@@ -294,6 +294,17 @@ private:
             registration.factory = factory;
             static_cast<void>((*workspace_).register_panel(registration));
         }
+        // Each status hint kind on a tab (gui-study item 30): a count on
+        // Output, a state on Terminal, attention on the pinned Inspector's
+        // side tab and a modified mark on notes.md. The panels' content owns
+        // them; the tabs only show them.
+        static_cast<void>((*workspace_).set_panel_status(
+            DockPanelId("output"), PageStatus{.kind = PageStatusKind::count, .count = 3U, .text = "errors"}));
+        static_cast<void>((*workspace_).set_panel_status(
+            DockPanelId("terminal"), PageStatus{.kind = PageStatusKind::state, .count = 0U, .text = "Running"}));
+        static_cast<void>((*workspace_).set_panel_status(
+            DockPanelId("inspector"), PageStatus{.kind = PageStatusKind::attention, .count = 0U, .text = {}}));
+        static_cast<void>((*workspace_).set_panel_modified(DockPanelId("notes.md"), true));
         show("main.cpp");
         show("notes.md");
         show("explorer");

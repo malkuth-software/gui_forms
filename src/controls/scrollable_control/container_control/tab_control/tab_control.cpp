@@ -653,6 +653,10 @@ void TabControl::synchronize_tab_set() {
         if (tab_set_.record_at(PagePosition{index}).image_key != image_key) {
             static_cast<void>(tab_set_.set_image_key(id, std::move(image_key)));
         }
+        // The page's status hint, which its tab shows (gui-study item 30).
+        if (!(tab_set_.record_at(PagePosition{index}).status == (*live[index]).status())) {
+            static_cast<void>(tab_set_.set_status(id, (*live[index]).status()));
+        }
     }
     select_in_tab_set(selected_page_.lock());
 }

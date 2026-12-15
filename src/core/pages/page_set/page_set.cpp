@@ -5,11 +5,13 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include "../../failure/fail_fast.hpp"
+#include "gui_forms/text/types/text_types.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
 #include <cstddef>
 #include <iterator>
+#include <string>
 #include <stdexcept>
 #include <utility>
 
@@ -475,6 +477,65 @@ PageEditStatus PageSet::set_modified(const PageId& id, bool modified) {
     note_pages(false, false, true, false);
     publish_pending();
     return PageEditStatus::applied;
+}
+
+PageEditStatus PageSet::set_status(const PageId& id, PageStatus status) {
+    if (!validate_utf8(status.text).valid() || status.text.size() > maximum_page_status_bytes) {
+        throw std::invalid_argument("GUI.Forms page status text must be valid UTF-8 of at most 48 bytes");
+    }
+    if (status.kind == PageStatusKind::none && (status.count != 0U || !status.text.empty())) {
+        throw std::invalid_argument("GUI.Forms page status of kind none carries no count or text");
+    }
+    if (selecting_active_) {
+        return PageEditStatus::selecting_in_progress;
+    }
+    const stxlib::Optional<PagePosition> found = find(id);
+    if (found.absent()) {
+        return PageEditStatus::unknown_page;
+    }
+    PageRecord& record = entries_[(*found.value()).value].record;
+    if (record.status == status) {
+        return PageEditStatus::unchanged;
+    }
+    record.status = std::move(status);
+    ++revision_;
+    note_pages(false, false, true, false);
+    publish_pending();
+    return PageEditStatus::applied;
+}
+
+std::string page_status_shown_text(const PageStatus& status) {
+    switch (status.kind) {
+    case PageStatusKind::attention:
+        return "!";
+    case PageStatusKind::count:
+        return status.count > 99U ? std::string("99+") : std::to_string(status.count);
+    case PageStatusKind::state:
+        return status.text;
+    case PageStatusKind::none:
+        break;
+    }
+    return {};
+}
+
+std::string page_status_spoken_text(const PageStatus& status) {
+    switch (status.kind) {
+    case PageStatusKind::attention:
+        return status.text.empty() ? std::string("needs attention") : status.text;
+    case PageStatusKind::count: {
+        std::string spoken = std::to_string(status.count);
+        if (!status.text.empty()) {
+            spoken += " ";
+            spoken += status.text;
+        }
+        return spoken;
+    }
+    case PageStatusKind::state:
+        return status.text;
+    case PageStatusKind::none:
+        break;
+    }
+    return {};
 }
 
 PageEditStatus PageSet::set_content(const PageId& id,

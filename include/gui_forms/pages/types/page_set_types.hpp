@@ -73,6 +73,36 @@ struct GUI_FORMS_API PagePlacement final {
 // The descriptive fields of one page. The presenter decides how they look:
 // `title` may carry a mnemonic marker, `image_key` names an image in the
 // presenter's image list (empty: none).
+// What a page's status hint shows (gui-study item 30): nothing, an
+// attention mark, a count or a short state. A modified mark is
+// PageRecord::modified, which the strip already shows.
+enum class PageStatusKind : std::uint8_t { none, attention, count, state };
+
+// A tab's status hint, set by its page's content (PageSet::set_status); the
+// tab only shows it. `count` is shown for kind count (above 99 as "99+");
+// `text` is the state shown for kind state and, for a count, the noun its
+// spoken form adds ("3 unread"). Display and speech only: the set attaches
+// no meaning to it.
+struct GUI_FORMS_API PageStatus final {
+    PageStatusKind kind{PageStatusKind::none};
+    std::uint32_t count{};
+    std::string text{};
+
+    [[nodiscard]] bool operator==(const PageStatus& other) const noexcept {
+        return kind == other.kind && count == other.count && text == other.text;
+    }
+};
+
+// The most bytes of PageStatus::text (a short state, not a sentence).
+inline constexpr std::size_t maximum_page_status_bytes = 48U;
+
+// The text a tab draws for `status`: "!" for attention, the count, the
+// state; empty for none.
+[[nodiscard]] GUI_FORMS_API std::string page_status_shown_text(const PageStatus& status);
+// The words its tab's node publishes as item status: "needs attention",
+// the count with its noun, the state; empty for none.
+[[nodiscard]] GUI_FORMS_API std::string page_status_spoken_text(const PageStatus& status);
+
 struct GUI_FORMS_API PageRecord final {
     PageId id{};
     std::string title{};
@@ -85,6 +115,8 @@ struct GUI_FORMS_API PageRecord final {
     // presenter shows it
     // and the set attaches no meaning to it.
     bool modified{false};
+    // The tab's status hint (gui-study item 30). Display only.
+    PageStatus status{};
 };
 
 // The content a presenter attaches to a page; for `PageView`, the page's
