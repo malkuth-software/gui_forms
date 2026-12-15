@@ -32,7 +32,8 @@
         <bind property="text" to="self.order-text" mode="one-way"/>
       </label>
       <label id="@response-caption" classes="bridge-unit" margin="0" text="RESPONSE"/>
-      <linear-gauge id="@response" accessible-name="Response" margin="0" item-style="width: 208px; height: 26px" maximum="100" minimum="0"
+      <linear-gauge id="@response"
+          accessible-name="Response" margin="0" item-style="width: 208px; height: 26px" maximum="100" minimum="0"
           tick-frequency="10" show-value="false">
         <bind property="value" to="self.response" mode="one-way"/>
       </linear-gauge>
