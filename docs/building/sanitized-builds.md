@@ -37,7 +37,7 @@ sources compiles almost nothing.
 ### Flags and the pinned libc++
 
 On macOS the sanitizer flags reach CMake through `CFLAGS`, `CXXFLAGS`,
-`OBJCXXFLAGS` and `LDFLAGS`, not `-DCMAKE_<LANG>_FLAGS`. `cmake/llvm22.cmake`
+`OBJCXXFLAGS` and `LDFLAGS`, not `-DCMAKE_<LANG>_FLAGS`. `cmake/llvm.cmake`
 puts the pinned libc++ headers and runtime link flags in
 `CMAKE_<LANG>_FLAGS_INIT`, which a command-line `-DCMAKE_<LANG>_FLAGS`
 replaces. The tree would then compile against Homebrew's libc++ headers,
@@ -46,9 +46,9 @@ host uninstrumented. CMake reads those variables only when it first
 configures a tree, so a macOS tree configured with `-DCMAKE_<LANG>_FLAGS`
 must be deleted and configured again.
 
-On Linux the flags arrive as `-DCMAKE_<LANG>_FLAGS`, and `cmake/llvm22.cmake`
+On Linux the flags arrive as `-DCMAKE_<LANG>_FLAGS`, and `cmake/llvm.cmake`
 appends the libc++ flags to that value. The sanitized tree builds against
-libc++ 22 like the plain one: LeakSanitizer sees libc++'s allocations, and
+libc++ 23.1.7 like the plain one: LeakSanitizer sees libc++'s allocations, and
 AddressSanitizer checks libc++'s container annotations.
 
 ### Debug information
@@ -152,10 +152,12 @@ host (OS version, architecture, `clang --version`) to the pull request.
 
 | Job | Builds | Runs when | Then |
 |---|---|---|---|
-| `sanitizers` (`native.yml`) | the sanitized tree on Linux, with Clang 22 and libc++ 22, and its test cache | `workflow_dispatch` with `run_sanitizers` | gui_forms_tests' `sanitizers` job runs the whole suite against it |
+| `sanitizers` (`native.yml`) | the sanitized tree on Linux, with the pinned clang and libc++ 23.1.7, and its test cache | `workflow_dispatch` with `run_sanitizers` | gui_forms_tests' `sanitizers` job runs the whole suite against it |
 | `Thread sanitizer (Linux, TSan)` | the instrumented tree (`tools/abi_tsan.py`) and the tsan test cache | `workflow_dispatch` with `run_thread_sanitizer` | gui_forms_tests' `thread-sanitizer` job (dispatch input `thread_sanitizer`) runs the whole suite in eight shards |
+| `address` (`sanitizers.yml`) | as `sanitizers`, for the head of the newest `checkpoint/*` branch, on the self-hosted Linux runner | daily at 08:23 UTC, or `workflow_dispatch`; skipped when that head's test cache already has the sanitize kind | as `sanitizers` |
+| `thread` (`sanitizers.yml`) | as `Thread sanitizer`, for the same head, on the self-hosted Linux runner | daily at 09:23 UTC, or `workflow_dispatch`; skipped when the tsan kind is there | as `Thread sanitizer` |
 
-Neither job is a required check, and neither blocks a merge. Each
+None of these jobs is a required check, and none blocks a merge. `sanitizers.yml` runs on the self-hosted Linux runner, so the CI freeze (`CI_FREEZE=1`) does not stop it; each kind is its own run, inside the 30-minute budget when its compiler cache is warm. Each
 ThreadSanitizer shard reports the tests that failed and those over a
 minute. How the sanitizer job's compiler cache crosses branches is in
 [Reusing CI caches](reusing-ci-caches.md#the-sanitizer-jobs-cache).

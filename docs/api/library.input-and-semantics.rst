@@ -58,6 +58,8 @@ Types
      - The tracker's counters (AGENTS.md: structured instrumentation).
    * - :cpp:class:`DragValue <gui_forms::DragValue>`
      - A value: clamp(origin_value + scale \* travel along ``axis``, minimum, maximum), rounded to ``step`` above minimum when step is positive.
+   * - :cpp:class:`FrameRoute <gui_forms::automation::FrameRoute>`
+     -  
    * - :cpp:class:`GestureEvent <gui_forms::GestureEvent>`
      - One gesture event as the host reports it and the window routes it.
    * - :cpp:class:`GestureEventArgs <gui_forms::GestureEventArgs>`
@@ -92,6 +94,8 @@ Types
      - A tool's declaration.
    * - :cpp:class:`MouseEventArgs <gui_forms::MouseEventArgs>`
      - One mouse event as WinForms' MouseEventArgs gives it, with the routed pointer event's own fields.
+   * - :cpp:class:`PathMatch <gui_forms::automation::PathMatch>`
+     - The name of ``names`` that is the longest dot-boundary prefix of ``path`` (the whole path, or the path up to a '.'), or no_path_match; ``ambiguous`` when two entries of that length match (a repeated name).
    * - :cpp:class:`PhysicalKey <gui_forms::PhysicalKey>`
      - PhysicalKey preserves host-independent scan position, extended-key state, and location for shortcut and compatibility logic.
    * - :cpp:class:`PointerEvent <gui_forms::PointerEvent>`
@@ -112,10 +116,24 @@ Types
      - The window's relative pointer state and counters (AGENTS.md: structured instrumentation).
    * - :cpp:class:`RelativePointerSupport <gui_forms::RelativePointerSupport>`
      - What the window's host can do (from its HostCapabilities; a window with no host derives deltas from the positions it is handed and can do nothing else).
+   * - :cpp:class:`SemanticContractFinding <gui_forms::SemanticContractFinding>`
+     - One broken rule.
+   * - :cpp:class:`SemanticContractSite <gui_forms::SemanticContractSite>`
+     - What a contract's check sees of one node: the node, its ancestors (the root first, the parent last) and the snapshot it is in.
+   * - :cpp:class:`SemanticCustomAction <gui_forms::SemanticCustomAction>`
+     - One custom semantic action a node offers (gui-study item 11), besides the fixed SemanticActions: "Archive", "Reply", "Pin".
    * - :cpp:class:`SemanticDescriptor <gui_forms::SemanticDescriptor>`
      - SemanticDescriptor is a control-authored accessibility recipe: role, labels, optional numeric range, state bits, actions, exposure, and descendant policy.
    * - :cpp:class:`SemanticNode <gui_forms::SemanticNode>`
      - SemanticNode is the immutable snapshot form of one exposed control, with exact runtime/stable identity, bounds, values, states, actions, and children.
+   * - :cpp:class:`SemanticRoleContract <gui_forms::SemanticRoleContract>`
+     - One role's contract: its rules in a sentence and its check.
+   * - :cpp:class:`SemanticScroll <gui_forms::SemanticScroll>`
+     -  
+   * - :cpp:class:`SemanticScrollAxis <gui_forms::SemanticScrollAxis>`
+     - One axis of a scrollable node (gui-study item 13): whether the content scrolls along it now, the position as a percentage of the scroll range (0 at the start, 100 at the end) and the share of the content the view shows, as a percentage (100 when it shows it all).
+   * - :cpp:class:`SemanticScrollRequest <gui_forms::SemanticScrollRequest>`
+     - One scroll a host asks of a node (SemanticAction::scroll): per axis an amount, or a percentage of the range to scroll to, which wins over the amount.
    * - :cpp:class:`SemanticSnapshot <gui_forms::SemanticSnapshot>`
      - SemanticSnapshot is an immutable generation-tagged forest of exact retained accessibility nodes with counted topology.
    * - :cpp:class:`SemanticTextGrapheme <gui_forms::SemanticTextGrapheme>`
@@ -126,10 +144,14 @@ Types
      - One visual line of a text node's layout: the UTF-8 range of the node's value it shows (without the line break that ends it) and its box.
    * - :cpp:class:`SemanticTextSelection <gui_forms::SemanticTextSelection>`
      - The selection and caret of a node's text, as UTF-8 byte offsets into the node's value, on grapheme boundaries; with nothing selected the anchor and the caret are the same offset.
+   * - :cpp:class:`TextContrastReading <gui_forms::TextContrastReading>`
+     - What one region of a raster gives the contrast check: the most frequent colour of the light group and of the dark group and their ratio.
    * - :cpp:class:`TextInputEvent <gui_forms::TextInputEvent>`
      - TextInputEvent owns UTF-8 text or composition payload plus replacement range and mutable handled state.
    * - :cpp:class:`TouchDeclaration <gui_forms::TouchDeclaration>`
      - What one control says of a touch contact landing on it at a window position (Control::touch_declaration), read once at the settle: allows: its declared TouchAction (automatic to inherit), which the window intersects with every other on the path to the root; pans: the axes the control itself scrolls when a finger pans it (a scrolling control's axes that can move now; automatic for a control that scrolls nothing).
+   * - :cpp:class:`WindowGuidelineFinding <gui_forms::WindowGuidelineFinding>`
+     - One finding.
 
 .. cpp:namespace:: gui_forms
 
@@ -710,6 +732,32 @@ Types
 
       Default: ``{1.0}``.
 
+.. cpp:namespace:: gui_forms::automation
+
+.. cpp:struct:: FrameRoute final
+
+   ``#include <gui_forms/automation/paths/frame_paths.hpp>`` (:src:`source <include/gui_forms/automation/paths/frame_paths.hpp>`)
+
+   .. cpp:member:: FrameRouteKind kind
+
+      Default: ``{FrameRouteKind::frame}``.
+
+   .. cpp:member:: std::size_t document
+
+      Default: ``{no_path_match}``.
+
+   .. cpp:member:: std::size_t window
+
+      Default: ``{no_path_match}``.
+
+   .. cpp:member:: std::string rest
+
+      The path below what resolved, without its leading '.'.
+
+   .. cpp:member:: std::string local
+
+      The path without the frame segment when it was given, else the path: what the frame's own tools read.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: GestureEvent final
@@ -1198,6 +1246,22 @@ Types
       Default: ``{WheelPhase::none}``.
 
    .. cpp:member:: std::uint64_t timestamp_nanoseconds
+
+.. cpp:namespace:: gui_forms::automation
+
+.. cpp:struct:: PathMatch final
+
+   ``#include <gui_forms/automation/paths/frame_paths.hpp>`` (:src:`source <include/gui_forms/automation/paths/frame_paths.hpp>`)
+
+   The name of ``names`` that is the longest dot-boundary prefix of ``path`` (the whole path, or the path up to a '.'), or no_path_match; ``ambiguous`` when two entries of that length match (a repeated name).
+
+   .. cpp:member:: std::size_t index
+
+      Default: ``{no_path_match}``.
+
+   .. cpp:member:: std::size_t length
+
+   .. cpp:member:: bool ambiguous
 
 .. cpp:namespace:: gui_forms
 
@@ -1728,6 +1792,54 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: SemanticContractFinding final
+
+   ``#include <gui_forms/semantics/contracts/semantic_contracts.hpp>`` (:src:`source <include/gui_forms/semantics/contracts/semantic_contracts.hpp>`)
+
+   One broken rule. ``rule`` names it (static text, such as "tab.in_tab_list"); ``detail`` says what was found. The node is named by its runtime and stable IDs, its role and its bounds in window coordinates.
+
+   .. cpp:member:: std::string_view rule
+
+   .. cpp:member:: std::string detail
+
+   .. cpp:member:: std::uint64_t runtime_id
+
+   .. cpp:member:: std::string stable_id
+
+   .. cpp:member:: SemanticRole role
+
+      Default: ``{SemanticRole::generic}``.
+
+   .. cpp:member:: Rect bounds
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: SemanticContractSite final
+
+   ``#include <gui_forms/semantics/contracts/semantic_contracts.hpp>`` (:src:`source <include/gui_forms/semantics/contracts/semantic_contracts.hpp>`)
+
+   What a contract's check sees of one node: the node, its ancestors (the root first, the parent last) and the snapshot it is in. Borrowed for the check's call only.
+
+   .. cpp:member:: const SemanticNode& node
+
+   .. cpp:member:: std::span<const SemanticNode* const> ancestors
+
+   .. cpp:member:: const SemanticSnapshot& snapshot
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: SemanticCustomAction final
+
+   ``#include <gui_forms/semantics/types/semantic_types.hpp>`` (:src:`source <include/gui_forms/semantics/types/semantic_types.hpp>`)
+
+   One custom semantic action a node offers (gui-study item 11), besides the fixed SemanticActions: "Archive", "Reply", "Pin". ``id`` is stable across snapshots and follows the StableId segment rule ("archive", "mark-read"); ``label`` is the localizable text assistive technology speaks. Performed as SemanticAction::custom with the ID as its value.
+
+   .. cpp:member:: std::string id
+
+   .. cpp:member:: std::string label
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: SemanticDescriptor final
 
    ``#include <gui_forms/semantics/types/semantic_types.hpp>`` (:src:`source <include/gui_forms/semantics/types/semantic_types.hpp>`)
@@ -1799,6 +1911,34 @@ Types
    .. cpp:member:: std::string placeholder
 
    .. cpp:member:: bool assertive
+
+   .. cpp:member:: std::vector<std::string> shortcuts
+
+   .. cpp:member:: std::string language
+
+   .. cpp:member:: stxlib::Optional<std::size_t> current_length
+
+   .. cpp:member:: stxlib::Optional<std::size_t> maximum_length
+
+   .. cpp:member:: std::vector<std::string> described_by
+
+   .. cpp:member:: std::string error_by
+
+   .. cpp:member:: std::vector<std::string> controlled_nodes
+
+   .. cpp:member:: std::string item_status
+
+   .. cpp:member:: std::string item_type
+
+   .. cpp:member:: SemanticLandmark landmark
+
+      Default: ``{SemanticLandmark::none}``.
+
+   .. cpp:member:: bool peripheral
+
+   .. cpp:member:: std::vector<SemanticCustomAction> custom_actions
+
+   .. cpp:member:: stxlib::Optional<SemanticScroll> scroll
 
    .. cpp:member:: SemanticState states
 
@@ -1890,6 +2030,44 @@ Types
 
    .. cpp:member:: bool assertive
 
+   .. cpp:member:: std::vector<std::string> shortcuts
+
+   .. cpp:member:: std::string language
+
+   .. cpp:member:: stxlib::Optional<std::size_t> current_length
+
+   .. cpp:member:: stxlib::Optional<std::size_t> maximum_length
+
+   .. cpp:member:: std::vector<std::string> described_by
+
+   .. cpp:member:: std::string error_by
+
+   .. cpp:member:: std::vector<std::string> controlled_nodes
+
+   .. cpp:member:: std::string item_status
+
+   .. cpp:member:: std::string item_type
+
+   .. cpp:member:: SemanticLandmark landmark
+
+      Default: ``{SemanticLandmark::none}``.
+
+   .. cpp:member:: bool peripheral
+
+   .. cpp:member:: std::vector<SemanticCustomAction> custom_actions
+
+   .. cpp:member:: stxlib::Optional<SemanticScroll> scroll
+
+   .. cpp:member:: std::vector<std::string> controlled_by
+
+      The nodes whose :cpp:member:`controlled_nodes <gui_forms::SemanticNode::controlled_nodes>` or :cpp:member:`controlled_panel <gui_forms::SemanticNode::controlled_panel>` name this one, in tree order, filled by the snapshot (AT-SPI's CONTROLLED_BY).
+
+   .. cpp:member:: std::string source_file
+
+      In debug builds, where the node's control was made (make_control's caller: Control::creation_file and creation_line); empty and 0 in release builds and for virtual children (gui-study item 17).
+
+   .. cpp:member:: std::uint32_t source_line
+
    .. cpp:member:: bool clipped
 
       The node's bounds lie wholly outside what its ancestors show: a row scrolled out of its list, a control scrolled out of its panel. Hosts publish it as off screen (UI Automation IsOffscreen, AT-SPI without SHOWING); the node stays in the tree.
@@ -1912,7 +2090,73 @@ Types
 
    .. cpp:member:: std::vector<SemanticAction> actions
 
+   .. cpp:member:: std::size_t omitted_descendants
+
+      How many descendants this snapshot leaves out below the node, which then has no children here: a frame's document whose program nests deeper than the virtual depth bound (HostedDocument). They are in the document's own snapshot, which a path through the document reaches. 0 for none.
+
    .. cpp:member:: std::vector<SemanticNode> children
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: SemanticRoleContract final
+
+   ``#include <gui_forms/semantics/contracts/semantic_contracts.hpp>`` (:src:`source <include/gui_forms/semantics/contracts/semantic_contracts.hpp>`)
+
+   One role's contract: its rules in a sentence and its check. A role with no structural rule still has an entry, whose check finds nothing.
+
+   .. cpp:member:: SemanticRole role
+
+      Default: ``{SemanticRole::generic}``.
+
+   .. cpp:member:: std::string_view rules
+
+   .. cpp:member:: SemanticContractCheck check
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: SemanticScroll final
+
+   ``#include <gui_forms/semantics/types/semantic_types.hpp>`` (:src:`source <include/gui_forms/semantics/types/semantic_types.hpp>`)
+
+   .. cpp:member:: SemanticScrollAxis horizontal
+
+   .. cpp:member:: SemanticScrollAxis vertical
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: SemanticScrollAxis final
+
+   ``#include <gui_forms/semantics/types/semantic_types.hpp>`` (:src:`source <include/gui_forms/semantics/types/semantic_types.hpp>`)
+
+   One axis of a scrollable node (gui-study item 13): whether the content scrolls along it now, the position as a percentage of the scroll range (0 at the start, 100 at the end) and the share of the content the view shows, as a percentage (100 when it shows it all). A host publishes them as UI Automation's ScrollPattern, AppKit's scroll actions and AT-SPI's scroll methods.
+
+   .. cpp:member:: bool scrolls
+
+   .. cpp:member:: double position
+
+   .. cpp:member:: double view_size
+
+      Default: ``{100.0}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: SemanticScrollRequest final
+
+   ``#include <gui_forms/semantics/types/semantic_types.hpp>`` (:src:`source <include/gui_forms/semantics/types/semantic_types.hpp>`)
+
+   One scroll a host asks of a node (SemanticAction::scroll): per axis an amount, or a percentage of the range to scroll to, which wins over the amount. A percentage lies in [0, 100].
+
+   .. cpp:member:: SemanticScrollAmount horizontal
+
+      Default: ``{SemanticScrollAmount::none}``.
+
+   .. cpp:member:: SemanticScrollAmount vertical
+
+      Default: ``{SemanticScrollAmount::none}``.
+
+   .. cpp:member:: stxlib::Optional<double> horizontal_percent
+
+   .. cpp:member:: stxlib::Optional<double> vertical_percent
 
 .. cpp:namespace:: gui_forms
 
@@ -1996,6 +2240,26 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: TextContrastReading final
+
+   ``#include <gui_forms/semantics/guidelines/window_guidelines.hpp>`` (:src:`source <include/gui_forms/semantics/guidelines/window_guidelines.hpp>`)
+
+   What one region of a raster gives the contrast check: the most frequent colour of the light group and of the dark group and their ratio. ``judged`` is false when the region has no pixels or one group is empty (a single colour: nothing to read against).
+
+   .. cpp:member:: bool judged
+
+   .. cpp:member:: Color light
+
+   .. cpp:member:: Color dark
+
+   .. cpp:member:: double ratio
+
+      Default: ``{1.0}``.
+
+   .. cpp:member:: std::size_t pixels
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: TextInputEvent
 
    ``#include <gui_forms/events/input_events/input_events.hpp>`` (:src:`source <include/gui_forms/events/input_events/input_events.hpp>`)
@@ -2041,6 +2305,28 @@ Types
    .. cpp:member:: Point pan_position
 
    .. cpp:member:: Point snap_travel
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: WindowGuidelineFinding final
+
+   ``#include <gui_forms/semantics/guidelines/window_guidelines.hpp>`` (:src:`source <include/gui_forms/semantics/guidelines/window_guidelines.hpp>`)
+
+   One finding. ``check`` names the check (static text); ``detail`` says what was found.
+
+   .. cpp:member:: std::string_view check
+
+   .. cpp:member:: std::string detail
+
+   .. cpp:member:: std::uint64_t runtime_id
+
+   .. cpp:member:: std::string stable_id
+
+   .. cpp:member:: SemanticRole role
+
+      Default: ``{SemanticRole::generic}``.
+
+   .. cpp:member:: Rect bounds
 
 Enumerations
 ------------
@@ -2248,6 +2534,20 @@ Enumerations
    .. cpp:enumerator:: target
 
    .. cpp:enumerator:: bubble
+
+.. cpp:namespace:: gui_forms::automation
+
+.. cpp:enum-class:: FrameRouteKind
+
+   ``#include <gui_forms/automation/paths/frame_paths.hpp>`` (:src:`source <include/gui_forms/automation/paths/frame_paths.hpp>`)
+
+   .. cpp:enumerator:: frame
+
+   .. cpp:enumerator:: frame_window
+
+   .. cpp:enumerator:: document
+
+   .. cpp:enumerator:: ambiguous
 
 .. cpp:namespace:: gui_forms
 
@@ -2549,6 +2849,10 @@ Enumerations
 
    .. cpp:enumerator:: close
 
+   .. cpp:enumerator:: scroll
+
+   .. cpp:enumerator:: custom
+
    .. cpp:enumerator:: count
 
 .. cpp:namespace:: gui_forms
@@ -2562,6 +2866,24 @@ Enumerations
    .. cpp:enumerator:: accept
 
    .. cpp:enumerator:: cancel
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: SemanticLandmark
+
+   ``#include <gui_forms/semantics/types/semantic_types.hpp>`` (:src:`source <include/gui_forms/semantics/types/semantic_types.hpp>`)
+
+   .. cpp:enumerator:: none
+
+   .. cpp:enumerator:: main
+
+   .. cpp:enumerator:: navigation
+
+   .. cpp:enumerator:: search
+
+   .. cpp:enumerator:: form
+
+   .. cpp:enumerator:: region
 
 .. cpp:namespace:: gui_forms
 
@@ -2693,6 +3015,22 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: SemanticScrollAmount
+
+   ``#include <gui_forms/semantics/types/semantic_types.hpp>`` (:src:`source <include/gui_forms/semantics/types/semantic_types.hpp>`)
+
+   .. cpp:enumerator:: large_decrement
+
+   .. cpp:enumerator:: small_decrement
+
+   .. cpp:enumerator:: none
+
+   .. cpp:enumerator:: small_increment
+
+   .. cpp:enumerator:: large_increment
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: SemanticState
 
    ``#include <gui_forms/semantics/types/semantic_types.hpp>`` (:src:`source <include/gui_forms/semantics/types/semantic_types.hpp>`)
@@ -2726,6 +3064,8 @@ Enumerations
    .. cpp:enumerator:: checkable
 
    .. cpp:enumerator:: multiselectable
+
+   .. cpp:enumerator:: required
 
 .. cpp:namespace:: gui_forms
 
@@ -2901,6 +3241,24 @@ Functions, constants and aliases
 .. cpp:function:: void take_mcp_arguments(std::int32_t& argc, char** argv) noexcept
 
    Removes the automation's launch arguments from a program's argv before the program reads it (study 4.2): --mcp (the MCP help), --mcp-shared, --mcp-fcfs, --mcp-appearance-review, --mcp-socket, --mcp-diagnostics, --mcp-help [topic] and --mcp-script <file>. argv's pointers move down and argc shrinks; argv[argc] stays null. The library reads the process's own arguments, so a program that never calls this still gets MCP; one that parses argv calls it first so the arguments do not reach its parser.
+
+.. cpp:namespace:: gui_forms::automation
+
+``#include <gui_forms/automation/paths/frame_paths.hpp>`` (:src:`source <include/gui_forms/automation/paths/frame_paths.hpp>`)
+
+.. cpp:function:: PathMatch longest_path_prefix(std::string_view path, std::span<const std::string> names) noexcept
+
+.. cpp:function:: FrameRoute resolve_frame_route(std::string_view path, std::string_view frame, std::span<const std::string> documents, std::span<const std::string> windows)
+
+   Resolves ``path`` among the frame's ``documents`` and ``windows``, with the frame named ``frame`` (empty: no frame segment is recognised).
+
+.. cpp:function:: bool split_window_path(std::string_view path, std::span<const std::string> windows, std::string& window, std::string& node)
+
+   Splits a child's path into its window (the longest prefix naming one of ``windows``) and the node below it; false when no window matches or two do, leaving ``window`` and ``node`` empty.
+
+.. cpp:var:: constexpr std::size_t no_path_match
+
+   Value: ``static_cast<std::size_t>(-1)``.
 
 .. cpp:namespace:: gui_forms::automation
 
@@ -3094,6 +3452,70 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms
 
+``#include <gui_forms/semantics/contracts/semantic_contracts.hpp>`` (:src:`source <include/gui_forms/semantics/contracts/semantic_contracts.hpp>`)
+
+.. cpp:function:: std::span<const SemanticRoleContract> semantic_role_contracts() noexcept
+
+   The library's table: one entry per role, in role order.
+
+.. cpp:function:: void add_semantic_contract_finding(const SemanticContractSite& site, std::string_view rule, std::string detail, std::vector<SemanticContractFinding>& findings)
+
+   Appends a finding of ``rule`` (static text) on ``site``'s node.
+
+.. cpp:function:: void audit_semantic_contracts(const SemanticSnapshot& snapshot, std::span<const SemanticRoleContract> contracts, std::vector<SemanticContractFinding>& findings)
+
+   Fills ``findings`` with every rule ``snapshot`` breaks, in tree order (a node's role contract, then the rules for every node), against ``contracts`` (the library's table, or a test's), replacing what it held and reusing its storage. Calls no application code. Throws std::bad_alloc when memory runs out, leaving ``findings`` partly filled. Recurses once per snapshot level, at most maximum_control_tree_depth + maximum_virtual_semantic_depth.
+
+.. cpp:function:: void audit_semantic_contracts(const SemanticSnapshot& snapshot, std::vector<SemanticContractFinding>& findings)
+
+   As above, against semantic_role_contracts().
+
+.. cpp:function:: std::string semantic_contract_finding_text(const SemanticContractFinding& finding)
+
+   One line per finding: the rule, the role, the node's stable ID (or "#r<runtime>" without one), its bounds and the detail.
+
+.. cpp:type:: SemanticContractCheck = void (*)(const SemanticContractSite& site, std::vector<SemanticContractFinding>& findings)
+
+   A role's check: appends a finding to ``findings`` for each rule ``site``'s node breaks (add_semantic_contract_finding), nothing when it keeps them.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/semantics/guidelines/window_guidelines.hpp>`` (:src:`source <include/gui_forms/semantics/guidelines/window_guidelines.hpp>`)
+
+.. cpp:function:: void check_target_sizes(const SemanticSnapshot& snapshot, std::vector<WindowGuidelineFinding>& findings)
+
+   Appends a target_size finding for each undersized, crowded target.
+
+.. cpp:function:: void check_named_actions(const SemanticSnapshot& snapshot, std::vector<WindowGuidelineFinding>& findings)
+
+   Appends a named_action finding for each node with an action and no name.
+
+.. cpp:function:: TextContrastReading read_text_contrast(const WindowCapture& capture, Rect bounds, std::vector<std::uint32_t>& scratch)
+
+   Reads ``capture`` (premultiplied BGRA, opaque where the window's backplane is) inside ``bounds``, in window units, clipped to the capture. ``scratch`` is the caller's storage for the region's pixels, reused.
+
+.. cpp:function:: double required_text_contrast(double size, std::uint16_t weight) noexcept
+
+   The ratio text of ``size`` (window units, as seen) and ``weight`` needs: 3 for large text (at least 18, or at least 14 at weight 700 or more), else 4.5.
+
+.. cpp:function:: void check_text_contrast(const Window& window, const SemanticSnapshot& snapshot, const WindowCapture& capture, std::vector<WindowGuidelineFinding>& findings)
+
+   Appends a text_contrast finding for each node of ``snapshot`` that shows text whose reading in ``capture`` is below its required ratio. A node's font is its control's (Control::layout_font; a virtual child's, its nearest control's), at the node's effective scale. Writes nothing; a control's layout_font override is the only control code it runs.
+
+.. cpp:function:: bool audit_window_guidelines(Window& window, std::vector<WindowGuidelineFinding>& findings)
+
+   All three over ``window`` as it stands: its snapshot, and a capture of it for the contrast check. Fills ``findings``, replacing what it held. False when the window gives no capture (no framebuffer painter: a headless window), after the other two checks ran.
+
+.. cpp:function:: std::string window_guideline_finding_text(const WindowGuidelineFinding& finding)
+
+   One line per finding: the check, the role, the node's stable ID (or "#r<runtime>"), its bounds and the detail.
+
+.. cpp:var:: constexpr double minimum_target_extent
+
+   The smallest target side, and the circle's diameter, in window units. Value: ``24.0``.
+
+.. cpp:namespace:: gui_forms
+
 ``#include <gui_forms/semantics/types/semantic_types.hpp>`` (:src:`source <include/gui_forms/semantics/types/semantic_types.hpp>`)
 
 .. cpp:function:: constexpr SemanticRole semantic_role_fallback(SemanticRole role) noexcept
@@ -3113,6 +3535,34 @@ Functions, constants and aliases
 .. cpp:function:: const char* semantic_orientation_name(SemanticOrientation orientation) noexcept
 
 .. cpp:function:: const char* semantic_dialog_button_name(SemanticDialogButton button) noexcept
+
+.. cpp:function:: const char* semantic_landmark_name(SemanticLandmark landmark) noexcept
+
+.. cpp:function:: const char* semantic_scroll_amount_name(SemanticScrollAmount amount) noexcept
+
+.. cpp:function:: std::string semantic_scroll_request_text(const SemanticScrollRequest& request)
+
+   The value of a SemanticAction::scroll that asks for ``request``: per axis "h=" and "v=" with an amount's name or a percentage ("h=none;v=50%"). Throws std::bad_alloc when memory runs out.
+
+.. cpp:function:: bool parse_semantic_scroll_request(std::string_view text, SemanticScrollRequest& request) noexcept
+
+   Reads the text semantic_scroll_request_text writes into ``request``. False, leaving ``request`` unchanged, for any other text: an unknown amount, a percentage that is not a finite number in [0, 100], a missing axis.
+
+.. cpp:function:: bool semantic_node_scrolls(const SemanticNode& node) noexcept
+
+   Whether a host publishes ``node`` as scrollable: its ``scroll`` has an axis that scrolls.
+
+.. cpp:function:: const SemanticCustomAction* find_semantic_custom_action(const SemanticNode& node, std::string_view id) noexcept
+
+   The custom action ``id`` among ``node``'s, or null. Borrowed from ``node``.
+
+.. cpp:function:: std::string semantic_extended_description(const SemanticNode& node)
+
+   The text a host whose platform has no field for item status, item type or a length appends to a node's description (gui-study items 5 and 8): the description, then each of item status, item type and "n of m characters" that the node has, joined by ", ". Throws std::bad_alloc when memory runs out.
+
+.. cpp:function:: std::string semantic_shortcut_text(std::uint32_t physical_key, Modifier modifiers)
+
+   The text of a key chord for assistive technology and menus, in the platform's convention: "Ctrl+Shift+S" (Windows, Linux), "⇧⌘S" (macOS, where meta is Command and control is ⌃). Empty for an empty chord. Throws std::bad_alloc when memory runs out.
 
 .. cpp:function:: const std::string& semantic_help_text(const SemanticNode& node) noexcept
 
@@ -3152,7 +3602,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr SemanticState semantic_states[]
 
-   Every semantic state, in bit order, for tables and the schema export. Value: ``{SemanticState::enabled, SemanticState::visible, SemanticState::focusable, SemanticState::focused, SemanticState::selected, SemanticState::checked, SemanticState::mixed, SemanticState::read_only, SemanticState::expanded, SemanticState::busy, SemanticState::protected_content, SemanticState::invalid, SemanticState::checkable, SemanticState::multiselectable}``.
+   Every semantic state, in bit order, for tables and the schema export. Value: ``{SemanticState::enabled, SemanticState::visible, SemanticState::focusable, SemanticState::focused, SemanticState::selected, SemanticState::checked, SemanticState::mixed, SemanticState::read_only, SemanticState::expanded, SemanticState::busy, SemanticState::protected_content, SemanticState::invalid, SemanticState::checkable, SemanticState::multiselectable, SemanticState::required}``.
 
 .. cpp:var:: constexpr std::size_t semantic_action_count
 

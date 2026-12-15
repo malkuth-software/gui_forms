@@ -2412,7 +2412,7 @@ Functions, constants and aliases
 
 .. cpp:function:: const ProgramIdentity& program_identity() noexcept
 
-   The identity last set; every field empty before the first set. The reference stays valid until the next set_program_identity. UI thread.
+   The identity last set. Before the first set it is empty, and once a card is made it is the build's application identity (product, version, vendor, website and copyright from gui_forms_application_identity, gui_forms/application/application_identity), so a program that sets nothing shows its declared name. The reference stays valid until the next set_program_identity. UI thread.
 
 .. cpp:function:: void set_business_card_remark_source(BusinessCardRemarkSource source) noexcept
 

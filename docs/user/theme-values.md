@@ -11,8 +11,25 @@ GUI.Forms theme engine. The language around the values is in
 ## Units
 
 Plain numbers; `px` (logical units); `%` where CSS defines percentages; `em`, relative
-to the part's text size; `ms` and `s`; `deg`, `rad` and `turn`; `dppx` and `x` in
-`@media (resolution)`. Every other unit is an error.
+to the part's text size; `dpx`, device pixels; `ms` and `s`; `deg`, `rad` and `turn`;
+`dppx` and `x` in `@media (resolution)`. Every other unit is an error.
+
+### Scaled and physical lengths
+
+Every length is scaled unless it says otherwise: `px` and `em` follow the display
+scale and the text scale. A physical length, `dpx`, stays a whole number of device
+pixels at every scale: at 150% a `1dpx` hairline is one device pixel, where `1px` is
+one and a half and blurs. Use it for hairlines, seams and a focus ring's offset, never
+for a size or a gap.
+
+- A `dpx` length is a whole number from 1 to 64 and stands alone: never in `calc()`,
+  `min()`, `max()`, `clamp()` or an expression, never mixed with another unit.
+- It is admitted in a material length (`border-width`, a keyline, a shadow's offset), a
+  primitive's number parameter and a registered length property; never in a font
+  size, letter spacing, a text shadow, `@keyframes` or a control's content effect.
+- Equal physical lengths render equal everywhere: `n dpx` is `n / scale` logical units.
+- The compiler lists every physical length (`ThemeRuleSheet::physical_lengths`): each is
+  an audited exception to lengths following the scale.
 
 ## Colors
 

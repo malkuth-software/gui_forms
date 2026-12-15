@@ -167,11 +167,13 @@ Related types
    * - :cpp:class:`FontRelativeBasis <gui_forms::FontRelativeBasis>`
      - What a length's font-relative units are worth for one element (layout study, stage B), read at arrange from the fonts the settle resolved, never at the write: ``em`` is the element's layout font size (Control::layout_font, the text scale applied), ``rem`` the root's (the topmost ancestor's layout font size) and ``ch`` the advance of "0" in the element's layout font.
    * - :cpp:class:`FontUnitUse <gui_forms::FontUnitUse>`
-     - Which font-relative units some lengths use: what a container must resolve before it lays out, and whether a root font change owes it a layout (rem).
+     - Which relative units some lengths use: what a container must resolve before it lays out, whether a root font change owes it a layout (rem), and whether a display scale change does (dpx).
    * - :cpp:class:`ForeColorCapability <gui_forms::ForeColorCapability>`
      - The own text color; empty takes the parent's.
    * - :cpp:class:`FormDocumentCheck <gui_forms::FormDocumentCheck>`
      - A document's check: whether it compiles, and the diagnostics in the order found.
+   * - :cpp:class:`FormDocumentControls <gui_forms::FormDocumentControls>`
+     - A document whose root is a control, loaded as a control tree to mount in a window or page the program already has: the root, and the load's check.
    * - :cpp:class:`FormDocumentDiagnostic <gui_forms::FormDocumentDiagnostic>`
      - One diagnostic, in the form compiler's terms (``main.form:4:7: error: E812 form_generation_refused: ...``).
    * - :cpp:class:`FormDocumentSchema <gui_forms::FormDocumentSchema>`
@@ -190,6 +192,14 @@ Related types
      - One text a mockup reads: its file name, for the diagnostics, and its UTF-8 bytes.
    * - :cpp:class:`FractionFactor <gui_forms::FractionFactor>`
      - A grid fraction (``fr``), unitless and never added to a length.
+   * - :cpp:class:`GeometryDeclaration <gui_forms::GeometryDeclaration>`
+     - One object as the form declares it.
+   * - :cpp:class:`GeometryFacts <gui_forms::GeometryFacts>`
+     - Five bytes.
+   * - :cpp:class:`GeometryPoint <gui_forms::GeometryPoint>`
+     - One end of a fold: a point of a named child's border box, of a named well of the container, or, with no target, of the content box.
+   * - :cpp:class:`GeometryReading <gui_forms::GeometryReading>`
+     - One object as the container's last layout placed it, in the container's client coordinates (where its children's bounds are).
    * - :cpp:class:`GridAvailableExtent <gui_forms::GridAvailableExtent>`
      - How one axis of a grid container's content box is sized: against a definite ``extent`` in logical units, or from the items under a min-content or max-content constraint, when ``extent`` is not read (CSS Grid section 12.1).
    * - :cpp:class:`GridCell <gui_forms::GridCell>`
@@ -238,6 +248,8 @@ Related types
      - The control's help line (help system study, section 4): one sentence for What's This, the window help card and the contents.
    * - :cpp:class:`HitTestTransparentCapability <gui_forms::HitTestTransparentCapability>`
      - Whether pointer hit testing passes through the control to what is under it.
+   * - :cpp:class:`HoldsGeometry <gui_forms::HoldsGeometry>`
+     - A container type that holds geometry opts in by specializing this beside its declaration, with ``placements``, the placements its layout gives.
    * - :cpp:class:`HoldsGridSpans <gui_forms::HoldsGridSpans>`
      - A grid container type that holds spans opts in by specializing this to true beside its declaration (GridPanel does).
    * - :cpp:class:`InlineSides <gui_forms::InlineSides>`
@@ -256,6 +268,10 @@ Related types
      - Where the control sits across its layout region's inline axis (CSS justify-self).
    * - :cpp:class:`KeywordsCapability <gui_forms::KeywordsCapability>`
      - The control's help index keywords: ';' separates keywords and ',' a keyword from its subkeyword.
+   * - :cpp:class:`LandmarkCapability <gui_forms::LandmarkCapability>`
+     - The page structure the control marks (gui-study item 8): main, navigation, search, form or region; none marks nothing.
+   * - :cpp:class:`LanguageCapability <gui_forms::LanguageCapability>`
+     - The node's language (gui-study item 4): a BCP 47 tag for this control and the controls below it that set none; empty inherits the window's.
    * - :cpp:class:`LayoutAuditRun <gui_forms::LayoutAuditRun>`
      - One layout run a window's layout audit recorded while the audit was on (``SurfaceRoot::set_layout_audit``): the control's ``stable_id`` and ``runtime_id``, whether the run was its measure or its arrange, and its arranged size ``before`` and ``after`` the run.
    * - :cpp:class:`LayoutConstraint <gui_forms::LayoutConstraint>`
@@ -278,6 +294,8 @@ Related types
      - A length, a percentage of the box CSS names for the property and the font-relative units, summed: ``24px`` is {24, 0}, ``50%`` is {0, 50}, ``calc(100% - 24px)`` is {-24, 100}, ``calc(2em + 4px)`` is {4, 0, 2}.
    * - :cpp:class:`LineStrut <gui_forms::LineStrut>`
      - The strut every line box starts with (10.8.1): the container's ascent and descent above and below the baseline, as its font and line height give them, and the x-height ``vertical-align: middle`` aligns to.
+   * - :cpp:class:`LocatedStableId <gui_forms::LocatedStableId>`
+     - A control's stable identity as make_control takes it, with where the call was made: the conversion from StableId runs at the caller, so its default source location is the caller's (gui-study item 17).
    * - :cpp:class:`LogicalLength <gui_forms::LogicalLength>`
      - A layout length in logical units (device-independent pixels), the unit of every retained bound.
    * - :cpp:class:`MarginCapability <gui_forms::MarginCapability>`
@@ -292,6 +310,8 @@ Related types
      - The stable authoring name (Control::Name).
    * - :cpp:class:`ObservedStyleValue <gui_forms::ObservedStyleValue>`
      - What an inspection shows of a registered style property, read without effect: for the control's published states, the value ``part_value`` would answer and where it came from (FieldProvenance, for those same states).
+   * - :cpp:class:`OperatorFacts <gui_forms::OperatorFacts>`
+     -  
    * - :cpp:class:`OverflowRecord <gui_forms::OverflowRecord>`
      - One overflow a window knows of now (SurfaceRoot::overflow_records).
    * - :cpp:class:`OwnerDecorationRecipe <gui_forms::OwnerDecorationRecipe>`
@@ -318,12 +338,20 @@ Related types
      - What a pointer picks: nothing within ``dead_zone`` of the center (or for a layout that is not valid, or a point or dead zone that is not finite), otherwise the item whose sector holds the pointer's direction.
    * - :cpp:class:`RadialSlot <gui_forms::RadialSlot>`
      - One placed item: its box, its anchor and direction, and the sector of directions that picks it, from ``sweep_start`` to ``sweep_start + sweep`` degrees (sweep = 360 / count, centered on the direction).
+   * - :cpp:class:`RequiredCapability <gui_forms::RequiredCapability>`
+     - Whether the field must be filled before its form is submitted (gui-study item 5): the node's required state.
+   * - :cpp:class:`RunMember <gui_forms::RunMember>`
+     - One member of a run: a control (first and last the same), or a pair (its lead first, its subject last).
    * - :cpp:class:`SafeInsets <gui_forms::SafeInsets>`
      - The edges of a window's client area that the host or the device hides (a notch, rounded corners, a television's overscan, a browser's toolbar over the canvas), in logical units.
    * - :cpp:class:`ScrollSnapCapability <gui_forms::ScrollSnapCapability>`
      - Where a precise scroll comes to rest (ScrollSnap, CSS scroll-snap-type).
+   * - :cpp:class:`SemanticCustomActionBinding <gui_forms::SemanticCustomActionBinding>`
+     - One custom semantic action a control offers for its own node or for one of its virtual children (gui-study item 11; Control::set_semantic_custom_actions): the published action (its ID and localizable label) and what performing it runs.
    * - :cpp:class:`SizeValue <gui_forms::SizeValue>`
      - A CSS size (``width``, ``height``, their minimums and maximums, and ``flex-basis``): its ``kind`` (``auto``, ``none``, a length-percentage, ``min-content``, ``max-content``, ``fit-content()`` or ``content``) and the length-percentage ``value``, read for the length-percentage and ``fit-content()`` kinds.
+   * - :cpp:class:`SpacingName <gui_forms::SpacingName>`
+     -  
    * - :cpp:class:`StableIdLiteral <gui_forms::StableIdLiteral>`
      - A stable ID written as a string literal, checked when the program is compiled.
    * - :cpp:class:`StateField <gui_forms::StateField>`
@@ -1248,7 +1276,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: template <typename Declaring> ControlCapabilities : public NameCapability<Declaring>, public VisibleCapability<Declaring>, public EnabledCapability<Declaring>, public AutoSizeCapability<Declaring>, public CausesValidationCapability<Declaring>, public ToolTipTextCapability<Declaring>, public CursorCapability<Declaring>, public BackColorCapability<Declaring>, public ForeColorCapability<Declaring>, public MinimumSizeCapability<Declaring>, public MaximumSizeCapability<Declaring>, public ViewportFitCapability<Declaring>, public DesignSizeCapability<Declaring>, public MarginCapability<Declaring>, public PaddingCapability<Declaring>, public DockCapability<Declaring>, public AnchorCapability<Declaring>, public JustifySelfCapability<Declaring>, public AlignSelfCapability<Declaring>, public AutoSizeModeCapability<Declaring>, public LayoutDirectionCapability<Declaring>, public TabIndexCapability<Declaring>, public TabStopCapability<Declaring>, public AllowDropCapability<Declaring>, public HitTestTransparentCapability<Declaring>, public AccessibleNameCapability<Declaring>, public AccessibleDescriptionCapability<Declaring>, public HelpLineCapability<Declaring>, public HelpCapability<Declaring>, public KeywordsCapability<Declaring>, public CeremonialCapability<Declaring>, public TagCapability<Declaring>, public FocusableCapability<Declaring>, public DoubleBufferedCapability<Declaring>, public ClassesCapability<Declaring>
+.. cpp:struct:: template <typename Declaring> ControlCapabilities : public NameCapability<Declaring>, public VisibleCapability<Declaring>, public EnabledCapability<Declaring>, public AutoSizeCapability<Declaring>, public CausesValidationCapability<Declaring>, public ToolTipTextCapability<Declaring>, public CursorCapability<Declaring>, public BackColorCapability<Declaring>, public ForeColorCapability<Declaring>, public MinimumSizeCapability<Declaring>, public MaximumSizeCapability<Declaring>, public ViewportFitCapability<Declaring>, public DesignSizeCapability<Declaring>, public MarginCapability<Declaring>, public PaddingCapability<Declaring>, public DockCapability<Declaring>, public AnchorCapability<Declaring>, public JustifySelfCapability<Declaring>, public AlignSelfCapability<Declaring>, public AutoSizeModeCapability<Declaring>, public LayoutDirectionCapability<Declaring>, public TabIndexCapability<Declaring>, public TabStopCapability<Declaring>, public AllowDropCapability<Declaring>, public HitTestTransparentCapability<Declaring>, public AccessibleNameCapability<Declaring>, public AccessibleDescriptionCapability<Declaring>, public HelpLineCapability<Declaring>, public HelpCapability<Declaring>, public KeywordsCapability<Declaring>, public LanguageCapability<Declaring>, public RequiredCapability<Declaring>, public LandmarkCapability<Declaring>, public CeremonialCapability<Declaring>, public TagCapability<Declaring>, public FocusableCapability<Declaring>, public DoubleBufferedCapability<Declaring>, public ClassesCapability<Declaring>
 
    ``#include <gui_forms/control/control_capabilities/control_capabilities.hpp>`` (:src:`source <include/gui_forms/control/control_capabilities/control_capabilities.hpp>`)
 
@@ -1376,6 +1404,18 @@ Related types
    .. cpp:member:: std::string keywords
 
       The control's help index keywords: ';' separates keywords and ',' a keyword from its subkeyword. A program value a language file's keywords translate. A malformed list throws std::invalid_argument, changing nothing.
+
+   .. cpp:member:: std::string language
+
+      The node's language (gui-study item 4): a BCP 47 tag for this control and the controls below it that set none; empty inherits the window's. A view onto the control's semantic facts; a tag that is not letters, digits and '-' (at most maximum_language_tag_bytes, not starting or ending with '-') throws std::invalid_argument, changing nothing.
+
+   .. cpp:member:: bool required
+
+      Whether the field must be filled before its form is submitted (gui-study item 5): the node's required state. A view onto the control's semantic facts.
+
+   .. cpp:member:: SemanticLandmark landmark
+
+      The page structure the control marks (gui-study item 8): main, navigation, search, form or region; none marks nothing. A landmark on a control the tree would not expose exposes it as a group. A view onto the control's semantic facts.
 
    .. cpp:member:: bool ceremonial
 
@@ -1916,7 +1956,7 @@ Related types
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
 
-   What a length's font-relative units are worth for one element (layout study, stage B), read at arrange from the fonts the settle resolved, never at the write: ``em`` is the element's layout font size (Control::layout_font, the text scale applied), ``rem`` the root's (the topmost ancestor's layout font size) and ``ch`` the advance of "0" in the element's layout font. A container resolves its own style against its own basis and an item style against the item's.
+   What a length's font-relative units are worth for one element (layout study, stage B), read at arrange from the fonts the settle resolved, never at the write: ``em`` is the element's layout font size (Control::layout_font, the text scale applied), ``rem`` the root's (the topmost ancestor's layout font size) and ``ch`` the advance of "0" in the element's layout font. A container resolves its own style against its own basis and an item style against the item's. ``device_pixel`` is no font's: the size of one device pixel in logical units (1 / the surface's display scale), what a physical length (``dpx``, gui-study item 25) is counted in. Zero reads as a scale of 1 (one logical unit), so a physical length never resolves to nothing.
 
    .. cpp:member:: double em
 
@@ -1924,13 +1964,15 @@ Related types
 
    .. cpp:member:: double ch
 
+   .. cpp:member:: double device_pixel
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: FontUnitUse final
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
 
-   Which font-relative units some lengths use: what a container must resolve before it lays out, and whether a root font change owes it a layout (rem).
+   Which relative units some lengths use: what a container must resolve before it lays out, whether a root font change owes it a layout (rem), and whether a display scale change does (dpx).
 
 
    .. rubric:: Properties
@@ -1942,6 +1984,8 @@ Related types
    .. cpp:member:: bool rem
 
    .. cpp:member:: bool ch
+
+   .. cpp:member:: bool dpx
 
 .. cpp:namespace:: gui_forms
 
@@ -1998,6 +2042,30 @@ Related types
    .. cpp:function:: FormDocumentDiagnostic diagnostic(stxlib::usize index) const& noexcept
 
       The diagnostic at ``index`` (below count()), borrowed from this check.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: FormDocumentControls final
+
+   ``#include <gui_forms/forms/form_documents/form_documents.hpp>`` (:src:`source <include/gui_forms/forms/form_documents/form_documents.hpp>`)
+
+   A document whose root is a control, loaded as a control tree to mount in a window or page the program already has: the root, and the load's check. The components the document makes (commands among them) live as long as this value; the controls live as long as their owners (the root, once the program adds it to a parent, its parent's). Move-only.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: FormDocumentControls() noexcept
+
+   .. cpp:function:: FormDocumentControls(FormDocumentControls&& other) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: std::shared_ptr<Control> root() const noexcept
+
+      The root control, or null when the load was refused (the check says why).
+
+   .. cpp:function:: const FormDocumentCheck& check() const& noexcept
 
 .. cpp:namespace:: gui_forms
 
@@ -2161,7 +2229,7 @@ Related types
 
    .. cpp:function:: stxlib::View<char> title() const& noexcept
 
-      The shown form's title and client size; empty and zero for a control root, a form that sets none, or no tree.
+      The shown form's title and client size; empty and zero for a control root, a form that sets none, or no tree. A form whose client size is ``content`` answers its root's max-content size, measured when it was shown.
 
    .. cpp:function:: Size client_size() const noexcept
 
@@ -2281,6 +2349,150 @@ Related types
    .. cpp:function:: constexpr double value() const noexcept
 
       The fraction as a unitless number.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: GeometryDeclaration final
+
+   ``#include <gui_forms/layout/geometry/geometry.hpp>`` (:src:`source <include/gui_forms/layout/geometry/geometry.hpp>`)
+
+   One object as the form declares it. Only the members its placement reads are read. Lengths are the form's, in px, em, rem, dpx (whole device pixels, gui-study item 25) or a percentage (of the content box's width for a width or an outset); a depth admits no percentage. The theme sets none of them.
+
+   .. cpp:member:: GeometryKind kind
+
+      Default: ``{GeometryKind::well}``.
+
+   .. cpp:member:: std::string name
+
+      In the container's geometry namespace: lowercase letters, digits and single '-'; empty for an anonymous object.
+
+   .. cpp:member:: std::vector<std::string> classes
+
+      Style classes the theme selects it by (``well.deep``).
+
+   .. cpp:member:: GeometryPlacement placement
+
+      Default: ``{GeometryPlacement::fill}``.
+
+   .. cpp:member:: std::string area
+
+      The named area or span, for :cpp:member:`area <gui_forms::GeometryDeclaration::area>`.
+
+   .. cpp:member:: std::vector<std::string> references
+
+      The stable IDs of direct children (or, for ``around``, names of the container's wells): any number for ``around`` and ``under``, two for ``between``, one for ``control``.
+
+   .. cpp:member:: GeometrySide side
+
+      For ``edge``. Default: ``{GeometrySide::top}``.
+
+   .. cpp:member:: GeometryGaps gaps
+
+      For :cpp:member:`gaps <gui_forms::GeometryDeclaration::gaps>`. Default: ``{GeometryGaps::both}``.
+
+   .. cpp:member:: std::uint32_t line
+
+      For :cpp:member:`line <gui_forms::GeometryDeclaration::line>`: the line's number, from 1. Default: ``{1U}``.
+
+   .. cpp:member:: GeometryPoint from
+
+      For ``points``.
+
+   .. cpp:member:: GeometryPoint to
+
+   .. cpp:member:: LengthPercentage width
+
+      A seam's or fold's line width (at most the gap it runs in); a shelf's thickness. One logical unit unless given. Default: ``{LogicalLength{1.0}}``.
+
+   .. cpp:member:: LengthPercentage depth
+
+      A relief's or well's depth: positive stands proud of the panel, negative sinks into it. Painted as a seat up to maximum_seat_height.
+
+   .. cpp:member:: LengthPercentage outset
+
+      How far a well, shelf or relief reaches past what it is placed on; negative insets it.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: GeometryFacts final
+
+   ``#include <gui_forms/layout/geometry/geometry_facts.hpp>`` (:src:`source <include/gui_forms/layout/geometry/geometry_facts.hpp>`)
+
+   Five bytes. Declaration indices are the container's (from 1; 0 is none), so the record does not depend on the order children were added.
+
+   .. cpp:member:: std::uint8_t within
+
+      The innermost well whose shape holds the child's border box.
+
+   .. cpp:member:: std::uint8_t depth
+
+      How many wells hold it, saturating at 4.
+
+   .. cpp:member:: std::uint8_t edges
+
+      Four GeometryEdge codes, two bits each: top, end, bottom, start from the low bits (start and end follow the container's direction).
+
+   .. cpp:member:: std::uint8_t on
+
+      The first shelf the child sits on: its line's, or one naming it.
+
+   .. cpp:member:: std::uint8_t near
+
+      The first fold whose path crosses or touches the border box.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: GeometryPoint final
+
+   ``#include <gui_forms/layout/geometry/geometry.hpp>`` (:src:`source <include/gui_forms/layout/geometry/geometry.hpp>`)
+
+   One end of a fold: a point of a named child's border box, of a named well of the container, or, with no target, of the content box. On a side (top, end, bottom, start) ``along`` places it that percentage of the way along the side from its start or top; corners and the center ignore it.
+
+   .. cpp:member:: std::string target
+
+   .. cpp:member:: GeometryCorner corner
+
+      Default: ``{GeometryCorner::top_start}``.
+
+   .. cpp:member:: double along
+
+      Default: ``{50.0}``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: GeometryReading final
+
+   ``#include <gui_forms/layout/geometry/geometry.hpp>`` (:src:`source <include/gui_forms/layout/geometry/geometry.hpp>`)
+
+   One object as the container's last layout placed it, in the container's client coordinates (where its children's bounds are). ``placed`` is false while a reference names no laid-out child; nothing is drawn then. ``segments`` holds a ``gaps`` seam's pieces (one rectangle per gap) and is ``bounds`` alone for every other area kind; a fold runs from ``from`` to ``to``.
+
+   .. cpp:member:: GeometryKind kind
+
+      Default: ``{GeometryKind::well}``.
+
+   .. cpp:member:: std::string name
+
+   .. cpp:member:: std::vector<std::string> classes
+
+   .. cpp:member:: std::size_t index
+
+      Its position in the container's declarations.
+
+   .. cpp:member:: bool placed
+
+   .. cpp:member:: Rect bounds
+
+   .. cpp:member:: std::vector<Rect> segments
+
+   .. cpp:member:: Point from
+
+   .. cpp:member:: Point to
+
+   .. cpp:member:: double width
+
+      The resolved width and depth, in logical units.
+
+   .. cpp:member:: double depth
 
 .. cpp:namespace:: gui_forms
 
@@ -2811,6 +3023,14 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: template <typename ControlType> HoldsGeometry : std::false_type
+
+   ``#include <gui_forms/layout/geometry/geometry.hpp>`` (:src:`source <include/gui_forms/layout/geometry/geometry.hpp>`)
+
+   A container type that holds geometry opts in by specializing this beside its declaration, with ``placements``, the placements its layout gives. Such a type has ``GeometryOutcome define_geometry(GeometryDeclaration)``; the form schema and the loader reach it through this declaration only.
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: template <typename ControlType> HoldsGridSpans : std::false_type
 
    ``#include <gui_forms/layout/grid_span/grid_span.hpp>`` (:src:`source <include/gui_forms/layout/grid_span/grid_span.hpp>`)
@@ -2954,6 +3174,40 @@ Related types
       Runs the read ``(*control).keywords.read()`` and returns the current value from its help record, empty when the control has none.
 
    .. cpp:member:: PropertyView<std::string, KeywordsCapability<Declaring>> keywords
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> LandmarkCapability
+
+   ``#include <gui_forms/control/control_capabilities/control_capabilities.hpp>`` (:src:`source <include/gui_forms/control/control_capabilities/control_capabilities.hpp>`)
+
+   The page structure the control marks (gui-study item 8): main, navigation, search, form or region; none marks nothing. A landmark on a control the tree would not expose exposes it as a group. A view onto the control's semantic facts.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static void assign(LandmarkCapability& capability, SemanticLandmark incoming)
+
+   .. cpp:function:: static SemanticLandmark read(const LandmarkCapability& capability)
+
+   .. cpp:member:: PropertyView<SemanticLandmark, LandmarkCapability<Declaring>> landmark
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> LanguageCapability
+
+   ``#include <gui_forms/control/control_capabilities/control_capabilities.hpp>`` (:src:`source <include/gui_forms/control/control_capabilities/control_capabilities.hpp>`)
+
+   The node's language (gui-study item 4): a BCP 47 tag for this control and the controls below it that set none; empty inherits the window's. A view onto the control's semantic facts; a tag that is not letters, digits and '-' (at most maximum_language_tag_bytes, not starting or ending with '-') throws std::invalid_argument, changing nothing.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static void assign(LanguageCapability& capability, std::string incoming)
+
+   .. cpp:function:: static std::string read(const LanguageCapability& capability)
+
+   .. cpp:member:: PropertyView<std::string, LanguageCapability<Declaring>> language
 
 .. cpp:namespace:: gui_forms
 
@@ -3106,12 +3360,6 @@ Related types
 
       Default: ``{InlineVerticalAlignment::baseline}``.
 
-   .. cpp:member:: LogicalLength row_rule_width
-
-      Paint only. A zero width omits the rule; visible rules are solid and use the control's current text colour.
-
-   .. cpp:member:: LogicalLength column_rule_width
-
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: LayoutTransactionState final
@@ -3183,7 +3431,7 @@ Related types
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
 
-   A length, a percentage of the box CSS names for the property and the font-relative units, summed: ``24px`` is {24, 0}, ``50%`` is {0, 50}, ``calc(100% - 24px)`` is {-24, 100}, ``calc(2em + 4px)`` is {4, 0, 2}. A value bounded by min(), max() or clamp() adds ``expression``, the handle of its interned expression, read by resolve_length; none for a linear value. Trivially copyable: copying a length copies six numbers and allocates nothing.
+   A length, a percentage of the box CSS names for the property and the font-relative units, summed: ``24px`` is {24, 0}, ``50%`` is {0, 50}, ``calc(100% - 24px)`` is {-24, 100}, ``calc(2em + 4px)`` is {4, 0, 2}. A value bounded by min(), max() or clamp() adds ``expression``, the handle of its interned expression, read by resolve_length; none for a linear value. Every length follows the display scale and the text scale (a scaled length), except a physical one (gui-study item 25): ``dpx``, a whole number of device pixels at least one, written ``1dpx``, which stays that many device pixels at every scale (a hairline, a seam, a ring's offset). A physical length stands alone: the reader refuses it in a sum, a calc() or a bounded expression, so ``dpx`` is never mixed with another unit and its resolved value is exactly ``dpx`` device pixels. Trivially copyable: copying a length copies seven numbers and allocates nothing.
 
    .. cpp:member:: LogicalLength length
 
@@ -3198,6 +3446,10 @@ Related types
    .. cpp:member:: double rem
 
    .. cpp:member:: double ch
+
+   .. cpp:member:: double dpx
+
+      Device pixels (FontRelativeBasis::device_pixel): zero, or a whole number at least one and alone in the length.
 
    .. cpp:member:: LengthExpressionHandle expression
 
@@ -3214,6 +3466,25 @@ Related types
    .. cpp:member:: double descent
 
    .. cpp:member:: double x_height
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: LocatedStableId final
+
+   ``#include <gui_forms/control/control/control.hpp>`` (:src:`source <include/gui_forms/control/control/control.hpp>`)
+
+   A control's stable identity as make_control takes it, with where the call was made: the conversion from StableId runs at the caller, so its default source location is the caller's (gui-study item 17).
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: LocatedStableId(StableId value, std::source_location site = std::source_location::current())
+
+      Implicit by design: it converts at make_control's call site.
+
+   .. cpp:member:: StableId id
+
+   .. cpp:member:: std::source_location where
 
 .. cpp:namespace:: gui_forms
 
@@ -3340,6 +3611,22 @@ Related types
    .. cpp:member:: bool pending
 
    .. cpp:member:: CompiledThemeRules::FieldProvenance provenance
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: OperatorFacts final
+
+   ``#include <gui_forms/layout/geometry/geometry_facts.hpp>`` (:src:`source <include/gui_forms/layout/geometry/geometry_facts.hpp>`)
+
+   .. cpp:member:: PairRole pair
+
+      Default: ``{PairRole::none}``.
+
+   .. cpp:member:: std::uint16_t run_position
+
+      One-based position in its run, and the run's member count; zero outside a run. A pair in a run is one member: its lead and its subject both carry the pair's position.
+
+   .. cpp:member:: std::uint16_t run_size
 
 .. cpp:namespace:: gui_forms
 
@@ -3636,6 +3923,35 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: template <typename Declaring> RequiredCapability
+
+   ``#include <gui_forms/control/control_capabilities/control_capabilities.hpp>`` (:src:`source <include/gui_forms/control/control_capabilities/control_capabilities.hpp>`)
+
+   Whether the field must be filled before its form is submitted (gui-study item 5): the node's required state. A view onto the control's semantic facts.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static void assign(RequiredCapability& capability, bool incoming)
+
+   .. cpp:function:: static bool read(const RequiredCapability& capability)
+
+   .. cpp:member:: PropertyView<bool, RequiredCapability<Declaring>> required
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: RunMember final
+
+   ``#include <gui_forms/layout/geometry/geometry_facts.hpp>`` (:src:`source <include/gui_forms/layout/geometry/geometry_facts.hpp>`)
+
+   One member of a run: a control (first and last the same), or a pair (its lead first, its subject last).
+
+   .. cpp:member:: std::shared_ptr<Control> first
+
+   .. cpp:member:: std::shared_ptr<Control> last
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: SafeInsets final
 
    ``#include <gui_forms/layout/viewport_fit/viewport_fit.hpp>`` (:src:`source <include/gui_forms/layout/viewport_fit/viewport_fit.hpp>`)
@@ -3678,6 +3994,18 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: SemanticCustomActionBinding final
+
+   ``#include <gui_forms/control/control/control.hpp>`` (:src:`source <include/gui_forms/control/control/control.hpp>`)
+
+   One custom semantic action a control offers for its own node or for one of its virtual children (gui-study item 11; Control::set_semantic_custom_actions): the published action (its ID and localizable label) and what performing it runs. ``perform`` runs the same command as the action's visible route (a menu item, a button), through the window it is asked in, and answers whether it ran; make_command_custom_action builds one over a Command. A missing ``perform`` refuses the action.
+
+   .. cpp:member:: SemanticCustomAction action
+
+   .. cpp:member:: std::function<bool(SurfaceRoot&)> perform
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: SizeValue final
 
    ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
@@ -3691,6 +4019,20 @@ Related types
    .. cpp:member:: LengthPercentage value
 
       Read for length_percentage and fit_content.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: SpacingName final
+
+   ``#include <gui_forms/layout/spacing/spacing.hpp>`` (:src:`source <include/gui_forms/layout/spacing/spacing.hpp>`)
+
+   .. cpp:member:: std::string_view name
+
+   .. cpp:member:: Spacing spacing
+
+   .. cpp:member:: double length
+
+      Logical pixels.
 
 .. cpp:namespace:: gui_forms
 
@@ -4225,6 +4567,56 @@ Enumerations
 
    .. cpp:enumerator:: reduced_motion
 
+   .. cpp:enumerator:: within_well
+
+   .. cpp:enumerator:: depth_1
+
+   .. cpp:enumerator:: depth_2
+
+   .. cpp:enumerator:: depth_3
+
+   .. cpp:enumerator:: depth_4
+
+   .. cpp:enumerator:: edge_top_free
+
+   .. cpp:enumerator:: edge_top_seam
+
+   .. cpp:enumerator:: edge_top_well
+
+   .. cpp:enumerator:: edge_top_joined
+
+   .. cpp:enumerator:: edge_end_free
+
+   .. cpp:enumerator:: edge_end_seam
+
+   .. cpp:enumerator:: edge_end_well
+
+   .. cpp:enumerator:: edge_end_joined
+
+   .. cpp:enumerator:: edge_bottom_free
+
+   .. cpp:enumerator:: edge_bottom_seam
+
+   .. cpp:enumerator:: edge_bottom_well
+
+   .. cpp:enumerator:: edge_bottom_joined
+
+   .. cpp:enumerator:: edge_start_free
+
+   .. cpp:enumerator:: edge_start_seam
+
+   .. cpp:enumerator:: edge_start_well
+
+   .. cpp:enumerator:: edge_start_joined
+
+   .. cpp:enumerator:: on_shelf
+
+   .. cpp:enumerator:: near_fold
+
+   .. cpp:enumerator:: lead
+
+   .. cpp:enumerator:: subject
+
    .. cpp:enumerator:: count
 
 .. cpp:namespace:: gui_forms
@@ -4322,6 +4714,20 @@ Enumerations
    .. cpp:enumerator:: solved
 
    .. cpp:enumerator:: refused_too_many_items
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: BoundarySide
+
+   ``#include <gui_forms/layout/types/layout_types.hpp>`` (:src:`source <include/gui_forms/layout/types/layout_types.hpp>`)
+
+   .. cpp:enumerator:: top
+
+   .. cpp:enumerator:: bottom
+
+   .. cpp:enumerator:: left
+
+   .. cpp:enumerator:: right
 
 .. cpp:namespace:: gui_forms
 
@@ -4554,6 +4960,134 @@ Enumerations
    .. cpp:enumerator:: loaded
 
    .. cpp:enumerator:: refused
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: GeometryCorner
+
+   ``#include <gui_forms/layout/geometry/geometry.hpp>`` (:src:`source <include/gui_forms/layout/geometry/geometry.hpp>`)
+
+   .. cpp:enumerator:: top_start
+
+   .. cpp:enumerator:: top
+
+   .. cpp:enumerator:: top_end
+
+   .. cpp:enumerator:: end
+
+   .. cpp:enumerator:: bottom_end
+
+   .. cpp:enumerator:: bottom
+
+   .. cpp:enumerator:: bottom_start
+
+   .. cpp:enumerator:: start
+
+   .. cpp:enumerator:: center
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: GeometryEdge
+
+   ``#include <gui_forms/layout/geometry/geometry_facts.hpp>`` (:src:`source <include/gui_forms/layout/geometry/geometry_facts.hpp>`)
+
+   .. cpp:enumerator:: free
+
+   .. cpp:enumerator:: seam
+
+   .. cpp:enumerator:: well
+
+   .. cpp:enumerator:: joined
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: GeometryGaps
+
+   ``#include <gui_forms/layout/geometry/geometry.hpp>`` (:src:`source <include/gui_forms/layout/geometry/geometry.hpp>`)
+
+   .. cpp:enumerator:: rows
+
+   .. cpp:enumerator:: columns
+
+   .. cpp:enumerator:: both
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: GeometryKind
+
+   ``#include <gui_forms/layout/geometry/geometry.hpp>`` (:src:`source <include/gui_forms/layout/geometry/geometry.hpp>`)
+
+   .. cpp:enumerator:: well
+
+   .. cpp:enumerator:: seam
+
+   .. cpp:enumerator:: fold
+
+   .. cpp:enumerator:: shelf
+
+   .. cpp:enumerator:: relief
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: GeometryOutcome
+
+   ``#include <gui_forms/layout/geometry/geometry.hpp>`` (:src:`source <include/gui_forms/layout/geometry/geometry.hpp>`)
+
+   .. cpp:enumerator:: applied
+
+   .. cpp:enumerator:: placement_not_admitted
+
+   .. cpp:enumerator:: container_refuses
+
+   .. cpp:enumerator:: references_invalid
+
+   .. cpp:enumerator:: name_invalid
+
+   .. cpp:enumerator:: name_repeated
+
+   .. cpp:enumerator:: length_invalid
+
+   .. cpp:enumerator:: not_found
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: GeometryPlacement
+
+   ``#include <gui_forms/layout/geometry/geometry.hpp>`` (:src:`source <include/gui_forms/layout/geometry/geometry.hpp>`)
+
+   .. cpp:enumerator:: fill
+
+   .. cpp:enumerator:: area
+
+   .. cpp:enumerator:: around
+
+   .. cpp:enumerator:: between
+
+   .. cpp:enumerator:: edge
+
+   .. cpp:enumerator:: gaps
+
+   .. cpp:enumerator:: line
+
+   .. cpp:enumerator:: under
+
+   .. cpp:enumerator:: control
+
+   .. cpp:enumerator:: points
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: GeometrySide
+
+   ``#include <gui_forms/layout/geometry/geometry.hpp>`` (:src:`source <include/gui_forms/layout/geometry/geometry.hpp>`)
+
+   .. cpp:enumerator:: top
+
+   .. cpp:enumerator:: end
+
+   .. cpp:enumerator:: bottom
+
+   .. cpp:enumerator:: start
 
 .. cpp:namespace:: gui_forms
 
@@ -4843,6 +5377,18 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: PairRole
+
+   ``#include <gui_forms/layout/geometry/geometry_facts.hpp>`` (:src:`source <include/gui_forms/layout/geometry/geometry_facts.hpp>`)
+
+   .. cpp:enumerator:: none
+
+   .. cpp:enumerator:: lead
+
+   .. cpp:enumerator:: subject
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: PartRole
 
    ``#include <gui_forms/anatomy/types/anatomy_types.hpp>`` (:src:`source <include/gui_forms/anatomy/types/anatomy_types.hpp>`)
@@ -5013,6 +5559,32 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: RunAxis
+
+   ``#include <gui_forms/layout/geometry/geometry_facts.hpp>`` (:src:`source <include/gui_forms/layout/geometry/geometry_facts.hpp>`)
+
+   .. cpp:enumerator:: row
+
+   .. cpp:enumerator:: column
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: RunDistribution
+
+   ``#include <gui_forms/layout/geometry/geometry_facts.hpp>`` (:src:`source <include/gui_forms/layout/geometry/geometry_facts.hpp>`)
+
+   .. cpp:enumerator:: left
+
+   .. cpp:enumerator:: center
+
+   .. cpp:enumerator:: right
+
+   .. cpp:enumerator:: justify
+
+   .. cpp:enumerator:: equispaced
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: ScrollSnap
 
    ``#include <gui_forms/control/shared_capabilities/scroll_snap_values.hpp>`` (:src:`source <include/gui_forms/control/shared_capabilities/scroll_snap_values.hpp>`)
@@ -5058,6 +5630,26 @@ Enumerations
    .. cpp:enumerator:: fit_content
 
    .. cpp:enumerator:: content
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: Spacing
+
+   ``#include <gui_forms/layout/spacing/spacing.hpp>`` (:src:`source <include/gui_forms/layout/spacing/spacing.hpp>`)
+
+   .. cpp:enumerator:: optical
+
+   .. cpp:enumerator:: part
+
+   .. cpp:enumerator:: related
+
+   .. cpp:enumerator:: group
+
+   .. cpp:enumerator:: groups
+
+   .. cpp:enumerator:: section
+
+   .. cpp:enumerator:: region
 
 .. cpp:namespace:: gui_forms
 
@@ -5290,9 +5882,13 @@ Functions, constants and aliases
 
    Value: ``{.name = "pinned"}``.
 
-.. cpp:var:: constexpr std::array<CustomStateDeclaration, 2> admitted_custom_states
+.. cpp:var:: constexpr CustomStateDeclaration attention_custom_state
 
-   Value: ``{{modified_custom_state, pinned_custom_state}}``.
+   A tab whose page asks for attention through its status hint (gui-study item 30, accepted 2026-12-15): the theme styles the tab in it. Value: ``{.name = "attention"}``.
+
+.. cpp:var:: constexpr std::array<CustomStateDeclaration, 3> admitted_custom_states
+
+   Value: ``{{modified_custom_state, pinned_custom_state, attention_custom_state}}``.
 
 .. cpp:var:: constexpr std::size_t maximum_style_properties
 
@@ -5400,7 +5996,7 @@ Functions, constants and aliases
 
 .. cpp:function:: constexpr bool has_child_skip(GetChildAtPointSkip value, GetChildAtPointSkip flag) noexcept
 
-.. cpp:function:: template <typename ControlType, typename... Arguments> std::shared_ptr<ControlType> make_control(StableId stable_id, Arguments&&... arguments)
+.. cpp:function:: template <typename ControlType, typename... Arguments> std::shared_ptr<ControlType> make_control(LocatedStableId stable_id, Arguments&&... arguments)
 
 .. cpp:var:: constexpr std::size_t maximum_control_tree_depth
 
@@ -5538,6 +6134,10 @@ Functions, constants and aliases
 
    ``document`` (named ``file`` in the diagnostics) checked against ``schema`` as the form compiler checks it: parsed, its model built, every name, value and binding checked. Nothing is made.
 
+.. cpp:function:: FormDocumentControls load_form_document_controls(const FormDocumentSchema& schema, const char* file, stxlib::usize file_bytes, const char* document, stxlib::usize document_bytes)
+
+   ``document`` whose root is a control (a panel, a flex panel ...) loaded against ``schema`` as a detached control tree, with no model: a document that binds (``<bind>``) is refused, and so is one whose root is a form (load_form_document_window makes that one). Nothing is attached: the caller adds the root where it belongs. UI thread.
+
 .. cpp:function:: FormDocumentWindow load_form_document_window(const FormDocumentSchema& schema, const char* file, stxlib::usize file_bytes, const char* document, stxlib::usize document_bytes)
 
    ``document`` loaded against ``schema`` into a window of the current application (or, with none, a window with its own resources), with no model: a document that binds (``<bind>``) is refused, so a preview blanks its bindings first. A document whose root is a control, not a form, is refused too. UI thread.
@@ -5627,6 +6227,72 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t maximum_flex_items
 
    The most items one container lays out (PLAN section 5). Value: ``65'536U``.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/layout/geometry/geometry.hpp>`` (:src:`source <include/gui_forms/layout/geometry/geometry.hpp>`)
+
+.. cpp:function:: std::string_view geometry_kind_name(GeometryKind kind) noexcept
+
+   The kind's form element name and theme subject: ``well``, ``seam``, ``fold``, ``shelf``, ``relief``.
+
+.. cpp:function:: std::optional<GeometryKind> geometry_kind_named(std::string_view name) noexcept
+
+   The kind a name writes, or none.
+
+.. cpp:function:: constexpr GeometryPlacements geometry_placement_bit(GeometryPlacement placement) noexcept
+
+.. cpp:function:: GeometryPlacements geometry_kind_placements(GeometryKind kind) noexcept
+
+   The placements a kind admits: - well: fill, area, around; - seam: between, edge, gaps; - fold: points; - shelf: line, under; - relief: control.
+
+.. cpp:function:: GeometryOutcome check_geometry_declaration(const GeometryDeclaration& declaration, GeometryPlacements admitted)
+
+   Whether a declaration is valid on its own and its placement is among ``admitted``; references to children are checked when they are resolved (a reference to a child that is not there places nothing).
+
+.. cpp:function:: std::vector<GeometryReading> read_geometry(const Control& container)
+
+   The geometry of a container that holds it (FlexPanel, GridPanel, BlockPanel), in declaration order; empty for any other control. A read for inspection: it allocates.
+
+.. cpp:function:: std::optional<GeometryReading> read_geometry(const Control& container, std::string_view name)
+
+   One object of it by name, or none.
+
+.. cpp:function:: std::uint64_t geometry_resolutions(const Control& container) noexcept
+
+   How many times the container has resolved its geometry: a resolve runs only when its layout or its declarations changed (study 9.5, settle step 2), never per event. Zero for a control that holds none.
+
+.. cpp:var:: constexpr std::size_t geometry_kind_count
+
+   Value: ``5U``.
+
+.. cpp:type:: GeometryPlacements = std::uint16_t
+
+   A set of placements, one bit per GeometryPlacement.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/layout/geometry/geometry_facts.hpp>`` (:src:`source <include/gui_forms/layout/geometry/geometry_facts.hpp>`)
+
+.. cpp:function:: constexpr GeometryEdge geometry_edge(const GeometryFacts& facts, GeometrySide side) noexcept
+
+.. cpp:function:: constexpr void set_geometry_edge(GeometryFacts& facts, GeometrySide side, GeometryEdge edge) noexcept
+
+.. cpp:function:: AnatomyStateSet geometry_fact_states(const GeometryFacts& facts) noexcept
+
+   The states a theme reads for the record: within_well and depth_n inside a well, one edge state per side, on_shelf and near_fold.
+
+.. cpp:function:: GeometryFacts read_geometry_facts(const Control& child) noexcept
+
+   The child's record as its current container last wrote it; none (all zero) for a control whose parent holds no geometry.
+
+.. cpp:function:: OperatorFacts read_operator_facts(const Control& child) noexcept
+
+   The child's operator facts while the container that wrote them is still its parent; none otherwise.
+
+.. cpp:var:: constexpr std::uint8_t maximum_geometry_depth
+
+   Value: ``4U``.
 
 .. cpp:namespace:: gui_forms
 
@@ -5746,15 +6412,43 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms
 
+``#include <gui_forms/layout/spacing/spacing.hpp>`` (:src:`source <include/gui_forms/layout/spacing/spacing.hpp>`)
+
+.. cpp:function:: constexpr double spacing_length(Spacing spacing) noexcept
+
+   The length ``spacing`` names, in logical pixels.
+
+.. cpp:function:: constexpr std::optional<Spacing> spacing_named(std::string_view word) noexcept
+
+   The spacing a lower-case word names; none for any other word.
+
+.. cpp:function:: constexpr std::string_view spacing_name(Spacing spacing) noexcept
+
+   The name of ``spacing``, as a form or a layout style writes it.
+
+.. cpp:var:: constexpr std::array<SpacingName, 7U> spacing_names
+
+   Value: ``{{{"optical", Spacing::optical, 2.0}, {"part", Spacing::part, 4.0}, {"related", Spacing::related, 8.0}, {"group", Spacing::group, 12.0}, {"groups", Spacing::groups, 16.0}, {"section", Spacing::section, 24.0}, {"region", Spacing::region, 32.0}}}``.
+
+.. cpp:namespace:: gui_forms
+
 ``#include <gui_forms/layout/style/layout_style.hpp>`` (:src:`source <include/gui_forms/layout/style/layout_style.hpp>`)
 
 .. cpp:function:: bool same_representation(const LengthPercentage& left, const LengthPercentage& right) noexcept
 
    Bit-equal fields (same_representation.hpp): a compare-and-skip test.
 
+.. cpp:function:: constexpr bool physical_length(const LengthPercentage& value) noexcept
+
+   Whether ``value`` is physical: a nonzero ``dpx`` (gui-study item 25).
+
+.. cpp:function:: bool admitted_physical_length(double count) noexcept
+
+   Whether ``count`` is a physical length the readers admit: a whole number from 1 to maximum_physical_length.
+
 .. cpp:function:: FontUnitUse font_units(const LengthPercentage& value) noexcept
 
-   The font-relative units ``value`` uses, its expression's terms included.
+   The relative units ``value`` uses, its expression's terms included.
 
 .. cpp:function:: void add_font_units(FontUnitUse& use, const LengthPercentage& value) noexcept
 
@@ -5787,6 +6481,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t maximum_length_expression_nodes
 
    The most nodes one bounded length holds; the reader refuses a longer expression (E403), so the evaluation stack is a fixed array. Value: ``16U``.
+
+.. cpp:var:: constexpr double maximum_physical_length
+
+   The most device pixels one physical length holds, as the readers admit it. Value: ``64.0``.
 
 .. cpp:var:: constexpr std::size_t maximum_grid_tracks
 

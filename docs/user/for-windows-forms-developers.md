@@ -38,6 +38,7 @@ then maps every Windows Forms type to its GUI.Forms counterpart.
 | `BackgroundWorker` | `BackgroundWorker(window)` with `set_do_work`, `run_worker_async`, `progress_changed()` and `run_worker_completed()`; or `Worker` and `CancellationFlag`, then `begin_invoke` | The work runs on a worker thread and touches only its `BackgroundWorkerTask`; progress and completion arrive on the window's UI thread. See [Threading](threading). |
 | `RightToLeft`, `RightToLeftChanged` | `right_to_left` (stored as `layout_direction`), `right_to_left_changed()` | Same values: `no`, `yes`, `inherit`. See [Layout](layout.md#right-to-left). |
 | `System.Windows.Forms.Timer` | `Timer(Window&)` with `tick()` | Bound to one window and fires on its UI thread. |
+| `AutoScroll` (false by default) | `auto_scroll` (**true** by default), and `has_scrollbars` (true) | A `ScrollableControl` scrolls whenever its content overflows, with a bar on each overflowing axis only. A port that sets `AutoScroll` keeps its meaning; a port that relied on the false default writes `auto_scroll = false` (a form: `auto-scroll="false"`) where content must clip instead. `has_scrollbars = false` with auto scroll on is autohide: the bars take no space and show over the content while it scrolls. The scroll position is kept from the upper and left edges through every resize. See [Layout](layout.md#scrolling). |
 | `Dock`, `Anchor` | `dock = DockStyle::fill`, `anchor = AnchorStyles::top` (properties: assign to write, `.read()` to read) | Same values. The default anchor is top and left. `add_child` puts a new child on top where `Controls.Add` puts it at the back, so a designer file's dock order reverses; see [The Windows Forms containers](layout.md#the-windows-forms-containers). A fill child takes the whole remaining rectangle, so a later docked sibling gets a zero slot; Windows Forms overlaps it instead. |
 | Integer pixels, `AutoScaleMode` | Logical pixels as `double`; the window's `scale` | `Rect{x, y, width, height}` is in the parent's client space. `set_bounds` takes `BoundsSpecified` with the Windows Forms flag values. See [Layout](layout.md). |
 | `DataBindings.Add("Text", source, "Name")` | `data_bindings().add("text", source, "name", options)` | `BindingSource` holds `BindingRecord` rows with named fields, not reflected objects. `Value<T>` holds scalar application state shared between controls. |
@@ -60,10 +61,29 @@ then maps every Windows Forms type to its GUI.Forms counterpart.
     client-size="400 140"
     accept-button="confirm.ok"
     cancel-button="confirm.cancel">
-  <panel id="confirm.root">
+  <panel id="confirm.root" placement="absolute">
     <button id="confirm.ok" text="OK" bounds="200 96 88 32" anchor="bottom right"/>
     <button id="confirm.cancel" text="Cancel" bounds="296 96 88 32" anchor="bottom right"/>
   </panel>
+</form>
+```
+
+This is the Windows Forms layout, carried over: `bounds` and `anchor` on a
+GUI.Forms Panel, which writes `placement="absolute"`. The same window in
+flow, as GUI.Forms recommends, sizes its buttons to their text, so a
+translation cannot clip them:
+
+```xml
+<form xmlns="urn:gui-forms:form:1" id="confirm.window"
+    text="Confirm"
+    client-size="content"
+    accept-button="confirm.ok"
+    cancel-button="confirm.cancel">
+  <flex-panel id="confirm.root" padding="16"
+      style="justify-content: end; align-items: end; column-gap: 0.5rem; min-height: 6em">
+    <button id="confirm.ok" text="OK"/>
+    <button id="confirm.cancel" text="Cancel"/>
+  </flex-panel>
 </form>
 ```
 

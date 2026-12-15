@@ -257,7 +257,7 @@ gui_forms::Label
 
    .. cpp:function:: void set_labelled_control(const Control::Ptr& control)
 
-      The control this label names for assistive technology (UI Automation LabeledBy, AppKit's title UI element, AT-SPI LABELLED_BY and LABEL_FOR). Set, it is that control while it lives; unset (null), it is the control the label's mnemonic focuses, the next Tab stop after the label, while use_mnemonic is on. The window relates the two when it assembles its semantic snapshot: the control's node gets the label as its labelled_by, and takes the label's name when its own is empty. A control that has a name of its own and is not a field (a button with text) keeps it and is not related. UI thread.
+      The control this label names for assistive technology (UI Automation LabeledBy, AppKit's title UI element, AT-SPI LABELLED_BY and LABEL_FOR). Set, it is that control while it lives, and the label's mnemonic focuses it (a pair's subject sets it, ContainerControl:: pair_children); unset (null), it is the control the label's mnemonic focuses, the next Tab stop after the label, while use_mnemonic is on. The window relates the two when it assembles its semantic snapshot: the control's node gets the label as its labelled_by, and takes the label's name when its own is empty. A control that has a name of its own and is not a field (a button with text) keeps it and is not related. UI thread.
 
    .. cpp:function:: Parts parts() const
 
@@ -418,7 +418,7 @@ gui_forms::Label
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Label``. Members declared here and by the counterpart: 17 supported, 5 deferred, 11 excluded, 11 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Label``. Members declared here and by the counterpart: 18 supported, 5 deferred, 11 excluded, 10 unclassified; 9 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -560,7 +560,7 @@ Counterpart: ``Label``. Members declared here and by the counterpart: 17 support
    * - property
      - GUI.Forms-only
      - ``labelled_control``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``maximum_lines``

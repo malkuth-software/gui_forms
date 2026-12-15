@@ -158,21 +158,106 @@ shipped theme sizes its parts for touch.
 
 | What the finger or pen does | What the window receives |
 |---|---|
-| A tap | The primary button pressed and released at the first point of contact (a click). A second tap within the double-click time and distance has a click count of 2 |
-| A press that moves past the drag distance | The primary button pressed at the first point of contact, then moves: a drag. After a tap it is a double press (select, then drag) |
-| A press held still for the hold time (800 ms) | A pointer context request at the contact; nothing more until the finger lifts |
-| Two fingers moving together | A precise wheel (pixels, with phases began, changed and ended): a two-finger pan |
-| Two fingers spreading or closing | A magnify gesture in a window that asks for gestures, otherwise Ctrl+wheel lines |
+| A tap | The primary button pressed and released at the first point of contact (a click). A second tap within 500 ms and 48 units has a click count of 2 |
+| A finger that moves past the slop on an axis its touch-action pans | A precise wheel (pixels, phases began, changed and ended) to the nearest control that scrolls that axis; no press is sent, so a pan that starts on a button never clicks it. Lifted while moving, it carries on as a fling |
+| A finger that moves past the slop otherwise | The primary button pressed at the first point of contact, then moves: a drag. After a tap it is a double press (select, then drag) |
+| A finger held still for 800 ms | The press-and-hold ring grows around it and completes. Lifted then, a pointer context request at the contact; moved after the ring completed, nothing more until it lifts |
+| Two fingers moving together | A two-finger pan: a precise wheel to the control that pans, as for one finger |
+| Two fingers spreading or turning, over a control that owns the pinch | A magnify gesture carrying scale, turn and the midpoint's travel in a window that asks for gestures, otherwise Ctrl+wheel lines (one line per 1.1 ratio of spread) |
 | A pen's barrel button held as the tip touches | The secondary button, at once |
 | A pen hovering | Moves with no button |
 
 The press of a single contact waits until the contact moves, lifts or is
-held, so a hold never leaves a pressed button behind. Each contact is its
-own pointer: `pointer_id` has the contact's identity, and
-`pointer_source(pointer_id)` tells mouse, touch and pen apart. A third
-finger, or a second finger while the first is dragging, is ignored. Touch
-sizes the drag and double-tap distances at twice the system's mouse values.
-The records carry no pressure or contact size.
+held, so a hold never leaves a pressed button behind, a tap never becomes a
+drag and a pan never becomes a click. Each contact is its own pointer:
+`pointer_id` has the contact's identity, and `pointer_source(pointer_id)`
+tells mouse, touch and pen apart. A third finger, or a second finger after
+the first has pressed, is ignored. Touch measures with fingertip distances
+whatever the desktop's mouse settings say: a still finger may tremble 12
+units (about 3 mm) before it drags or pans, and a double tap may land 48
+units (about 13 mm) from the first. The records carry no pressure or
+contact size.
+
+### Touch-action
+
+What a finger becomes over a control is declared on the control, as CSS
+`touch-action` declares it on an element: `Control::set_touch_action`
+with a `TouchAction` flag set. Windows Forms has no counterpart (touch
+arrives as promoted mouse messages or `WM_GESTURE`); WPF's
+`ManipulationMode` and `ScrollViewer.PanningMode` and WinUI's
+`ManipulationModes` are the nearest, but there the handler negotiates per
+event. In GUI.Forms nothing is negotiated per event and no handler is
+asked: when the first contact goes down the window settles the set once
+(`SurfaceRoot::settle_touch_action`), intersecting every declaration from
+the control under the contact to the root, as a browser does, and the
+touch rules read that result for the rest of the contact. A change to a
+control's declaration applies from the next contact.
+
+| `TouchAction` | A finger over the control |
+|---|---|
+| `automatic` (default) | Inherits what the ancestors allow |
+| `none` | Drags as a mouse does; a second finger is ignored, so each contact reaches the control as its own pointer |
+| `pan_x`, `pan_y` | A drag on that axis scrolls the nearest ancestor that scrolls it, instead of pressing |
+| `pinch_zoom` | Two fingers pinch and turn; under a control that takes gestures, one finger grabs and moves its content |
+
+A pinch belongs to the nearest control on the path that takes gestures
+(it overrides `on_gesture` or subscribes to `gesture()`, which sets
+`gesture_input`) and declares `pinch_zoom` itself. A control that allows
+`pinch_zoom` without taking gestures only lets the pinch through to such an
+owner around it. With no owner, two fingers pan. Under an owner, no control
+above it pans for the contact: the page around a zoomable canvas stays put.
+
+A control whose answer depends on its state overrides
+`Control::touch_declaration(window_position)`, which returns what the
+control allows, the axes it scrolls itself, where its scrolling stands, and
+the travel to its nearest snap point. The stock controls declare:
+
+| Control | Declaration |
+|---|---|
+| `TextBox` and the text box family, `DrawingSurface`, `RasterCanvas` | `none`: a finger selects text or draws |
+| `NodeCanvas`, `Dial` | `pinch_zoom`: a finger drags nodes or turns the dial; two fingers zoom |
+| `TrackBar`, `ScrollBar` | the axis across their orientation and `pinch_zoom`: a finger along the bar moves its value |
+| `ValueBar` | `pan_y` and `pinch_zoom`: a finger scrubs sideways |
+| `Rating` | `pan_y`: a finger drags along the row |
+| `ScrollableControl` and the list, tree and grid families | the axes that can scroll now, as targets of a pan |
+
+### Flings
+
+A pan lifted while moving carries on as momentum. The release velocity is
+the travel over the last 100 ms of the pan; below 120 units per second it
+is a stop, and it is held to 8,000. The velocity then decays exponentially
+with a time constant of 0.325 s (a fling at 2,000 units per second travels
+about 650), as `WheelPhase::momentum` wheels to the control the pan latched,
+on the window's display-paced frames. Every control that takes a
+touchpad's momentum therefore takes a fling unchanged. The fling ends with
+`momentum_ended` below 12 units per second, at the content's edge, or when
+the target refuses the wheel. A new contact, a press or any other wheel
+ends it at once, before that input goes on.
+
+### Scroll snap
+
+`scroll_snap` (`ScrollSnap`: `none`, `proximity`, `mandatory`), as CSS
+`scroll-snap-type`, says where a precise scroll comes to rest: a touchpad's
+or smooth mouse's pixels as well as a pan and its fling. It is a property of
+`ScrollableControl` (so `ListBox` and `TreeView`), `ListView`,
+`TreeListView` and `DataGridView`, `none` by default; a list's snap points
+are its row boundaries. The decision is made once, at the scroll's rest:
+the window asks the controls from the scroll's target to the root for their
+travel to a snap point and glides the first that has one, landing in about
+150 ms on the same frames. A touchpad's ended waits 50 ms for the momentum
+that may follow it. A notched wheel always lands on a row and needs no
+snap.
+
+### The press-and-hold ring
+
+A finger or pen tip held still shows a ring around the contact: a 72-unit
+square on the window's overlay plane, drawn as a `ProgressRing`'s arc in
+the theme's accent, never hit by the pointer and never focused. Nothing is
+drawn for the first 15% of the hold, so a tap never flashes a ring. It
+grows clockwise over the hold time, and lifting once it is whole is the
+context request. Its growth is feedback on the hold, not ambient motion,
+so reduced motion keeps it. The mouse never enters the touch rules and
+never shows a ring.
 
 Hosts: Windows reads `WM_POINTERDOWN`, `WM_POINTERUPDATE`, `WM_POINTERUP` and
 `WM_POINTERCAPTURECHANGED` for touch and pen itself, so Windows does not
@@ -183,9 +268,30 @@ The Linux X11 host selects XInput 2.2 touch events (`XI_TouchBegin`,
 `XI_TouchUpdate`, `XI_TouchEnd`) on each window where the server and the
 build have them, so the server does not turn a touch into pointer events
 for the window; elsewhere a touch is the server's pointer emulation. There
-is no Wayland host. macOS has no touch screens: a trackpad's pinch,
-rotate, smart zoom and two-finger scroll (with phases and momentum) arrive
-as gestures and precise wheels.
+is no Wayland host. macOS gives programs no touch screen input, so the
+macOS host reads HID touch screens and pens itself through IOKit's HID
+manager, without an exclusive claim of the device. GUI.Forms knows no
+particular panel: any device whose report descriptor declares a Digitizers
+Touch Screen or Pen collection is read by that descriptor, in hybrid or
+parallel multi-finger mode, several devices at once. One source serves the
+process: it opens once, when the first window that takes mouse input is
+shown. Each finger is its own contact, routed to the window it landed on
+until it lifts. Where the glass lies on the desktop is learned from the
+system's own pointer: the mouse press macOS makes for the first finger is
+paired with the report that caused it, and every later pair refreshes the
+mapping, so rearranged displays are followed. The first finger waits a few
+milliseconds at most for that press, and a press that comes before any
+report waits as long for one, so the order of arrival does not matter; a
+press no report explains is delivered as the mouse's, as its original
+event, so drags and window moves start from it. Only a press on a touch
+screen's mapped glass, or any press while a touch screen not yet mapped
+has reported in the last second, waits; other presses go through at once. With three pairs not
+on a line the mapping is a full affine fit, so a rotated, flipped or
+mirrored panel lands right. Those mouse events, and the moves a hovering
+pen causes, are consumed as mapping data and never reach the window as
+mouse input. A trackpad is not a touch screen: its pinch, rotate,
+smart zoom and two-finger scroll (with phases and momentum) arrive as
+gestures and precise wheels.
 
 ## What each host offers
 
@@ -194,7 +300,7 @@ as gestures and precise wheels.
 | Click count | 2 from `WM_*BUTTONDBLCLK` (`CS_DBLCLKS`), otherwise 1; a third press counts 1 | `NSEvent.clickCount` (1, 2, 3 and more) | **emulated**: counted by the host from each press's time and position, against `Net/DoubleClickTime` and `Net/DoubleClickDistance` (2 pixels when the desktop offers none) | the count in the `PointerEvent` |
 | Double-click time | `GetDoubleClickTime` | `NSEvent.doubleClickInterval` | XSETTINGS `Net/DoubleClickTime`, or the 400 ms default | 500 ms |
 | `MouseHover` | the platform's `WM_MOUSEHOVER`, using its hover time and rectangle | the window's timer, 400 ms by default | the window's timer, 400 ms by default | the window's timer |
-| Pointer context request | `WM_CONTEXTMENU`, after the right button's release; a touch or pen held still | `menuForEvent:` (the right button's press, or Control-click) | **emulated**: the right button's press, reported after the press itself | `dispatch_context_request` |
+| Pointer context request | `WM_CONTEXTMENU`, after the right button's release; a touch or pen held still | `menuForEvent:` (the right button's press, or Control-click); a touch held still | **emulated**: the right button's press, reported after the press itself | `dispatch_context_request` |
 | Keyboard context request | `WM_CONTEXTMENU` (Shift+F10, the Menu key) | the accessibility show-menu action only (VoiceOver VO+Shift+M) | **emulated**: the Menu key or Shift+F10, when no control handled the key | `dispatch_context_request` |
 
 The X11 protocol has no click count and no context-menu event, so the Linux

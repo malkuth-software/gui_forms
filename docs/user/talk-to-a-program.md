@@ -206,6 +206,18 @@ relay, which connects to a program already running:
 program running. When no program, or more than one, matches, it answers `initialize` with
 a JSON-RPC error naming the programs it found and exits with status 1.
 
+## A frame's documents
+
+A frame program's documents are programs of their own, but none opens a
+door: no socket, no discovery entry, no command folder. Everything goes
+through the frame, under the frame's control, in one call order.
+`documents` lists them; a dotted path names one (`doc2.find.next`), and
+the frame sends the call to its program and returns the reply, its first
+line naming the document. A document's own tools are the frame's tools
+with a required `document`. A call naming an older `generation` of a
+reopened document fails `stale_identity`. See
+[GUI.Forms frame programs](frame-programs.md).
+
 ## Connections
 
 - The socket is the only permission: a connection from your own user account is served,

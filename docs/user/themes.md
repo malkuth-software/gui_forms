@@ -280,6 +280,29 @@ gf::ThemeCompileResult compiled =
 if (compiled.succeeded()) window.set_theme(compiled.theme());
 ```
 
+## User colour overrides
+
+`ThemeOverrides` writes a user's colour choices as typed values, at two levels:
+
+- **Roles.** `set_role_colour(ColourRole, foreground, background)` redefines one colour
+  role. Every slot drawn from the role follows it, including the hover, focus, pressed,
+  dragged and disabled slots, which follow the theme's one state rule
+  ([State colours from one rule](theme-compilation.md#state-colours-from-one-rule)).
+- **Slots.** A `ThemeOverrideTarget` with `family` set addresses one family, part and
+  state, as the theme language writes `:family(button)::part(face):active`. A slot that
+  is set is used as set, a state slot included. Every unset slot follows the rule.
+
+`package(name)` gives the overrides as the last of the program's packages
+(`compile_theme_packages`), one cascade with the theme, so a role reaches every family
+that reads it. `user_theme_files(name)` gives them as a user theme for
+`ApplicationResources::compile_user_theme` and `set_user_theme`. A layered user theme's
+slots stand over the program's, but its roles reach only its own rules, because a layered
+user theme reads none of the program's values. Under `replaces_program_sheet` it is the
+program theme, roles included. `Control::set_theme_overrides` applies the same entries
+to one control's subtree. WPF and WinUI give the same reach only by
+replacing a control's template brushes key by key. Here a role reaches every family that
+reads it, and a slot reaches only itself.
+
 ## Which theme a control uses
 
 A control uses the first theme it finds in this order:

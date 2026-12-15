@@ -16,16 +16,31 @@ GUI.Forms targets 64-bit platforms only. Intel Macs are not a target.
 | macOS arm64 | macOS arm64 | works |
 | macOS arm64 | Windows x86_64 | compiles |
 | Linux x86_64 | Linux x86_64 | works |
+| Linux x86_64 | macOS arm64 | first proof |
 | Linux arm64 | Linux arm64 | works |
 | Windows x86_64 | Windows x86_64 | works |
 | Windows arm64 | Windows arm64 | scheduled |
+| Linux x86_64 | FreeBSD arm64 | test host |
+| Linux x86_64 | FreeBSD x86_64 | test host |
 
 - **works:** built and tested in CI on every change.
 - **scheduled:** built and tested in CI by the daily run and on demand
   (`aarch64-pc-windows-msvc` on STXlib's own runtime); no other job waits
   for it.
+- **test host:** cross-compiled in CI on the Linux build host and run on a
+  FreeBSD test host over ssh, once the organization turns the jobs on
+  ([FreeBSD](#freebsd)).
 - **compiles:** the tree builds for the target; running the program needs
   the target system, or Wine for Windows.
+- **first proof:** STXlib's mathematics is compiled and linked for the
+  target and runs there with the same results as the reference build; the
+  whole tree is not yet built this way.
+
+The pairs not listed are not built yet. The measure of done is all
+twenty-five pairs of the five hosts (Linux x86_64 and arm64, Windows
+x86_64 and arm64, macOS arm64) and the same five targets working alike;
+[Anywhere-From-Anywhere C++ compiling Without the Headache](../user/anywhere-from-anywhere.md)
+draws the grid.
 
 ## One pinned toolchain
 
@@ -33,13 +48,13 @@ Every host builds with one LLVM release, 23.1.7: clang, lld and the LLVM
 tools. template_harness pins it, and the configure refuses any compiler
 outside LLVM 23.1 ([One toolchain](fast-builds.md#one-toolchain-pinned-and-checked)
 lists the three checks). The target is a flag: `-target arm64-apple-macos14`,
-`x86_64-pc-windows-msvc`, `aarch64-linux-gnu`.
+`x86_64-pc-windows-msvc`, `aarch64-linux-gnu`, `aarch64-unknown-freebsd15.2`.
 
 ## lld everywhere
 
 Every platform links with lld of the pinned release, named by path:
 `lld-link` on Windows, `ld64.lld` on macOS and `ld.lld` on Linux.
-`cmake/llvm22.cmake` finds it beside clang, and `GUI_FORMS_LLD` names
+`cmake/llvm.cmake` finds it beside clang, and `GUI_FORMS_LLD` names
 another. The configure stops, naming the linker, when a link would run
 anything else. lld runs on every host, so one linker serves every target.
 
@@ -93,7 +108,7 @@ gives the details.
 
 ## The runtimes
 
-Every platform builds against LLVM's libc++ 22.
+Every platform builds against LLVM's libc++ 23.1.7.
 
 - **macOS:** libc++, libc++abi and libunwind of LLVM 23.1.7, built by the
   harness for a macOS 14 minimum and named by `GUI_FORMS_LLVM_RUNTIME`.
@@ -115,9 +130,17 @@ Every platform builds against LLVM's libc++ 22.
   whose C++ library is not libc++ 23. The Clang plugin
   (`GUI_FORMS_LOCALIZABLE_PLUGIN`) is the exception: it is built with the
   distribution's libstdc++, which the compiler it loads into links.
-- **Windows:** libc++ 23.1.7, built static against STXlib's own C runtime
-  and startup, over `ucrtbase.dll`, the C library every Windows 10 and 11
-  installation carries ([Windows builds](windows-builds.md)).
+- **FreeBSD:** the same static libc++, libc++abi and libunwind of LLVM
+  23.1.7, cross-built for the FreeBSD target against the pinned sysroot by
+  template_harness's `harness/build_freebsd_runtimes.py` (the Linux recipe,
+  for FreeBSD) into the build host's toolchain volume as
+  `llvm-23.1.7-freebsd-aarch64` and `llvm-23.1.7-freebsd-x86_64`, and
+  named by `GUI_FORMS_LLVM_RUNTIME`. The base system's libc++ 21 over
+  libcxxrt is not used: the configure refuses a tree whose C++ library is
+  not libc++ 23.
+- **Windows:** libc++ 23.1.7, built static against STXlib's own C library
+  and startup, which import `kernel32.dll` only; no image imports a C runtime
+  DLL ([Windows builds](windows-builds.md)).
 
 On Linux and Windows each executable and shared library holds its own copy
 of libc++, and a program package depends on no C++ runtime library.
@@ -149,11 +172,37 @@ the API metadata.
 
 ## macOS
 
-GUI.Forms builds macOS programs on a Mac, against Apple's SDK. The
-declarations a macOS build needs (the AppKit and CoreGraphics headers, the C
-library and kernel headers, and the link stubs) come from that SDK, which
-ships with Xcode under Apple's license terms. Unlike Windows, macOS has no
-published, openly licensed description of its API.
+GUI.Forms builds macOS programs on a Mac against Apple's SDK. The second
+route, for Linux and Windows hosts, goes through STXlib's own macOS
+declarations, the way Go's toolchain builds for macOS; it stands at its
+first proof ([Hosts and targets](#hosts-and-targets)). It reads no Apple
+file on the build host:
+
+- **Declarations.** STXlib's `tools/macos_api` generator runs on a Mac
+  against the installed SDK and records facts: constant values, sizes,
+  alignments and offsets, enumerator values, symbol spellings per
+  architecture, Objective-C classes, selectors and method types, and each
+  symbol's library install name. It writes them as STXlib's own headers
+  under `src/hosted/macos/api/include`, covering what GUI.Forms, STXlib, stx,
+  the devkit and the LLVM runtimes use, with a generation record of the SDK
+  version, generator commit and input and output hashes.
+- **Linking by name.** Each link writes its own request: one text stub per
+  library naming only the symbols the program imports, from the generated
+  install-name table (`tools/macos_api/link_by_name.py`). `ld64.lld` records
+  each install name in the program, as Go's linker does.
+- **Runtimes.** libc++, libc++abi, libunwind and compiler-rt's builtins of
+  LLVM 23.1.7 are built static against the generated headers
+  (`tools/macos_runtimes` in STXlib).
+
+The toolchain file is STXlib's `cmake/macos-from-linux.cmake` (macOS 14.0
+minimum), and the preset `macos-arm64-from-linux` uses it.
+`tools/build_macos_from_linux.sh arm64` runs the route: it builds the
+native host tools, then the runtimes, STXlib and GUI.Forms installed as an
+SDK, the devkit's Gallery app bundle against it, and the facts program.
+It needs an STXlib checkout whose generated declarations have been
+written on a Mac and committed. The facts program, `facts_check.mm`, is
+built both ways and run on a Mac, where it must print the same facts as
+the SDK build.
 
 ## The web
 
@@ -164,6 +213,43 @@ the single toolchain: Emscripten brings its own clang snapshot, so the emsdk
 release is the compiler contract on that target. The program runs on a
 worker thread with native WebAssembly exceptions and 128-bit SIMD. CI does
 not build the web target.
+
+## FreeBSD
+
+FreeBSD 15.2 on arm64 and x86_64 is cross-compiled on the Linux build host;
+there is no FreeBSD build host. `GUI_FORMS_FREEBSD_TARGET=arm64` (or `x64`)
+selects `cmake/llvm-freebsd.cmake`, which reads the target's parts from
+template_harness's `harness/cmake/llvm-freebsd-target.cmake`: the triple
+(`aarch64-unknown-freebsd15.2`, `x86_64-unknown-freebsd15.2`) and the
+sysroot. The sysroot is FreeBSD's base headers and libraries from STXlib's
+appliance build, pinned by SHA-256 in template_harness's
+`harness/toolchain.lock` (`[freebsd_sysroot]`) and unpacked by
+`harness/freebsd_sysroot.py` into the build host's toolchain volume
+(`$GF_TOOLCHAIN/targets/freebsd-<arch>/sysroot`), or named by
+`GUI_FORMS_FREEBSD_SYSROOT`. The build-time tools come from a native Linux
+build of the same commit (below), and the Clang plugin passes are off.
+
+    GUI_FORMS_FREEBSD_TARGET=arm64 GUI_FORMS_LLVM_RUNTIME=<llvm-23.1.7-freebsd-aarch64> \
+        python3 gui_forms/tools/ci_build.py --compile-only --host-tools <x64 tools> --testhost-job job
+
+The X11 host builds on FreeBSD with the same sources as on Linux: XInput 2
+over evdev for pointer and touch, no `xdg-desktop-portal` (the dialogs fall
+back as on a Linux desktop without one, and tests that need it skip with
+exit code 77), and the accessibility bus where at-spi2 is installed. The
+sysroot must carry X11, ATK and GIO. The appliance's base has none, so the
+host is built only when `GUI_FORMS_FREEBSD_X11=1` says the sysroot carries
+them. Audio uses miniaudio's OSS backend (`sound(4)`).
+
+The test hosts are STXlib's FreeBSD appliance set up to run tests: a
+Raspberry Pi 4 on the LAN for arm64, and an amd64 VM on the build host for
+x86_64. Neither compiles, runs a CI runner or has an X server. The CI jobs
+`freebsd-arm64-test` and `freebsd-x86_64` (`native.yml`, turned on by the
+organization variable `FREEBSD_TEST_HOSTS=1`) cross-compile, write a run
+list, and run it with template_harness's `runner/freebsd-pi/run-job.sh`,
+which copies the job over ssh and runs it with STXlib's `stxtest`, each test
+under its own timeout of at most a minute. template_harness's
+`runner/freebsd-pi/README.md` covers writing the Pi's card, first boot and
+the job's ssh setup.
 
 ## Cross builds
 
@@ -183,7 +269,8 @@ folders, searched in order. A tool the build needs and the folder lacks
 stops the configure. Their outputs do not depend on the target (text, and a
 font pack that is little-endian throughout), but the native build must be
 of the same commit and control set. The localizable-literal plugin is built
-for the host's compiler, as in a native build.
+for the host's compiler, as in a native build, except in a FreeBSD build,
+which leaves it off.
 
 The SDK installs the mechanism as `GUIFormsHostTools.cmake`, which
 `GUIFormsConfig.cmake` loads, so a consumer's `gui_forms_add_form` runs the

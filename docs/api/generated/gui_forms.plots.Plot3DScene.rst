@@ -255,6 +255,10 @@ gui_forms::plots::Plot3DScene
 
       Draws the view into ``destination`` (premultiplied BGRA8, transparent where nothing is drawn, of device_extent(frame)) and lays out the labels. Builds the data mesh first when it is stale.
 
+   .. cpp:function:: Plot3DCheck render(const Plot3DFrame& frame, const graphics::GraphicsTarget& destination)
+
+      The same into a graphics target (a LiveSurface lease through the graphics engine's presenter), of device_extent(frame).
+
    .. cpp:function:: Plot3DHit hit(Point point) const
 
       What lies under ``point`` (logical, from the picture's top left) in the last picture; none before the first render, and none after an add, remove or clear until the next render (the picture's items are gone).

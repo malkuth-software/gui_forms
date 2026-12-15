@@ -38,12 +38,39 @@ kind ([GUI.Forms themes: the built-in themes](themes.md#the-built-in-themes)).
 | Descriptor | Meaning |
 |---|---|
 | `focus: dotted \| solid <width>` | the focus ring, 0 to 8px |
+| `focus-ring: <width> <offset>` | the window's focus ring in physical lengths, two `dpx` lengths of 1 to 64 device pixels each, `3dpx 2dpx` by default ([GUI.Forms input and focus: the focus ring](input-and-focus.md#the-focus-ring)) |
 | `pressed-offset: <x> <y>` | how far pressed content moves, -8 to 8px each |
 | `scroll-arrows: auto \| none` | whether scroll bars draw arrows |
 | `splitter-grip-reach: <length>` | how near the pointer comes before a split seam's dotted grip shows, 0 to 256px, 40px by default; 0 keeps it hidden |
+| `state-layers: <hover> <focus> <pressed> <dragged> <disabled-content> <disabled-ground>` | the state derivation's table, six fractions or percentages from 0 to 1, `8% 10% 12% 16% 38% 50%` by default; see [State colours from one rule](#state-colours-from-one-rule) |
 | compatibility colors | `face`, `face-light`, `paper`, `border`, `dark-border`, `text`, `disabled-text`, `accent`, `accent-light`, `link`, `visited-link`, read by controls outside the role model |
 
 Another descriptor is a warning; a value of the wrong kind refuses the sheet.
+
+### State colours from one rule
+
+A sheet writes a part's colours at rest. Its interaction states follow from them by one
+rule, which `StateLayerTable` (`gui_forms/theme/state_layers`) holds:
+
+- hover, focus (a visible focus), pressed and dragged lay the part's text colour over its
+  ground at the state's strength. Dragging outranks pressing, pressing outranks focus,
+  and focus outranks hover. Only the families a pointer or key acts on take a layer:
+  `button`, `accent-button`, `command-button`, `choice`, `editor`, `menu-item` and
+  `selection`. A hovered panel does not tint;
+- disabled keeps `disabled-content` of the alpha of the text, muted text, glyph and border
+  colours, and `disabled-ground` of the alpha of the fills. The surfaces other parts draw
+  over (`window`, `panel`, `card`, `popup`, `tool-tip`, `notice`) keep their colours,
+  because their children show the disabled look.
+
+The rule fills only unset slots. A slot is set when the rule that wins it names a state
+the rule derives: `:hover`, `:active`, `:focus`, `:focus-visible`, `:disabled`, or the
+captured or unavailable states. Such a slot is used as written. A theme adjusts the table
+only as a whole, through `state-layers`, never per family or control. Material's state
+layers work the same way. WinUI writes each state's brush per control instead.
+
+The lamp and lit-key effects keep their own language; only the derivation of state
+colours is shared. The rule is applied when a recipe resolves (the floor's records, the
+cascade's materials and the resolver's text), never per frame.
 
 ## Bases
 

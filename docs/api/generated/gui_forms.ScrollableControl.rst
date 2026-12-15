@@ -43,6 +43,9 @@ gui_forms::ScrollableControl
          enabled, minimum and maximum) are ignored. Turning it off scrolls back to
          the origin.
 
+      **has_scrollbars** : ``bool``
+         Whether scroll bars are shown: with auto_scroll, a bar stands beside the viewport on each axis that overflows; off, the bars take no space and show over the content only while it scrolls (autohide).
+
       **auto_scroll_margin** : ``Size``, default ``{0.0, 0.0}``
          Extra space added beyond the right-most and bottom-most child when the
          content size is computed, and kept around a control that
@@ -96,6 +99,12 @@ gui_forms::ScrollableControl
 
       **vscroll** : ``bool``, default ``false``
          Whether the vertical bar is visible; see :cpp:func:`hscroll <gui_forms::ScrollableControl::hscroll>`.
+
+      **scroll_bars_autohide** : ``bool``, read-only
+         The two scroll settings (owner, 2026-12-14): auto_scroll (true by default) scrolls the content when it overflows the space available; has_scrollbars (true by default) shows the bars. With both, a bar stands beside the viewport on each axis that overflows and on no other. Auto scroll without has_scrollbars is autohide: the bars take no space and show over the content's edge only while it scrolls (and scroll_autohide_delay_default after), with no third setting. The anchors are fixed at upper and left: when the content or the viewport changes size the scroll position, measured from the content's top and inline start, is kept (clamped to the new range), so the upper-left content point stays put. Right to left the inline start is the right, as for all scrolling here.
+
+      **scroll_bars_revealed** : ``bool``, read-only
+         Whether autohide's bars are showing now; always false without autohide.
 
       **last_scroll_event** : ``stxlib::Optional<ScrollEvent>``, read-only
          The most recent event raised by :cpp:func:`scroll <gui_forms::ScrollableControl::scroll>`, or empty if there has been none.
@@ -280,6 +289,10 @@ gui_forms::ScrollableControl
       enabled, minimum and maximum) are ignored. Turning it off scrolls back to
       the origin.
 
+   .. cpp:member:: bool has_scrollbars
+
+      Whether scroll bars are shown: with auto_scroll, a bar stands beside the viewport on each axis that overflows; off, the bars take no space and show over the content only while it scrolls (autohide).
+
    .. cpp:member:: Size auto_scroll_margin
 
       Extra space added beyond the right-most and bottom-most child when the
@@ -352,6 +365,14 @@ gui_forms::ScrollableControl
    .. cpp:function:: void set_vscroll(bool visible)
 
       Sets :cpp:func:`vscroll <gui_forms::ScrollableControl::vscroll>`; see the property's description above.
+
+   .. cpp:function:: bool scroll_bars_autohide() const noexcept
+
+      The two scroll settings (owner, 2026-12-14): auto_scroll (true by default) scrolls the content when it overflows the space available; has_scrollbars (true by default) shows the bars. With both, a bar stands beside the viewport on each axis that overflows and on no other. Auto scroll without has_scrollbars is autohide: the bars take no space and show over the content's edge only while it scrolls (and scroll_autohide_delay_default after), with no third setting. The anchors are fixed at upper and left: when the content or the viewport changes size the scroll position, measured from the content's top and inline start, is kept (clamped to the new range), so the upper-left content point stays put. Right to left the inline start is the right, as for all scrolling here.
+
+   .. cpp:function:: bool scroll_bars_revealed() const noexcept
+
+      Whether autohide's bars are showing now; always false without autohide.
 
    .. cpp:function:: stxlib::Optional<ScrollEvent> last_scroll_event() const noexcept
 
@@ -492,6 +513,14 @@ gui_forms::ScrollableControl
 
       Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
       stable ID. The base returns false.
+
+   .. cpp:function:: stxlib::Optional<SemanticScroll> semantic_scroll() const override
+
+      Both axes as percent of the reachable range (gui-study item 13).
+
+   .. cpp:function:: bool on_semantic_scroll(const SemanticScrollRequest& request) override
+
+      Overrides ``Control::on_semantic_scroll``: Scrolls as ``request`` asks, as the user's own scroll of that amount would (no other layout input changes). False when the control does not scroll that way. The window calls it for SemanticAction::scroll.
 
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
@@ -718,11 +747,11 @@ gui_forms::ScrollableControl
 
    .. cpp:member:: constexpr std::size_t scrollable_control_property_count
 
-      ScrollableControl's property table: Control's entries, then its own. Default: ``Control::control_property_count + 6U``.
+      ScrollableControl's property table: Control's entries, then its own. Default: ``Control::control_property_count + 7U``.
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ScrollableControl``. Members declared here and by the counterpart: 24 supported, 0 deferred, 1 excluded, 11 unclassified; 17 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ScrollableControl``. Members declared here and by the counterpart: 27 supported, 0 deferred, 1 excluded, 10 unclassified; 19 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -815,6 +844,14 @@ Counterpart: ``ScrollableControl``. Members declared here and by the counterpart
      - unclassified (untested)
    * - property
      - GUI.Forms-only
+     - ``scroll_bars_autohide``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``scroll_bars_revealed``
+     - supported
+   * - property
+     - GUI.Forms-only
      - ``scroll_event_revision``
      - unclassified (untested)
    * - property
@@ -824,7 +861,7 @@ Counterpart: ``ScrollableControl``. Members declared here and by the counterpart
    * - property
      - GUI.Forms-only
      - ``scroll_snap``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``scroll_snapshot``

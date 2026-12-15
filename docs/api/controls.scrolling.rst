@@ -19,6 +19,8 @@ Scrollable containers and scroll bars.
      - A scroll bar that runs horizontally.
    * - :cpp:class:`VScrollBar <gui_forms::VScrollBar>`
      - A scroll bar that runs vertically.
+   * - :cpp:class:`TimelineStrip <gui_forms::TimelineStrip>`
+     - Labels beside a scroll bar at their content positions (dates, section names), pushed by the subject; follows only the bar's range and value, and shows the section at the thumb while dragging.
 
 .. toctree::
    :hidden:
@@ -27,6 +29,7 @@ Scrollable containers and scroll bars.
    generated/gui_forms.ScrollBar
    generated/gui_forms.HScrollBar
    generated/gui_forms.VScrollBar
+   generated/gui_forms.TimelineStrip
 
 Related types
 -------------
@@ -36,13 +39,15 @@ Related types
    :widths: 35 65
 
    * - :cpp:class:`AutoScrollCapability <gui_forms::AutoScrollCapability>`
-     - Whether scroll bars appear when the content exceeds the client area (AutoScroll).
+     - Whether the content scrolls when it overflows the space available (AutoScroll); true by default, unlike Windows Forms.
    * - :cpp:class:`AutoScrollMarginCapability <gui_forms::AutoScrollMarginCapability>`
      - Logical space kept around the content when scrolling; nonnegative (AutoScrollMargin).
    * - :cpp:class:`AutoScrollMinSizeCapability <gui_forms::AutoScrollMinSizeCapability>`
      - Smallest logical content size scrolling allows for; nonnegative (AutoScrollMinSize).
    * - :cpp:class:`AutoScrollPositionCapability <gui_forms::AutoScrollPositionCapability>`
      - The scrolled content's offset, negated as Windows Forms reports it (AutoScrollPosition); a write scrolls to the given position, clamped at zero.
+   * - :cpp:class:`HasScrollbarsCapability <gui_forms::HasScrollbarsCapability>`
+     - Whether scroll bars are shown: with auto_scroll, a bar stands beside the viewport on each axis that overflows; off, the bars take no space and show over the content only while it scrolls (autohide).
    * - :cpp:class:`ScrollableControl::Parts <gui_forms::ScrollableControl::Parts>`
      - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`ScrollableControl::States <gui_forms::ScrollableControl::States>`
@@ -71,6 +76,10 @@ Related types
      - ScrollProperties is the owner-bound, per-axis state model for enabled/visible state, authored or automatic range increments, clamped position, orientation, and inspectable snapshot projection.
    * - :cpp:class:`ScrollSnapshot <gui_forms::ScrollSnapshot>`
      - ScrollSnapshot combines horizontal/vertical axis snapshots with auto-scroll policy, margin, minimum size, offset, and logical position.
+   * - :cpp:class:`TimelineLabel <gui_forms::TimelineLabel>`
+     - One label of a TimelineStrip: a content position, in the followed scroll bar's value units (from its minimum to its maximum), and the text shown there, such as a date or a section name.
+   * - :cpp:class:`TimelineStrip::Parts <gui_forms::TimelineStrip::Parts>`
+     - The parts it publishes, as dot members (see Control::Parts).
    * - :cpp:class:`WheelScrollsCapability <gui_forms::WheelScrollsCapability>`
      - Whether a wheel turn over the control, or bubbling unhandled from a descendant, scrolls the control natively; false leaves the wheel to the consumer (a compatibility layer's OnMouseWheel).
 
@@ -80,7 +89,7 @@ Related types
 
    ``#include <gui_forms/controls/scrollable_control_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/scrollable_control_capabilities.hpp>`)
 
-   Whether scroll bars appear when the content exceeds the client area (AutoScroll).
+   Whether the content scrolls when it overflows the space available (AutoScroll); true by default, unlike Windows Forms. With has_scrollbars off it is autohide.
 
 
    .. rubric:: Methods
@@ -91,7 +100,7 @@ Related types
 
    .. cpp:member:: PropertyCell<bool, AutoScrollCapability<Declaring>> auto_scroll
 
-      Whether scroll bars appear when the content exceeds the client area (AutoScroll). Default: ``{false}``.
+      Whether the content scrolls when it overflows the space available (AutoScroll); true by default, unlike Windows Forms. With has_scrollbars off it is autohide. Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -151,6 +160,25 @@ Related types
       Returns the current :cpp:member:`auto_scroll_position <gui_forms::AutoScrollPositionCapability::auto_scroll_position>`, read by the declaring class's ``read_view`` from the state that owns it; ``(*control).auto_scroll_position.read()`` calls it.
 
    .. cpp:member:: PropertyView<Point, AutoScrollPositionCapability<Declaring>> auto_scroll_position
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: template <typename Declaring> HasScrollbarsCapability
+
+   ``#include <gui_forms/controls/scrollable_control_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/scrollable_control_capabilities.hpp>`)
+
+   Whether scroll bars are shown: with auto_scroll, a bar stands beside the viewport on each axis that overflows; off, the bars take no space and show over the content only while it scrolls (autohide).
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static void assign(HasScrollbarsCapability& capability, bool incoming)
+
+      Writes the property: the declaring control's ``prepare_write`` sees the incoming value first and may refuse it, the cell stores it, and ``written`` runs only when the value changed.
+
+   .. cpp:member:: PropertyCell<bool, HasScrollbarsCapability<Declaring>> has_scrollbars
+
+      Whether scroll bars are shown: with auto_scroll, a bar stands beside the viewport on each axis that overflows; off, the bars take no space and show over the content only while it scrolls (autohide). Default: ``{true}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -246,7 +274,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: template <typename Declaring> ScrollableControlCapabilities : public AutoScrollCapability<Declaring>, public AutoScrollMarginCapability<Declaring>, public AutoScrollMinSizeCapability<Declaring>, public AutoScrollPositionCapability<Declaring>, public WheelScrollsCapability<Declaring>, public ScrollSnapCapability<Declaring>
+.. cpp:struct:: template <typename Declaring> ScrollableControlCapabilities : public AutoScrollCapability<Declaring>, public HasScrollbarsCapability<Declaring>, public AutoScrollMarginCapability<Declaring>, public AutoScrollMinSizeCapability<Declaring>, public AutoScrollPositionCapability<Declaring>, public WheelScrollsCapability<Declaring>, public ScrollSnapCapability<Declaring>
 
    ``#include <gui_forms/controls/scrollable_control_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/scrollable_control_capabilities.hpp>`)
 
@@ -257,7 +285,11 @@ Related types
 
    .. cpp:member:: bool auto_scroll
 
-      Whether scroll bars appear when the content exceeds the client area (AutoScroll).
+      Whether the content scrolls when it overflows the space available (AutoScroll); true by default, unlike Windows Forms. With has_scrollbars off it is autohide.
+
+   .. cpp:member:: bool has_scrollbars
+
+      Whether scroll bars are shown: with auto_scroll, a bar stands beside the viewport on each axis that overflows; off, the bars take no space and show over the content only while it scrolls (autohide).
 
    .. cpp:member:: Size auto_scroll_margin
 
@@ -609,6 +641,46 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: TimelineLabel final
+
+   ``#include <gui_forms/controls/timeline_strip.hpp>`` (:src:`source <include/gui_forms/controls/timeline_strip.hpp>`)
+
+   One label of a TimelineStrip: a content position, in the followed scroll bar's value units (from its minimum to its maximum), and the text shown there, such as a date or a section name.
+
+   .. cpp:member:: double position
+
+   .. cpp:member:: std::string text
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: TimelineStrip::Parts final
+
+   ``#include <gui_forms/controls/timeline_strip.hpp>`` (:src:`source <include/gui_forms/controls/timeline_strip.hpp>`)
+
+   The parts it publishes, as dot members (see Control::Parts).
+
+   .. cpp:member:: PartGeometry region
+
+      The :cpp:member:`region <gui_forms::TimelineStrip::Parts::region>` part of the control: its bounds, presence and states (PartGeometry).
+
+   .. cpp:member:: PartGeometry label
+
+      The :cpp:member:`label <gui_forms::TimelineStrip::Parts::label>` part of the control: its bounds, presence and states (PartGeometry).
+
+   .. cpp:member:: PartGeometry tick
+
+      The :cpp:member:`tick <gui_forms::TimelineStrip::Parts::tick>` part of the control: its bounds, presence and states (PartGeometry).
+
+   .. cpp:member:: PartGeometry thumb_label
+
+      The :cpp:member:`thumb_label <gui_forms::TimelineStrip::Parts::thumb_label>` part of the control: its bounds, presence and states (PartGeometry).
+
+   .. cpp:member:: PartGeometry thumb_text
+
+      The :cpp:member:`thumb_text <gui_forms::TimelineStrip::Parts::thumb_text>` part of the control: its bounds, presence and states (PartGeometry).
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: template <typename Declaring> WheelScrollsCapability
 
    ``#include <gui_forms/controls/scrollable_control_capabilities.hpp>`` (:src:`source <include/gui_forms/controls/scrollable_control_capabilities.hpp>`)
@@ -707,6 +779,14 @@ Functions, constants and aliases
 .. cpp:var:: constexpr FrameInterval scroll_repeat_interval_default
 
    Value: ``std::chrono::milliseconds(60)``.
+
+.. cpp:var:: constexpr FrameInterval scroll_autohide_delay_default
+
+   Autohide (auto_scroll on, has_scrollbars off): the bars show over the content while it scrolls and for this long after its last move, checked every scroll_autohide_check_interval; a held thumb, arrow or track keeps them. Value: ``std::chrono::milliseconds(900)``.
+
+.. cpp:var:: constexpr FrameInterval scroll_autohide_check_interval
+
+   Value: ``std::chrono::milliseconds(150)``.
 
 .. cpp:var:: constexpr double scroll_arrow_mark_extent
 

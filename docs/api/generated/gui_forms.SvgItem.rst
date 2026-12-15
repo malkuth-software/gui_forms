@@ -124,7 +124,7 @@ gui_forms::SvgItem
 
 .. rubric:: Windows Forms correspondence
 
-No Windows Forms counterpart. Members declared here and by the counterpart: 0 supported, 0 deferred, 0 excluded, 7 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+No Windows Forms counterpart. Members declared here and by the counterpart: 5 supported, 0 deferred, 0 excluded, 2 unclassified; 7 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -138,23 +138,23 @@ No Windows Forms counterpart. Members declared here and by the counterpart: 0 su
    * - property
      - GUI.Forms-only
      - ``intrinsic_size``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``item_error``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``shown_drawing``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``set_colours``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``set_document``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``set_drawing``

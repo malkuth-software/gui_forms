@@ -530,6 +530,9 @@ gui_forms::SurfaceRoot
       **layout_pass_sequence** : ``std::uint64_t``, read-only
          Advances with every layout pass (and once after the last of a flush), so a reader keyed on it sees every change of arranged bounds; the native accessibility trees key on it with semantic_generation (audit N95) instead of on every repaint.
 
+      **semantic_author_diagnostic_count** : ``std::uint64_t``, read-only
+         The author diagnostics debug builds write (gui-study item 17): once per focus change, at the first snapshot after it, when the focused node publishes the generic role or an empty name, one line on stderr naming the control and where it was made. Counts them since the window was made; 0 in release builds.
+
    :Events:
 
       **presentation_changed** : ``Event<const PresentationSettings&>``
@@ -558,6 +561,9 @@ gui_forms::SurfaceRoot
          window. A handler may request focus again; that move raises its own
          event afterwards. A :cpp:class:`DockSite <gui_forms::DockSite>` follows it to keep its workspace's active
          panel.
+
+      **focus_successor_proposed** : ``Event<FocusSuccession&>``
+         A focus successor (gui-study item 14). When the focused control is disabled, hidden, detached, made unfocusable or begins initialization, focus is dropped at once, as before, and the window keeps the control's place in tab order. At the next settle, unless focus was given elsewhere meanwhile, this event names the control and the proposed successor (FocusSuccession); then focus moves to the successor. Nothing runs inside the removal itself. A successor that cannot take focus by then gives way to the next candidate after it, then those before; focus stays with the window only when the scope has none. The window's own root withdrawn keeps restore_focus's rule instead. Root thread; a handler may close the window, which ends the move.
 
       **help_requested** : ``Event<HelpRequestEvent&>``
          Raised when help is asked of the window as a whole, as Windows Forms
@@ -857,6 +863,8 @@ gui_forms::SurfaceRoot
         - Performs an automation action, such as focus or press, and returns whether it was performed.
       * - :cpp:func:`reveal_semantic_control <gui_forms::SurfaceRoot::reveal_semantic_control>`
         - Scrolls the content of each ancestor of the control with runtime identity :cpp:func:`control <gui_forms::SurfaceRoot::control>` that scrolls (Control::reveal_focused_descendant, as focus does), innermost first, so the control shows: UI Automation's ScrollItem pattern and AppKit's scroll-to-visible.
+      * - :cpp:func:`replace_command_shortcuts <gui_forms::SurfaceRoot::replace_command_shortcuts>`
+        - Replaces ``shortcuts`` with the chords this window's accelerators bind to the command :cpp:func:`control <gui_forms::SurfaceRoot::control>` presents (Control::set_semantic_command), in the platform's text (semantic_shortcut_text), registration order; leaves them when the control presents no command or the window binds it to no key.
       * - :cpp:func:`semantic_text_layout <gui_forms::SurfaceRoot::semantic_text_layout>`
         - Fills ``layout`` (caller-owned storage, emptied first and reused) with the text layout of the control with runtime identity :cpp:func:`control <gui_forms::SurfaceRoot::control>`: its visual lines, graphemes and word starts, built only now (owner decision A-T1, 12.13).
       * - :cpp:func:`set_dispatch_wake_handler <gui_forms::SurfaceRoot::set_dispatch_wake_handler>`
@@ -1603,6 +1611,10 @@ gui_forms::SurfaceRoot
 
       Advances with every layout pass (and once after the last of a flush), so a reader keyed on it sees every change of arranged bounds; the native accessibility trees key on it with semantic_generation (audit N95) instead of on every repaint.
 
+   .. cpp:function:: std::uint64_t semantic_author_diagnostic_count() const noexcept
+
+      The author diagnostics debug builds write (gui-study item 17): once per focus change, at the first snapshot after it, when the focused node publishes the generic role or an empty name, one line on stderr naming the control and where it was made. Counts them since the window was made; 0 in release builds.
+
 
    .. rubric:: Events
 
@@ -1639,6 +1651,10 @@ gui_forms::SurfaceRoot
       window. A handler may request focus again; that move raises its own
       event afterwards. A :cpp:class:`DockSite <gui_forms::DockSite>` follows it to keep its workspace's active
       panel.
+
+   .. cpp:function:: Event<FocusSuccession&>& focus_successor_proposed() noexcept
+
+      A focus successor (gui-study item 14). When the focused control is disabled, hidden, detached, made unfocusable or begins initialization, focus is dropped at once, as before, and the window keeps the control's place in tab order. At the next settle, unless focus was given elsewhere meanwhile, this event names the control and the proposed successor (FocusSuccession); then focus moves to the successor. Nothing runs inside the removal itself. A successor that cannot take focus by then gives way to the next candidate after it, then those before; focus stays with the window only when the scope has none. The window's own root withdrawn keeps restore_focus's rule instead. Root thread; a handler may close the window, which ends the move.
 
    .. cpp:function:: Event<HelpRequestEvent&>& help_requested() noexcept
 
@@ -2368,6 +2384,10 @@ gui_forms::SurfaceRoot
 
       Scrolls the content of each ancestor of the control with runtime identity :cpp:func:`control <gui_forms::SurfaceRoot::control>` that scrolls (Control::reveal_focused_descendant, as focus does), innermost first, so the control shows: UI Automation's ScrollItem pattern and AppKit's scroll-to-visible. Focus and selection stay. A virtual child is revealed by naming the control that publishes it. False, changing nothing, for a runtime identity no attached control holds. UI thread only; while painting it is refused.
 
+   .. cpp:function:: void replace_command_shortcuts(const Control& control, std::vector<std::string>& shortcuts) const
+
+      Replaces ``shortcuts`` with the chords this window's accelerators bind to the command :cpp:func:`control <gui_forms::SurfaceRoot::control>` presents (Control::set_semantic_command), in the platform's text (semantic_shortcut_text), registration order; leaves them when the control presents no command or the window binds it to no key. The semantic snapshot calls it for each control's node.
+
    .. cpp:function:: SemanticTextResult semantic_text_layout(RuntimeId control, SemanticTextLayout& layout)
 
       Fills ``layout`` (caller-owned storage, emptied first and reused) with the text layout of the control with runtime identity :cpp:func:`control <gui_forms::SurfaceRoot::control>`: its visual lines, graphemes and word starts, built only now (owner decision A-T1, 12.13). Text is published on a control's own node, never on a virtual child. UI thread only, and not deferred: during paint it answers during_paint and the host asks again. A runtime identity no attached control holds answers stale_identity (interview GF017). Reading changes no text, selection or scroll position.
@@ -2531,6 +2551,30 @@ gui_forms::SurfaceRoot
       *Protected.*
 
       Resolves the band against its declaration and appearance, the theme's ``window`` rule, the presentation (high contrast, motion), the scale and full screen. A changed reserved width lays the window out again (the whole client area is damaged and the root marked, as for set_chrome_insets); otherwise a changed drawn color or corner damages the four strips only. Arms the flash wake while a flash runs and disconnects it otherwise. Root thread; does nothing on a root with no Window.
+
+   .. cpp:function:: void refresh_focus_ring()
+
+      *Protected.*
+
+      The focus ring at the settle (gui-study item 26): where the focused control lies now, read from committed geometry after the layout, whether the cue shows and its colours. A ring that moved damages its old and new rectangles in the overlay plane only: no control is invalidated. Arms the pulse wake while a ring shows and motion runs, and disconnects it otherwise. Root thread.
+
+   .. cpp:function:: void focus_ring_due(FrameTime now)
+
+      *Protected.*
+
+      The pulse wake: the gold breathes one step, the ring's rectangle is damaged in the overlay plane, and the next wake is armed.
+
+   .. cpp:function:: void paint_focus_ring(Painter& candidate, std::span<const Rect> painted)
+
+      *Protected.*
+
+      Draws the ring, clipped only to each painted rectangle: no control's clip or scroll viewport cuts it.
+
+   .. cpp:function:: void damage_focus_ring_rect(Rect ring)
+
+      *Protected.*
+
+      Damages ``ring``'s rectangle (its outline grown by its width) in the overlay plane and asks for a paint; nothing for an empty one.
 
    .. cpp:function:: void damage_band_strips(Insets widths)
 

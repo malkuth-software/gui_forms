@@ -115,7 +115,7 @@ Native builds target 64-bit processors. The browser host targets wasm32.
 | Platform | Architectures | Host and notes |
 |---|---|---|
 | macOS | arm64 | AppKit. Built on a Mac against the macOS 15.x SDK. Intel Macs are not a target |
-| Windows 10 and 11 | x86_64, arm64 | Win32, on STXlib's own C runtime over `ucrtbase.dll` ([Windows builds](../building/windows-builds.md)) |
+| Windows 10 and 11 | x86_64, arm64 | Win32, on STXlib's own C library, which imports `kernel32.dll` only ([Windows builds](../building/windows-builds.md)) |
 | Linux | x86_64, arm64 | X11, on glibc or musl. A Wayland session runs the X11 host through XWayland |
 | Web | wasm32 | GUI.Forms' browser host through Emscripten. CI does not build it |
 

@@ -53,6 +53,11 @@ gui_forms::ContainerControl
          container's, or :cpp:enumerator:`AutoValidate::enable_prevent_focus_change <gui_forms::AutoValidate::enable_prevent_focus_change>` when none
          sets one.
 
+      **lead_column** : ``std::shared_ptr<LeadColumn>``, read-only
+
+      **used_lead_width** : ``double``, read-only
+         The lead column's width, margins included, at the last layout; 0 without pairs.
+
    :Events:
 
       **auto_validate_changed** : ``Event<AutoValidate>``
@@ -60,7 +65,7 @@ gui_forms::ContainerControl
 
    :Inherited:
 
-      From :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`: properties :cpp:member:`auto_scroll <gui_forms::ScrollableControl::auto_scroll>`, :cpp:member:`auto_scroll_margin <gui_forms::ScrollableControl::auto_scroll_margin>`, :cpp:member:`auto_scroll_min_size <gui_forms::ScrollableControl::auto_scroll_min_size>`, :cpp:member:`auto_scroll_position <gui_forms::ScrollableControl::auto_scroll_position>`, :cpp:member:`wheel_scrolls <gui_forms::ScrollableControl::wheel_scrolls>`, :cpp:member:`scroll_snap <gui_forms::ScrollableControl::scroll_snap>`, :cpp:func:`scroll_position <gui_forms::ScrollableControl::scroll_position>`, :cpp:func:`viewport_rectangle <gui_forms::ScrollableControl::viewport_rectangle>`, :cpp:func:`horizontal_scroll <gui_forms::ScrollableControl::horizontal_scroll>`, :cpp:func:`vertical_scroll <gui_forms::ScrollableControl::vertical_scroll>`, :cpp:func:`hscroll <gui_forms::ScrollableControl::hscroll>`, :cpp:func:`vscroll <gui_forms::ScrollableControl::vscroll>`, :cpp:func:`last_scroll_event <gui_forms::ScrollableControl::last_scroll_event>`, :cpp:func:`scroll_event_revision <gui_forms::ScrollableControl::scroll_event_revision>`, :cpp:func:`scroll_snapshot <gui_forms::ScrollableControl::scroll_snapshot>`, :cpp:func:`scroll_target <gui_forms::ScrollableControl::scroll_target>`, :cpp:func:`scrolling_smoothly <gui_forms::ScrollableControl::scrolling_smoothly>`, :cpp:func:`parts <gui_forms::ScrollableControl::parts>`, :cpp:func:`states <gui_forms::ScrollableControl::states>`; events :cpp:func:`scroll <gui_forms::ScrollableControl::scroll>`; methods :cpp:func:`get_scroll_state <gui_forms::ScrollableControl::get_scroll_state>`, :cpp:func:`horizontal_scroll <gui_forms::ScrollableControl::horizontal_scroll>`, :cpp:func:`scroll_by <gui_forms::ScrollableControl::scroll_by>`, :cpp:func:`scroll_control_into_view <gui_forms::ScrollableControl::scroll_control_into_view>`, :cpp:func:`scroll_to <gui_forms::ScrollableControl::scroll_to>`, :cpp:func:`scrollable_control_property_entries <gui_forms::ScrollableControl::scrollable_control_property_entries>`, :cpp:func:`set_scroll_state <gui_forms::ScrollableControl::set_scroll_state>`, :cpp:func:`vertical_scroll <gui_forms::ScrollableControl::vertical_scroll>`.
+      From :cpp:class:`ScrollableControl <gui_forms::ScrollableControl>`: properties :cpp:member:`auto_scroll <gui_forms::ScrollableControl::auto_scroll>`, :cpp:member:`has_scrollbars <gui_forms::ScrollableControl::has_scrollbars>`, :cpp:member:`auto_scroll_margin <gui_forms::ScrollableControl::auto_scroll_margin>`, :cpp:member:`auto_scroll_min_size <gui_forms::ScrollableControl::auto_scroll_min_size>`, :cpp:member:`auto_scroll_position <gui_forms::ScrollableControl::auto_scroll_position>`, :cpp:member:`wheel_scrolls <gui_forms::ScrollableControl::wheel_scrolls>`, :cpp:member:`scroll_snap <gui_forms::ScrollableControl::scroll_snap>`, :cpp:func:`scroll_position <gui_forms::ScrollableControl::scroll_position>`, :cpp:func:`viewport_rectangle <gui_forms::ScrollableControl::viewport_rectangle>`, :cpp:func:`horizontal_scroll <gui_forms::ScrollableControl::horizontal_scroll>`, :cpp:func:`vertical_scroll <gui_forms::ScrollableControl::vertical_scroll>`, :cpp:func:`hscroll <gui_forms::ScrollableControl::hscroll>`, :cpp:func:`vscroll <gui_forms::ScrollableControl::vscroll>`, :cpp:func:`scroll_bars_autohide <gui_forms::ScrollableControl::scroll_bars_autohide>`, :cpp:func:`scroll_bars_revealed <gui_forms::ScrollableControl::scroll_bars_revealed>`, :cpp:func:`last_scroll_event <gui_forms::ScrollableControl::last_scroll_event>`, :cpp:func:`scroll_event_revision <gui_forms::ScrollableControl::scroll_event_revision>`, :cpp:func:`scroll_snapshot <gui_forms::ScrollableControl::scroll_snapshot>`, :cpp:func:`scroll_target <gui_forms::ScrollableControl::scroll_target>`, :cpp:func:`scrolling_smoothly <gui_forms::ScrollableControl::scrolling_smoothly>`, :cpp:func:`parts <gui_forms::ScrollableControl::parts>`, :cpp:func:`states <gui_forms::ScrollableControl::states>`; events :cpp:func:`scroll <gui_forms::ScrollableControl::scroll>`; methods :cpp:func:`get_scroll_state <gui_forms::ScrollableControl::get_scroll_state>`, :cpp:func:`horizontal_scroll <gui_forms::ScrollableControl::horizontal_scroll>`, :cpp:func:`scroll_by <gui_forms::ScrollableControl::scroll_by>`, :cpp:func:`scroll_control_into_view <gui_forms::ScrollableControl::scroll_control_into_view>`, :cpp:func:`scroll_to <gui_forms::ScrollableControl::scroll_to>`, :cpp:func:`scrollable_control_property_entries <gui_forms::ScrollableControl::scrollable_control_property_entries>`, :cpp:func:`set_scroll_state <gui_forms::ScrollableControl::set_scroll_state>`, :cpp:func:`vertical_scroll <gui_forms::ScrollableControl::vertical_scroll>`.
 
       It also has every member of :cpp:class:`Control <gui_forms::Control>` and :cpp:class:`Component <gui_forms::Component>`: geometry, layout, visibility, focus, input routing, painting and disposal.
 
@@ -80,6 +85,20 @@ gui_forms::ContainerControl
         - Validates the active control and each of its ancestors up to this container, raising their ``validating`` and ``validated`` events, and returns whether all of them accepted.
       * - :cpp:func:`validate_children <gui_forms::ContainerControl::validate_children>`
         - Validates every descendant selected by ``constraints`` and returns whether all accepted.
+      * - :cpp:func:`pair_children <gui_forms::ContainerControl::pair_children>`
+        - GUI.Forms pair (gui-study item 18; the form language's ``pair``): ``lead``, a caption or a glyph, beside ``subject``, the field it names.
+      * - :cpp:func:`remove_pair <gui_forms::ContainerControl::remove_pair>`
+        - Dissolves the pair holding ``member``; false when no pair holds it.
+      * - :cpp:func:`pair_subject <gui_forms::ContainerControl::pair_subject>`
+        - The other member of the pair, or null when the control is no lead (no subject) of a pair of this container.
+      * - :cpp:func:`pair_lead <gui_forms::ContainerControl::pair_lead>`
+        -  
+      * - :cpp:func:`run_children <gui_forms::ContainerControl::run_children>`
+        - GUI.Forms run (gui-study item 19; the form language's ``run``): two or more members laid out in document order along the container's main axis, distributed by ``distribute`` (RunDistribution) through their main-axis auto margins: the space the run fills is the free space of its line.
+      * - :cpp:func:`remove_run <gui_forms::ContainerControl::remove_run>`
+        - Dissolves the run holding ``member``; false when no run holds it.
+      * - :cpp:func:`share_lead_column <gui_forms::ContainerControl::share_lead_column>`
+        - GUI.Forms lead scope (gui-study item 20; ``lead-scope="yes"``): the container's pairs share ``column``'s width with every other container holding it; null gives the container a column of its own again.
 
    .. seealso::
 
@@ -181,6 +200,12 @@ gui_forms::ContainerControl
       container's, or :cpp:enumerator:`AutoValidate::enable_prevent_focus_change <gui_forms::AutoValidate::enable_prevent_focus_change>` when none
       sets one.
 
+   .. cpp:function:: std::shared_ptr<LeadColumn> lead_column() const noexcept
+
+   .. cpp:function:: double used_lead_width() const noexcept
+
+      The lead column's width, margins included, at the last layout; 0 without pairs.
+
 
    .. rubric:: Events
 
@@ -227,6 +252,32 @@ gui_forms::ContainerControl
       ``tab_stop`` to narrow the selection, and ``immediate_children`` to stop at
       direct children. An unknown flag throws ``std::invalid_argument``.
 
+   .. cpp:function:: void pair_children(const Control::Ptr& lead, const Control::Ptr& subject)
+
+      GUI.Forms pair (gui-study item 18; the form language's ``pair``): ``lead``, a caption or a glyph, beside ``subject``, the field it names. Every pair of the container shares one lead column, as wide as its widest lead (or a LeadColumn's, share_lead_column). A GridPanel puts the lead in its row's first column and the subject in the second, unless their item records place them; a FlexPanel column stands the lead in a column before its subject; a FlexPanel row lays the two side by side. Leads align to their subjects' first baselines. A Label lead labels its subject (Label::set_labelled_control): its text names a subject that has no name of its own, and its mnemonic focuses the subject. The two carry the paint-only facts :lead and :subject. Throws std::invalid_argument, changing nothing, unless the container lays out pairs (FlexPanel, GridPanel), both are distinct direct children and neither is in a pair already. UI thread.
+
+   .. cpp:function:: bool remove_pair(const Control& member)
+
+      Dissolves the pair holding ``member``; false when no pair holds it.
+
+   .. cpp:function:: Control::Ptr pair_subject(const Control& lead) const noexcept
+
+      The other member of the pair, or null when the control is no lead (no subject) of a pair of this container.
+
+   .. cpp:function:: Control::Ptr pair_lead(const Control& subject) const noexcept
+
+   .. cpp:function:: void run_children(RunAxis axis, RunDistribution distribute, const std::vector<RunMember>& members)
+
+      GUI.Forms run (gui-study item 19; the form language's ``run``): two or more members laid out in document order along the container's main axis, distributed by ``distribute`` (RunDistribution) through their main-axis auto margins: the space the run fills is the free space of its line. A run sets no gap and implies no contact. Each member publishes its position in the run and the run's size (a pair member as one). A FlexPanel lays runs out; while its main axis is not ``axis`` the members flow as plain items. Throws std::invalid_argument, changing nothing, unless the container lays out runs, there are two or more members, each is a direct child (a pair member is one of this container's pairs, lead first) and none is in a run already.
+
+   .. cpp:function:: bool remove_run(const Control& member)
+
+      Dissolves the run holding ``member``; false when no run holds it.
+
+   .. cpp:function:: void share_lead_column(std::shared_ptr<LeadColumn> column)
+
+      GUI.Forms lead scope (gui-study item 20; ``lead-scope="yes"``): the container's pairs share ``column``'s width with every other container holding it; null gives the container a column of its own again.
+
 
    .. rubric:: Extension points
 
@@ -240,15 +291,45 @@ gui_forms::ContainerControl
 
       Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.
 
+   .. cpp:function:: std::shared_ptr<const ChildRelations> child_relations() const override
+
+      The pairs, runs and lead column, to move with the children (Control::child_relations); null when the container keeps none.
+
+   .. cpp:function:: void set_child_relations(const std::shared_ptr<const ChildRelations>& relations) override
+
+      Replaces the pairs, runs and lead column with ``relations``, made again through pair_children, run_children and share_lead_column over this container's children; on a refusal the earlier ones are put back.
+
    .. cpp:function:: void append_interactions(std::vector<InteractionDeclaration>& interactions) const override
 
       *Protected.*
 
       Overrides ``Component::append_interactions``: Appends the type's own interactions to ``interactions``. A type with events of its own overrides this and calls its base type's first.
 
+   .. cpp:function:: void child_leaving(const Control& child) noexcept override
+
+      *Protected.*
+
+      Overrides ``Control::child_leaving``: Called by remove_child and by the child's disposal while ``child`` is still this control's child, just before it leaves: a container erases what it stores for the child (its child property values), so a child added again starts from the defaults. It may not mutate the tree.
+
+   .. cpp:function:: virtual bool lays_out_pairs() const noexcept
+
+      *Protected.*
+
+      Whether this container lowers pairs and runs in its layout: false here; FlexPanel answers both, GridPanel pairs.
+
+   .. cpp:function:: virtual bool lays_out_runs() const noexcept
+
+      *Protected.*
+
+   .. cpp:function:: double settle_lead_column()
+
+      *Protected.*
+
+      The lead column's width for this layout: the widest current lead's max-content margin box, shared through the lead column when one is set; kept as used_lead_width.
+
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ContainerControl``. Members declared here and by the counterpart: 12 supported, 0 deferred, 8 excluded, 0 unclassified; 4 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ContainerControl``. Members declared here and by the counterpart: 18 supported, 0 deferred, 8 excluded, 5 unclassified; 15 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -327,6 +408,14 @@ Counterpart: ``ContainerControl``. Members declared here and by the counterpart:
      - GUI.Forms-only
      - ``effective_auto_validate``
      - supported
+   * - property
+     - GUI.Forms-only
+     - ``lead_column``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``used_lead_width``
+     - supported
    * - method
      - GUI.Forms-only
      - ``clear_active_control``
@@ -337,5 +426,41 @@ Counterpart: ``ContainerControl``. Members declared here and by the counterpart:
      - supported
    * - method
      - GUI.Forms-only
+     - ``lays_out_pairs``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``lays_out_runs``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``pair_children``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``pair_lead``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``pair_subject``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``remove_pair``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``remove_run``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
      - ``request_active_control``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``run_children``
+     - supported
+   * - method
+     - GUI.Forms-only
+     - ``share_lead_column``
      - supported

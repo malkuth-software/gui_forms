@@ -5,7 +5,7 @@
 Drawing
 =======
 
-The renderer-neutral drawing vocabulary: bitmaps, brushes, paths, painters, framebuffers and live surfaces.
+The renderer-neutral drawing vocabulary: bitmaps, brushes, paths, painters, framebuffers, live surfaces, and the 2D and 3D scenes with their presenter.
 
 .. list-table::
    :class: autosummary longtable
@@ -107,28 +107,76 @@ Related types
      - FontSnapshot carries family, size, style bits, unit, and charset without a platform font handle.
    * - :cpp:class:`FontSubstitution <gui_drawing::FontSubstitution>`
      - One row of the font substitution table (``font_substitutions()``): the ``requested`` family name, matched ignoring ASCII case; the bundled ``family`` that answers it; whether the row is a substitution, an alias of one or a CSS generic name (``source``); how close the substitute is (``mapping``: metric-compatible or nearest); the substitution whose measurement it shares (``measured_as``); and the path of the measurement reports that justify its class (``evidence``).
+   * - :cpp:class:`GraphicsAdded <gui_forms::graphics::GraphicsAdded>`
+     - An add's outcome: the new node's id when check is ok.
+   * - :cpp:class:`GraphicsCamera3D <gui_forms::graphics::GraphicsCamera3D>`
+     - An orbit camera, as the 3D plots' (matplotlib's azim/elev): looking at ``target`` from ``distance``, turned ``azimuth_degrees`` about +z and raised ``elevation_degrees``; +z up.
+   * - :cpp:class:`GraphicsFrameSource <gui_forms::graphics::GraphicsFrameSource>`
+     - Anything else that draws whole frames into a graphics target (a 3D plot through Plot3DScene::render, a producer of its own).
+   * - :cpp:class:`GraphicsMaterial3D <gui_forms::graphics::GraphicsMaterial3D>`
+     - How an object is shaded: one colour, or its vertices' colours, lit by ambient + diffuse \* max(0, n.l) plus a Blinn highlight.
+   * - :cpp:class:`GraphicsMeshVertex <gui_forms::graphics::GraphicsMeshVertex>`
+     - A corner of a shaded mesh: a local position and its colour, interpolated across each triangle in linear light (GUI.Drawing's fill_triangles).
+   * - :cpp:class:`GraphicsNodeId <gui_forms::graphics::GraphicsNodeId>`
+     - A node of a scene: its slot and the slot's generation, so a removed node's id never names the node that takes its slot.
+   * - :cpp:class:`GraphicsPaint <gui_forms::graphics::GraphicsPaint>`
+     - How a node is filled, in the node's local space (a gradient moves and turns with its node), as Direct2D's solid, linear and radial brushes.
    * - :cpp:class:`GraphicsPath <gui_drawing::GraphicsPath>`
      - GraphicsPath is a bounded retained vector-geometry state machine with explicit figure boundaries, line/quadratic/cubic/polygon/rectangle/ellipse/arc/pie vocabulary, affine transformation, hit testing, cloning, bounds, and immutable snapshots.
+   * - :cpp:class:`GraphicsPresented <gui_forms::graphics::GraphicsPresented>`
+     -  
+   * - :cpp:class:`GraphicsPresenter <gui_forms::graphics::GraphicsPresenter>`
+     -  
    * - :cpp:class:`GraphicsRecorder <gui_drawing::GraphicsRecorder>`
      - GraphicsRecorder is a bounded thread-affine command transaction with explicit save-token stack discipline, retained transform/clip/quality state, validated resource snapshots, deterministic trace output, and a terminal close phase.
    * - :cpp:class:`GraphicsRecorder::TextItem <gui_drawing::GraphicsRecorder::TextItem>`
      - One string of draw_strings: its text (lent for the call), its origin, and its color.
+   * - :cpp:class:`GraphicsScene <gui_forms::graphics::GraphicsScene>`
+     -  
+   * - :cpp:class:`GraphicsScene3D <gui_forms::graphics::GraphicsScene3D>`
+     -  
    * - :cpp:class:`GraphicsState <gui_drawing::GraphicsState>`
      - GraphicsState is the complete transform, optional clip, smoothing, interpolation, pixel-offset, compositing, and compositing-quality state.
    * - :cpp:class:`GraphicsStateToken <gui_drawing::GraphicsStateToken>`
      - GraphicsStateToken is the nonzero exact LIFO identity of one saved recorder state.
+   * - :cpp:class:`GraphicsStatistics <gui_forms::graphics::GraphicsStatistics>`
+     - What one render did, for the stress exhibit's counter and the integrator's timing: nodes and triangles drawn, rectangles repaired, pixels written.
+   * - :cpp:class:`GraphicsStroke <gui_forms::graphics::GraphicsStroke>`
+     - A stroke's outline: width in local units, joins and caps as StrokeStyle's (dashes are not drawn; a dashed line is a path of its own pieces).
+   * - :cpp:class:`GraphicsTarget <gui_forms::graphics::GraphicsTarget>`
+     - Pixels a render writes: ``height`` rows of ``width`` BGRA8 premultiplied sRGB pixels (GUI.Forms' one pixel format), ``row_bytes`` apart.
+   * - :cpp:class:`GraphicsTransform <gui_forms::graphics::GraphicsTransform>`
+     - An affine map of the plane, as Direct2D's Matrix3x2F and System.Drawing's Matrix: x' = xx x + xy y + dx, y' = yx x + yy y + dy.
+   * - :cpp:class:`GraphicsTransform3D <gui_forms::graphics::GraphicsTransform3D>`
+     - An affine map of space, row-major: x' = m[0] x + m[1] y + m[2] z + m[3], and so on for y' (m[4..7]) and z' (m[8..11]).
+   * - :cpp:class:`GraphicsVector3 <gui_forms::graphics::GraphicsVector3>`
+     -  
+   * - :cpp:class:`GraphicsVertex3D <gui_forms::graphics::GraphicsVertex3D>`
+     - A mesh corner: position, normal (need not be unit) and colour.
    * - :cpp:class:`GridPatternStyle <gui_drawing::GridPatternStyle>`
      - A world-aligned grid for GraphicsRecorder::fill_grid_pattern: lines ``spacing`` apart through ``origin`` (the recorder's coordinates), every ``major_every``-th line from the origin in ``major``, the rest in ``minor``, each ``line_width`` wide.
    * - :cpp:class:`HatchBrush <gui_drawing::HatchBrush>`
      - HatchBrush retains one validated hatch vocabulary value plus foreground/background colors.
+   * - :cpp:class:`HostedAnswerRecord <gui_forms::HostedAnswerRecord>`
+     - The frame's answer to a request: the chosen paths (accepted file and folder dialogs), the chosen colour's RGBA in ``value``.
+   * - :cpp:class:`HostedAutomationCallRecord <gui_forms::HostedAutomationCallRecord>`
+     - A model's tool call routed by the frame: ``call`` the frame's number for it (nonzero, unique in the session; its reply names it), ``tool`` the tool, ``path`` the dotted path below the document (``main.canvas``; empty for the program's default window), the arguments as a JSON object with the path's members taken out, and ``model_cause`` whether the call is a model's (always, today: the frame forwards only model calls; the program runs it under the model's cause, so the dialogs it opens are the model's).
+   * - :cpp:class:`HostedAutomationReplied <gui_forms::HostedAutomationReplied>`
+     - The reply to a routed call arrived (take it with take_automation_reply).
+   * - :cpp:class:`HostedAutomationReplyRecord <gui_forms::HostedAutomationReplyRecord>`
+     - The program's reply: success with its text, structured JSON and images, or a failure with its error's value (ModelToolError), message, hint, detail and text.
    * - :cpp:class:`HostedClientInput <gui_forms::HostedClientInput>`
      - One input event the parent forwarded.
+   * - :cpp:class:`HostedCloseAnswered <gui_forms::HostedCloseAnswered>`
+     -  
    * - :cpp:class:`HostedConfigureRecord <gui_forms::HostedConfigureRecord>`
      - The parent's request, as the child receives it.
    * - :cpp:class:`HostedContent <gui_forms::HostedContent>`
      - What make_hosted_content makes: the program to start on a ContentSurface, and the input channel to its process.
    * - :cpp:class:`HostedContentOptions <gui_forms::HostedContentOptions>`
      - What ``make_hosted_content`` starts: the ``executable`` by absolute path (never looked up on ``PATH``) and its ``arguments``; ``slot_bytes``, each shared frame slot's size (frames larger than a slot are refused); ``start_timeout``, how long the program may take to send its hello before it is ended as failed (5000 ms by default); and ``stop_grace``, how long a stopped program may take to exit before it is killed (100 ms by default; keep it below the surface's termination grace).
+   * - :cpp:class:`HostedEnvironmentRecord <gui_forms::HostedEnvironmentRecord>`
+     - What the frame tells each document.
    * - :cpp:class:`HostedFrameRecord <gui_forms::HostedFrameRecord>`
      - A frame in a slot: its shape (as ContentFrame) and damage, in the slot's pixels from the slot's first byte.
    * - :cpp:class:`HostedFrameView <gui_forms::HostedFrameView>`
@@ -137,12 +185,48 @@ Related types
      - The application's end of the input channel: forwards input to the program, from the UI thread or any other.
    * - :cpp:class:`HostedKeyRecord <gui_forms::HostedKeyRecord>`
      - A key, as KeyEvent's numeric fields: action (u32), physical key (u32), modifiers (u32), repeat (u32, 0 or 1).
+   * - :cpp:class:`HostedKeyReturned <gui_forms::HostedKeyReturned>`
+     - A key the frame sent that the program left unhandled.
+   * - :cpp:class:`HostedLayerClosed <gui_forms::HostedLayerClosed>`
+     -  
+   * - :cpp:class:`HostedLayerPainted <gui_forms::HostedLayerPainted>`
+     - A layer's frame arrived (its surface holds it); the frame repaints the layer's view.
+   * - :cpp:class:`HostedLayerPlaced <gui_forms::HostedLayerPlaced>`
+     - A layer opened (``opened``), or its place, kind or title changed.
+   * - :cpp:class:`HostedLayerRecord <gui_forms::HostedLayerRecord>`
+     - One window of the program as a layer.
+   * - :cpp:class:`HostedLayerView <gui_forms::HostedLayerView>`
+     - One layer as the frame shows it.
+   * - :cpp:class:`HostedMenuArrived <gui_forms::HostedMenuArrived>`
+     -  
+   * - :cpp:class:`HostedMenuItemRecord <gui_forms::HostedMenuItemRecord>`
+     - One item of the program's main menu, flattened: ``parent`` is the item it lies in (an earlier item's id; empty for a top-level menu).
+   * - :cpp:class:`HostedMenuRecord <gui_forms::HostedMenuRecord>`
+     - The whole main menu, replacing the last one: item count (u32), the items.
    * - :cpp:class:`HostedMessage <gui_forms::HostedMessage>`
      - One message read from the channel.
    * - :cpp:class:`HostedMessageReader <gui_forms::HostedMessageReader>`
      - Splits a byte stream into messages, checking each header before its payload is buffered.
    * - :cpp:class:`HostedPointerRecord <gui_forms::HostedPointerRecord>`
      - A pointer event in the region's device pixels from its top left: action, button, modifiers, click count (u32 each), then x, y, wheel x, wheel y (f64 bits, u64 each).
+   * - :cpp:class:`HostedProgramLink <gui_forms::HostedProgramLink>`
+     -  
+   * - :cpp:class:`HostedPublishedRecord <gui_forms::HostedPublishedRecord>`
+     - What the frame shows for the program, at the end of the program's turn: the cursor over its layers (CursorKind's value), the input method's caret in the document layer's logical units and whether a text control has the keyboard there, and whether the document has unsaved changes (the frame's tab mark and ``documents``).
+   * - :cpp:class:`HostedReplyImage <gui_forms::HostedReplyImage>`
+     - An image of a reply.
+   * - :cpp:class:`HostedRequestRaised <gui_forms::HostedRequestRaised>`
+     - The program asked the frame for something (a dialog's request stays outstanding until send_answer or revoke_requests).
+   * - :cpp:class:`HostedRequestRecord <gui_forms::HostedRequestRecord>`
+     - One request.
+   * - :cpp:class:`HostedRequestsRevoked <gui_forms::HostedRequestsRevoked>`
+     - Outstanding requests ended without an answer from the frame: the program ended (its requests went with it).
+   * - :cpp:class:`HostedSemanticActionRecord <gui_forms::HostedSemanticActionRecord>`
+     - A semantic action on a node the frame stitched (accessibility, or a model's act on a stitched node): ``control`` the runtime ID of the node's control in the program, ``virtual_child`` the virtual child's stable ID (empty for the control's own node).
+   * - :cpp:class:`HostedSemanticsArrived <gui_forms::HostedSemanticsArrived>`
+     - A layer's semantic tree arrived (HostedLayerView::semantics holds it).
+   * - :cpp:class:`HostedStatePublished <gui_forms::HostedStatePublished>`
+     -  
    * - :cpp:class:`ImageAttributes <gui_drawing::ImageAttributes>`
      - ImageAttributes retains an optional finite 5x5 color matrix and bounded unique remap table under DrawingObject lifetime rules.
    * - :cpp:class:`ImageAttributesSnapshot <gui_drawing::ImageAttributesSnapshot>`
@@ -1480,6 +1564,174 @@ Related types
 
       The differential reports that justify the class, relative to the root of the gui_forms branch of malkuth-software/notes (the measurement records moved there from this repository); empty for a generic name.
 
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:struct:: GraphicsAdded final
+
+   ``#include <gui_forms/graphics/graphics_types/graphics_types.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_types/graphics_types.hpp>`)
+
+   An add's outcome: the new node's id when check is ok.
+
+   .. cpp:member:: GraphicsCheck check
+
+      Default: ``{GraphicsCheck::invalid_argument}``.
+
+   .. cpp:member:: GraphicsNodeId id
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:struct:: GraphicsCamera3D final
+
+   ``#include <gui_forms/graphics/graphics_scene3d/graphics_scene3d.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_scene3d/graphics_scene3d.hpp>`)
+
+   An orbit camera, as the 3D plots' (matplotlib's azim/elev): looking at ``target`` from ``distance``, turned ``azimuth_degrees`` about +z and raised ``elevation_degrees``; +z up.
+
+   .. cpp:member:: GraphicsVector3 target
+
+   .. cpp:member:: double distance
+
+      Default: ``{6.0}``.
+
+   .. cpp:member:: double elevation_degrees
+
+      Default: ``{25.0}``.
+
+   .. cpp:member:: double azimuth_degrees
+
+      Default: ``{-60.0}``.
+
+   .. cpp:member:: bool orthographic
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:class:: GraphicsFrameSource
+
+   ``#include <gui_forms/graphics/graphics_presenter/graphics_presenter.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_presenter/graphics_presenter.hpp>`)
+
+   Anything else that draws whole frames into a graphics target (a 3D plot through Plot3DScene::render, a producer of its own).
+
+
+   .. rubric:: Extension points
+
+   .. cpp:function:: virtual bool changed() const = 0
+
+      Whether the next frame differs from the last one drawn.
+
+   .. cpp:function:: virtual GraphicsCheck draw(const GraphicsTarget& target, GraphicsStatistics& statistics) = 0
+
+      Draws a whole opaque frame; a failure leaves the target unread.
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:struct:: GraphicsMaterial3D final
+
+   ``#include <gui_forms/graphics/graphics_scene3d/graphics_scene3d.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_scene3d/graphics_scene3d.hpp>`)
+
+   How an object is shaded: one colour, or its vertices' colours, lit by ambient + diffuse \* max(0, n.l) plus a Blinn highlight.
+
+   .. cpp:member:: Color color
+
+      Default: ``{40U, 110U, 200U, 255U}``.
+
+   .. cpp:member:: bool vertex_colors
+
+   .. cpp:member:: GraphicsLight3D light
+
+      Default: ``{GraphicsLight3D::headlight}``.
+
+   .. cpp:member:: GraphicsVector3 light_direction
+
+      Default: ``{-0.5, -0.5, 1.0}``.
+
+   .. cpp:member:: double ambient
+
+      Default: ``{0.3}``.
+
+   .. cpp:member:: double diffuse
+
+      Default: ``{0.7}``.
+
+   .. cpp:member:: double specular
+
+      Default: ``{0.25}``.
+
+   .. cpp:member:: double shininess
+
+      Default: ``{32.0}``.
+
+   .. cpp:member:: bool cull_back_faces
+
+      Closed solids: leave out the faces turned away from the eye (half the triangles). Off for open surfaces seen from both sides. Default: ``{true}``.
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:struct:: GraphicsMeshVertex final
+
+   ``#include <gui_forms/graphics/graphics_types/graphics_types.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_types/graphics_types.hpp>`)
+
+   A corner of a shaded mesh: a local position and its colour, interpolated across each triangle in linear light (GUI.Drawing's fill_triangles).
+
+   .. cpp:member:: Point position
+
+   .. cpp:member:: Color color
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:struct:: GraphicsNodeId final
+
+   ``#include <gui_forms/graphics/graphics_types/graphics_types.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_types/graphics_types.hpp>`)
+
+   A node of a scene: its slot and the slot's generation, so a removed node's id never names the node that takes its slot.
+
+   .. cpp:member:: std::uint32_t slot
+
+   .. cpp:member:: std::uint32_t generation
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:struct:: GraphicsPaint final
+
+   ``#include <gui_forms/graphics/graphics_types/graphics_types.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_types/graphics_types.hpp>`)
+
+   How a node is filled, in the node's local space (a gradient moves and turns with its node), as Direct2D's solid, linear and radial brushes. Stops mix in ``interpolation``'s space (linear light by default, as the material kernel does); colours are straight (not premultiplied) sRGB.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static GraphicsPaint solid(Color color) noexcept
+
+   .. cpp:function:: static GraphicsPaint linear(Point start, Point end, std::span<const GradientStop> stops, GradientSpreadMode spread) noexcept
+
+      Stops past maximum_gradient_stops are left out; the scene refuses stops valid_gradient_stops refuses.
+
+   .. cpp:function:: static GraphicsPaint radial(Point centre, double radius, std::span<const GradientStop> stops, GradientSpreadMode spread) noexcept
+
+   .. cpp:member:: GraphicsPaintKind kind
+
+      Default: ``{GraphicsPaintKind::solid}``.
+
+   .. cpp:member:: Color color
+
+   .. cpp:member:: Point start
+
+      Linear: from :cpp:member:`start <gui_forms::graphics::GraphicsPaint::start>` (offset 0) to :cpp:member:`end <gui_forms::graphics::GraphicsPaint::end>` (offset 1). Radial: centred on :cpp:member:`start <gui_forms::graphics::GraphicsPaint::start>`, offset 1 at :cpp:member:`radius <gui_forms::graphics::GraphicsPaint::radius>`.
+
+   .. cpp:member:: Point end
+
+   .. cpp:member:: double radius
+
+   .. cpp:member:: std::array<GradientStop, maximum_gradient_stops> stops
+
+   .. cpp:member:: std::size_t stop_count
+
+   .. cpp:member:: GradientSpreadMode spread
+
+      Default: ``{GradientSpreadMode::pad}``.
+
+   .. cpp:member:: GradientInterpolation interpolation
+
+      Default: ``{GradientInterpolation::linear_light}``.
+
 .. cpp:namespace:: gui_drawing
 
 .. cpp:class:: GraphicsPath final : public DrawingObject
@@ -1604,6 +1856,69 @@ Related types
    .. cpp:member:: constexpr std::size_t maximum_flattened_points
 
       The most points one flattening writes (2^24, 128 MiB of PointF): a tolerance tiny against the path's size is refused, not truncated. Default: ``16'777'216``.
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:struct:: GraphicsPresented final
+
+   ``#include <gui_forms/graphics/graphics_presenter/graphics_presenter.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_presenter/graphics_presenter.hpp>`)
+
+   .. cpp:member:: GraphicsPresentOutcome outcome
+
+      Default: ``{GraphicsPresentOutcome::unchanged}``.
+
+   .. cpp:member:: GraphicsCheck check
+
+      Default: ``{GraphicsCheck::ok}``.
+
+   .. cpp:member:: GraphicsStatistics statistics
+
+   .. cpp:member:: std::uint64_t draw_microseconds
+
+      Microseconds spent settling and drawing the frame (not presenting it).
+
+   .. cpp:member:: std::uint64_t generation
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:class:: GraphicsPresenter final
+
+   ``#include <gui_forms/graphics/graphics_presenter/graphics_presenter.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_presenter/graphics_presenter.hpp>`)
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: GraphicsPresenter() noexcept = default
+
+      A presenter with no surface until the first resize.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: const std::shared_ptr<LiveSurface>& surface() const noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: bool resize(std::uint32_t width, std::uint32_t height)
+
+      Gives the surface ``width`` by ``height`` device pixels (made on the first call). False when the surface refuses (a write lease is held); throws what LiveSurface::create and reconfigure throw.
+
+   .. cpp:function:: GraphicsPresented present(GraphicsScene& scene)
+
+      One frame of ``scene`` (its extent set to the surface's first).
+
+   .. cpp:function:: GraphicsPresented present(GraphicsScene3D& scene)
+
+      One frame of ``scene``, drawn whole when it changed.
+
+   .. cpp:function:: GraphicsPresented present(GraphicsFrameSource& source)
+
+      One whole frame of ``source`` when it changed.
+
+   .. cpp:member:: constexpr std::size_t kept_frames
+
+      The frames whose damage is kept for buffer-age repair; a buffer older than that is repaired whole. Default: ``8U``.
 
 .. cpp:namespace:: gui_drawing
 
@@ -1841,6 +2156,158 @@ Related types
 
    .. cpp:member:: Color color
 
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:class:: GraphicsScene final
+
+   ``#include <gui_forms/graphics/graphics_scene/graphics_scene.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_scene/graphics_scene.hpp>`)
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: GraphicsScene()
+
+   .. cpp:function:: GraphicsScene(GraphicsScene&& other) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: std::size_t node_count() const noexcept
+
+   .. cpp:function:: std::span<const Rect> damage() const& noexcept
+
+      The damage settled since the last take_damage, in whole device pixels, at most GraphicsScene::maximum_damage_rectangles (merged beyond it); the whole extent after a new extent, background or view, or a settle short of memory.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: GraphicsAdded add_fill(PaintPathView path, PolygonFillRule rule, const GraphicsPaint& paint)
+
+      -- nodes ---------------------------------------------------------------- A filled path (local coordinates), copied. invalid_argument for a path valid_paint_path refuses or a paint the scene cannot draw.
+
+   .. cpp:function:: GraphicsAdded add_stroke(PaintPathView path, const GraphicsStroke& stroke, const GraphicsPaint& paint)
+
+      A stroked path: its outline ``stroke`` wide, filled with ``paint``.
+
+   .. cpp:function:: GraphicsAdded add_mesh(std::span<const GraphicsMeshVertex> vertices, std::span<const std::uint32_t> indices)
+
+      A shaded mesh: ``indices`` three per triangle into ``vertices``.
+
+   .. cpp:function:: GraphicsCheck remove(GraphicsNodeId node)
+
+   .. cpp:function:: void clear() noexcept
+
+      Removes every node; the background and view stay.
+
+   .. cpp:function:: bool contains(GraphicsNodeId node) const noexcept
+
+   .. cpp:function:: GraphicsCheck settle()
+
+      -- settle and draw ---------------------------------------------------------- Derives what changed since the last settle and adds its device pixels (old bounds and new) to the pending damage. out_of_memory leaves the damage covering the whole extent, so the next render repairs all.
+
+   .. cpp:function:: void take_damage() noexcept
+
+      Clears the pending damage (the presenter took it into a frame).
+
+   .. cpp:function:: GraphicsCheck render(const GraphicsTarget& target, std::span<const Rect> region, GraphicsStatistics& statistics)
+
+      Draws ``region`` (device pixels, clipped to the target) into ``target`` from the settled scene: background first, then the nodes meeting each rectangle in draw order. A rectangle drawn twice gives the same pixels. invalid_target writes nothing; out_of_memory may leave a rectangle part drawn (the caller repairs it whole next frame).
+
+   .. cpp:function:: GraphicsCheck set_transform(GraphicsNodeId node, const GraphicsTransform& transform)
+
+   .. cpp:function:: GraphicsCheck set_paint(GraphicsNodeId node, const GraphicsPaint& paint)
+
+   .. cpp:function:: GraphicsCheck set_path(GraphicsNodeId node, PaintPathView path)
+
+      A new shape for a fill or stroke node (its rule or stroke kept).
+
+   .. cpp:function:: GraphicsCheck set_stroke(GraphicsNodeId node, const GraphicsStroke& stroke)
+
+   .. cpp:function:: GraphicsCheck set_mesh_vertices(GraphicsNodeId node, std::span<const GraphicsMeshVertex> vertices)
+
+      New corner colours and positions for a mesh node (same counts).
+
+   .. cpp:function:: GraphicsCheck set_visible(GraphicsNodeId node, bool visible)
+
+   .. cpp:function:: void set_background(Color color) noexcept
+
+      -- the view --------------------------------------------------------------- The opaque ground every repaired pixel starts from.
+
+   .. cpp:function:: GraphicsCheck set_view_transform(const GraphicsTransform& transform)
+
+      Local-to-device for the whole scene (the surface's device scale, a pan or zoom), applied after each node's own transform.
+
+   .. cpp:function:: void set_extent(std::uint32_t width, std::uint32_t height) noexcept
+
+      The device size drawn: a change damages everything.
+
+   .. cpp:member:: constexpr std::size_t maximum_damage_rectangles
+
+      Default: ``32U``.
+
+   .. cpp:member:: constexpr double flattening_tolerance
+
+      Device pixels of tolerance between a curve and its flattened chords. Default: ``0.2``.
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:class:: GraphicsScene3D final
+
+   ``#include <gui_forms/graphics/graphics_scene3d/graphics_scene3d.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_scene3d/graphics_scene3d.hpp>`)
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: GraphicsScene3D()
+
+   .. cpp:function:: GraphicsScene3D(GraphicsScene3D&& other) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: std::size_t object_count() const noexcept
+
+   .. cpp:function:: bool changed() const noexcept
+
+      Whether anything changed since the last render (a presenter skips the frame otherwise).
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: GraphicsAdded add_mesh(std::span<const GraphicsVertex3D> vertices, std::span<const std::uint32_t> indices, const GraphicsMaterial3D& material)
+
+      A mesh in local space: ``indices`` three per triangle into ``vertices``, counter-clockwise seen from outside when the material culls.
+
+   .. cpp:function:: GraphicsAdded add_sphere(double radius, std::uint32_t rings, std::uint32_t segments, const GraphicsMaterial3D& material)
+
+      A sphere of ``radius`` about the origin, ``rings`` (3 to 512) by ``segments`` (3 to 1024).
+
+   .. cpp:function:: GraphicsAdded add_torus(double major, double minor, std::uint32_t rings, std::uint32_t segments, const GraphicsMaterial3D& material)
+
+      A torus about +z: tube of ``minor`` radius round a circle of ``major``.
+
+   .. cpp:function:: GraphicsCheck remove(GraphicsNodeId object)
+
+   .. cpp:function:: bool contains(GraphicsNodeId object) const noexcept
+
+   .. cpp:function:: GraphicsCheck render(const GraphicsTarget& target, GraphicsStatistics& statistics)
+
+      Draws the whole frame into ``target``. A failed render leaves the target as it was.
+
+   .. cpp:function:: GraphicsCheck set_transform(GraphicsNodeId object, const GraphicsTransform3D& transform)
+
+   .. cpp:function:: GraphicsCheck set_material(GraphicsNodeId object, const GraphicsMaterial3D& material)
+
+   .. cpp:function:: GraphicsCheck set_visible(GraphicsNodeId object, bool visible)
+
+   .. cpp:function:: GraphicsCheck set_camera(const GraphicsCamera3D& camera)
+
+   .. cpp:function:: void set_background(Color color) noexcept
+
+   .. cpp:function:: GraphicsCheck set_supersample(std::uint32_t samples)
+
+      Samples per pixel along each axis, 1 to 4 (anti-aliasing).
+
 .. cpp:namespace:: gui_drawing
 
 .. cpp:struct:: GraphicsState final
@@ -1882,6 +2349,192 @@ Related types
    GraphicsStateToken is the nonzero exact LIFO identity of one saved recorder state.
 
    .. cpp:member:: std::uint64_t value
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:struct:: GraphicsStatistics final
+
+   ``#include <gui_forms/graphics/graphics_types/graphics_types.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_types/graphics_types.hpp>`)
+
+   What one render did, for the stress exhibit's counter and the integrator's timing: nodes and triangles drawn, rectangles repaired, pixels written.
+
+   .. cpp:member:: std::uint64_t nodes_drawn
+
+   .. cpp:member:: std::uint64_t triangles_drawn
+
+   .. cpp:member:: std::uint64_t triangles_culled
+
+   .. cpp:member:: std::uint64_t rectangles_repaired
+
+   .. cpp:member:: std::uint64_t pixels_repaired
+
+   .. cpp:member:: std::uint64_t outlines_rebuilt
+
+      Paths flattened again (a shape or a large scale change), against nodes only moved (their outlines transformed).
+
+   .. cpp:member:: std::uint64_t outlines_moved
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:struct:: GraphicsStroke final
+
+   ``#include <gui_forms/graphics/graphics_types/graphics_types.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_types/graphics_types.hpp>`)
+
+   A stroke's outline: width in local units, joins and caps as StrokeStyle's (dashes are not drawn; a dashed line is a path of its own pieces).
+
+   .. cpp:member:: double width
+
+      Default: ``{1.0}``.
+
+   .. cpp:member:: StrokeJoin join
+
+      Default: ``{StrokeJoin::miter}``.
+
+   .. cpp:member:: double miter_limit
+
+      Default: ``{4.0}``.
+
+   .. cpp:member:: StrokeCap cap
+
+      Default: ``{StrokeCap::butt}``.
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:struct:: GraphicsTarget final
+
+   ``#include <gui_forms/graphics/graphics_types/graphics_types.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_types/graphics_types.hpp>`)
+
+   Pixels a render writes: ``height`` rows of ``width`` BGRA8 premultiplied sRGB pixels (GUI.Forms' one pixel format), ``row_bytes`` apart.
+
+   .. cpp:member:: std::span<std::byte> pixels
+
+   .. cpp:member:: std::uint32_t width
+
+   .. cpp:member:: std::uint32_t height
+
+   .. cpp:member:: std::size_t row_bytes
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:struct:: GraphicsTransform final
+
+   ``#include <gui_forms/graphics/graphics_types/graphics_types.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_types/graphics_types.hpp>`)
+
+   An affine map of the plane, as Direct2D's Matrix3x2F and System.Drawing's Matrix: x' = xx x + xy y + dx, y' = yx x + yy y + dy.
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: double linear_scale() const noexcept
+
+      The map's area scale's square root: how many device units one local unit spans on average (the flattening tolerance follows it).
+
+   .. cpp:function:: bool finite() const noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static constexpr GraphicsTransform identity() noexcept
+
+   .. cpp:function:: static constexpr GraphicsTransform translation(double x, double y) noexcept
+
+   .. cpp:function:: static constexpr GraphicsTransform scaling(double x, double y) noexcept
+
+   .. cpp:function:: static GraphicsTransform rotation(double radians) noexcept
+
+      A turn of ``radians`` about the origin, clockwise on a y-down surface.
+
+   .. cpp:function:: constexpr GraphicsTransform then(const GraphicsTransform& after) const noexcept
+
+      This map followed by ``after``.
+
+   .. cpp:function:: constexpr Point apply(Point point) const noexcept
+
+   .. cpp:member:: double xx
+
+      Default: ``{1.0}``.
+
+   .. cpp:member:: double yx
+
+   .. cpp:member:: double xy
+
+   .. cpp:member:: double yy
+
+      Default: ``{1.0}``.
+
+   .. cpp:member:: double dx
+
+   .. cpp:member:: double dy
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:struct:: GraphicsTransform3D final
+
+   ``#include <gui_forms/graphics/graphics_scene3d/graphics_scene3d.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_scene3d/graphics_scene3d.hpp>`)
+
+   An affine map of space, row-major: x' = m[0] x + m[1] y + m[2] z + m[3], and so on for y' (m[4..7]) and z' (m[8..11]).
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: bool finite() const noexcept
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: static GraphicsTransform3D translation(double x, double y, double z) noexcept
+
+   .. cpp:function:: static GraphicsTransform3D scaling(double x, double y, double z) noexcept
+
+   .. cpp:function:: static GraphicsTransform3D rotation_x(double radians) noexcept
+
+      Right-handed turns of ``radians`` about each axis.
+
+   .. cpp:function:: static GraphicsTransform3D rotation_y(double radians) noexcept
+
+   .. cpp:function:: static GraphicsTransform3D rotation_z(double radians) noexcept
+
+   .. cpp:function:: GraphicsTransform3D then(const GraphicsTransform3D& after) const noexcept
+
+      This map followed by ``after``.
+
+   .. cpp:function:: GraphicsVector3 apply(GraphicsVector3 point) const noexcept
+
+   .. cpp:function:: GraphicsVector3 apply_normal(GraphicsVector3 normal) const noexcept
+
+      A normal under the map (the inverse transpose of its linear part, so a non-uniform scale keeps normals perpendicular), not normalised.
+
+   .. cpp:member:: std::array<double, 12> m
+
+      Default: ``{1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0}``.
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:struct:: GraphicsVector3 final
+
+   ``#include <gui_forms/graphics/graphics_scene3d/graphics_scene3d.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_scene3d/graphics_scene3d.hpp>`)
+
+   .. cpp:member:: double x
+
+   .. cpp:member:: double y
+
+   .. cpp:member:: double z
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:struct:: GraphicsVertex3D final
+
+   ``#include <gui_forms/graphics/graphics_scene3d/graphics_scene3d.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_scene3d/graphics_scene3d.hpp>`)
+
+   A mesh corner: position, normal (need not be unit) and colour.
+
+   .. cpp:member:: GraphicsVector3 position
+
+   .. cpp:member:: GraphicsVector3 normal
+
+      Default: ``{0.0, 0.0, 1.0}``.
+
+   .. cpp:member:: Color color
 
 .. cpp:namespace:: gui_drawing
 
@@ -1933,11 +2586,85 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: HostedAnswerRecord final
+
+   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
+
+   The frame's answer to a request: the chosen paths (accepted file and folder dialogs), the chosen colour's RGBA in ``value``. On the wire: request (u64), outcome, value (u32 each), the paths (u32 count, texts).
+
+   .. cpp:member:: std::uint64_t request
+
+   .. cpp:member:: HostedAnswerOutcome outcome
+
+      Default: ``{HostedAnswerOutcome::cancelled}``.
+
+   .. cpp:member:: std::uint32_t value
+
+   .. cpp:member:: std::vector<std::string> paths
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedAutomationCallRecord final
+
+   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
+
+   A model's tool call routed by the frame: ``call`` the frame's number for it (nonzero, unique in the session; its reply names it), ``tool`` the tool, ``path`` the dotted path below the document (``main.canvas``; empty for the program's default window), the arguments as a JSON object with the path's members taken out, and ``model_cause`` whether the call is a model's (always, today: the frame forwards only model calls; the program runs it under the model's cause, so the dialogs it opens are the model's). On the wire: call (u64), model_cause (u32), tool, path, arguments (texts).
+
+   .. cpp:member:: std::uint64_t call
+
+   .. cpp:member:: bool model_cause
+
+      Default: ``{true}``.
+
+   .. cpp:member:: std::string tool
+
+   .. cpp:member:: std::string path
+
+   .. cpp:member:: std::string arguments_json
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedAutomationReplied final
+
+   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
+
+   The reply to a routed call arrived (take it with take_automation_reply).
+
+   .. cpp:member:: std::uint64_t call
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedAutomationReplyRecord final
+
+   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
+
+   The program's reply: success with its text, structured JSON and images, or a failure with its error's value (ModelToolError), message, hint, detail and text. On the wire: call (u64), succeeded, error (u32 each), text, structured, message, hint, detail (texts), image count (u32), each image's mime type (text) and bytes (u32 length, bytes).
+
+   .. cpp:member:: std::uint64_t call
+
+   .. cpp:member:: bool succeeded
+
+   .. cpp:member:: std::uint32_t error
+
+   .. cpp:member:: std::string text
+
+   .. cpp:member:: std::string structured_json
+
+   .. cpp:member:: std::string message
+
+   .. cpp:member:: std::string hint
+
+   .. cpp:member:: std::string detail_json
+
+   .. cpp:member:: std::vector<HostedReplyImage> images
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: HostedClientInput final
 
    ``#include <gui_forms/content/hosted/hosted_client.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_client.hpp>`)
 
-   One input event the parent forwarded. ``kind`` is key, text, pointer or focus and says which fields are set. They arrive in the order the surface received them (ContentSurface::start_hosted_content).
+   One input event the parent forwarded. ``kind`` is key, text, pointer or focus and says which fields are set. They arrive in the order the surface received them (ContentSurface::start_hosted_content). A hosted program (role() is HostedRole::program) receives the program kinds as well: layer_key (``sequence``, ``key``), layer_text (``text``, ``composing``), layer_pointer (``layer``, ``pointer``), layer_focus (``layer``, ``focused``), layer_dismiss (``layer``), environment (``environment``) and close_query (``query``); answer, semantic_action and automation_call arrive as their payload (``payload``), for the hosted host to decode.
 
    .. cpp:member:: HostedMessageKind kind
 
@@ -1952,6 +2679,26 @@ Related types
    .. cpp:member:: bool composing
 
    .. cpp:member:: bool focused
+
+   .. cpp:member:: std::uint32_t layer
+
+   .. cpp:member:: std::uint64_t sequence
+
+   .. cpp:member:: std::uint64_t query
+
+   .. cpp:member:: HostedEnvironmentRecord environment
+
+   .. cpp:member:: std::vector<std::byte> payload
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedCloseAnswered final
+
+   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
+
+   .. cpp:member:: std::uint64_t query
+
+   .. cpp:member:: bool allowed
 
 .. cpp:namespace:: gui_forms
 
@@ -1983,6 +2730,10 @@ Related types
 
    .. cpp:member:: HostedInput input
 
+   .. cpp:member:: HostedProgramLink link
+
+      A program's link (HostedRole::program); empty for hosted content.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: HostedContentOptions final
@@ -2010,6 +2761,42 @@ Related types
    .. cpp:member:: std::chrono::milliseconds stop_grace
 
       How long a stopped program may take to exit before it is killed. Keep it below the surface's termination grace, so the process is ended before the surface stops waiting. Default: ``{default_hosted_stop_grace}``.
+
+   .. cpp:member:: HostedRole role
+
+      Hosted content, or a GUI.Forms program that runs as a document of a frame program (hosted_program.hpp). A program's role is named to it in its environment; its link is made beside it. Default: ``{HostedRole::content}``.
+
+   .. cpp:member:: FilePath output_path
+
+      Where the program's standard output and error go, appended to the file (created when absent); empty keeps the application's own, or the null device where it has none.
+
+   .. cpp:member:: std::vector<std::byte> greeting
+
+      One whole message (append_hosted_message) queued for the program at its hello, before its configure: a frame's environment, so a document's first window has its name, theme and recovery path without waiting. Empty for none.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedEnvironmentRecord final
+
+   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
+
+   What the frame tells each document. The theme is named, never sent compiled: the child builds the same theme with its own GUI.Forms (``default``, or a familiar theme's id; an id the child does not know leaves its theme as it is). On the wire: generation (u64), theme, document (texts), the file roots (u32 count, then texts), recovery_path (text).
+
+   .. cpp:member:: std::uint64_t generation
+
+   .. cpp:member:: std::string theme
+
+   .. cpp:member:: std::string document
+
+      The document's name in the frame's paths (``doc2``).
+
+   .. cpp:member:: std::vector<std::string> file_roots
+
+      The folders a model's paths may lie in (--mcp-files and the frame's own document roots), applied by the child to its file dialogs.
+
+   .. cpp:member:: std::string recovery_path
+
+      Where the child writes its recovery copy; empty for none.
 
 .. cpp:namespace:: gui_forms
 
@@ -2112,6 +2899,158 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: HostedKeyReturned final
+
+   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
+
+   A key the frame sent that the program left unhandled.
+
+   .. cpp:member:: std::uint64_t sequence
+
+   .. cpp:member:: KeyEvent key
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedLayerClosed final
+
+   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
+
+   .. cpp:member:: std::uint32_t layer
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedLayerPainted final
+
+   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
+
+   A layer's frame arrived (its surface holds it); the frame repaints the layer's view.
+
+   .. cpp:member:: std::uint32_t layer
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedLayerPlaced final
+
+   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
+
+   A layer opened (``opened``), or its place, kind or title changed.
+
+   .. cpp:member:: HostedLayerView view
+
+   .. cpp:member:: bool opened
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedLayerRecord final
+
+   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
+
+   One window of the program as a layer. The bounds are logical units, the layer's top left relative to the document layer's top left (a popup may lie outside it; the frame shows it there). ``owner`` is the layer it belongs to, 0 for none; a layer never owns itself. On the wire: layer, owner, kind, modality (u32 each), x, y, width, height, scale (f64 each), then the title (u32 length, UTF-8).
+
+   .. cpp:member:: std::uint32_t layer
+
+   .. cpp:member:: std::uint32_t owner
+
+   .. cpp:member:: HostedLayerKind kind
+
+      Default: ``{HostedLayerKind::document}``.
+
+   .. cpp:member:: HostedLayerModality modality
+
+      Default: ``{HostedLayerModality::none}``.
+
+   .. cpp:member:: double x
+
+   .. cpp:member:: double y
+
+   .. cpp:member:: double width
+
+   .. cpp:member:: double height
+
+   .. cpp:member:: double scale
+
+      Default: ``{1.0}``.
+
+   .. cpp:member:: std::string title
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedLayerView final
+
+   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
+
+   One layer as the frame shows it. ``bounds`` is in logical units, relative to the document layer's top left. ``surface`` holds the layer's newest frame (empty until the first), shared with the link: it stays valid after the layer closes, so a popup being taken down can still be drawn.
+
+   .. cpp:member:: std::uint32_t layer
+
+   .. cpp:member:: std::uint32_t owner
+
+   .. cpp:member:: HostedLayerKind kind
+
+      Default: ``{HostedLayerKind::document}``.
+
+   .. cpp:member:: HostedLayerModality modality
+
+      Default: ``{HostedLayerModality::none}``.
+
+   .. cpp:member:: Rect bounds
+
+   .. cpp:member:: double scale
+
+      Default: ``{1.0}``.
+
+   .. cpp:member:: std::string title
+
+   .. cpp:member:: std::shared_ptr<LiveSurface> surface
+
+   .. cpp:member:: std::shared_ptr<const SemanticSnapshot> semantics
+
+      The layer's newest semantic tree, in the layer's own coordinates; null until the program sends one.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedMenuArrived final
+
+   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
+
+   .. cpp:member:: HostedMenuRecord menu
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedMenuItemRecord final
+
+   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
+
+   One item of the program's main menu, flattened: ``parent`` is the item it lies in (an earlier item's id; empty for a top-level menu). The kinds are MenuItemKind's values. On the wire: kind, enabled, checked (u32 each), then id, parent, text, shortcut (texts).
+
+   .. cpp:member:: std::string id
+
+   .. cpp:member:: std::string parent
+
+   .. cpp:member:: std::uint32_t kind
+
+   .. cpp:member:: std::string text
+
+   .. cpp:member:: std::string shortcut
+
+   .. cpp:member:: bool enabled
+
+      Default: ``{true}``.
+
+   .. cpp:member:: bool checked
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedMenuRecord final
+
+   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
+
+   The whole main menu, replacing the last one: item count (u32), the items.
+
+   .. cpp:member:: std::vector<HostedMenuItemRecord> items
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: HostedMessage final
 
    ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
@@ -2130,14 +3069,14 @@ Related types
 
    ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
 
-   Splits a byte stream into messages, checking each header before its payload is buffered. One reader per direction and thread. Its buffer grows to at most one header and one largest payload beyond what was fed and not yet read.
+   Splits a byte stream into messages, checking each header before its payload is buffered. One reader per direction and thread. Its buffer grows to at most one header and one largest payload of an admitted kind beyond what was fed and not yet read.
 
 
    .. rubric:: Construction
 
-   .. cpp:function:: explicit HostedMessageReader(bool from_child) noexcept
+   .. cpp:function:: explicit HostedMessageReader(bool from_child, HostedRole role = HostedRole::content) noexcept
 
-      ``from_child``: the reader accepts the kinds a child sends (the parent's reader) or the kinds a parent sends (the child's).
+      ``from_child``: the reader accepts the kinds a child sends (the parent's reader) or the kinds a parent sends (the child's), of ``role`` (hosted_message_kind_valid), each up to its payload limit (hosted_payload_limit).
 
 
    .. rubric:: Properties
@@ -2180,6 +3119,215 @@ Related types
    .. cpp:member:: double wheel_x
 
    .. cpp:member:: double wheel_y
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:class:: HostedProgramLink final
+
+   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: HostedProgramLink() noexcept = default
+
+   .. cpp:function:: explicit HostedProgramLink(std::shared_ptr<detail::HostedProgramState> state) noexcept
+
+
+   .. rubric:: Properties
+
+   .. cpp:function:: std::vector<HostedLayerView> layers() const
+
+      The layers open now, in opening order.
+
+   .. cpp:function:: std::vector<std::uint64_t> outstanding_requests() const
+
+      The requests raised and not yet answered or revoked, oldest first.
+
+   .. cpp:function:: bool connected() const noexcept
+
+      Whether the program's process is running and connected.
+
+
+   .. rubric:: Methods
+
+   .. cpp:function:: void take_events(std::vector<HostedProgramEvent>& out)
+
+      Moves every queued event to ``out`` (appended), in arrival order, and rearms the doorbell. UI thread.
+
+   .. cpp:function:: std::uint64_t next_key_sequence() noexcept
+
+      The next key sequence number (1, 2, ...), unique for the link.
+
+   .. cpp:function:: HostedSendResult send_key(std::uint64_t sequence, const KeyEvent& event)
+
+      A key for the program's active window.
+
+   .. cpp:function:: HostedSendResult send_text(std::string_view text, bool composing)
+
+      Text for the program's active window (composing: an input method's composition).
+
+   .. cpp:function:: HostedSendResult send_pointer(std::uint32_t layer, const PointerEvent& event, Point device_position)
+
+      A pointer event on ``layer``, at ``device_position`` in the layer's device pixels from its top left.
+
+   .. cpp:function:: HostedSendResult send_focus(std::uint32_t layer, bool focused)
+
+   .. cpp:function:: HostedSendResult send_dismiss(std::uint32_t layer)
+
+      The frame closed ``layer`` (a click outside a popup, a sheet's close).
+
+   .. cpp:function:: HostedSendResult send_environment(const HostedEnvironmentRecord& record)
+
+   .. cpp:function:: std::uint64_t send_close_query()
+
+      Asks whether the document may close; the answer arrives as HostedCloseAnswered with ``query``. Returns the query, 0 when not sent.
+
+   .. cpp:function:: HostedSendResult send_answer(const HostedAnswerRecord& answer)
+
+      Answers an outstanding request (refused when it is not outstanding: answered, revoked, or never raised). The outcome ``revoked`` is revoke_requests'.
+
+   .. cpp:function:: std::vector<std::uint64_t> revoke_requests()
+
+      Revokes every outstanding request (the document lost the focus, or the frame stops it): each is answered ``revoked`` to the program and returned, so the frame takes down what it showed for it.
+
+   .. cpp:function:: HostedSendResult send_semantic_action(const HostedSemanticActionRecord& action)
+
+   .. cpp:function:: std::uint64_t send_automation_call(HostedAutomationCallRecord call)
+
+      A model's call routed to the program (the frame's router): sent with the next call number, which is returned (0 when not sent: not connected, or a record over the limits). Its reply is taken with take_automation_reply; a program that ends first never replies.
+
+   .. cpp:function:: bool take_automation_reply(std::uint64_t call, HostedAutomationReplyRecord& reply)
+
+      The reply to call ``call`` when it has arrived (taken: a second take finds none). Any thread.
+
+   .. cpp:function:: void forget_automation_call(std::uint64_t call) noexcept
+
+      Forgets call ``call`` (the model cancelled it): a reply that arrives later is discarded.
+
+   .. cpp:function:: void set_wake(std::function<void()> wake)
+
+      The frame's doorbell: called once whenever events arrive after the last take_events, on the worker's thread. It may only post (a WindowDispatcher::begin_invoke); null removes it.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedPublishedRecord final
+
+   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
+
+   What the frame shows for the program, at the end of the program's turn: the cursor over its layers (CursorKind's value), the input method's caret in the document layer's logical units and whether a text control has the keyboard there, and whether the document has unsaved changes (the frame's tab mark and ``documents``). On the wire: cursor (u32), caret x, y, width, height (f64 each), editing, unsaved (u32 each, 0 or 1).
+
+   .. cpp:member:: std::uint32_t cursor
+
+   .. cpp:member:: double caret_x
+
+   .. cpp:member:: double caret_y
+
+   .. cpp:member:: double caret_width
+
+   .. cpp:member:: double caret_height
+
+   .. cpp:member:: bool editing
+
+   .. cpp:member:: bool unsaved
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedReplyImage final
+
+   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
+
+   An image of a reply.
+
+   .. cpp:member:: std::string mime_type
+
+   .. cpp:member:: std::vector<std::byte> bytes
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedRequestRaised final
+
+   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
+
+   The program asked the frame for something (a dialog's request stays outstanding until send_answer or revoke_requests).
+
+   .. cpp:member:: HostedRequestRecord request
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedRequestRecord final
+
+   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
+
+   One request. ``request`` is nonzero and unique in the session; ``layer`` the layer it belongs to (nonzero). ``value`` is the colour's RGBA for a colour dialog, the allow-multiple flag (0 or 1) for an open dialog, 0 otherwise. ``text`` is the clipboard's text, the alert's message, or a dialog's initial folder; ``name`` a save dialog's suggested name; each filter is its label, a tab, and its extensions separated by ';'. On the wire: request (u64), layer, kind, value (u32 each), then title, text, name (texts), then the filters (u32 count, texts).
+
+   .. cpp:member:: std::uint64_t request
+
+   .. cpp:member:: std::uint32_t layer
+
+   .. cpp:member:: HostedRequestKind kind
+
+      Default: ``{HostedRequestKind::alert}``.
+
+   .. cpp:member:: std::uint32_t value
+
+   .. cpp:member:: std::string title
+
+   .. cpp:member:: std::string text
+
+   .. cpp:member:: std::string name
+
+   .. cpp:member:: std::vector<std::string> filters
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedRequestsRevoked final
+
+   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
+
+   Outstanding requests ended without an answer from the frame: the program ended (its requests went with it). The frame takes down whatever it showed for them.
+
+   .. cpp:member:: std::vector<std::uint64_t> requests
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedSemanticActionRecord final
+
+   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
+
+   A semantic action on a node the frame stitched (accessibility, or a model's act on a stitched node): ``control`` the runtime ID of the node's control in the program, ``virtual_child`` the virtual child's stable ID (empty for the control's own node). Layer 0 names a menu command of the program's main menu instead (HostedMenuRecord), by ``virtual_child``, its item's ID. On the wire: layer (u32), control (u64), action (u32), then virtual_child and value (texts).
+
+   .. cpp:member:: std::uint32_t layer
+
+   .. cpp:member:: std::uint64_t control
+
+   .. cpp:member:: std::string virtual_child
+
+   .. cpp:member:: SemanticAction action
+
+      Default: ``{SemanticAction::press}``.
+
+   .. cpp:member:: std::string value
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedSemanticsArrived final
+
+   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
+
+   A layer's semantic tree arrived (HostedLayerView::semantics holds it).
+
+   .. cpp:member:: std::uint32_t layer
+
+   .. cpp:member:: std::shared_ptr<const SemanticSnapshot> semantics
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HostedStatePublished final
+
+   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
+
+   .. cpp:member:: HostedPublishedRecord state
 
 .. cpp:namespace:: gui_drawing
 
@@ -3973,6 +5121,58 @@ Enumerations
 
    .. cpp:enumerator:: strikeout
 
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:enum-class:: GraphicsCheck
+
+   ``#include <gui_forms/graphics/graphics_types/graphics_types.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_types/graphics_types.hpp>`)
+
+   .. cpp:enumerator:: ok
+
+   .. cpp:enumerator:: invalid_argument
+
+   .. cpp:enumerator:: out_of_memory
+
+   .. cpp:enumerator:: invalid_target
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:enum-class:: GraphicsLight3D
+
+   ``#include <gui_forms/graphics/graphics_scene3d/graphics_scene3d.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_scene3d/graphics_scene3d.hpp>`)
+
+   .. cpp:enumerator:: none
+
+   .. cpp:enumerator:: headlight
+
+   .. cpp:enumerator:: fixed
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:enum-class:: GraphicsPaintKind
+
+   ``#include <gui_forms/graphics/graphics_types/graphics_types.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_types/graphics_types.hpp>`)
+
+   .. cpp:enumerator:: solid
+
+   .. cpp:enumerator:: linear_gradient
+
+   .. cpp:enumerator:: radial_gradient
+
+.. cpp:namespace:: gui_forms::graphics
+
+.. cpp:enum-class:: GraphicsPresentOutcome
+
+   ``#include <gui_forms/graphics/graphics_presenter/graphics_presenter.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_presenter/graphics_presenter.hpp>`)
+
+   .. cpp:enumerator:: published
+
+   .. cpp:enumerator:: unchanged
+
+   .. cpp:enumerator:: no_buffer
+
+   .. cpp:enumerator:: failed
+
 .. cpp:namespace:: gui_drawing
 
 .. cpp:enum-class:: GraphicsUnit
@@ -4013,6 +5213,20 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: HostedAnswerOutcome
+
+   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
+
+   .. cpp:enumerator:: cancelled
+
+   .. cpp:enumerator:: accepted
+
+   .. cpp:enumerator:: failed
+
+   .. cpp:enumerator:: revoked
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: HostedContentSupport
 
    ``#include <gui_forms/content/hosted/hosted_content.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_content.hpp>`)
@@ -4035,6 +5249,36 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: HostedLayerKind
+
+   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
+
+   .. cpp:enumerator:: document
+
+   .. cpp:enumerator:: window
+
+   .. cpp:enumerator:: popup
+
+   .. cpp:enumerator:: menu
+
+   .. cpp:enumerator:: tooltip
+
+   .. cpp:enumerator:: dialog
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: HostedLayerModality
+
+   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
+
+   .. cpp:enumerator:: none
+
+   .. cpp:enumerator:: document
+
+   .. cpp:enumerator:: application
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: HostedMessageKind
 
    ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
@@ -4049,6 +5293,26 @@ Enumerations
 
    .. cpp:enumerator:: goodbye
 
+   .. cpp:enumerator:: layer
+
+   .. cpp:enumerator:: layer_closed
+
+   .. cpp:enumerator:: layer_frame
+
+   .. cpp:enumerator:: key_unhandled
+
+   .. cpp:enumerator:: request
+
+   .. cpp:enumerator:: published
+
+   .. cpp:enumerator:: semantic_tree
+
+   .. cpp:enumerator:: commands
+
+   .. cpp:enumerator:: close_answer
+
+   .. cpp:enumerator:: automation_reply
+
    .. cpp:enumerator:: configure
 
    .. cpp:enumerator:: release
@@ -4062,6 +5326,26 @@ Enumerations
    .. cpp:enumerator:: stop
 
    .. cpp:enumerator:: focus
+
+   .. cpp:enumerator:: environment
+
+   .. cpp:enumerator:: layer_key
+
+   .. cpp:enumerator:: layer_text
+
+   .. cpp:enumerator:: layer_pointer
+
+   .. cpp:enumerator:: layer_focus
+
+   .. cpp:enumerator:: layer_dismiss
+
+   .. cpp:enumerator:: answer
+
+   .. cpp:enumerator:: semantic_action
+
+   .. cpp:enumerator:: close_query
+
+   .. cpp:enumerator:: automation_call
 
 .. cpp:namespace:: gui_forms
 
@@ -4078,6 +5362,46 @@ Enumerations
    .. cpp:enumerator:: refused_kind
 
    .. cpp:enumerator:: refused_size
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: HostedRequestKind
+
+   ``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
+
+   .. cpp:enumerator:: clipboard_write
+
+   .. cpp:enumerator:: alert
+
+   .. cpp:enumerator:: open_file
+
+   .. cpp:enumerator:: save_file
+
+   .. cpp:enumerator:: folder
+
+   .. cpp:enumerator:: color
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: HostedRole
+
+   ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
+
+   .. cpp:enumerator:: content
+
+   .. cpp:enumerator:: program
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:enum-class:: HostedSendResult
+
+   ``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
+
+   .. cpp:enumerator:: sent
+
+   .. cpp:enumerator:: not_connected
+
+   .. cpp:enumerator:: refused
 
 .. cpp:namespace:: gui_drawing
 
@@ -4420,6 +5744,168 @@ Functions, constants and aliases
 
 .. cpp:namespace:: gui_forms
 
+``#include <gui_forms/content/hosted/hosted_document_state.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_document_state.hpp>`)
+
+.. cpp:function:: bool running_as_hosted_document() noexcept
+
+   Whether this process runs as a frame program's document (its windows are layers of the frame; hosted_program.hpp).
+
+.. cpp:function:: void set_hosted_document_unsaved(bool unsaved) noexcept
+
+   Whether the document has changes not yet saved: the frame marks its tab, lists it in ``documents``, and asks before closing the frame. Sent at the end of the turn that changed it.
+
+.. cpp:function:: bool hosted_document_unsaved() noexcept
+
+.. cpp:function:: std::string hosted_document_name()
+
+   The document's name in the frame's paths (``doc2``), and where the program writes its recovery copy (empty for none), as the frame's environment last gave them. Empty when not hosted.
+
+.. cpp:function:: std::string hosted_document_recovery_path()
+
+.. cpp:function:: void set_hosted_recovery_writer(HostedRecoveryWriter writer, void* context) noexcept
+
+   Sets the writer (null for none: no copy is written). The context is the writer's; it must outlive the writer's setting.
+
+.. cpp:function:: void note_hosted_document_change() noexcept
+
+   The document changed (and is unsaved): a copy is due at the next settle.
+
+.. cpp:function:: bool read_hosted_recovery(std::string& contents)
+
+   The copy the frame offered, read whole; false when there is none.
+
+.. cpp:function:: void discard_hosted_recovery() noexcept
+
+   Deletes the copy.
+
+.. cpp:type:: HostedRecoveryWriter = void (*)(void* context, std::string& contents)
+
+   Recovery (docs/user/frame-programs.md): while the document has unsaved changes, GUI.Forms asks the program for its recovery copy at the first settle after a change (note_hosted_document_change), at most once per hosted_recovery_interval, and once more when the frame is lost, and writes it to the recovery path (whole, replacing the last one). What the copy holds is the program's: the writer fills ``contents``. When the document is saved (the unsaved mark cleared) the copy is deleted. The frame offers a copy found at the next start; the program reads it with read_hosted_recovery once its first window is up, and discards it when it has taken it in (or the user declined).
+
+.. cpp:var:: constexpr std::chrono::milliseconds hosted_recovery_interval
+
+   Value: ``{2000}``.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/content/hosted/hosted_program.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program.hpp>`)
+
+.. cpp:type:: HostedProgramEvent = std::variant<HostedLayerPlaced, HostedLayerClosed, HostedLayerPainted, HostedKeyReturned, HostedCloseAnswered, HostedRequestRaised, HostedRequestsRevoked, HostedStatePublished, HostedSemanticsArrived, HostedMenuArrived, HostedAutomationReplied>
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/content/hosted/hosted_program_wire.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_program_wire.hpp>`)
+
+.. cpp:function:: bool hosted_request_answered(HostedRequestKind kind) noexcept
+
+   Whether the frame answers requests of ``kind``.
+
+.. cpp:function:: void encode_hosted_request(std::vector<std::byte>& payload, const HostedRequestRecord& record)
+
+.. cpp:function:: void encode_hosted_answer(std::vector<std::byte>& payload, const HostedAnswerRecord& record)
+
+.. cpp:function:: bool decode_hosted_request(std::span<const std::byte> payload, HostedRequestRecord& out)
+
+   A nonzero request and layer, a kind in range, UTF-8 texts within their limits (the text up to maximum_hosted_request_text_bytes, the others up to maximum_hosted_request_line_bytes), at most maximum_hosted_request_filters filters.
+
+.. cpp:function:: bool decode_hosted_answer(std::span<const std::byte> payload, HostedAnswerRecord& out)
+
+.. cpp:function:: void encode_hosted_published(std::vector<std::byte>& payload, const HostedPublishedRecord& record)
+
+.. cpp:function:: bool decode_hosted_published(std::span<const std::byte> payload, HostedPublishedRecord& out)
+
+.. cpp:function:: void encode_hosted_semantic_tree(std::vector<std::byte>& payload, std::uint32_t layer, const SemanticSnapshot& snapshot)
+
+   The layer's snapshot (SurfaceRoot::semantic_snapshot), every node field carried, in document order: layer (u32), generation (u64), node count (u32), then each node with its child count first, depth first. Throws std::length_error for a tree over the limits or the bulk payload.
+
+.. cpp:function:: bool decode_hosted_semantic_tree(std::span<const std::byte> payload, std::uint32_t& layer, SemanticSnapshot& out)
+
+   A nonzero layer; at most maximum_hosted_semantic_nodes nodes and maximum_hosted_semantic_depth levels; every enumeration in range; finite bounds and scales; UTF-8 texts; child counts that account for every node exactly. Built without recursion.
+
+.. cpp:function:: void encode_hosted_semantic_action(std::vector<std::byte>& payload, const HostedSemanticActionRecord& record)
+
+.. cpp:function:: bool decode_hosted_semantic_action(std::span<const std::byte> payload, HostedSemanticActionRecord& out)
+
+.. cpp:function:: void encode_hosted_menu(std::vector<std::byte>& payload, const HostedMenuRecord& record)
+
+   Throws std::length_error for too many items or a text over its limit and std::invalid_argument for a menu the decoder would refuse.
+
+.. cpp:function:: bool decode_hosted_menu(std::span<const std::byte> payload, HostedMenuRecord& out)
+
+   At most maximum_hosted_menu_items items with distinct nonempty ids, each parent an earlier item's id (so no cycle), at most maximum_menu_depth levels, kinds in range.
+
+.. cpp:function:: void encode_hosted_automation_call(std::vector<std::byte>& payload, const HostedAutomationCallRecord& record)
+
+.. cpp:function:: void encode_hosted_automation_reply(std::vector<std::byte>& payload, const HostedAutomationReplyRecord& record)
+
+.. cpp:function:: bool decode_hosted_automation_call(std::span<const std::byte> payload, HostedAutomationCallRecord& out)
+
+.. cpp:function:: bool decode_hosted_automation_reply(std::span<const std::byte> payload, HostedAutomationReplyRecord& out)
+
+   Texts UTF-8 (the images' bytes are not), at most maximum_hosted_reply_images images, the error within ModelToolError.
+
+.. cpp:var:: constexpr std::uint32_t hosted_request_kind_count
+
+   Value: ``6U``.
+
+.. cpp:var:: constexpr std::size_t maximum_hosted_request_text_bytes
+
+   Value: ``1024U * 1024U``.
+
+.. cpp:var:: constexpr std::size_t maximum_hosted_request_line_bytes
+
+   Value: ``4096U``.
+
+.. cpp:var:: constexpr std::uint32_t maximum_hosted_request_filters
+
+   Value: ``64U``.
+
+.. cpp:var:: constexpr std::uint32_t maximum_hosted_answer_paths
+
+   Value: ``1024U``.
+
+.. cpp:var:: constexpr std::uint32_t hosted_answer_outcome_count
+
+   Value: ``4U``.
+
+.. cpp:var:: constexpr std::uint32_t maximum_hosted_semantic_nodes
+
+   The most nodes and levels of one layer's tree: a control tree's levels (maximum_control_tree_depth, 64) and its virtual children's (maximum_virtual_semantic_depth, 16). Value: ``65536U``.
+
+.. cpp:var:: constexpr std::size_t maximum_hosted_semantic_depth
+
+   Value: ``80U``.
+
+.. cpp:var:: constexpr std::size_t maximum_hosted_semantic_text_bytes
+
+   Value: ``1024U * 1024U``.
+
+.. cpp:var:: constexpr std::uint32_t maximum_hosted_semantic_actions
+
+   Value: ``64U``.
+
+.. cpp:var:: constexpr std::uint32_t maximum_hosted_menu_items
+
+   Value: ``1024U``.
+
+.. cpp:var:: constexpr std::size_t maximum_hosted_menu_text_bytes
+
+   Value: ``1024U``.
+
+.. cpp:var:: constexpr std::size_t maximum_hosted_tool_name_bytes
+
+   Value: ``64U``.
+
+.. cpp:var:: constexpr std::size_t maximum_hosted_call_path_bytes
+
+   Value: ``4096U``.
+
+.. cpp:var:: constexpr std::uint32_t maximum_hosted_reply_images
+
+   Value: ``16U``.
+
+.. cpp:namespace:: gui_forms
+
 ``#include <gui_forms/content/hosted/hosted_protocol.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_protocol.hpp>`)
 
 .. cpp:function:: std::string_view hosted_message_kind_name(HostedMessageKind kind) noexcept
@@ -4427,6 +5913,14 @@ Functions, constants and aliases
 .. cpp:function:: bool hosted_message_kind_valid(std::uint32_t value, bool from_child) noexcept
 
    Whether ``value`` names a message kind the child may send (``from_child``) or the parent may send.
+
+.. cpp:function:: bool hosted_message_kind_valid(std::uint32_t value, bool from_child, HostedRole role) noexcept
+
+   The same for a session of ``role``: a program's session admits the program kinds as well.
+
+.. cpp:function:: std::size_t hosted_payload_limit(HostedMessageKind kind) noexcept
+
+   The largest payload a message of ``kind`` may carry.
 
 .. cpp:function:: void append_hosted_message(std::vector<std::byte>& out, HostedMessageKind kind, std::span<const std::byte> payload)
 
@@ -4454,6 +5948,26 @@ Functions, constants and aliases
 
    Throws std::length_error when the three strings exceed the payload limit.
 
+.. cpp:function:: void encode_hosted_layer(std::vector<std::byte>& payload, const HostedLayerRecord& record)
+
+   A program's records. Throws std::length_error for text over its limit, and std::invalid_argument for a record the decoder would refuse (so a sender finds its own mistake).
+
+.. cpp:function:: void encode_hosted_layer_id(std::vector<std::byte>& payload, std::uint32_t layer)
+
+.. cpp:function:: void encode_hosted_layer_frame(std::vector<std::byte>& payload, std::uint32_t layer, const HostedFrameRecord& record)
+
+.. cpp:function:: void encode_hosted_sequenced_key(std::vector<std::byte>& payload, std::uint64_t sequence, const HostedKeyRecord& record)
+
+.. cpp:function:: void encode_hosted_layer_pointer(std::vector<std::byte>& payload, std::uint32_t layer, const HostedPointerRecord& record)
+
+.. cpp:function:: void encode_hosted_layer_focus(std::vector<std::byte>& payload, std::uint32_t layer, bool focused)
+
+.. cpp:function:: void encode_hosted_query(std::vector<std::byte>& payload, std::uint64_t query)
+
+.. cpp:function:: void encode_hosted_close_answer(std::vector<std::byte>& payload, std::uint64_t query, bool allowed)
+
+.. cpp:function:: void encode_hosted_environment(std::vector<std::byte>& payload, const HostedEnvironmentRecord& record)
+
 .. cpp:function:: bool decode_hosted_hello(std::span<const std::byte> payload, std::uint32_t& version)
 
    Payload decoders: each returns false, leaving ``out`` unspecified, for a payload of the wrong size or contents (an unknown version, a slot index or flag out of range, a string running past the payload, text that is not UTF-8).
@@ -4474,6 +5988,30 @@ Functions, constants and aliases
 
 .. cpp:function:: bool decode_hosted_focus(std::span<const std::byte> payload, bool& focused)
 
+.. cpp:function:: bool decode_hosted_layer(std::span<const std::byte> payload, HostedLayerRecord& out)
+
+   A program's records. A layer record: a nonzero layer, an owner other than itself, a kind and modality in range, finite bounds whose size is not negative and at most maximum_content_frame_extent, a finite positive scale, and a UTF-8 title of at most maximum_hosted_layer_title_bytes.
+
+.. cpp:function:: bool decode_hosted_layer_id(std::span<const std::byte> payload, std::uint32_t& layer)
+
+   A nonzero layer.
+
+.. cpp:function:: bool decode_hosted_layer_frame(std::span<const std::byte> payload, std::uint32_t& layer, HostedFrameRecord& out)
+
+.. cpp:function:: bool decode_hosted_sequenced_key(std::span<const std::byte> payload, std::uint64_t& sequence, HostedKeyRecord& out)
+
+.. cpp:function:: bool decode_hosted_layer_pointer(std::span<const std::byte> payload, std::uint32_t& layer, HostedPointerRecord& out)
+
+.. cpp:function:: bool decode_hosted_layer_focus(std::span<const std::byte> payload, std::uint32_t& layer, bool& focused)
+
+.. cpp:function:: bool decode_hosted_query(std::span<const std::byte> payload, std::uint64_t& query)
+
+.. cpp:function:: bool decode_hosted_close_answer(std::span<const std::byte> payload, std::uint64_t& query, bool& allowed)
+
+.. cpp:function:: bool decode_hosted_environment(std::span<const std::byte> payload, HostedEnvironmentRecord& out)
+
+   An environment: UTF-8 texts of at most maximum_hosted_environment_text_bytes, at most maximum_hosted_file_roots roots.
+
 .. cpp:function:: HostedFrameView view_hosted_frame(const HostedFrameRecord& record, std::span<const std::byte> region, std::uint32_t slot_count, std::uint64_t slot_bytes) noexcept
 
 .. cpp:function:: std::string_view hosted_read_result_name(HostedReadResult result) noexcept
@@ -4493,6 +6031,10 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t hosted_maximum_payload_bytes
 
    The largest payload either end accepts: semantic text up to its limit, three strings' length fields and slack. Value: ``maximum_content_semantic_text_bytes + 64U``.
+
+.. cpp:var:: constexpr std::size_t hosted_bulk_maximum_payload_bytes
+
+   The largest payload of a program bulk kind (environment, request, semantic_tree, commands, automation_reply, answer, automation_call): a semantic tree of a large window, a clipboard's text, or a tool reply with an image. Every other kind keeps hosted_maximum_payload_bytes. Value: ``8U * 1024U * 1024U``.
 
 .. cpp:var:: constexpr std::uint32_t hosted_slot_count
 
@@ -4530,6 +6072,14 @@ Functions, constants and aliases
 
    Value: ``"GUI_FORMS_HOSTED_SLOT_COUNT"``.
 
+.. cpp:var:: constexpr std::string_view hosted_environment_role
+
+   The child's role: "program" for a hosted program; absent for hosted content. Value: ``"GUI_FORMS_HOSTED_ROLE"``.
+
+.. cpp:var:: constexpr std::string_view hosted_role_program_value
+
+   Value: ``"program"``.
+
 .. cpp:var:: constexpr std::size_t hosted_frame_record_bytes
 
    Value: ``40U``.
@@ -4545,6 +6095,26 @@ Functions, constants and aliases
 .. cpp:var:: constexpr std::size_t hosted_configure_record_bytes
 
    Value: ``24U``.
+
+.. cpp:var:: constexpr std::uint32_t hosted_layer_kind_count
+
+   Value: ``6U``.
+
+.. cpp:var:: constexpr std::uint32_t hosted_layer_modality_count
+
+   Value: ``3U``.
+
+.. cpp:var:: constexpr std::size_t maximum_hosted_layer_title_bytes
+
+   The longest layer title the frame takes. Value: ``1024U``.
+
+.. cpp:var:: constexpr std::size_t maximum_hosted_environment_text_bytes
+
+   The longest strings and counts of an environment. Value: ``4096U``.
+
+.. cpp:var:: constexpr std::uint32_t maximum_hosted_file_roots
+
+   Value: ``64U``.
 
 .. cpp:namespace:: gui_forms
 
@@ -4703,6 +6273,14 @@ Functions, constants and aliases
 .. cpp:function:: RecorderRasterResult execute_recorder(const GraphicsRecorder& recorder, Bitmap& target, std::uint64_t first_command) noexcept
 
    Draws ``recorder``'s commands from ``first_command`` on into ``target``, in place, on the calling thread, which must own both objects. The caller keeps both alive for the call; nothing is retained after it. ``target`` may borrow the caller's pixels (Bitmap::borrow), which are then written directly, with no copy. What a failure leaves: for a bitmap owning its pixels the commands are checked first and a refusal leaves it untouched; a borrowed bitmap, or a failure during drawing, keeps the commands before the failing one drawn (commands_executed counts them). Fonts the commands name are resolved and registered on this thread first, as recorder_execute does; no gdr_initialize call is needed. Never throws.
+
+.. cpp:namespace:: gui_forms::graphics
+
+``#include <gui_forms/graphics/graphics_types/graphics_types.hpp>`` (:src:`source <include/gui_forms/graphics/graphics_types/graphics_types.hpp>`)
+
+.. cpp:function:: bool valid_graphics_target(const GraphicsTarget& target) noexcept
+
+   Whether ``target``'s pixels hold its rows: row_bytes a whole number of pixels no shorter than a row, and the span long enough.
 
 .. cpp:namespace:: gui_forms
 

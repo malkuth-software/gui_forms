@@ -105,6 +105,8 @@ gui_forms::PageSet
         - Changes whether a page shows its close affordance.
       * - :cpp:func:`set_modified <gui_forms::PageSet::set_modified>`
         - Changes a page's display-only ``modified`` flag (a document with unsaved changes).
+      * - :cpp:func:`set_status <gui_forms::PageSet::set_status>`
+        - Sets the display-only status hint (PageRecord::status).
       * - :cpp:func:`set_content <gui_forms::PageSet::set_content>`
         - Attaches content to a page that has none (late content).
 
@@ -325,6 +327,10 @@ gui_forms::PageSet
 
       Changes a page's display-only ``modified`` flag (a document with unsaved
       changes). The set attaches no meaning to it; a strip shows it as a dot.
+
+   .. cpp:function:: PageEditStatus set_status(const PageId& id, PageStatus status)
+
+      Sets the display-only status hint (PageRecord::status). Throws std::invalid_argument, changing nothing, for text that is not valid UTF-8 or longer than maximum_page_status_bytes, or for a kind none that carries a count or text.
 
    .. cpp:function:: PageEditStatus set_content(const PageId& id, std::unique_ptr<PageContent>& content)
 

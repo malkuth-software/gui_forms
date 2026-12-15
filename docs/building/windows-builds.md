@@ -4,8 +4,10 @@ Windows builds target `x86_64-pc-windows-msvc` on STXlib's own runtime,
 with no MinGW, Visual C++ tools or Windows SDK. Their inputs:
 
 - clang and `lld-link`;
-- STXlib's C library headers, written clean-room from Microsoft's public
-  documentation, and an import list for `ucrtbase.dll`;
+- STXlib's C library and its headers, the headers written clean-room from
+  Microsoft's public documentation, the library over `kernel32.dll` with
+  llvm-libc's portable core (string, math, conversions, the printf, scanf
+  and strftime cores, sorting) compiled in;
 - STXlib's Windows API headers, generated from Microsoft's Win32 API
   metadata (below), with one export list per system DLL, from which
   `llvm-dlltool` makes the import libraries;
@@ -16,8 +18,8 @@ CI's daily run and on demand
 ([Hosts and targets](compile-anywhere.md#hosts-and-targets)).
 
 [Installation](../user/install) gives the steps: `tools/own_runtime.py build`
-makes the runtime (STXlib at the commit stx pins, libc++ 22.1.8 static with
-`_LIBCPP_NO_VCRUNTIME`), and `cmake/llvm22-windows-msvc.cmake` with
+makes the runtime (STXlib at the commit stx pins, libc++ 23.1.7 static with
+`_LIBCPP_NO_VCRUNTIME`), and `cmake/llvm-windows-msvc.cmake` with
 `GUI_FORMS_MSVC_RUNTIME=OWN` builds against it. The include order is libc++,
 clang's resource headers, STXlib's C library headers and STXlib's Windows
 API headers, behind `-nostdinc`. Every link passes `-nostdlib` and
@@ -25,12 +27,12 @@ API headers, behind `-nostdinc`. Every link passes `-nostdlib` and
 Windows builds target the Windows 10 API level (`_WIN32_WINNT=0x0A00`).
 
 Every Windows executable and DLL links libc++ and STXlib's startup and C++
-runtime statically and imports Windows system DLLs only, the C library
-among them as `ucrtbase.dll` by name. A program is one module
+runtime and C library statically and imports Windows system DLLs only:
+never `ucrtbase.dll` or an `api-ms-win-crt-*` forwarder. A program is one module
 ([One module per program](../dev/architecture.md#one-module-per-program)).
 gui_forms_devkit's packager fails a package whose binaries import any other
 DLL: a GUI.Forms, STXlib or bundled library, a Microsoft C or C++ runtime
-(msvcrt, vcruntime, msvcp, the api-ms-win-crt forwarders), or a GCC or LLVM
+(msvcrt, ucrtbase, vcruntime, msvcp, the api-ms-win-crt forwarders), or a GCC or LLVM
 runtime.
 
 CI checks every Windows build (`tools/own_runtime.py evidence`):
@@ -40,15 +42,16 @@ CI checks every Windows build (`tools/own_runtime.py evidence`):
 - no link map names a MinGW, Visual C++ or Windows SDK file
   (`GUI_FORMS_LINK_MAP`, on in CI, writes lld-link's `/lldmap` beside every
   image, naming every input by its path);
-- every DLL the tree built, the C ABI library among them, imports only
-  system DLLs and `ucrtbase.dll`.
+- every link names `stxlib_libc.lib` and none names `ucrtbase.lib`;
+- every program and DLL the tree built, the C ABI library among them,
+  imports only system DLLs: no C or C++ runtime DLL (TC-5).
 
 ## From a Mac, and under Wine
 
 `tools/own_runtime.py build` cross builds the runtime on a Mac with
-Homebrew's `llvm@22` and `lld`. A configure with a toolchain file that sets
+Homebrew's `llvm@23` and `lld@23`. A configure with a toolchain file that sets
 `CMAKE_SYSTEM_NAME` to `Windows` before including
-`cmake/llvm22-windows-msvc.cmake` compiles the tree for the target. Running
+`cmake/llvm-windows-msvc.cmake` compiles the tree for the target. Running
 a program needs Windows or Wine. A Windows program loads no DLL of its own
 and no runtime DLL, so a copied build directory runs under Wine as it is.
 

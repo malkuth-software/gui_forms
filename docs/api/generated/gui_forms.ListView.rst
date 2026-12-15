@@ -892,6 +892,14 @@ gui_forms::ListView
       as list rows or tab headers, to assistive technology and automation. The
       base returns none.
 
+   .. cpp:function:: stxlib::Optional<SemanticScroll> semantic_scroll() const override
+
+      Its bars' axes (gui-study item 13); a scroll moves the bars as the user's input would.
+
+   .. cpp:function:: bool on_semantic_scroll(const SemanticScrollRequest& request) override
+
+      Overrides ``Control::on_semantic_scroll``: Scrolls as ``request`` asks, as the user's own scroll of that amount would (no other layout input changes). False when the control does not scroll that way. The window calls it for SemanticAction::scroll.
+
    .. cpp:function:: bool on_semantic_child_action(std::string_view stable_id, SemanticAction action, std::string_view value) override
 
       Overrides ``Control::on_semantic_child_action``: The same for one of the control's semantic virtual children, named by its
@@ -1053,7 +1061,7 @@ gui_forms::ListView
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``ListView``. Members declared here and by the counterpart: 78 supported, 25 deferred, 33 excluded, 8 unclassified; 32 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``ListView``. Members declared here and by the counterpart: 79 supported, 25 deferred, 33 excluded, 7 unclassified; 32 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -1547,7 +1555,7 @@ Counterpart: ``ListView``. Members declared here and by the counterpart: 78 supp
    * - property
      - GUI.Forms-only
      - ``scroll_snap``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``selected_count``

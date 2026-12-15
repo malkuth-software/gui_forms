@@ -47,8 +47,28 @@ The window completes three things a control does not state itself:
 | reveal | ScrollItem pattern | none | none | none |
 | `invalid`, `busy` | `IsDataValidForForm` | none | `AXInvalid`, `AXElementBusy` | `INVALID_ENTRY`, `BUSY` states |
 
-The Linux bridge publishes through ATK and atk-bridge today; it moves to an
-STXlib D-Bus AT-SPI client with no change to the semantic model.
+The Linux bridge is chosen by the build option `GUI_FORMS_LINUX_ACCESSIBILITY`:
+`atk` (the default) publishes through ATK and atk-bridge; `atspi` publishes
+the same tree through GUI.Forms' own AT-SPI bridge on STXlib's D-Bus client
+(`stxlib::dbus`), with no ATK, GLib object system or libdbus. The `atspi`
+bridge also publishes `required` (`REQUIRED` state), `described_by`
+(`DESCRIBED_BY`), `error_by` (`ERROR_MESSAGE`), `controlled_nodes` and
+`controlled_by` (`CONTROLLER_FOR`, `CONTROLLED_BY`), `language` (`Locale`),
+`landmark` (`LANDMARK` or `FORM` role, `xml-roles` attribute), `shortcuts`
+(the default action's key binding, `keyshortcuts` attribute), item status,
+item type and length (description), custom actions (one Action entry each)
+and `scroll` (scroll actions, `scroll-x` and `scroll-y` attributes).
+`peripheral` has no AT-SPI field. Beside the `focused` state change it emits
+`Event.Focus`, and on each window `Event.Window` `Create`, `Activate`,
+`Deactivate` and `Destroy` with the `ACTIVE` state. Each key the window
+receives is first sent to the registry's `DeviceEventController`
+(`NotifyListenersSync`), as GTK does; the window receives the key whatever the
+listeners answer. Every method it answers or calls, every signal and every
+property, with its D-Bus signature, comes from one table
+(`src/host/linux/accessibility/atspi_mapping.hpp`): calls and replies are
+checked against it, `Introspect` answers from it, and the test
+`gui_forms_atspi_introspection_tests` compares it with the registry's own
+introspection.
 
 ## Host preferences
 
@@ -57,7 +77,35 @@ size ([GUI.Forms host capabilities](hosts-and-capabilities.md)). A change the ho
 reports replaces the window's `PresentationSettings::reduced_motion` and
 `text_scale`; a setting the host did not change keeps what the program set.
 macOS Increase Contrast is reported as `CompositorState::increased_contrast` and
-never turns on `high_contrast`.
+never turns on `high_contrast`. A preference change restyles and repaints the
+window; only `text_scale` and `minimum_content_scale` lay it out again.
+
+`PresentationSettings::assistive_technology_active` says whether a screen
+reader or another assistive client is attached: UI Automation's
+`UiaClientsAreListening` on Windows (checked when a client asks for the
+window's provider, and at most once a second while one listens), VoiceOver
+(`NSWorkspace.voiceOverEnabled`, observed) on macOS, and `org.a11y.Status`
+(`IsEnabled` or `ScreenReaderEnabled`, followed) on Linux. The host sets it;
+a program's own setting does not change it.
+
+### Text and size classes
+
+`PresentationSettings::text_classes` (`TextClassFactors`) gives each class its own
+factor, 1 by default and 0.5 to 4: titles (the theme's heading and title fonts),
+captions, body (every other text), monospace, and minimum control sizes. The factor
+multiplies the class's scaled lengths after `text_scale`. A user can enlarge captions
+alone without changing the theme or the global scale. Physical lengths (`dpx`, whole
+device pixels; [GUI.Forms theme values](theme-values.md)) are not affected: they follow
+the display scale alone, as the focus ring's width and offset do. A font's class is the theme typography token it is: a control that
+takes `product::typography(control).caption` through `text_font` or `effective_font` is
+a caption reader, and so is one that reads a role's em (`text_role_em`). The minimum-size
+factor scales the theme's control heights (`Control::effective_minimum_size_scale`;
+today the card's header and footer).
+
+A change reaches layout as a text-scale change does, but only the controls that read a
+changed class are measured again (`Control::reads_text_class`). Windows has the single
+text-size slider, and macOS Dynamic Type sizes text styles together; neither enlarges
+one class alone.
 
 ### High-contrast palette
 
@@ -94,13 +142,54 @@ session without high contrast report no palette; a window with
 - A tooltip opened from the keyboard stays until focus moves or Escape closes it.
   A pointer tooltip stays while the pointer is over its control or the bubble; it
   closes after `ToolTipSettings::auto_pop_delay` only when the program sets one.
-- A toast's duration stops while the pointer or focus is inside it or the window is
-  inactive, and runs again with at least one second left. F6 moves focus into the
+- A toast's duration stops while the pointer or focus is inside it, the window is
+  inactive or a screen reader is attached (`PresentationSettings::
+  assistive_technology_active`), and runs again with at least one second left. With a
+  reader attached a timed toast stays until it is closed, replaced or acted on. F6 moves focus into the
   toast that shows and back; Escape closes a closable toast. A toast that would
   cover the focused control shows at the top of the client area.
 - No library blink is faster than three flashes a second (`minimum_flash_phase`,
   167 ms a phase).
 - Reduced motion settles animations at their end state.
+
+## Focus after a removal
+
+When the focused control is disabled, hidden, detached, made unfocusable or begins
+initialization, focus moves at the next settle to the next Tab stop in the active focus
+scope, else the previous one, and to the window only when the scope has none. A screen
+reader then announces that control, not the whole window.
+`Window::focus_successor_proposed` names the removed control and the proposal first; a
+handler may choose another focusable control in the scope
+([Input and focus](input-and-focus.md#focus)).
+
+## Checks any window runs
+
+Two audits run on any window, through MCP's `inspect` sections and as functions a test
+calls.
+
+- **Role contracts** (`audit_semantic_contracts`,
+  `gui_forms/semantics/contracts/semantic_contracts.hpp`). One table,
+  `semantic_role_contracts()`, holds every role's structural rules: a tab is selectable and
+  sits in a tab list, and a controlled panel is a tab panel; rows, cells and headers sit in
+  a table or tree grid within its counts; menu items sit in a menu or menu bar; radio
+  buttons sit in a radio group; a slider, progress bar or meter has a value inside a
+  minimum below a maximum. For every node, a position in a set comes with the set's size,
+  and every stable identity is unique on its surface. A role absent from the table fails
+  as `no_contract`. Builds without `NDEBUG` audit every semantic snapshot and write each
+  defect once to standard error, with the node's stable ID. MCP section: `contracts`.
+- **Guidelines** (`audit_window_guidelines`,
+  `gui_forms/semantics/guidelines/window_guidelines.hpp`). Target size: a press or select
+  target is 24 by 24 units, or smaller with no other target inside the 24-unit circle on
+  its centre. Named actions: every node with an action has a name. Rendered text
+  contrast: the window's raster inside a text node's bounds is split at the middle
+  luminance, and the two groups' most frequent colours must reach 4.5:1, or 3:1 for text
+  of 18 units or 14 units bold. The raster is the same on every host, so the result is
+  too. MCP section: `guidelines`.
+
+The Gallery keeps both: `gui_forms_semantic_gallery_tests` audits the contracts on every
+page, the lints check target size and names, and
+`gui_forms_window_guideline_gallery_tests` checks text contrast on every page in the
+stock theme, light and dark.
 
 ## Program checklist
 
@@ -109,7 +198,8 @@ session without high contrast report no palette; a window with
 2. Keep the visible text inside the accessible name when both are set.
 3. Keep Tab order equal to reading order, and every control reachable by Tab.
    Declare F6 regions (`set_focus_regions`) for a window with panes.
-4. Keep pointer targets at least 24 by 24 units, or 24 units apart.
+4. Keep pointer targets at least 24 by 24 units, or keep every other target outside the
+   24-unit circle on a smaller one's centre.
 5. Run the window at `text_scale` 2 and check that nothing is cut off.
 6. Give images and figures a description.
 7. Use an error severity only for errors: an error toast interrupts.
