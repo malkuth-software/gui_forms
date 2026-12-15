@@ -641,12 +641,9 @@ namespace {
 } // namespace
 
 void GridPanel::resolve_geometry(const GridLayoutWorkspace& workspace, Size content) {
-    if (geometry_.empty()) {
-        if (geometry_.clear_shapes(*this)) {
-            invalidate(Dirty::paint);
-        }
-        return;
-    }
+    // A panel without geometry still resolves: the relation facts (joined
+    // and free edges) are its children's whether or not it declares any
+    // object, and the theme's :edge() rules read them.
     const bool right_to_left = effective_layout_direction() == LayoutDirection::right_to_left;
     const BorrowedSpan<GridItemResult> results = workspace.items();
     const BorrowedSpan<GridTrack> columns = workspace.columns();

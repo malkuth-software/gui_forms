@@ -433,6 +433,7 @@ bool GeometryStore::resolve(const GeometryLayoutView& view) {
     fingerprint_ = fingerprint;
     resolved_ = true;
     resolutions_ = resolutions_ + 1U;
+    const bool had_shapes = painted_;
     shapes_.assign(declarations_.size(), Shape{});
     segments_.clear();
     painted_ = false;
@@ -441,7 +442,11 @@ bool GeometryStore::resolve(const GeometryLayoutView& view) {
         painted_ = painted_ || shapes_[index].placed;
     }
     write_facts(view);
-    return true;
+    // Without declarations the resolve writes facts only, which mark the
+    // children they change; the container repaints only for shapes it
+    // drew before, so a plain panel's layout change costs it no repaint.
+    const bool repaint = !declarations_.empty() || had_shapes;
+    return repaint;
 }
 
 namespace {

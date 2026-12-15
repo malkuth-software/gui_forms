@@ -425,7 +425,7 @@ refused, in a form's style and in a theme, with a detail naming the
 each, and each child's relation facts.
 
 **Relation facts.** After its geometry resolves, the panel writes each
-child a fixed record: the innermost well holding its border box and how
+child a fixed record, whether or not it declares any geometry object: the innermost well holding its border box and how
 many do (to 4); for each side, whether it is joined to a sibling (margin
 boxes in contact, gap 0), meets a seam in the gap beyond it, meets a
 well's boundary, or is free; the shelf it sits on (its line's, or one
