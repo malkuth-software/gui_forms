@@ -521,7 +521,10 @@ void SurfaceRoot::mark_text_class_readers(Control& control, std::uint8_t changed
 // recursion-bound: maximum_control_tree_depth; stack 64 bytes per level
 void SurfaceRoot::record_media_readers(Control& control) {
     if (detail::ControlTreeAccess::record_media_change(control)) {
-        mark_dirty(control, Dirty::style);
+        // The switch's own kinds (style and paint), on the control's own
+        // touch: the subtree style mark keeps that touch (apply_subtree_dirty)
+        // and its settle decides the layout (settle_touch).
+        mark_dirty(control, invalidation::style_only);
     }
     for (const Control::Ptr& child : detail::ControlTreeAccess::children_(control)) {
         record_media_readers(*child);
