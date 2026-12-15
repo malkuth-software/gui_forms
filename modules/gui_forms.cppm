@@ -3582,6 +3582,7 @@ using gui_forms::register_link_flow_effects;
 using gui_forms::relative_position_offset;
 using gui_forms::rename_dock_panel;
 using gui_forms::replay_drawing_commands;
+using gui_forms::requires;
 using gui_forms::reset_child_property_entry;
 using gui_forms::reset_property_entry;
 using gui_forms::resolve_absolute_axis;

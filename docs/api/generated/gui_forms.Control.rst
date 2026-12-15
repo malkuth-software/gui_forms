@@ -3325,6 +3325,12 @@ gui_forms::Control
       ``snapshot_layout_children`` after a callback that may have changed the
       tree.
 
+   .. cpp:function:: Rect anchored_child_bounds(const Control& child, Rect client) const noexcept
+
+      *Protected.*
+
+      Where the dock and anchor layout puts ``child``, an undocked child, in ``client``: its anchor reference carried to ``client``, or its requested bounds before a sized layout took a reference. A scrolling container measures its content by it, since a child anchored to an edge moves with that edge and is never overflow, whatever its requested bounds.
+
    .. cpp:function:: void set_child_layout(const Ptr& child, Rect bounds)
 
       *Protected.*

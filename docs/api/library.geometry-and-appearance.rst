@@ -589,7 +589,7 @@ Related types
    * - :cpp:class:`SliceAxis <gui_forms::SliceAxis>`
      - One axis of a slice plan.
    * - :cpp:class:`StateLayerTable <gui_forms::StateLayerTable>`
-     - The derivation's strengths: each interaction layer's share of the content colour over the ground (0 to 1), and the shares of alpha a disabled part keeps of its content and its ground (0 to 1).
+     - The derivation's strengths: each interaction layer's share of the content colour over the ground (0 to 1; the most a layer takes, capped per part at the contrast floor), and the shares of alpha a disabled part keeps of its content and its ground (0 to 1).
    * - :cpp:class:`String <gui_forms::String>`
      - GUI.Forms' text type for public records whose text sits inside a ``stxlib::Optional`` (such as :cpp:class:`PieSliceSelection <gui_forms::PieSliceSelection>`, :cpp:class:`TaskDialogResult <gui_forms::TaskDialogResult>` and :cpp:class:`DockPanelId <gui_forms::DockPanelId>`), over ``stxlib::Utf8String``; everywhere else the API uses ``std::string``.
    * - :cpp:class:`StrokeStyle <gui_forms::StrokeStyle>`
@@ -796,11 +796,15 @@ Related types
 
    .. cpp:member:: StateLayer state_layer
 
-      The state rule's inputs (gui-study item 27): the part's layer, its disabled state and the content colour laid over its fills. Default: ``{StateLayer::none}``.
+      The state rule's inputs (gui-study item 27): the part's layer, its disabled state, the content colour laid over its fills, and the muted text and floor that cap the layer's strength with it. Default: ``{StateLayer::none}``.
 
    .. cpp:member:: bool state_disabled
 
    .. cpp:member:: Color state_content
+
+   .. cpp:member:: Color state_muted_text
+
+   .. cpp:member:: double state_floor
 
    .. cpp:member:: SurfaceMaterial floor
 
@@ -8248,7 +8252,7 @@ Related types
 
    ``#include <gui_forms/theme/state_layers/state_layers.hpp>`` (:src:`source <include/gui_forms/theme/state_layers/state_layers.hpp>`)
 
-   The derivation's strengths: each interaction layer's share of the content colour over the ground (0 to 1), and the shares of alpha a disabled part keeps of its content and its ground (0 to 1).
+   The derivation's strengths: each interaction layer's share of the content colour over the ground (0 to 1; the most a layer takes, capped per part at the contrast floor), and the shares of alpha a disabled part keeps of its content and its ground (0 to 1).
 
    .. cpp:member:: double hover
 

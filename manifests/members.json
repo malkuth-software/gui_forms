@@ -875,6 +875,7 @@
       {"kind": "property", "winforms": null, "gui_forms": "columns", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/data_grid_view_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "decorations", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/text_decorations_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "field_sizing", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/intrinsic_size_and_baseline_tests.cpp"},
+      {"kind": "property", "winforms": null, "gui_forms": "maximum_length", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/auto_complete_tests.cpp"},
       {"kind": "property", "winforms": "TextBoxBase.Multiline", "scope": "admitted", "gui_forms": "multiline", "status": "supported", "basis": "test", "evidence": "tests/auto_complete_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "password_protected", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/gallery_pages/text-and-input_tests.cpp"},
       {"kind": "property", "winforms": "TextBoxBase.ReadOnly", "scope": "admitted", "gui_forms": "read_only", "status": "supported", "basis": "test", "evidence": "tests/anatomy_tests.cpp"},

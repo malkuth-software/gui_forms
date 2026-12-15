@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 3810 | 694 | 1590 | 999 | 2699 |
+| 3811 | 694 | 1590 | 999 | 2700 |
 
 ## GUI.Forms types
 
@@ -22,7 +22,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `LinkLabel` | `LinkLabel` | 5 | 2 | 10 | 1 | 0 |
 | `CommandBar` | `ToolStrip` | 9 | 32 | 22 | 15 | 3 |
 | `WindowCapsule` | GUI.Forms-only | 7 | 0 | 0 | 1 | 8 |
-| `TextBox` | `TextBox` | 35 | 4 | 1 | 14 | 34 |
+| `TextBox` | `TextBox` | 36 | 4 | 1 | 14 | 35 |
 | `TokenBox` | GUI.Forms-only | 12 | 0 | 0 | 2 | 14 |
 | `SearchField` | GUI.Forms-only | 9 | 0 | 0 | 3 | 12 |
 | `ButtonTextBox` | GUI.Forms-only | 12 | 0 | 0 | 4 | 16 |

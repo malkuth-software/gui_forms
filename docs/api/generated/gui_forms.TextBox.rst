@@ -979,11 +979,11 @@ gui_forms::TextBox
 
    .. cpp:member:: constexpr std::size_t text_box_property_count
 
-      TextBox's property table: Panel's entries, then its own. Default: ``Panel::panel_property_count + 7U``.
+      TextBox's property table: Panel's entries, then its own. Default: ``Panel::panel_property_count + 8U``.
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``TextBox``. Members declared here and by the counterpart: 35 supported, 4 deferred, 1 excluded, 14 unclassified; 34 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``TextBox``. Members declared here and by the counterpart: 36 supported, 4 deferred, 1 excluded, 14 unclassified; 35 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -1077,6 +1077,10 @@ Counterpart: ``TextBox``. Members declared here and by the counterpart: 35 suppo
    * - property
      - GUI.Forms-only
      - ``field_sizing``
+     - supported
+   * - property
+     - GUI.Forms-only
+     - ``maximum_length``
      - supported
    * - property
      - ``TextBoxBase.Multiline``
