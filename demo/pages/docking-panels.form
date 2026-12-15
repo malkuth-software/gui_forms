@@ -94,11 +94,11 @@
         bounds="784 354 148 28"/>
     <button id="gallery.panels.narrow"
         text="Splitter −24"
-        accessible-name="Move the panel's splitter back"
+        accessible-name="Splitter −24: move the panel's splitter back"
         bounds="632 396 148 28"/>
     <button id="gallery.panels.widen"
         text="Splitter +24"
-        accessible-name="Move the panel's splitter on"
+        accessible-name="Splitter +24: move the panel's splitter on"
         bounds="784 396 148 28"/>
     <button id="gallery.panels.save"
         text="Save layout"
