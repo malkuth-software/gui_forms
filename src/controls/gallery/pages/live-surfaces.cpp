@@ -288,7 +288,7 @@ void LiveSurfacesPage::paint_band(LiveSurfaceWriteLease& lease,
     // Premultiplied BGRA8, the one live-surface format.
     const std::byte first = std::byte{color.blue};
     const std::byte third = std::byte{color.red};
-    const std::span<std::byte> pixels = lease.pixels();
+    const std::span<std::byte> pixels = unchecked_view(lease.pixels());
     const std::uint64_t row_bytes = lease.row_bytes();
     for (std::uint32_t y = 0U; y < height; ++y) {
         // A shade gradient down the band keeps every published frame distinct.
