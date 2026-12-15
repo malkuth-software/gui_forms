@@ -1536,7 +1536,7 @@ jobs:
         run: |
           ccache --zero-stats
           python3 gui_forms/tools/ci_build.py --jobs 4 --compile-only --defer-gates \
-            --host-tools "$GUI_FORMS_CROSS_HOST_TOOLS" --testhost-job .ci/testhost-job
+            --host-tools "$GUI_FORMS_CROSS_HOST_TOOLS" --testhost-job .ci/testhost-job --test-cache .ci/test-cache
           ccache --show-stats
       - name: Report the build's phases
         if: always()
@@ -1546,6 +1546,14 @@ jobs:
         run: |
           bash template_harness/runner/freebsd-pi/run-job.sh --host "${{ matrix.testhost }}" \
             --job .ci/testhost-job --out .ci/testhost-out --jobs "${{ matrix.testjobs }}" --budget 600
+      # The suite's FreeBSD legs (gui_forms_tests tests.yml) build against it.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gui-forms-test-cache-${{ matrix.platform }}
+          path: .ci/test-cache/gui_forms_test_cache-*
+          compression-level: 0
+          overwrite: true
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         if: always()
         with:

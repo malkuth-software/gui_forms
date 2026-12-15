@@ -490,6 +490,11 @@ def build_toolkit(host: str, build: Path, sdk: Path, jobs: int,
               'installed or packed', flush=True)
         if testhost_job is not None:
             write_testhost_job(toolkit, testhost_job)
+        if test_cache is not None:
+            # A FreeBSD build's test cache (main checks it is one), for gui_forms_tests' FreeBSD
+            # jobs, which build the suite against it here and run it on the test host.
+            run(sys.executable, '-B', ROOT / 'gui_forms/tools/test_cache.py', 'pack', '--build-dir', toolkit,
+                '--platform', platform_label, '--kind', 'normal', '--output', test_cache)
         return
     check_allocator_probes(toolkit, host)
     if defer_gates and (tidy or stxc):
@@ -651,7 +656,9 @@ def main() -> None:
             compile_shard = parse_shard(args.compile_shard)
         except ValueError as error:
             parser.error(str(error))
-    if args.compile_only and (args.sanitize or args.install_only or args.high_integrity or args.test_cache
+    if args.compile_only and args.test_cache and not host_name().startswith('freebsd'):
+        parser.error('--compile-only packs a test cache only for FreeBSD (GUI_FORMS_FREEBSD_TARGET)')
+    if args.compile_only and (args.sanitize or args.install_only or args.high_integrity
                               or args.gates_only or args.compile_shard):
         parser.error('--compile-only builds the plain tree and packs nothing; it takes --jobs, --defer-gates '
                      'and --host-tools')
