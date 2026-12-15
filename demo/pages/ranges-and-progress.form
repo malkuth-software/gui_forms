@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- The Gallery's ranges-and-progress page (stage FD, phase FD6.3): three
    TrackBars, two ScrollBars, six ProgressBars and the SweepScope, all bound
-   by the page to one Value<double>. gui_forms_add_form() compiles this
+   by the page to one Value<double>, and a TimelineStrip that follows the
+   vertical ScrollBar with month labels the page hands it. gui_forms_add_form() compiles this
    document into ranges-and-progress_form.hpp at build time.
 
    The page flows (layout study, stage D): gallery.ranges.document is a
@@ -31,7 +32,7 @@
       <grid-panel id="gallery.ranges.sliders.content"
           dock="fill"
           padding="8 24 12 24"
-          style="grid-template-columns: auto 1fr auto; align-items: center; gap: 14px 20px">
+          style="grid-template-columns: auto 1fr auto auto; align-items: center; gap: 14px 20px">
         <label id="gallery.ranges.slider.caption.0"
             text="Classic ticks"
             classes="muted emphasis"/>
@@ -68,6 +69,8 @@
             maximum="100"
             large-change="18"
             item-style="grid-column: 3; grid-row: 1 / 5; width: 18px; height: 160px"/>
+        <timeline-strip id="gallery.ranges.scroll.timeline"
+            item-style="grid-column: 4; grid-row: 1 / 5; width: 48px; height: 160px"/>
       </grid-panel>
     </group-box>
 

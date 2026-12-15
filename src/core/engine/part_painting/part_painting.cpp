@@ -663,6 +663,37 @@ void paint_back(Painter& painter, Rect box, Color ink) {
     painter.draw_line(point, frame.at(0.12, 0.28), ink, 2.4);
 }
 
+// A five-pointed star, point up: ten corners alternating between the outer
+// radius (half the side) and the inner (0.19 of the side), every 36 degrees
+// from twelve o'clock, moved down so its height is centred.
+void paint_star(Painter& painter, Rect box, Color ink) {
+    const MarkFrame frame = mark_frame(box);
+    constexpr double outer = 0.5;
+    constexpr double inner = 0.19;
+    // The star reaches 0.5 above its centre and 0.5 cos 36 degrees below.
+    constexpr double drop = (0.5 - 0.5 * 0.80901699437494742) * 0.5;
+    constexpr stx::Array<Point, 10> unit{{{0.0, -1.0},
+                                          {0.58778525229247313, -0.80901699437494742},
+                                          {0.95105651629515357, -0.30901699437494742},
+                                          {0.95105651629515357, 0.30901699437494742},
+                                          {0.58778525229247313, 0.80901699437494742},
+                                          {0.0, 1.0},
+                                          {-0.58778525229247313, 0.80901699437494742},
+                                          {-0.95105651629515357, 0.30901699437494742},
+                                          {-0.95105651629515357, -0.30901699437494742},
+                                          {-0.58778525229247313, -0.80901699437494742}}};
+    stx::Array<Point, 10> corners{};
+    stx::Array<Point, 10>::iterator corner = corners.begin();
+    bool outward = true;
+    for (const Point direction : unit.view()) {
+        const double radius = outward ? outer : inner;
+        *corner = frame.at(direction.x * radius, direction.y * radius + drop);
+        ++corner;
+        outward = !outward;
+    }
+    painter.fill_polygon(corners, ink, PolygonFillRule::nonzero);
+}
+
 // The slash of an `_off` mark, from the lower left to the upper right.
 void paint_slash(Painter& painter, Rect box, Color ink) {
     const MarkFrame frame = mark_frame(box);
@@ -915,6 +946,9 @@ void paint_mark(Painter& painter, const PartPaint& part, const ControlVisualReci
         return;
     case PartMark::back:
         paint_back(painter, box, ink);
+        return;
+    case PartMark::star:
+        paint_star(painter, box, ink);
         return;
     case PartMark::underline: {
         // A one-unit rule whose lower edge is the box's bottom edge.
@@ -1432,6 +1466,7 @@ std::string_view part_mark_name(PartMark mark) noexcept {
     case PartMark::motion_off: return "motion_off";
     case PartMark::gear: return "gear";
     case PartMark::back: return "back";
+    case PartMark::star: return "star";
     case PartMark::close: return "close";
     case PartMark::grip_dots: return "grip_dots";
     case PartMark::dialog_launcher: return "dialog_launcher";

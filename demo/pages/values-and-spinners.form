@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- The Gallery's values-and-spinners page (stage FD, phase FD6.3): four
-   NumericUpDowns and a DomainUpDown, a PropertyGrid inspector with its
+   NumericUpDowns, a DomainUpDown, two Ratings (stars in half steps and
+   pips), a PropertyGrid inspector with its
    CommandBar and a ComboBox to inspect, and the BindingSource specimen's
    controls with a BindingNavigator. gui_forms_add_form() compiles this
    document into values-and-spinners_form.hpp at build time.
@@ -69,6 +70,20 @@
               accessible-name="Demodulation mode"
               items="AM FM WFM USB LSB CW"
               item-style="min-width: 260px"/>
+          <label id="gallery.values.caption.rating"
+              text="Rating"
+              classes="muted emphasis"/>
+          <flex-panel id="gallery.values.ratings"
+              style="flex-direction: row; column-gap: 16px; align-items: center">
+            <rating id="gallery.values.rating"
+                accessible-name="Rating in half stars"
+                allow-half="true"
+                item-style="width: 156px; height: 28px"/>
+            <rating id="gallery.values.rating.pips"
+                accessible-name="Rating in pips"
+                glyph="pip"
+                item-style="width: 88px; height: 20px"/>
+          </flex-panel>
         </grid-panel>
         <flex-panel id="gallery.values.inspector"
             style="flex-direction: column; row-gap: 8px">

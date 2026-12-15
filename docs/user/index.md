@@ -68,6 +68,7 @@ converting-an-app
 values-commands-and-binding
 rules
 data-binding
+settings-schema
 a661-definition-files
 ```
 

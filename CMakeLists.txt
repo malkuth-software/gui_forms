@@ -910,6 +910,7 @@ add_library(gui_forms_core STATIC
     src/core/form_language/form_loader/form_loader.cpp
     src/core/form_language/form_loader/form_window_loader.cpp
     src/core/form_language/form_fixture/form_fixture.cpp
+    src/core/form_language/settings_schema/settings_schema.cpp
     src/core/form_language/form_editor/form_editor.cpp
     src/core/form_language/form_export/form_export.cpp
     src/core/form_language/form_generator/form_generator.cpp
@@ -1518,6 +1519,7 @@ add_library(gui_forms_controls STATIC
     src/controls/progress_ring/ring_dots.cpp
     src/controls/toast/toast.cpp
     src/controls/settings/settings.cpp
+    src/controls/settings/settings_schema.cpp
     src/controls/button_base/button_base.cpp
     src/controls/button_base/button/button.cpp
     src/controls/button_base/button/drop_down_button/drop_down_button.cpp
@@ -1726,6 +1728,8 @@ add_library(gui_forms_controls STATIC
     src/controls/range_control/value_bar/value_text.cpp
     src/controls/range_control/value_bar/value_bar.cpp
     src/controls/range_control/track_bar/track_bar.cpp
+    src/controls/range_control/rating/rating.cpp
+    src/controls/range_control/timeline_strip/timeline_strip.cpp
     src/controls/range_control/progress_bar/progress_bar.cpp
     src/controls/instruments/sweep_scope/sweep_scope.cpp
     src/controls/instruments/sweep_scope/sweep_scope_effects.cpp

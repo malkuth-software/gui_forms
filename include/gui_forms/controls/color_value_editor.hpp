@@ -117,6 +117,12 @@ private:
     SubscriptionToken layer_dismissed_{};
     AnchoredPresentation presentation_{};
     // property_codemod begin ColorValueEditor (tools/property_families/color_value_editor.json; generated, do not edit)
+public:
+    // ColorValueEditor's property table: Panel's entries, then its own.
+    static constexpr std::size_t color_value_editor_property_count = Panel::panel_property_count + 1U;
+    [[nodiscard]] static const std::array<PropertyEntry, color_value_editor_property_count>& color_value_editor_property_entries() noexcept;
+    [[nodiscard]] std::span<const PropertyEntry> property_table() const noexcept override;
+
 private:
     friend struct ColorValueEditorValueCapability<ColorValueEditor>;
     friend struct ColorValueEditorSwatchWidthCapability<ColorValueEditor>;

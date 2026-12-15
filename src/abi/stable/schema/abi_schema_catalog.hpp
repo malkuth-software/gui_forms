@@ -119,6 +119,7 @@
 #include "gui_forms/controls/radio_button.hpp"
 #include "gui_forms/controls/range_control.hpp"
 #include "gui_forms/controls/raster_canvas.hpp"
+#include "gui_forms/controls/rating.hpp"
 #include "gui_forms/controls/responsive_track_panel.hpp"
 #include "gui_forms/controls/ribbon.hpp"
 #include "gui_forms/controls/ribbon_color_picker.hpp"
@@ -147,6 +148,7 @@
 #include "gui_forms/controls/text_block.hpp"
 #include "gui_forms/controls/text_box.hpp"
 #include "gui_forms/controls/text_box_base.hpp"
+#include "gui_forms/controls/timeline_strip.hpp"
 #include "gui_forms/controls/toast.hpp"
 #include "gui_forms/controls/toggle_switch.hpp"
 #include "gui_forms/controls/token_box.hpp"
@@ -174,7 +176,7 @@
 
 namespace gui_forms::abi1 {
 
-inline constexpr std::array<SchemaCatalogEntry, 162> schema_catalog{{
+inline constexpr std::array<SchemaCatalogEntry, 164> schema_catalog{{
     {"button_base", "ButtonBase", &describe_type<ButtonBase>, &create_type<ButtonBase>, &is_exact_type<ButtonBase>, CatalogConstruction::stable_id},
     {"button", "Button", &describe_type<Button>, &create_type<Button>, &is_exact_type<Button>, CatalogConstruction::stable_id},
     {"drop_down_button", "DropDownButton", &describe_type<DropDownButton>, &create_type<DropDownButton>, &is_exact_type<DropDownButton>, CatalogConstruction::stable_id},
@@ -223,6 +225,7 @@ inline constexpr std::array<SchemaCatalogEntry, 162> schema_catalog{{
     {"toggle_switch", "ToggleSwitch", &describe_type<ToggleSwitch>, &create_type<ToggleSwitch>, &is_exact_type<ToggleSwitch>, CatalogConstruction::stable_id},
     {"range_control", "RangeControl", &describe_type<RangeControl>, &create_type<RangeControl>, &is_exact_type<RangeControl>, CatalogConstruction::stable_id},
     {"track_bar", "TrackBar", &describe_type<TrackBar>, &create_type<TrackBar>, &is_exact_type<TrackBar>, CatalogConstruction::stable_id},
+    {"rating", "Rating", &describe_type<Rating>, &create_type<Rating>, &is_exact_type<Rating>, CatalogConstruction::stable_id},
     {"value_bar", "ValueBar", &describe_type<ValueBar>, &create_type<ValueBar>, &is_exact_type<ValueBar>, CatalogConstruction::stable_id},
     {"numeric_up_down", "NumericUpDown", &describe_type<NumericUpDown>, &create_type<NumericUpDown>, &is_exact_type<NumericUpDown>, CatalogConstruction::stable_id},
     {"domain_up_down", "DomainUpDown", &describe_type<DomainUpDown>, &create_type<DomainUpDown>, &is_exact_type<DomainUpDown>, CatalogConstruction::stable_id},
@@ -266,6 +269,7 @@ inline constexpr std::array<SchemaCatalogEntry, 162> schema_catalog{{
     {"scroll_bar", "ScrollBar", &describe_type<ScrollBar>, &create_type<ScrollBar>, &is_exact_type<ScrollBar>, CatalogConstruction::stable_id},
     {"h_scroll_bar", "HScrollBar", &describe_type<HScrollBar>, &create_type<HScrollBar>, &is_exact_type<HScrollBar>, CatalogConstruction::stable_id},
     {"v_scroll_bar", "VScrollBar", &describe_type<VScrollBar>, &create_type<VScrollBar>, &is_exact_type<VScrollBar>, CatalogConstruction::stable_id},
+    {"timeline_strip", "TimelineStrip", &describe_type<TimelineStrip>, &create_type<TimelineStrip>, &is_exact_type<TimelineStrip>, CatalogConstruction::stable_id},
     {"menu_strip", "MenuStrip", &describe_type<MenuStrip>, &create_type<MenuStrip>, &is_exact_type<MenuStrip>, CatalogConstruction::stable_id},
     {"tool_strip", "ToolStrip", &describe_type<ToolStrip>, &create_type<ToolStrip>, &is_exact_type<ToolStrip>, CatalogConstruction::stable_id},
     {"ribbon_font_control", "RibbonFontControl", &describe_type<RibbonFontControl>, &create_type<RibbonFontControl>, &is_exact_type<RibbonFontControl>, CatalogConstruction::stable_id},
