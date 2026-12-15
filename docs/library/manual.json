@@ -3181,6 +3181,7 @@
       }
     },
     "Metrics": {
+      "declaration_header": "include/gui_forms/metrics/metrics/metrics.hpp",
       "status": "OBSERVED: bundle 010 metrics accumulator split; focused M4 core tests pass",
       "summary": "Metrics is the structured counter accumulator used by Window and retained controls; only wrong-thread rejection is atomic because that rejection may originate off-thread.",
       "methods": {
