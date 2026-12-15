@@ -2564,17 +2564,23 @@ gui_forms::SurfaceRoot
 
       The pulse wake: the gold breathes one step, the ring's rectangle is damaged in the overlay plane, and the next wake is armed.
 
-   .. cpp:function:: void paint_focus_ring(Painter& candidate, std::span<const Rect> painted)
+   .. cpp:function:: void paint_focus_ring(Painter& candidate, std::span<const Rect> painted, Rect within)
 
       *Protected.*
 
-      Draws the ring, clipped only to each painted rectangle: no control's clip or scroll viewport cuts it.
+      Draws the ring, clipped only to each painted rectangle within ``within`` (client coordinates): no control's clip or scroll viewport cuts it.
 
    .. cpp:function:: void damage_focus_ring_rect(Rect ring)
 
       *Protected.*
 
-      Damages ``ring``'s rectangle (its outline grown by its width) in the overlay plane and asks for a paint; nothing for an empty one.
+      Damages ``ring``'s rectangle (its outline grown by its width) in the overlay plane, marks the ring's splash stale and asks for a paint; nothing for an empty one.
+
+   .. cpp:function:: Rect focus_ring_reach() const noexcept
+
+      *Protected.*
+
+      The rectangle the shown ring's stroke covers (client coordinates).
 
    .. cpp:function:: void damage_band_strips(Insets widths)
 

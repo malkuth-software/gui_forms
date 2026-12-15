@@ -178,6 +178,10 @@ gui_forms::Metrics
         - Counts one frame poll made while the window was occluded, which suppresses its paint.
       * - :cpp:func:`record_present <gui_forms::Metrics::record_present>`
         - Counts one presented frame, adds its duration in nanoseconds and raises the worst duration.
+      * - :cpp:func:`record_frame_phases <gui_forms::Metrics::record_frame_phases>`
+        - One frame's settle and recording phases (settle_nanoseconds, record_nanoseconds).
+      * - :cpp:func:`record_plane_damage <gui_forms::Metrics::record_plane_damage>`
+        - Declared damage of ``area`` a frame took from the overlay plane (``overlay``) or a content plane.
       * - :cpp:func:`record_screen_copy <gui_forms::Metrics::record_screen_copy>`
         - Adds nanoseconds spent only copying pixels to the screen (conversion and the native copy).
       * - :cpp:func:`record_live_present <gui_forms::Metrics::record_live_present>`
@@ -589,6 +593,14 @@ gui_forms::Metrics
       Counts one presented frame, adds its duration in nanoseconds and raises
       the worst duration. The overload with ``device_pixels`` and ``rectangles``
       also adds what a retained present copied.
+
+   .. cpp:function:: void record_frame_phases(std::uint64_t settle_nanoseconds, std::uint64_t record_nanoseconds) noexcept
+
+      One frame's settle and recording phases (settle_nanoseconds, record_nanoseconds).
+
+   .. cpp:function:: void record_plane_damage(bool overlay, double area) noexcept
+
+      Declared damage of ``area`` a frame took from the overlay plane (``overlay``) or a content plane.
 
    .. cpp:function:: void record_present(std::uint64_t duration_nanoseconds, std::uint64_t device_pixels, std::uint64_t rectangles) noexcept
 
