@@ -1437,7 +1437,7 @@ jobs:
   # FreeBSD 15.2 sysroots of its toolchain volume (template_harness
   # harness/freebsd_sysroot.py; cmake/llvm-freebsd.cmake), with this tree's
   # x64 build-time tools (native-linux-x64's test cache) and libc++ 23 built
-  # for the target (GUI_FORMS_LLVM_RUNTIME, llvm-23.1.7-freebsd-<arch>), and
+  # for the target (GUI_FORMS_LLVM_RUNTIME, llvm-23.1.7-freebsd-<processor>), and
   # runs nothing it built. The FreeBSD test hosts run it over ssh
   # (template_harness runner/freebsd-pi/run-job.sh, STXlib's stxtest): the
   # Raspberry Pi 4 appliance (stx-pi4) for freebsd-arm64-test and the amd64

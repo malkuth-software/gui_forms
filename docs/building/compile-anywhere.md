@@ -121,7 +121,10 @@ Every platform builds against LLVM's libc++ 22.
   (`GUI_FORMS_LOCALIZABLE_PLUGIN`) is the exception: it is built with the
   distribution's libstdc++, which the compiler it loads into links.
 - **FreeBSD:** the same static libc++, libc++abi and libunwind of LLVM
-  23.1.7, built for the FreeBSD target (`llvm-23.1.7-freebsd-<arch>`) and
+  23.1.7, cross-built for the FreeBSD target against the pinned sysroot by
+  template_harness's `harness/build_freebsd_runtimes.py` (the Linux recipe,
+  for FreeBSD) into the build host's toolchain volume as
+  `llvm-23.1.7-freebsd-aarch64` and `llvm-23.1.7-freebsd-x86_64`, and
   named by `GUI_FORMS_LLVM_RUNTIME`. The base system's libc++ 21 over
   libcxxrt is not used: the configure refuses a tree whose C++ library is
   not libc++ 23.

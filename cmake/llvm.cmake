@@ -294,7 +294,7 @@ elseif(CMAKE_HOST_SYSTEM_NAME STREQUAL "Linux")
         file(READ "${_gf_runtime}/runtime-manifest.json" _gf_runtime_manifest)
         if(NOT _gf_runtime_manifest MATCHES "freebsd")
             message(FATAL_ERROR "GUI_FORMS_LLVM_RUNTIME (${_gf_runtime}) is not a FreeBSD runtime: a FreeBSD build "
-                                "links libc++ 23 built for the target (llvm-23.1.7-freebsd-<arch>)")
+                                "links libc++ 23 built for the target (llvm-23.1.7-freebsd-<processor>)")
         endif()
     else()
         file(GLOB _gf_musl_loader "/lib/ld-musl-*.so.1")

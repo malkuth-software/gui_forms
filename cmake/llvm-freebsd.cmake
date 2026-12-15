@@ -13,7 +13,7 @@
 # toolchain volume, $GF_TOOLCHAIN/targets/freebsd-<arch>/sysroot; pinned in
 # harness/toolchain.lock [freebsd_sysroot]). Then cmake/llvm.cmake, as for
 # a Linux build: lld, and libc++ 23 linked statically from
-# GUI_FORMS_LLVM_RUNTIME (llvm-23.1.7-freebsd-<arch>), never the base's
+# GUI_FORMS_LLVM_RUNTIME (llvm-23.1.7-freebsd-<processor>), never the base's
 # libc++ 21 over libcxxrt: GUI.Forms builds against libc++ 23 on every
 # platform (owner decision, 2026-11-15), and CMakeLists.txt refuses another.
 # The build-time tools come from a native build of the same commit
