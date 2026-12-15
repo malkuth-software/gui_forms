@@ -117,6 +117,7 @@ protected:
 private:
     struct Entry;
     struct TargetBoundsObserver;
+    struct VisualClosedObserver;
     using EntryMap =
         std::unordered_map<std::uint64_t, std::unique_ptr<Entry>>;
     using BindingErrorMap = std::unordered_map<
@@ -126,9 +127,14 @@ private:
     void require_access(std::string_view operation) const;
     [[nodiscard]] Entry* find_entry(const Control& target);
     [[nodiscard]] const Entry* find_entry(const Control& target) const;
+    [[nodiscard]] Entry* find_entry(std::uint64_t runtime_id);
     [[nodiscard]] Entry& require_entry(const std::shared_ptr<Control>& target);
+    [[nodiscard]] std::vector<std::uint64_t> entry_ids() const;
+    [[nodiscard]] bool visual_wanted(const Entry& entry) const;
     void refresh_visual(Entry& entry, bool error_changed);
-    void close_visual(Entry& entry) noexcept;
+    void open_visual(Entry& entry, const std::shared_ptr<Control>& target);
+    static void close_visual(Entry& entry) noexcept;
+    void visual_closed(std::uint64_t runtime_id);
     void refresh_all_visuals(bool restart_blink);
     void position_visual(Entry& entry);
     [[nodiscard]] static bool visual_live(const Entry& entry) noexcept;
