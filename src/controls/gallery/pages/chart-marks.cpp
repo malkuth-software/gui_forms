@@ -42,7 +42,8 @@ namespace {
         const double low = std::min(open, close) - 1.0 - 0.6 * stxlib::math::cos(t * 1.1) * stxlib::math::cos(t * 1.1);
         rows.push_back(plots::Candle{t, open, high, low, close});
     }
-    const std::shared_ptr<PlotCandlestickSeries> series = gui_forms::detail::make_library_shared<PlotCandlestickSeries>();
+    const std::shared_ptr<PlotCandlestickSeries> series =
+        gui_forms::detail::make_library_shared<PlotCandlestickSeries>();
     (*series).set_candles(rows, 0.7);
     return series;
 }
