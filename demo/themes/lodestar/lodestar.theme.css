@@ -38,7 +38,7 @@
   --lodestar-edge: #c3c8ce;
   --lodestar-dark-edge: #9aa1a8;
   /* Signals: selectable, active, setpoint, caution, warning. */
-  --lodestar-select: #00758a;
+  --lodestar-select: #006f83;
   --lodestar-active: #2b7630;
   --lodestar-setpoint: #a3249b;
   --lodestar-caution: #8a5a00;
@@ -81,7 +81,7 @@
   disabled-ink-on-chrome: #9aa1a8 on #e3e6e9;
   disabled-ink-on-paper: #9aa1a8 on #ffffff;
   phosphor-on-instrument-black: #2b7630 on #ffffff;
-  signal-on-paper: #00758a on #ffffff;
+  signal-on-paper: #006f83 on #ffffff;
   success-on-paper: #2b7630 on #ffffff;
   chrome: #e3e6e9;
   chrome-low: #d5d9de;
@@ -89,15 +89,15 @@
   chrome-highlight: #ffffff;
   ordinary-line: #c3c8ce;
   dark-line: #9aa1a8;
-  focus: #00758a;
+  focus: #006f83;
   bridge-ink: #4b5560 on #ffffff;
   bridge-muted: #67707a on #ffffff;
-  bridge-select: #00758a on #ffffff;
+  bridge-select: #006f83 on #ffffff;
   bridge-active: #2b7630 on #ffffff;
   bridge-setpoint: #a3249b on #ffffff;
   bridge-caution: #8a5a00 on #ffffff;
   bridge-warning: #b3261e on #ffffff;
-  bridge-key-ink: #00758a on #e3e6e9;
+  bridge-key-ink: #006f83 on #e3e6e9;
 }
 
 @media (prefers-color-scheme: dark) {

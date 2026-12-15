@@ -88,9 +88,9 @@ std::string album_group(std::string_view album) {
     return result;
 }
 
-// Paints `slide` into `area`, its colours faded towards `veil` by `fade`
-// (zero for none): the transitions crossfade with it.
-void paint_slide(Painter& painter, const Slide& slide, Rect area, double fade, Color veil) {
+// Paints `slide`'s picture into `area` without its caption, its colours
+// faded towards `veil` by `fade` (zero for none).
+void paint_slide_picture(Painter& painter, const Slide& slide, Rect area, double fade, Color veil) {
     const Color sky = mix(slide.sky, veil, fade);
     const Color ground = mix(slide.ground, veil, fade);
     const Color sun = mix(slide.sun, veil, fade);
@@ -108,6 +108,12 @@ void paint_slide(Painter& painter, const Slide& slide, Rect area, double fade, C
     const stx::Array<Point, 3> hill{Point{area.x, horizon}, Point{area.x + area.width * 0.35, horizon - area.height * 0.2},
                                     Point{area.x + area.width * 0.7, horizon}};
     painter.fill_polygon(hill, mix(ground, Color::rgba(0, 0, 0), 0.18), PolygonFillRule::nonzero);
+}
+
+// Paints `slide` into `area` with its caption, its colours faded towards
+// `veil` by `fade` (zero for none): the transitions crossfade with it.
+void paint_slide(Painter& painter, const Slide& slide, Rect area, double fade, Color veil) {
+    paint_slide_picture(painter, slide, area, fade, veil);
     const double caption_size = std::max(9.0, area.height * 0.07);
     painter.draw_text_utf8({area.x + 12.0, area.y + area.height - 12.0}, slide.caption,
                            FontSpec{FontRole::content, caption_size, 600, false}, mix(Color::rgba(255, 255, 255), veil, fade));
@@ -418,7 +424,9 @@ private:
         const Rect swatch{content.x, content.y + (content.height - side) * 0.5, side * 1.3, side};
         request.painter.save();
         request.painter.clip_rounded_rect(swatch, 4.0);
-        paint_slide(request.painter, *found, swatch, 0.0, Color::rgba(0, 0, 0));
+        // The picture only: the tile's caption is beside it, and the
+        // slide's own caption would not fit a swatch.
+        paint_slide_picture(request.painter, *found, swatch, 0.0, Color::rgba(0, 0, 0));
         request.painter.restore();
         request.painter.draw_text_utf8({swatch.x + swatch.width + 8.0, content.y + content.height * 0.5 + 4.0},
                                        (*found).caption, request.font, request.text);

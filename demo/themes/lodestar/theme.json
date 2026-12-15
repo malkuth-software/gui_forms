@@ -3,5 +3,5 @@
   "name": "lodestar",
   "version": "1.0.0",
   "engine": ">=0.3",
-  "sheet": {"path": "lodestar.theme.css", "sha256": "294659ffdc6dd1a50f4463eccde4c6f712b8eeab569b6f727ed38e62755b62a8"}
+  "sheet": {"path": "lodestar.theme.css", "sha256": "93d8ee0633454c77858f124d9ac8c4d4c964098862332e134c0b328823d8d07f"}
 }
