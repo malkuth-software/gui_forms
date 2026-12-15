@@ -1,7 +1,7 @@
 // The routed calls' handler (hosted_automation_hook.hpp).
 #include "hosted_automation_hook.hpp"
 
-#include "gui_forms/automation/tools/model_tools.hpp"
+#include "hosted_wire_codec.hpp"
 
 #include <stxlib/threads.hpp>
 
@@ -46,7 +46,7 @@ void run_hosted_automation(const HostedAutomationCallRecord& call, HostedAutomat
     reply.call = call.call;
     if (handler == nullptr) {
         reply.succeeded = false;
-        reply.error = static_cast<std::uint32_t>(ModelToolError::unknown_tool);
+        reply.error = hosted_wire::model_tool_error_unknown_tool;
         reply.message = "this document's program serves no automation";
         return;
     }

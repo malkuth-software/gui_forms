@@ -5,8 +5,10 @@
 #include "../../core/surface_root/access/surface_forwarding_access.hpp"
 #include "../../core/surface_root/sub_surface/sub_surface_nodes.hpp"
 #include "../../core/content/hosted/hosted_automation_hook.hpp"
+#include "../../core/content/hosted/hosted_wire_codec.hpp"
 #include "../../core/json/json_reader/json_reader.hpp"
 #include "gui_forms/automation/tools/model_tools.hpp"
+#include "gui_forms/components/context_menu/context_menu.hpp"
 #include "gui_forms/controls/button.hpp"
 #include "gui_forms/host/services/host_services.hpp"
 #include "gui_forms/dispatcher/window_dispatcher/window_dispatcher.hpp"
@@ -27,6 +29,14 @@
 #include <variant>
 
 namespace gui_forms {
+
+// The wire's bounds of the controls' enumerations (hosted_wire_codec.hpp),
+// which the core reads as numbers: each follows its enumeration.
+static_assert(detail::hosted_wire::menu_item_kind_last == static_cast<std::uint32_t>(MenuItemKind::submenu));
+static_assert(detail::hosted_wire::model_tool_error_last ==
+              static_cast<std::uint32_t>(automation::ModelToolError::expectation_failed));
+static_assert(detail::hosted_wire::model_tool_error_unknown_tool ==
+              static_cast<std::uint32_t>(automation::ModelToolError::unknown_tool));
 
 // One layer of the program other than its document, shown as an overlay of
 // the frame's window. Its local coordinates are the window's (an overlay

@@ -22,6 +22,15 @@
 
 namespace gui_forms::detail::hosted_wire {
 
+// The controls' enumerations the wire carries as numbers, bounded here so
+// the core reads them without naming a control type (manifests/layers.toml):
+// MenuItemKind's highest value (submenu), ModelToolError's highest
+// (expectation_failed) and its unknown_tool. hosted_document.cpp, in the
+// controls, asserts each against its enumeration.
+inline constexpr std::uint32_t menu_item_kind_last = 4U;
+inline constexpr std::uint32_t model_tool_error_last = 19U;
+inline constexpr std::uint32_t model_tool_error_unknown_tool = 14U;
+
 inline void put_u32(std::vector<std::byte>& out, std::uint32_t value) {
     for (std::uint32_t shift = 0U; shift < 32U; shift += 8U) {
         out.push_back(static_cast<std::byte>((value >> shift) & 0xFFU));

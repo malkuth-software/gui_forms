@@ -8,8 +8,8 @@
 # decision D5, 2026-11-30): their mutual references are reported, never failed.
 format = 1
 
-layers = ["threading", "core", "audio", "drawing", "render", "plots", "controls", "a661", "host", "automation",
-          "surface", "runtime", "abi"]
+layers = ["threading", "core", "audio", "drawing", "render", "plots", "controls", "a661", "gallery", "host",
+          "automation", "surface", "runtime", "abi"]
 
 # The core order (final, structure refactor stage C):
 # - presentation and theme: values and the theme's data and rules; they
@@ -60,6 +60,14 @@ forbidden = [
 "src/render/" = "render"
 "src/plots/" = "plots"
 "src/controls/" = "controls"
+# The GUI.Forms Gallery's model (gui_forms_gallery_model, CMakeLists.txt):
+# its own library over the controls and gui_forms.a661, whose importer the
+# four bridge panels' ARINC 661 halves use; nothing in the library names it.
+"src/controls/gallery/" = "gallery"
+"src/controls/gallery_controls.cpp" = "gallery"
+"src/controls/gallery_controls.hpp" = "gallery"
+"src/controls/gallery_pages.cpp" = "gallery"
+"src/controls/gallery_pages.hpp" = "gallery"
 # gui_forms.a661 (cmake/A661.cmake): over the controls, under every host.
 "src/a661/" = "a661"
 "src/host/" = "host"

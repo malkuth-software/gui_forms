@@ -2,8 +2,6 @@
 
 #include "hosted_wire_codec.hpp"
 
-#include "gui_forms/automation/tools/model_tools.hpp"
-#include "gui_forms/components/context_menu/context_menu.hpp"
 #include "gui_forms/control/control/control.hpp"
 
 #include <algorithm>
@@ -558,7 +556,7 @@ void encode_hosted_menu(std::vector<std::byte>& payload, const HostedMenuRecord&
     payload.clear();
     put_u32(payload, static_cast<std::uint32_t>(record.items.size()));
     for (const HostedMenuItemRecord& item : record.items) {
-        if (item.kind > static_cast<std::uint32_t>(MenuItemKind::submenu)) {
+        if (item.kind > detail::hosted_wire::menu_item_kind_last) {
             throw std::invalid_argument("a menu item's kind is in range");
         }
         put_u32(payload, item.kind);
@@ -584,7 +582,7 @@ bool decode_hosted_menu(std::span<const std::byte> payload, HostedMenuRecord& ou
     for (std::uint32_t index = 0U; index < count; ++index) {
         HostedMenuItemRecord item{};
         item.kind = cursor.u32();
-        if (cursor.failed() || item.kind > static_cast<std::uint32_t>(MenuItemKind::submenu) ||
+        if (cursor.failed() || item.kind > detail::hosted_wire::menu_item_kind_last ||
             !read_flag(cursor, item.enabled) || !read_flag(cursor, item.checked)) {
             return false;
         }
@@ -679,7 +677,7 @@ bool decode_hosted_automation_reply(std::span<const std::byte> payload, HostedAu
         return false;
     }
     out.error = cursor.u32();
-    if (cursor.failed() || out.error > static_cast<std::uint32_t>(ModelToolError::expectation_failed)) {
+    if (cursor.failed() || out.error > detail::hosted_wire::model_tool_error_last) {
         return false;
     }
     std::string* const texts[] = {&out.text, &out.structured_json, &out.message, &out.hint, &out.detail_json};
