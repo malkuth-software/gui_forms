@@ -651,6 +651,8 @@ gui_forms::SurfaceRoot
         - Zeroes the activity counters, keeping the population and depth values, so a test can measure one workload.
       * - :cpp:func:`control <gui_forms::SurfaceRoot::control>`
         - The control attached to the window with ``stable_id`` (stage B, B.3: a runtime-loaded form's controls, a rule's target), as find() gives it but with the reason when there is none.
+      * - :cpp:func:`owe_host_client_size <gui_forms::SurfaceRoot::owe_host_client_size>`
+        - Records the client size this window's content wants from its native window (a native popup sized by its dialog's layout): nothing is asked of the host here, so a layout pass may record it.
       * - :cpp:func:`create_framebuffer <gui_forms::SurfaceRoot::create_framebuffer>`
         - Makes an offscreen :cpp:class:`PaintFramebuffer <gui_forms::PaintFramebuffer>` of a logical size at a scale, through the framebuffer painter the host installed, or returns null when none is installed.
       * - :cpp:func:`invalidation_overlay_enabled <gui_forms::SurfaceRoot::invalidation_overlay_enabled>`
@@ -1817,6 +1819,10 @@ gui_forms::SurfaceRoot
    .. cpp:function:: ControlLookup control(std::string_view stable_id) const
 
       The control attached to the window with ``stable_id`` (stage B, B.3: a runtime-loaded form's controls, a rule's target), as find() gives it but with the reason when there is none. Stable IDs are unique within a window (attaching a repeated one is refused). Changes nothing.
+
+   .. cpp:function:: void owe_host_client_size(Size client_size) noexcept
+
+      Records the client size this window's content wants from its native window (a native popup sized by its dialog's layout): nothing is asked of the host here, so a layout pass may record it. The window's next accepted present (notify_presented) asks the host once, keeping the frame's centre, when the size differs from what the host last got. A later record before that present replaces this one. Ignored outside a run's window, or for a size outside 1 to 32768 each way. UI thread.
 
    .. cpp:function:: std::unique_ptr<PaintFramebuffer> create_framebuffer(Size logical_size, double scale)
 

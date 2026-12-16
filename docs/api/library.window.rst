@@ -1900,6 +1900,10 @@ Related types
 
       Raised once, on the UI thread, when the popup closes, whatever closed it (this token, the opener's death, the host closing the window, or for an overlay its owner leaving the window). Null for an empty token. A subscriber that disconnects the token itself should unsubscribe first if it does not want to hear its own close.
 
+   .. cpp:function:: bool resize(Size client_size) const
+
+      Records that the native popup's client area should become ``client_size`` (logical units, 1 to 32768 each way): the popup window's next present asks the host once (SurfaceRoot::owe_host_client_size), keeping the frame's centre, so a layout pass may call it. The model follows only through the host's resize. False for an overlay (its content is sized by the owner's layout), a closed popup or a size out of range. UI thread.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:class:: OffscreenAttachment final

@@ -791,6 +791,10 @@ Related types
 
       Whether it is shown with :cpp:func:`layer <gui_forms::DialogPresentation::layer>`, the layer one show() made: false once a handler closed it, even if it was shown again since.
 
+   .. cpp:function:: bool resize_popup(Size client_size) const
+
+      While shown natively, records ``client_size`` for the popup window's next present (NativePopupToken::resize); false otherwise.
+
    .. cpp:function:: bool adopt_scope(const Control& layer, FocusScopeId scope) noexcept
 
       Records the owner's focus scope once begin_focus_scope returns. False, recording nothing, when the presentation is no longer the one shown with :cpp:func:`layer <gui_forms::DialogPresentation::layer>`: a handler run by begin_focus_scope closed it (and may have shown it again with another layer); the caller then ends ``scope`` itself.
