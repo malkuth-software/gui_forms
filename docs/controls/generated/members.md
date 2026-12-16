@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 3814 | 694 | 1590 | 1001 | 2705 |
+| 3815 | 694 | 1590 | 1000 | 2705 |
 
 ## GUI.Forms types
 
@@ -200,7 +200,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `ToolStripDropDownMenu` | supported | `ContextMenu` (class in context_menu.hpp) | 0 | 1 | 2 | 1 | 0 |
 | `ToolStripContentPanel` | supported | `ToolStripContainer::content_panel` (a `Panel`) | 11 | 2 | 5 | 2 | 0 |
 | `ToolStripPanelRow` | supported | one entry of `ToolStripPanel::rows` (the strips of a row, in order) | 3 | 8 | 6 | 0 | 0 |
-| `ToolStripItem` | supported | `ToolStripItemSpec` (struct in tool_strip.hpp), laid out as `ToolStrip::realized_items` | 11 | 25 | 56 | 67 | 0 |
+| `ToolStripItem` | supported | `ToolStripItemSpec` (struct in tool_strip.hpp), laid out as `ToolStrip::realized_items` | 12 | 25 | 56 | 66 | 0 |
 | `ToolStripDropDownItem` | supported | `ToolStripItemSpec::drop_down` (a `MenuItemSpec` list) with `ToolStrip::show_drop_down` and `drop_down_item_invoked` | 6 | 5 | 6 | 2 | 0 |
 | `ToolStripButton` | supported | `ToolStripItemSpec` with `ToolStripItemKind::button` (struct in tool_strip.hpp) | 3 | 1 | 2 | 3 | 0 |
 | `ToolStripLabel` | supported | `ToolStripItemSpec` with `ToolStripItemKind::label` (struct in tool_strip.hpp) | 0 | 3 | 3 | 1 | 0 |
@@ -322,7 +322,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `open` | 1 |
 | `review` | 13 |
 | `untested` | 748 |
-| `untested-mapped` | 109 |
+| `untested-mapped` | 108 |
 | `w-open` | 5 |
 
 Every Windows Forms type and member GUI.Forms does not provide is listed, with its reason, in [Windows Forms types and members not in GUI.Forms](not-covered.md).
