@@ -563,6 +563,10 @@ gui_forms::SplitContainer
       the extent of the visible children, limited to the available size and
       then clamped to the minimum and maximum sizes.
 
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      Min-content: along the split, each shown panel's least (its minimum or its content's min-content) and the seam; across, the larger panel's min-content.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
 
       Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the

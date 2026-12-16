@@ -355,6 +355,10 @@ gui_forms::ToolStripContainer
       container that places its own children calls ``arrange_self`` and
       ``set_child_layout`` instead.
 
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      Min- and max-content: the top and bottom panels stacked on the middle row (the side panels beside the content panel), the widest of them across; the content panel counts its children's authored extent.
+
    .. cpp:function:: void on_pointer_preview(PointerEvent& event) override
 
       Overrides ``Control::on_pointer_preview``: The pointer and key routes' preview (root to target) and bubble (target to root) phases. The target phase is the interaction raisers (on_mouse_down, on_key_down and the rest, below).

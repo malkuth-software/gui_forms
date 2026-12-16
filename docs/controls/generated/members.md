@@ -8,13 +8,13 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 3815 | 694 | 1590 | 1001 | 2706 |
+| 3816 | 694 | 1590 | 1001 | 2707 |
 
 ## GUI.Forms types
 
 | Type | Windows Forms | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|---|---|
-| `Control` | `Control` | 343 | 52 | 115 | 111 | 264 |
+| `Control` | `Control` | 344 | 52 | 115 | 111 | 265 |
 | `Component` | `Component` | 11 | 2 | 5 | 2 | 11 |
 | `ButtonBase` | `ButtonBase` | 36 | 4 | 9 | 4 | 20 |
 | `Button` | `Button` | 15 | 0 | 0 | 1 | 9 |

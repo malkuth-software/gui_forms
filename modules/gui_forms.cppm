@@ -1220,6 +1220,7 @@ using gui_forms::KeyEventArgs;
 using gui_forms::KeyMap;
 using gui_forms::KeyPressEventArgs;
 using gui_forms::KeyStateChange;
+using gui_forms::KeyboardNavigation;
 using gui_forms::KeywordsCapability;
 using gui_forms::Label;
 using gui_forms::LabelAlignmentCapability;

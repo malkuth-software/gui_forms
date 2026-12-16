@@ -118,6 +118,10 @@ gui_forms::SplitterPanel
 
       Overrides ``ScrollableControl::on_paint``: Paints the ground, the ``face`` part a ScrollableControl, ContainerControl, UserControl or SplitContainer declares, over the whole box, and only when a theme rule names that part (a rule on the panel family or the face role alone does not): nothing otherwise, as before the part was declared. A subclass declaring the ground that paints content of its own calls this first.
 
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      Min- and max-content: its children as they dock (edges add, the fill and the stretched edges take the larger), and the authored extent of those placed by bounds, inside the padding.
+
    .. cpp:function:: const ControlAnatomy& anatomy() const noexcept override
 
       Overrides ``Control::anatomy``: Anatomy. A control type opts in by overriding anatomy(), publish_part_geometry() and anatomy_states() together; the defaults publish base_control_anatomy(). The anatomy describes the type, never the instance: it is the same record for every object of the type.

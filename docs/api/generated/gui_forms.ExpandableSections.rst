@@ -261,6 +261,10 @@ gui_forms::ExpandableSections
       and spans the full width, and an open section's content follows it at
       the full width and the height of its requested bounds.
 
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      Min- and max-content: the headings stacked with each open body's shown height, as arrange places them; across, the widest heading or shown body.
+
    .. cpp:function:: void on_detached_from_window() noexcept override
 
       Overrides ``Control::on_detached_from_window``: Override to react after the control has left its window. Children are

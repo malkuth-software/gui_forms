@@ -293,6 +293,10 @@ gui_forms::ChoiceGroup
 
    .. rubric:: Extension points
 
+   .. cpp:function:: Size measure(Size available) override
+
+      Given no size (no requested bounds on an axis), the group is its items side by side at the widest item's width and the tallest item's height, inside its padding (and the segmented track's inset): the size arrange shares among them. A requested axis keeps its size.
+
    .. cpp:function:: void arrange(Rect bounds) override
 
       Gives each item button an equal share of the width, in one row at the

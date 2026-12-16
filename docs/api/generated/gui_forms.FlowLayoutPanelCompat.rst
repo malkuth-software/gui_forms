@@ -288,6 +288,10 @@ gui_forms::FlowLayoutPanelCompat
       the extent of the visible children, limited to the available size and
       then clamped to the minimum and maximum sizes.
 
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      Min-content: its children's layout offered nothing on that axis (every item on a line of its own), inside its padding.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
 
       Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the

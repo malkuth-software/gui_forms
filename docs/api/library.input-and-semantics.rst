@@ -2613,6 +2613,18 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: KeyboardNavigation
+
+   ``#include <gui_forms/semantics/types/semantic_types.hpp>`` (:src:`source <include/gui_forms/semantics/types/semantic_types.hpp>`)
+
+   .. cpp:enumerator:: tab_stops
+
+   .. cpp:enumerator:: roving
+
+   .. cpp:enumerator:: selection
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: KeyCommand
 
    ``#include <gui_forms/events/key_commands/key_commands.hpp>`` (:src:`source <include/gui_forms/events/key_commands/key_commands.hpp>`)

@@ -38,7 +38,7 @@ gui_forms::HostedDocument
 
       **status** : ``ContentSurfaceStatus``, read-only
 
-      **failure** : ``std::string``, read-only
+      **failure** : ``std::string_view``, read-only
 
       **layers** : ``std::vector<HostedLayerView>``, read-only
          The program's layers open now (the document layer included).
@@ -135,7 +135,7 @@ gui_forms::HostedDocument
 
    .. cpp:function:: ContentSurfaceStatus status() const noexcept
 
-   .. cpp:function:: const std::string& failure() const& noexcept
+   .. cpp:function:: std::string_view failure() const& noexcept
 
    .. cpp:function:: std::vector<HostedLayerView> layers() const
 

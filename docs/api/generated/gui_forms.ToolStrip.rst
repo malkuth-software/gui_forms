@@ -470,6 +470,12 @@ gui_forms::ToolStrip
       ``realized_item_count``; an override keeps that rule. The base reports no
       states.
 
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      *Protected.*
+
+      Asked for its min-content length on its main axis, a strip that overflows answers the least it lays out in: its insets, grip and end reserve, the items that never overflow (hosted ones and those marked never) and the overflow button; its max-content length is content_length (measure). A status strip, which does not overflow, answers its content both ways.
+
    .. cpp:function:: void on_mouse_down(MouseEventArgs& arguments) override
 
       *Protected.*

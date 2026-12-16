@@ -2678,6 +2678,14 @@ gui_forms::Control
       as list rows or tab headers, to assistive technology and automation. The
       base returns none.
 
+   .. cpp:function:: virtual std::string semantic_virtual_parent_of(const Control& child) const
+
+      The stable identity of the virtual child (semantic_virtual_children) whose node holds the nodes of ``child``, a direct child control: a property row holding its editor, as a grid row holds its cells. Empty (the default), or naming no published virtual child, keeps them beside the virtual children.
+
+   .. cpp:function:: virtual KeyboardNavigation keyboard_navigation() const noexcept
+
+      How the keyboard reaches the controls inside this one (KeyboardNavigation): tab_stops by default.
+
    .. cpp:function:: virtual bool begin_keyboard_drag()
 
       Enters the control's keyboard drag mode (the window's drag engine, roadmap 2.1) on its subject: the begin_keyboard_drag rule action and the move command reach it. True when a keyboard drag started; false for a control that declares no drag (the default) or has nothing to drag now.
@@ -3579,7 +3587,7 @@ gui_forms::Control
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Control``. Members declared here and by the counterpart: 343 supported, 52 deferred, 115 excluded, 110 unclassified; 263 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Control``. Members declared here and by the counterpart: 344 supported, 52 deferred, 115 excluded, 111 unclassified; 265 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -5644,6 +5652,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 343 supp
      - supported
    * - method
      - GUI.Forms-only
+     - ``keyboard_navigation``
+     - supported
+   * - method
+     - GUI.Forms-only
      - ``last_baseline``
      - supported
    * - method
@@ -5909,6 +5921,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 343 supp
    * - method
      - GUI.Forms-only
      - ``semantic_scroll``
+     - unclassified (untested)
+   * - method
+     - GUI.Forms-only
+     - ``semantic_virtual_parent_of``
      - unclassified (untested)
    * - method
      - GUI.Forms-only

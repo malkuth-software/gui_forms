@@ -518,6 +518,7 @@
       {"kind": "method", "winforms": null, "gui_forms": "insert_child", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/control_depth_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "invalidate_declared", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/control_core_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "invalidate_if_alive", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/viewport_fit_tests.cpp"},
+      {"kind": "method", "winforms": null, "gui_forms": "keyboard_navigation", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/accessibility_gallery_lint_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "last_baseline", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/gallery_pages/css-layout-panels_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "layout_font", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/layout_units_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "layout_resize_response", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},

@@ -502,6 +502,10 @@ gui_forms::TabControl
       the extent of the visible children, limited to the available size and
       then clamped to the minimum and maximum sizes.
 
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      Min-content: the tab band and the selected page's min-content beside it, the strip's own minimum across the band.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
 
       Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the

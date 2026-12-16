@@ -269,6 +269,10 @@ gui_forms::CommandOverflowPanel
       the extent of the visible children, limited to the available size and
       then clamped to the minimum and maximum sizes.
 
+   .. cpp:function:: Size measure_intrinsic(const LayoutConstraint& constraint) override
+
+      Min-content: across, the groups that cannot collapse at their minimum and the overflow actuator; down, the tallest group or actuator; inside the padding.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
 
       Overrides ``ScrollableControl::arrange``: Lays out docked and anchored children as :cpp:class:`Control <gui_forms::Control>` does, inside the
