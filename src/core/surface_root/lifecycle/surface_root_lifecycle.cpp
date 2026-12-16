@@ -687,7 +687,7 @@ bool SurfaceRoot::run_presentation_effects(const PresentationSettings& previous)
             // list is searched again after each.
             for (std::size_t index = overlays_.size(); index > 0U; --index) {
                 const std::shared_ptr<gui_forms::detail::OverlayAttachment> overlay = overlays_[index - 1U];
-                if ((*overlay).transient() && !(*overlay).opened_under(settings)) {
+                if ((*overlay).transient() && !(*overlay).opened_under(current)) {
                     (*overlay).disconnect();
                     dismissed = true;
                     break;
