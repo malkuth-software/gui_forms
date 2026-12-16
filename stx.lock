@@ -97,6 +97,7 @@
 # b0f1992 is stx claude/fold-b33-stxlib-pin: stx main (495c3cc) with stxlib.lock at
 # STXlib 402bf7c, the 2026-12-15 fold's STXlib (the membrane checker and minmalloc work).
 # 83392a1 moves that STXlib pin to d89bf7e (own-libc-controlfp).
+# c53f2fd moves it to bd9e738 (controlfp and the RAVEN Windows header fixes).
 [stx]
 repository = "malkuth-software/stx"
-commit = "83392a12176782ebea9393bb13117d7cd95f17b8"
+commit = "c53f2fd1d1d873402ab97093a4591e2d1d7dbf20"
