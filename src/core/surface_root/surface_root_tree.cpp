@@ -48,6 +48,7 @@
 #include <cstdio>
 #include <exception>
 #include <functional>
+#include <iterator>
 #include <new>
 #include <optional>
 #include <span>
@@ -470,6 +471,62 @@ void group_radio_buttons(const Control& container, std::span<const std::size_t> 
 // Recurses once per control level: bounded by maximum_control_tree_depth
 // (control.hpp), within its stack budget of 4 KiB per level.
 // recursion-bound: maximum_control_tree_depth; stack 1200 bytes per level
+// The virtual node `stable_id` among `nodes` and their descendants; null
+// for none. Adopted control nodes below a virtual node are searched too.
+// recursion-bound: maximum_control_tree_depth + maximum_virtual_semantic_depth; 48 bytes per level
+SemanticNode* find_virtual_node(std::vector<SemanticNode>& nodes, std::string_view stable_id) noexcept {
+    for (SemanticNode& node : nodes) {
+        if (node.stable_id == stable_id) {
+            return &node;
+        }
+        SemanticNode* const found = find_virtual_node(node.children, stable_id);
+        if (found != nullptr) {
+            return found;
+        }
+    }
+    return nullptr;
+}
+
+// A direct child control's nodes, descendants[first, first + length), that
+// its parent places under one of its virtual children (parent_id).
+struct AdoptedRange final {
+    std::size_t first{};
+    std::size_t length{};
+    std::string parent_id;
+};
+
+// Moves each adopted range out of `descendants` into the virtual node it
+// names (Control::semantic_virtual_parent_of), last range first so the
+// earlier ranges keep their places; the radio positions follow, and a radio
+// moved away leaves them. A range naming no virtual node stays.
+void adopt_into_virtual_nodes(std::vector<AdoptedRange>& ranges,
+                              std::vector<SemanticNode>& virtual_children,
+                              std::vector<SemanticNode>& descendants,
+                              std::vector<std::size_t>& radios) {
+    for (std::size_t index = ranges.size(); index > 0U; --index) {
+        const AdoptedRange& range = ranges[index - 1U];
+        SemanticNode* const parent = find_virtual_node(virtual_children, range.parent_id);
+        if (parent == nullptr || range.length == 0U) {
+            continue;
+        }
+        const std::ptrdiff_t first = static_cast<std::ptrdiff_t>(range.first);
+        const std::ptrdiff_t end = first + static_cast<std::ptrdiff_t>(range.length);
+        (*parent).children.insert((*parent).children.end(),
+                                  std::make_move_iterator(descendants.begin() + first),
+                                  std::make_move_iterator(descendants.begin() + end));
+        descendants.erase(descendants.begin() + first, descendants.begin() + end);
+        std::vector<std::size_t> kept{};
+        for (const std::size_t radio : radios) {
+            if (radio < range.first) {
+                kept.push_back(radio);
+            } else if (radio >= range.first + range.length) {
+                kept.push_back(radio - range.length);
+            }
+        }
+        radios = std::move(kept);
+    }
+}
+
 void append_semantic_nodes(const Control::Ptr& control,
                            const Control* expected_parent,
                            const SurfaceRoot* owner,
@@ -494,6 +551,8 @@ void append_semantic_nodes(const Control::Ptr& control,
     HiddenFocus inner;
     // Where in `descendants` the nodes of the direct child radio buttons are.
     std::vector<std::size_t> radios;
+    // The children's nodes that go under a virtual child of this control.
+    std::vector<AdoptedRange> adopted;
     if (!descriptor.exposed || descriptor.include_descendants) {
         std::uint64_t revision = (*control).children_revision();
         for (std::size_t position = 0U; position < (*control).children().size();) {
@@ -502,6 +561,12 @@ void append_semantic_nodes(const Control::Ptr& control,
                 const std::size_t before = descendants.size();
                 append_semantic_nodes(child, control.get(), owner, focused,
                                       descendants, count, inner, inner_shown);
+                std::string adopter = (*control).semantic_virtual_parent_of(*child);
+                if (!adopter.empty() && descendants.size() > before) {
+                    adopted.push_back(AdoptedRange{.first = before,
+                                                   .length = descendants.size() - before,
+                                                   .parent_id = std::move(adopter)});
+                }
                 const bool radio = descendants.size() == before + 1U &&
                                    descendants.back().runtime_id == (*child).runtime_id().value &&
                                    descendants.back().role == SemanticRole::radio_button;
@@ -523,6 +588,7 @@ void append_semantic_nodes(const Control::Ptr& control,
         (*control).apply_provider_child_semantics(virtual_children);
         add_virtual_window_actions(virtual_children);
         mark_clipped_virtual_nodes(virtual_children, inner_shown);
+        adopt_into_virtual_nodes(adopted, virtual_children, descendants, radios);
         count += virtual_children.size();
         descendants.insert(descendants.end(),
                             std::make_move_iterator(virtual_children.begin()),
