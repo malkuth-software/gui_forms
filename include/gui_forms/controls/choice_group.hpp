@@ -47,6 +47,11 @@ public:
     [[nodiscard]] Event<std::int32_t>& activated() noexcept { return activated_; }
     [[nodiscard]] Button& item(std::int32_t index) const;
     [[nodiscard]] Control* part(std::string_view name, std::int32_t index) const;
+    // Given no size (no requested bounds on an axis), the group is its
+    // items side by side at the widest item's width and the tallest item's
+    // height, inside its padding (and the segmented track's inset): the
+    // size arrange shares among them. A requested axis keeps its size.
+    [[nodiscard]] Size measure(Size available) override;
     void arrange(Rect bounds) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     void on_key_bubble(KeyEvent& event) override;

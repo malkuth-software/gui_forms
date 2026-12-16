@@ -937,7 +937,29 @@ Size ResponsiveTrackPanel::measure(Size available) {
 
 Size ResponsiveTrackPanel::measure_intrinsic(const LayoutConstraint& constraint) {
     const Size measured = ContainerControl::measure_intrinsic(constraint);
-    const Size least = min_content_within(constraint, measured, Size{});
+    // The cross axis echoes the offer; its real minimum is the tallest (or
+    // widest) child's min-content there, inside the padding. The main axis
+    // keeps its resolution's answer (its desired extent with auto-size).
+    const bool horizontal = orientation.read() == ResponsiveTrackOrientation::horizontal;
+    const Insets inset = padding.read();
+    double cross = 0.0;
+    const std::vector<Ptr> retained = snapshot_layout_children();
+    for (const Ptr& child : retained) {
+        if (!is_current_layout_child(child) || !(*child).visible.read()) {
+            continue;
+        }
+        const Size wanted = (*child).measure_for_layout(constraint);
+        if (!is_alive()) {
+            return measured;
+        }
+        const Insets margin = (*child).margin.read();
+        const double extent = horizontal ? wanted.height + margin.top + margin.bottom
+                                         : wanted.width + margin.left + margin.right;
+        cross = std::max(cross, extent);
+    }
+    const Size least_cross = horizontal ? Size{0.0, cross + vertical_extent(inset)}
+                                        : Size{cross + horizontal_extent(inset), 0.0};
+    const Size least = min_content_within(constraint, measured, least_cross);
     return least;
 }
 

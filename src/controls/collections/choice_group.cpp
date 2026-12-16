@@ -2,6 +2,7 @@
 #include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/choice_group.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -440,6 +441,41 @@ Rect ChoiceGroup::selection_bounds() const {
     const Rect client = client_rectangle();
     const Rect indicator = segment_bounds(static_cast<std::size_t>(selected), count, Size{client.width, client.height});
     return indicator;
+}
+
+Size ChoiceGroup::measure(Size available) {
+    const Size base = Panel::measure(available);
+    const Rect requested = requested_bounds();
+    const std::shared_ptr<Revision> revision = revision_;
+    const bool sized = requested.width > 0.0 && requested.height > 0.0;
+    if (sized || auto_size.read() || !revision || (*revision).entries.empty()) {
+        return base;
+    }
+    double widest = 0.0;
+    double tallest = 0.0;
+    std::size_t shown = 0U;
+    for (const std::shared_ptr<Entry>& entry : (*revision).entries) {
+        const std::shared_ptr<ChoiceButton> button = (*entry).button;
+        if (!button || !(*button).visible.read()) {
+            continue;
+        }
+        // Held: the group's own button, library-made; its measure runs no
+        // application code.
+        const Size wanted = detail::call_out_held_to(&Control::measure, *button,
+                                                     Size{practical_unbounded_extent, practical_unbounded_extent});
+        widest = std::max(widest, wanted.width);
+        tallest = std::max(tallest, wanted.height);
+        ++shown;
+    }
+    const bool segmented = presentation.read() == ChoiceGroupPresentation::segmented;
+    const double inset = segmented ? segment_inset * 2.0 : 0.0;
+    const Insets around = padding.read();
+    const double natural_width = widest * static_cast<double>(shown) + inset + around.left + around.right;
+    const double natural_height = tallest + inset + around.top + around.bottom;
+    const double width = requested.width > 0.0 ? base.width : std::min(available.width, natural_width);
+    const double height = requested.height > 0.0 ? base.height : std::min(available.height, natural_height);
+    const Size measured{std::max(width, minimum_size.read().width), std::max(height, minimum_size.read().height)};
+    return measured;
 }
 
 // Buttons share the width equally across the whole height; segments share

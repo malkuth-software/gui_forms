@@ -199,10 +199,11 @@ public:
     [[nodiscard]] Size measure(Size available) override;
 
 protected:
-    // Takes the area it is given (measure echoes it), so it has no content
-    // minimum: asked for min-content on an axis its measure leaves
-    // unbounded, it answers 0 there (min_content_within), and a
-    // content-sized track or line holding it does not grow without bound.
+    // Its measure echoes the offer on the cross axis (and on both without
+    // auto-size). Asked for min-content on an echoed axis, it answers its
+    // children's min-content there inside its padding on the cross axis,
+    // and 0 on a main axis without auto-size (min_content_within), so a
+    // content-sized track neither grows without bound nor drops its items.
     [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
 
 public:
