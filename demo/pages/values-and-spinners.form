@@ -38,7 +38,7 @@
           padding="8 22 12 22"
           style="flex-direction: row; flex-wrap: wrap; column-gap: 32px; row-gap: 16px; align-items: flex-start">
         <grid-panel id="gallery.values.numeric.fields"
-            item-style="flex-grow: 1; flex-basis: 0px"
+            item-style="flex-grow: 1"
             style="grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 18px 16px">
           <label id="gallery.values.caption.0"
               text="Integer range"
@@ -87,7 +87,7 @@
           </flex-panel>
         </grid-panel>
         <flex-panel id="gallery.values.inspector"
-            item-style="flex-grow: 1; flex-basis: 0px"
+            item-style="flex-grow: 1"
             style="flex-direction: column; row-gap: 8px">
           <flex-panel id="gallery.values.inspector-row"
               style="flex-direction: row; flex-wrap: wrap; row-gap: 8px; column-gap: 8px; align-items: center">
