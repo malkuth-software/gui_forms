@@ -3430,7 +3430,7 @@
       {"kind": "method", "winforms": null, "gui_forms": "define_span", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/grid_panel_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "grid_child_property_entries", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "method", "winforms": null, "gui_forms": "grid_panel_property_entries", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
-      {"kind": "method", "winforms": null, "gui_forms": "item_layout", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/grid_panel_tests.cpp"},
+      {"kind": "method", "winforms": null, "gui_forms": "item_layout", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/gallery_pages/css-layout-panels_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "item_positioning", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/positioning_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "placement", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/grid_panel_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "remove_geometry", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/geometry_tests.cpp"},
