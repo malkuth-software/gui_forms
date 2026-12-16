@@ -4413,7 +4413,7 @@ Functions, constants and aliases
 
 .. cpp:function:: std::vector<std::string_view> program_arguments(std::span<const std::string_view> arguments)
 
-   ``arguments`` without the user-theme options (``--theme <value>`` and ``--export-themes [folder]``), in order: what a program parses as its own. The views borrow ``arguments``' text.
+   ``arguments`` without GUI.Forms' own options, in order: what a program parses as its own. They are the user-theme options (``--theme <value>`` and ``--export-themes [folder]``) and the automation's (the ones take_mcp_arguments removes, gui_forms/automation/marks/automation_marks.hpp: --mcp-diagnostics and the rest). The library reads them from the process's arguments itself. The views borrow ``arguments``' text.
 
 .. cpp:function:: std::vector<std::string> process_arguments()
 
