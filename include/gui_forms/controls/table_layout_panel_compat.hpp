@@ -326,6 +326,9 @@ private:
     std::size_t column_count_{1U};
     std::size_t row_count_{1U};
     bool layout_overflowed_{};
+    // The far right and bottom edges of the children an assigning pass
+    // placed, for the scroll range (arrange).
+    Size placed_reach_{};
 
     // The layout pass number, for reconciliation stamps.
     std::uint64_t pass_{};

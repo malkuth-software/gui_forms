@@ -111,6 +111,9 @@ std::span<const BundledFontFace> bundled_font_faces() noexcept {
 }
 
 FontDialog::FontDialog(StableId stable_id) : Panel(std::move(stable_id)) {
+    // A fixed dialog given its content size: it lays out its own fields and
+    // does not scroll (auto_scroll is on by default for a Panel).
+    auto_scroll = false;
     border_style = BorderStyle::none;
     focusable = false;
     paint_declared_parts(typeid(FontDialog));
