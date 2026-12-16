@@ -13,6 +13,8 @@
 #import <CoreGraphics/CoreGraphics.h>
 #import <QuartzCore/CABase.h>
 #import <QuartzCore/CADisplayLink.h>
+#import <QuartzCore/CALayer.h>
+#import <QuartzCore/CATransaction.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 #include "macos_host.hpp"

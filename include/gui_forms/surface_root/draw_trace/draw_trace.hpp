@@ -72,6 +72,10 @@ struct GUI_FORMS_API DrawTraceDraw final {
     std::vector<Rect> rectangles{};
     // 0 when the host reports none (DrawTraceHostReport::draw_durations).
     std::uint64_t duration_nanoseconds{};
+    // The draw put pixels on the screen. A present of the band's strips
+    // alone has no paint receipt (notify_presented), so it marks its
+    // frame presented through this.
+    bool presented{false};
 };
 
 // One frame: the notes from the first damage the window handed out after
@@ -91,7 +95,9 @@ struct GUI_FORMS_API DrawTraceFrame final {
     // device pixels), when the host reports it.
     std::vector<Rect> invalidated{};
     std::vector<DrawTraceDraw> draws{};
-    // The host reported the frame presented (notify_presented).
+    // The frame reached the screen: the host reported its paint presented
+    // (notify_presented), or a draw of it presented
+    // (DrawTraceDraw::presented).
     bool presented{false};
     // Rectangles past maximum_draw_trace_rectangles in any list, and draws
     // past it.

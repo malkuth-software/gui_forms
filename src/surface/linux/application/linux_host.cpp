@@ -738,6 +738,7 @@ void note_traced_present(NativeWindow& window, const std::chrono::steady_clock::
   const std::chrono::nanoseconds spent = std::chrono::duration_cast<std::chrono::nanoseconds>(
       std::chrono::steady_clock::now() - started);
   traced.duration_nanoseconds = static_cast<std::uint64_t>(spent.count());
+  traced.presented = true;
   (*window.entry.model).note_draw(traced);
 }
 

@@ -3459,6 +3459,7 @@ public:
         const std::chrono::nanoseconds spent = std::chrono::duration_cast<std::chrono::nanoseconds>(
             std::chrono::steady_clock::now() - started);
         traced.duration_nanoseconds = static_cast<std::uint64_t>(spent.count());
+        traced.presented = true;
         (*model_).note_draw(traced);
     }
 
@@ -4955,6 +4956,7 @@ private:
             const std::chrono::nanoseconds spent = std::chrono::duration_cast<std::chrono::nanoseconds>(
                 std::chrono::steady_clock::now() - traced.started);
             traced.duration_nanoseconds = static_cast<std::uint64_t>(spent.count());
+            traced.presented = presented;
             (*model_).note_draw(traced);
         }
         // A first paint that presented nothing shows the window without a

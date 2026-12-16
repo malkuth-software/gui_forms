@@ -176,14 +176,25 @@ void perform_forced_first_paint_on_main(void* context) {
     // the strips it changed in are drawn again, but join no damage, so the
     // draw paints nothing and presentFrame:... composes the band over the
     // raster's copy.
+    // The band's strips are their own layers (presentBandLayers:areas:):
+    // a change sets their contents and asks AppKit to draw nothing, so it
+    // never merges the four strips, or a strip and content, into one
+    // rectangle. Before the raster holds a frame the view draws them.
     const DamageRegion band = (*_model).take_band_presentation();
-    for (GFRect rect : band.rectangles()) {
-        rect = gui_forms::detail::align_damage_outward(rect, scale);
-        [self setNeedsDisplayInRect:
-            NSMakeRect(rect.x, rect.y, rect.width, rect.height)];
-        if (drawTraced) {
-            (*_model).note_draw_invalidation(rect);
+    if (!band.empty() && _rasterHasContent == YES) {
+        [self presentBandLayers:NO areas:band.rectangles()];
+    } else {
+        for (GFRect rect : band.rectangles()) {
+            rect = gui_forms::detail::align_damage_outward(rect, scale);
+            [self setNeedsDisplayInRect:
+                NSMakeRect(rect.x, rect.y, rect.width, rect.height)];
+            if (drawTraced) {
+                (*_model).note_draw_invalidation(rect);
+            }
         }
+    }
+    if (_bandLayersShown == YES && !(*_model).band_presented()) {
+        [self hideBandLayers];
     }
     [self startDisplayLinkIfNeeded];
     if (poll) {
