@@ -3142,6 +3142,52 @@ if(TARGET gui_forms_gallery_model)
     target_link_libraries(gui_forms_custom_chrome_lab_model PUBLIC gui_forms_controls gui_forms_demo_controls)
 endif()
 
+# The internal-allocation gate's runtime leg (tools/internal_allocation_trace;
+# owner, 2026-12-15: "anything internal is on our allocator"): the Gallery,
+# headless, in a program that links GUI.Forms statically without the
+# library-allocator opt-in, recording each call of its own operator new.
+# tools/internal_allocations/trace_report.py judges the records. It links no
+# desktop host, so the opt-in loop below leaves it alone. Not on Windows
+# (the POSIX trace and symbolizer route) nor the browser target.
+if(TARGET gui_forms_gallery_model AND NOT EMSCRIPTEN AND NOT WIN32)
+    add_executable(gui_forms_internal_allocation_trace tools/internal_allocation_trace/internal_allocation_trace.cpp)
+    target_link_libraries(gui_forms_internal_allocation_trace PRIVATE gui_forms_gallery_model gui_forms_host_headless
+                                                                      stxlib::boundary)
+    if(NOT APPLE)
+        target_link_libraries(gui_forms_internal_allocation_trace PRIVATE ${CMAKE_DL_LIBS})
+    endif()
+endif()
+
+# The internal-allocation gate's static leg (tools/check_internal_allocations.py):
+# a call graph over the first-party archives' bitcode, so it needs a tree
+# whose archives are ThinLTO bitcode (GUI_FORMS_LTO=ON, Release). `cmake
+# --build <tree> --target gui_forms_check_internal_allocations` runs it in
+# report mode until tools/internal_allocations/baseline.toml is gone.
+set(GUI_FORMS_INTERNAL_ALLOCATION_ARCHIVES
+    gui_forms_memory gui_forms_core gui_forms_controls gui_forms_module gui_forms_text_engine gui_forms_audio
+    gui_forms_a661 gui_forms_plot_primitives gui_forms_threading gui_forms_host_headless gui_forms_theme_bakes_all
+    gui_drawing_core gui_drawing_c_api)
+set(_gf_internal_allocation_files)
+set(_gf_internal_allocation_targets)
+foreach(_gf_archive IN LISTS GUI_FORMS_INTERNAL_ALLOCATION_ARCHIVES)
+    if(TARGET ${_gf_archive})
+        list(APPEND _gf_internal_allocation_files "$<TARGET_FILE:${_gf_archive}>")
+        list(APPEND _gf_internal_allocation_targets ${_gf_archive})
+    endif()
+endforeach()
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+    add_custom_target(gui_forms_check_internal_allocations
+        COMMAND "${Python3_EXECUTABLE}" -B "${CMAKE_CURRENT_SOURCE_DIR}/tools/check_internal_allocations.py"
+                --root "${CMAKE_CURRENT_SOURCE_DIR}" --cache "${CMAKE_CURRENT_BINARY_DIR}/internal_allocations"
+                --llvm-bin "$<PATH:GET_PARENT_PATH,${CMAKE_CXX_COMPILER}>"
+                --json "${CMAKE_CURRENT_BINARY_DIR}/internal_allocations/report.json"
+                ${_gf_internal_allocation_files}
+        DEPENDS ${_gf_internal_allocation_targets}
+        COMMENT "Internal allocations off STXlib's allocator (tools/check_internal_allocations.py)"
+        VERBATIM)
+endif()
+
 if(GUI_FORMS_INSTALL_GALLERY_MODEL AND NOT TARGET gui_forms_gallery_model)
     message(FATAL_ERROR "GUI_FORMS_INSTALL_GALLERY_MODEL needs GUI_FORMS_BUILD_GALLERY_MODEL")
 endif()

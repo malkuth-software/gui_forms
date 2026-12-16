@@ -18,8 +18,16 @@
 // accepts one. Under a sanitizer that free is skipped (a mismatched
 // deallocation it would report).
 //
+// Both assert that GUI.Forms' internal containers reach STXlib's allocator
+// without the opt-in (library_containers.hpp: the allocator is in the type):
+// a LibraryVector, LibraryString, LibraryMap and LibraryUnique each pass
+// through the library seam, which counts them (library_memory_diagnostics)
+// and takes every block from STXlib's allocator.
+//
 // Exit status 0 on success; 1 with a message on stderr otherwise.
 
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
+#include "gui_forms/allocation/library_memory/library_memory_diagnostics.hpp"
 #include "gui_forms/allocation/library_memory/program_allocator.hpp"
 
 #include <stxlib/memory.hpp>
@@ -104,8 +112,37 @@ std::int32_t expect_library_blocks() {
 
 namespace {
 
+// The internal containers take the library seam's blocks in any program,
+// opted in or not: each one's allocation is counted by the seam.
+std::int32_t expect_internal_containers() {
+    const std::uint64_t before = gui_forms::detail::library_allocations_granted();
+    gui_forms::LibraryVector<std::int32_t> values;
+    for (std::int32_t index = 0; index < 1024; ++index) {
+        values.push_back(index);
+    }
+    gui_forms::LibraryString text(300, 'x');
+    gui_forms::LibraryMap<std::int32_t, std::int32_t> table;
+    table.emplace(1, 2);
+    const gui_forms::LibraryUnique<std::int32_t> owned = gui_forms::detail::make_library_unique<std::int32_t>(7);
+    const std::uint64_t after = gui_forms::detail::library_allocations_granted();
+    // A vector of 1024 grows at least four times; the string, the map node
+    // and the owned value take one block each.
+    const bool counted = after - before >= 7;
+    if (!counted || values.back() != 1023 || text.size() != 300 || table.at(1) != 2 || *owned != 7) {
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "allocator probe: an internal container's blocks are not the library "
+                                               "seam's (%llu counted)\n",
+                                       static_cast<unsigned long long>(after - before)));
+        return 1;
+    }
+    return 0;
+}
+
 // The program, run by main.
 std::int32_t run_program() {
+    if (expect_internal_containers() != 0) {
+        return 1;
+    }
 #if GUI_FORMS_PROBE_OPTED_IN
 #if GUI_FORMS_PROBE_SANITIZED
     if (expect_state(ProgramAllocator::left_out) != 0) {

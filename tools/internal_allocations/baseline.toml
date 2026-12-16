@@ -1,0 +1,7 @@
+# The internal-allocation gate's ratchet (tools/check_internal_allocations.py):
+# violations each library may still have. Shrink-only; deleted when the
+# edit plan has landed. Report mode until the first M4 run writes the
+# counts (--write-baseline), which also turns report mode off.
+report_only = true
+
+[libraries]
