@@ -61,6 +61,22 @@ No arguments.
 |---|---|---|---|
 | `window` | string | no | a window's stable ID or title; default the active window |
 
+## `presentation`
+
+**Presentation.** This session's presentation overrides on a window: reduced_motion, ambient_motion, high_contrast, reduced_transparency, sound_enabled, text_scale and colour_scheme win over the window's own settings (the user's system settings) while your session lasts, and never change those settings; clear names fields to give back (all for every one). They end with the session, and windows lists them. Replies with the window's settings in force and where each override comes from; with no field it only reads them. Setting or clearing is an act: it takes control first; in a shared launch (--mcp-shared) your first act asks the user (a 10-second countdown that allows when it ends).
+
+| Argument | Type | Required | Meaning |
+|---|---|---|---|
+| `window` | string | no | a window's stable ID or title; default the active window |
+| `reduced_motion` | boolean | no | false lets motion run on a system that reduces it, true reduces it |
+| `ambient_motion` | boolean | no | the theme's ambient effects (pulses, sweeps) on or off |
+| `high_contrast` | boolean | no |  |
+| `reduced_transparency` | boolean | no |  |
+| `sound_enabled` | boolean | no |  |
+| `text_scale` | number | no | the text scale, 1 for the window's own size |
+| `colour_scheme` | one of `light`, `dark` | no |  |
+| `clear` | array of one of `reduced_motion`, `ambient_motion`, `high_contrast`, `reduced_transparency`, `sound_enabled`, `text_scale`, `colour_scheme`, `all` | no | fields this session gives back to the window's own settings, applied before the fields set in the same call; all for every one |
+
 ## `pointer`
 
 **Pointer.** Pointer input through the program's own input path: move, hover, click, double_click, right_click, down, up, drag, wheel. Aim with a target (offset inside it, default its center) or with position in window coordinates, not both. A drag presses at that point and moves through path: with a target, path points are in the target's space like offset; without one, window coordinates like position. An act: it takes control first; in a shared launch (--mcp-shared) your first act asks the user (a 10-second countdown that allows when it ends).

@@ -193,7 +193,8 @@ bool reserved_tool_name(std::string_view name) noexcept {
     // lists together).
     constexpr std::string_view built_in[] = {"windows", "snapshot", "act",     "pointer", "keyboard",        "text",
                                              "wait",    "capture",  "inspect", "batch",   "release_control", "find",
-                                             "reset",   "disconnect", "close", "dialogs", "dialog_answer"};
+                                             "reset",   "disconnect", "close", "dialogs", "dialog_answer",
+                                             "presentation"};
     for (const std::string_view reserved : built_in) {
         if (name == reserved) {
             return true;

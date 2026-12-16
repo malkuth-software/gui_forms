@@ -25,6 +25,10 @@
 #include <cstdint>
 #include <exception>
 #include <limits>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <string_view>
 #include <system_error>
 
 namespace gui_forms::automation {
@@ -201,6 +205,28 @@ void append_built_in_specs(std::vector<ToolSpec>& specs, std::span<const Inspect
         "and what it left (a dialog the user opened). An act: it takes control first; in a shared launch "
         "(--mcp-shared) your first act asks the user (a 10-second countdown that allows when it ends).",
         object_schema(std::string_view{}), ToolAccess::acting));
+    specs.push_back(built_in(
+        "presentation", "Presentation",
+        "This session's presentation overrides on a window: reduced_motion, ambient_motion, high_contrast, "
+        "reduced_transparency, sound_enabled, text_scale and colour_scheme win over the window's own settings "
+        "(the user's system settings) while your session lasts, and never change those settings; clear names "
+        "fields to give back (all for every one). They end with the session, and windows lists them. Replies "
+        "with the window's settings in force and where each override comes from; with no field it only reads "
+        "them. Setting or clearing is an act: it takes control first; in a shared launch (--mcp-shared) your "
+        "first act asks the user (a 10-second countdown that allows when it ends).",
+        object_schema("\"reduced_motion\":{\"type\":\"boolean\",\"description\":\"false lets motion run "
+                      "on a system that reduces it, true reduces it\"},\"ambient_motion\":{\"type\":"
+                      "\"boolean\",\"description\":\"the theme's ambient effects (pulses, sweeps) on or "
+                      "off\"},\"high_contrast\":{\"type\":\"boolean\"},\"reduced_transparency\":{\"type\":"
+                      "\"boolean\"},\"sound_enabled\":{\"type\":\"boolean\"},\"text_scale\":{\"type\":"
+                      "\"number\",\"description\":\"the text scale, 1 for the window's own size\"},"
+                      "\"colour_scheme\":{\"type\":\"string\",\"enum\":[\"light\",\"dark\"]},"
+                      "\"clear\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"enum\":["
+                      "\"reduced_motion\",\"ambient_motion\",\"high_contrast\",\"reduced_transparency\","
+                      "\"sound_enabled\",\"text_scale\",\"colour_scheme\",\"all\"]},\"description\":"
+                      "\"fields this session gives back to the window's own settings, applied before the "
+                      "fields set in the same call; all for every one\"}"),
+        ToolAccess::acting));
     // A point's schema, in the space `space` names (round 2: the pointer's
     // arguments were bare objects).
     const std::string target_point =
@@ -393,7 +419,7 @@ bool built_in_name(std::string_view name) noexcept {
                        name == "keyboard" || name == "text" || name == "wait" || name == "capture" ||
                        name == "inspect" || name == "batch" || name == "release_control" || name == "find" ||
                        name == "reset" || name == "disconnect" || name == "close" || name == "dialogs" ||
-                       name == "dialog_answer";
+                       name == "dialog_answer" || name == "presentation";
     return known;
 }
 
@@ -617,6 +643,166 @@ bool deliver_input(Window& window, HostEventPayload payload, std::uint64_t times
     return false;
 }
 
+// ---- presentation overrides (the presentation tool) ---------------------------------------
+
+std::string on_off(bool value) {
+    return value ? std::string("on") : std::string("off");
+}
+
+// A scale as written, without the zeros std::to_string pads with.
+std::string scale_text(double value) {
+    std::string text = std::to_string(value);
+    if (text.find('.') != std::string::npos) {
+        while (!text.empty() && text.back() == '0') {
+            text.pop_back();
+        }
+        if (!text.empty() && text.back() == '.') {
+            text.pop_back();
+        }
+    }
+    return text;
+}
+
+// The fields `overrides` sets, as "reduced_motion off, text_scale 1.25";
+// "none" when it sets none.
+void add_field(std::string& text, std::string_view name, const std::string& value) {
+    if (!text.empty()) {
+        text += ", ";
+    }
+    text += std::string(name) + " " + value;
+}
+
+std::string presentation_fields(const PresentationOverrides& overrides) {
+    std::string text{};
+    if (overrides.reduced_motion.present()) {
+        add_field(text, "reduced_motion", on_off(*overrides.reduced_motion.value()));
+    }
+    if (overrides.ambient_motion.present()) {
+        add_field(text, "ambient_motion", on_off(*overrides.ambient_motion.value()));
+    }
+    if (overrides.high_contrast.present()) {
+        add_field(text, "high_contrast", on_off(*overrides.high_contrast.value()));
+    }
+    if (overrides.reduced_transparency.present()) {
+        add_field(text, "reduced_transparency", on_off(*overrides.reduced_transparency.value()));
+    }
+    if (overrides.sound_enabled.present()) {
+        add_field(text, "sound_enabled", on_off(*overrides.sound_enabled.value()));
+    }
+    if (overrides.text_scale.present()) {
+        add_field(text, "text_scale", scale_text(*overrides.text_scale.value()));
+    }
+    if (overrides.colour_scheme.present()) {
+        add_field(text, "colour_scheme", std::string(colour_scheme_name(*overrides.colour_scheme.value())));
+    }
+    return text.empty() ? std::string("none") : text;
+}
+
+// Gives back `name` (every field for "all"); false for no such field.
+bool clear_presentation_field(PresentationOverrides& overrides, std::string_view name) {
+    const bool all = name == "all";
+    bool known = all;
+    if (all || name == "reduced_motion") {
+        overrides.reduced_motion.reset();
+        known = true;
+    }
+    if (all || name == "ambient_motion") {
+        overrides.ambient_motion.reset();
+        known = true;
+    }
+    if (all || name == "high_contrast") {
+        overrides.high_contrast.reset();
+        known = true;
+    }
+    if (all || name == "reduced_transparency") {
+        overrides.reduced_transparency.reset();
+        known = true;
+    }
+    if (all || name == "sound_enabled") {
+        overrides.sound_enabled.reset();
+        known = true;
+    }
+    if (all || name == "text_scale") {
+        overrides.text_scale.reset();
+        known = true;
+    }
+    if (all || name == "colour_scheme") {
+        overrides.colour_scheme.reset();
+        known = true;
+    }
+    return known;
+}
+
+// `upper`'s set fields over `lower`'s.
+PresentationOverrides layered_presentation(PresentationOverrides lower, const PresentationOverrides& upper) {
+    if (upper.reduced_motion.present()) {
+        lower.reduced_motion = upper.reduced_motion;
+    }
+    if (upper.ambient_motion.present()) {
+        lower.ambient_motion = upper.ambient_motion;
+    }
+    if (upper.high_contrast.present()) {
+        lower.high_contrast = upper.high_contrast;
+    }
+    if (upper.reduced_transparency.present()) {
+        lower.reduced_transparency = upper.reduced_transparency;
+    }
+    if (upper.sound_enabled.present()) {
+        lower.sound_enabled = upper.sound_enabled;
+    }
+    if (upper.text_scale.present()) {
+        lower.text_scale = upper.text_scale;
+    }
+    if (upper.colour_scheme.present()) {
+        lower.colour_scheme = upper.colour_scheme;
+    }
+    return lower;
+}
+
+// The settings in force, each with where it comes from when not the window's
+// own: "reduced_motion off (this session; own on)".
+void add_setting_line(std::string& text, std::string_view name, const std::string& value, bool from_session,
+                      const std::string& own_value) {
+    text += "  " + std::string(name) + " " + value;
+    if (from_session) {
+        text += " (this session; own " + own_value + ")";
+    } else if (value != own_value) {
+        text += " (the program's override; own " + own_value + ")";
+    }
+    text += "\n";
+}
+
+std::string presentation_report(const PresentationSettings& own, const PresentationSettings& shown,
+                                const PresentationOverrides& session) {
+    std::string text{};
+    add_setting_line(text, "reduced_motion", on_off(shown.reduced_motion), session.reduced_motion.present(),
+                     on_off(own.reduced_motion));
+    add_setting_line(text, "ambient_motion", on_off(shown.ambient_motion), session.ambient_motion.present(),
+                     on_off(own.ambient_motion));
+    add_setting_line(text, "high_contrast", on_off(shown.high_contrast), session.high_contrast.present(),
+                     on_off(own.high_contrast));
+    add_setting_line(text, "reduced_transparency", on_off(shown.reduced_transparency),
+                     session.reduced_transparency.present(), on_off(own.reduced_transparency));
+    add_setting_line(text, "sound_enabled", on_off(shown.sound_enabled), session.sound_enabled.present(),
+                     on_off(own.sound_enabled));
+    add_setting_line(text, "text_scale", scale_text(shown.text_scale), session.text_scale.present(),
+                     scale_text(own.text_scale));
+    add_setting_line(text, "colour_scheme", std::string(colour_scheme_name(shown.colour_scheme)),
+                     session.colour_scheme.present(), std::string(colour_scheme_name(own.colour_scheme)));
+    return text;
+}
+
+// Sets `field` from the boolean member `name` of `arguments`; whether it
+// was there.
+bool take_flag(const JsonValue& arguments, std::string_view name, stxlib::Optional<bool>& field) {
+    const std::optional<bool> value = detail::boolean_member(arguments, name);
+    if (!value.has_value()) {
+        return false;
+    }
+    field.set(*value);
+    return true;
+}
+
 // Escape pressed and released: how a user cancels a dialog, and how a model
 // closes one it opened (it never submits one).
 void append_cancel_keys(std::vector<HostEventPayload>& events) {
@@ -776,6 +962,15 @@ bool perform_act(Window& window, const PreparedAct& act, const ClientIdentity& c
             outcome.detail = "the dialog is no longer open";
         }
         return answered;
+    }
+    case ActKind::presentation: {
+        try {
+            window.set_presentation_overrides(act.presentation);
+        } catch (const std::invalid_argument& error) {
+            outcome.detail = std::string("the window refused the settings: ") + error.what();
+            return false;
+        }
+        return true;
     }
     case ActKind::dialog_fill:
         // Written by PostedAct, which holds the window weakly between fields.
@@ -1373,6 +1568,22 @@ void AutomationCore::tell_virtual_dialogs(AutomationPresenter& presenter) {
 void AutomationCore::end_session() noexcept {
     ended_ = true;
     drop_model_work();
+    // The session's presentation overrides end with it: each window gets the
+    // program's own back (the presentation tool's layer).
+    for (AutomationWindow& entry : windows_) {
+        Window* const window = entry.window.get();
+        if (entry.presentation_held && window != nullptr) {
+            try {
+                (*window).set_presentation_overrides(entry.program_presentation);
+            } catch (...) {
+                // The program's own overrides were valid when taken; a window
+                // that refuses them now keeps what it shows.
+            }
+        }
+        entry.model_presentation = PresentationOverrides{};
+        entry.program_presentation = PresentationOverrides{};
+        entry.presentation_held = false;
+    }
     control_.disconnect();
     if (AutomationPresenter* const presenter = control_.presenter()) {
         (*presenter).disconnected();
@@ -1637,6 +1848,15 @@ struct CoreAccess final {
     StepOutcome windows_tool();
     StepOutcome find_tool(RunningCall& call, Window& window);
     StepOutcome reset_tool(RunningCall& call, FrameTime now);
+    StepOutcome presentation_tool(RunningCall& call, Window& window, FrameTime now);
+    AutomationWindow* window_entry(const Window& window) noexcept {
+        for (AutomationWindow& entry : core.windows_) {
+            if (entry.window.get() == &window) {
+                return &entry;
+            }
+        }
+        return nullptr;
+    }
     StepOutcome reset_wait(RunningCall& call, FrameTime now);
     // After an act: a dialog that it opened is the model's to answer
     // (dialog_answer) or close; the reply says so.
@@ -1704,6 +1924,11 @@ StepOutcome CoreAccess::windows_tool() {
             continue;
         }
         detail::append_window_line(core, *window, text);
+        const AutomationWindow* const entry = window_entry(*window);
+        if (entry != nullptr && (*entry).presentation_held && !(*entry).model_presentation.empty()) {
+            text += "  presentation overrides (this session): " + presentation_fields((*entry).model_presentation) +
+                    "\n";
+        }
         const HostSession* const session = gui_forms::detail::window_session(*window);
         if (session != nullptr && (*session).snapshot().modal_depth != 0U) {
             text.insert(text.size() - 1U, " (waiting on a modal window)");
@@ -1896,6 +2121,82 @@ void fill_stale_surfaces(const Control::Ptr& control, std::vector<std::shared_pt
 }
 
 } // namespace
+
+StepOutcome CoreAccess::presentation_tool(RunningCall& call, Window& window, FrameTime now) {
+    AutomationWindow* const entry = window_entry(window);
+    if (entry == nullptr) {
+        return StepOutcome::finished(ToolReply::failure(ToolError::window_gone, "the window is not the model's"));
+    }
+    const std::string window_id = core.window_stable_id(window);
+    PresentationOverrides session = (*entry).model_presentation;
+    bool changes = false;
+    if (const JsonValue* const clear = call.arguments.find("clear")) {
+        if ((*clear).kind != JsonKind::array) {
+            return StepOutcome::finished(
+                ToolReply::failure(ToolError::invalid_arguments, "clear is a list of fields"));
+        }
+        for (const JsonValue& item : (*clear).items) {
+            if (item.kind != JsonKind::string || !clear_presentation_field(session, item.text)) {
+                return StepOutcome::finished(ToolReply::failure(
+                    ToolError::invalid_arguments, "clear names no field " + item.text,
+                    "reduced_motion, ambient_motion, high_contrast, reduced_transparency, sound_enabled, "
+                    "text_scale, colour_scheme, all"));
+            }
+            changes = true;
+        }
+    }
+    changes = take_flag(call.arguments, "reduced_motion", session.reduced_motion) || changes;
+    changes = take_flag(call.arguments, "ambient_motion", session.ambient_motion) || changes;
+    changes = take_flag(call.arguments, "high_contrast", session.high_contrast) || changes;
+    changes = take_flag(call.arguments, "reduced_transparency", session.reduced_transparency) || changes;
+    changes = take_flag(call.arguments, "sound_enabled", session.sound_enabled) || changes;
+    if (const std::optional<double> scale = detail::number_member(call.arguments, "text_scale")) {
+        session.text_scale.set(*scale);
+        changes = true;
+    }
+    if (const std::optional<std::string> scheme = detail::text_member(call.arguments, "colour_scheme")) {
+        if (*scheme != "light" && *scheme != "dark") {
+            return StepOutcome::finished(
+                ToolReply::failure(ToolError::invalid_arguments, "no colour_scheme " + *scheme, "light, dark"));
+        }
+        session.colour_scheme.set(*scheme == "dark" ? ColourScheme::dark : ColourScheme::light);
+        changes = true;
+    }
+    if (!changes) {
+        // A read: the settings in force and where each comes from.
+        const std::string text = "presentation of [" + window_id + "]:\n" +
+                                 presentation_report(window.presentation_base(), window.presentation_settings(),
+                                                     (*entry).presentation_held ? (*entry).model_presentation
+                                                                              : PresentationOverrides{});
+        return StepOutcome::finished(ToolReply::success(text));
+    }
+    // The program's own overrides stay under the session's: taken at the
+    // session's first override, restored when the last goes.
+    PresentationOverrides program{};
+    if ((*entry).presentation_held) {
+        program = (*entry).program_presentation;
+    } else if (const PresentationOverrides* const current = window.presentation_overrides()) {
+        program = *current;
+    }
+    const PresentationOverrides applied = layered_presentation(program, session);
+    try {
+        validate_presentation_settings(overridden_presentation(window.presentation_base(), applied));
+    } catch (const std::invalid_argument& error) {
+        return StepOutcome::finished(ToolReply::failure(ToolError::invalid_arguments, error.what()));
+    }
+    (*entry).model_presentation = session;
+    (*entry).program_presentation = program;
+    (*entry).presentation_held = !session.empty();
+    PreparedAct& act = call.act;
+    act.kind = ActKind::presentation;
+    act.presentation = applied;
+    act.summary = "presentation of [" + window_id + "] for this session: " + presentation_fields(session) +
+                  " (the system's settings are unchanged)";
+    std::vector<FlatNode> nodes{};
+    core.flatten_window(window, nodes);
+    call.before = std::move(nodes);
+    return post_act(call, now);
+}
 
 StepOutcome CoreAccess::reset_tool(RunningCall& call, FrameTime now) {
     std::vector<Window*> windows{};
@@ -3097,6 +3398,12 @@ bool CoreAccess::needs_control(const RunningCall& call) {
     if (tool == "text") {
         return call.arguments.find("select") != nullptr;
     }
+    if (tool == "presentation") {
+        // Setting or clearing is an act; a call that names no field reads.
+        const std::size_t named = call.arguments.names.size();
+        const bool changes = named > (call.arguments.find("window") != nullptr ? 1U : 0U);
+        return changes;
+    }
     if (tool.compare(0U, command_tool_prefix.size(), command_tool_prefix) == 0) {
         return true;
     }
@@ -3369,6 +3676,9 @@ StepOutcome CoreAccess::first_step(RunningCall& call, FrameTime now) {
         }
         if (tool == "wait") {
             return prepare_wait(call, *window, now);
+        }
+        if (tool == "presentation") {
+            return presentation_tool(call, *window, now);
         }
     }
     if (tool.compare(0U, command_tool_prefix.size(), command_tool_prefix) == 0) {
