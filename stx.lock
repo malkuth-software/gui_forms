@@ -96,6 +96,7 @@
 # 0824d3a is stx main (the fold, stx#30) with STXlib fdeafd4 (stxlib#34: D-Bus dict entries); stx#31.
 # b0f1992 is stx claude/fold-b33-stxlib-pin: stx main (495c3cc) with stxlib.lock at
 # STXlib 402bf7c, the 2026-12-15 fold's STXlib (the membrane checker and minmalloc work).
+# 83392a1 moves that STXlib pin to d89bf7e (own-libc-controlfp).
 [stx]
 repository = "malkuth-software/stx"
-commit = "b0f1992c5d52a561008f9a8ebc7104bb0db69cb3"
+commit = "83392a12176782ebea9393bb13117d7cd95f17b8"
