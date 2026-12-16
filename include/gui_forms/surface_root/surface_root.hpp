@@ -1132,11 +1132,14 @@ public:
     // walk compose it above the root.
     [[nodiscard]] ScaleFrame root_frame() const noexcept { return root_frame_; }
     [[nodiscard]] double scale() const noexcept { return scale_; }
-    // The settings in force: the window's own (presentation_base) with its
-    // overrides applied.
-    [[nodiscard]] const PresentationSettings& presentation_settings() const noexcept {
-        return presentation_settings_;
-    }
+    // The settings in force: the window's own (presentation_base), its
+    // overrides and a session's layer, composed at the settle. A write only
+    // records its layer (presentation_base and presentation_overrides read
+    // the record at once); the next layout settles it, or this read when a
+    // settle is owed (once: later reads find nothing owed), with all its
+    // consequences, presentation_changed among them. While the window
+    // presents, describes, lays out or settles, the last settle's.
+    [[nodiscard]] const PresentationSettings& presentation_settings() const;
     // Sets the window's own settings; its overrides still win. A joined
     // window's own settings are its application's, and the application's
     // changes (Application::set_presentation_settings) and the host's

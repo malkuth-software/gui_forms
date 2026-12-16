@@ -19,6 +19,7 @@
 #include "gui_forms/detail/process_static.hpp"
 
 #include <stxlib/optional.hpp>
+#include <stxlib/threads.hpp>
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -501,6 +502,27 @@ bool SurfaceRoot::compose_owed_presentation() {
     // False when a presentation_changed handler closed the window.
     const bool alive = apply_presentation(effective);
     return alive;
+}
+
+const PresentationSettings& SurfaceRoot::presentation_settings() const {
+    // Another thread's read (the root's settings shared with a worker) and a
+    // read inside a frame's own phases settle nothing.
+    const bool settling = stxlib::current_thread() != root_thread_ || presenting_now() || describing_now() ||
+                          laying_out() || frame_phases_.within(detail::FramePhase::settling);
+    if (!presentation_owed_ || settling) {
+        return presentation_settings_;
+    }
+    // The settle a reader asks for (as a geometry read flushes the layout):
+    // the window's own state, not the caller's, so it runs on a const read.
+    SurfaceRoot& owner = const_cast<SurfaceRoot&>(*this);
+    // A presentation_changed handler may close the window: the composed
+    // settings are then returned from here, not from the window.
+    thread_local PresentationSettings closed{};
+    closed = composed_presentation(presentation_base_, presentation_overrides());
+    if (!owner.compose_owed_presentation()) {
+        return closed;
+    }
+    return presentation_settings_;
 }
 
 void SurfaceRoot::set_session_presentation(const PresentationOverrides& overrides) {
