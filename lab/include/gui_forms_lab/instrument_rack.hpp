@@ -68,8 +68,9 @@ public:
 
 protected:
     // Asked its min-content width, the rack answers its narrowest
-    // arrangement: one module (or the action content at its minimum) a
-    // line, with the padding, at the height that takes. The rest is
+    // arrangement: one module a line at its compact field width (or its
+    // preferred width when narrower), or the action content at its minimum,
+    // with the padding, at the height that takes. The rest is
     // measure's: one line of modules when offered no width.
     [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;

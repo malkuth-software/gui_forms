@@ -698,15 +698,19 @@ struct InstrumentRack::Impl final {
         return width;
     }
 
-    // The narrowest width that keeps each module at its preferred width:
-    // one module, or the action content at its minimum, a line, with the
-    // padding (the rack wraps its modules, compute_slots).
+    // The rack's min-content width: one module a line (the rack wraps its
+    // modules, compute_slots), each narrowed to its compact field width
+    // when its preferred width is wider (a slot narrows to the line, and a
+    // module below the compact width stacks its fields), or the action
+    // content at its minimum, with the padding. A module's preferred width
+    // is no minimum: the Gallery's rack prefers 640 units, which at 200 %
+    // text passed the page.
     double minimum_width() const {
         const double s = scale();
         const Insets inset = owner.padding.read();
         double widest = 0.0;
         if (!states.empty()) {
-            widest = module_width * s;
+            widest = std::min(module_width, compact_field_width) * s;
         }
         if (action_content) {
             widest = std::max(widest, action_minimum_width * s);
