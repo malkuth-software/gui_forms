@@ -4,6 +4,7 @@
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../panel_anatomy.hpp"
+#include "../../dialog_presentation/dialog_popup_root.hpp"
 #include "../../dialog_presentation/provisional_child.hpp"
 
 #include "gui_forms/basic_controls.hpp"
@@ -93,9 +94,9 @@ public:
     void arrange(Rect final_bounds) override {
         arrange_self(detail::client_spanning_bounds(*this, final_bounds));
         const Rect client = client_rectangle();
-        for (std::size_t index = 0; index < child_count(); ++index) {
-            const Control::Ptr child = child_at(index);
-            if (!child) {
+        const std::vector<Control::Ptr> children = snapshot_layout_children();
+        for (const Control::Ptr& child : children) {
+            if (!is_current_layout_child(child)) {
                 continue;
             }
             // Held: the layer holds only its font dialog, library-made; its
@@ -468,7 +469,8 @@ DialogPresentation FontDialog::present_natively(Window& host, const Control::Ptr
     const Control::Ptr self = shared_from_this();
     static_cast<void>((*owner_half.layer).remove_child(runtime_id()));
     PresentationPopup popup_half{};
-    popup_half.root = make_control<Control>(StableId(std::string(stable_id().value()) + ".native"));
+    popup_half.root = make_control<DialogPopupRoot>(StableId(std::string(stable_id().value()) + ".native"));
+    popup_requested_ = Size{bounds.width, bounds.height};
     set_requested_bounds({0.0, 0.0, bounds.width, bounds.height});
     set_paint_plane(PaintPlane::control);
     // Taken out of the root again if the popup does not open, or throws.
@@ -658,6 +660,20 @@ void FontDialog::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     if (!face_list_) {
         return;
+    }
+    // In a native popup the popup's frame is the dialog's size: measured
+    // here, at the popup window's layout after its settle, and recorded when
+    // it changed (text scale, fonts, a longer label); the popup window's
+    // next present asks the host, never this layout pass. The popup
+    // root fills the dialog into whatever the host grants; until then the
+    // dialog lays out in the frame it has.
+    if (presentation_.surface() == NativePopupSurface::native) {
+        const Size wanted = dialog_layout(0.0).preferred;
+        const bool changed = std::abs(wanted.width - popup_requested_.width) >= 0.5 ||
+                             std::abs(wanted.height - popup_requested_.height) >= 0.5;
+        if (changed && presentation_.resize_popup(wanted)) {
+            popup_requested_ = wanted;
+        }
     }
     const DialogLayout placed = dialog_layout(final_bounds.width);
     arranged_ = placed;

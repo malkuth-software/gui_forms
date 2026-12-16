@@ -1151,6 +1151,14 @@ public:
     // validate_presentation_settings, changing nothing.
     void set_presentation_settings(PresentationSettings settings);
     void set_text_scale(double text_scale);
+    // Records the client size this window's content wants from its native
+    // window (a native popup sized by its dialog's layout): nothing is asked
+    // of the host here, so a layout pass may record it. The window's next
+    // accepted present (notify_presented) asks the host once, keeping the
+    // frame's centre, when the size differs from what the host last got.
+    // A later record before that present replaces this one. Ignored outside
+    // a run's window, or for a size outside 1 to 32768 each way. UI thread.
+    void owe_host_client_size(Size client_size) noexcept;
     // Hit slop, a diagnostic switch (owner, 2026-12-15): on, the default,
     // the parts that take presses outside what they draw take them as they
     // always have: a SplitContainer's or MasterDetailView's seam, a
@@ -5389,6 +5397,12 @@ private:
     // window of one (detail::attach_application_window); observed, never
     // owned. Empty for a window outside a run.
     std::weak_ptr<detail::ApplicationWindowState> application_window_{};
+    // The client size recorded for the next present (owe_host_client_size),
+    // and the last one the host was asked for.
+    stxlib::Optional<Size> owed_host_client_size_{};
+    stxlib::Optional<Size> asked_host_client_size_{};
+    // Asks the host for the owed client size, at an accepted present.
+    void apply_owed_host_client_size();
     // Whether backdrop_chain_ is the application's (set_backdrop_chain)
     // rather than the theme's.
     bool application_backdrop_chain_{};

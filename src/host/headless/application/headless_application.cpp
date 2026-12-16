@@ -1019,6 +1019,35 @@ void HeadlessApplication::close(WindowEntry& window, HostCloseReason reason) {
     }
 }
 
+std::size_t HeadlessApplication::present_frames(Painter& screen) {
+    // By identity: a present may open or close windows (a resize report runs
+    // the model's handlers), so each is found again before it paints.
+    std::vector<HostWindowId> open;
+    open.reserve(entries_.size());
+    for (const std::unique_ptr<WindowEntry>& candidate : entries_) {
+        if (candidate && !(*candidate).closed && (*candidate).model) {
+            open.push_back((*candidate).id);
+        }
+    }
+    std::size_t accepted = 0U;
+    for (const HostWindowId window : open) {
+        WindowEntry* const found = entry(window);
+        if (found == nullptr || (*found).closed || !(*found).model) {
+            continue;
+        }
+        Window& model = *(*found).model;
+        const Size client = model.client_size();
+        const stxlib::Optional<PaintReceipt> receipt = model.paint(screen, Rect{0.0, 0.0, client.width, client.height});
+        if (receipt.absent()) {
+            continue;
+        }
+        if (model.notify_presented(*receipt.value())) {
+            ++accepted;
+        }
+    }
+    return accepted;
+}
+
 void HeadlessApplication::reclaim() {
     for (std::size_t index = entries_.size(); index > 0U; --index) {
         if (!(*entries_[index - 1U]).closed) {

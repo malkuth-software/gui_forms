@@ -4,6 +4,7 @@
 #include "gui_forms/controls/task_dialog.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "../frame_chrome/frame_chrome.hpp"
+#include "../dialog_presentation/dialog_popup_root.hpp"
 #include "../dialog_presentation/provisional_child.hpp"
 
 #include "gui_forms/controls/progress_bar.hpp"
@@ -58,6 +59,11 @@ struct TaskDialog::State final {
     std::vector<SubscriptionToken> child_tokens_{};
     stxlib::Optional<TaskDialogResult> result_{};
     Event<const std::string&> radio_button_changed_{};
+    // In a native popup: the room the owner's client area left the dialog
+    // at show(), and the client size last asked of the popup, so a layout
+    // asks once per change (TaskDialog::arrange).
+    Size popup_available_{};
+    Size popup_requested_{};
     [[nodiscard]] static stxlib::Optional<std::size_t> button_index(const TaskDialog& self,
                                                                   std::string_view button_id) noexcept;
     [[nodiscard]] static std::string default_button_id(const TaskDialog& self);
@@ -840,8 +846,10 @@ DialogPresentation TaskDialog::present_natively(Window& host, const Control::Ptr
     const Control::Ptr self = shared_from_this();
     static_cast<void>((*owner_half.layer).remove_child(runtime_id()));
     PresentationPopup popup_half{};
-    popup_half.root = make_control<Control>(StableId(std::string(stable_id().value()) + ".native"));
+    popup_half.root = make_control<DialogPopupRoot>(StableId(std::string(stable_id().value()) + ".native"));
     set_requested_bounds({0.0, 0.0, width, height});
+    (*state_).popup_available_ = Size{available.width, client.height};
+    (*state_).popup_requested_ = Size{width, height};
     // Taken out of the root again if the popup does not open, or throws.
     ProvisionalChild in_root(popup_half.root, self);
     NativePopupOptions options{};
@@ -1093,6 +1101,23 @@ Size TaskDialog::measure(Size available) {
 void TaskDialog::arrange(Rect final_bounds) {
     State& state = *state_;
     arrange_self(final_bounds);
+    // In a native popup the popup's frame is the dialog's size: measured
+    // here, at the popup window's layout after its settle, against the room
+    // show() found, and recorded when it changed (text scale, fonts, a
+    // page's text); the popup window's next present asks the host, never
+    // this layout pass. The popup root fills the dialog into what the
+    // host grants; until then the dialog lays out in the frame it has.
+    if (presentation_.surface() == NativePopupSurface::native) {
+        const Size room = state.popup_available_;
+        const Size measured = measure(room);
+        const Size wanted{std::max(1.0, std::min(measured.width, room.width)),
+                          std::max(1.0, std::min(measured.height, room.height))};
+        const bool changed = std::abs(wanted.width - state.popup_requested_.width) >= 0.5 ||
+                             std::abs(wanted.height - state.popup_requested_.height) >= 0.5;
+        if (changed && presentation_.resize_popup(wanted)) {
+            state.popup_requested_ = wanted;
+        }
+    }
     const Layout placed = layout(final_bounds.width);
     const Parts& parts = placed.parts;
     if (state.heading_) {

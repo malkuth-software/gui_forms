@@ -3,6 +3,7 @@
 #include "gui_forms/window/native_popup/native_popup.hpp"
 
 #include "gui_forms/window.hpp"
+#include "../../application/application_state.hpp"
 #include "../../application/native_popup_record.hpp"
 
 #include <cmath>
@@ -92,6 +93,69 @@ Window* NativePopupToken::window() const noexcept {
     }
     Window* model = (*native_).model();
     return model;
+}
+
+bool NativePopupToken::resize(const Size client_size) const {
+    if (!native_ || !(*native_).connected()) {
+        return false;
+    }
+    if (!popup_bounds_valid(Rect{0.0, 0.0, client_size.width, client_size.height})) {
+        return false;
+    }
+    Window* const model = (*native_).model();
+    if (model == nullptr) {
+        return false;
+    }
+    (*model).owe_host_client_size(client_size);
+    return true;
+}
+
+void SurfaceRoot::owe_host_client_size(const Size client_size) noexcept {
+    if (!popup_bounds_valid(Rect{0.0, 0.0, client_size.width, client_size.height})) {
+        return;
+    }
+    if (application_window_.expired()) {
+        return;
+    }
+    owed_host_client_size_ = stxlib::Optional<Size>::of(client_size);
+    // A frame follows, so the present that applies the size comes.
+    request_paint_wake();
+}
+
+void SurfaceRoot::apply_owed_host_client_size() {
+    const Size* const owed = owed_host_client_size_.value();
+    if (owed == nullptr) {
+        return;
+    }
+    const Size wanted = *owed;
+    owed_host_client_size_.reset();
+    const Size* const asked = asked_host_client_size_.value();
+    if (asked != nullptr && std::abs((*asked).width - wanted.width) < 0.5 &&
+        std::abs((*asked).height - wanted.height) < 0.5) {
+        return;
+    }
+    const std::shared_ptr<detail::ApplicationWindowState> state = application_window_.lock();
+    if (!state || (*state).closed) {
+        return;
+    }
+    const ApplicationWindowHandle handle = detail::ApplicationHandleAccess::make(state);
+    // The frame keeps its centre where the host reports it, else its origin.
+    bool accepted = false;
+    const HostWindowFrameResult frame = handle.frame();
+    if (frame.status.accepted()) {
+        const Rect now = frame.frame.content;
+        const Rect centred{now.x + std::floor((now.width - wanted.width) * 0.5),
+                           now.y + std::floor((now.height - wanted.height) * 0.5), wanted.width, wanted.height};
+        if (popup_bounds_valid(centred)) {
+            accepted = handle.request_frame(centred).accepted();
+        }
+    }
+    if (!accepted) {
+        accepted = handle.request_client_size(wanted).accepted();
+    }
+    if (accepted) {
+        asked_host_client_size_ = stxlib::Optional<Size>::of(wanted);
+    }
 }
 
 HostWindowId NativePopupToken::id() const noexcept {
