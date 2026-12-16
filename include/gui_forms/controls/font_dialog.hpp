@@ -96,6 +96,10 @@ public:
     // owner going away (cancel).
     [[nodiscard]] Event<const FontDialogResult&>& closed() noexcept { return closed_; }
 
+    // While open: its preferred size, the default layout scaled by the text
+    // scale or what its captions, lists and buttons measure, whichever is
+    // larger, never more than `available`. Embedded, Panel's.
+    [[nodiscard]] Size measure(Size available) override;
     void arrange(Rect final_bounds) override;
     // Min- and max-content: the dialog's own preferred size (its columns,
     // captions and buttons at the text scale), the least it lays out at.
