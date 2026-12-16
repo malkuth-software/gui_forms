@@ -106,7 +106,7 @@
     {"binding_navigator", "Menus and commands", Size{360.0, 28.0}, "Binding navigator", &make_plain<BindingNavigator>, nullptr, ""},
     {"ribbon", "Menus and commands", Size{560.0, 140.0}, "Ribbon", &make_ribbon, nullptr, ""},
     {"anchored_overlay_layer", "Dialogs and overlays", Size{340.0, 210.0}, "Anchored overlay layer", &make_anchored_overlay_layer, nullptr, ""},
-    {"font_dialog", "Dialogs and overlays", Size{380.0, 260.0}, "Font dialog", &make_plain<FontDialog>, nullptr, ""},
+    {"font_dialog", "Dialogs and overlays", Size{380.0, 336.0}, "Font dialog", &make_plain<FontDialog>, nullptr, ""},
     {"task_dialog", "Dialogs and overlays", Size{380.0, 220.0}, "Task dialog", &make_task_dialog, nullptr, ""},
     {"lcd_gauge", "Information display", Size{140.0, 83.0}, "Lcd gauge", &make_ranged<LcdGauge>, nullptr, "under a theme that dresses no LCD (the catalog's own) it is drawn plainly: its face and its value"},
     {"lcd_pane", "Information display", Size{224.0, 64.0}, "CH 14  -62 dBm", &make_text<LcdPane>, nullptr, ""},
