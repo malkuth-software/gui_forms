@@ -8,6 +8,7 @@
 #include "gui_forms/engine/motion_clock/motion_clock.hpp"
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 #include <array>
 #include <algorithm>
@@ -355,6 +356,49 @@ void ExpandableSections::arrange(const Rect bounds) {
             top += shown;
         }
     }
+}
+
+// The stack arrange lays out: 28 units a heading, and the opened share of
+// each shown body's height; across, the widest heading's or shown body's
+// answer for `constraint`.
+Size ExpandableSections::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Panel::measure_intrinsic(constraint);
+    const std::shared_ptr<Revision> revision = revision_;
+    const bool content_x = constraint.width.kind == AvailableExtentKind::min_content ||
+                           constraint.width.kind == AvailableExtentKind::max_content;
+    const bool content_y = constraint.height.kind == AvailableExtentKind::min_content ||
+                           constraint.height.kind == AvailableExtentKind::max_content;
+    if (!revision || (!content_x && !content_y)) {
+        return measured;
+    }
+    double widest = 0.0;
+    double stacked = 0.0;
+    for (const std::shared_ptr<Entry>& item : (*revision).entries) {
+        // Held: the section's own heading, library-made.
+        const Size heading = detail::call_out_held_to(&Control::measure_for_layout, *(*item).heading, constraint);
+        if (!is_alive()) {
+            return measured;
+        }
+        widest = std::max(widest, unconstrained_extent(heading.width) ? 0.0 : heading.width);
+        stacked += 28.0;
+        if (!(*(*item).host).visible.read()) {
+            continue;
+        }
+        stacked += (*(*item).content).requested_bounds().height * std::clamp((*item).reveal, 0.0, 1.0);
+        const Size body = (*(*item).content).measure_for_layout(constraint);
+        if (!is_alive()) {
+            return measured;
+        }
+        widest = std::max(widest, unconstrained_extent(body.width) ? 0.0 : body.width);
+    }
+    Size answer = measured;
+    if (content_x) {
+        answer.width = std::max(measured.width, widest);
+    }
+    if (content_y) {
+        answer.height = std::max(measured.height, stacked);
+    }
+    return answer;
 }
 
 double ExpandableSections::section_reveal(const std::int32_t index) const {

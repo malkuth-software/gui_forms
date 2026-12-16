@@ -13,6 +13,10 @@ public:
     explicit SplitterPanel(StableId stable_id);
 
     void on_paint(Painter& painter, Rect local_damage) override;
+    // Min- and max-content: its children as they dock (edges add, the fill
+    // and the stretched edges take the larger), and the authored extent of
+    // those placed by bounds, inside the padding.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     // The parts it publishes, as dot members: the scrollable parts and the face.
     struct GUI_FORMS_API Parts final {

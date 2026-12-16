@@ -97,6 +97,9 @@ public:
     [[nodiscard]] Event<const FontDialogResult&>& closed() noexcept { return closed_; }
 
     void arrange(Rect final_bounds) override;
+    // Min- and max-content: the dialog's own preferred size (its columns,
+    // captions and buttons at the text scale), the least it lays out at.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     void on_key_preview(KeyEvent& event) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;

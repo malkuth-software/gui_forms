@@ -13,6 +13,7 @@
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "stxlib/rounding.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 #include <algorithm>
 #include <array>
@@ -630,6 +631,26 @@ void FontDialog::arrange(Rect final_bounds) {
     }
     set_child_layout(cancel_button_, placed.cancel);
     set_child_layout(ok_button_, placed.ok);
+}
+
+// dialog_layout never lays out narrower or shorter than its preferred
+// size, so that is both its least and its natural size on a content axis.
+Size FontDialog::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Panel::measure_intrinsic(constraint);
+    if (!face_list_ || !is_alive()) {
+        return measured;
+    }
+    const Size preferred = dialog_layout(0.0).preferred;
+    Size answer = measured;
+    if (constraint.width.kind == AvailableExtentKind::min_content ||
+        constraint.width.kind == AvailableExtentKind::max_content) {
+        answer.width = std::max(measured.width, preferred.width);
+    }
+    if (constraint.height.kind == AvailableExtentKind::min_content ||
+        constraint.height.kind == AvailableExtentKind::max_content) {
+        answer.height = std::max(measured.height, preferred.height);
+    }
+    return answer;
 }
 
 FontDialog::Parts FontDialog::dialog_parts() const {
