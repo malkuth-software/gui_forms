@@ -1,4 +1,5 @@
 #include "ribbon_application_menu.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include "../menu/menu_utilities.hpp"
@@ -253,6 +254,12 @@ std::optional<std::size_t> RibbonApplicationMenu::row_at(const Layout& placed, P
 
 Size RibbonApplicationMenu::measure(Size available) {
     return available;
+}
+
+Size RibbonApplicationMenu::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Control::measure_intrinsic(constraint);
+    const Size least = min_content_within(constraint, measured, Size{});
+    return least;
 }
 
 void RibbonApplicationMenu::on_paint(Painter& painter, Rect) {

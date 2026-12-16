@@ -1,4 +1,5 @@
 #include "../../../core/anatomy/field_tables.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "../../../core/collections/vector.hpp"
 #include "gui_forms/controls/dock_site.hpp"
 #include "../../../core/failure/fail_fast.hpp"
@@ -1571,6 +1572,12 @@ void DockSite::place(DockNodeId node_id, Rect bounds, std::span<const DockNodeId
 
 Size DockSite::measure(Size available) {
     return available;
+}
+
+Size DockSite::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Control::measure_intrinsic(constraint);
+    const Size least = min_content_within(constraint, measured, Size{});
+    return least;
 }
 
 // Whether this pass's seams differ from the last pass's.

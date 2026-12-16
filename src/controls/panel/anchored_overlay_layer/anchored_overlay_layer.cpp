@@ -1,4 +1,5 @@
 #include "../../../core/collections/array.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/controls/anchored_overlay_layer.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -83,6 +84,12 @@ Size AnchoredOverlayLayer::measure(Size available) {
         }
     }
     return available;
+}
+
+Size AnchoredOverlayLayer::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Panel::measure_intrinsic(constraint);
+    const Size least = min_content_within(constraint, measured, Size{});
+    return least;
 }
 
 void AnchoredOverlayLayer::arrange(Rect final_bounds) {

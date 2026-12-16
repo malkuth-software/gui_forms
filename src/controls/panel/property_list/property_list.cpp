@@ -1,4 +1,5 @@
 #include "../../../core/collections/vector.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/property_list.hpp"
 #include "gui_forms/controls/check_box.hpp"
@@ -1275,6 +1276,12 @@ Size PropertyList::measure(Size available) {
     return {available.width, std::min(available.height,
         std::max((*impl_).group_extent(),
                  (*impl_).content_height))};
+}
+
+Size PropertyList::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Panel::measure_intrinsic(constraint);
+    const Size least = min_content_within(constraint, measured, Size{});
+    return least;
 }
 
 void PropertyList::arrange(Rect final_bounds) {

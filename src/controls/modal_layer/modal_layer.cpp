@@ -1,4 +1,5 @@
 #include "../../core/binding/property_table/local_entries.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/modal_layer.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -82,6 +83,12 @@ Control::Ptr ModalLayer::content() const noexcept {
 
 Size ModalLayer::measure(Size available) {
     return available;
+}
+
+Size ModalLayer::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Control::measure_intrinsic(constraint);
+    const Size least = min_content_within(constraint, measured, Size{});
+    return least;
 }
 
 void ModalLayer::arrange(Rect final_bounds) {

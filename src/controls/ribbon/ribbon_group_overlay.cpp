@@ -1,4 +1,5 @@
 #include "ribbon_group_overlay.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "../menu/command_tool_tips.hpp"
 
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -33,6 +34,12 @@ void RibbonGroupOverlay::set_anchor_x(double x) {
 
 Size RibbonGroupOverlay::measure(Size available) {
     return available;
+}
+
+Size RibbonGroupOverlay::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Control::measure_intrinsic(constraint);
+    const Size least = min_content_within(constraint, measured, Size{});
+    return least;
 }
 
 // The panel at the group button's left, moved left only as far as the

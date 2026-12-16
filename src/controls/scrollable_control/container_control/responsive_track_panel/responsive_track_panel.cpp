@@ -1,4 +1,5 @@
 #include "../../../../core/collections/vector.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "../../../../core/binding/property_table/local_entries.hpp"
 #include "../../../../core/collections/array.hpp"
 #include "gui_forms/controls/responsive_track_panel.hpp"
@@ -932,6 +933,12 @@ Size ResponsiveTrackPanel::measure(Size available) {
                      requested.width > 0.0 ? requested.width : available.width),
             std::min(available.height,
                      requested.height > 0.0 ? requested.height : available.height)};
+}
+
+Size ResponsiveTrackPanel::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = ContainerControl::measure_intrinsic(constraint);
+    const Size least = min_content_within(constraint, measured, Size{});
+    return least;
 }
 
 void ResponsiveTrackPanel::arrange(Rect final_bounds) {

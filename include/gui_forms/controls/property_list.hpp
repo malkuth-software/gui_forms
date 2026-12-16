@@ -65,6 +65,15 @@ public:
     }
 
     [[nodiscard]] Size measure(Size available) override;
+
+protected:
+    // Takes the area it is given (measure echoes it), so it has no content
+    // minimum: asked for min-content on an axis its measure leaves
+    // unbounded, it answers 0 there (min_content_within), and a
+    // content-sized track or line holding it does not grow without bound.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
+
+public:
     void arrange(Rect final_bounds) override;
     // True: its rows lie in a scrolled space of its own (scroll_offset), so
     // an overflow scrolls them rather than scaling them.
