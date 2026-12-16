@@ -705,7 +705,8 @@ void HostedDocument::status_seen(ContentSurfaceStatus status) {
         }
         std::string caption = status == ContentSurfaceStatus::ended ? "This document closed" : "This document stopped";
         if (!cause.empty()) {
-            caption += ": " + cause;
+            caption += ": ";
+            caption += cause;
         }
         (*surface_).set_status_caption(status, std::move(caption));
     }
