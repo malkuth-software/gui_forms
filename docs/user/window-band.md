@@ -57,6 +57,10 @@ The macOS, Windows and Linux hosts compose the band when they present, the way t
 - The host takes them (`take_band_presentation`) and presents them again from its raster, with the band composed over a copy (`compose_band`).
 - Every other present that reaches the strips composes the band the same way.
 
+A sweep's step keeps only the parts of the strips its glint left and reached, not the whole band.
+
+On macOS the band's four strips are layers of their own above the view, each holding its strip's pixels: the raster beneath, with the band and the focus ring composed over it. They are opaque in an opaque window. A change of the band sets those layers' contents and asks AppKit to draw nothing. AppKit merges the rectangles a view asks it to draw into one, so without the layers a band change would draw the whole window. A draw of content that reaches a strip composes that strip's layer again.
+
 The strips are rendered through the window's framebuffer painter once per change and kept. With no framebuffer painter, the band is painted into the raster. `Window::capture_window` and the hosts' frame captures show the band either way.
 
 ## Corners and the host

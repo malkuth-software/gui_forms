@@ -41,6 +41,7 @@
 #include <cstdint>
 #include <exception>
 #include <memory>
+#include <numbers>
 #include <optional>
 #include <stxlib/optional.hpp>
 #include <span>
@@ -271,6 +272,99 @@ PaintCornerRadii band_centre_radii(const WindowCornerReport& corners, double wid
     return radii;
 }
 
+// The band outline (fill_band_outline's path) as its eight pieces in
+// order: the top, right, bottom and left straight runs, each followed by
+// its clockwise corner. A straight piece runs from `from` to `to`; a
+// corner's `box` is its arc's square. `length` is each piece's, `total`
+// the outline's.
+struct OutlinePiece final {
+    double length{};
+    Point from{};
+    Point to{};
+    Rect box{};
+    bool corner{};
+};
+struct OutlinePieces final {
+    std::array<OutlinePiece, 8> pieces{};
+    double total{};
+};
+
+constexpr std::size_t maximum_glint_areas = 16U;
+
+OutlinePiece straight_piece(Point from, Point to) noexcept {
+    OutlinePiece piece{};
+    piece.from = from;
+    piece.to = to;
+    piece.length = std::abs(to.x - from.x) + std::abs(to.y - from.y);
+    return piece;
+}
+
+OutlinePiece corner_piece(Point centre, double radius) noexcept {
+    OutlinePiece piece{};
+    piece.corner = true;
+    piece.length = radius * std::numbers::pi * 0.5;
+    piece.box = Rect{centre.x - radius, centre.y - radius, radius * 2.0, radius * 2.0};
+    return piece;
+}
+
+OutlinePieces outline_pieces(Rect line, PaintCornerRadii radii) noexcept {
+    const double right = line.x + line.width;
+    const double bottom = line.y + line.height;
+    OutlinePieces outline{};
+    outline.pieces = {
+        straight_piece(Point{line.x + radii.top_left, line.y}, Point{right - radii.top_right, line.y}),
+        corner_piece(Point{right - radii.top_right, line.y + radii.top_right}, radii.top_right),
+        straight_piece(Point{right, line.y + radii.top_right}, Point{right, bottom - radii.bottom_right}),
+        corner_piece(Point{right - radii.bottom_right, bottom - radii.bottom_right}, radii.bottom_right),
+        straight_piece(Point{right - radii.bottom_right, bottom}, Point{line.x + radii.bottom_left, bottom}),
+        corner_piece(Point{line.x + radii.bottom_left, bottom - radii.bottom_left}, radii.bottom_left),
+        straight_piece(Point{line.x, bottom - radii.bottom_left}, Point{line.x, line.y + radii.top_left}),
+        corner_piece(Point{line.x + radii.top_left, line.y + radii.top_left}, radii.top_left),
+    };
+    for (const OutlinePiece& piece : outline.pieces) {
+        outline.total += piece.length;
+    }
+    return outline;
+}
+
+// The point `distance` along the straight `piece` from its start.
+Point along_piece(const OutlinePiece& piece, double distance) noexcept {
+    const double share = piece.length > 0.0 ? distance / piece.length : 0.0;
+    const Point point{piece.from.x + (piece.to.x - piece.from.x) * share,
+                      piece.from.y + (piece.to.y - piece.from.y) * share};
+    return point;
+}
+
+// Appends to `covered` (`count` long, at most maximum_glint_areas) the
+// rectangles the outline's part between fractions `from` and `to` (from <=
+// to, both in [0, 1]) covers, each grown by `pad`: a straight run's
+// covered stretch, a corner's whole square.
+void add_outline_span(const OutlinePieces& outline, double from, double to, double pad,
+                      std::array<Rect, maximum_glint_areas>& covered, std::size_t& count) noexcept {
+    const double first = from * outline.total;
+    const double last = to * outline.total;
+    double reached = 0.0;
+    for (const OutlinePiece& piece : outline.pieces) {
+        const double begins = reached;
+        const double ends = reached + piece.length;
+        reached = ends;
+        const double low = std::max(first, begins);
+        const double high = std::min(last, ends);
+        if (high < low || piece.length <= 0.0 || count >= covered.size()) {
+            continue;
+        }
+        Rect area = piece.box;
+        if (!piece.corner) {
+            const Point start = along_piece(piece, low - begins);
+            const Point end = along_piece(piece, high - begins);
+            area = Rect{std::min(start.x, end.x), std::min(start.y, end.y), std::abs(end.x - start.x),
+                        std::abs(end.y - start.y)};
+        }
+        covered[count] = Rect{area.x - pad, area.y - pad, area.width + pad * 2.0, area.height + pad * 2.0};
+        ++count;
+    }
+}
+
 bool any_radius(PaintCornerRadii radii) noexcept {
     const bool any = radii.top_left > 0.0 || radii.top_right > 0.0 || radii.bottom_right > 0.0 ||
                      radii.bottom_left > 0.0;
@@ -398,12 +492,64 @@ void SurfaceRoot::damage_band_strips(Insets widths) {
         return;
     }
     const std::array<Rect, 4> strips = band_reach_strips(widths);
+    damage_band_areas(strips);
+}
+
+void SurfaceRoot::damage_band_glint(const double from_phase, const double to_phase) {
+    ++band_generation_;
+    const Insets& widths = band_.reserved;
+    if (!any_edge(widths)) {
+        return;
+    }
+    // The glint lies behind its head over band_glint_fraction of the
+    // outline: from the old tail to the new head, forward.
+    double advance = to_phase - from_phase;
+    advance = advance - std::floor(advance);
+    const double span = advance + band_glint_fraction;
+    if (!(span < 1.0)) {
+        damage_band_strips(widths);
+        return;
+    }
+    const double width = widths.left;
+    const double half = width * 0.5;
+    const Rect line{half, half, std::max(client_extent_.width() - width, 0.0),
+                    std::max(client_extent_.height() - width, 0.0)};
+    const PaintCornerRadii radii = band_centre_radii(band_.corners, width, Size{line.width, line.height});
+    const OutlinePieces pieces = outline_pieces(line, radii);
+    // Half the stroke, its round caps and a device pixel of anti-aliasing
+    // either side (at the scale's smallest, a whole logical unit).
+    const double pad = half + 1.0 + (scale_ > 0.0 ? 1.0 / scale_ : 1.0);
+    double start = to_phase - span;
+    start = start - std::floor(start);
+    std::array<Rect, maximum_glint_areas> covered{};
+    std::size_t count = 0U;
+    add_outline_span(pieces, start, std::min(start + span, 1.0), pad, covered, count);
+    if (start + span > 1.0) {
+        add_outline_span(pieces, 0.0, start + span - 1.0, pad, covered, count);
+    }
+    // Each covered piece cut to the strips it lies in: only band pixels.
+    const std::array<Rect, 4> strips = band_reach_strips(widths);
+    std::array<Rect, maximum_glint_areas * 4U> areas{};
+    std::size_t area_count = 0U;
+    for (std::size_t index = 0U; index < count; ++index) {
+        for (const Rect& strip : strips) {
+            const Rect area = Rect::intersection(covered[index], strip);
+            if (!area.empty() && area_count < areas.size()) {
+                areas[area_count] = area;
+                ++area_count;
+            }
+        }
+    }
+    damage_band_areas(std::span<const Rect>(areas.data(), area_count));
+}
+
+void SurfaceRoot::damage_band_areas(const std::span<const Rect> areas) {
     if (band_composed_at_present()) {
         // Composed at present time (owner ruling, 2026-12-04): nothing is
-        // painted; the host presents the strips again from its raster.
-        for (const Rect& strip : strips) {
-            if (!strip.empty()) {
-                band_presentation_.add(strip);
+        // painted; the host presents the areas again from its raster.
+        for (const Rect& area : areas) {
+            if (!area.empty()) {
+                band_presentation_.add(area);
             }
         }
         // A band that starts or stops drawing moves the focus ring's part
@@ -415,9 +561,9 @@ void SurfaceRoot::damage_band_strips(Insets widths) {
         request_paint_wake();
         return;
     }
-    for (const Rect& strip : strips) {
-        if (!strip.empty()) {
-            add_damage(strip, PaintPlane::overlay);
+    for (const Rect& area : areas) {
+        if (!area.empty()) {
+            add_damage(area, PaintPlane::overlay);
         }
     }
     touch_paint();
@@ -604,9 +750,12 @@ void SurfaceRoot::band_flash_due(FrameTime now) {
         // The pattern's place on the motion clock: a fraction of a cycle.
         const std::chrono::duration<double> elapsed = now - band_.motion_start;
         const double cycles = elapsed.count() * band_.frequency;
+        const double previous_phase = band_.motion_phase;
         band_.motion_phase = cycles - std::floor(cycles);
         ++band_.motion_frames;
-        damage_band_strips(band_.reserved);
+        // Only the glint moves: its old and new place are drawn again, not
+        // the whole band (the rest colour under the rest is unchanged).
+        damage_band_glint(previous_phase, band_.motion_phase);
         band_.flash_wake = request_ambient_wake(now + band_cycle_interval(), BandFlashWake{this});
         return;
     }

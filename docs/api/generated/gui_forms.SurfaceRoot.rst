@@ -2644,6 +2644,18 @@ gui_forms::SurfaceRoot
 
       Damages the four strips of a band ``widths`` wide along the client area's edges, in the overlay plane (the band is drawn after it), and asks for a paint.
 
+   .. cpp:function:: void damage_band_glint(double from_phase, double to_phase)
+
+      *Protected.*
+
+      A sweep's step (band_flash_due): damages only the parts of the band's strips its glint covered at ``from_phase`` and covers at ``to_phase`` (fractions of the outline), the strips whole when that span reaches round the band.
+
+   .. cpp:function:: void damage_band_areas(std::span<const Rect> areas)
+
+      *Protected.*
+
+      damage_band_strips' and damage_band_glint's end: ``areas`` (each already inside the strips) kept for the host while the band is composed at present time, else damaged in the overlay plane.
+
    .. cpp:function:: detail::ModelSignState& model_sign_state()
 
       *Protected.*

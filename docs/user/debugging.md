@@ -150,10 +150,12 @@ frame 41 +0 ms, presented
 | `overlay`, `content` | The damage `take_damage` handed the host. `overlay` is the overlay plane; `content` is the backplane and control planes. |
 | `band` | The strips `take_band_presentation` handed the host. |
 | `invalidated` | What the host asked the platform to invalidate, after aligning to device pixels. |
-| `drawn` | Each draw: `platform paint` (macOS `drawRect:` with `getRectsBeingDrawn:count:`, Windows `WM_PAINT` with its update region), `host present` (an X11 image put, a Windows band blit) or `platform expose` (an X11 `Expose`), with its bounds, its rectangles and its duration. |
+| `drawn` | Each draw: `platform paint` (macOS `drawRect:` with `getRectsBeingDrawn:count:`, Windows `WM_PAINT` with its update region), `host present` (an X11 image put, a Windows band blit, the macOS band's layers) or `platform expose` (an X11 `Expose`), with its bounds, its rectangles and its duration. |
 
 A frame starts with the first damage handed out after the previous frame
-was drawn or presented. A host that cannot report a part shows `n/a`. X11
+was drawn or presented. It reads `presented` once its paint was presented
+(`notify_presented`) or one of its draws reached the screen; a change of
+the band alone has no paint, so its draw marks it. A host that cannot report a part shows `n/a`. X11
 asks the server to invalidate nothing. The headless host reports only the
 window's own parts. While the trace is off, each host note costs one
 pointer test. In C++, `SurfaceRoot::set_draw_trace` and `read_draw_trace`

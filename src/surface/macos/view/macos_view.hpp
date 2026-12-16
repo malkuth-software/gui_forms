@@ -206,6 +206,19 @@ NS_ASSUME_NONNULL_BEGIN
     // The copy path's compact box (copyFramePixels:): a drawn box's rows,
     // packed, when they are narrow against the raster's stride.
     std::vector<std::byte> _presentCompact;
+    // The outer band's own layers (presentBandLayers:areas:): one per
+    // strip, above the view's drawing, each holding its strip's pixels
+    // (the raster beneath with the band and the focus ring composed over
+    // it), opaque in an opaque window. A band change sets their contents
+    // and draws nothing in the view, so AppKit never merges the strips
+    // into one rectangle with each other or with content. Made when the
+    // band is first composed at present time; hidden while it is not.
+    NSArray<CALayer*>* _Nullable _bandLayers;
+    // Whether the layers show the band now; the strips' device rectangles
+    // they were composed for; the reused strip pixels.
+    BOOL _bandLayersShown;
+    std::array<gui_forms::DevicePixelRect, 4> _bandLayerDevices;
+    std::vector<std::byte> _bandLayerPixels;
     // The device boxes of the rectangles a present draws, when it composes
     // in the scratch frame (the overlay, the heat map, the band), reused.
     std::vector<gui_forms::DevicePixelRect> _presentBoxes;
@@ -384,6 +397,12 @@ NS_ASSUME_NONNULL_BEGIN
 // capture (macos_view_drawing.mm).
 @interface GUIFormsView (Drawing)
 - (void)installFrameCapturePath:(std::string)path;
+// The band's layers (_bandLayers): composes again each strip that meets
+// one of `areas` (logical; `all` for every strip) from the raster, and
+// sets it as its layer's contents. Hides them while the band is not
+// composed at present time or the raster holds nothing.
+- (void)presentBandLayers:(BOOL)all areas:(std::span<const GFRect>)areas;
+- (void)hideBandLayers;
 // The draw trace (MacDrawTrace), a private probe: enabling starts an empty
 // trace that captures frames into `directory` (empty for none), one every
 // `stride` presented frames, at most `limit`; disabling drops it. Reading

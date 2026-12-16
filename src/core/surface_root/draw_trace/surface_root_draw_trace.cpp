@@ -150,6 +150,9 @@ void SurfaceRoot::note_draw(const DrawTraceDraw& draw) {
         ++frame.rectangles_dropped;
         return;
     }
+    if (draw.presented) {
+        frame.presented = true;
+    }
     frame.draws.push_back(draw);
     DrawTraceDraw& kept = frame.draws.back();
     if (kept.rectangles.size() > maximum_draw_trace_rectangles) {

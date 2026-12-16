@@ -2475,6 +2475,15 @@ protected:
     // area's edges, in the overlay plane (the band is drawn after it), and
     // asks for a paint.
     void damage_band_strips(Insets widths);
+    // A sweep's step (band_flash_due): damages only the parts of the
+    // band's strips its glint covered at `from_phase` and covers at
+    // `to_phase` (fractions of the outline), the strips whole when that
+    // span reaches round the band.
+    void damage_band_glint(double from_phase, double to_phase);
+    // damage_band_strips' and damage_band_glint's end: `areas` (each
+    // already inside the strips) kept for the host while the band is
+    // composed at present time, else damaged in the overlay plane.
+    void damage_band_areas(std::span<const Rect> areas);
     // The in-use sign's state, made on first use (out of memory throws
     // std::bad_alloc).
     [[nodiscard]] detail::ModelSignState& model_sign_state();

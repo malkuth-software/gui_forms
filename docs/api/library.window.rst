@@ -1118,6 +1118,10 @@ Related types
 
       0 when the host reports none (DrawTraceHostReport::draw_durations).
 
+   .. cpp:member:: bool presented
+
+      The draw put pixels on the screen. A present of the band's strips alone has no paint receipt (notify_presented), so it marks its frame presented through this. Default: ``{false}``.
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:struct:: DrawTraceFrame final
@@ -1152,7 +1156,7 @@ Related types
 
    .. cpp:member:: bool presented
 
-      The host reported the frame presented (notify_presented). Default: ``{false}``.
+      The frame reached the screen: the host reported its paint presented (notify_presented), or a draw of it presented (DrawTraceDraw::presented). Default: ``{false}``.
 
    .. cpp:member:: std::size_t rectangles_dropped
 
