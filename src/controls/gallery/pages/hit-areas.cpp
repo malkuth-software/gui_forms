@@ -319,7 +319,7 @@ private:
         create.commands.push_back(compact_command("new-items", "New items"));
         create.commands.push_back(compact_command("meeting", "Meeting"));
         create.commands.push_back(compact_command("contact", "Contact"));
-        RibbonGroupSpec remove{.stable_id = "gallery.hit-areas.ribbon.delete", .caption = "Delete"};
+        RibbonGroupSpec remove{.stable_id = "gallery.hit-areas.ribbon.remove", .caption = "Delete"};
         remove.commands.push_back(large_command("delete", "Delete"));
         remove.commands.push_back(compact_command("ignore", "Ignore"));
         remove.commands.push_back(compact_command("clean-up", "Clean up"));
