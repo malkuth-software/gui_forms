@@ -261,6 +261,13 @@ public:
     [[nodiscard]] std::vector<Item> realized_items() const;
 
 protected:
+    // Asked for its min-content length on its main axis, a strip that
+    // overflows answers the least it lays out in: its insets, grip and end
+    // reserve, the items that never overflow (hosted ones and those marked
+    // never) and the overflow button; its max-content length is
+    // content_length (measure). A status strip, which does not overflow,
+    // answers its content both ways.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void on_mouse_down(MouseEventArgs& arguments) override;
     void on_mouse_up(MouseEventArgs& arguments) override;
     void on_mouse_move(MouseEventArgs& arguments) override;

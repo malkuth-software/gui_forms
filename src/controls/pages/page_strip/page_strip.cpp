@@ -363,6 +363,24 @@ Size PageStrip::measure(Size available) {
     return result;
 }
 
+Size PageStrip::measure_intrinsic(const LayoutConstraint& constraint) {
+    Size measured = Control::measure_intrinsic(constraint);
+    const AvailableExtentKind kind = horizontal() ? constraint.width.kind : constraint.height.kind;
+    if (kind != AvailableExtentKind::min_content) {
+        return measured;
+    }
+    // The scroll policy's chrome (layout_scroll): three buttons inside the
+    // edge insets. Never more than the tabs themselves need.
+    const double scale = effective_text_scale();
+    const double least = (edge_inset * 2.0 + button_width * 3.0) * scale;
+    if (horizontal()) {
+        measured.width = std::min(measured.width, least);
+    } else {
+        measured.height = std::min(measured.height, least);
+    }
+    return measured;
+}
+
 // A new size thaws frozen widths: they were kept for the old one.
 void PageStrip::arrange(Rect final_bounds) {
     const Rect before = client_rectangle();
