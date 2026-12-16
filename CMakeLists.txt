@@ -9,9 +9,12 @@ endif()
 project(GUIForms VERSION 1.0.6 LANGUAGES C CXX)
 # The compilation database: tools/api_reference.py --build compiles the
 # public headers with one unit's flags from it, and the clang-tidy and STXC
-# gates read it. On by default for a top-level tree; a parent project or
-# -DCMAKE_EXPORT_COMPILE_COMMANDS=OFF decides otherwise.
-if(PROJECT_IS_TOP_LEVEL AND NOT DEFINED CMAKE_EXPORT_COMPILE_COMMANDS)
+# gates read it. On for a top-level tree unless it is turned off by name
+# (-DCMAKE_EXPORT_COMPILE_COMMANDS=OFF): a normal variable, so it also holds
+# where an older cache carries the entry empty (CMake writes
+# CMAKE_EXPORT_COMPILE_COMMANDS:BOOL= on its first configure), which a
+# default guarded by DEFINED would leave off.
+if(PROJECT_IS_TOP_LEVEL AND (NOT DEFINED CMAKE_EXPORT_COMPILE_COMMANDS OR "${CMAKE_EXPORT_COMPILE_COMMANDS}" STREQUAL ""))
     set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 endif()
 
