@@ -23,14 +23,32 @@
 // Every message is sent on the main thread.
 
 #include "../application/macos_host_private.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../core/host/windowing/frame_turn.hpp"
 #include "../accessibility/macos_accessibility_element.hpp"
 #include "macos_view_diagnostics.hpp"
 #include "macos_presentation.hpp"
 #include "../../../host/touch/touch_digitizer.hpp"
 
+#include <atomic>
 #include <cstdint>
 #include <optional>
+#include <vector>
+
+namespace gui_forms::host::macos {
+
+// One band strip's pixels, lent to the CGImage a band layer shows
+// (presentBandLayers:areas:) and reused once Core Animation releases the
+// image: no strip allocates, clears or copies its bytes again per frame.
+// Owned by the view and by each image it is lent to; the last owner frees
+// it (the view may go while a layer's image is still held).
+struct MacBandStripBuffer final : LibraryAllocated {
+    std::vector<std::byte, LibraryAllocator<std::byte>> bytes{};
+    std::atomic<bool> lent{false};
+    std::atomic<std::uint32_t> owners{1U};
+};
+
+} // namespace gui_forms::host::macos
 
 // Where the first-frame show stands (THROW_INVENTORY W6), one value in
 // place of the due flag beside the gate: none (no show under way, or it
@@ -215,10 +233,11 @@ NS_ASSUME_NONNULL_BEGIN
     // band is first composed at present time; hidden while it is not.
     NSArray<CALayer*>* _Nullable _bandLayers;
     // Whether the layers show the band now; the strips' device rectangles
-    // they were composed for; the reused strip pixels.
+    // they were composed for; the strip buffers, each lent to one layer's
+    // image until Core Animation releases it.
     BOOL _bandLayersShown;
     std::array<gui_forms::DevicePixelRect, 4> _bandLayerDevices;
-    std::vector<std::byte> _bandLayerPixels;
+    std::vector<gui_forms::host::macos::MacBandStripBuffer*> _bandStripBuffers;
     // The device boxes of the rectangles a present draws, when it composes
     // in the scratch frame (the overlay, the heat map, the band), reused.
     std::vector<gui_forms::DevicePixelRect> _presentBoxes;
@@ -403,6 +422,18 @@ NS_ASSUME_NONNULL_BEGIN
 // composed at present time or the raster holds nothing.
 - (void)presentBandLayers:(BOOL)all areas:(std::span<const GFRect>)areas;
 - (void)hideBandLayers;
+// Declares the window's backing store sRGB, the raster's own space, and
+// tags the view's images with the window's own colour space object, so
+// that Core Graphics and Core Animation copy them into the backing and the
+// layers instead of converting each to the screen's profile on the CPU
+// (b77: vImage conversion under the band layers' and the copy path's
+// images). The window server matches the window to the display.
+- (void)adoptWindowColorSpace;
+// A strip buffer of at least `size` bytes, free of any image, lent (its
+// owners counted) to the image about to be made from it.
+- (gui_forms::host::macos::MacBandStripBuffer*)lendBandStripBuffer:(std::size_t)size;
+// Releases the view's hold on the strip buffers (dealloc).
+- (void)releaseBandStripBuffers;
 // The draw trace (MacDrawTrace), a private probe: enabling starts an empty
 // trace that captures frames into `directory` (empty for none), one every
 // `stride` presented frames, at most `limit`; disabling drops it. Reading

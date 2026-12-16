@@ -188,6 +188,17 @@ bool add_present_box(const CGRect rect, const double scaleX, const double scaleY
     return true;
 }
 
+// Core Animation is done with a strip image's bytes: the buffer may be lent
+// again, and is freed when the view has gone. Any thread.
+void release_band_strip(void* info, const void*, std::size_t) {
+    gui_forms::host::macos::MacBandStripBuffer* const buffer =
+        static_cast<gui_forms::host::macos::MacBandStripBuffer*>(info);
+    (*buffer).lent.store(false, std::memory_order_release);
+    if ((*buffer).owners.fetch_sub(1U, std::memory_order_acq_rel) == 1U) {
+        delete buffer;
+    }
+}
+
 } // namespace
 
 @implementation GUIFormsView (Drawing)
@@ -984,6 +995,38 @@ bool add_present_box(const CGRect rect, const double scaleX, const double scaleY
     [self setNeedsDisplay:YES];
 }
 
+- (gui_forms::host::macos::MacBandStripBuffer*)lendBandStripBuffer:(std::size_t)size {
+    gui_forms::host::macos::MacBandStripBuffer* free = nullptr;
+    for (gui_forms::host::macos::MacBandStripBuffer* const buffer : _bandStripBuffers) {
+        if (!(*buffer).lent.load(std::memory_order_acquire)) {
+            free = buffer;
+            break;
+        }
+    }
+    if (free == nullptr) {
+        // Every buffer is still shown or held: one more, kept for reuse
+        // (four strips, each held until its next contents commit, need a
+        // handful).
+        free = new gui_forms::host::macos::MacBandStripBuffer();
+        _bandStripBuffers.push_back(free);
+    }
+    if ((*free).bytes.size() < size) {
+        (*free).bytes.resize(size);
+    }
+    (*free).lent.store(true, std::memory_order_relaxed);
+    (*free).owners.fetch_add(1U, std::memory_order_relaxed);
+    return free;
+}
+
+- (void)releaseBandStripBuffers {
+    for (gui_forms::host::macos::MacBandStripBuffer* const buffer : _bandStripBuffers) {
+        if ((*buffer).owners.fetch_sub(1U, std::memory_order_acq_rel) == 1U) {
+            delete buffer;
+        }
+    }
+    _bandStripBuffers.clear();
+}
+
 - (void)presentBandLayers:(BOOL)all areas:(std::span<const GFRect>)areas {
     const void* const raster = _raster.pixels();
     const std::uint32_t frameWidth = _raster.pixel_width();
@@ -1071,27 +1114,30 @@ bool add_present_box(const CGRect rect, const double scaleX, const double scaleY
         const std::size_t columns = static_cast<std::size_t>(device.right - device.left);
         const std::size_t rows = static_cast<std::size_t>(device.bottom - device.top);
         const std::size_t stripRow = columns * 4U;
-        _bandLayerPixels.resize(stripRow * rows);
+        const std::size_t stripBytes = stripRow * rows;
+        gui_forms::host::macos::MacBandStripBuffer* const buffer = [self lendBandStripBuffer:stripBytes];
+        std::byte* const pixels = (*buffer).bytes.data();
         for (std::size_t row = 0U; row < rows; ++row) {
             // Row `row` of the strip: inside the raster (band_device_strips
             // clips to the frame) and inside the bytes sized above.
             // index: a strip row, within both buffers.
-            std::memcpy(_bandLayerPixels.data() + row * stripRow,
+            std::memcpy(pixels + row * stripRow,
                         source + (static_cast<std::size_t>(device.top) + row) * rowBytes +
                             static_cast<std::size_t>(device.left) * 4U,
                         stripRow);
         }
         gui_forms::InvalidationOverlayTarget region{};
-        region.pixels = std::span<std::byte>(_bandLayerPixels);
+        region.pixels = std::span<std::byte>(pixels, stripBytes);
         region.width = static_cast<std::uint32_t>(columns);
         region.height = static_cast<std::uint32_t>(rows);
         region.row_bytes = stripRow;
         (*_model).compose_band_region(region, device, frameWidth, frameHeight, frameScale);
-        // The layer keeps its own copy of the bytes; the strip pixels are
-        // reused for the next strip.
-        CFDataRef bytes = CFDataCreate(kCFAllocatorDefault, reinterpret_cast<const UInt8*>(_bandLayerPixels.data()),
-                                       static_cast<CFIndex>(_bandLayerPixels.size()));
-        CGDataProviderRef provider = bytes != nullptr ? CGDataProviderCreateWithCFData(bytes) : nullptr;
+        // The image reads the lent buffer in place; Core Animation's release
+        // of the image returns it (release_band_strip).
+        CGDataProviderRef provider = CGDataProviderCreateWithData(buffer, pixels, stripBytes, &release_band_strip);
+        if (provider == nullptr) {
+            release_band_strip(buffer, pixels, stripBytes);
+        }
         CGImageRef image = provider != nullptr
             ? CGImageCreate(columns, rows, 8, 32, stripRow, _presentColorSpace, bitmapInfo, provider, nullptr, false,
                             kCGRenderingIntentDefault)
@@ -1111,9 +1157,6 @@ bool add_present_box(const CGRect rect, const double scaleX, const double scaleY
         }
         if (provider != nullptr) {
             CGDataProviderRelease(provider);
-        }
-        if (bytes != nullptr) {
-            CFRelease(bytes);
         }
     }
     [CATransaction commit];

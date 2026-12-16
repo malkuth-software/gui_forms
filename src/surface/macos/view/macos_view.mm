@@ -985,6 +985,7 @@ void link_view_categories() noexcept {
 
 - (void)answerViewDidMoveToWindow {
     [super viewDidMoveToWindow];
+    [self adoptWindowColorSpace];
     [self notifyScaleChanged];
     [self notifyDisplaysChanged];
     [self collectDamage];
@@ -992,6 +993,26 @@ void link_view_categories() noexcept {
     // In a window, the view takes the touch screen's contacts that land on
     // it (macos_touch_source.hpp).
     [self registerTouchSurface];
+}
+
+- (void)adoptWindowColorSpace {
+    NSWindow* const window = self.window;
+    if (window == nil || _presentColorSpace == nullptr) {
+        return;
+    }
+    NSColorSpace* const raster = NSColorSpace.sRGBColorSpace;
+    if (![window.colorSpace isEqual:raster]) {
+        window.colorSpace = raster;
+    }
+    // The window's own object, when it is the raster's space (a program
+    // that set another keeps its own, and the images stay tagged sRGB).
+    CGColorSpaceRef const backing = window.colorSpace.CGColorSpace;
+    if (backing == nullptr || backing == _presentColorSpace || !CFEqual(backing, _presentColorSpace)) {
+        return;
+    }
+    CGColorSpaceRetain(backing);
+    CGColorSpaceRelease(_presentColorSpace);
+    _presentColorSpace = backing;
 }
 
 - (void)viewWillMoveToWindow:(NSWindow*)newWindow {
@@ -1039,6 +1060,7 @@ void link_view_categories() noexcept {
         CGColorSpaceRelease(_presentColorSpace);
         _presentColorSpace = nullptr;
     }
+    [self releaseBandStripBuffers];
     if (_hostSession != nullptr) {
         (*_hostSession).shutdown();
         _hostSession.reset();
