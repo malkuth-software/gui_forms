@@ -64,6 +64,13 @@ constexpr double edge_inset = 2.0;
 // or two), and a run that faint could not reach 3:1 on any ground, so
 // measuring it reports only its fade.
 constexpr std::uint8_t minimum_read_run_alpha = 26U;
+// The least share of its text's height a region must show to be read.
+// Text its ancestors cut to a sliver (a run at a scroller's edge, its
+// glyph tops showing) cannot be read, and its few pixels are anti-aliased
+// fringe and the edge beneath, not its ink on its ground: measuring it
+// reported colours no theme paints. Its contrast is judged where it is
+// scrolled into view.
+constexpr double minimum_shown_text_share = 0.5;
 // The most parent links followed to ask whether one control lies inside
 // another: maximum_control_tree_depth (64) with room to spare.
 constexpr std::size_t maximum_ancestor_steps = 256U;
@@ -604,6 +611,13 @@ bool runs_inside(const ControlText& text, const std::vector<PlacedRun>& runs, co
     return false;
 }
 
+// Whether `shown`, the part of `whole` a control's ancestors let it show,
+// is too little of its height to read (minimum_shown_text_share).
+bool cut_to_a_sliver(Rect whole, Rect shown) noexcept {
+    const bool sliver = whole.height > 0.0 && shown.height < whole.height * minimum_shown_text_share;
+    return sliver;
+}
+
 // The part of `subject`'s node whose pixels the check reads, in `region`,
 // and how to read it. The text runs are its control's (its nearest
 // control's, for a virtual child) inside the node's bounds less
@@ -616,7 +630,8 @@ bool runs_inside(const ControlText& text, const std::vector<PlacedRun>& runs, co
 // fallback_frame_inset and the padding then); skipped where the control's
 // current picture places no run there: it draws no text, and what the
 // raster shows there (a border, a lamp, a port) is not text. Each region
-// is cut to what the control's ancestors let it show.
+// is cut to what the control's ancestors let it show, and skipped where
+// that leaves less than minimum_shown_text_share of its height.
 TextRead text_region(const TextSubject& subject, const std::vector<ControlText>& texts,
                      const std::vector<PlacedRun>& runs, std::vector<Color>& colours, Rect& region) {
     colours.clear();
@@ -643,13 +658,22 @@ TextRead text_region(const TextSubject& subject, const std::vector<ControlText>&
             region = Rect{};
             return TextRead::skip;
         }
-        region = inset_bounds(node, fallback_frame_inset, subject.painter.padding);
+        const Rect whole = inset_bounds(node, fallback_frame_inset, subject.painter.padding);
+        region = whole;
         if (text != nullptr) {
-            region = Rect::intersection(region, (*text).clip);
+            region = Rect::intersection(whole, (*text).clip);
+        }
+        if (cut_to_a_sliver(whole, region)) {
+            region = Rect{};
+            return TextRead::skip;
         }
         return TextRead::raster;
     }
     region = Rect::intersection(hull, (*text).clip);
+    if (cut_to_a_sliver(hull, region)) {
+        region = Rect{};
+        return TextRead::skip;
+    }
     const TextRead read = all_current && !colours.empty() ? TextRead::painted : TextRead::raster;
     return read;
 }
