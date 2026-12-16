@@ -206,12 +206,12 @@ struct GUI_FORMS_API SurfaceFacts final {
     // The root's presentation settings, and a count of their changes.
     PresentationSettings presentation{};
     std::uint64_t presentation_serial{};
-    // The root while a presentation write waits for its settle, else null:
-    // a control reading these facts settles it first (Control's
-    // surface_facts, through SurfaceRoot::presentation_settings), so no
-    // reader sees the settings, the media or the theme from before the
-    // write. Observed: the root owns the segment, and clears it as it
-    // composes.
+    // The root while a presentation write waits for its composition, else
+    // null: a control reading these facts composes it first (Control's
+    // surface_facts, through SurfaceRoot::presentation_settings; pure, no
+    // handler runs), so no reader sees the settings or the media from
+    // before the write. Observed: the root owns the segment, and clears it
+    // as it composes.
     const SurfaceRoot* presentation_owed_by{};
     // The media facts the theme's media queries test (window_media_facts).
     MediaFacts media{};

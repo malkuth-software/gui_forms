@@ -145,9 +145,6 @@ void Window::set_band_appearance(const WindowBandAppearance& appearance) {
 }
 
 WindowBandSnapshot Window::band_snapshot() const noexcept {
-    // Reduced motion stills a flash at the settle: a read settles an owed
-    // presentation write first.
-    static_cast<void>(presentation_settings());
     WindowBandSnapshot snapshot{};
     snapshot.declared = owned_band().declared;
     snapshot.reserved = any_edge(owned_band().reserved);

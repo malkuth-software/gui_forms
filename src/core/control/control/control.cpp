@@ -1784,9 +1784,10 @@ const detail::tracker::SurfaceFacts* Control::surface_facts() const noexcept {
         return nullptr;
     }
     const detail::tracker::SurfaceFacts& facts = (*segment).surface_facts();
-    // A presentation write waiting for its settle is settled by this read
-    // (outside the root's frame phases, on its thread), as a geometry read
-    // flushes the layout: the facts below are then the composed ones.
+    // A presentation write not yet composed is composed by this read
+    // (outside the root's frame phases, on its thread): pure, no handler
+    // runs, so the facts below are the written ones. Its consequences wait
+    // for the settle.
     if (facts.presentation_owed_by != nullptr) {
         static_cast<void>((*facts.presentation_owed_by).presentation_settings());
     }
