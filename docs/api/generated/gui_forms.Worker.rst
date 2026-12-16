@@ -9,7 +9,7 @@ gui_forms::Worker
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: Worker final
+.. cpp:class:: Worker final : public LibraryAllocated
 
    ``#include <gui_forms/threading.hpp>`` (:src:`source <include/gui_forms/threading.hpp>`)
 

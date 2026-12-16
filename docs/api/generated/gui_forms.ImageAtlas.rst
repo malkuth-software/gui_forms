@@ -9,7 +9,7 @@ gui_forms::ImageAtlas
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: ImageAtlas final
+.. cpp:class:: ImageAtlas final : public LibraryAllocated
 
    ``#include <gui_forms/resources/image_atlas/image_atlas.hpp>`` (:src:`source <include/gui_forms/resources/image_atlas/image_atlas.hpp>`)
 

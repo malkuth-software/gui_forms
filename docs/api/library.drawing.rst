@@ -322,7 +322,7 @@ Related types
 
 .. cpp:namespace:: gui_drawing
 
-.. cpp:class:: Bitmap final : public DrawingObject
+.. cpp:class:: Bitmap final : public DrawingObject, public gui_forms::LibraryAllocated
 
    ``#include <gui_forms/drawing/bitmap/bitmap.hpp>`` (:src:`source <include/gui_forms/drawing/bitmap/bitmap.hpp>`)
 
@@ -1181,7 +1181,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: ContentWorker final
+.. cpp:class:: ContentWorker final : public LibraryAllocated
 
    ``#include <gui_forms/content/operation/content_operation.hpp>`` (:src:`source <include/gui_forms/content/operation/content_operation.hpp>`)
 
@@ -1734,7 +1734,7 @@ Related types
 
 .. cpp:namespace:: gui_drawing
 
-.. cpp:class:: GraphicsPath final : public DrawingObject
+.. cpp:class:: GraphicsPath final : public DrawingObject, public gui_forms::LibraryAllocated
 
    ``#include <gui_forms/drawing/graphics_path/graphics_path.hpp>`` (:src:`source <include/gui_forms/drawing/graphics_path/graphics_path.hpp>`)
 

@@ -1129,7 +1129,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: PageControlContent final : public PageContent
+.. cpp:class:: PageControlContent final : public PageContent, public LibraryAllocated
 
    ``#include <gui_forms/controls/page_view.hpp>`` (:src:`source <include/gui_forms/controls/page_view.hpp>`)
 

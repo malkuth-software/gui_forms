@@ -535,7 +535,7 @@ Types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: DragTracker final
+.. cpp:struct:: DragTracker final : public LibraryAllocated
 
    ``#include <gui_forms/drag/drag_tracker/drag_tracker.hpp>`` (:src:`source <include/gui_forms/drag/drag_tracker/drag_tracker.hpp>`)
 

@@ -137,6 +137,8 @@ Related types
      - Not final: libstdc++'s containers derive from their allocator.
    * - :cpp:class:`LibraryAllocator::rebind <gui_forms::LibraryAllocator::rebind>`
      - The allocator-traits rebind of :cpp:class:`LibraryAllocator <gui_forms::LibraryAllocator>`: ``other`` is ``LibraryAllocator<Other>``, so a container that allocates nodes of another type keeps the GUI.Forms library allocator.
+   * - :cpp:class:`LibraryDeleter <gui_forms::LibraryDeleter>`
+     - The deleter of LibraryUnique: destroys the object and releases its block to the library seam.
    * - :cpp:class:`LiveSurfacePairingListener <gui_forms::LiveSurfacePairingListener>`
      - Told that a live surface's frame was presented unpaired: older than the content tag its control required (Window::require_live_surface_content), once per required tag.
    * - :cpp:class:`LiveSurfacePresentation <gui_forms::LiveSurfacePresentation>`
@@ -1646,6 +1648,21 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: template <typename Value> LibraryDeleter
+
+   ``#include <gui_forms/allocation/library_memory/library_containers.hpp>`` (:src:`source <include/gui_forms/allocation/library_memory/library_containers.hpp>`)
+
+   The deleter of LibraryUnique: destroys the object and releases its block to the library seam. A deleter of a base accepts a derived owner's; for a polymorphic type the block is found from the most-derived object, so a base that is not the first subobject releases the right address.
+
+
+   .. rubric:: Construction
+
+   .. cpp:function:: constexpr LibraryDeleter() noexcept = default
+
+   .. cpp:function:: template <typename Other, typename = std::enable_if_t<std::is_convertible_v<Other*, Value*>>> constexpr LibraryDeleter(const LibraryDeleter<Other>&) noexcept
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:class:: LiveSurfacePairingListener
 
    ``#include <gui_forms/surface_root/live_surface_pairing/live_surface_pairing.hpp>`` (:src:`source <include/gui_forms/surface_root/live_surface_pairing/live_surface_pairing.hpp>`)
@@ -1951,7 +1968,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: OverlayToken final
+.. cpp:class:: OverlayToken final : public LibraryAllocated
 
    ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
 
@@ -4182,6 +4199,58 @@ Functions, constants and aliases
 .. cpp:function:: void write_allocation_report() noexcept
 
    Writes the post-start-up sites and the peak to standard error (nothing outside the measurement build).
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/allocation/library_memory/library_containers.hpp>`` (:src:`source <include/gui_forms/allocation/library_memory/library_containers.hpp>`)
+
+.. cpp:function:: inline std::string to_public(const LibraryString& text)
+
+   The public std::string of internal text, made with the program's allocator: the value crosses the membrane.
+
+.. cpp:function:: inline std::string to_public(const std::string_view text)
+
+.. cpp:function:: inline LibraryString to_library(const std::string_view text)
+
+   Internal text from any text, a public std::string included.
+
+.. cpp:function:: template <typename Value> std::vector<Value> to_public(const LibraryVector<Value>& values)
+
+   The public std::vector of internal values (copies).
+
+.. cpp:function:: template <typename Value> std::vector<Value> to_public(const std::span<const Value> values)
+
+   The public std::vector of the values a public getter lends (copies).
+
+.. cpp:function:: template <typename Value> LibraryVector<Value> to_library(const std::vector<Value>& values)
+
+   Internal values from a public std::vector (copies).
+
+.. cpp:function:: template <typename Value> LibraryVector<Value> to_library(std::vector<Value>&& values)
+
+   Internal values from a public std::vector the caller gave up: each value moves, only the vector's buffer is made again on STXlib's allocator.
+
+.. cpp:function:: template <typename Value> LibraryVector<Value> to_library(const std::span<const Value> values)
+
+   Internal values from the values a public getter lends (copies).
+
+.. cpp:type:: LibraryString = std::basic_string<char, std::char_traits<char>, LibraryAllocator<char>>
+
+.. cpp:type:: LibraryU16String = std::basic_string<char16_t, std::char_traits<char16_t>, LibraryAllocator<char16_t>>
+
+.. cpp:type:: LibraryU32String = std::basic_string<char32_t, std::char_traits<char32_t>, LibraryAllocator<char32_t>>
+
+.. cpp:type:: LibraryWString = std::basic_string<wchar_t, std::char_traits<wchar_t>, LibraryAllocator<wchar_t>>
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/allocation/library_memory/library_streams.hpp>`` (:src:`source <include/gui_forms/allocation/library_memory/library_streams.hpp>`)
+
+.. cpp:type:: LibraryOStringStream = std::basic_ostringstream<char, std::char_traits<char>, LibraryAllocator<char>>
+
+.. cpp:type:: LibraryIStringStream = std::basic_istringstream<char, std::char_traits<char>, LibraryAllocator<char>>
+
+.. cpp:type:: LibraryStringStream = std::basic_stringstream<char, std::char_traits<char>, LibraryAllocator<char>>
 
 .. cpp:namespace:: gui_forms
 

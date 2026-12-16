@@ -1477,11 +1477,11 @@ Related types
 
       How many scoped custom property names the rules' conditions read (P12).
 
-   .. cpp:function:: const std::vector<RuleDiagnostic>& diagnostics() const& noexcept
+   .. cpp:function:: std::span<const RuleDiagnostic> diagnostics() const& noexcept
 
       The diagnostics compilation produced, one per dropped declaration or rule. Not callable on a temporary.
 
-   .. cpp:function:: const std::vector<std::string>& published_values() const& noexcept
+   .. cpp:function:: std::span<const std::string> published_values() const& noexcept
 
       The published values the sheet's expressions read, in position order (an invalid name is kept empty, so later positions stay).
 
@@ -1998,7 +1998,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: ControlDeclarations final
+.. cpp:class:: ControlDeclarations final : public LibraryAllocated
 
    ``#include <gui_forms/engine/control_declarations/control_declarations.hpp>`` (:src:`source <include/gui_forms/engine/control_declarations/control_declarations.hpp>`)
 
@@ -4819,7 +4819,7 @@ Related types
 
 .. cpp:namespace:: gui_forms::engine_light
 
-.. cpp:class:: LightPlaneCache final
+.. cpp:class:: LightPlaneCache final : public LibraryAllocated
 
    ``#include <gui_forms/engine/light_planes/light_planes.hpp>`` (:src:`source <include/gui_forms/engine/light_planes/light_planes.hpp>`)
 
@@ -6544,7 +6544,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:struct:: PartMotion final
+.. cpp:struct:: PartMotion final : public LibraryAllocated
 
    ``#include <gui_forms/engine/part_table/engine_part_table.hpp>`` (:src:`source <include/gui_forms/engine/part_table/engine_part_table.hpp>`)
 
@@ -8749,7 +8749,7 @@ Related types
 
       The ramp color for an accent index; an index past the end of the ramp wraps around it.
 
-   .. cpp:function:: const std::vector<MaterialShadow>& overlay_shadow(bool high_contrast) const noexcept
+   .. cpp:function:: std::span<const MaterialShadow> overlay_shadow(bool high_contrast) const& noexcept
 
       The overlay shadow's layers for ordinary or high-contrast presentation; empty when the theme casts none.
 

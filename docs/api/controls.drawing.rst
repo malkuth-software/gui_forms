@@ -2187,7 +2187,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: SubSurfaceThread final
+.. cpp:class:: SubSurfaceThread final : public LibraryAllocated
 
    ``#include <gui_forms/surface_root/sub_surface/sub_surface.hpp>`` (:src:`source <include/gui_forms/surface_root/sub_surface/sub_surface.hpp>`)
 

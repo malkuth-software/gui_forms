@@ -1998,7 +1998,7 @@ Related types
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:class:: HostSession final
+.. cpp:class:: HostSession final : public LibraryAllocated
 
    ``#include <gui_forms/host/session/host_session.hpp>`` (:src:`source <include/gui_forms/host/session/host_session.hpp>`)
 
