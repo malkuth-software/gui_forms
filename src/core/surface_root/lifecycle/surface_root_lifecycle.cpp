@@ -463,15 +463,37 @@ const PresentationOverrides* SurfaceRoot::presentation_overrides() const noexcep
     return &(*overrides_).presentation;
 }
 
+PresentationSettings SurfaceRoot::composed_presentation(const PresentationSettings& base,
+                                                       const PresentationOverrides* program) const noexcept {
+    PresentationSettings composed = base;
+    if (program != nullptr) {
+        composed = overridden_presentation(composed, *program);
+    }
+    composed = overridden_presentation(composed, session_presentation_);
+    return composed;
+}
+
+void SurfaceRoot::set_session_presentation(const PresentationOverrides& overrides) {
+    require_root_thread("session presentation");
+    const PresentationOverrides saved = session_presentation_;
+    session_presentation_ = overrides;
+    const PresentationSettings effective = composed_presentation(presentation_base_, presentation_overrides());
+    try {
+        validate_presentation_settings(effective);
+    } catch (...) {
+        session_presentation_ = saved;
+        throw;
+    }
+    // Last: a presentation_changed handler may destroy the window.
+    static_cast<void>(apply_presentation(effective));
+}
+
 void SurfaceRoot::set_presentation_settings(PresentationSettings settings) {
     require_root_thread("presentation settings mutation");
     validate_presentation_settings(settings);
     // The host's fact stands whatever settings the application passes.
     settings.assistive_technology_active = compositor_state_.assistive_technology;
-    PresentationSettings effective = settings;
-    if (overrides_) {
-        effective = overridden_presentation(settings, (*overrides_).presentation);
-    }
+    const PresentationSettings effective = composed_presentation(settings, presentation_overrides());
     validate_presentation_settings(effective);
     presentation_base_ = settings;
     // Last: a presentation_changed handler may destroy the window.
@@ -480,7 +502,7 @@ void SurfaceRoot::set_presentation_settings(PresentationSettings settings) {
 
 void SurfaceRoot::set_presentation_overrides(const PresentationOverrides& overrides) {
     require_root_thread("presentation overrides");
-    const PresentationSettings effective = overridden_presentation(presentation_base_, overrides);
+    const PresentationSettings effective = composed_presentation(presentation_base_, &overrides);
     validate_presentation_settings(effective);
     if (overrides.empty()) {
         if (overrides_) {

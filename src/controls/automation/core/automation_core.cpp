@@ -733,32 +733,6 @@ bool clear_presentation_field(PresentationOverrides& overrides, std::string_view
     return known;
 }
 
-// `upper`'s set fields over `lower`'s.
-PresentationOverrides layered_presentation(PresentationOverrides lower, const PresentationOverrides& upper) {
-    if (upper.reduced_motion.present()) {
-        lower.reduced_motion = upper.reduced_motion;
-    }
-    if (upper.ambient_motion.present()) {
-        lower.ambient_motion = upper.ambient_motion;
-    }
-    if (upper.high_contrast.present()) {
-        lower.high_contrast = upper.high_contrast;
-    }
-    if (upper.reduced_transparency.present()) {
-        lower.reduced_transparency = upper.reduced_transparency;
-    }
-    if (upper.sound_enabled.present()) {
-        lower.sound_enabled = upper.sound_enabled;
-    }
-    if (upper.text_scale.present()) {
-        lower.text_scale = upper.text_scale;
-    }
-    if (upper.colour_scheme.present()) {
-        lower.colour_scheme = upper.colour_scheme;
-    }
-    return lower;
-}
-
 // The settings in force, each with where it comes from when not the window's
 // own: "reduced_motion off (this session; own on)".
 void add_setting_line(std::string& text, std::string_view name, const std::string& value, bool from_session,
@@ -965,7 +939,7 @@ bool perform_act(Window& window, const PreparedAct& act, const ClientIdentity& c
     }
     case ActKind::presentation: {
         try {
-            window.set_presentation_overrides(act.presentation);
+            gui_forms::detail::SurfaceAutomationAccess::set_session_presentation(window, act.presentation);
         } catch (const std::invalid_argument& error) {
             outcome.detail = std::string("the window refused the settings: ") + error.what();
             return false;
@@ -1568,21 +1542,20 @@ void AutomationCore::tell_virtual_dialogs(AutomationPresenter& presenter) {
 void AutomationCore::end_session() noexcept {
     ended_ = true;
     drop_model_work();
-    // The session's presentation overrides end with it: each window gets the
-    // program's own back (the presentation tool's layer).
+    // The session's presentation layer ends with it; the program's own
+    // overrides, never written by it, stay as the program left them.
     for (AutomationWindow& entry : windows_) {
         Window* const window = entry.window.get();
-        if (entry.presentation_held && window != nullptr) {
+        if (window != nullptr &&
+            !gui_forms::detail::SurfaceAutomationAccess::session_presentation(*window).empty()) {
             try {
-                (*window).set_presentation_overrides(entry.program_presentation);
+                gui_forms::detail::SurfaceAutomationAccess::set_session_presentation(*window,
+                                                                                     PresentationOverrides{});
             } catch (...) {
-                // The program's own overrides were valid when taken; a window
-                // that refuses them now keeps what it shows.
+                // Dropping a layer leaves settings that were valid without
+                // it; a window that refuses keeps what it shows.
             }
         }
-        entry.model_presentation = PresentationOverrides{};
-        entry.program_presentation = PresentationOverrides{};
-        entry.presentation_held = false;
     }
     control_.disconnect();
     if (AutomationPresenter* const presenter = control_.presenter()) {
@@ -1849,14 +1822,6 @@ struct CoreAccess final {
     StepOutcome find_tool(RunningCall& call, Window& window);
     StepOutcome reset_tool(RunningCall& call, FrameTime now);
     StepOutcome presentation_tool(RunningCall& call, Window& window, FrameTime now);
-    AutomationWindow* window_entry(const Window& window) noexcept {
-        for (AutomationWindow& entry : core.windows_) {
-            if (entry.window.get() == &window) {
-                return &entry;
-            }
-        }
-        return nullptr;
-    }
     StepOutcome reset_wait(RunningCall& call, FrameTime now);
     // After an act: a dialog that it opened is the model's to answer
     // (dialog_answer) or close; the reply says so.
@@ -1924,10 +1889,10 @@ StepOutcome CoreAccess::windows_tool() {
             continue;
         }
         detail::append_window_line(core, *window, text);
-        const AutomationWindow* const entry = window_entry(*window);
-        if (entry != nullptr && (*entry).presentation_held && !(*entry).model_presentation.empty()) {
-            text += "  presentation overrides (this session): " + presentation_fields((*entry).model_presentation) +
-                    "\n";
+        const PresentationOverrides& session_layer =
+            gui_forms::detail::SurfaceAutomationAccess::session_presentation(*window);
+        if (!session_layer.empty()) {
+            text += "  presentation overrides (this session): " + presentation_fields(session_layer) + "\n";
         }
         const HostSession* const session = gui_forms::detail::window_session(*window);
         if (session != nullptr && (*session).snapshot().modal_depth != 0U) {
@@ -2123,12 +2088,8 @@ void fill_stale_surfaces(const Control::Ptr& control, std::vector<std::shared_pt
 } // namespace
 
 StepOutcome CoreAccess::presentation_tool(RunningCall& call, Window& window, FrameTime now) {
-    AutomationWindow* const entry = window_entry(window);
-    if (entry == nullptr) {
-        return StepOutcome::finished(ToolReply::failure(ToolError::window_gone, "the window is not the model's"));
-    }
     const std::string window_id = core.window_stable_id(window);
-    PresentationOverrides session = (*entry).model_presentation;
+    PresentationOverrides session = gui_forms::detail::SurfaceAutomationAccess::session_presentation(window);
     bool changes = false;
     if (const JsonValue* const clear = call.arguments.find("clear")) {
         if ((*clear).kind != JsonKind::array) {
@@ -2166,30 +2127,25 @@ StepOutcome CoreAccess::presentation_tool(RunningCall& call, Window& window, Fra
         // A read: the settings in force and where each comes from.
         const std::string text = "presentation of [" + window_id + "]:\n" +
                                  presentation_report(window.presentation_base(), window.presentation_settings(),
-                                                     (*entry).presentation_held ? (*entry).model_presentation
-                                                                              : PresentationOverrides{});
+                                                     session);
         return StepOutcome::finished(ToolReply::success(text));
     }
-    // The program's own overrides stay under the session's: taken at the
-    // session's first override, restored when the last goes.
-    PresentationOverrides program{};
-    if ((*entry).presentation_held) {
-        program = (*entry).program_presentation;
-    } else if (const PresentationOverrides* const current = window.presentation_overrides()) {
-        program = *current;
+    // The session's layer lies over the program's overrides, composed by
+    // the window whenever either changes (SurfaceRoot::composed_presentation):
+    // the program's own changes meanwhile are kept, and clearing drops the
+    // layer alone. Checked here, so the act never sets an invalid layer.
+    PresentationSettings composed = window.presentation_base();
+    if (const PresentationOverrides* const program = window.presentation_overrides()) {
+        composed = overridden_presentation(composed, *program);
     }
-    const PresentationOverrides applied = layered_presentation(program, session);
     try {
-        validate_presentation_settings(overridden_presentation(window.presentation_base(), applied));
+        validate_presentation_settings(overridden_presentation(composed, session));
     } catch (const std::invalid_argument& error) {
         return StepOutcome::finished(ToolReply::failure(ToolError::invalid_arguments, error.what()));
     }
-    (*entry).model_presentation = session;
-    (*entry).program_presentation = program;
-    (*entry).presentation_held = !session.empty();
     PreparedAct& act = call.act;
     act.kind = ActKind::presentation;
-    act.presentation = applied;
+    act.presentation = session;
     act.summary = "presentation of [" + window_id + "] for this session: " + presentation_fields(session) +
                   " (the system's settings are unchanged)";
     std::vector<FlatNode> nodes{};

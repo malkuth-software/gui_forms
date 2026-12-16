@@ -176,6 +176,16 @@ RouteOutcome route_call(AutomationCore& core, AutomationCore::RunningCall& call,
             return RouteOutcome::refused;
         }
     }
+    // A session's presentation layer lives in the frame's core, which ends
+    // it with the session; a document's process has no part in that
+    // session's end, so a layer set there could outlive it. Refused, plainly.
+    if (call.tool == "presentation") {
+        outcome = StepOutcome::finished(ToolReply::failure(
+            ToolError::unsupported_action,
+            "presentation sets a frame window's overrides for this session; a document's process is not reached",
+            "presentation reaches the frame's own windows; a document keeps the settings its program has"));
+        return RouteOutcome::refused;
+    }
     HostedDocument& document = *documents[chosen];
     const std::optional<double>& generation = call.forwarded.generation;
     // A generation below zero or past the count is not the current one.

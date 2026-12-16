@@ -4454,6 +4454,17 @@ private:
     WindowOverrides& edit_overrides();
     // Releases the record once nothing is overridden.
     void release_empty_overrides() noexcept;
+    // A model session's presentation layer (the MCP presentation tool,
+    // through SurfaceAutomationAccess): its own record, composed over the
+    // program's overrides whenever the window's settings, the program's
+    // overrides or this layer change, so neither ever writes the other and
+    // clearing it drops it alone. presentation_overrides() never shows it.
+    PresentationOverrides session_presentation_{};
+    void set_session_presentation(const PresentationOverrides& overrides);
+    // `base` with the program's overrides (`program`, null for none), then
+    // the session's layer.
+    [[nodiscard]] PresentationSettings composed_presentation(const PresentationSettings& base,
+                                                             const PresentationOverrides* program) const noexcept;
     // The theme the window follows: its override, else its resources'.
     [[nodiscard]] std::shared_ptr<const Theme> followed_theme() const;
     TextMetricsProvider* text_metrics_provider_{};
