@@ -572,7 +572,10 @@ void ChoiceGroup::on_key_down(KeyEventArgs& arguments) {
         arguments.handled = true;
     }
 }
-KeyboardNavigation ChoiceGroup::keyboard_navigation() const noexcept { return KeyboardNavigation::roving; }
+// Its items lie side by side; the vertical arrows move as well.
+KeyboardNavigation ChoiceGroup::keyboard_navigation() const noexcept {
+    return KeyboardNavigation{.model = KeyboardNavigationModel::roving, .axis = ArrowAxis::horizontal};
+}
 
 SemanticDescriptor ChoiceGroup::semantic_descriptor() const {
     SemanticDescriptor descriptor = Panel::semantic_descriptor();

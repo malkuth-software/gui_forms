@@ -168,13 +168,25 @@ enum class SemanticLandmark : std::uint8_t { none, main, navigation, search, for
 // keys (Control::keyboard_navigation), for checks such as the Gallery's
 // keyboard reach lint:
 // - tab_stops: Tab reaches each of them;
-// - roving: the container is one Tab stop and the arrow keys move the
-//   focus between its items (a toolbar);
+// - roving: the container is one Tab stop and the arrow keys along
+//   KeyboardNavigation::axis move the focus between its items (a toolbar,
+//   a choice group);
 // - selection: the container is one Tab stop; Up, Down, Home, End and the
 //   page keys move its selected item, and Tab from the container enters
 //   the selected item's controls only (Windows Forms' PropertyGrid rows,
 //   PropertyList); a key that moves no item is left unhandled.
-enum class KeyboardNavigation : std::uint8_t { tab_stops, roving, selection };
+enum class KeyboardNavigationModel : std::uint8_t { tab_stops, roving, selection };
+
+// The arrows a roving or selection container moves with: Left and Right,
+// Up and Down, or all four (a grid). Right to left, Left moves on along a
+// horizontal axis.
+enum class ArrowAxis : std::uint8_t { horizontal, vertical, both };
+
+// A control's keyboard model and its arrow axis (KeyboardNavigationModel).
+struct GUI_FORMS_API KeyboardNavigation final {
+    KeyboardNavigationModel model{KeyboardNavigationModel::tab_stops};
+    ArrowAxis axis{ArrowAxis::horizontal};
+};
 
 // One custom semantic action a node offers (gui-study item 11), besides the
 // fixed SemanticActions: "Archive", "Reply", "Pin". `id` is stable across

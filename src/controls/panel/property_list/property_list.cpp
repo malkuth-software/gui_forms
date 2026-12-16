@@ -1847,7 +1847,7 @@ std::string PropertyList::semantic_virtual_parent_of(const Control& child) const
 }
 
 KeyboardNavigation PropertyList::keyboard_navigation() const noexcept {
-    return KeyboardNavigation::selection;
+    return KeyboardNavigation{.model = KeyboardNavigationModel::selection, .axis = ArrowAxis::vertical};
 }
 
 std::vector<SemanticNode> PropertyList::tool_tip_items() const {

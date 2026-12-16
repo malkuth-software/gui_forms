@@ -1486,7 +1486,11 @@ void ToolStrip::on_overlay_item_invoked(const MenuItemInvocation& invocation) {
 
 // -- semantics ---------------------------------------------------------------
 
-KeyboardNavigation ToolStrip::keyboard_navigation() const noexcept { return KeyboardNavigation::roving; }
+// Along the strip: Up and Down on a vertical one, whose Right opens a menu.
+KeyboardNavigation ToolStrip::keyboard_navigation() const noexcept {
+    const ArrowAxis axis = vertical() ? ArrowAxis::vertical : ArrowAxis::horizontal;
+    return KeyboardNavigation{.model = KeyboardNavigationModel::roving, .axis = axis};
+}
 
 SemanticDescriptor ToolStrip::semantic_descriptor() const {
     SemanticDescriptor descriptor{};
