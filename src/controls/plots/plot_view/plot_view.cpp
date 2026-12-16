@@ -1165,8 +1165,13 @@ void PlotView::publish_part_geometry(std::span<PartGeometry> geometry) const {
     Parts record;
     record.region.bounds = placed.bounds;
     record.region.present = true;
-    record.title.bounds = placed.title;
+    // A part that is not shown publishes no bounds (an absent part's
+    // bounds are empty): the title without text, the crosshair while it is
+    // off, whatever area the engine laid out for them.
     record.title.present = !title.read().empty();
+    if (record.title.present) {
+        record.title.bounds = placed.title;
+    }
     record.plot.bounds = placed.plot;
     record.plot.present = true;
     record.x_axis.bounds = placed.x_axes[0];
@@ -1182,8 +1187,10 @@ void PlotView::publish_part_geometry(std::span<PartGeometry> geometry) const {
         record.legend.bounds = frame;
         record.legend.present = true;
     }
-    record.crosshair.bounds = placed.plot;
     record.crosshair.present = crosshair.read();
+    if (record.crosshair.present) {
+        record.crosshair.bounds = placed.plot;
+    }
     record.focus.bounds = Rect{placed.plot.x - 2.0, placed.plot.y - 2.0, placed.plot.width + 4.0, placed.plot.height + 4.0};
     record.focus.present = true;
     // Drawn: the axes as the one-unit lines along the plot's edges, the
