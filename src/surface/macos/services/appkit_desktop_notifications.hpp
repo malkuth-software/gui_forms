@@ -4,6 +4,7 @@
 #include "gui_forms/host.hpp"
 
 #include <memory>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host::detail {
 
@@ -25,7 +26,7 @@ namespace gui_forms::host::detail {
 // Everything runs on the main (UI) thread: the center's answers, from
 // whatever queue they arrive on, are posted to it (post_main_work) and
 // reach `sink` there, through the fail-fast boundary.
-class AppKitDesktopNotifications final {
+class AppKitDesktopNotifications final : public LibraryAllocated {
 public:
     using Sink = Delegate<const HostDesktopNotificationEvent&>;
 

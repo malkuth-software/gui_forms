@@ -14,6 +14,7 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
@@ -54,12 +55,12 @@ struct StripMerge final {
     std::vector<MergeStep<Top>> steps{};
 };
 
-struct ToolStripMergeHistory final {
+struct ToolStripMergeHistory final : public LibraryAllocated {
     // Oldest first.
     std::vector<StripMerge<ToolStripItemSpec>> merges{};
 };
 
-struct MenuStripMergeHistory final {
+struct MenuStripMergeHistory final : public LibraryAllocated {
     // Oldest first.
     std::vector<StripMerge<MenuStripItemSpec>> merges{};
 };

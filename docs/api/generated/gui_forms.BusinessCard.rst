@@ -89,7 +89,7 @@ gui_forms::BusinessCard
          The face's offset toward the pointer in logical units; zero with the
          pointer away or under reduced motion.
 
-      **remark** : ``std::string``, read-only
+      **remark** : ``std::string_view``, read-only
          The newest remark around the card in the hand, or empty;
          :cpp:func:`remark_count <gui_forms::BusinessCard::remark_count>` counts those shown.
 
@@ -243,7 +243,7 @@ gui_forms::BusinessCard
       The face's offset toward the pointer in logical units; zero with the
       pointer away or under reduced motion.
 
-   .. cpp:function:: const std::string& remark() const& noexcept
+   .. cpp:function:: std::string_view remark() const& noexcept
 
       The newest remark around the card in the hand, or empty;
       :cpp:func:`remark_count <gui_forms::BusinessCard::remark_count>` counts those shown.

@@ -6,6 +6,7 @@
 #include "gui_forms/types/platform_types/platform_types.hpp"
 
 #include <cstdint>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -27,7 +28,7 @@ struct PointerCaptureChange;
 // ic: attached phase == HostLifecyclePhase::attached, close_authorized phase == HostLifecyclePhase::close_authorized,
 // ic: closed phase == HostLifecyclePhase::closed, shutdown phase == HostLifecyclePhase::shutdown. Thread: ui, unless a
 // ic: call says otherwise.
-class GUI_FORMS_API HostSession final {
+class GUI_FORMS_API HostSession final : public LibraryAllocated {
 public:
     // ic: Returns a borrow of window, valid until the window is destroyed: the session then ends without it.
     HostSession(Window& window,

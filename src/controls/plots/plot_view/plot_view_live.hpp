@@ -21,6 +21,7 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
@@ -119,7 +120,7 @@ struct PlotLiveState final {
     std::weak_ptr<PlotLiveInbox> inbox{};
 };
 
-struct PlotLiveUpdate final : public SubSurfaceContentUpdate {
+struct PlotLiveUpdate final : public SubSurfaceContentUpdate, public LibraryAllocated {
 public:
     explicit PlotLiveUpdate(PlotLiveState state) : state(std::move(state)) {}
     PlotLiveState state;
@@ -190,7 +191,7 @@ private:
 
 // The content a live plot's host runs: builds a PlotLiveFrame under the
 // plot's stable ID and hands it each PlotLiveUpdate.
-class PlotLiveContent final : public SubSurfaceContent {
+class PlotLiveContent final : public SubSurfaceContent, public LibraryAllocated {
 public:
     explicit PlotLiveContent(StableId stable_id) : stable_id_(std::move(stable_id)) {}
     [[nodiscard]] Control::Ptr build_root() override;

@@ -28,6 +28,7 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::plots {
 
@@ -109,7 +110,7 @@ namespace detail {
 
 // Everything a scene owns. The data part of the mesh, strips and markers is
 // rebuilt by build_data; the view part by each render.
-struct Plot3DSceneState final {
+struct Plot3DSceneState final : public LibraryAllocated {
     std::vector<SceneItem> items{};
     std::uint32_t next_id{1U};
     Plot3DCamera camera{};

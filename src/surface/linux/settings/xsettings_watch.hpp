@@ -15,6 +15,7 @@
 
 #include <cstdint>
 #include <optional>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host::linux_detail {
 
@@ -25,7 +26,7 @@ namespace gui_forms::host::linux_detail {
 // the root window; and the manager's window being destroyed, after which
 // the setting falls back to the default. Made after the display opens and
 // destroyed before it closes; UI thread only.
-class XSettingsWatch final {
+class XSettingsWatch final : public LibraryAllocated {
 public:
   XSettingsWatch(Display *display, int screen);
   XSettingsWatch(const XSettingsWatch &) = delete;

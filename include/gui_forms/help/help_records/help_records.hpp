@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/text/locale_file/locale_file.hpp"
 #include "gui_forms/xml/types/xml_types.hpp"
 #include "gui_forms/types/string/string.hpp"
@@ -288,8 +289,8 @@ public:
     // built-in layer resolves, whatever the translation and user files say.
     void set_built_in_only(bool built_in_only) noexcept;
     [[nodiscard]] bool built_in_only() const noexcept { return built_in_only_; }
-    [[nodiscard]] const std::string& language() const& noexcept { return language_; }
-    const std::string& language() const&& = delete;
+    [[nodiscard]] std::string_view language() const& noexcept { return language_; }
+    std::string_view language() const&& = delete;
 
     // Resolves every field of `stable_id` from the highest layer in force
     // that gives it.
@@ -307,7 +308,7 @@ private:
     HelpRecordLayer built_in_{};
     HelpRecordLayer translation_{};
     HelpRecordLayer user_{};
-    std::string language_{};
+    LibraryString language_{};
     std::uint64_t revision_{};
     bool built_in_only_{};
 };

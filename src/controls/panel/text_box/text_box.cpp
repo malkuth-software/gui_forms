@@ -33,6 +33,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -64,7 +65,7 @@ TextBox::MultilineValidation TextBox::validate_multiline_text(std::string_view s
 // How TextBox's editing engine reaches the box: each call forwards to the
 // box's own reaction, so the box keeps its cache updates, invalidation and
 // event order. The box owns the host and outlives the engine that borrows it.
-class TextBox::EditingHost final : public detail::TextEditingHost {
+class TextBox::EditingHost final : public detail::TextEditingHost, public LibraryAllocated {
 public:
     explicit EditingHost(TextBox& box) noexcept : box_(box) {}
 

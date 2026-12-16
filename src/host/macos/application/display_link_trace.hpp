@@ -3,9 +3,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 // Private bounded native measurement storage. Disabled in ordinary use.
-struct MacDisplayLinkTrace final {
+struct MacDisplayLinkTrace final : public gui_forms::LibraryAllocated {
     std::array<std::uint64_t, 2048> timestamps{};
     std::size_t count{0};
     bool overflow{false};
@@ -36,7 +37,7 @@ struct MacDrawRecord final {
 // frame (frame_NNNN.png, at most capture_limit) written inside the draw. A
 // capturing run's timings include the encoding, so timing and capture are
 // separate passes.
-struct MacDrawTrace final {
+struct MacDrawTrace final : public gui_forms::LibraryAllocated {
     std::array<MacDrawRecord, 4096> records{};
     // Live length of records; capacity is records.size().
     std::size_t count{0};

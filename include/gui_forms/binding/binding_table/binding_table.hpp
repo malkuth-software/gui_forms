@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/binding/binding_provider/binding_provider.hpp"
 
 #include <stxlib/optional.hpp>
@@ -56,7 +57,8 @@ public:
     [[nodiscard]] const BindingValue& value(std::size_t row, std::size_t column) const;
     // Writes a cell; false when it already held value.
     bool set_value(std::size_t row, std::size_t column, BindingValue value);
-    [[nodiscard]] const std::string& stable_id(std::size_t row) const { return stable_ids_.at(row); }
+    [[nodiscard]] std::string_view stable_id(std::size_t row) const& { return stable_ids_.at(row); }
+    std::string_view stable_id(std::size_t row) const&& = delete;
     [[nodiscard]] bool editable(std::size_t row) const { return editable_.at(row) != 0U; }
     void set_editable(std::size_t row, bool editable);
     // The row's index, found by a linear search.
@@ -97,7 +99,7 @@ private:
     BindingSchema schema_;
     // Row r's cells are cells_[r * width(), (r + 1) * width()).
     std::vector<BindingValue> cells_;
-    std::vector<std::string> stable_ids_;
+    LibraryVector<LibraryString> stable_ids_;
     std::vector<unsigned char> editable_;
     std::unordered_set<std::string> identities_;
     // Sparse: errors are rare, and searched linearly.

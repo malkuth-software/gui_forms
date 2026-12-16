@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <span>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -50,7 +51,7 @@ namespace gui_forms {
 // until the index's next edit; a stale cursor re-seeks (from the root for
 // the seeks, from its row for advance). A moved-from index may only be
 // destroyed or assigned to.
-class RowHeightIndex final {
+class RowHeightIndex final : public LibraryAllocated {
 public:
     using Index = stxlib::RowHeightIndex;
     static constexpr double units_per_logical = 64.0;

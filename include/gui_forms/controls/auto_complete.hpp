@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
 #include "gui_forms/event.hpp"
 #include "gui_forms/host/types/host_types.hpp"
@@ -90,7 +91,8 @@ public:
     [[nodiscard]] std::size_t size() const noexcept { return items_.size(); }
     [[nodiscard]] bool empty() const noexcept { return items_.empty(); }
     // Throws std::out_of_range for an index past the end.
-    [[nodiscard]] const std::string& at(std::size_t index) const;
+    [[nodiscard]] std::string_view at(std::size_t index) const&;
+    std::string_view at(std::size_t index) const&& = delete;
     [[nodiscard]] bool contains(std::string_view value) const noexcept;
     // The first index holding `value`, or none.
     [[nodiscard]] stxlib::Optional<std::size_t> index_of(std::string_view value) const noexcept;
@@ -112,7 +114,8 @@ public:
     [[nodiscard]] Event<>& changed() noexcept { return changed_; }
 
 private:
-    detail::LendingVector<std::string> items_;
+    // membrane: the elements are the std::string values items() lends
+    detail::LendingVector<std::string, LibraryAllocator<std::string>> items_;
     Event<> changed_;
 };
 

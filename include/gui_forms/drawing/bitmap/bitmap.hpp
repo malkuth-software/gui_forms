@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <memory>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_drawing {
 
@@ -47,7 +48,7 @@ struct GUI_FORMS_API BitmapDamageSnapshot final {
     [[nodiscard]] bool empty() const noexcept { return rectangles.empty(); }
 };
 
-class GUI_FORMS_API Bitmap final : public DrawingObject {
+class GUI_FORMS_API Bitmap final : public DrawingObject, public gui_forms::LibraryAllocated {
 public:
     static constexpr std::uint32_t maximum_dimension = 32768;
     static constexpr std::uint64_t maximum_pixels = 100'000'000ULL;

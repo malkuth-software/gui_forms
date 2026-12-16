@@ -336,7 +336,7 @@ std::vector<ToolStripItemSpec> current_items(const ToolStrip& strip) {
 }
 
 std::vector<MenuStripItemSpec> current_items(const MenuStrip& strip) {
-    std::vector<MenuStripItemSpec> items = strip.items();
+    std::vector<MenuStripItemSpec> items = to_public(strip.items());
     return items;
 }
 

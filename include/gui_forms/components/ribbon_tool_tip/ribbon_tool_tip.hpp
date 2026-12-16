@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/commands/command/command.hpp"
 #include "gui_forms/component.hpp"
 #include "gui_forms/event.hpp"
@@ -101,8 +102,8 @@ public:
     void hide();
     [[nodiscard]] bool visible() const noexcept;
     [[nodiscard]] std::shared_ptr<Control> active_control() const noexcept;
-    [[nodiscard]] const std::string& active_item_id() const& noexcept { return visible_item_; }
-    const std::string& active_item_id() const&& = delete;
+    [[nodiscard]] std::string_view active_item_id() const& noexcept { return visible_item_; }
+    std::string_view active_item_id() const&& = delete;
     // What the visible tooltip shows (empty when none is visible).
     [[nodiscard]] const RibbonToolTipContent& shown_content() const noexcept { return shown_content_; }
     // The overlay's bounds in window coordinates (empty when none).
@@ -174,7 +175,7 @@ private:
     std::weak_ptr<Control> pending_target_;
     std::string pending_item_;
     std::weak_ptr<Control> visible_target_;
-    std::string visible_item_;
+    LibraryString visible_item_;
     RibbonToolTipContent shown_content_;
     std::shared_ptr<Control> overlay_layer_;
     std::shared_ptr<Control> overlay_bubble_;

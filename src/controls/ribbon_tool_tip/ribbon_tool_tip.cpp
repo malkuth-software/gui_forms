@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <stdexcept>
 #include <utility>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 namespace {
@@ -43,7 +44,7 @@ bool valid_content(const RibbonToolTipContent& content) {
 
 // One mapped control: its own content, its items' content when it is a
 // ToolStrip, and the subscriptions that observe it.
-struct RibbonToolTip::Entry final {
+struct RibbonToolTip::Entry final : public LibraryAllocated {
     std::weak_ptr<Control> target;
     // The content for the control as a whole; none when only its items
     // have content.
@@ -102,13 +103,13 @@ struct RibbonToolTip::OverlayRevocationObserver final {
     }
 };
 
-struct RibbonToolTip::OverlayHolder final {
+struct RibbonToolTip::OverlayHolder final : public LibraryAllocated {
 public:
     explicit OverlayHolder(OverlayToken value) : token(std::move(value)) {}
     OverlayToken token;
 };
 
-struct RibbonToolTip::AcceleratorHolder final {
+struct RibbonToolTip::AcceleratorHolder final : public LibraryAllocated {
 public:
     explicit AcceleratorHolder(AcceleratorToken value) : token(std::move(value)) {}
     AcceleratorToken token;
@@ -250,7 +251,7 @@ void RibbonToolTip::set_item_tool_tip(const std::shared_ptr<ToolStrip>& strip, s
         }
         mapping.content = std::move(content);
         // show_now copies the identity; the mapping may go during it.
-        if (visible_target_.lock() == strip && visible_item_ == item_id) {
+        if (visible_target_.lock() == strip && std::string_view(visible_item_) == item_id) {
             const std::string shown_item(item_id);
             show_now(strip, shown_item, keyboard_initiated_);
         }
@@ -316,7 +317,7 @@ bool RibbonToolTip::remove_tool_tip(const Control& target, std::string_view requ
         return false;
     }
     const bool affects_pending = pending_target_.lock().get() == &target && pending_item_ == item_id;
-    const bool affects_visible = visible_target_.lock().get() == &target && visible_item_ == item_id;
+    const bool affects_visible = visible_target_.lock().get() == &target && std::string_view(visible_item_) == item_id;
     if (affects_pending || affects_visible) {
         hide();
         // hide raises visibility_changed, whose handlers may remove or
@@ -459,7 +460,7 @@ void RibbonToolTip::target_pointer(const std::shared_ptr<Control>& target, const
         item_id.clear();
     }
     const bool same_pending = pending_target_.lock() == target && pending_item_ == item_id;
-    const bool same_visible = visible_target_.lock() == target && visible_item_ == item_id;
+    const bool same_visible = visible_target_.lock() == target && std::string_view(visible_item_) == item_id;
     if (same_pending || same_visible) {
         return;
     }
@@ -507,7 +508,7 @@ void RibbonToolTip::strip_focus(const std::shared_ptr<Control>& target, const st
     if (find_content(*entry, shown_id) == nullptr) {
         shown_id.clear();
     }
-    const bool same_visible = visible_target_.lock() == target && visible_item_ == shown_id;
+    const bool same_visible = visible_target_.lock() == target && std::string_view(visible_item_) == shown_id;
     if (same_visible) {
         return;
     }
@@ -718,7 +719,7 @@ void RibbonToolTip::close_overlay(bool emit_change) {
     overlay_layer_.reset();
     overlay_bubble_.reset();
     visible_target_.reset();
-    const std::string item_id = std::exchange(visible_item_, std::string{});
+    const std::string item_id(std::exchange(visible_item_, LibraryString{}));
     RibbonToolTipContent content = std::exchange(shown_content_, RibbonToolTipContent{});
     if (emit_change && was_visible && target) {
         const RibbonToolTipEvent change{std::string((*target).stable_id().value()), item_id, std::move(content),
@@ -734,7 +735,7 @@ void RibbonToolTip::overlay_revoked() {
     overlay_layer_.reset();
     overlay_bubble_.reset();
     visible_target_.reset();
-    const std::string item_id = std::exchange(visible_item_, std::string{});
+    const std::string item_id(std::exchange(visible_item_, LibraryString{}));
     RibbonToolTipContent content = std::exchange(shown_content_, RibbonToolTipContent{});
     if (target) {
         const RibbonToolTipEvent change{std::string((*target).stable_id().value()), item_id, std::move(content),
@@ -753,7 +754,7 @@ bool RibbonToolTip::request_help() {
     if (!target) {
         return false;
     }
-    const RibbonToolTipHelpRequest request{std::string((*target).stable_id().value()), visible_item_,
+    const RibbonToolTipHelpRequest request{std::string((*target).stable_id().value()), to_public(visible_item_),
                                            shown_content_.help_topic};
     // The help surface the application opens replaces the tooltip.
     hide();

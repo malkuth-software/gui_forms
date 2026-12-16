@@ -22,6 +22,7 @@
 #include <memory>
 #include <span>
 #include <stdexcept>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 // Generate on the CPU raster (frame_generate.hpp).
 
@@ -43,7 +44,7 @@ struct FrameTask final {
 
 // One task slot's scratch and its share of a level: tasks first, first +
 // stride, ... below end. Owned by the generator, reused across frames.
-struct FrameWorker final {
+struct FrameWorker final : public LibraryAllocated {
     FrameKernelScratch scratch{};
     const FrameTarget* target{};
     const FrameKernelInput* inputs{};

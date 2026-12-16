@@ -38,7 +38,7 @@ gui_forms::GalleryCommand
       **command** : ``std::shared_ptr<Command>``, read-only
          The shared :cpp:class:`Command <gui_forms::Command>`.
 
-      **stable_id** : ``std::string``, read-only
+      **stable_id** : ``std::string_view``, read-only
          The command's stable ID.
 
       **state** : ``CommandState``, read-only
@@ -131,7 +131,7 @@ gui_forms::GalleryCommand
 
       The shared :cpp:class:`Command <gui_forms::Command>`.
 
-   .. cpp:function:: const std::string& stable_id() const& noexcept
+   .. cpp:function:: std::string_view stable_id() const& noexcept
 
       The command's stable ID.
 

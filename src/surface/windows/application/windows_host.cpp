@@ -2251,7 +2251,7 @@ struct RequestWindowTitle final {
 // passes, which describes the same pixels. `window`, `target`, `copied` and
 // `overlay_shown` are set by the host for one present and `target` and
 // `copied` cleared after it. One execution context: the window's UI thread.
-class WindowsCopyPath final : public presentation::PresentationCopyPath {
+class WindowsCopyPath final : public presentation::PresentationCopyPath, public LibraryAllocated {
 public:
     explicit WindowsCopyPath(WindowsRaster& raster) noexcept : raster_(raster) {}
 
@@ -2327,7 +2327,7 @@ struct RequestClientSize final {
     std::weak_ptr<ClientSizeCallbackState> owner{};
     HostServiceStatus operator()(Size client_size) const;
 };
-class WindowsHostState final : private windows_detail::DirectManipulationInput::Sink {
+class WindowsHostState final : private windows_detail::DirectManipulationInput::Sink, public LibraryAllocated {
     // Reaches request_client_size through its revocable callback state.
     friend struct RequestClientSize;
 #if defined(GUI_FORMS_DIB_LIFECYCLE_TEST)

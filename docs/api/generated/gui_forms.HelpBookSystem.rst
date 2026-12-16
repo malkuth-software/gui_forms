@@ -79,7 +79,7 @@ gui_forms::HelpBookSystem
          requests, pages shown, popups, help-mode entries, external links,
          attached windows, and whether a popup or help mode is on.
 
-      **bookmarks** : ``std::vector<std::string>``
+      **bookmarks** : ``std::span<const std::string>``
          The bookmarks, as stable IDs; the program keeps them in its settings.
          :cpp:func:`set_bookmarks <gui_forms::HelpBookSystem::set_bookmarks>` replaces them.
 
@@ -234,7 +234,7 @@ gui_forms::HelpBookSystem
       requests, pages shown, popups, help-mode entries, external links,
       attached windows, and whether a popup or help mode is on.
 
-   .. cpp:function:: const std::vector<std::string>& bookmarks() const& noexcept
+   .. cpp:function:: std::span<const std::string> bookmarks() const& noexcept
 
       The bookmarks, as stable IDs; the program keeps them in its settings.
       :cpp:func:`set_bookmarks <gui_forms::HelpBookSystem::set_bookmarks>` replaces them.

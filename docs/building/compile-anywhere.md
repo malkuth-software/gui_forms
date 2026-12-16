@@ -16,7 +16,7 @@ GUI.Forms targets 64-bit platforms only. Intel Macs are not a target.
 | macOS arm64 | macOS arm64 | works |
 | macOS arm64 | Windows x86_64 | compiles |
 | Linux x86_64 | Linux x86_64 | works |
-| Linux x86_64 | macOS arm64 | compiles |
+| Linux x86_64 | macOS arm64 | first proof |
 | Linux arm64 | Linux arm64 | works |
 | Windows x86_64 | Windows x86_64 | works |
 | Windows arm64 | Windows arm64 | scheduled |
@@ -32,6 +32,15 @@ GUI.Forms targets 64-bit platforms only. Intel Macs are not a target.
   ([FreeBSD](#freebsd)).
 - **compiles:** the tree builds for the target; running the program needs
   the target system, or Wine for Windows.
+- **first proof:** STXlib's mathematics is compiled and linked for the
+  target and runs there with the same results as the reference build; the
+  whole tree is not yet built this way.
+
+The pairs not listed are not built yet. The measure of done is all
+twenty-five pairs of the five hosts (Linux x86_64 and arm64, Windows
+x86_64 and arm64, macOS arm64) and the same five targets working alike;
+[Anywhere-From-Anywhere C++ compiling Without the Headache](../user/anywhere-from-anywhere.md)
+draws the grid.
 
 ## One pinned toolchain
 
@@ -45,7 +54,7 @@ lists the three checks). The target is a flag: `-target arm64-apple-macos14`,
 
 Every platform links with lld of the pinned release, named by path:
 `lld-link` on Windows, `ld64.lld` on macOS and `ld.lld` on Linux.
-`cmake/llvm22.cmake` finds it beside clang, and `GUI_FORMS_LLD` names
+`cmake/llvm.cmake` finds it beside clang, and `GUI_FORMS_LLD` names
 another. The configure stops, naming the linker, when a link would run
 anything else. lld runs on every host, so one linker serves every target.
 
@@ -99,7 +108,7 @@ gives the details.
 
 ## The runtimes
 
-Every platform builds against LLVM's libc++ 22.
+Every platform builds against LLVM's libc++ 23.1.7.
 
 - **macOS:** libc++, libc++abi and libunwind of LLVM 23.1.7, built by the
   harness for a macOS 14 minimum and named by `GUI_FORMS_LLVM_RUNTIME`.
@@ -163,10 +172,11 @@ the API metadata.
 
 ## macOS
 
-GUI.Forms builds macOS programs on a Mac against Apple's SDK, and on Linux
-and Windows hosts through STXlib's own macOS declarations, the way Go's
-toolchain builds for macOS. The second route reads no Apple file on the build
-host:
+GUI.Forms builds macOS programs on a Mac against Apple's SDK. The second
+route, for Linux and Windows hosts, goes through STXlib's own macOS
+declarations, the way Go's toolchain builds for macOS; it stands at its
+first proof ([Hosts and targets](#hosts-and-targets)). It reads no Apple
+file on the build host:
 
 - **Declarations.** STXlib's `tools/macos_api` generator runs on a Mac
   against the installed SDK and records facts: constant values, sizes,
@@ -185,11 +195,14 @@ host:
   (`tools/macos_runtimes` in STXlib).
 
 The toolchain file is STXlib's `cmake/macos-from-linux.cmake` (macOS 14.0
-minimum); the preset `macos-arm64-from-linux` uses it, and
-`tools/build_macos_from_linux.sh arm64` builds STXlib, GUI.Forms and the
-devkit's Gallery app bundle. A program built this way is
-compared with the SDK on a Mac: `facts_check.mm`, built on both sides,
-prints the same facts.
+minimum), and the preset `macos-arm64-from-linux` uses it.
+`tools/build_macos_from_linux.sh arm64` runs the route: it builds the
+native host tools, then the runtimes, STXlib and GUI.Forms installed as an
+SDK, the devkit's Gallery app bundle against it, and the facts program.
+It needs an STXlib checkout whose generated declarations have been
+written on a Mac and committed. The facts program, `facts_check.mm`, is
+built both ways and run on a Mac, where it must print the same facts as
+the SDK build.
 
 ## The web
 

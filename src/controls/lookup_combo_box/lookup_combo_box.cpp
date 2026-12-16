@@ -338,7 +338,7 @@ stxlib::Optional<std::size_t> LookupComboBox::row_of(std::string_view key) const
 
 std::string LookupComboBox::shown_text() const {
     if (presentation_.is_open() && !filter_.empty()) {
-        return filter_;
+        return to_public(filter_);
     }
     const stxlib::Optional<std::size_t> found = row_of(selected_key.read());
     const std::size_t* const row = found.value();

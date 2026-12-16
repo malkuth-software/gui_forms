@@ -61,10 +61,10 @@ gui_forms::Binding
       **source** : ``std::shared_ptr<BindingSource>``, read-only
          The source, or null once the source or the binding has been disposed.
 
-      **property_name** : ``std::string``, read-only
+      **property_name** : ``std::string_view``, read-only
          The control property, in canonical form: trimmed and lower-case.
 
-      **data_member** : ``std::string``, read-only
+      **data_member** : ``std::string_view``, read-only
          The record field, in canonical form: trimmed and lower-case.
 
       **options** : ``BindingOptions``
@@ -245,11 +245,11 @@ gui_forms::Binding
 
       The source, or null once the source or the binding has been disposed.
 
-   .. cpp:function:: const std::string& property_name() const& noexcept
+   .. cpp:function:: std::string_view property_name() const& noexcept
 
       The control property, in canonical form: trimmed and lower-case.
 
-   .. cpp:function:: const std::string& data_member() const& noexcept
+   .. cpp:function:: std::string_view data_member() const& noexcept
 
       The record field, in canonical form: trimmed and lower-case.
 

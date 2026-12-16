@@ -39,6 +39,7 @@
 #include <cmath>
 #include <stxlib/threads.hpp>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host::linux_detail {
 class Runtime;
@@ -97,7 +98,7 @@ struct X11RootPosition final {
 // with the run's monitors cached in Runtime::device_monitors. Window
 // positions are requests a window manager may adjust; XWayland's handling is
 // measured, not assumed (notes:planning/stages/DK-docking/PLAN.md, W0).
-class X11Windowing final : public HostWindowing {
+class X11Windowing final : public HostWindowing, public LibraryAllocated {
 public:
   explicit X11Windowing(Runtime &runtime);
   // Creates one window: admission, the X window (transient for its owner's),
@@ -257,7 +258,7 @@ private:
   // The owner (observing): the copy path is its member.
   NativeWindow &window_;
 };
-class Services final : public HostServices {
+class Services final : public HostServices, public LibraryAllocated {
 public:
   explicit Services(NativeWindow &window);
   Services(const Services &) = delete;

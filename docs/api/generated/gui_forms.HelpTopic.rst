@@ -62,19 +62,19 @@ gui_forms::HelpTopic
       **stable_id** : ``StableId``, read-only
          The topic's stable ID.
 
-      **title** : ``std::string``, read-only
+      **title** : ``std::string_view``, read-only
          The title as declared, in the built-in language.
 
-      **body** : ``std::string``, read-only
+      **body** : ``std::string_view``, read-only
          The help body as declared, in the built-in language.
 
       **place** : ``HelpPlace``, read-only
          The :cpp:class:`HelpPlace <gui_forms::HelpPlace>` given at declaration.
 
-      **help_line** : ``std::string``, read-only
+      **help_line** : ``std::string_view``, read-only
          The one-line help as declared; empty when none was given.
 
-      **keywords** : ``std::string``, read-only
+      **keywords** : ``std::string_view``, read-only
          The keywords field as declared; empty when none was given.
 
       **next** : ``HelpTopic*``, read-only
@@ -134,11 +134,11 @@ gui_forms::HelpTopic
 
       The topic's stable ID.
 
-   .. cpp:function:: const std::string& title() const& noexcept
+   .. cpp:function:: std::string_view title() const& noexcept
 
       The title as declared, in the built-in language.
 
-   .. cpp:function:: const std::string& body() const& noexcept
+   .. cpp:function:: std::string_view body() const& noexcept
 
       The help body as declared, in the built-in language.
 
@@ -146,11 +146,11 @@ gui_forms::HelpTopic
 
       The :cpp:class:`HelpPlace <gui_forms::HelpPlace>` given at declaration.
 
-   .. cpp:function:: const std::string& help_line() const& noexcept
+   .. cpp:function:: std::string_view help_line() const& noexcept
 
       The one-line help as declared; empty when none was given.
 
-   .. cpp:function:: const std::string& keywords() const& noexcept
+   .. cpp:function:: std::string_view keywords() const& noexcept
 
       The keywords field as declared; empty when none was given.
 

@@ -58,6 +58,7 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -76,7 +77,7 @@ struct FormMockupHandlerEntry final {
 // What one load made. Members end in reverse order: the tree first, then
 // the components, the recorder (its subscriptions end with it), the
 // sources the tree was bound to, and the handler list the recorder reads.
-struct FormMockupGeneration final {
+struct FormMockupGeneration final : public LibraryAllocated {
     std::vector<FormMockupHandlerEntry> handlers{};
     std::vector<std::shared_ptr<Value<bool>>> booleans{};
     std::vector<std::shared_ptr<Value<std::int32_t>>> integers{};

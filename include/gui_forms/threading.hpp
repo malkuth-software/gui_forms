@@ -6,6 +6,7 @@
 #include <memory>
 #include <span>
 #include <cstdint>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -129,7 +130,7 @@ private:
 // context until join or destruction finishes. Declare the worker AFTER its
 // context owner. Only request_cancel is concurrent-safe; join/destruction
 // belong to the creating thread, never to the worker itself.
-class GUI_FORMS_THREADING_API Worker final {
+class GUI_FORMS_THREADING_API Worker final : public LibraryAllocated {
 public:
     using Entry = void (*)(const CancellationFlag& cancellation, void* context);
     explicit Worker(Entry entry, void* context);

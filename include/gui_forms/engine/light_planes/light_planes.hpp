@@ -15,6 +15,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 // Lamps and lit keys as baked light planes (skeudoindustrial surfaces,
 // phase 3; notes:planning/SKEUDOINDUSTRIAL_SURFACES.md). The
@@ -536,7 +537,7 @@ private:
 // are lower-case letters, digits and '_' (the baker's stems, such as
 // dialog_ok_up), so a name never leaves the directory. An empty directory
 // reads the shipped bakes alone. One thread: the UI thread that asks.
-class GUI_FORMS_API LightPlaneCache final {
+class GUI_FORMS_API LightPlaneCache final : public LibraryAllocated {
 public:
     explicit LightPlaneCache(FilePath directory);
 

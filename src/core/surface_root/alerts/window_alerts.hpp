@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <deque>
 #include <memory>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 class Window;
@@ -17,7 +18,7 @@ namespace gui_forms::detail {
 // showing to the window's dispatcher, so raise_alert returns before the
 // dialog's modal loop runs; an alert raised while one shows waits. Owned by
 // its window (SurfaceRoot::alerts_); window thread only.
-class WindowAlerts final : public AlertRoute {
+class WindowAlerts final : public AlertRoute, public LibraryAllocated {
 public:
     explicit WindowAlerts(Window& window);
     ~WindowAlerts() override;

@@ -20,6 +20,7 @@
 #include <system_error>
 #include <utility>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -59,7 +60,7 @@ struct DeclaredStyleText final {
 // once complete, the declarations whose views refer to that text (made by
 // finish, after which the text is never changed). Held by pointer, so
 // moving its owner moves no string the views refer to.
-struct DeclaredControl final {
+struct DeclaredControl final : public LibraryAllocated {
     std::size_t line{};
     std::string control_id{};
     std::vector<DeclaredPartText> parts{};
@@ -155,7 +156,7 @@ struct DeclaredParameterText final {
 // (made once by finish, as DeclaredControl's), drawing nothing. It derives
 // zeros and fills transparent pixels, and says it is blank, so the engine
 // composites nothing for it.
-struct DeclaredPrimitive final : public EnginePrimitive {
+struct DeclaredPrimitive final : public EnginePrimitive, public LibraryAllocated {
     std::size_t line{};
     std::string name{};
     EngineVersion introduced{};
@@ -227,7 +228,7 @@ private:
 // entry whose thunks do nothing (a one-byte state constructed in place, a
 // frame that draws nothing), so EffectRegistry::add checks it as it checks
 // the program's own entry. Never attached: a theme check only finds it.
-struct DeclaredEffect final {
+struct DeclaredEffect final : public LibraryAllocated {
     std::size_t line{};
     std::string name{};
     std::string parent{};

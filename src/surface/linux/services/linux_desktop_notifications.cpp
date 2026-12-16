@@ -32,7 +32,7 @@ struct NotificationAnchor final {
     LinuxDesktopNotifications::Impl* impl{};
 };
 
-struct LinuxDesktopNotifications::Impl final {
+struct LinuxDesktopNotifications::Impl final : public LibraryAllocated {
     // The service's identity of one notification, once Notify replied.
     struct Entry final {
         HostDesktopNotificationId id{};

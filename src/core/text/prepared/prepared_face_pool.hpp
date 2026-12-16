@@ -23,13 +23,14 @@
 #include <stxlib/threads.hpp>
 #include <utility>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
 // One rasterization's faces, in the bank's face order, and its working
 // storage, kept with them from lease to lease: the placed glyphs of one run
 // and STXlib's mask of one run.
-struct PreparedRasterFaces final {
+struct PreparedRasterFaces final : public LibraryAllocated {
     std::array<ExecutorFace, PreparedTextLimits::font_faces> faces{};
     std::vector<stxlib::glyphs::RunGlyph> placed{};
     stxlib::glyphs::RunCoverage coverage{};

@@ -72,7 +72,7 @@ gui_forms::HelpBookViewer
          built-in language, in that language, and empty hides the way back.
          :cpp:func:`set_labels <gui_forms::HelpBookViewer::set_labels>` changes them.
 
-      **bookmarks** : ``std::vector<std::string>``
+      **bookmarks** : ``std::span<const std::string>``
          The bookmarks, as stable IDs; the application keeps them in its
          settings. :cpp:func:`set_bookmarks <gui_forms::HelpBookViewer::set_bookmarks>` replaces them.
 
@@ -262,7 +262,7 @@ gui_forms::HelpBookViewer
 
       Sets :cpp:func:`labels <gui_forms::HelpBookViewer::labels>`; see the property's description above.
 
-   .. cpp:function:: const std::vector<std::string>& bookmarks() const& noexcept
+   .. cpp:function:: std::span<const std::string> bookmarks() const& noexcept
 
       The bookmarks, as stable IDs; the application keeps them in its
       settings. :cpp:func:`set_bookmarks <gui_forms::HelpBookViewer::set_bookmarks>` replaces them.

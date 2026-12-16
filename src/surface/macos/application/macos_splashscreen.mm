@@ -8,6 +8,7 @@
 #include "macos_bundled_fonts.hpp"
 
 #include <pthread.h>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 @interface GUIFormsSplashView : NSView
 // The frame to draw (retained by the view), or null.
@@ -78,7 +79,7 @@ namespace gui_forms::host {
 
 namespace {
 
-class MacSplashscreenSurface final : public gui_forms::detail::SplashscreenSurface {
+class MacSplashscreenSurface final : public gui_forms::detail::SplashscreenSurface, public LibraryAllocated {
 public:
     MacSplashscreenSurface(NSPanel* panel, GUIFormsSplashView* view, double scale)
         : panel_(panel), view_(view), scale_(scale), color_space_(CGColorSpaceCreateWithName(kCGColorSpaceSRGB)) {}

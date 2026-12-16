@@ -57,6 +57,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -338,7 +339,7 @@ struct GUI_FORMS_API GraphLoadResult final {
 // Owned by its consumer and borrowed by the canvases that draw it, on one
 // thread (the consumer's UI thread). Not copyable: identities name slots of
 // one graph.
-class GUI_FORMS_API NodeGraph final {
+class GUI_FORMS_API NodeGraph final : public LibraryAllocated {
 public:
     NodeGraph() = default;
     NodeGraph(const NodeGraph&) = delete;

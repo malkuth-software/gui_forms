@@ -194,12 +194,13 @@ public:
     }
     // The overlay shadow's layers for ordinary or
     // high-contrast presentation; empty when the theme casts none.
-    [[nodiscard]] const std::vector<MaterialShadow>& overlay_shadow(bool high_contrast) const noexcept {
+    [[nodiscard]] std::span<const MaterialShadow> overlay_shadow(bool high_contrast) const& noexcept {
         if (high_contrast) {
             return definition_.high_contrast_overlay_shadow;
         }
         return definition_.overlay_shadow;
     }
+    std::span<const MaterialShadow> overlay_shadow(bool high_contrast) const&& = delete;
     // The theme's engine, which paint_part calls for every part. The theme
     // owns it, so every window showing the theme shares it (T2 plan).
     [[nodiscard]] const ThemeEngine& engine() const noexcept { return engine_; }

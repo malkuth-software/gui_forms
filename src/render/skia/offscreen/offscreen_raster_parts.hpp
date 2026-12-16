@@ -11,11 +11,12 @@
 
 #include <filesystem>
 #include <memory>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
 // Declared after the font set it registered, so the raster ends first.
-struct OffscreenRaster::Parts final {
+struct OffscreenRaster::Parts final : public LibraryAllocated {
     std::shared_ptr<detail::BundledFontSet> fonts{};
     std::filesystem::path directory{};
     render::SkiaRaster raster{};

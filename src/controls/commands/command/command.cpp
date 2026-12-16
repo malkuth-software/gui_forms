@@ -180,7 +180,7 @@ bool Command::execute(std::string_view source_id) {
     if (!is_alive() || !state_.enabled || !validate_utf8(source_id).valid()) {
         return false;
     }
-    CommandInvocation invocation{stable_id_, std::string(source_id),
+    CommandInvocation invocation{to_public(stable_id_), std::string(source_id),
                                  next_sequence_++};
     gui_forms::detail::call_out_last(invoked_, invocation);
     return true;
@@ -190,7 +190,7 @@ bool Command::execute_routed(SurfaceRoot& window, std::string_view source_id) {
     if (!is_alive() || !state_.enabled || !validate_utf8(source_id).valid()) {
         return false;
     }
-    const CommandInvocation invocation{stable_id_, std::string(source_id), next_sequence_++};
+    const CommandInvocation invocation{to_public(stable_id_), std::string(source_id), next_sequence_++};
     const CommandRouteResult routed = window.route_command(invocation);
     if (routed.outcome == CommandRouteOutcome::refused) {
         return false;

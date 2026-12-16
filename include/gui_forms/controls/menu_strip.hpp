@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/commands.hpp"
 #include "gui_forms/component.hpp"
 #include "gui_forms/control.hpp"
@@ -73,10 +74,10 @@ public:
     explicit MenuStrip(StableId stable_id);
     ~MenuStrip() override;
 
-    [[nodiscard]] const std::vector<MenuStripItemSpec>& items() const& noexcept {
+    [[nodiscard]] std::span<const MenuStripItemSpec> items() const& noexcept {
         return items_;
     }
-    const std::vector<MenuStripItemSpec>& items() const&& = delete;
+    std::span<const MenuStripItemSpec> items() const&& = delete;
     void set_items(std::vector<MenuStripItemSpec> items);
     [[nodiscard]] stxlib::Optional<std::size_t> active_index() const noexcept {
         return active_index_;
@@ -224,7 +225,7 @@ private:
     // cues).
     [[nodiscard]] bool keyboard_cues_shown() const;
 
-    std::vector<MenuStripItemSpec> items_{};
+    LibraryVector<MenuStripItemSpec> items_{};
     std::unique_ptr<ContextMenu> overlay_{};
     stxlib::Optional<std::size_t> active_index_{};
     stxlib::Optional<std::size_t> hot_index_{};

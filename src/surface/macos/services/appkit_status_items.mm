@@ -10,6 +10,7 @@
 #include <cmath>
 #include <string>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 // The target of one status item's button. It holds the item's portable
 // identity and borrows the owner's sink; the owner clears `sink` before it
@@ -127,7 +128,7 @@ NSImage* status_image(const HostTrayIconRequest& request) {
 
 } // namespace
 
-struct AppKitStatusItems::Impl final {
+struct AppKitStatusItems::Impl final : public LibraryAllocated {
     struct Entry final {
         HostTrayIconId id{};
         __strong NSStatusItem* item{};

@@ -4,6 +4,7 @@
 #include <stxlib/threads.hpp>
 #include <cstddef>
 #include <cstdint>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 // Private admission state, confined to the recorded executor for desire and
@@ -40,7 +41,7 @@ struct PreparedWindowGeometryRow final {
     std::size_t run_count{};
     std::size_t glyph_count{};
 };
-struct PreparedWindowBatchStorage final {
+struct PreparedWindowBatchStorage final : public LibraryAllocated {
     PreparedReservation reservation{};
     std::shared_ptr<PreparedLedger> ledger{};
     std::shared_ptr<PreparedWindowBatchAuthority> authority{};

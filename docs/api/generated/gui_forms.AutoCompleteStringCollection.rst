@@ -136,7 +136,7 @@ gui_forms::AutoCompleteStringCollection
 
    .. rubric:: Methods
 
-   .. cpp:function:: const std::string& at(std::size_t index) const
+   .. cpp:function:: std::string_view at(std::size_t index) const&
 
       The string at an index; an index past the end throws
       ``std::out_of_range``.

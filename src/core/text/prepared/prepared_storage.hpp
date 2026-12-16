@@ -12,6 +12,7 @@
 #include <optional>
 #include <stxlib/threads.hpp>
 #include <utility>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
@@ -137,7 +138,7 @@ struct PreparedFontBank final {
 // any of them; std::bad_alloc, leaving them emptied, when memory runs out.
 [[nodiscard]] bool open_bank_typefaces(PreparedFontBank& bank);
 
-struct PreparedInputStorage final {
+struct PreparedInputStorage final : public LibraryAllocated {
     PreparedReservation reservation{};
     std::shared_ptr<PreparedLedger> ledger{};
     PreparedTextKey key{};
@@ -159,7 +160,7 @@ struct PreparedAuthorityState final {
     bool closing{};
 };
 
-struct PreparedTextStorage final {
+struct PreparedTextStorage final : public LibraryAllocated {
     PreparedReservation reservation{};
     std::shared_ptr<PreparedLedger> ledger{};
     std::shared_ptr<PreparedAuthorityState> authority_state{};
@@ -173,7 +174,7 @@ struct PreparedTextStorage final {
     std::size_t workspace_peak_bytes{};
 };
 
-struct PreparedMaskStorage final {
+struct PreparedMaskStorage final : public LibraryAllocated {
     PreparedReservation reservation{};
     PreparedTextMetrics metrics{};
     std::unique_ptr<std::uint8_t[]> pixels{};

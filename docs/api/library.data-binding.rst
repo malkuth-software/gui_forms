@@ -588,7 +588,7 @@ Related types
 
       The column at index (below size()).
 
-   .. cpp:function:: const std::string& spelling(std::size_t index) const&
+   .. cpp:function:: std::string_view spelling(std::size_t index) const&
 
       The column's name at index as its provider wrote it (trimmed, letters as given: "City"), for display, such as a generated grid column's header; column(index).name is the canonical match key ("city").
 

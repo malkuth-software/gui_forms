@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/connected_controls/types/connected_control_types.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/event.hpp"
@@ -75,10 +76,10 @@ public:
     void set_image_list(std::shared_ptr<ImageList> image_list);
     [[nodiscard]] std::int32_t image_index() const noexcept { return image_index_; }
     void set_image_index(std::int32_t image_index);
-    [[nodiscard]] const std::string& image_key() const& noexcept {
+    [[nodiscard]] std::string_view image_key() const& noexcept {
         return image_key_;
     }
-    const std::string& image_key() const&& = delete;
+    std::string_view image_key() const&& = delete;
     void set_image_key(std::string image_key);
     // Executes the same validated command path used by mnemonics, semantic
     // press, and a Window accept/cancel button. Returns false when unavailable
@@ -294,7 +295,7 @@ private:
     ImageId image_{};
     std::shared_ptr<ImageList> image_list_;
     SubscriptionToken image_list_changed_;
-    std::string image_key_;
+    LibraryString image_key_;
     std::int32_t image_index_{-1};
     Event<ButtonBase&> clicked_;
     Event<const std::string&> text_changed_;

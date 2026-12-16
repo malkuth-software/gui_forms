@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/xml/types/xml_types.hpp"
 #include "gui_forms/types/string/string.hpp"
 
@@ -336,11 +337,12 @@ public:
 
     [[nodiscard]] const LocaleLayer& layer(LocaleLayerKind which) const& noexcept;
     const LocaleLayer& layer(LocaleLayerKind which) const&& = delete;
-    [[nodiscard]] const std::string& built_in_language() const& noexcept { return built_in_language_; }
-    const std::string& built_in_language() const&& = delete;
+    [[nodiscard]] std::string_view built_in_language() const& noexcept { return built_in_language_; }
+    std::string_view built_in_language() const&& = delete;
     [[nodiscard]] const LocaleFileInfo& translation_info() const noexcept { return translation_info_; }
     // The translation's language while one is set, else the built-in one.
-    [[nodiscard]] const std::string& current_language() const noexcept;
+    [[nodiscard]] std::string_view current_language() const& noexcept;
+    std::string_view current_language() const&& = delete;
 
     // Reads `utf8` as (part of) the built-in file and merges its fields over
     // the built-in layer. A file for another language than
@@ -378,7 +380,7 @@ private:
     LocaleLayer program_{};
     LocaleLayer translation_{};
     LocaleLayer user_{};
-    std::string built_in_language_{};
+    LibraryString built_in_language_{};
     LocaleFileInfo translation_info_{};
     std::uint64_t revision_{};
     bool built_in_only_{};

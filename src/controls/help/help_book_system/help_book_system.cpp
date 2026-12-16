@@ -295,7 +295,7 @@ XmlWriteResult HelpBookSystem::export_template(std::string_view language) {
     locale_template_records(locale_, language, authored);
     records.merge_over(authored);
     LocaleFileInfo info{};
-    info.language = language.empty() ? locale_.built_in_language() : std::string(language);
+    info.language = language.empty() ? locale_.built_in_language() : language;
     const LocaleFileInfo& translation = locale_.translation_info();
     if (info.language == translation.language) {
         info.name = translation.name;
@@ -451,7 +451,7 @@ void HelpBookSystem::wire_viewer(HelpBookViewer& viewer) {
     viewer.set_labels(options_.labels);
     viewer.set_images(options_.images);
     viewer.set_home(options_.home);
-    viewer.set_bookmarks(bookmarks_);
+    viewer.set_bookmarks(to_public(bookmarks_));
     viewer.set_section(section());
 }
 
@@ -990,23 +990,23 @@ void HelpBookSystem::on_viewer_popup(HelpLinkActivation& activation) {
 void HelpBookSystem::on_viewer_print(HelpPrintRequest& request) { gui_forms::detail::call_out_last(print_requested_, request); }
 
 void HelpBookSystem::on_viewer_bookmarks(const std::vector<std::string>& bookmarks) {
-    bookmarks_ = bookmarks;
+    bookmarks_ = to_library(bookmarks);
     // A copy (A-gf-abi-02-F7): the C ABI's collection field borrows the
     // argument for the whole callback, and a handler may change bookmarks_.
-    const std::vector<std::string> published = bookmarks_;
+    const std::vector<std::string> published = to_public(bookmarks_);
     gui_forms::detail::call_out_last(bookmarks_changed_, published);
 }
 
 void HelpBookSystem::on_viewer_built_in_language() { use_built_in_language(true); }
 
 void HelpBookSystem::set_bookmarks(std::vector<std::string> stable_ids) {
-    bookmarks_ = std::move(stable_ids);
+    bookmarks_ = to_library(std::move(stable_ids));
     if (embedded_viewer_) {
-        (*embedded_viewer_).set_bookmarks(bookmarks_);
+        (*embedded_viewer_).set_bookmarks(to_public(bookmarks_));
     }
     const std::shared_ptr<HelpBookViewer> window_viewer = window_.viewer();
     if (window_viewer) {
-        (*window_viewer).set_bookmarks(bookmarks_);
+        (*window_viewer).set_bookmarks(to_public(bookmarks_));
     }
 }
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/content/frame_sink/content_frame_sink.hpp"
 #include "gui_forms/content/hosted/hosted_content.hpp"
 #include "gui_forms/content/operation/content_operation.hpp"
@@ -16,6 +17,7 @@
 #include <memory>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace gui_forms {
@@ -132,8 +134,8 @@ public:
     void set_termination_grace(std::chrono::milliseconds grace);
     [[nodiscard]] std::chrono::milliseconds termination_grace() const noexcept { return termination_grace_; }
     // What the program threw, for status failed; empty otherwise.
-    [[nodiscard]] const std::string& failure() const& noexcept { return failure_; }
-    const std::string& failure() const&& = delete;
+    [[nodiscard]] std::string_view failure() const& noexcept { return failure_; }
+    std::string_view failure() const&& = delete;
 
     [[nodiscard]] ContentSurfaceStatus status() const noexcept { return status_; }
     // Raised on the UI thread when status() changes, with the new status.
@@ -154,7 +156,8 @@ public:
     // English defaults; others show nothing). Empty hides the caption; the
     // veil is still drawn.
     void set_status_caption(ContentSurfaceStatus status, std::string caption);
-    [[nodiscard]] const std::string& status_caption(ContentSurfaceStatus status) const noexcept;
+    [[nodiscard]] std::string_view status_caption(ContentSurfaceStatus status) const& noexcept;
+    std::string_view status_caption(ContentSurfaceStatus status) const&& = delete;
 
     // The channel's counters; empty without open content.
     [[nodiscard]] ContentSurfaceStatistics statistics() const noexcept;
@@ -286,11 +289,11 @@ private:
     std::chrono::milliseconds termination_grace_{default_content_termination_grace};
     // When a termination in progress abandons the program.
     FrameTime termination_deadline_{};
-    std::string failure_{};
+    LibraryString failure_{};
     ContentSemantics semantics_{};
     std::uint64_t semantics_generation_{};
     // Indexed by ContentSurfaceStatus.
-    std::array<std::string, 8> captions_{};
+    std::array<LibraryString, 8> captions_{};
     bool opaque_{};
     // The hosted program's input channel while the surface forwards to one.
     HostedInput hosted_input_{};

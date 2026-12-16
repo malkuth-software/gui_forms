@@ -214,7 +214,7 @@ Related types
 
    .. rubric:: Properties
 
-   .. cpp:function:: const std::string& name() const& noexcept
+   .. cpp:function:: std::string_view name() const& noexcept
 
       The name given at construction, which identifies the target in route results and diagnostics; may be empty.
 

@@ -10,6 +10,7 @@
 #include <memory>
 #include <span>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_drawing {
 
@@ -68,7 +69,7 @@ struct GUI_FORMS_API PathFlattening final {
     PathFlatteningStatus status{PathFlatteningStatus::complete};
 };
 
-class GUI_FORMS_API GraphicsPath final : public DrawingObject {
+class GUI_FORMS_API GraphicsPath final : public DrawingObject, public gui_forms::LibraryAllocated {
 public:
     static constexpr std::size_t maximum_elements = 1'000'000;
     // The most points one flattening writes (2^24, 128 MiB of PointF): a

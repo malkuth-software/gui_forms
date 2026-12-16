@@ -115,7 +115,7 @@ public:
 // contract gives a handler's std::exception a channel: it returns it to the
 // emitter.
 template <typename... Arguments>
-class Event final {
+class Event final : public LibraryAllocated {
 public:
     using Callback = std::function<void(Arguments...)>;
     using DelegateCallback = Delegate<Arguments...>;

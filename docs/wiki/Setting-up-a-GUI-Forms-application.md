@@ -96,7 +96,7 @@ program code.
     client-size="content"
     accept-button="notes.add">
   <grid-panel id="notes.root" padding="16"
-      style="grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr auto; gap: 8px">
+      style="grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr auto; gap: 8px; min-height: 18em">
     <span anchor="0 0" columns="2"/>
     <span anchor="2 0" columns="2"/>
     <span anchor="3 0" columns="2"/>

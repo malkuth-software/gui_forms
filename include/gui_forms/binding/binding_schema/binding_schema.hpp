@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/binding/value/binding_value.hpp"
 
 #include <stxlib/optional.hpp>
@@ -68,8 +69,8 @@ public:
     // The column's name at index as its provider wrote it (trimmed, letters
     // as given: "City"), for display, such as a generated grid column's
     // header; column(index).name is the canonical match key ("city").
-    [[nodiscard]] const std::string& spelling(std::size_t index) const& { return spellings_.at(index); }
-    const std::string& spelling(std::size_t index) const&& = delete;
+    [[nodiscard]] std::string_view spelling(std::size_t index) const& { return spellings_.at(index); }
+    std::string_view spelling(std::size_t index) const&& = delete;
     // The index of the column named name in any spelling that folds to it,
     // or empty. A name that is blank finds nothing.
     [[nodiscard]] stxlib::Optional<std::size_t> find(std::string_view name) const;
@@ -87,7 +88,7 @@ public:
 private:
     std::vector<BindingColumn> columns_;
     // One per column, in step with columns_: the provider's spelling.
-    std::vector<std::string> spellings_;
+    LibraryVector<LibraryString> spellings_;
 };
 
 // One row given whole to a provider (BindingTable, insert_row): its stable

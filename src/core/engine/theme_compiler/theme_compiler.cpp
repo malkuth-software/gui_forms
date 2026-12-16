@@ -63,7 +63,7 @@ struct ThemeImageShares final {
     std::vector<Entry> entries{};
 };
 
-struct ThemeLibrary::State final {
+struct ThemeLibrary::State final : public LibraryAllocated {
     theme_language::InstalledThemeIndex index{};
     ThemeImageShares images{};
 };

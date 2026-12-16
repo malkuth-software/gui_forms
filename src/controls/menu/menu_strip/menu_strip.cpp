@@ -278,7 +278,7 @@ void MenuStrip::apply_items(std::vector<MenuStripItemSpec> items, bool merged) {
         validate_specs(item.items, child_identities, 1U, count, merged);
     }
     close();
-    items_ = std::move(items);
+    items_ = to_library(std::move(items));
     bool selection_retained = false;
     for (const MenuStripItemSpec& item : items_) {
         if (item.stable_id == selected_item_id_ && item.visible) {
@@ -1120,7 +1120,7 @@ std::vector<SemanticNode> MenuStrip::semantic_virtual_children() const {
 namespace {
 
 // The index of the visible, enabled top-level menu `id` among `items`, or none.
-stxlib::Optional<std::size_t> find_top_level(const std::vector<MenuStripItemSpec>& items, std::string_view id) {
+stxlib::Optional<std::size_t> find_top_level(const std::span<const MenuStripItemSpec> items, std::string_view id) {
     for (std::size_t index = 0U; index < items.size(); ++index) {
         const MenuStripItemSpec& item = items[index];
         if (item.stable_id != id) {

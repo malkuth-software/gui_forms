@@ -947,11 +947,9 @@ FrameTime BusinessCard::card_now() const noexcept {
     return (*root).motion_clock().now();
 }
 
-const std::string& BusinessCard::remark() const& noexcept {
-    // Never destroyed (rule 1: process termination releases none of our state).
-    static detail::ProcessStatic<std::string> none{};
+std::string_view BusinessCard::remark() const& noexcept {
     if (remarks_.empty()) {
-        return none.get();
+        return std::string_view{};
     }
     return remarks_.back().text;
 }

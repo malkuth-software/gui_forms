@@ -395,7 +395,7 @@ private:
 
 } // namespace
 
-struct TextShapeEngine::Impl final {
+struct TextShapeEngine::Impl final : public LibraryAllocated {
 public:
 #if defined(GUI_FORMS_TEXT_LAYOUT_DIAGNOSTICS)
     TextLayoutDiagnostics diagnostics{};

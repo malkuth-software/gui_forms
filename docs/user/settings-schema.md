@@ -5,7 +5,7 @@ through `stxlib::settings`. A settings schema declares those preferences once,
 in a `.settings` document. The form compiler then generates two things from it:
 
 - a typed class over
-  [`SettingsFields`](../api/generated/gui_forms.SettingsFields.rst), with one
+  {cpp:class}`SettingsFields <gui_forms::SettingsFields>`, with one
   getter and one setter per setting;
 - a settings form, with one `pair` per setting. Each pair has the setting's
   caption as its lead and an editor bound to the setting by its key, so the
@@ -103,7 +103,7 @@ Opening checks every stored value against the current declarations. A value is
 kept when its key and type still match and the value still passes the
 setting's checks: its range, its options, its byte bound. Otherwise the value
 is dropped, and the setting reads as its default. Each dropped value is one
-[`SettingDiagnostic`](../api/generated/gui_forms.SettingDiagnostic.rst) in
+{cpp:class}`SettingDiagnostic <gui_forms::SettingDiagnostic>` in
 `SettingsFields::diagnostics()`:
 
 | Issue | Cause |

@@ -80,8 +80,8 @@ void DockNavigator::set_entries(std::vector<DockNavigatorEntry> tools, std::vect
             throw std::invalid_argument("DockNavigator entries need a panel identity");
         }
     }
-    tools_ = std::move(tools);
-    documents_ = std::move(documents);
+    tools_ = to_library(std::move(tools));
+    documents_ = to_library(std::move(documents));
     hot_.reset();
     list_ = list;
     if (list_entries(list_).empty()) {
@@ -94,7 +94,7 @@ void DockNavigator::set_entries(std::vector<DockNavigatorEntry> tools, std::vect
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 
-const std::vector<DockNavigatorEntry>& DockNavigator::list_entries(DockNavigatorList list) const noexcept {
+std::span<const DockNavigatorEntry> DockNavigator::list_entries(DockNavigatorList list) const& noexcept {
     if (list == DockNavigatorList::tools) {
         return tools_;
     }
@@ -102,7 +102,7 @@ const std::vector<DockNavigatorEntry>& DockNavigator::list_entries(DockNavigator
 }
 
 std::span<const DockNavigatorEntry> DockNavigator::entries(DockNavigatorList list) const noexcept {
-    const std::vector<DockNavigatorEntry>& held = list_entries(list);
+    const std::span<const DockNavigatorEntry> held = list_entries(list);
     const std::span<const DockNavigatorEntry> view(held);
     return view;
 }
@@ -282,7 +282,7 @@ void DockNavigator::on_paint(Painter& painter, Rect) {
     std::string title;
     const stx::Array<DockNavigatorList, 2> lists{DockNavigatorList::tools, DockNavigatorList::documents};
     for (const DockNavigatorList list : lists.view()) {
-        const std::vector<DockNavigatorEntry>& held = list_entries(list);
+        const std::span<const DockNavigatorEntry> held = list_entries(list);
         for (std::size_t index = 0; index < held.size(); ++index) {
             const ItemParts entry = entry_item_parts(placed, list, index);
             const std::size_t item = list == DockNavigatorList::tools ? index : list_entries(DockNavigatorList::tools).size() + index;
@@ -434,7 +434,7 @@ SemanticDescriptor DockNavigator::semantic_descriptor() const {
     descriptor.description = accessible_description.read();
     const stxlib::Optional<DockPanelId> panel = current_panel();
     if (panel.present()) {
-        const std::vector<DockNavigatorEntry>& held = list_entries(list_);
+        const std::span<const DockNavigatorEntry> held = list_entries(list_);
         descriptor.value = held[(*current_.value())].title;
     }
     descriptor.actions = {SemanticAction::focus};
@@ -461,7 +461,7 @@ std::vector<SemanticNode> DockNavigator::semantic_virtual_children() const {
     lists.reserve(headings.size());
     for (const Heading& heading : headings.view()) {
         const DockNavigatorList list = heading.list;
-        const std::vector<DockNavigatorEntry>& held = list_entries(list);
+        const std::span<const DockNavigatorEntry> held = list_entries(list);
         SemanticNode node{};
         node.stable_id = own + std::string(list_suffix(list));
         node.runtime_id = virtual_semantic_runtime_id(node.stable_id);
@@ -497,7 +497,7 @@ bool DockNavigator::on_semantic_child_action(std::string_view stable_id, Semanti
     }
     const stx::Array<DockNavigatorList, 2> kinds{DockNavigatorList::tools, DockNavigatorList::documents};
     for (const DockNavigatorList list : kinds.view()) {
-        const std::vector<DockNavigatorEntry>& held = list_entries(list);
+        const std::span<const DockNavigatorEntry> held = list_entries(list);
         for (std::size_t index = 0; index < held.size(); ++index) {
             if (entry_identity(list, held[index].panel) != stable_id) {
                 continue;

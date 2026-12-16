@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/components/context_menu/context_menu.hpp"
 #include "gui_forms/controls/tool_strip.hpp"
 #include "gui_forms/controls/quick_access_toolbar_values.hpp"
@@ -58,10 +59,10 @@ public:
     explicit QuickAccessToolbar(StableId stable_id);
     ~QuickAccessToolbar() override;
 
-    [[nodiscard]] const std::vector<QuickAccessToolbarCommand>& commands() const& noexcept {
+    [[nodiscard]] std::span<const QuickAccessToolbarCommand> commands() const& noexcept {
         return commands_;
     }
-    const std::vector<QuickAccessToolbarCommand>& commands() const&& = delete;
+    std::span<const QuickAccessToolbarCommand> commands() const&& = delete;
     // Declares the commands, in toolbar order, and shows those marked shown,
     // replacing any customization. Throws std::invalid_argument for a missing
     // command, an empty or repeated command ID, or more than
@@ -71,10 +72,10 @@ public:
     // set_shown_command_ids this may include IDs that name no declared
     // command: they are kept in place and show nothing, so a saved state
     // from a later version survives a round trip.
-    [[nodiscard]] const std::vector<std::string>& shown_command_ids() const& noexcept {
+    [[nodiscard]] std::span<const std::string> shown_command_ids() const& noexcept {
         return shown_ids_;
     }
-    const std::vector<std::string>& shown_command_ids() const&& = delete;
+    std::span<const std::string> shown_command_ids() const&& = delete;
     // Shows exactly these commands, in this order (restoring saved state).
     // Emits no customized events. Throws std::invalid_argument for an empty,
     // invalid UTF-8 or repeated ID, or more than maximum_commands IDs.
@@ -94,7 +95,8 @@ public:
     // The customize menu's rows: one check row per declared command (ID
     // "<toolbar>.customize.<command>"), a separator, and the placement row
     // (ID "<toolbar>.customize.placement").
-    [[nodiscard]] const std::vector<MenuItemSpec>& customize_menu_items() const noexcept;
+    [[nodiscard]] std::span<const MenuItemSpec> customize_menu_items() const& noexcept;
+    std::span<const MenuItemSpec> customize_menu_items() const&& = delete;
 
     [[nodiscard]] Event<const QuickAccessToolbarCustomization&>& customized() noexcept {
         return customized_;
@@ -154,14 +156,15 @@ private:
     void on_menu_invoked(const MenuItemInvocation& invocation);
     void on_menu_open_changed(bool open);
 
-    std::vector<QuickAccessToolbarCommand> commands_{};
-    std::vector<std::string> shown_ids_{};
+    LibraryVector<QuickAccessToolbarCommand> commands_{};
+    // membrane: the elements are the std::string values shown_command_ids() lends
+    LibraryVector<std::string> shown_ids_{};
     // One private check Command per declared command, for its menu row: the
     // row's check shows the command's presence on the toolbar, and choosing
     // the row must not execute the command itself.
     std::vector<std::shared_ptr<Command>> row_commands_{};
     std::shared_ptr<Command> placement_command_{};
-    std::vector<MenuItemSpec> menu_items_{};
+    LibraryVector<MenuItemSpec> menu_items_{};
     std::unique_ptr<ContextMenu> menu_{};
     SubscriptionToken menu_invoked_{};
     SubscriptionToken menu_changed_{};

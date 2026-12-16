@@ -12,6 +12,7 @@
 
 #include <cstdint>
 #include <span>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 @class GUIFormsView;
 
@@ -23,7 +24,7 @@ namespace gui_forms::host::macos {
 // whether a draw happens. AppKit's backing store cannot be moved, so the
 // path never scrolls. Owned by its view, declared before the shim that
 // borrows it.
-class MacViewCopyPath final : public presentation::PresentationCopyPath {
+class MacViewCopyPath final : public presentation::PresentationCopyPath, public LibraryAllocated {
 public:
     explicit MacViewCopyPath(GUIFormsView* view) noexcept : view_(view) {}
 

@@ -216,6 +216,11 @@ jobs:
           # says how the window's first frame is on it first (// first-frame-show: <reason>).
           python3 -B -m unittest discover -s tools -p test_check_first_frame_show.py
           python3 -B tools/check_first_frame_show.py
+          # Internal allocations on STXlib's allocator (owner, 2026-12-15): the gate's class tests. The
+          # gate itself (bitcode call graph, Gallery trace) runs on the M4: tools/check_internal_allocations.py.
+          python3 -B -m unittest discover -s tools -p test_check_internal_allocations.py
+          python3 -B -m unittest discover -s tools -p test_check_membrane_lint.py
+          python3 -B -m unittest discover -s tools -p test_swap_internal_containers.py
           # The restructure's codegen comparison (P3, run by the integrator on two builds):
           # its parsing of llvm-objdump and llvm-nm text.
           python3 -B -m unittest discover -s tools -p test_compare_codegen.py

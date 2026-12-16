@@ -56,7 +56,7 @@ gui_forms::ContentSurface
          The bounded wait of a termination, close, replacement or departure from
          the window: 250 milliseconds by default, at most 10 seconds.
 
-      **failure** : ``std::string``, read-only
+      **failure** : ``std::string_view``, read-only
          What a program the surface ran threw, while the status is ``failed``.
 
       **status** : ``ContentSurfaceStatus``, read-only
@@ -212,7 +212,7 @@ gui_forms::ContentSurface
 
       Sets :cpp:func:`termination_grace <gui_forms::ContentSurface::termination_grace>`; see the property's description above.
 
-   .. cpp:function:: const std::string& failure() const& noexcept
+   .. cpp:function:: std::string_view failure() const& noexcept
 
       What a program the surface ran threw, while the status is ``failed``.
 
@@ -316,7 +316,7 @@ gui_forms::ContentSurface
       ``check_watchdog(now)`` runs one watchdog check, as the surface's own timer
       does.
 
-   .. cpp:function:: const std::string& status_caption(ContentSurfaceStatus status) const noexcept
+   .. cpp:function:: std::string_view status_caption(ContentSurfaceStatus status) const& noexcept
 
       The text the veil shows for a status. The defaults are "Not responding"
       for ``stale``, "Stopped" for ``abandoned`` and "Failed" for ``failed``; every

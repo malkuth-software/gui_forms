@@ -583,10 +583,12 @@ namespace detail {
 // assignment, swap, clear, resize or capacity change) ends the views lent
 // so far. Element access and mutable iteration change nothing; a reorder
 // through them is reported with note_reordered. Iterators are the vector's.
-template <typename Element>
+// `Allocator` is the vector's: LibraryAllocator for storage held inside the
+// library (gui_forms/allocation/library_memory/library_memory.hpp).
+template <typename Element, typename Allocator = std::allocator<Element>>
 class LendingVector final {
 public:
-    using storage_type = std::vector<Element>;
+    using storage_type = std::vector<Element, Allocator>;
     using value_type = Element;
     using size_type = typename storage_type::size_type;
     using difference_type = typename storage_type::difference_type;
@@ -816,17 +818,17 @@ private:
 };
 
 // A checked view of every element of `storage`.
-template <typename Element>
-[[nodiscard]] BorrowedSpan<Element> lend_view(const LendingVector<Element>& storage) {
+template <typename Element, typename Allocator>
+[[nodiscard]] BorrowedSpan<Element> lend_view(const LendingVector<Element, Allocator>& storage) {
     BorrowedSpan<Element> view(storage.data(), storage.size(), storage.lender().stamp());
     return view;
 }
-template <typename Element>
-BorrowedSpan<Element> lend_view(const LendingVector<Element>&& storage) = delete;
+template <typename Element, typename Allocator>
+BorrowedSpan<Element> lend_view(const LendingVector<Element, Allocator>&& storage) = delete;
 
 // A checked mutable view of every element of `storage`.
-template <typename Element>
-[[nodiscard]] BorrowedMutableSpan<Element> lend_mutable_view(LendingVector<Element>& storage GUI_FORMS_LIFETIMEBOUND) {
+template <typename Element, typename Allocator>
+[[nodiscard]] BorrowedMutableSpan<Element> lend_mutable_view(LendingVector<Element, Allocator>& storage GUI_FORMS_LIFETIMEBOUND) {
     BorrowedMutableSpan<Element> view(storage.data(), storage.size(), storage.lender().stamp());
     return view;
 }
@@ -849,21 +851,21 @@ template <typename Target, typename LinkTarget>
 }
 
 // Records a reorder of `storage` made through its mutable iterators.
-template <typename Element>
-void note_reordered(LendingVector<Element>& storage) noexcept {
+template <typename Element, typename Allocator>
+void note_reordered(LendingVector<Element, Allocator>& storage) noexcept {
     storage.note_reordered();
 }
 
 // The plain vector inside `storage`, read-only, for code that copies or
 // passes one (an explicit spelling of the conversion, where overloads would
 // otherwise compete for it).
-template <typename Element>
-[[nodiscard]] const std::vector<Element>& lent_storage(const LendingVector<Element>& storage) noexcept {
-    const std::vector<Element>& plain = storage;
+template <typename Element, typename Allocator>
+[[nodiscard]] const std::vector<Element, Allocator>& lent_storage(const LendingVector<Element, Allocator>& storage) noexcept {
+    const std::vector<Element, Allocator>& plain = storage;
     return plain;
 }
-template <typename Element>
-const std::vector<Element>& lent_storage(const LendingVector<Element>&& storage) = delete;
+template <typename Element, typename Allocator>
+const std::vector<Element, Allocator>& lent_storage(const LendingVector<Element, Allocator>&& storage) = delete;
 
 // Views of storage an owner keeps beside a lender of its own (a lease's
 // buffer, a layout workspace stamped per solve, a text store's characters):
@@ -951,8 +953,8 @@ using BorrowedPointer = Target*;
 
 namespace detail {
 
-template <typename Element>
-using LendingVector = std::vector<Element>;
+template <typename Element, typename Allocator = std::allocator<Element>>
+using LendingVector = std::vector<Element, Allocator>;
 template <typename Target>
 using LendingPointer = Target*;
 
@@ -1002,16 +1004,16 @@ template <typename Element>
 
 // A view of every element of `storage`, from its pointer and length (not
 // std::span's range constructor; see the header comment).
-template <typename Element>
-[[nodiscard]] inline BorrowedSpan<Element> lend_view(const LendingVector<Element>& storage) noexcept {
+template <typename Element, typename Allocator>
+[[nodiscard]] inline BorrowedSpan<Element> lend_view(const LendingVector<Element, Allocator>& storage) noexcept {
     const BorrowedSpan<Element> view(storage.data(), storage.size());
     return view;
 }
-template <typename Element>
-BorrowedSpan<Element> lend_view(const LendingVector<Element>&& storage) = delete;
+template <typename Element, typename Allocator>
+BorrowedSpan<Element> lend_view(const LendingVector<Element, Allocator>&& storage) = delete;
 
-template <typename Element>
-[[nodiscard]] inline BorrowedMutableSpan<Element> lend_mutable_view(LendingVector<Element>& storage GUI_FORMS_LIFETIMEBOUND) noexcept {
+template <typename Element, typename Allocator>
+[[nodiscard]] inline BorrowedMutableSpan<Element> lend_mutable_view(LendingVector<Element, Allocator>& storage GUI_FORMS_LIFETIMEBOUND) noexcept {
     const BorrowedMutableSpan<Element> view(storage.data(), storage.size());
     return view;
 }
@@ -1028,15 +1030,15 @@ template <typename Target, typename LinkTarget>
     return target;
 }
 
-template <typename Element>
-inline void note_reordered(LendingVector<Element>&) noexcept {}
+template <typename Element, typename Allocator>
+inline void note_reordered(LendingVector<Element, Allocator>&) noexcept {}
 
-template <typename Element>
-[[nodiscard]] inline const std::vector<Element>& lent_storage(const LendingVector<Element>& storage) noexcept {
+template <typename Element, typename Allocator>
+[[nodiscard]] inline const std::vector<Element, Allocator>& lent_storage(const LendingVector<Element, Allocator>& storage) noexcept {
     return storage;
 }
-template <typename Element>
-const std::vector<Element>& lent_storage(const LendingVector<Element>&& storage) = delete;
+template <typename Element, typename Allocator>
+const std::vector<Element, Allocator>& lent_storage(const LendingVector<Element, Allocator>&& storage) = delete;
 
 } // namespace detail
 
