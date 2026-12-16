@@ -490,7 +490,7 @@ private:
         std::shared_ptr<PropertyList> properties =
             make_control<PropertyList>(StableId("gallery.hit-areas.properties"));
         (*properties).accessible_name = "Message properties";
-        PropertyGroupSpec message{.stable_id = "message", .title = "Message"};
+        PropertyGroupSpec message{.stable_id = "message", .title = "Message", .rows = {}};
         message.rows.emplace_back("from", "From", "Tomás Ortega");
         message.rows.emplace_back("received", "Received", "Sun 21:03");
         message.rows.emplace_back("size", "Size", "142 KB");
@@ -506,10 +506,10 @@ private:
         receipt.parent_id = "delivery";
         receipt.depth = 1U;
         message.rows.push_back(std::move(receipt));
-        PropertyGroupSpec flags{.stable_id = "flags", .title = "Follow up"};
+        PropertyGroupSpec flags{.stable_id = "flags", .title = "Follow up", .rows = {}};
         flags.rows.emplace_back("flag", "Flag", "This week");
         flags.rows.emplace_back("category", "Category", "Contracts");
-        PropertyGroupSpec security{.stable_id = "security", .title = "Security", .expanded = false};
+        PropertyGroupSpec security{.stable_id = "security", .title = "Security", .rows = {}, .expanded = false};
         security.rows.emplace_back("signed", "Signed", "No");
         security.rows.emplace_back("encrypted", "Encrypted", "No");
         std::vector<PropertyGroupSpec> groups;
