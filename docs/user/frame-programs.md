@@ -52,7 +52,10 @@ The name in paths is `options.name`, or the last segment of the stable ID
 document's name, theme and recovery path are the program's greeting: the
 first message on its channel, ahead of its size, so its first window has
 them without a wait. The document paints first and shows once its first
-frame arrives.
+frame arrives. A document that sends no frame for a quarter of the
+default stale interval (250 ms) asks its own interface thread whether it
+responds, and sends the frame a heartbeat when it does. An idle document
+therefore stays live, and a hung one goes stale.
 
 ## Lifecycle
 

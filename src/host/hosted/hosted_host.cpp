@@ -12,6 +12,7 @@
 #include "gui_forms/automation/tools/model_tools.hpp"
 #include "gui_forms/content/hosted/hosted_client.hpp"
 #include "gui_forms/content/hosted/hosted_document_state.hpp"
+#include "gui_forms/content/watchdog/content_watchdog.hpp"
 #include "gui_forms/controls/menu_strip.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/theme/familiar_themes/familiar_themes.hpp"
@@ -44,6 +45,14 @@ namespace {
 // alone.
 inline constexpr std::chrono::milliseconds frame_interval{16};
 inline constexpr std::chrono::milliseconds idle_wait{std::chrono::hours(24)};
+// How often a document that sent no frame asks its manager's thread
+// whether it responds, and tells the frame so (a heartbeat): a quarter of
+// the frame's default stale interval, as the watchdog checks. A static
+// document publishes one frame and then nothing; without a heartbeat the
+// frame marks it stale after the interval (b53). A hung manager thread
+// never answers, so a hung document still goes stale.
+inline constexpr std::chrono::milliseconds heartbeat_interval =
+    std::chrono::duration_cast<std::chrono::milliseconds>(default_content_stale_interval / 4);
 
 // One window's layer: its id on the wire, what was last sent for it, and
 // where it lies in the manager's surface (for the frame's pointer events).
@@ -127,6 +136,9 @@ struct Outbox final {
     stxlib::Optional<HostedPublishedRecord> state{};
     stxlib::Optional<HostedMenuRecord> menu{};
     stx::Vector<HostedAutomationReplyRecord> replies{};
+    // The manager's thread ran its host work since the last flush: the
+    // document is responsive, which a heartbeat tells the frame.
+    bool alive{};
 };
 
 bool same_menu(const HostedMenuRecord& left, const HostedMenuRecord& right) noexcept {
@@ -389,6 +401,10 @@ private:
     // applied becomes the manager's resize record, so the document lays
     // out again once per change (the frame's resize), never per message.
     void apply_configure();
+    // Pump thread: when no document frame went for heartbeat_interval,
+    // posts the manager's thread host work, whose run marks the outbox
+    // alive (host_work); the flush then sends the heartbeat.
+    void ask_alive();
     // Pump thread: sends what the outbox holds.
     void flush_outbox();
     void send_frame(const PendingFrame& frame);
@@ -399,6 +415,9 @@ private:
     // The configure the manager runs at: start's, then apply_configure's
     // (the pump thread's after start).
     HostedConfigureRecord applied_{};
+    // The pump thread's: when ask_alive next asks (a document frame sent
+    // moves it on).
+    std::chrono::steady_clock::time_point next_alive_{};
     stxlib::Thread pump_{};
     // The routed calls' thread: it blocks while a call runs on the UI
     // thread, which neither the pump nor the UI thread may.
@@ -965,11 +984,14 @@ void HostedSurfaceHost::host_work() {
     stx::Vector<HostedSemanticActionRecord> actions{};
     {
         const stxlib::ScopedLock lock(mutex_);
+        // The manager's thread is here, so the document responds.
+        outbox_.alive = true;
         environment = std::move(environment_);
         environment_ = stxlib::Optional<HostedEnvironmentRecord>::none();
         actions = std::move(actions_);
         actions_ = stx::Vector<HostedSemanticActionRecord>{};
     }
+    (*client_).wake();
     for (const HostedSemanticActionRecord& action : actions.view()) {
         run_semantic_action(action);
     }
@@ -1111,18 +1133,19 @@ void HostedSurfaceHost::pump_loop(const stxlib::StopSignal& stop) {
     HostedClient& client = *client_;
     std::vector<HostedClientInput> inputs{};
     std::chrono::steady_clock::time_point next_frame = std::chrono::steady_clock::now() + frame_interval;
+    next_alive_ = std::chrono::steady_clock::now() + heartbeat_interval;
     for (;;) {
         bool frames = false;
         {
             const stxlib::ScopedLock lock(mutex_);
             frames = frames_wanted_;
         }
-        std::chrono::milliseconds wait = idle_wait;
-        if (frames) {
-            const std::chrono::steady_clock::duration left = next_frame - std::chrono::steady_clock::now();
-            wait = std::max(std::chrono::milliseconds(0),
-                            std::chrono::duration_cast<std::chrono::milliseconds>(left));
-        }
+        // Until the next display frame (while frames are wanted) or the
+        // next liveness question, rounded up so the wait never ends early.
+        const std::chrono::steady_clock::time_point until = frames ? std::min(next_frame, next_alive_) : next_alive_;
+        const std::chrono::steady_clock::duration left = until - std::chrono::steady_clock::now();
+        const std::chrono::milliseconds wait =
+            std::max(std::chrono::milliseconds(0), std::chrono::ceil<std::chrono::milliseconds>(left));
         const bool running = client.pump(wait);
         inputs.clear();
         client.take_input(inputs);
@@ -1130,6 +1153,7 @@ void HostedSurfaceHost::pump_loop(const stxlib::StopSignal& stop) {
             take_input(input);
         }
         apply_configure();
+        ask_alive();
         if (frames && std::chrono::steady_clock::now() >= next_frame) {
             surface_detail::SurfaceInputRecord tick{};
             tick.kind = surface_detail::SurfaceInputKind::frame;
@@ -1155,6 +1179,18 @@ void HostedSurfaceHost::pump_loop(const stxlib::StopSignal& stop) {
         }
         flush_outbox();
     }
+}
+
+void HostedSurfaceHost::ask_alive() {
+    const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
+    if (now < next_alive_) {
+        return;
+    }
+    next_alive_ = now + heartbeat_interval;
+    // A level record: a question not yet answered is not asked twice.
+    surface_detail::SurfaceInputRecord work{};
+    work.kind = surface_detail::SurfaceInputKind::host_work;
+    static_cast<void>(queue_.post(std::move(work)));
 }
 
 void HostedSurfaceHost::apply_configure() {
@@ -1371,7 +1407,10 @@ void HostedSurfaceHost::send_frame(const PendingFrame& frame) {
     record.opaque = frame.opaque;
     record.row_bytes = static_cast<std::uint64_t>(frame.width) * 4U;
     if (frame.document) {
-        static_cast<void>(client.publish(record));
+        // A document frame is the frame's sign of life itself.
+        if (client.publish(record)) {
+            next_alive_ = std::chrono::steady_clock::now() + heartbeat_interval;
+        }
     } else {
         static_cast<void>(client.publish_layer_frame(frame.layer, record));
     }
@@ -1457,6 +1496,9 @@ void HostedSurfaceHost::flush_outbox() {
     }
     for (const CloseAnswer& answer : taken.answers.view()) {
         static_cast<void>(client.answer_close(answer.query, answer.allowed));
+    }
+    if (taken.alive) {
+        static_cast<void>(client.heartbeat());
     }
 }
 
