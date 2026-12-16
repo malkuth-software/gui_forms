@@ -71,7 +71,7 @@
         <span anchor="0 0" columns="2"/>
         <flex-panel id="gallery.live-surfaces.producer.buttons"
             cell="0 0"
-            style="flex-direction: row; column-gap: 12px; align-items: center">
+            style="flex-direction: row; flex-wrap: wrap; row-gap: 12px; column-gap: 12px; align-items: center">
           <button id="gallery.live-surfaces.start"
               text="Start producer"
               visual-style="accent"
@@ -124,7 +124,7 @@
       <flex-panel id="gallery.live-surfaces.sub-surface.content"
           dock="fill"
           padding="8 22 12 22"
-          style="flex-direction: row; align-items: flex-start; column-gap: 20px">
+          style="flex-direction: row; flex-wrap: wrap; row-gap: 12px; align-items: flex-start; column-gap: 20px">
         <sub-surface-host id="gallery.live-surfaces.sub-surface.host"
             accessible-name="Threaded sub-surface"
             item-style="width: 340px; height: 82px"/>

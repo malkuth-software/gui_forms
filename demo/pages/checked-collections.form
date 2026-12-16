@@ -27,9 +27,10 @@
         classes="muted body"
         text-wrapping="word"/>
 
-    <grid-panel id="gallery.checked.row-1"
-        style="grid-template-columns: 1fr 1fr; column-gap: 20px">
+    <flex-panel id="gallery.checked.row-1"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
       <group-box id="gallery.checked.deliberate"
+          item-style="flex-grow: 1; flex-basis: 0px"
           text="CheckedListBox · deliberate two-click policy"
           classes="paper group-caption">
         <grid-panel id="gallery.checked.deliberate.content"
@@ -49,6 +50,7 @@
       </group-box>
 
       <group-box id="gallery.checked.immediate"
+          item-style="flex-grow: 1; flex-basis: 0px"
           text="CheckedListBox · CheckOnClick + extended selection"
           classes="paper group-caption">
         <grid-panel id="gallery.checked.immediate.content"
@@ -67,25 +69,26 @@
               vertical-alignment="start"/>
         </grid-panel>
       </group-box>
-    </grid-panel>
+    </flex-panel>
 
     <group-box id="gallery.checked.commands"
         text="Check-state commands and ordered telemetry"
         classes="paper group-caption">
-      <grid-panel id="gallery.checked.commands.content"
+      <flex-panel id="gallery.checked.commands.content"
           dock="fill"
           padding="8 22 12 22"
-          style="grid-template-columns: auto 1fr; align-items: center; column-gap: 30px">
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 30px; row-gap: 16px; align-items: center">
         <!-- One CommandBar instead of a hand-rolled button row: one group
            notification, a single roving tab stop, and Arrow-key movement. -->
         <command-bar id="gallery.checked.command"
             accessible-name="Check-state commands"/>
         <label id="gallery.checked.status"
+            item-style="flex-grow: 1; flex-basis: 0px"
             text="Ready · pre-change event precedes committed state"
             classes="positive note-medium"
             text-wrapping="word"
             vertical-alignment="start"/>
-      </grid-panel>
+      </flex-panel>
     </group-box>
 
     <group-box id="gallery.checked.list-view"
@@ -114,10 +117,10 @@
     <group-box id="gallery.checked.combo"
         text="CheckedComboBox · several items chosen in one field"
         classes="paper group-caption">
-      <grid-panel id="gallery.checked.combo.content"
+      <flex-panel id="gallery.checked.combo.content"
           dock="fill"
           padding="8 24 12 24"
-          style="grid-template-columns: auto auto 1fr; align-items: center; column-gap: 20px">
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px; align-items: center">
         <label id="gallery.checked.combo.caption"
             text="Columns"
             classes="muted emphasis"/>
@@ -126,10 +129,11 @@
             placeholder-text="No columns"
             item-style="width: 300px"/>
         <label id="gallery.checked.combo.status"
+            item-style="flex-grow: 1; flex-basis: 0px"
             text="Open the list and tick the columns to show"
             classes="positive emphasis"
             text-wrapping="word"/>
-      </grid-panel>
+      </flex-panel>
     </group-box>
   </flex-panel>
 </scaled-panel>

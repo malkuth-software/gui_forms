@@ -64,9 +64,10 @@
       </grid-panel>
     </group-box>
 
-    <grid-panel id="gallery.notices.lower"
-        style="grid-template-columns: 1fr 1fr; column-gap: 20px">
+    <flex-panel id="gallery.notices.lower"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
       <group-box id="gallery.notices.badges"
+          item-style="flex-grow: 1; flex-basis: 0px"
           text="Badge · counts, the maximum and dots"
           classes="paper group-caption">
         <grid-panel id="gallery.notices.badges.content"
@@ -97,6 +98,7 @@
       </group-box>
 
       <group-box id="gallery.notices.empty"
+          item-style="flex-grow: 1; flex-basis: 0px"
           text="EmptyState · nothing to show"
           classes="paper group-caption">
         <flex-panel id="gallery.notices.empty.content"
@@ -109,6 +111,6 @@
               item-style="flex-grow: 1"/>
         </flex-panel>
       </group-box>
-    </grid-panel>
+    </flex-panel>
   </flex-panel>
 </scaled-panel>

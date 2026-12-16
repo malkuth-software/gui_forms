@@ -28,9 +28,10 @@
         text-wrapping="word"
         vertical-alignment="start"/>
 
-    <grid-panel id="gallery.theme-settings.row-1"
-        style="grid-template-columns: 1fr 2fr; column-gap: 20px">
+    <flex-panel id="gallery.theme-settings.row-1"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
       <group-box id="gallery.theme-settings.themes-group"
+          item-style="flex-grow: 1; flex-basis: 0px"
           text="Theme"
           classes="paper group-caption">
         <flex-panel id="gallery.theme-settings.themes-group.content"
@@ -55,10 +56,12 @@
       </group-box>
 
       <flex-panel id="gallery.theme-settings.right"
+          item-style="flex-grow: 2; flex-basis: 0px"
           style="flex-direction: column; row-gap: 16px">
-        <grid-panel id="gallery.theme-settings.row-2"
-            style="grid-template-columns: 1fr 1fr; column-gap: 20px">
+        <flex-panel id="gallery.theme-settings.row-2"
+            style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
           <group-box id="gallery.theme-settings.scheme-group"
+              item-style="flex-grow: 1; flex-basis: 0px"
               text="Color scheme"
               classes="paper group-caption">
             <flex-panel id="gallery.theme-settings.scheme-group.content"
@@ -86,6 +89,7 @@
             </flex-panel>
           </group-box>
           <group-box id="gallery.theme-settings.scope-group"
+              item-style="flex-grow: 1; flex-basis: 0px"
               text="Applies to"
               classes="paper group-caption">
             <flex-panel id="gallery.theme-settings.scope-group.content"
@@ -112,7 +116,7 @@
                   vertical-alignment="start"/>
             </flex-panel>
           </group-box>
-        </grid-panel>
+        </flex-panel>
 
         <group-box id="gallery.theme-settings.preview"
             text="Preview"
@@ -170,7 +174,7 @@
           </grid-panel>
         </group-box>
       </flex-panel>
-    </grid-panel>
+    </flex-panel>
 
     <group-box id="gallery.theme-settings.state-group"
         text="In effect"

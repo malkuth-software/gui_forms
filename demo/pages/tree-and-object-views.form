@@ -32,22 +32,23 @@
     <group-box id="gallery.tree.location"
         text="BreadcrumbTrail · follows the tree selection; F2 edits the exact path"
         classes="paper group-caption">
-      <grid-panel id="gallery.tree.location.content"
+      <flex-panel id="gallery.tree.location.content"
           dock="fill"
           padding="8 22 12 22"
-          style="grid-template-columns: 1fr auto; align-items: center; column-gap: 22px">
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 22px; row-gap: 16px; align-items: center">
         <breadcrumb-trail id="gallery.tree.trail"
             accessible-name="Current folder"
-            item-style="height: 28px"/>
+            item-style="height: 28px; flex-grow: 1; flex-basis: 0px"/>
         <choice-group id="gallery.tree.view-mode"
             accessible-name="Object view mode"
             item-style="width: 176px; height: 32px"/>
-      </grid-panel>
+      </flex-panel>
     </group-box>
 
-    <grid-panel id="gallery.tree.row-1"
-        style="grid-template-columns: 300fr 330fr 272fr; column-gap: 14px">
+    <flex-panel id="gallery.tree.row-1"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 14px; row-gap: 16px">
       <group-box id="gallery.tree.folders-group"
+          item-style="flex-grow: 300; flex-basis: 0px"
           text="TreeView · folders"
           classes="paper group-caption">
         <grid-panel id="gallery.tree.folders-group.content"
@@ -60,6 +61,7 @@
         </grid-panel>
       </group-box>
       <group-box id="gallery.tree.objects-group"
+          item-style="flex-grow: 330; flex-basis: 0px"
           text="ObjectView · children of the selected folder"
           classes="paper group-caption">
         <grid-panel id="gallery.tree.objects-group.content"
@@ -72,6 +74,7 @@
         </grid-panel>
       </group-box>
       <group-box id="gallery.tree.ledger-group"
+          item-style="flex-grow: 272; flex-basis: 0px"
           text="CorrespondenceView · files under the folder"
           classes="paper group-caption">
         <grid-panel id="gallery.tree.ledger-group.content"
@@ -83,7 +86,7 @@
               item-style="height: 404px"/>
         </grid-panel>
       </group-box>
-    </grid-panel>
+    </flex-panel>
 
     <label id="gallery.tree.status"
         text="Ready"
@@ -105,38 +108,40 @@
     <group-box id="gallery.tree.tree-list-group"
         text="TreeListView · the whole project as a tree with columns and check boxes, sorted within siblings"
         classes="paper group-caption">
-      <grid-panel id="gallery.tree.tree-list-group.content"
+      <flex-panel id="gallery.tree.tree-list-group.content"
           dock="fill"
           padding="8 18 16 18"
-          style="grid-template-columns: 640fr 228fr; column-gap: 22px; align-items: start">
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 22px; row-gap: 16px; align-items: flex-start">
         <tree-list-view id="gallery.tree.tree-list"
             accessible-name="Project tree with details"
             check-boxes="true"
-            item-style="height: 248px"/>
+            item-style="height: 248px; flex-grow: 640; flex-basis: 0px"/>
         <label id="gallery.tree.tree-list.note"
+            item-style="flex-grow: 228; flex-basis: 0px"
             text="Click a header to sort each folder's children; drag a header to move its column or a divider to resize. Left and Right collapse and expand; * expands a whole folder. A check box checks its whole folder; a partly checked folder shows indeterminate."
             classes="muted note"
             text-wrapping="word"
             vertical-alignment="start"/>
-      </grid-panel>
+      </flex-panel>
     </group-box>
 
     <group-box id="gallery.tree.messages-group"
         text="VirtualRowsView · 4,000 seeded messages of varying height, measured only as they are shown"
         classes="paper group-caption">
-      <grid-panel id="gallery.tree.messages-group.content"
+      <flex-panel id="gallery.tree.messages-group.content"
           dock="fill"
           padding="8 18 16 18"
-          style="grid-template-columns: 640fr 228fr; column-gap: 22px; align-items: start">
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 22px; row-gap: 16px; align-items: flex-start">
         <virtual-rows-view id="gallery.tree.messages"
             accessible-name="Message history"
-            item-style="height: 248px"/>
+            item-style="height: 248px; flex-grow: 640; flex-basis: 0px"/>
         <label id="gallery.tree.messages.note"
+            item-style="flex-grow: 228; flex-basis: 0px"
             text="Every row starts at an estimated height and is measured when it first comes near the view; the rows on screen keep their place while those above are measured. Up, Down, Page Up, Page Down, Home and End move the selection; Enter activates it."
             classes="muted note"
             text-wrapping="word"
             vertical-alignment="start"/>
-      </grid-panel>
+      </flex-panel>
     </group-box>
   </flex-panel>
 </scaled-panel>

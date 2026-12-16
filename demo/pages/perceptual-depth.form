@@ -25,9 +25,10 @@
         classes="muted body"
         text-wrapping="word"/>
 
-    <grid-panel id="gallery.depth.row-1"
-        style="grid-template-columns: 1fr 1fr; column-gap: 20px">
+    <flex-panel id="gallery.depth.row-1"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
       <flex-panel id="gallery.depth.light.ladder"
+          item-style="flex-grow: 1; flex-basis: 0px"
           style="flex-direction: column; row-gap: 4px">
         <label id="gallery.depth.light.caption" text="Light" classes="body-emphasis"/>
         <panel id="gallery.depth.light.back.plate" item-style="height: 34px">
@@ -56,6 +57,7 @@
         </panel>
       </flex-panel>
       <flex-panel id="gallery.depth.dark.ladder"
+          item-style="flex-grow: 1; flex-basis: 0px"
           style="flex-direction: column; row-gap: 4px">
         <label id="gallery.depth.dark.caption" text="Dark" classes="body-emphasis"/>
         <panel id="gallery.depth.dark.back.plate" item-style="height: 34px">
@@ -83,18 +85,19 @@
           </flex-panel>
         </panel>
       </flex-panel>
-    </grid-panel>
+    </flex-panel>
 
-    <grid-panel id="gallery.depth.row-2"
-        style="grid-template-columns: 1fr auto; column-gap: 20px; align-items: center">
+    <flex-panel id="gallery.depth.row-2"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px; align-items: center">
       <label id="gallery.depth.summary"
+          item-style="flex-grow: 1; flex-basis: 0px"
           text="No theme read yet"
           classes="body-emphasis"/>
       <button id="gallery.depth.measure"
           text="Measure again"
           visual-style="command"
           item-style="min-width: 150px"/>
-    </grid-panel>
+    </flex-panel>
     <text-box id="gallery.depth.report"
         accessible-name="Depth report"
         multiline="true"

@@ -35,7 +35,7 @@
           padding="12 22 16 22"
           style="flex-direction: column; row-gap: 16px">
         <flex-panel id="gallery.spinners.row"
-            style="flex-direction: row; column-gap: 32px; align-items: center">
+            style="flex-direction: row; flex-wrap: wrap; row-gap: 12px; column-gap: 32px; align-items: center">
           <spinner id="gallery.spinners.small"
               accessible-name="Loading, small"
               item-style="width: 16px; height: 16px"/>
@@ -87,7 +87,7 @@
               item-style="min-width: 140px"/>
         </flex-panel>
         <flex-panel id="gallery.rings.busy-row"
-            style="flex-direction: row; column-gap: 36px; align-items: center">
+            style="flex-direction: row; flex-wrap: wrap; row-gap: 12px; column-gap: 36px; align-items: center">
           <progress-ring id="gallery.rings.busy"
               accessible-name="Working"
               indeterminate="true"

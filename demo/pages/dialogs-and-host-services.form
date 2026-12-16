@@ -148,12 +148,12 @@
     <group-box id="gallery.host.task-dialog"
         text="TaskDialog, ThreadExceptionDialog and the input box · in-window owned dialogs, the same on every host"
         classes="paper group-caption">
-      <grid-panel id="gallery.host.task-dialog.content"
+      <flex-panel id="gallery.host.task-dialog.content"
           dock="fill"
           padding="8 16 12 16"
-          style="grid-template-columns: auto 1fr; column-gap: 16px; align-items: center">
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 16px; row-gap: 16px; align-items: center">
         <flex-panel id="gallery.host.task-dialog.buttons"
-            style="flex-direction: row; column-gap: 10px">
+            style="flex-direction: row; flex-wrap: wrap; row-gap: 10px; column-gap: 10px">
           <button id="gallery.host.task-dialog.show"
               text="Show task dialog"
               visual-style="accent"
@@ -168,6 +168,7 @@
               item-style="min-width: 112px"/>
         </flex-panel>
         <flex-panel id="gallery.host.task-dialog.options"
+            item-style="flex-grow: 1; flex-basis: 0px"
             style="flex-direction: column; row-gap: 8px">
           <label id="gallery.host.task-dialog.note"
               text="Each reports its result in closed: a button ID, cancel and abort, or the typed text."
@@ -176,7 +177,7 @@
           <check-box id="gallery.host.task-dialog.native"
               text="Open the task and font dialogs as native popup windows"/>
         </flex-panel>
-      </grid-panel>
+      </flex-panel>
     </group-box>
 
     <group-box id="gallery.host.notify-icon"

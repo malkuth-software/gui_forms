@@ -25,12 +25,13 @@
         classes="muted body"
         text-wrapping="word"/>
 
-    <grid-panel id="gallery.help-book.row-1"
-        style="grid-template-columns: 2fr 1fr; column-gap: 20px; align-items: start">
+    <flex-panel id="gallery.help-book.row-1"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px; align-items: flex-start">
       <panel id="gallery.help-book.viewer-host"
           accessible-name="Help viewer"
-          item-style="height: 556px"/>
+          item-style="height: 556px; flex-grow: 2; flex-basis: 0px"/>
       <flex-panel id="gallery.help-book.side"
+          item-style="flex-grow: 1; flex-basis: 0px"
           style="flex-direction: column; row-gap: 12px">
         <panel id="gallery.help-book.popup-host"
             accessible-name="Paper popup"
@@ -40,6 +41,6 @@
             classes="muted body"
             text-wrapping="word"/>
       </flex-panel>
-    </grid-panel>
+    </flex-panel>
   </flex-panel>
 </scaled-panel>

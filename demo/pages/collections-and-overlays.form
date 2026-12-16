@@ -25,9 +25,10 @@
         classes="muted body"
         text-wrapping="word"/>
 
-    <grid-panel id="gallery.collections.row-1"
-        style="grid-template-columns: 1fr 1fr; column-gap: 20px">
+    <flex-panel id="gallery.collections.row-1"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
       <group-box id="gallery.collections.single"
+          item-style="flex-grow: 1; flex-basis: 0px"
           text="ListBox · single selection"
           classes="paper group-caption">
         <grid-panel id="gallery.collections.single.content"
@@ -41,6 +42,7 @@
       </group-box>
 
       <group-box id="gallery.collections.multi"
+          item-style="flex-grow: 1; flex-basis: 0px"
           text="ListBox · extended selection"
           classes="paper group-caption">
         <grid-panel id="gallery.collections.multi.content"
@@ -53,7 +55,7 @@
               item-style="height: 280px"/>
         </grid-panel>
       </group-box>
-    </grid-panel>
+    </flex-panel>
 
     <group-box id="gallery.collections.combos"
         text="ComboBox · retained overlay"

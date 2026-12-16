@@ -48,11 +48,12 @@
     <group-box id="gallery.tabs.variants"
         text="Alignment and appearance matrix"
         classes="paper group-caption">
-      <grid-panel id="gallery.tabs.variants.content"
+      <flex-panel id="gallery.tabs.variants.content"
           dock="fill"
           padding="8 20 12 20"
-          style="grid-template-columns: 1fr 1fr 1fr; column-gap: 23px">
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 23px; row-gap: 16px">
         <flex-panel id="gallery.tabs.variants.column-0"
+            item-style="flex-grow: 1; flex-basis: 0px"
             style="flex-direction: column; row-gap: 4px">
           <label id="gallery.tabs.variant.caption.0"
               text="Bottom · buttons"
@@ -62,6 +63,7 @@
               item-style="height: 148px"/>
         </flex-panel>
         <flex-panel id="gallery.tabs.variants.column-1"
+            item-style="flex-grow: 1; flex-basis: 0px"
             style="flex-direction: column; row-gap: 4px">
           <label id="gallery.tabs.variant.caption.1"
               text="Left · flat"
@@ -71,6 +73,7 @@
               item-style="height: 148px"/>
         </flex-panel>
         <flex-panel id="gallery.tabs.variants.column-2"
+            item-style="flex-grow: 1; flex-basis: 0px"
             style="flex-direction: column; row-gap: 4px">
           <label id="gallery.tabs.variant.caption.2"
               text="Right · normal"
@@ -79,7 +82,7 @@
               accessible-name="Right · normal tabs"
               item-style="height: 148px"/>
         </flex-panel>
-      </grid-panel>
+      </flex-panel>
     </group-box>
 
     <group-box id="gallery.tabs.strip.group"
