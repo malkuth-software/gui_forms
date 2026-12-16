@@ -1054,6 +1054,25 @@ void SurfaceRoot::clear_key_bindings() {
     release_empty_overrides();
 }
 
+void SurfaceRoot::set_hit_slop(bool enabled) {
+    require_root_thread("hit slop");
+    if (hit_slop_requested_ == enabled) {
+        return;
+    }
+    // Recorded here, applied at the settle (apply_hit_slop): the seams'
+    // hit bands are laid out by their containers' arrange, and every other
+    // site reads the setting when it hit-tests, so the tree is arranged and
+    // hit-tested again. Nothing is measured or painted again.
+    hit_slop_requested_ = enabled;
+    if (root_) {
+        mark_subtree_dirty(*root_, Dirty::arrange | Dirty::hit_test);
+    }
+}
+
+void SurfaceRoot::apply_hit_slop() noexcept {
+    hit_slop_ = hit_slop_requested_;
+}
+
 void SurfaceRoot::set_text_scale(double text_scale) {
     PresentationSettings settings = presentation_base_;
     settings.text_scale = text_scale;

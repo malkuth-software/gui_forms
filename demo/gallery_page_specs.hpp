@@ -46,7 +46,7 @@ inline constexpr std::array<std::string_view, 4> gallery_bridge_panel_pages{
 
 // Form-document pages first (their content is declared in gallery.form), then the
 // pages migrated from the retired Complete Showcase in their former order.
-inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 64U : 60U> gallery_pages {{
+inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 65U : 61U> gallery_pages {{
     {"basics", "Basic controls",
      "Form-document group of public TextBox, Button, CheckBox, RadioButton, LinkLabel and Label instances plus a composed UserControl lifecycle card.",
      false, "Information display"},
@@ -248,6 +248,12 @@ inline constexpr std::array<GalleryPageSpec, gallery_has_bridge_panels ? 64U : 6
     {"chart-marks", "Candlestick, radar, Sankey",
      "Three chart marks as PlotView series, with the plot's axes, pan, zoom, fit and theme.",
      false, "Drawing"},
+    // The parts that take presses outside what they draw, and those small
+    // for a finger, in a mail window (owner, 2026-12-15).
+    {"hit-areas", "Hit areas",
+     "A mail window's seams, column dividers, expanders, check box and small buttons, tried with and without "
+     "their hit slop, with their hit areas and touch padding outlined.",
+     true, "Diagnostics"},
 }};
 
 [[nodiscard]] constexpr const GalleryPageSpec* find_gallery_page(std::string_view id) noexcept

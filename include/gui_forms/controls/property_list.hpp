@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/diagnostics/hit_areas/hit_areas.hpp"
 #include "gui_forms/inspection/inspection_types.hpp"
 #include "gui_forms/controls/property_list_capabilities.hpp"
 #include "gui_forms/types/string/string.hpp"
@@ -69,6 +70,9 @@ public:
     [[nodiscard]] bool content_scrolls() const noexcept override;
     void on_paint(Painter& painter, Rect local_damage) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // Each shown expander's hit area (collect_hit_areas): a group's and an
+    // expandable row's 10-unit square, and where a press on it lands.
+    void append_hit_areas(std::vector<HitArea>& areas) const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
     // The names shortened with an ellipsis, each with its full name as its
     // tooltip (as Windows Forms' PropertyGrid shows it).

@@ -139,6 +139,7 @@ enum class ReadSettle : std::uint8_t {
 };
 struct DispatcherState;
 struct ControlSemanticFacts;
+struct HitArea;
 struct ControlInlineStyle;
 struct ControlThemeSheet;
 class CompositeLook;
@@ -847,6 +848,10 @@ public:
         return auto_size_changed_;
     }
     [[nodiscard]] virtual Size get_preferred_size(Size proposed);
+    // The parts this control takes presses on outside what it draws, for the
+    // hit-area diagnostic (collect_hit_areas). A control with hit slop reports
+    // its own, with the function its hit test uses; by default none.
+    virtual void append_hit_areas(std::vector<HitArea>& areas) const;
 
     // Per-control layout transactions are independent from Window update
     // scopes. Nested suspension preserves committed geometry; the final

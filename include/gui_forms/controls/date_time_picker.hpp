@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/diagnostics/hit_areas/hit_areas.hpp"
 #include "gui_forms/controls/date_time_format_provider.hpp"
 #include "gui_forms/controls/date_time_picker_values.hpp"
 #include "gui_forms/controls/panel.hpp"
@@ -17,6 +18,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace gui_forms {
 
@@ -60,6 +62,9 @@ public:
     void on_focus_changed(bool focused) override;
     void on_activate() override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // The check box's hit area while it shows (collect_hit_areas): the
+    // 14-unit box drawn, and where a press on it lands.
+    void append_hit_areas(std::vector<HitArea>& areas) const override;
     bool on_semantic_action(SemanticAction action,
                             std::string_view action_value) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
@@ -116,6 +121,10 @@ private:
     enum class HitPart : std::uint8_t { none, check, body, arrow_up, arrow_down };
 
     [[nodiscard]] HitPart part_at(Point absolute) const noexcept;
+    // The check box in reading order (left to right) on a field `height`
+    // tall: drawn, its 14-unit box; where a press on it lands, with `slop`
+    // the field's first 25 units over its height, without the box alone.
+    [[nodiscard]] static Rect check_box_area(double height, bool slop, bool drawn) noexcept;
     void step_days(std::int32_t days);
     void open_drop_down();
     void close_drop_down();

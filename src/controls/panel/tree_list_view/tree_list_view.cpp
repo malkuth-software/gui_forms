@@ -2170,18 +2170,43 @@ void TreeListView::on_paint(Painter& painter, Rect) {
     }
 }
 
+void TreeListView::append_hit_areas(std::vector<HitArea>& areas) const {
+    const Layout& placed = layout();
+    if (placed.header.empty()) {
+        return;
+    }
+    const double reach = divider_reach * placed.scale;
+    const bool slop = surface_root() == nullptr || (*surface_root()).hit_slop();
+    const ScaleFrame frame = committed_window_frame();
+    for (std::size_t column = 0; column < columns_.size(); ++column) {
+        if (!column_visible(placed, column)) {
+            continue;
+        }
+        const Rect cell = column_cell(placed, column);
+        const Rect drawn = details_detail::column_header_geometry(cell, placed.header, false, placed.scale).divider;
+        const Rect hit = details_detail::divider_hit_area(cell, placed.header, placed.scale, reach, slop);
+        HitArea area{};
+        area.runtime_id = runtime_id().value;
+        area.part = "column_divider";
+        area.drawn = frame_to_outer(frame, details_detail::shown_rect(drawn, placed.well, placed.mirrored));
+        area.hit = frame_to_outer(frame, details_detail::shown_rect(hit, placed.well, placed.mirrored));
+        areas.push_back(area);
+    }
+}
+
 // -- input ---------------------------------------------------------------------------
 
 TreeListView::Hit TreeListView::hit_test(const Layout& placed, Point local) const {
     Hit hit;
     if (!placed.header.empty() && placed.header.contains(local)) {
         const double reach = divider_reach * placed.scale;
+        const bool slop = surface_root() == nullptr || (*surface_root()).hit_slop();
         for (std::size_t column = 0; column < columns_.size(); ++column) {
             if (!column_visible(placed, column)) {
                 continue;
             }
             const Rect cell = column_cell(placed, column);
-            if (std::abs(local.x - (cell.x + cell.width)) <= reach) {
+            if (details_detail::divider_hit_area(cell, placed.header, placed.scale, reach, slop).contains(local)) {
                 hit.zone = HitZone::divider;
                 hit.index = column;
                 return hit;

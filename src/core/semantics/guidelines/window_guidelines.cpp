@@ -687,12 +687,18 @@ void check_target_sizes(const SemanticSnapshot& snapshot, std::vector<WindowGuid
     }
 }
 
-void check_touch_target_sizes(const SemanticSnapshot& snapshot, std::vector<WindowGuidelineFinding>& findings) {
-    std::vector<const SemanticNode*> nodes{};
-    std::vector<bool> cut{};
+namespace {
+
+// The touch layout of `snapshot`'s pointer targets (lay_out_touch_targets):
+// `nodes` and `cut` in snapshot order, `targets` and `regions` topmost
+// first, so node `index` is target `nodes.size() - 1 - index`. False, the
+// targets and regions empty, for no targets or more than
+// maximum_hit_targets.
+bool lay_out_touch(const SemanticSnapshot& snapshot, std::vector<const SemanticNode*>& nodes, std::vector<bool>& cut,
+                   std::vector<HitTarget>& targets, std::vector<HitRegion>& regions) {
     collect_targets(snapshot.roots, nullptr, nodes, cut);
     if (nodes.empty() || nodes.size() > maximum_hit_targets) {
-        return;
+        return false;
     }
     // The window: the hull of the snapshot's roots; no touch arrives
     // outside it.
@@ -705,12 +711,45 @@ void check_touch_target_sizes(const SemanticSnapshot& snapshot, std::vector<Wind
         room = Rect{left, top, right - left, bottom - top};
     }
     // Topmost first: the snapshot lists a node before what lies on it.
-    std::vector<HitTarget> targets(nodes.size());
+    targets.assign(nodes.size(), HitTarget{});
     for (std::size_t index = 0U; index < nodes.size(); ++index) {
         targets[nodes.size() - 1U - index].bounds = (*nodes[index]).bounds;
     }
-    std::vector<HitRegion> regions(targets.size());
-    if (!assign_hit_regions(targets, room, regions)) {
+    regions.assign(targets.size(), HitRegion{});
+    const bool laid_out = assign_hit_regions(targets, room, regions);
+    if (!laid_out) {
+        targets.clear();
+        regions.clear();
+    }
+    return laid_out;
+}
+
+} // namespace
+
+void lay_out_touch_targets(const SemanticSnapshot& snapshot, std::vector<TouchTargetRegion>& regions) {
+    regions.clear();
+    std::vector<const SemanticNode*> nodes{};
+    std::vector<bool> cut{};
+    std::vector<HitTarget> targets{};
+    std::vector<HitRegion> laid{};
+    if (!lay_out_touch(snapshot, nodes, cut, targets, laid)) {
+        return;
+    }
+    regions.reserve(nodes.size());
+    for (std::size_t index = 0U; index < nodes.size(); ++index) {
+        const std::size_t placed = nodes.size() - 1U - index;
+        const bool meets = laid[placed].kind == HitRegionKind::larger ||
+                           hit_target_meets_minimum(targets, laid, placed);
+        regions.push_back({(*nodes[index]).runtime_id, (*nodes[index]).bounds, laid[placed], cut[index], meets});
+    }
+}
+
+void check_touch_target_sizes(const SemanticSnapshot& snapshot, std::vector<WindowGuidelineFinding>& findings) {
+    std::vector<const SemanticNode*> nodes{};
+    std::vector<bool> cut{};
+    std::vector<HitTarget> targets{};
+    std::vector<HitRegion> regions{};
+    if (!lay_out_touch(snapshot, nodes, cut, targets, regions)) {
         return;
     }
     for (std::size_t index = 0U; index < nodes.size(); ++index) {

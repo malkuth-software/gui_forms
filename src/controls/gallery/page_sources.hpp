@@ -36,10 +36,11 @@ namespace gui_forms::gallery::page_sources {
 // The window form's own pages, all declared in demo/gallery_form_pages.form.
 inline constexpr stx::Array<std::string_view, 4> window_form_pages{"basics", "values", "retained-rows", "instrument"};
 // The composition pages that share demo_parts.hpp.
-inline constexpr stx::Array<std::string_view, 8> composition_pages{"lookups-and-pickers", "media-and-motion",
+inline constexpr stx::Array<std::string_view, 9> composition_pages{"lookups-and-pickers", "media-and-motion",
                                                                    "navigation-patterns", "dashboard-pieces",
                                                                    "lcd-panes",           "authoring-pieces",
-                                                                   "workspaces-and-themes", "ui-templates"};
+                                                                   "workspaces-and-themes", "ui-templates",
+                                                                   "hit-areas"};
 // The graphics-engine exhibits that share graphics_exhibit.hpp and .cpp.
 inline constexpr stx::Array<std::string_view, 7> graphics_pages{"graphics-polygons", "graphics-curves",
                                                                 "graphics-paths",    "graphics-stress",
