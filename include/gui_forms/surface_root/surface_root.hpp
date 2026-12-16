@@ -212,6 +212,7 @@ class SurfaceEngineAccess;
 class SurfaceHandleAccess;
 class SurfaceHelpAccess;
 class SurfaceMouseRuleAccess;
+class SurfaceAutomationAccess;
 class SurfaceFrameAccess;
 
 // The WinForms mouse events whose raising offers the window's rules first
@@ -2575,6 +2576,7 @@ private:
     friend class detail::SurfaceHandleAccess;
     friend class detail::SurfaceHelpAccess;
     friend class detail::SurfaceMouseRuleAccess;
+    friend class detail::SurfaceAutomationAccess;
     friend class detail::SurfaceFrameAccess;
     friend struct detail::SurfaceRootLayoutProbe;
     // The root's kept cascades (style resolver; style_rows.hpp,

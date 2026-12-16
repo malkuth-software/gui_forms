@@ -170,6 +170,11 @@ struct FieldPlanFailure final {
 
 // An act prepared and checked, performed at a later dispatcher turn so that
 // a handler's modal loop never holds the call (study 14, "Modal loops").
+// How a model's focus act arrives: as the program's own act (unstated: a
+// semantic focus, which shows the focus cue), or as the keyboard's or the
+// pointer's, whose focus-visible rule it then follows.
+enum class FocusOrigin : std::uint8_t { unstated = 0, keyboard = 1, pointer = 2 };
+
 struct PreparedAct final {
     ActKind kind{ActKind::semantic};
     // The reply's first line after "ok: ".
@@ -180,6 +185,8 @@ struct PreparedAct final {
     std::string virtual_child{};
     SemanticAction action{SemanticAction::press};
     std::string value{};
+    // semantic focus: the modality the focus takes (act's origin).
+    FocusOrigin focus_origin{FocusOrigin::unstated};
     // command: the command's stable ID, found again when performed.
     std::string command_id{};
     // input: the events, delivered in order through the window's session;

@@ -49,6 +49,7 @@ No arguments.
 | `within` | string | no | an ancestor's stable ID, when the target's ID repeats |
 | `action` | one of `press`, `select`, `expand`, `collapse`, `focus`, `set_value`, `increment`, `decrement`, `show_menu`, `close`, `scroll_into_view`, `invoke_command` | no | the action; a node's own actions are in snapshot's actions= |
 | `value` | string | no | the new value, for set_value |
+| `origin` | one of `keyboard`, `pointer` | no | for focus: the modality it arrives with, as the user's Tab (the focus ring shows) or click (it does not); default the program's own focus, which shows it |
 | `terse` | boolean | no | true gives the reply's changes as counts |
 | `on_unsaved` | one of `save`, `discard` | no | The answer to a save changes? question the act raises: save or discard; without it the act stops at the question and replies with it. |
 
@@ -80,7 +81,7 @@ No arguments.
 
 ## `keyboard`
 
-**Keyboard.** Key chords ("Ctrl+S") and sequences, committed text, and composition, to the focused control or to a target focused first. Replies with what changed, as act does. An act: it takes control first; in a shared launch (--mcp-shared) your first act asks the user (a 10-second countdown that allows when it ends).
+**Keyboard.** Key chords ("Ctrl+S") and sequences, committed text, and composition, to the focused control or to a target focused first, through the program's own input path: each key arrives as the user's would, with the same routing and the same keyboard modality (Tab and Shift+Tab move focus and show the focus ring). Replies with what changed, as act does. An act: it takes control first; in a shared launch (--mcp-shared) your first act asks the user (a 10-second countdown that allows when it ends).
 
 | Argument | Type | Required | Meaning |
 |---|---|---|---|
@@ -139,14 +140,14 @@ No arguments.
 
 ## `inspect`
 
-**Inspect.** The program's state beyond the accessibility tree, in sections chosen with what: state, layout, paint, metrics, dispatcher, interaction, invalidation, session, schema, clipboard, contracts, guidelines, summary, layout_reasons, geometry, resources, events, versions, frame, parts. With a target the default is state, layout and schema; without one, metrics, dispatcher and interaction. A read: it needs no control.
+**Inspect.** The program's state beyond the accessibility tree, in sections chosen with what: state, layout, paint, alignment, metrics, dispatcher, interaction, invalidation, session, schema, clipboard, contracts, guidelines, summary, layout_reasons, resources, events, versions, frame, parts. With a target the default is state, layout and schema; without one, metrics, dispatcher and interaction. A read: it needs no control.
 
 | Argument | Type | Required | Meaning |
 |---|---|---|---|
 | `window` | string | no | a window's stable ID or title; default the active window |
 | `target` | string | no | a node's stable ID, or #r<n> for a runtime ID |
 | `within` | string | no | an ancestor's stable ID, when the target's ID repeats |
-| `what` | array of one of `state`, `layout`, `paint`, `alignment`, `metrics`, `dispatcher`, `interaction`, `invalidation`, `session`, `schema`, `clipboard`, `contracts`, `guidelines`, `summary`, `layout_reasons`, `geometry`, `resources`, `events`, `versions`, `frame`, `parts` | no | the sections shown, in this order |
+| `what` | array of one of `state`, `layout`, `paint`, `alignment`, `metrics`, `dispatcher`, `interaction`, `invalidation`, `session`, `schema`, `clipboard`, `contracts`, `guidelines`, `summary`, `layout_reasons`, `resources`, `events`, `versions`, `frame`, `parts` | no | the sections shown, in this order |
 
 ## `batch`
 
