@@ -991,7 +991,7 @@ gui_forms::SurfaceRoot
       Device pixels per logical unit. The host sets it from the display; a
       value that is not finite and positive throws ``std::invalid_argument``.
 
-   .. cpp:function:: const PresentationSettings& presentation_settings() const
+   .. cpp:function:: const PresentationSettings& presentation_settings() const noexcept
 
       Text scale, high contrast, reduced motion and sound preferences in
       force: the window's own settings (:cpp:func:`presentation_base <gui_forms::SurfaceRoot::presentation_base>`) with its
@@ -2612,7 +2612,17 @@ gui_forms::SurfaceRoot
 
       *Protected.*
 
-      Puts ``settings``, valid, in force (presentation_settings\_), with every consequence: remeasure, motion, backdrop, the scheme's theme and presentation_changed. False when a handler it raised destroyed the window (call_out.hpp): nothing of it may be touched then.
+      Puts ``settings``, valid, in force (presentation_settings\_) and runs its consequences now (settle_presentation_effects): the window's construction, which owes no settle. False when a handler it raised destroyed the window (call_out.hpp): nothing of it may be touched then.
+
+   .. cpp:function:: bool settle_presentation_effects()
+
+      *Protected.*
+
+      The settle's half: composes an owed write, then, when the settings in force differ from those the consequences last ran for (presentation_effected\_), runs them once (run_presentation_effects): remeasure, motion, overlays, backdrop, the scheme's theme, the band and presentation_changed. Called at the frame's settle and by perform_layout, never by a read. False when a handler destroyed the window.
+
+   .. cpp:function:: bool run_presentation_effects(const PresentationSettings& previous)
+
+      *Protected.*
 
    .. cpp:function:: KeyBindings& held_key_bindings()
 

@@ -233,7 +233,7 @@
     "SurfaceTreeAccess"
    ],
    "upward_names": [],
-   "upward_includes": 3
+   "upward_includes": 4
   },
   "core/control -> core/dispatcher": {
    "names": 4,
@@ -482,6 +482,17 @@
     "Theme"
    ]
   },
+  "core/tracker -> core/surface_root": {
+   "names": 1,
+   "exempt": [],
+   "sample": [
+    "SurfaceRoot"
+   ],
+   "upward_names": [
+    "SurfaceRoot"
+   ],
+   "upward_includes": 0
+  },
   "core/tracker -> core/presentation": {
    "names": 1,
    "exempt": [],
@@ -625,7 +636,13 @@
  "upward": {
   "core/control -> core/surface_root": {
    "names": [],
-   "includes": 3
+   "includes": 4
+  },
+  "core/tracker -> core/surface_root": {
+   "names": [
+    "SurfaceRoot"
+   ],
+   "includes": 0
   }
  }
 }
