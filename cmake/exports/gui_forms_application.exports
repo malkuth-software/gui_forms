@@ -1857,6 +1857,7 @@ __ZGVZN9gui_forms6detail16GeometryItemView*
 __ZGVZN9gui_forms6detail17ComponentLifetime*
 __ZGVZN9gui_forms6detail17ControlHelpFields*
 __ZGVZN9gui_forms6detail17FailureStatistics*
+__ZGVZN9gui_forms6detail17LibraryBlockGuard*
 __ZGVZN9gui_forms6detail17PopupInputForward*
 __ZGVZN9gui_forms6detail17RecordingServices*
 __ZGVZN9gui_forms6detail18GeometryLayoutView*
@@ -3875,6 +3876,7 @@ __ZGVZNK9gui_forms6detail16GeometryItemView*
 __ZGVZNK9gui_forms6detail17ComponentLifetime*
 __ZGVZNK9gui_forms6detail17ControlHelpFields*
 __ZGVZNK9gui_forms6detail17FailureStatistics*
+__ZGVZNK9gui_forms6detail17LibraryBlockGuard*
 __ZGVZNK9gui_forms6detail17PopupInputForward*
 __ZGVZNK9gui_forms6detail17RecordingServices*
 __ZGVZNK9gui_forms6detail18GeometryLayoutView*
@@ -8021,6 +8023,7 @@ __ZN9gui_forms6detail16well_formed_textE*
 __ZN9gui_forms6detail17ComponentLifetime*
 __ZN9gui_forms6detail17ControlHelpFields*
 __ZN9gui_forms6detail17FailureStatistics*
+__ZN9gui_forms6detail17LibraryBlockGuard*
 __ZN9gui_forms6detail17PopupInputForward*
 __ZN9gui_forms6detail17RecordingServices*
 __ZN9gui_forms6detail17fail_fast_at_gateB*
@@ -10311,6 +10314,7 @@ __ZNK[RO]9gui_forms6detail16GeometryItemView*
 __ZNK[RO]9gui_forms6detail17ComponentLifetime*
 __ZNK[RO]9gui_forms6detail17ControlHelpFields*
 __ZNK[RO]9gui_forms6detail17FailureStatistics*
+__ZNK[RO]9gui_forms6detail17LibraryBlockGuard*
 __ZNK[RO]9gui_forms6detail17PopupInputForward*
 __ZNK[RO]9gui_forms6detail17RecordingServices*
 __ZNK[RO]9gui_forms6detail18GeometryLayoutView*
@@ -12329,6 +12333,7 @@ __ZN[KRO]9gui_forms6detail16GeometryItemView*
 __ZN[KRO]9gui_forms6detail17ComponentLifetime*
 __ZN[KRO]9gui_forms6detail17ControlHelpFields*
 __ZN[KRO]9gui_forms6detail17FailureStatistics*
+__ZN[KRO]9gui_forms6detail17LibraryBlockGuard*
 __ZN[KRO]9gui_forms6detail17PopupInputForward*
 __ZN[KRO]9gui_forms6detail17RecordingServices*
 __ZN[KRO]9gui_forms6detail18GeometryLayoutView*
@@ -14347,6 +14352,7 @@ __ZT[VIST]N9gui_forms6detail16GeometryItemView*E
 __ZT[VIST]N9gui_forms6detail17ComponentLifetime*E
 __ZT[VIST]N9gui_forms6detail17ControlHelpFields*E
 __ZT[VIST]N9gui_forms6detail17FailureStatistics*E
+__ZT[VIST]N9gui_forms6detail17LibraryBlockGuard*E
 __ZT[VIST]N9gui_forms6detail17PopupInputForward*E
 __ZT[VIST]N9gui_forms6detail17RecordingServices*E
 __ZT[VIST]N9gui_forms6detail18GeometryLayoutView*E
@@ -16365,6 +16371,7 @@ __ZT[hvc]*9gui_forms6detail16GeometryItemView*
 __ZT[hvc]*9gui_forms6detail17ComponentLifetime*
 __ZT[hvc]*9gui_forms6detail17ControlHelpFields*
 __ZT[hvc]*9gui_forms6detail17FailureStatistics*
+__ZT[hvc]*9gui_forms6detail17LibraryBlockGuard*
 __ZT[hvc]*9gui_forms6detail17PopupInputForward*
 __ZT[hvc]*9gui_forms6detail17RecordingServices*
 __ZT[hvc]*9gui_forms6detail18GeometryLayoutView*
@@ -18383,6 +18390,7 @@ __ZZN9gui_forms6detail16GeometryItemView*
 __ZZN9gui_forms6detail17ComponentLifetime*
 __ZZN9gui_forms6detail17ControlHelpFields*
 __ZZN9gui_forms6detail17FailureStatistics*
+__ZZN9gui_forms6detail17LibraryBlockGuard*
 __ZZN9gui_forms6detail17PopupInputForward*
 __ZZN9gui_forms6detail17RecordingServices*
 __ZZN9gui_forms6detail18GeometryLayoutView*
@@ -20401,6 +20409,7 @@ __ZZNK9gui_forms6detail16GeometryItemView*
 __ZZNK9gui_forms6detail17ComponentLifetime*
 __ZZNK9gui_forms6detail17ControlHelpFields*
 __ZZNK9gui_forms6detail17FailureStatistics*
+__ZZNK9gui_forms6detail17LibraryBlockGuard*
 __ZZNK9gui_forms6detail17PopupInputForward*
 __ZZNK9gui_forms6detail17RecordingServices*
 __ZZNK9gui_forms6detail18GeometryLayoutView*

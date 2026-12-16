@@ -36,6 +36,7 @@
 // String streams are in library_streams.hpp, apart, so that a file that
 // needs only containers does not read <sstream>.
 
+#include "gui_forms/export/application_export.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <charconv>
@@ -121,7 +122,7 @@ using LibraryUnique = std::unique_ptr<Value, LibraryDeleter<Value>>;
 namespace detail {
 
 // Releases a block unless the construction it was taken for succeeded.
-class LibraryBlockGuard final {
+class GUI_FORMS_API LibraryBlockGuard final {
 public:
     explicit LibraryBlockGuard(void* const block) noexcept : block_(block) {}
     LibraryBlockGuard(const LibraryBlockGuard&) = delete;
