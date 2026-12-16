@@ -80,7 +80,7 @@ translation cannot clip them:
     accept-button="confirm.ok"
     cancel-button="confirm.cancel">
   <flex-panel id="confirm.root" padding="16"
-      style="justify-content: end; align-items: end; column-gap: 0.5rem; min-height: 6em">
+      style="justify-content: end; align-items: end; column-gap: 0.5rem">
     <button id="confirm.ok" text="OK"/>
     <button id="confirm.cancel" text="Cancel"/>
   </flex-panel>
