@@ -4,6 +4,7 @@
 #include "gui_forms/host.hpp"
 
 #include <memory>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host::linux_detail {
 
@@ -24,7 +25,7 @@ namespace gui_forms::host::linux_detail {
 // failed reply reports `failed`; ActionInvoked with the default action
 // reports `activated`; NotificationClosed reports `dismissed` unless the
 // notification was withdrawn or already reported.
-class LinuxDesktopNotifications final {
+class LinuxDesktopNotifications final : public LibraryAllocated {
 public:
     using Sink = Delegate<const HostDesktopNotificationEvent&>;
 

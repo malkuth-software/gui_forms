@@ -14,6 +14,7 @@
 #include <memory>
 #include <span>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 
 namespace gui_forms::render::text {
@@ -61,7 +62,7 @@ struct StagedShaping final {
 // the scratch's glyphs are not (the glyphs are STXlib's storage). Each
 // face's shaper keeps its own working buffer, grown to the longest run it
 // has shaped. Single-threaded: one shaping at a time.
-class ReusableShapeWorkspace final : public ShapingWorkspace {
+class ReusableShapeWorkspace final : public ShapingWorkspace, public LibraryAllocated {
 public:
     explicit ReusableShapeWorkspace(std::uint64_t engine_identity);
     ~ReusableShapeWorkspace() override;

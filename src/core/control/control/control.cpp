@@ -2474,7 +2474,7 @@ void Control::refresh_inline_style() {
 
 namespace detail {
 
-struct ControlThemeSheet final {
+struct ControlThemeSheet final : public LibraryAllocated {
     std::string text{};
     std::string name{};
     // Whether the sheet waits for an attachment to compile.

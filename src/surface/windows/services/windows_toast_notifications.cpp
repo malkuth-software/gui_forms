@@ -295,7 +295,7 @@ LRESULT CALLBACK toast_window_procedure(HWND window, UINT message, WPARAM w_para
 
 } // namespace
 
-struct WindowsToastNotifications::Impl final {
+struct WindowsToastNotifications::Impl final : public LibraryAllocated {
     // combase's Windows Runtime entries, typed by their declarations.
     using GetActivationFactory = decltype(&RoGetActivationFactory);
     using ActivateInstance = decltype(&RoActivateInstance);

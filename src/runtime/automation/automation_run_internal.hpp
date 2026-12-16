@@ -28,6 +28,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::automation {
 
@@ -53,7 +54,7 @@ struct AttachClient final {
     bool console{};
 };
 
-class AutomationRun final {
+class AutomationRun final : public LibraryAllocated {
 public:
     explicit AutomationRun(AutomationLaunch launch);
     ~AutomationRun();

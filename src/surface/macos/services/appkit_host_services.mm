@@ -30,6 +30,7 @@
 #include <unordered_set>
 #include <utility>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 using gui_forms::DamageRegion;
 using gui_forms::DragAction;
@@ -714,7 +715,7 @@ bool accept_missing_file(NSURL* url, bool must_exist, bool cancel_for_testing) {
     return accepted;
 }
 
-class AppKitHostServices final : public HostServices {
+class AppKitHostServices final : public HostServices, public LibraryAllocated {
 public:
     explicit AppKitHostServices(const gui_forms::host::MacHostServiceOptions& options)
         : HostServices(gui_forms::host::macos_capabilities()),

@@ -229,7 +229,7 @@ ProcessEnd end_of(int status) noexcept {
 
 // A detached wait for a killed process that did not end within the reap
 // bound, so it never stays a zombie.
-class LateReaper final {
+class LateReaper final : public LibraryAllocated {
 public:
     explicit LateReaper(pid_t process) noexcept : process_(process) {}
 
@@ -519,7 +519,7 @@ pid_t spawn_child(const HostedContentOptions& options, int channel, int frames) 
 }
 
 // The running program, on the content worker's thread.
-class PosixHostedProgram final : public ContentProgram {
+class PosixHostedProgram final : public ContentProgram, public LibraryAllocated {
 public:
     PosixHostedProgram(HostedContentOptions options, std::shared_ptr<detail::HostedInputState> input)
         : options_(std::move(options)), input_(std::move(input)) {}

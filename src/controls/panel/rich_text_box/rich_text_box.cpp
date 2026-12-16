@@ -27,6 +27,7 @@
 #include <optional>
 #include <stdexcept>
 #include <utility>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 using namespace input_control_detail;
@@ -94,7 +95,7 @@ void require_source(std::string_view source) {
 
 // How the box's editing engine reaches the box: each call forwards to the
 // box, which keeps its parse, layout, invalidation and event order.
-class RichTextBox::EditingHost final : public detail::TextEditingHost {
+class RichTextBox::EditingHost final : public detail::TextEditingHost, public LibraryAllocated {
 public:
     explicit EditingHost(RichTextBox& box) noexcept : box_(box) {}
 

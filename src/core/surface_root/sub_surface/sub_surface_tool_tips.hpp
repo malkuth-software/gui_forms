@@ -10,6 +10,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
@@ -28,7 +29,7 @@ namespace gui_forms::detail {
 //
 // Owned by its SubSurface (SurfaceRoot::tool_tips_); every member runs on
 // the sub-surface's thread.
-class SubSurfaceToolTipRequester final : public ToolTipRoute {
+class SubSurfaceToolTipRequester final : public ToolTipRoute, public LibraryAllocated {
 public:
     explicit SubSurfaceToolTipRequester(SubSurface& root) noexcept;
     ~SubSurfaceToolTipRequester() override;

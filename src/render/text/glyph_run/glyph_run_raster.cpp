@@ -17,6 +17,7 @@
 #include <stdexcept>
 #include <utility>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::render::text {
 namespace {
@@ -90,7 +91,7 @@ struct RunPlacement final {
 
 } // namespace
 
-class GlyphRunRasterizer::Impl final {
+class GlyphRunRasterizer::Impl final : public LibraryAllocated {
 public:
     class Runner;
     explicit Impl(const TextShapeEngine& engine) : engine_(engine) {}

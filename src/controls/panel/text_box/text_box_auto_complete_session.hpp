@@ -17,6 +17,7 @@
 #include <vector>
 
 #include <stxlib/optional.hpp>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
@@ -27,7 +28,7 @@ namespace gui_forms::detail {
 // by Escape. The overlay members are set while the list is open. The
 // revocation subscription is declared after the overlay token so that it is
 // disconnected first when the session is destroyed.
-struct TextBoxAutoCompleteSession final {
+struct TextBoxAutoCompleteSession final : public LibraryAllocated {
     std::string typed{};
     TextSelection typed_selection{};
     std::vector<std::string> suggestions{};

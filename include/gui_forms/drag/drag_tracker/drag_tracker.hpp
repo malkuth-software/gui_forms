@@ -96,6 +96,7 @@
 #include <optional>
 #include <span>
 #include <string_view>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -430,7 +431,7 @@ struct GUI_FORMS_API DragTrackerStatistics final {
 
 // -- the tracker ------------------------------------------------------------------
 
-struct GUI_FORMS_API DragTracker final {
+struct GUI_FORMS_API DragTracker final : public LibraryAllocated {
 public:
     // `owner` is borrowed (see Lifetime above). `interactions`, when not
     // null, receives the typed drag interactions the engine raises

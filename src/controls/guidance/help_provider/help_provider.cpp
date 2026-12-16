@@ -22,6 +22,7 @@
 #include <stdexcept>
 #include <unordered_set>
 #include <utility>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -31,7 +32,7 @@ using namespace guidance_detail;
 // are not here: they are the target's help_line and keywords (help system
 // study, section 4: HelpProvider is a view onto the text record), so there
 // is one source of help text, which a language file translates.
-struct HelpProvider::Entry final {
+struct HelpProvider::Entry final : public LibraryAllocated {
     std::weak_ptr<Control> target;
     HelpNavigator navigator{HelpNavigator::topic};
     std::optional<bool> show_help;
@@ -68,7 +69,7 @@ void require_help_value(LocaleField field, std::string_view value) {
 
 } // namespace
 
-struct HelpProvider::AcceleratorHolder final {
+struct HelpProvider::AcceleratorHolder final : public LibraryAllocated {
 public:
     explicit AcceleratorHolder(AcceleratorToken value) : token(std::move(value)) {}
     AcceleratorToken token;
@@ -78,7 +79,7 @@ bool HelpProvider::FocusedHelpAccelerator::operator()() const {
     return provider != nullptr && (*provider).request_focused_help();
 }
 
-struct HelpProvider::WindowFallback final : public gui_forms::detail::WindowHelpFallback {
+struct HelpProvider::WindowFallback final : public gui_forms::detail::WindowHelpFallback, public LibraryAllocated {
 public:
     explicit WindowFallback(HelpProvider& owner) noexcept : provider(&owner) {}
     bool offer_window_help(HelpRequestEvent& request) override { return (*provider).offer_window_help(request); }

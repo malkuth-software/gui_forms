@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host {
 
@@ -19,7 +20,7 @@ inline constexpr std::uint32_t headless_double_click_milliseconds = 500U;
 
 // Deterministic reference adapter for host-event conformance tests. It owns no
 // clock and performs no background work; the caller supplies every timestamp.
-class GUI_FORMS_API HeadlessHost final {
+class GUI_FORMS_API HeadlessHost final : public LibraryAllocated {
 public:
     explicit HeadlessHost(Window& window);
     ~HeadlessHost();

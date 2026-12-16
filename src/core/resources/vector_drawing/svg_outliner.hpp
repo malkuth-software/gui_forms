@@ -15,6 +15,7 @@
 #include "stxlib/pages.hpp"
 #include <cstring>
 #include <cmath>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
@@ -215,7 +216,7 @@ private:
     // Where the host's sealed set lacks a face, or no host has opened
     // one, the immutable embedded pack supplies it. Keep decoded bytes on
     // the import, never in a global font registry.
-    struct ImportFonts final {
+    struct ImportFonts final : public LibraryAllocated {
         stx_fontpack::LoadedSet set{};
         ImportFonts() = default;
         ImportFonts(const ImportFonts&) = delete;

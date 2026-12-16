@@ -4,6 +4,7 @@
 #include "gui_forms/host.hpp"
 
 #include <memory>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host::detail {
 
@@ -27,7 +28,7 @@ namespace gui_forms::host::detail {
 // whose procedure reports to `sink` on the UI thread, through the
 // fail-fast boundary. A dismissal the application caused (Hide) reports
 // nothing.
-class WindowsToastNotifications final {
+class WindowsToastNotifications final : public LibraryAllocated {
 public:
     using Sink = Delegate<const HostDesktopNotificationEvent&>;
 

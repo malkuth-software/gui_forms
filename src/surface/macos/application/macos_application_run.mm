@@ -93,7 +93,7 @@ bool valid_drag_regions(const MacApplicationWindow& entry) {
 }
 } // namespace
 
-struct MacRunSlot final {
+struct MacRunSlot final : public LibraryAllocated {
     gui_forms::HostWindowId id{};
     std::string stable_id{};
     bool initial{};

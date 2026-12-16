@@ -81,7 +81,7 @@ namespace {
 
 } // namespace
 
-struct ContextMenu::Impl final {
+struct ContextMenu::Impl final : public LibraryAllocated {
     class MenuLayer;
     class MenuPanel;
     class PopupFrame;

@@ -22,6 +22,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host::linux_detail {
 namespace {
@@ -1489,7 +1490,7 @@ void announce_children(AtkObject* parent, const std::vector<AtkObject*>& previou
 }
 } // namespace
 
-struct LinuxAccessibility::Impl {
+struct LinuxAccessibility::Impl : public LibraryAllocated {
     Display* display = nullptr;
     ::Window native{};
     // The window observed, not owned: null once it is destroyed (or after

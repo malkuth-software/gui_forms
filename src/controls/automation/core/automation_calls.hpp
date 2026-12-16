@@ -17,6 +17,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::automation {
 
@@ -198,7 +199,7 @@ struct WaitSpec final {
     std::string user_step{};
 };
 
-struct AutomationCore::RunningCall final {
+struct AutomationCore::RunningCall final : public LibraryAllocated {
     CallId id{};
     std::string tool{};
     detail::JsonValue arguments{};

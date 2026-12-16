@@ -7,6 +7,7 @@
 
 #include <cstdint>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host::linux_detail {
 
@@ -17,7 +18,7 @@ namespace gui_forms::host::linux_detail {
 // tooltip, notification text or menu: the tooltip is kept but not shown.
 // Events are read from the host's own event loop through handle_event, on
 // the UI thread, and reach `sink` there.
-class X11TrayIcons final {
+class X11TrayIcons final : public LibraryAllocated {
 public:
     using Sink = Delegate<const HostTrayIconEvent&>;
 

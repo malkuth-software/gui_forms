@@ -19,10 +19,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
-class InteractionState final {
+class InteractionState final : public LibraryAllocated {
 public:
     InteractionState() noexcept = default;
     InteractionState(const InteractionState&) = delete;

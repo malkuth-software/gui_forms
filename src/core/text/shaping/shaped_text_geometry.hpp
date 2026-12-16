@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <memory>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 // Private renderer-neutral geometry records shared by the optional native
 // shaper and retained core. No native font/library handle is stored here.
@@ -32,7 +33,7 @@ struct BoundedFontRun final {
     bool right_to_left{};
 };
 
-struct BoundedShapedText final {
+struct BoundedShapedText final : public LibraryAllocated {
     std::unique_ptr<BoundedFontRun[]> runs{};
     std::unique_ptr<ShapedGlyph[]> glyphs{};
     std::size_t run_count{};

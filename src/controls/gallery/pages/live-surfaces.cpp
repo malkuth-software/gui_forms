@@ -36,7 +36,7 @@ private:
 
 // The sub-surface's tree, built on its own thread: a caption and a button
 // that counts its own presses there, so the window's tree never sees them.
-class SubSurfaceSample final : public SubSurfaceContent {
+class SubSurfaceSample final : public SubSurfaceContent, public LibraryAllocated {
 public:
     Control::Ptr build_root() override {
         std::shared_ptr<Panel> root = make_control<Panel>(StableId("gallery.live-surfaces.sub-surface.root"));

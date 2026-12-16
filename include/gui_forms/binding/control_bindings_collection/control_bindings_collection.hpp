@@ -10,13 +10,14 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
 class BindingSource;
 class Control;
 
-class GUI_FORMS_API ControlBindingsCollection final {
+class GUI_FORMS_API ControlBindingsCollection final : public LibraryAllocated {
 public:
     explicit ControlBindingsCollection(Control& target) : target_(&target) {}
     ~ControlBindingsCollection();

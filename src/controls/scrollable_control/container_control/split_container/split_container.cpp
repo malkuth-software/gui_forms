@@ -22,6 +22,7 @@
 #include <string>
 #include <unordered_set>
 #include <utility>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 namespace ic = detail::ic::split_container;
@@ -91,7 +92,7 @@ const char* split_announcement_suffix(DragEnd end) noexcept {
 // puts back the distance before the drag with SplitChangeReason::cancel.
 // Owned by the container, which the engine observes: a disposed container is
 // never called, and a detached one drops its session without a restore.
-class SplitContainerDrag final : public DragClient {
+class SplitContainerDrag final : public DragClient, public LibraryAllocated {
 public:
     explicit SplitContainerDrag(SplitContainer& container) noexcept : container_(&container) {}
 

@@ -3,6 +3,7 @@
 #include <X11/Xlib.h>
 #include <memory>
 #include <string>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 namespace gui_forms::host::linux_detail {
 // ATK/AT-SPI is a native accessibility service only; it owns no widgets,
 // rendering, event routing, or document state.
@@ -17,7 +18,7 @@ namespace gui_forms::host::linux_detail {
 // identity. Runtime identities are never reused, so an object a client
 // still holds after its control is disposed or replaced is marked defunct,
 // released, and refused by Window::perform_semantic_action (interview GF017).
-class LinuxAccessibility final {
+class LinuxAccessibility final : public LibraryAllocated {
   public:
     LinuxAccessibility(Display* display, ::Window native, Window& model, const std::string& title);
     ~LinuxAccessibility();

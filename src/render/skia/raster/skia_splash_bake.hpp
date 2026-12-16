@@ -4,6 +4,7 @@
 #include "../../../core/resources/fonts/bundled_font_set.hpp"
 
 #include <memory>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::render {
 
@@ -11,7 +12,7 @@ namespace gui_forms::render {
 // made on the baker's worker, with the run's bundled faces registered on it
 // (BundledFontSet is any-thread: a fallback face loads on whichever thread
 // first shapes with it).
-class SkiaSplashBakeRasterFactory final : public gui_forms::detail::SplashBakeRasterFactory {
+class SkiaSplashBakeRasterFactory final : public gui_forms::detail::SplashBakeRasterFactory, public LibraryAllocated {
 public:
     // `fonts` may be null: text then measures and draws nothing, as in a
     // window without its faces.

@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <stxlib/threads.hpp>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 struct AudioEngineState;
@@ -40,7 +41,7 @@ struct LoopCommandCell final {
     audio_experiment::ChangeTiming timing{};
     double gain{1};
 };
-struct AudioLoopTransportState final {
+struct AudioLoopTransportState final : public LibraryAllocated {
     explicit AudioLoopTransportState(std::uint64_t epoch);
     ~AudioLoopTransportState();
     std::shared_ptr<AudioEngineState> engine{};

@@ -25,6 +25,7 @@
 #include <vector>
 
 #include <stxlib/optional.hpp>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -224,7 +225,7 @@ struct GUI_FORMS_API PartTransitionChannel final {
 // window's MotionClock, and reports each step to on_step, which repaints
 // the part's extent on the control that recorded it. The record is released
 // with its control, which releases the values from the clock.
-struct GUI_FORMS_API PartMotion final {
+struct GUI_FORMS_API PartMotion final : public LibraryAllocated {
 public:
     PartMotion(SurfaceRoot& window, PartRecordHandle record) noexcept;
     PartMotion(const PartMotion&) = delete;

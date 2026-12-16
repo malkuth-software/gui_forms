@@ -39,6 +39,7 @@
 #include <string>
 #include <stxlib/threads.hpp>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host::surface_detail {
 
@@ -55,7 +56,7 @@ struct NativeWindow;
 // it), inactive, failed. release forgets the surface, so that the next
 // acquire asks the host again. The host outlives the path; the manager's
 // thread only.
-class SurfaceHostDirectPath final : public presentation::PresentationDirectPath {
+class SurfaceHostDirectPath final : public presentation::PresentationDirectPath, public LibraryAllocated {
 public:
     explicit SurfaceHostDirectPath(SurfaceHost& host) noexcept : host_(host) {}
     presentation::DirectAcquire acquire(presentation::PresentExtent extent) override;
@@ -101,7 +102,7 @@ struct ActionQueue final {
 void register_fonts(render::SkiaRaster& raster, const std::shared_ptr<gui_forms::detail::BundledFontSet>& fonts);
 
 // The run's windowing: the desk's layers behind the portable seam.
-class SurfaceWindowing final : public HostWindowing {
+class SurfaceWindowing final : public HostWindowing, public LibraryAllocated {
 public:
     explicit SurfaceWindowing(Runtime& runtime);
     // Creates one window: admission, the desk layer, attachment and, for a
@@ -135,7 +136,7 @@ private:
     Runtime& runtime_;
 };
 
-class Services final : public HostServices {
+class Services final : public HostServices, public LibraryAllocated {
 public:
     explicit Services(NativeWindow& window);
     ~Services() override;
@@ -188,7 +189,7 @@ struct SurfaceCapsuleHelpTarget final {
 // capsule), painted by GUI.Forms controls into a raster of its own, in the
 // desk theme's colours. The edge is a solid layer. No input reaches it:
 // the desk hit-tests the title bar, its boxes and the capsule.
-class FrameChrome final {
+class FrameChrome final : public LibraryAllocated {
 public:
     FrameChrome(Runtime& runtime, std::string_view title, double width, double scale);
     ~FrameChrome();

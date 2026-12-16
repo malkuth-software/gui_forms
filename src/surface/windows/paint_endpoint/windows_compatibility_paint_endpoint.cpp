@@ -20,6 +20,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host {
 namespace {
@@ -234,7 +235,7 @@ private:
     bool stop_{};
 };
 
-struct WindowsCompatibilityPaintEndpoint::Implementation final {
+struct WindowsCompatibilityPaintEndpoint::Implementation final : public LibraryAllocated {
     ~Implementation() { release(); }
 
     static std::uintptr_t allocate_compatibility_handle() noexcept {

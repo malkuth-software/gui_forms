@@ -693,7 +693,7 @@ void wake_on_stop(void* const context) noexcept {
 }
 
 // The running program, on the content worker's thread.
-class WindowsHostedProgram final : public ContentProgram {
+class WindowsHostedProgram final : public ContentProgram, public LibraryAllocated {
 public:
     WindowsHostedProgram(HostedContentOptions options, LaunchPlan plan,
                          std::shared_ptr<detail::HostedInputState> input)

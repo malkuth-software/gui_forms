@@ -20,6 +20,7 @@
 #include <cstdint>
 #include <stdexcept>
 #include <utility>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 namespace {
@@ -43,7 +44,7 @@ bool valid_content(const RibbonToolTipContent& content) {
 
 // One mapped control: its own content, its items' content when it is a
 // ToolStrip, and the subscriptions that observe it.
-struct RibbonToolTip::Entry final {
+struct RibbonToolTip::Entry final : public LibraryAllocated {
     std::weak_ptr<Control> target;
     // The content for the control as a whole; none when only its items
     // have content.
@@ -102,13 +103,13 @@ struct RibbonToolTip::OverlayRevocationObserver final {
     }
 };
 
-struct RibbonToolTip::OverlayHolder final {
+struct RibbonToolTip::OverlayHolder final : public LibraryAllocated {
 public:
     explicit OverlayHolder(OverlayToken value) : token(std::move(value)) {}
     OverlayToken token;
 };
 
-struct RibbonToolTip::AcceleratorHolder final {
+struct RibbonToolTip::AcceleratorHolder final : public LibraryAllocated {
 public:
     explicit AcceleratorHolder(AcceleratorToken value) : token(std::move(value)) {}
     AcceleratorToken token;

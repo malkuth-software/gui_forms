@@ -5,6 +5,7 @@
 #include "gui_forms/host/compositor/window_backdrop.hpp"
 
 #include <X11/Xlib.h>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host::linux_detail {
 
@@ -29,7 +30,7 @@ struct X11ArgbVisual final {
 // which arrive in the event queue the UI thread reads. Made after the
 // display opens, destroyed before it closes. Without XFixes the owner is
 // read once per report and changes are not followed.
-class X11CompositorWatch final {
+class X11CompositorWatch final : public LibraryAllocated {
 public:
   X11CompositorWatch(Display *display, int screen);
   ~X11CompositorWatch();

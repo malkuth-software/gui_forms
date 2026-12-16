@@ -13,6 +13,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 struct ApplicationRunState;
@@ -250,7 +251,7 @@ private:
         HeadlessApplication* application{};
         ApplicationWindowOpenResult operator()(ApplicationWindow&& entry) const;
     };
-    struct WindowEntry final {
+    struct WindowEntry final : public LibraryAllocated {
         HostWindowId id{};
         std::string stable_id{};
         // Declared before `host`, which borrows it, so the host is destroyed

@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <memory>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
@@ -13,7 +14,7 @@ namespace gui_forms::detail {
 // shows nothing beyond its region, so each alert is forwarded to the
 // parent, which raises it on the host and relays its one answer. Owned by
 // its SubSurface (SurfaceRoot::alerts_); sub-surface thread only.
-class SubSurfaceAlertRequester final : public AlertRoute {
+class SubSurfaceAlertRequester final : public AlertRoute, public LibraryAllocated {
 public:
     explicit SubSurfaceAlertRequester(SubSurface& root) noexcept;
     ~SubSurfaceAlertRequester() override;

@@ -13,6 +13,7 @@
 #include <span>
 #include <string>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -58,7 +59,7 @@ class PageSetBatch;
 // takes the last visible position. The visible count is the strip's layout
 // state, so the strip computes that position and calls `move` (in a batch with
 // `select`); `move` holds the pinned boundary for that path as for any other.
-class GUI_FORMS_API PageSet final {
+class GUI_FORMS_API PageSet final : public LibraryAllocated {
 public:
     // Throws std::invalid_argument when `options.capacity` is 0 or above
     // `PageSetLimits::maximum_capacity`.

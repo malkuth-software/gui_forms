@@ -59,6 +59,7 @@
 #include <cstdint>
 #include <memory>
 #include <span>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
@@ -79,7 +80,7 @@ struct FaceByteLimits final {
 };
 
 // One face of a font as the program holds it.
-class ProgramTypeface final {
+class ProgramTypeface final : public LibraryAllocated {
 public:
     // `owner` keeps the bytes `typeface` was opened from alive; it is empty
     // when the object that owns this typeface owns the bytes too (a sealed
@@ -162,7 +163,7 @@ struct TypefaceBorrow final {
 // the outlines it has fitted, with its bytes counted as the typeface's are.
 // Every draw goes through measure_run and draw_run, which count afterwards.
 // Not copyable or movable (the counts belong to this object).
-class ExecutorFace final {
+class ExecutorFace final : public LibraryAllocated {
 public:
     ExecutorFace() noexcept = default;
     ~ExecutorFace();

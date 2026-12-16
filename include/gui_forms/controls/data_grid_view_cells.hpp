@@ -26,6 +26,7 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -240,7 +241,7 @@ public:
 };
 
 // One snapshot on its way to the sub-surface (SubSurfaceHost::redraw_all).
-struct GUI_FORMS_API DataGridViewCellsUpdate final : public SubSurfaceContentUpdate {
+struct GUI_FORMS_API DataGridViewCellsUpdate final : public SubSurfaceContentUpdate, public LibraryAllocated {
 public:
     explicit DataGridViewCellsUpdate(DataGridViewCellsSnapshot snapshot) : snapshot(std::move(snapshot)) {}
     DataGridViewCellsSnapshot snapshot;
@@ -251,7 +252,7 @@ public:
 // DataGridViewCellsUpdate, after its provider (when it has one) filled the
 // provided cells' text. Other updates are ignored. A look whose classes or
 // inline style the control refuses throws, and the sub-surface fails.
-class GUI_FORMS_API DataGridViewCellsContent final : public SubSurfaceContent {
+class GUI_FORMS_API DataGridViewCellsContent final : public SubSurfaceContent, public LibraryAllocated {
 public:
     explicit DataGridViewCellsContent(StableId stable_id) : stable_id_(std::move(stable_id)) {}
     // With a text provider, owned from here on and moved with the content

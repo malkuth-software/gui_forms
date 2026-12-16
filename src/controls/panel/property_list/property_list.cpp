@@ -26,6 +26,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -38,7 +39,7 @@ using detail::property_row_height;
 using detail::property_validation_height;
 using detail::require_property_text;
 
-struct PropertyList::Impl final {
+struct PropertyList::Impl final : public LibraryAllocated {
     struct RowState final {
         std::size_t group_index{};
         std::size_t row_index{};

@@ -25,6 +25,7 @@
 #include <span>
 #include <stxlib/threads.hpp>
 #include <utility>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -256,7 +257,7 @@ struct FinishTileBake final {
 
 } // namespace detail
 
-struct EnginePartTable::FinishBakeBatch final {
+struct EnginePartTable::FinishBakeBatch final : public LibraryAllocated {
     // The frame's tiles in queue order, cleared each frame; the scratch
     // rows, one per tile, grown to the largest batch and kept; the tasks.
     std::vector<detail::FinishTileBake> bakes{};
