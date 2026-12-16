@@ -720,7 +720,7 @@ void PosixHostedProgram::stop_process(detail::HostedChannel& channel) {
         if (bound.count() <= 0) {
             break;
         }
-        if (channel.wait(bound, detail::hosted_backlog_pending(*input_)) == detail::HostedWait::timed_out) {
+        if (channel.wait(bound) == detail::HostedWait::timed_out) {
             break;
         }
         static_cast<void>(detail::hosted_flush_backlog(*input_));
@@ -859,7 +859,7 @@ void PosixHostedProgram::run(ContentContext& context) {
         // it, until the hello.
         const std::chrono::milliseconds bound =
             started_ ? detail::hosted_no_bound : detail::hosted_wait_bound(start_deadline);
-        static_cast<void>((*channel).wait(bound, detail::hosted_backlog_pending(*input_)));
+        static_cast<void>((*channel).wait(bound));
         static_cast<void>(detail::hosted_flush_backlog(*input_));
         if (program_ && detail::hosted_program_stalled(*program_)) {
             fail_protocol("its input channel stopped reading");

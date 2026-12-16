@@ -217,7 +217,7 @@ bool HostedClient::pump(std::chrono::milliseconds timeout) {
     std::chrono::milliseconds wait = std::max(timeout, std::chrono::milliseconds(0));
     while (connected() && !stop_requested_) {
         detail::HostedChannel& channel = *(*channel_state_).channel;
-        if (channel.wait(wait, false) == detail::HostedWait::timed_out) {
+        if (channel.wait(wait) == detail::HostedWait::timed_out) {
             break;
         }
         chunk_.clear();

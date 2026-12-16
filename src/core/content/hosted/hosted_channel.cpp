@@ -231,8 +231,13 @@ void HostedRequestWake::wake_channel(void* context) noexcept {
 
 bool HostedChannel::ready(const void* context) noexcept {
     const HostedChannel& channel = *static_cast<const HostedChannel*>(context);
+    // Freed lanes end every wait, whatever the owner expected to send when
+    // it began: a send refused on another thread (HostedInput's forward on
+    // the UI thread) may start a backlog after the owner's last look, and
+    // nothing else would tell it (b42: the frame's worker slept with input
+    // in the backlog, and its documents waited for that input).
     return !channel.inbox_.empty() || channel.ended_ || channel.receive_ended_ || channel.woken_ ||
-           (channel.want_writable_ && channel.writable_ != channel.seen_writable_);
+           channel.writable_ != channel.seen_writable_;
 }
 
 bool HostedChannel::lanes_freed(const void* context) noexcept {
@@ -244,9 +249,8 @@ bool HostedChannel::ended_now(const void* context) noexcept {
     return (*static_cast<const HostedChannel*>(context)).ended_;
 }
 
-HostedWait HostedChannel::wait(std::chrono::milliseconds timeout, bool writable) {
+HostedWait HostedChannel::wait(std::chrono::milliseconds timeout) {
     stxlib::ScopedLock lock(mutex_);
-    want_writable_ = writable;
     HostedWait result = HostedWait::ready;
     if (!ready(this)) {
         if (timeout.count() < 0) {
@@ -262,7 +266,6 @@ HostedWait HostedChannel::wait(std::chrono::milliseconds timeout, bool writable)
     }
     woken_ = false;
     seen_writable_ = writable_;
-    want_writable_ = false;
     return result;
 }
 
@@ -412,12 +415,6 @@ bool hosted_flush_backlog(HostedInputState& state) {
     // send_some copies into STXlib's ticketed lanes synchronously.
     // Only the acknowledged prefix retires, including a zero-byte stall.
     return state.backlog.drain(*state.channel);
-}
-
-bool hosted_backlog_pending(HostedInputState& state) {
-    const stxlib::ScopedLock lock(state.mutex);
-    const bool pending = !state.backlog.empty();
-    return pending;
 }
 
 void hosted_connect_input(HostedInputState& state, std::shared_ptr<HostedChannel> channel) {
