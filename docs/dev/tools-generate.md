@@ -40,11 +40,17 @@ Refresh the reference, control registry and ABI declarations after a public API 
   with `clang -ast-dump=json` and validates the reviewed contracts in
   `docs/reference/contracts/`. Without options it rewrites the inventory;
   `--check` fails on a stale inventory or an invalid contract. The dump
-  depends on the compiler build, so run it with LLVM 23.1.7 (`--clang`).
-  The headers compile with the include directories a configured build tree
-  records (`--build`): gui_forms_core's and its public dependencies', which
-  CMake writes to `api_reference_include_directories.txt` in that tree.
-  `python3 tools/api_reference.py --check --build /path/to/build --clang /path/to/clang++`
+  depends on the compiler build. The headers compile with the build's own
+  compiler and flags (`--build`): one unit's command from the tree's
+  `compile_commands.json` (a gui_forms_core unit in a GUI.Forms tree, the
+  first unit that includes the public headers in a gui_forms_tests tree;
+  `--unit` names another), with its source, outputs, dependency files,
+  precompiled header and `-Werror` dropped and this checkout's `include/`
+  first. Nothing is guessed: no include path, sysroot or standard library
+  of the script's own. Both trees write the database by default; `--clang`
+  swaps only the compiler. The gui_forms_tests target `gui_forms_api_reference`
+  runs the same command on its own tree.
+  `python3 tools/api_reference.py --check --build /path/to/build`
 
 ## The C ABI and other generated sources
 
