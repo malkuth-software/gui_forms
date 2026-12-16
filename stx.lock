@@ -101,6 +101,7 @@
 # fd20676 moves it to ec71eb1 (winnt.h takes clang's _MM_HINT_*).
 # 1027fd9 is stx fontpack-tool-name (the tool renamed stx_fontpack_tool) with STXlib 5a11b87 (fontpack-noimplib).
 # 3d2117a moves its STXlib to 0bd2610 (the executable link rule passes no /implib).
+# dba753d moves it to 3d8ce50 (/noimplib in the link rule; the controlfp read cases).
 [stx]
 repository = "malkuth-software/stx"
-commit = "3d2117a99cc13578ad086df593a403561b88a2c6"
+commit = "dba753d3ba3b063cc087030baafe7dab973476d4"
