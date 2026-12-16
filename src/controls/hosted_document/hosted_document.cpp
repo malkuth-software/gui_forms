@@ -976,13 +976,22 @@ void HostedDocument::place_layer(const HostedLayerPlaced& placed) {
         }
         return;
     }
+    SurfaceRoot* const root = attached_surface_root();
+    // The overlay spans the client area (its local coordinates are the
+    // window's, and a popup's press outside it lands on it): a window
+    // arranges an overlay root at its requested bounds, so they are the
+    // client's, made again each time the layer is placed.
+    const Size client = root != nullptr ? (*root).client_size() : Size{};
+    const Rect spanned{0.0, 0.0, client.width, client.height};
     for (LayerSlot& slot : slots_) {
         if (slot.layer == view.layer) {
+            if (root != nullptr && (*slot.overlay).requested_bounds() != spanned) {
+                (*slot.overlay).set_requested_bounds(spanned);
+            }
             (*slot.overlay).set_view(view);
             return;
         }
     }
-    SurfaceRoot* const root = attached_surface_root();
     if (root == nullptr) {
         return;
     }
@@ -990,6 +999,7 @@ void HostedDocument::place_layer(const HostedLayerPlaced& placed) {
     slot.layer = view.layer;
     const std::string id = std::string(stable_id().value()) + ".layer" + std::to_string(view.layer);
     slot.overlay = make_control<HostedLayerOverlay>(StableId(id), link_, weak_from_this());
+    (*slot.overlay).set_requested_bounds(spanned);
     (*slot.overlay).set_view(view);
     OverlayOptions overlay_options{};
     // A tooltip shows over a disabled document too.
