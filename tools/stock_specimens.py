@@ -289,7 +289,7 @@ SIZES: Mapping[str, tuple[float, float]] = {
     "ribbon": (560.0, 140.0),
     "task_dialog": (380.0, 220.0),
     "callout": (260.0, 120.0),
-    "font_dialog": (380.0, 260.0),
+    "font_dialog": (380.0, 336.0),
     "radial_gauge": (128.0, 128.0),
     "dial": (96.0, 96.0),
     "seven_segment_display": (160.0, 48.0),
