@@ -346,9 +346,11 @@ def database_entries(build: Path) -> list[dict[str, object]]:
     """The compilation database CMake wrote for the build tree at `build`."""
     database: Path = build / COMPILE_DATABASE
     if not database.exists():
-        raise SystemExit(f'{database} is missing; configure the tree with CMAKE_EXPORT_COMPILE_COMMANDS=ON '
-                         '(GUI.Forms and gui_forms_tests turn it on when they are the top-level project) '
-                         'and pass it as --build')
+        raise SystemExit(f'api_reference.py: {database} is missing, so there is no build command to take the '
+                         'flags from. Reconfigure the tree with the compilation database on, then build or '
+                         f'regenerate it: cmake -B {build} -DCMAKE_EXPORT_COMPILE_COMMANDS=ON (a cache made '
+                         'before the default came in may hold the entry empty or OFF), and pass that tree as '
+                         '--build')
     entries: object = json.loads(database.read_text(encoding='utf-8'))
     if not isinstance(entries, list):
         raise SystemExit(f'{database} is not a list of compile commands')
