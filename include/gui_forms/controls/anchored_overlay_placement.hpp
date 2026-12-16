@@ -20,6 +20,8 @@ enum class OverlayVerticalPreference : std::uint8_t {
 };
 
 struct GUI_FORMS_API AnchoredOverlayPlacement final {
+    // The content's size; an axis left 0, AnchoredOverlayLayer fills from
+    // the content's requested bounds, else its natural size.
     Size preferred_size{};
     OverlayHorizontalAlignment horizontal_alignment{
         OverlayHorizontalAlignment::start};
