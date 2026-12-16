@@ -462,10 +462,11 @@
    ]
   },
   "controls -> core/presentation": {
-   "names": 5,
+   "names": 6,
    "exempt": [],
    "sample": [
     "ColourScheme",
+    "PresentationOverrides",
     "PresentationSettings",
     "WindowBandAppearance",
     "WindowBandOptions",
