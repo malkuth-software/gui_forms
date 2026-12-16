@@ -1106,6 +1106,7 @@ __ZGVZN9gui_forms18HostTrayMenuResult*
 __ZGVZN9gui_forms18HostWindowAtResult*
 __ZGVZN9gui_forms18HostedAnswerRecord*
 __ZGVZN9gui_forms18HostedLayerPainted*
+__ZGVZN9gui_forms18KeyboardNavigation*
 __ZGVZN9gui_forms18LayoutAuditOptions*
 __ZGVZN9gui_forms18ListViewItemSource*
 __ZGVZN9gui_forms18LocalizableLiteral*
@@ -3125,6 +3126,7 @@ __ZGVZNK9gui_forms18HostTrayMenuResult*
 __ZGVZNK9gui_forms18HostWindowAtResult*
 __ZGVZNK9gui_forms18HostedAnswerRecord*
 __ZGVZNK9gui_forms18HostedLayerPainted*
+__ZGVZNK9gui_forms18KeyboardNavigation*
 __ZGVZNK9gui_forms18LayoutAuditOptions*
 __ZGVZNK9gui_forms18ListViewItemSource*
 __ZGVZNK9gui_forms18LocalizableLiteral*
@@ -5782,6 +5784,7 @@ __ZN9gui_forms18HostTrayMenuResult*
 __ZN9gui_forms18HostWindowAtResult*
 __ZN9gui_forms18HostedAnswerRecord*
 __ZN9gui_forms18HostedLayerPainted*
+__ZN9gui_forms18KeyboardNavigation*
 __ZN9gui_forms18LayoutAuditOptions*
 __ZN9gui_forms18ListViewItemSource*
 __ZN9gui_forms18LocalizableLiteral*
@@ -9563,6 +9566,7 @@ __ZNK[RO]9gui_forms18HostTrayMenuResult*
 __ZNK[RO]9gui_forms18HostWindowAtResult*
 __ZNK[RO]9gui_forms18HostedAnswerRecord*
 __ZNK[RO]9gui_forms18HostedLayerPainted*
+__ZNK[RO]9gui_forms18KeyboardNavigation*
 __ZNK[RO]9gui_forms18LayoutAuditOptions*
 __ZNK[RO]9gui_forms18ListViewItemSource*
 __ZNK[RO]9gui_forms18LocalizableLiteral*
@@ -11582,6 +11586,7 @@ __ZN[KRO]9gui_forms18HostTrayMenuResult*
 __ZN[KRO]9gui_forms18HostWindowAtResult*
 __ZN[KRO]9gui_forms18HostedAnswerRecord*
 __ZN[KRO]9gui_forms18HostedLayerPainted*
+__ZN[KRO]9gui_forms18KeyboardNavigation*
 __ZN[KRO]9gui_forms18LayoutAuditOptions*
 __ZN[KRO]9gui_forms18ListViewItemSource*
 __ZN[KRO]9gui_forms18LocalizableLiteral*
@@ -13601,6 +13606,7 @@ __ZT[VIST]N9gui_forms18HostTrayMenuResult*E
 __ZT[VIST]N9gui_forms18HostWindowAtResult*E
 __ZT[VIST]N9gui_forms18HostedAnswerRecord*E
 __ZT[VIST]N9gui_forms18HostedLayerPainted*E
+__ZT[VIST]N9gui_forms18KeyboardNavigation*E
 __ZT[VIST]N9gui_forms18LayoutAuditOptions*E
 __ZT[VIST]N9gui_forms18ListViewItemSource*E
 __ZT[VIST]N9gui_forms18LocalizableLiteral*E
@@ -15620,6 +15626,7 @@ __ZT[hvc]*9gui_forms18HostTrayMenuResult*
 __ZT[hvc]*9gui_forms18HostWindowAtResult*
 __ZT[hvc]*9gui_forms18HostedAnswerRecord*
 __ZT[hvc]*9gui_forms18HostedLayerPainted*
+__ZT[hvc]*9gui_forms18KeyboardNavigation*
 __ZT[hvc]*9gui_forms18LayoutAuditOptions*
 __ZT[hvc]*9gui_forms18ListViewItemSource*
 __ZT[hvc]*9gui_forms18LocalizableLiteral*
@@ -17639,6 +17646,7 @@ __ZZN9gui_forms18HostTrayMenuResult*
 __ZZN9gui_forms18HostWindowAtResult*
 __ZZN9gui_forms18HostedAnswerRecord*
 __ZZN9gui_forms18HostedLayerPainted*
+__ZZN9gui_forms18KeyboardNavigation*
 __ZZN9gui_forms18LayoutAuditOptions*
 __ZZN9gui_forms18ListViewItemSource*
 __ZZN9gui_forms18LocalizableLiteral*
@@ -19658,6 +19666,7 @@ __ZZNK9gui_forms18HostTrayMenuResult*
 __ZZNK9gui_forms18HostWindowAtResult*
 __ZZNK9gui_forms18HostedAnswerRecord*
 __ZZNK9gui_forms18HostedLayerPainted*
+__ZZNK9gui_forms18KeyboardNavigation*
 __ZZNK9gui_forms18LayoutAuditOptions*
 __ZZNK9gui_forms18ListViewItemSource*
 __ZZNK9gui_forms18LocalizableLiteral*
