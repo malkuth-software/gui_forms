@@ -283,9 +283,12 @@ END
         set_source_files_properties("${_gf_rc_final}" PROPERTIES GENERATED TRUE
                                     OBJECT_DEPENDS "${_gf_ico};${_gf_manifest}")
         list(APPEND _gf_platform_sources "${_gf_rc_final}" "${_gf_ico}")
-        # The manifest is the image's RT_MANIFEST 1 above; a linker that
-        # would embed its own (link.exe and lld-link under CMake's MSVC
-        # rules) is told not to, or the two collide.
+        # The manifest has one source on every Windows target: the .rc's
+        # RT_MANIFEST 1 above. A linker that would embed its own (link.exe,
+        # and lld-link under CMake's MSVC rules) is told not to, or the two
+        # collide. With clang's GNU-style driver this works because
+        # cmake/llvm-windows-msvc-rules.cmake puts CMake's /MANIFEST:EMBED in
+        # front of the target's link options.
         if(MSVC OR CMAKE_CXX_SIMULATE_ID STREQUAL "MSVC" OR CMAKE_C_SIMULATE_ID STREQUAL "MSVC")
             target_link_options(${target} PRIVATE "LINKER:/MANIFEST:NO")
         endif()
