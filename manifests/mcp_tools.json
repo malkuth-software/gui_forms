@@ -19,7 +19,7 @@
  {
   "name": "snapshot",
   "title": "Snapshot",
-  "description": "The control tree as an outline: each node's role, name, [stable ID], states and value, the actions it takes and what its press opens (needs_user: it opens a dialog the user answers; instead= names a tool that does the same without one; default and cancel: the buttons Enter and Escape press). A virtualized list says how many rows it does not show. Narrow it with root and filter; actions false leaves the actions out. A read: it needs no control.",
+  "description": "The control tree as an outline: each node's role, name, [stable ID], states and value, the actions it takes and what its press opens (press=opens_dialog: it opens a dialog, which dialogs reads and dialog_answer answers; default and cancel: the buttons Enter and Escape press). A virtualized list says how many rows it does not show. Narrow it with root and filter; actions false leaves the actions out. A read: it needs no control.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -105,7 +105,7 @@
  {
   "name": "act",
   "title": "Act",
-  "description": "A semantic action on a node (press, select, expand, collapse, focus, set_value, increment, decrement, show_menu, close), scroll_into_view, or invoke_command on a command's stable ID. A row a virtualized list does not show is reached by its ID. A dialog you opened may be closed (close on the dialog, as Cancel), never submitted. close on a program window's own ID closes the window: save first, then close. A question the program raises during an act (save changes?) is yours and never shown: with no on_unsaved the act stops there, the program stays as it was, and the reply gives the question and its choices; on_unsaved save or discard answers it. Waits for idle and replies with what changed; terse gives the changes as counts. An act: it takes control first; in a shared launch (--mcp-shared) your first act asks the user (a 10-second countdown that allows when it ends).",
+  "description": "A semantic action on a node (press, select, expand, collapse, focus, set_value, increment, decrement, show_menu, close), scroll_into_view, or invoke_command on a command's stable ID. A row a virtualized list does not show is reached by its ID. A dialog your act opens is yours: dialogs reads it and dialog_answer answers it (or close on the dialog cancels it). A file, folder, colour or message dialog the program raises is never shown: on_dialog answers it ahead; without it the reply names it, still open, for dialog_answer. close on a program window's own ID closes the window: save first, then close. A question the program raises during an act (save changes?) is yours and never shown: with no on_unsaved the act stops there, the program stays as it was, and the reply gives the question and its choices; on_unsaved save or discard answers it. Waits for idle and replies with what changed; terse gives the changes as counts. An act: it takes control first; in a shared launch (--mcp-shared) your first act asks the user (a 10-second countdown that allows when it ends).",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -162,6 +162,19 @@
       "discard"
      ],
      "description": "The answer to a save changes? question the act raises: save or discard; without it the act stops at the question and replies with it."
+    },
+    "on_dialog": {
+     "type": "object",
+     "description": "The answer to a file, folder, colour or message dialog the act raises, given ahead: fields as dialog_answer takes them (path, paths, folder, color, filter, overwrite) and button (accept, cancel, or a message's choice such as yes). Without it the dialog stays open, not shown, and the reply names it for dialog_answer. overwrite true makes the act destructive.",
+     "properties": {
+      "fields": {
+       "type": "object"
+      },
+      "button": {
+       "type": "string"
+      }
+     },
+     "additionalProperties": false
     }
    },
    "additionalProperties": false
@@ -662,7 +675,7 @@
  {
   "name": "inspect",
   "title": "Inspect",
-  "description": "The program's state beyond the accessibility tree, in sections chosen with what: state, layout, paint, alignment, metrics, dispatcher, interaction, invalidation, draw, session, schema, clipboard, contracts, guidelines, summary, layout_reasons, resources, events, versions, frame, parts. With a target the default is state, layout and schema; without one, metrics, dispatcher and interaction. draw turns the draw section's per-frame trace on or off for this session. A read: it needs no control.",
+  "description": "The program's state beyond the accessibility tree, in sections chosen with what: a661, state, layout, paint, alignment, metrics, dispatcher, interaction, invalidation, draw, session, schema, clipboard, contracts, guidelines, summary, layout_reasons, geometry, resources, events, versions, frame, parts. With a target the default is state, layout and schema; without one, metrics, dispatcher and interaction. draw turns the draw section's per-frame trace on or off for this session. A read: it needs no control.",
   "inputSchema": {
    "type": "object",
    "properties": {
@@ -683,6 +696,7 @@
      "items": {
       "type": "string",
       "enum": [
+       "a661",
        "state",
        "layout",
        "paint",
@@ -699,6 +713,7 @@
        "guidelines",
        "summary",
        "layout_reasons",
+       "geometry",
        "resources",
        "events",
        "versions",
@@ -723,6 +738,61 @@
    "readOnlyHint": true,
    "destructiveHint": false,
    "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "dialogs",
+  "title": "Dialogs",
+  "description": "The open dialogs, each as a form: its id, kind (window, layer, a host dialog: message, open_file, save_file, folder, color), title, owner and form {fields, buttons, schema}. A field has an id, label, kind (text, number with range, step and unit, boolean, choice with its choices, password: write-only), its value and why it is invalid; a button has an id and its role (accept, cancel, other). owner model: your act opened it, and dialog_answer answers it; owner program: the program lets a model answer it; owner user: the program opened it, and it is the user's. A read: it needs no control.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {},
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Dialogs",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "dialog_answer",
+  "title": "Answer a dialog",
+  "description": "Answers an open dialog in one call: sets its fields (by the ids dialogs gives) and presses a button (accept, the default; cancel; or a button's id; a message's choice such as yes or no). Fields are written in order, as the user edits them; a field the dialog then shows invalid stops it before the press, and the reply says why. A path outside the dialog's folder, the program's document folders and the launch's --mcp-files folders is declined; replacing an existing file needs overwrite true and is destructive. Replies with what changed, a dialog the press opened included. An act: it takes control first.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "window": {
+     "type": "string",
+     "description": "a window's stable ID or title; default the active window"
+    },
+    "dialog": {
+     "type": "string",
+     "description": "the dialog's id from dialogs; default the newest one you may answer"
+    },
+    "fields": {
+     "type": "object",
+     "description": "field id to value, as the dialog's form schema gives them"
+    },
+    "button": {
+     "type": "string",
+     "description": "accept (the default), cancel, a button's id, or a message's choice"
+    },
+    "terse": {
+     "type": "boolean",
+     "description": "true gives the reply's changes as counts"
+    }
+   },
+   "additionalProperties": false
+  },
+  "annotations": {
+   "title": "Answer a dialog",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
    "openWorldHint": false
   }
  },
@@ -885,6 +955,108 @@
    "readOnlyHint": false,
    "destructiveHint": false,
    "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "a661_address",
+  "title": "ARINC 661 address",
+  "description": "Resolves an ARINC 661 address in the window's A661 displays: by application, layer and widget ID, or by its stable ID (a661.ua<A>.layer<L>.w<I>). Answers the widget's stable ID (the target snapshot, act and text take), its ARINC 661 and GUI.Forms types, whether its control is attached, its parameters with their current values and the events it raises. A layer (no widget, or widget 0) also lists its widgets.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "address": {
+     "type": "string",
+     "description": "a661.ua<A>.layer<L>[.w<I>]"
+    },
+    "application": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 65535
+    },
+    "layer": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 65535
+    },
+    "widget": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 65535
+    }
+   }
+  },
+  "annotations": {
+   "title": "ARINC 661 address",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "a661_set_parameter",
+  "title": "ARINC 661 set parameter",
+  "description": "Sets a parameter of the widget at an ARINC 661 address, as the user application's set-parameter does (LabelString, Visible, Enable, Value, SelectedEntry ...): the widget raises no event for it.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {
+    "address": {
+     "type": "string",
+     "description": "a661.ua<A>.layer<L>.w<I>"
+    },
+    "application": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 65535
+    },
+    "layer": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 65535
+    },
+    "widget": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 65535
+    },
+    "parameter": {
+     "type": "string"
+    },
+    "value": {
+     "type": [
+      "boolean",
+      "number",
+      "string"
+     ]
+    }
+   },
+   "required": [
+    "parameter",
+    "value"
+   ]
+  },
+  "annotations": {
+   "title": "ARINC 661 set parameter",
+   "readOnlyHint": false,
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "openWorldHint": false
+  }
+ },
+ {
+  "name": "a661_events",
+  "title": "ARINC 661 events",
+  "description": "The ARINC 661 widget events the crew raised most recently in the window's A661 displays (at most 64 per display), oldest first: the widget's address and stable ID, the event (A661_EVT_SELECTION ...) and its payload.",
+  "inputSchema": {
+   "type": "object",
+   "properties": {}
+  },
+  "annotations": {
+   "title": "ARINC 661 events",
+   "readOnlyHint": true,
+   "destructiveHint": false,
+   "idempotentHint": true,
    "openWorldHint": false
   }
  }
