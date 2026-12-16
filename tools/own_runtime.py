@@ -284,6 +284,12 @@ def build_libcxx(stxlib: Path, llvm_source: Path, out: Path, jobs: int, arch: st
         script = out / 'build_libcxx_cross.sh'
         script.write_text(text, encoding='utf-8')
     shutil.rmtree(out / 'libcxx-tree', ignore_errors=True)
+    # A fresh prefix: CMake's install writes the new headers over the old and
+    # removes nothing, so a header an earlier LLVM shipped and this one
+    # dropped (libc++'s own ctype.h, fenv.h, float.h and inttypes.h, gone
+    # since its C headers come from the C library) would stay and shadow the
+    # C library's: <cctype> refuses a libc++ <ctype.h>.
+    shutil.rmtree(prefix, ignore_errors=True)
     # TARGET: the triple STXlib's build_libcxx.sh passes to its toolchain file.
     environment: dict[str, str] = dict(os.environ, LLVM_SRC=llvm_source.as_posix(),
                                        BUILD_DIR=(out / 'libcxx-tree').as_posix(), PREFIX=prefix.as_posix(),
