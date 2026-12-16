@@ -331,7 +331,11 @@ Size configured_extent(const HostedConfigureRecord& request) noexcept {
 
 class HostedSurfaceHost final : public surface_detail::SurfaceHost {
 public:
-    explicit HostedSurfaceHost(std::unique_ptr<HostedClient> client) noexcept : client_(std::move(client)) {}
+    explicit HostedSurfaceHost(std::unique_ptr<HostedClient> client) noexcept : client_(std::move(client)) {
+        // The manager's thread answers the frame's pings (host_work), so a
+        // hung document goes stale though its pump still runs.
+        (*client_).set_answers_pings(false);
+    }
     ~HostedSurfaceHost() override {
         stop_automation();
         stop_pump();

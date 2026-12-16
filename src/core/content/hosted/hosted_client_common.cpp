@@ -114,6 +114,13 @@ void HostedClient::handle(const HostedMessage& message) {
         stop_requested_ = true;
         return;
     case HostedMessageKind::ping: {
+        // A client that pumps is alive enough to answer: no child goes
+        // stale for forgetting to. One with its own interface thread
+        // answers from there instead (set_answers_pings).
+        if (answers_pings_) {
+            static_cast<void>(pong());
+            return;
+        }
         HostedClientInput input{};
         input.kind = HostedMessageKind::ping;
         input_.push_back(std::move(input));

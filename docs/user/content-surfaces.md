@@ -73,9 +73,11 @@ minimized window does not make healthy content look frozen.
 
 Hosted content is asked rather than trusted to report: after half the
 interval of silence the surface pings the hosted program, and its pong
-counts as a heartbeat. A `HostedClient` receives the ping as input
-(`HostedMessageKind::ping`) and answers with `pong()`; a program that
-publishes or heartbeats on its own may ignore it.
+counts as a heartbeat. `HostedClient` answers pings itself while it pumps.
+A program with its own interface thread turns that off
+(`set_answers_pings(false)`), receives the ping as input
+(`HostedMessageKind::ping`) and answers with `pong()` from that thread, as
+GUI.Forms documents do, so a hung interface goes stale.
 
 `terminate()` asks the content to stop and returns at once. It never
 waits. What happens next depends on where the content runs:
