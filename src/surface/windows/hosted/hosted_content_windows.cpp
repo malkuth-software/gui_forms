@@ -867,6 +867,9 @@ void WindowsHostedProgram::handle(const HostedMessage& message, ContentFrameSink
         return;
     }
     case HostedMessageKind::heartbeat:
+    case HostedMessageKind::pong:
+        // A pong answers the surface's ping and is a sign of life as a
+        // heartbeat is.
         sink.heartbeat();
         return;
     case HostedMessageKind::semantics: {
@@ -888,6 +891,7 @@ void WindowsHostedProgram::handle(const HostedMessage& message, ContentFrameSink
     case HostedMessageKind::pointer:
     case HostedMessageKind::stop:
     case HostedMessageKind::focus:
+    case HostedMessageKind::ping:
         // The parent's own kinds: a child never sends them (fails below).
         break;
     default:
@@ -1036,6 +1040,11 @@ void WindowsHostedProgram::run(ContentContext& context) {
             const ContentRequest request = sink.request();
             if (request.generation != configured_generation_) {
                 send_configure(request);
+            }
+            // The surface's watchdog heard nothing for half its interval:
+            // the program is asked, once per silence (ask_content_ping).
+            if (request_wake.take_ping()) {
+                send_control(HostedMessageKind::ping, {});
             }
         }
         if ((*channel).finished()) {

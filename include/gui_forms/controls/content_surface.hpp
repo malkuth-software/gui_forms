@@ -281,6 +281,9 @@ private:
     std::shared_ptr<Notices> notices_{};
     ContentWatchdog watchdog_{};
     FrameRequestToken watchdog_timer_{};
+    // The watchdog deadline the last ping was asked for: one ping per
+    // silence (check_watchdog).
+    FrameTime ping_deadline_{};
     // The time of the timer's last check, to tell an occlusion gap.
     FrameTime last_check_{};
     bool checked_once_{};

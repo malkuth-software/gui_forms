@@ -54,6 +54,15 @@ first message on its channel, ahead of its size, so its first window has
 them without a wait. The document paints first and shows once its first
 frame arrives.
 
+Liveness is the frame's question. When a document has sent nothing for
+half the frame's stale interval (`ContentSurface::set_stale_interval`, one
+second by default), the frame sends it a ping. The document answers with a
+pong once its interface thread has run, so an idle document stays live and
+a hung one goes stale. A document has no liveness timer: an idle one wakes
+only when its frame pings, and a frame whose watchdog is off (interval
+zero) or resting (the window occluded) sends no pings. The interval is the
+frame's alone.
+
 ## Lifecycle
 
 | Event | The user sees | A model sees |

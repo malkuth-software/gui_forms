@@ -463,6 +463,18 @@ void ContentSurface::check_watchdog(FrameTime now) {
         set_status(framed ? ContentSurfaceStatus::live : ContentSurfaceStatus::waiting);
         return;
     }
+    // Half the interval without activity: the surface asks its content
+    // whether it lives (a hosted program answers with a pong, a heartbeat).
+    // Liveness is the surface's question, asked only while it watches, so
+    // idle content is never woken on a timer of its own. Once per silence:
+    // the deadline moves with every activity and every restart.
+    if (watchdog_.enabled() && watchdog_.watching()) {
+        const FrameTime deadline = watchdog_.deadline();
+        if (deadline != ping_deadline_ && now >= deadline - watchdog_.interval() / 2) {
+            ping_deadline_ = deadline;
+            detail::ask_content_ping(channel);
+        }
+    }
     if (status_ == ContentSurfaceStatus::waiting && framed) {
         set_status(ContentSurfaceStatus::live);
     }

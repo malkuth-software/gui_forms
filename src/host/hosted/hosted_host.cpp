@@ -127,6 +127,9 @@ struct Outbox final {
     stxlib::Optional<HostedPublishedRecord> state{};
     stxlib::Optional<HostedMenuRecord> menu{};
     stx::Vector<HostedAutomationReplyRecord> replies{};
+    // The manager's thread ran its host work after a ping: the document
+    // responds, which the pong tells the frame.
+    bool pong{};
 };
 
 bool same_menu(const HostedMenuRecord& left, const HostedMenuRecord& right) noexcept {
@@ -328,7 +331,11 @@ Size configured_extent(const HostedConfigureRecord& request) noexcept {
 
 class HostedSurfaceHost final : public surface_detail::SurfaceHost {
 public:
-    explicit HostedSurfaceHost(std::unique_ptr<HostedClient> client) noexcept : client_(std::move(client)) {}
+    explicit HostedSurfaceHost(std::unique_ptr<HostedClient> client) noexcept : client_(std::move(client)) {
+        // The manager's thread answers the frame's pings (host_work), so a
+        // hung document goes stale though its pump still runs.
+        (*client_).set_answers_pings(false);
+    }
     ~HostedSurfaceHost() override {
         stop_automation();
         stop_pump();
@@ -416,6 +423,10 @@ private:
     std::uint32_t next_layer_{1U};
     Outbox outbox_{};
     bool frames_wanted_{};
+    // The frame pinged and the manager's thread has not answered yet:
+    // the next host_work marks the outbox's pong. Liveness is the frame's
+    // question; the document never asks itself on a timer.
+    bool pinged_{};
     // The frame's environment, newest first applied at the next host_work.
     stxlib::Optional<HostedEnvironmentRecord> environment_{};
     std::string applied_theme_{};
@@ -965,11 +976,18 @@ void HostedSurfaceHost::host_work() {
     stx::Vector<HostedSemanticActionRecord> actions{};
     {
         const stxlib::ScopedLock lock(mutex_);
+        // The manager's thread is here, so the document responds; a ping
+        // waiting for it is answered at the next flush.
+        if (pinged_) {
+            pinged_ = false;
+            outbox_.pong = true;
+        }
         environment = std::move(environment_);
         environment_ = stxlib::Optional<HostedEnvironmentRecord>::none();
         actions = std::move(actions_);
         actions_ = stx::Vector<HostedSemanticActionRecord>{};
     }
+    (*client_).wake();
     for (const HostedSemanticActionRecord& action : actions.view()) {
         run_semantic_action(action);
     }
@@ -1117,11 +1135,14 @@ void HostedSurfaceHost::pump_loop(const stxlib::StopSignal& stop) {
             const stxlib::ScopedLock lock(mutex_);
             frames = frames_wanted_;
         }
+        // Until the next display frame while frames are wanted, rounded up
+        // so the wait never ends early; otherwise until the frame speaks.
+        // An idle document has no timer: it wakes for the frame's
+        // messages (a ping among them) alone.
         std::chrono::milliseconds wait = idle_wait;
         if (frames) {
             const std::chrono::steady_clock::duration left = next_frame - std::chrono::steady_clock::now();
-            wait = std::max(std::chrono::milliseconds(0),
-                            std::chrono::duration_cast<std::chrono::milliseconds>(left));
+            wait = std::max(std::chrono::milliseconds(0), std::chrono::ceil<std::chrono::milliseconds>(left));
         }
         const bool running = client.pump(wait);
         inputs.clear();
@@ -1271,6 +1292,19 @@ void HostedSurfaceHost::take_input(HostedClientInput& input) {
         if (decode_hosted_automation_call(input.payload, call)) {
             queue_automation(std::move(call));
         }
+        return;
+    }
+    case HostedMessageKind::ping: {
+        // Answered by the manager's thread, not here: a pump that runs
+        // while the document's interface thread hangs must not say it
+        // lives. host_work is a level record, so pings that come together
+        // are one answer.
+        {
+            const stxlib::ScopedLock lock(mutex_);
+            pinged_ = true;
+        }
+        record.kind = surface_detail::SurfaceInputKind::host_work;
+        static_cast<void>(queue_.post(std::move(record)));
         return;
     }
     case HostedMessageKind::semantic_action: {
@@ -1457,6 +1491,9 @@ void HostedSurfaceHost::flush_outbox() {
     }
     for (const CloseAnswer& answer : taken.answers.view()) {
         static_cast<void>(client.answer_close(answer.query, answer.allowed));
+    }
+    if (taken.pong) {
+        static_cast<void>(client.pong());
     }
 }
 

@@ -225,6 +225,11 @@ HostedRequestWake::~HostedRequestWake() {
     }
 }
 
+bool HostedRequestWake::take_ping() const noexcept {
+    const bool asked = content_ && take_content_ping(*content_);
+    return asked;
+}
+
 void HostedRequestWake::wake_channel(void* context) noexcept {
     (*static_cast<HostedChannel*>(context)).wake();
 }

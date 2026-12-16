@@ -69,10 +69,21 @@ bool stopped(gf::ContentSurfaceStatus status) {
            status == gf::ContentSurfaceStatus::abandoned;
 }
 
-// The start is decided for a document once it is live or has stopped.
-bool decided(const gf::HostedDocument& document) {
-    const gf::ContentSurfaceStatus status = document.status();
-    return status == gf::ContentSurfaceStatus::live || stopped(status);
+// A document came up once it published its first frame and was live at
+// least once since. Each comes up on its own: under load one may turn
+// stale and recover while the other starts, so both are never required
+// live at the same instant (the watchdog's stale and recovered counts say
+// what happened meanwhile).
+void look_for_start(const gf::HostedDocument& document, bool& up) {
+    const bool framed = (*document.surface()).statistics().frames_published != 0U;
+    if (framed && document.status() == gf::ContentSurfaceStatus::live) {
+        up = true;
+    }
+}
+
+// The start is decided for a document once it came up or has stopped.
+bool decided(const gf::HostedDocument& document, bool up) {
+    return up || stopped(document.status());
 }
 
 void turn(gf::Window& window, const std::vector<std::shared_ptr<gf::HostedDocument>>& documents) {
@@ -164,8 +175,13 @@ int main(int argc, char** argv) {
     // Until each document's start is decided (live, or stopped with its
     // cause); the bound is only the upper limit of the wait.
     const std::chrono::steady_clock::time_point deadline = std::chrono::steady_clock::now() + start_bound;
-    while (std::chrono::steady_clock::now() < deadline && !(decided(*notes) && decided(*counter))) {
+    bool notes_up = false;
+    bool counter_up = false;
+    while (std::chrono::steady_clock::now() < deadline &&
+           !(decided(*notes, notes_up) && decided(*counter, counter_up))) {
         turn(window, documents);
+        look_for_start(*notes, notes_up);
+        look_for_start(*counter, counter_up);
     }
     // What a model's `documents` tool lists.
     for (const std::shared_ptr<gf::HostedDocument>& document : gf::HostedDocument::running()) {
@@ -176,9 +192,13 @@ int main(int argc, char** argv) {
         }
         std::cout << '\n';
     }
-    const bool live = (*notes).status() == gf::ContentSurfaceStatus::live &&
-                      (*counter).status() == gf::ContentSurfaceStatus::live;
-    if (!live) {
+    for (const std::shared_ptr<gf::HostedDocument>& document : documents) {
+        const gf::ContentSurfaceStatistics counts = (*(*document).surface()).statistics();
+        std::cout << (*document).name() << ": stale " << counts.stale_transitions << ", recovered "
+                  << counts.recoveries << '\n';
+    }
+    const bool up = notes_up && counter_up && !stopped((*notes).status()) && !stopped((*counter).status());
+    if (!up) {
         report_start(*notes);
         report_start(*counter);
         std::cerr << "the documents did not come up\n";

@@ -51,6 +51,13 @@ struct HostedClientChannelState;
 // focus and says which fields are set. They arrive in the order the
 // surface received them (ContentSurface::start_hosted_content).
 //
+// A ping (no fields) is the frame asking whether the child is alive after
+// half its stale interval of silence. By default HostedClient answers it
+// itself, from pump, and never queues it; a child with an interface thread
+// whose health the answer should stand for turns that off
+// (set_answers_pings) and answers with pong from that thread (a hosted
+// host does so from its host work).
+//
 // A hosted program (role() is HostedRole::program) receives the program
 // kinds as well: layer_key (`sequence`, `key`), layer_text (`text`,
 // `composing`), layer_pointer (`layer`, `pointer`), layer_focus (`layer`,
@@ -114,6 +121,13 @@ public:
     // channel is closed.
     bool publish(const HostedFrameRecord& record);
     bool heartbeat();
+    // The answer to a ping (HostedClientInput); counted by the frame as a
+    // heartbeat.
+    bool pong();
+    // Whether pump answers a ping at once (the default) or queues it as
+    // input for the child to answer with pong.
+    void set_answers_pings(bool answers) noexcept { answers_pings_ = answers; }
+    [[nodiscard]] bool answers_pings() const noexcept { return answers_pings_; }
     bool publish_semantics(const ContentSemantics& semantics);
     // Says the program is about to exit on its own.
     bool goodbye();
@@ -175,6 +189,7 @@ private:
     std::array<bool, hosted_slot_count> slot_free_{true, true};
     HostedConfigureRecord request_{0U, 0U, 1.0, 0U};
     bool stop_requested_{};
+    bool answers_pings_{true};
     HostedRole role_{HostedRole::content};
     HostedMessageReader reader_{false};
     HostedMessage message_{};

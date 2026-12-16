@@ -197,13 +197,19 @@ private:
 // Wakes `channel`'s owner, for as long as this lives, whenever the surface
 // behind `sink` gets a new size or scale, a stop or a revocation (the
 // content channel's request waker), so the worker reads the request after
-// a wake instead of looking at it on a tick. Destroy it before the channel.
+// a wake instead of looking at it on a tick. The surface's watchdog asking
+// for a ping wakes it the same way (take_ping). Destroy it before the
+// channel.
 class HostedRequestWake final {
 public:
     HostedRequestWake(const ContentFrameSink& sink, HostedChannel& channel) noexcept;
     ~HostedRequestWake();
     HostedRequestWake(const HostedRequestWake&) = delete;
     HostedRequestWake& operator=(const HostedRequestWake&) = delete;
+
+    // Whether the surface asked for a ping since the last call (clears it):
+    // the worker then sends the program one.
+    [[nodiscard]] bool take_ping() const noexcept;
 
 private:
     static void wake_channel(void* context) noexcept;
