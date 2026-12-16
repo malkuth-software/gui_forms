@@ -56,6 +56,9 @@ public:
     void on_paint(Painter& painter, Rect local_damage) override;
     void on_key_bubble(KeyEvent& event) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // roving: the chosen item is the Tab stop; the arrow keys choose
+    // another, wrapping.
+    [[nodiscard]] KeyboardNavigation keyboard_navigation() const noexcept override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
     [[nodiscard]] AnatomyStateSet anatomy_states() const override;
     // The parts it publishes, as dot members: Panel's parts, then the segmented

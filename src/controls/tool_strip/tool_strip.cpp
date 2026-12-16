@@ -1486,6 +1486,8 @@ void ToolStrip::on_overlay_item_invoked(const MenuItemInvocation& invocation) {
 
 // -- semantics ---------------------------------------------------------------
 
+KeyboardNavigation ToolStrip::keyboard_navigation() const noexcept { return KeyboardNavigation::roving; }
+
 SemanticDescriptor ToolStrip::semantic_descriptor() const {
     SemanticDescriptor descriptor{};
     descriptor.role = SemanticRole::toolbar;

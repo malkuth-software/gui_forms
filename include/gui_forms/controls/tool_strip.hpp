@@ -206,6 +206,8 @@ public:
     void on_paint(Painter& painter, Rect local_damage) override;
     void on_focus_changed(bool focused) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // roving: one Tab stop; the arrow keys move between its items.
+    [[nodiscard]] KeyboardNavigation keyboard_navigation() const noexcept override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
     // Its items as tooltip parts: an item without a tooltip of its own shows
     // its text, as Windows Forms' AutoToolTip does.

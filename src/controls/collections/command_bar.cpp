@@ -314,6 +314,8 @@ void CommandBar::on_key_down(KeyEventArgs& arguments) {
     }
 }
 
+KeyboardNavigation CommandBar::keyboard_navigation() const noexcept { return KeyboardNavigation::roving; }
+
 SemanticDescriptor CommandBar::semantic_descriptor() const {
     SemanticDescriptor descriptor = Panel::semantic_descriptor();
     descriptor.role = SemanticRole::toolbar;

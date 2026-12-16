@@ -572,6 +572,8 @@ void ChoiceGroup::on_key_down(KeyEventArgs& arguments) {
         arguments.handled = true;
     }
 }
+KeyboardNavigation ChoiceGroup::keyboard_navigation() const noexcept { return KeyboardNavigation::roving; }
+
 SemanticDescriptor ChoiceGroup::semantic_descriptor() const {
     SemanticDescriptor descriptor = Panel::semantic_descriptor();
     descriptor.role = SemanticRole::radio_group;
