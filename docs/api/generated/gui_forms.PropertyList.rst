@@ -494,6 +494,10 @@ gui_forms::PropertyList
 
       selection: Up, Down, Home, End and the page keys move the selected row; Tab enters only its editor and reset button.
 
+   .. cpp:function:: bool reveal_focused_descendant(const Control& descendant) override
+
+      A focused editor or reset button, however deep, selects its row and scrolls it wholly into view.
+
    .. cpp:function:: std::vector<SemanticNode> tool_tip_items() const override
 
       The names shortened with an ellipsis, each with its full name as its tooltip (as Windows Forms' PropertyGrid shows it).
