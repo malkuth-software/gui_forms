@@ -55,7 +55,7 @@
       </group-box>
 
       <group-box id="gallery.instruments.gauges"
-          item-style="flex-grow: 48; flex-basis: 0px"
+          item-style="flex-grow: 48"
           text="LinearGauge and RadialGauge · scale marks, units and alarms"
           classes="paper group-caption">
         <flex-panel id="gallery.instruments.gauges.content"

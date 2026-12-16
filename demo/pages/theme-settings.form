@@ -56,7 +56,7 @@
       </group-box>
 
       <flex-panel id="gallery.theme-settings.right"
-          item-style="flex-grow: 2; flex-basis: 0px"
+          item-style="flex-grow: 2"
           style="flex-direction: column; row-gap: 16px">
         <flex-panel id="gallery.theme-settings.row-2"
             style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">

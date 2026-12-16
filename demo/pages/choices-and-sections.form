@@ -62,7 +62,7 @@
       </flex-panel>
 
       <flex-panel id="gallery.choices.state-column"
-          item-style="flex-grow: 1; flex-basis: 0px"
+          item-style="flex-grow: 1"
           style="flex-direction: column; row-gap: 16px">
         <group-box id="gallery.choices.state"
             text="Section state"

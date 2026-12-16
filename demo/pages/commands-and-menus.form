@@ -62,7 +62,7 @@
     <flex-panel id="gallery.commands.row-1"
         style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
       <group-box id="gallery.commands.state"
-          item-style="flex-grow: 1; flex-basis: 0px"
+          item-style="flex-grow: 1"
           text="Command · one authority, projected everywhere"
           classes="paper group-caption">
         <flex-panel id="gallery.commands.state.content"

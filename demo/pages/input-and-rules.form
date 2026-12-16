@@ -35,7 +35,7 @@
     <flex-panel id="gallery.input.row-1"
         style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
       <flex-panel id="gallery.input.row-1.left"
-          item-style="flex-grow: 1; flex-basis: 0px"
+          item-style="flex-grow: 1"
           style="flex-direction: column; row-gap: 16px">
         <group-box id="gallery.input.target-group"
             text="Pointer events · mouse, touch, pen, gestures"

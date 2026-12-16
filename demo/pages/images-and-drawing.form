@@ -130,7 +130,7 @@
     <flex-panel id="gallery.images.row-1"
         style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
       <group-box id="gallery.images.opacity"
-          item-style="flex-grow: 1; flex-basis: 0px"
+          item-style="flex-grow: 1"
           text="Image opacity · renderer-neutral"
           classes="paper group-caption">
         <flex-panel id="gallery.images.opacity.content"
