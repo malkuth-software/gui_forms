@@ -485,7 +485,7 @@ void TextBox::open_auto_complete_list() {
     (*list).font = font.read();
     (*list).items = session.suggestions;
     (*list).set_matches(prefix_matches(session.suggestions.size(), session.typed.size()));
-    OverlayToken token = (*window()).open_overlay(shared_from_this(), layer);
+    OverlayToken token = (*window()).open_overlay(shared_from_this(), layer, OverlayOptions{.transient = true});
     // In the picker Popup the list may reach past the owner onto the
     // desktop; the box keeps the keys either way.
     const Rect anchor_bounds = (*anchor).absolute_bounds();

@@ -87,6 +87,7 @@ std::uint64_t ToastPresenter::show(const Control::Ptr& owner, const Control::Ptr
     // A toast is passive, as a tooltip is: a disabled owner may show one.
     OverlayOptions options{};
     options.require_enabled_owner = false;
+    options.transient = true;
     OverlayToken token{};
     try {
         token = window_.open_overlay(owner, layer, options);

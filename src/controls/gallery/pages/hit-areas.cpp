@@ -165,6 +165,7 @@ struct OutlineRefresh final {
             if (!token.connected()) {
                 OverlayOptions options{};
                 options.require_enabled_owner = false;
+                options.transient = true;
                 token = (*window).open_overlay(body, overlay, options);
             }
         }

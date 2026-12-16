@@ -18,7 +18,7 @@ public:
     // `passive`: opened without requiring an enabled owner (a tooltip shown
     // for a disabled control, a toast); disabling the owner keeps it open.
     OverlayAttachment(SurfaceRoot& window, Control::Ptr owner, Control::Ptr overlay, bool passive,
-                      bool transient = true)
+                      bool transient = false)
         : window_(&window), owner_(std::move(owner)), overlay_(std::move(overlay)), passive_(passive),
           transient_(transient) {}
 
@@ -83,7 +83,7 @@ private:
     Control::Ptr overlay_;
     bool connected_{true};
     bool passive_{};
-    bool transient_{true};
+    bool transient_{false};
     double opened_text_scale_{1.0};
     TextClassFactors opened_text_classes_{};
     Event<> closed_;

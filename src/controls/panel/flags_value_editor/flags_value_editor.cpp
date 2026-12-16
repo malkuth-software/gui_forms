@@ -348,7 +348,7 @@ void FlagsValueEditor::open_drop_down() {
     const double overlay_x = std::clamp(
         editor.x, 0.0, std::max(0.0, client.width - list_width));
     (*list).set_requested_bounds({overlay_x, y, list_width, height});
-    opening.lease.overlay = (*window()).open_overlay(shared_from_this(), layer);
+    opening.lease.overlay = (*window()).open_overlay(shared_from_this(), layer, OverlayOptions{.transient = true});
     const stxlib::Optional<Rect> face =
         drop_down_popup_face(*window(), editor, Size{overlay_width.read(), height}, editor.x);
     const bool lifted = face.present() && lift_.lift(*window(), list, (*face.value()));

@@ -226,7 +226,7 @@ bool ColorValueEditor::open_picker() {
     const Size client = (*window).client_size();
     (*layer_).set_requested_bounds({0.0, 0.0, client.width, client.height});
     AnchoredOpening opening{};
-    opening.lease.overlay = (*window).open_overlay(self, layer_);
+    opening.lease.overlay = (*window).open_overlay(self, layer_, OverlayOptions{.transient = true});
     if (Event<>* closed = opening.lease.overlay.closed_event()) {
         opening.lease.overlay_closed =
             (*closed).subscribe(*this, Delegate<>::bind<ColorValueEditor, &ColorValueEditor::on_overlay_revoked>(*this));

@@ -830,7 +830,7 @@ bool RibbonGallery::open_overlay(const Control::Ptr& anchor) {
     (*layer_).set_requested_bounds({0.0, 0.0, client.width, client.height});
     AnchoredOpening opening{};
     try {
-        opening.lease.overlay = window.open_overlay(anchor, layer_);
+        opening.lease.overlay = window.open_overlay(anchor, layer_, OverlayOptions{.transient = true});
     } catch (...) {
         release_lift();
         release_layer_content();

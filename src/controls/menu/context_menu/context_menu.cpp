@@ -975,7 +975,7 @@ struct ContextMenu::Impl final : public LibraryAllocated {
         // with Popup windows, the owner's focus. The panels open in the
         // owner's warm Popup windows when the run has them (owner: menus
         // are Popups, before 0.5), else on the layer.
-        overlay_token = (*window).open_overlay(invoker, layer);
+        overlay_token = (*window).open_overlay(invoker, layer, OverlayOptions{.transient = true});
         if (Event<>* closed = overlay_token.closed_event()) {
             overlay_revocation = (*closed).subscribe(
                 owner, Delegate<>::bind<Impl, &Impl::on_overlay_revoked>(*this));

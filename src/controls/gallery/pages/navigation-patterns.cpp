@@ -375,7 +375,7 @@ private:
             }
             const Size client = (*window).client_size();
             (*mini_layer_).set_requested_bounds({0.0, 0.0, client.width, client.height});
-            mini_token_ = (*window).open_overlay(editor_, mini_layer_);
+            mini_token_ = (*window).open_overlay(editor_, mini_layer_, OverlayOptions{.transient = true});
         } else if (!selected && mini_token_.connected()) {
             mini_token_.disconnect();
         }

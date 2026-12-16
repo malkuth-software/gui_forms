@@ -755,7 +755,7 @@ bool RibbonColorPicker::open_palette(MenuOpenMode mode) {
     }
     (*layer_).set_content(palette_overlay_);
     AnchoredOpening opening{};
-    opening.lease.overlay = (*window).open_overlay(self, layer_);
+    opening.lease.overlay = (*window).open_overlay(self, layer_, OverlayOptions{.transient = true});
     if (Event<>* closed = opening.lease.overlay.closed_event()) {
         opening.lease.overlay_closed =
             (*closed).subscribe(*this, Delegate<>::bind<RibbonColorPicker, &RibbonColorPicker::on_overlay_revoked>(*this));

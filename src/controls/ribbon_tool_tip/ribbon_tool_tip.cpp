@@ -657,7 +657,7 @@ void RibbonToolTip::show_now(const std::shared_ptr<Control>& target, const std::
 
     // The tooltip describes disabled targets too, so the owner need not be
     // enabled.
-    OverlayToken token = (*owner).open_overlay(target, layer, OverlayOptions{.require_enabled_owner = false});
+    OverlayToken token = (*owner).open_overlay(target, layer, OverlayOptions{.require_enabled_owner = false, .transient = true});
     overlay_layer_ = layer;
     overlay_bubble_ = bubble;
     visible_target_ = target;

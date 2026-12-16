@@ -115,7 +115,7 @@ bool Ribbon::show_application_overlay(MenuOpenMode mode) {
     (*application_overlay_).reset(keyboard);
     sync_overlay_themes();
     ApplicationOpening opening{};
-    opening.lease.overlay = (*window).open_overlay(self, application_overlay_);
+    opening.lease.overlay = (*window).open_overlay(self, application_overlay_, OverlayOptions{.transient = true});
     if (Event<>* closed = opening.lease.overlay.closed_event()) {
         opening.lease.overlay_closed =
             (*closed).subscribe(*this, Delegate<>::bind<Ribbon, &Ribbon::on_application_overlay_revoked>(*this));

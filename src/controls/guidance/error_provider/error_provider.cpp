@@ -750,7 +750,7 @@ void ErrorProvider::open_visual(Entry& entry, const std::shared_ptr<Control>& ta
     (*glyph).tool_tip_text = error_text;
     (*layer).add_child(glyph);
     std::unique_ptr<OverlayToken> overlay = std::make_unique<OverlayToken>(
-        (*owner).open_overlay(target, layer, OverlayOptions{.require_enabled_owner = false}));
+        (*owner).open_overlay(target, layer, OverlayOptions{.require_enabled_owner = false, .transient = true}));
     // A refresh the opening raised may have erased the entry, cleared its
     // error, hidden its target or shown a visual of its own: the overlay
     // opened here then closes as its token goes.

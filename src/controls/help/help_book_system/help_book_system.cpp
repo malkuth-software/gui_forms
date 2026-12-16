@@ -675,7 +675,7 @@ bool HelpBookSystem::open_popup(HelpPageModel page, const Control::Ptr& anchor) 
     on((*book).close_requested(), *this, &HelpBookSystem::on_popup_close);
     on((*book).link_activated(), *this, &HelpBookSystem::on_popup_link);
     PopupShown shown{};
-    shown.overlay = (*window).open_overlay(anchor, layer);
+    shown.overlay = (*window).open_overlay(anchor, layer, OverlayOptions{.transient = true});
     if (!shown.overlay.connected()) {
         (*layer).clear_content();
         return false;
@@ -788,7 +788,7 @@ bool HelpBookSystem::enter_help_mode(Window& window) {
     const Size client = window.client_size();
     (*layer).set_requested_bounds({0.0, 0.0, client.width, client.height});
     PickShown opening{};
-    opening.lease.overlay = window.open_overlay(root, layer);
+    opening.lease.overlay = window.open_overlay(root, layer, OverlayOptions{.transient = true});
     if (!opening.lease.overlay.connected()) {
         return false;
     }

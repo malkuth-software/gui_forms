@@ -994,6 +994,9 @@ void HostedDocument::place_layer(const HostedLayerPlaced& placed) {
     OverlayOptions overlay_options{};
     // A tooltip shows over a disabled document too.
     overlay_options.require_enabled_owner = view.kind != HostedLayerKind::tooltip;
+    // Popups, menus and tool tips are transient; a hosted window is not.
+    overlay_options.transient = view.kind == HostedLayerKind::popup || view.kind == HostedLayerKind::menu ||
+                                view.kind == HostedLayerKind::tooltip;
     slot.token = (*root).open_overlay(shared_from_this(), slot.overlay, overlay_options);
     ++statistics_.layers_opened;
     slots_.push_back(std::move(slot));

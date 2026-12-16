@@ -668,7 +668,7 @@ void LookupComboBox::open_drop_down() {
     opening.layer = make_control<AnchoredOverlayLayer>(StableId(prefix + ".overlay.layer"), shared_from_this(), placement);
     opening.list = make_control<List>(StableId(prefix + ".overlay.list"), *this);
     (*opening.layer).set_content(opening.list);
-    opening.lease.overlay = (*host).open_overlay(shared_from_this(), opening.layer);
+    opening.lease.overlay = (*host).open_overlay(shared_from_this(), opening.layer, OverlayOptions{.transient = true});
     opening.activation = (*opening.list).row_activated().subscribe(
         *this, Delegate<std::size_t>::bind<LookupComboBox, &LookupComboBox::on_row_activated>(*this));
     opening.dismissal = (*opening.layer).dismiss_requested().subscribe(

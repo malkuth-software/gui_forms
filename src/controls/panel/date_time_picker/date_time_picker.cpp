@@ -558,7 +558,7 @@ void DateTimePicker::open_drop_down() {
         effective_format_provider());
     (*calendar).set_requested_bounds({x, y, width, height});
     DropDownOpening opening{};
-    opening.lease.overlay = (*window()).open_overlay(owner, layer);
+    opening.lease.overlay = (*window()).open_overlay(owner, layer, OverlayOptions{.transient = true});
     const stxlib::Optional<Rect> face =
         drop_down_popup_face(*window(), picker, Size{width, height}, requested_x);
     const bool lifted = face.present() && lift_.lift(*window(), calendar, (*face.value()));

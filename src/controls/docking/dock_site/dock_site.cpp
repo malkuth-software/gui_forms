@@ -3382,7 +3382,7 @@ bool DockSite::open_navigator(DockNavigatorList list, std::int32_t direction, Mo
         *this, Delegate<const DockNavigatorChoice&>::bind<DockSite, &DockSite::on_navigator_chosen>(*this));
     opening.cancelled =
         navigator.cancelled().subscribe(*this, Delegate<>::bind<DockSite, &DockSite::on_navigator_cancelled>(*this));
-    opening.lease.overlay = (*host).open_overlay(shared_from_this(), opening.navigator);
+    opening.lease.overlay = (*host).open_overlay(shared_from_this(), opening.navigator, OverlayOptions{.transient = true});
     if (Event<>* const closed = opening.lease.overlay.closed_event()) {
         opening.lease.overlay_closed =
             (*closed).subscribe(*this, Delegate<>::bind<DockSite, &DockSite::on_navigator_revoked>(*this));
