@@ -19,6 +19,7 @@
 #include "gui_forms/detail/process_static.hpp"
 
 #include <stxlib/optional.hpp>
+#include <stxlib/threads.hpp>
 #include <algorithm>
 #include <atomic>
 #include <cmath>
@@ -463,25 +464,86 @@ const PresentationOverrides* SurfaceRoot::presentation_overrides() const noexcep
     return &(*overrides_).presentation;
 }
 
+PresentationSettings SurfaceRoot::composed_presentation(const PresentationSettings& base,
+                                                       const PresentationOverrides* program) const noexcept {
+    PresentationSettings composed = base;
+    if (program != nullptr) {
+        composed = overridden_presentation(composed, *program);
+    }
+    composed = overridden_presentation(composed, session_presentation_);
+    return composed;
+}
+
+namespace {
+
+// A layer's fields are refused at the write when one is out of range: each
+// is checked on settings known to be valid (a window's own), so the check
+// decides nothing about what is shown.
+void validate_presentation_layer(const PresentationSettings& valid, const PresentationOverrides& layer) {
+    validate_presentation_settings(overridden_presentation(valid, layer));
+}
+
+} // namespace
+
+void SurfaceRoot::owe_presentation() noexcept {
+    // Recorded at the write; the layers are composed once, at the next
+    // settle (compose_owed_presentation), however many writes came first.
+    presentation_owed_ = true;
+    request_paint_wake();
+}
+
+bool SurfaceRoot::compose_owed_presentation() {
+    if (!presentation_owed_) {
+        return true;
+    }
+    presentation_owed_ = false;
+    ++presentation_compositions_;
+    const PresentationSettings effective = composed_presentation(presentation_base_, presentation_overrides());
+    // False when a presentation_changed handler closed the window.
+    const bool alive = apply_presentation(effective);
+    return alive;
+}
+
+const PresentationSettings& SurfaceRoot::presentation_settings() const {
+    // Another thread's read (the root's settings shared with a worker) and a
+    // read inside a frame's own phases settle nothing.
+    const bool settling = stxlib::current_thread() != root_thread_ || presenting_now() || describing_now() ||
+                          laying_out() || frame_phases_.within(detail::FramePhase::settling);
+    if (!presentation_owed_ || settling) {
+        return presentation_settings_;
+    }
+    // The settle a reader asks for (as a geometry read flushes the layout):
+    // the window's own state, not the caller's, so it runs on a const read.
+    SurfaceRoot& owner = const_cast<SurfaceRoot&>(*this);
+    // A presentation_changed handler may close the window: the composed
+    // settings are then returned from here, not from the window.
+    thread_local PresentationSettings closed{};
+    closed = composed_presentation(presentation_base_, presentation_overrides());
+    if (!owner.compose_owed_presentation()) {
+        return closed;
+    }
+    return presentation_settings_;
+}
+
+void SurfaceRoot::set_session_presentation(const PresentationOverrides& overrides) {
+    require_root_thread("session presentation");
+    validate_presentation_layer(presentation_base_, overrides);
+    session_presentation_ = overrides;
+    owe_presentation();
+}
+
 void SurfaceRoot::set_presentation_settings(PresentationSettings settings) {
     require_root_thread("presentation settings mutation");
     validate_presentation_settings(settings);
     // The host's fact stands whatever settings the application passes.
     settings.assistive_technology_active = compositor_state_.assistive_technology;
-    PresentationSettings effective = settings;
-    if (overrides_) {
-        effective = overridden_presentation(settings, (*overrides_).presentation);
-    }
-    validate_presentation_settings(effective);
     presentation_base_ = settings;
-    // Last: a presentation_changed handler may destroy the window.
-    static_cast<void>(apply_presentation(effective));
+    owe_presentation();
 }
 
 void SurfaceRoot::set_presentation_overrides(const PresentationOverrides& overrides) {
     require_root_thread("presentation overrides");
-    const PresentationSettings effective = overridden_presentation(presentation_base_, overrides);
-    validate_presentation_settings(effective);
+    validate_presentation_layer(presentation_base_, overrides);
     if (overrides.empty()) {
         if (overrides_) {
             (*overrides_).presentation = PresentationOverrides{};
@@ -490,8 +552,7 @@ void SurfaceRoot::set_presentation_overrides(const PresentationOverrides& overri
     } else {
         edit_overrides().presentation = overrides;
     }
-    // Last: a presentation_changed handler may destroy the window.
-    static_cast<void>(apply_presentation(effective));
+    owe_presentation();
 }
 
 void SurfaceRoot::set_host_presentation(PresentationSettings settings) {
