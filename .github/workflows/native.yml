@@ -1450,7 +1450,7 @@ jobs:
             tar -xzf "$archive" -C .ci/host-tools
           done
           folders=""
-          for folder in $(find .ci/host-tools -type f \( -name gui_forms_stock_icon_generator.exe -o -name stx_fontpack.exe \
+          for folder in $(find .ci/host-tools -type f \( -name gui_forms_stock_icon_generator.exe -o -name stx_fontpack_tool.exe \
               -o -name gui_forms_form_compiler.exe -o -name gui_forms_form_compiler_lab.exe -o -name gui_forms_theme_check.exe \
               -o -name gui_forms_lamp_keys.exe \) -exec dirname {} \; | sort -u); do
             folders="${folders:+$folders;}$(cd "$folder" && pwd -W)"
@@ -1592,7 +1592,7 @@ jobs:
             tar -xzf "$archive" -C .ci/host-tools
           done
           folders=""
-          for folder in $(find .ci/host-tools -type f \( -name gui_forms_stock_icon_generator -o -name stx_fontpack \
+          for folder in $(find .ci/host-tools -type f \( -name gui_forms_stock_icon_generator -o -name stx_fontpack_tool \
               -o -name gui_forms_form_compiler -o -name gui_forms_form_compiler_lab -o -name gui_forms_theme_check \
               -o -name gui_forms_lamp_keys \) -exec dirname {} \; | sort -u); do
             folders="${folders:+$folders;}$(cd "$folder" && pwd)"
