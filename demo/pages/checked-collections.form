@@ -127,7 +127,8 @@
             item-style="width: 300px"/>
         <label id="gallery.checked.combo.status"
             text="Open the list and tick the columns to show"
-            classes="positive emphasis"/>
+            classes="positive emphasis"
+            text-wrapping="word"/>
       </grid-panel>
     </group-box>
   </flex-panel>

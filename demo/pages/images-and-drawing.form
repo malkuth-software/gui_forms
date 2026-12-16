@@ -30,11 +30,12 @@
     <group-box id="gallery.images.modes"
         text="PictureBox · five canonical sizing modes"
         classes="paper group-caption">
-      <grid-panel id="gallery.images.modes.content"
+      <flex-panel id="gallery.images.modes.content"
           dock="fill"
           padding="8 22 12 22"
-          style="grid-template-columns: 1fr 1fr 1fr 1fr 1fr; column-gap: 22px">
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 22px; row-gap: 16px">
           <flex-panel id="gallery.images.mode.0"
+              item-style="flex-grow: 1; flex-basis: 0px"
               style="flex-direction: column; row-gap: 8px">
             <picture-box id="gallery.images.picture.0"
                 classes="picture-light"
@@ -52,6 +53,7 @@
                 alignment="center"/>
           </flex-panel>
           <flex-panel id="gallery.images.mode.1"
+              item-style="flex-grow: 1; flex-basis: 0px"
               style="flex-direction: column; row-gap: 8px">
             <picture-box id="gallery.images.picture.1"
                 classes="picture-dark"
@@ -69,6 +71,7 @@
                 alignment="center"/>
           </flex-panel>
           <flex-panel id="gallery.images.mode.2"
+              item-style="flex-grow: 1; flex-basis: 0px"
               style="flex-direction: column; row-gap: 8px">
             <picture-box id="gallery.images.picture.2"
                 classes="picture-light"
@@ -86,6 +89,7 @@
                 alignment="center"/>
           </flex-panel>
           <flex-panel id="gallery.images.mode.3"
+              item-style="flex-grow: 1; flex-basis: 0px"
               style="flex-direction: column; row-gap: 8px">
             <picture-box id="gallery.images.picture.3"
                 classes="picture-dark"
@@ -103,6 +107,7 @@
                 alignment="center"/>
           </flex-panel>
           <flex-panel id="gallery.images.mode.4"
+              item-style="flex-grow: 1; flex-basis: 0px"
               style="flex-direction: column; row-gap: 8px">
             <picture-box id="gallery.images.picture.4"
                 classes="picture-light"
@@ -119,7 +124,7 @@
                 classes="muted note"
                 alignment="center"/>
           </flex-panel>
-      </grid-panel>
+      </flex-panel>
     </group-box>
 
     <grid-panel id="gallery.images.row-1"

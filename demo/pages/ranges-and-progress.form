@@ -129,7 +129,8 @@
             item-style="height: 24px"/>
         <label id="gallery.ranges.shared"
             cell="6 1"
-            classes="positive note-emphasis"/>
+            classes="positive note-emphasis"
+            text-wrapping="word"/>
       </grid-panel>
     </group-box>
 

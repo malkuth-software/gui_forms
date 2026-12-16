@@ -33,11 +33,12 @@
     <group-box id="gallery.values.numeric"
         text="NumericUpDown · public compound control"
         classes="paper group-caption">
-      <grid-panel id="gallery.values.numeric.content"
+      <flex-panel id="gallery.values.numeric.content"
           dock="fill"
           padding="8 22 12 22"
-          style="grid-template-columns: 1fr 1fr; column-gap: 32px; align-items: start">
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 32px; row-gap: 16px; align-items: flex-start">
         <grid-panel id="gallery.values.numeric.fields"
+            item-style="flex-grow: 1; flex-basis: 0px"
             style="grid-template-columns: auto auto; justify-content: start; align-items: center; gap: 18px 16px">
           <label id="gallery.values.caption.0"
               text="Integer range"
@@ -86,6 +87,7 @@
           </flex-panel>
         </grid-panel>
         <flex-panel id="gallery.values.inspector"
+            item-style="flex-grow: 1; flex-basis: 0px"
             style="flex-direction: column; row-gap: 8px">
           <flex-panel id="gallery.values.inspector-row"
               style="flex-direction: row; column-gap: 8px; align-items: center">
@@ -107,7 +109,7 @@
               text-wrapping="word"
               vertical-alignment="start"/>
         </flex-panel>
-      </grid-panel>
+      </flex-panel>
     </group-box>
 
     <group-box id="gallery.values.binding"
