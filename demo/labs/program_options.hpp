@@ -3,10 +3,10 @@
 // Shared command-line contract for the GUI.Forms demonstration programs
 // (Gallery, Correspondence and the labs) on every host:
 //
-//   --mcp-shared, --mcp-fcfs, --mcp, --mcp-appearance-review, --mcp-script <file>
-//                       The library's automation (MCP) arguments: accepted and
-//                       left to the library, which reads the process's own
-//                       arguments (gui_forms/automation/marks/automation_marks.hpp).
+//   --mcp, --mcp-diagnostics and the other automation (MCP) options
+//                       The library's: program_arguments leaves them out
+//                       and the library reads the process's own arguments
+//                       (gui_forms/automation/marks/automation_marks.hpp).
 //   --smoke-test        The packaged-program proof, shaped like PlaySuite's:
 //                       the program runs normally, a UI timer closes the
 //                       window once a frame has been presented, the host
@@ -76,8 +76,8 @@
 // The user-theme options every GUI.Forms program takes (--theme
 // <name|built-in|path.css> and --export-themes [folder];
 // gui_forms/application/user_themes) are the library's: they are passed
-// over here (program_arguments), and the application settles --theme
-// itself.
+// over here (program_arguments), with the automation's options, and the
+// application settles --theme itself.
 //
 // Header-only so every demo executable can include it without a new library.
 // It is demo-facing code: no host, renderer or platform type appears here.
@@ -189,20 +189,12 @@ inline std::optional<ProgramOptions> parse_program_options(std::int32_t argc, ch
         }
         given.push_back(std::string_view(word));
     }
-    // The user-theme options are the library's (see above).
+    // GUI.Forms' own options, the user-theme and automation ones, are the
+    // library's (see above).
     const std::vector<std::string_view> arguments = program_arguments(given);
     const std::size_t argument_count = arguments.size();
     for (std::size_t index = 0U; index < argument_count; ++index) {
         const std::string_view argument = arguments[index];
-        // The automation's arguments are the library's (automation_marks.hpp).
-        if (argument == "--mcp-shared" || argument == "--mcp-fcfs" || argument == "--mcp" ||
-            argument == "--mcp-appearance-review") {
-            continue;
-        }
-        if (argument == "--mcp-script") {
-            ++index;
-            continue;
-        }
         if (argument == "--smoke-test") {
             options.smoke_test = true;
             continue;
