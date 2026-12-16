@@ -125,6 +125,23 @@ FrameInterval focus_ring_step() noexcept {
     return step;
 }
 
+// The pulse's next step after `now`: step n falls at `start` plus n steps,
+// phase-locked to the breath. Before, each step was due one step after the
+// wake that answered the last one. An ambient wake is answered at the
+// display's next refresh, so every step ran late by up to a refresh, and
+// the lateness added up: 24 steps a second presented at about 22
+// (RING_COST.md part 3). A wake late by more than a step skips to the next
+// step still ahead, never two at once.
+FrameTime next_focus_ring_step(const FrameTime start, const FrameTime now) noexcept {
+    const FrameInterval step = focus_ring_step();
+    if (step.count() <= 0 || now < start) {
+        return now + step;
+    }
+    const FrameInterval::rep steps_done = (now - start) / step;
+    const FrameTime next = start + step * (steps_done + 1);
+    return next;
+}
+
 // The ring's centre line as a path: a rectangle with each corner rounded by
 // `radius` (0 keeps it square), clockwise from the end of the top-left
 // corner, closed: a move, four corners, a close.
@@ -360,7 +377,7 @@ void SurfaceRoot::focus_ring_due(FrameTime now) {
     focus_ring_.gold_share = focus_ring_gold_low + (1.0 - focus_ring_gold_low) * breath;
     ++focus_ring_.pulse_frames;
     damage_focus_ring_rect(ring_reach(focus_ring_.line, focus_ring_.width));
-    focus_ring_pulse_wake_ = request_ambient_wake(now + focus_ring_step(), FocusRingWake{this});
+    focus_ring_pulse_wake_ = request_ambient_wake(next_focus_ring_step(focus_ring_.pulse_start, now), FocusRingWake{this});
 }
 
 void SurfaceRoot::paint_focus_ring(Painter& candidate, std::span<const Rect> painted, const Rect within) {

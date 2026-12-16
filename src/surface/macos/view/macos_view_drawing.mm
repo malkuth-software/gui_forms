@@ -151,6 +151,45 @@ using gui_forms::host::macos::MacDrawPlan;
 using gui_forms::host::macos::MacPaintedFrame;
 using gui_forms::host::macos::MacPresentedFrame;
 
+namespace {
+
+// A box of the copy path's draw, in device pixels of the raster.
+struct PresentBox final {
+    std::size_t left{};
+    std::size_t top{};
+    std::size_t width{};
+    std::size_t height{};
+};
+
+// Adds `rect` (view points; the view is flipped, so it runs down the
+// raster's rows) to `boxes` outward to whole device pixels. An unbounded
+// rectangle stands for the whole raster: it replaces the boxes and ends the
+// list (returns false).
+bool add_present_box(const CGRect rect, const double scaleX, const double scaleY, const std::size_t fullWidth,
+                     const std::size_t fullHeight, std::array<PresentBox, 8>& boxes, std::size_t& count) {
+    if (CGRectIsNull(rect) || CGRectIsInfinite(rect)) {
+        boxes[0] = PresentBox{0U, 0U, fullWidth, fullHeight};
+        count = 1U;
+        return false;
+    }
+    const double width = static_cast<double>(fullWidth);
+    const double height = static_cast<double>(fullHeight);
+    const double boxLeft = std::clamp(std::floor(CGRectGetMinX(rect) * scaleX), 0.0, width);
+    const double boxTop = std::clamp(std::floor(CGRectGetMinY(rect) * scaleY), 0.0, height);
+    const double boxRight = std::clamp(std::ceil(CGRectGetMaxX(rect) * scaleX), boxLeft, width);
+    const double boxBottom = std::clamp(std::ceil(CGRectGetMaxY(rect) * scaleY), boxTop, height);
+    if (boxRight > boxLeft && boxBottom > boxTop && count < boxes.size()) {
+        const std::size_t left = static_cast<std::size_t>(boxLeft);
+        const std::size_t top = static_cast<std::size_t>(boxTop);
+        boxes[count] = PresentBox{left, top, static_cast<std::size_t>(boxRight) - left,
+                                  static_cast<std::size_t>(boxBottom) - top};
+        ++count;
+    }
+    return true;
+}
+
+} // namespace
+
 @implementation GUIFormsView (Drawing)
 
 - (void)drawRetainedRect:(NSRect)dirtyRect {
@@ -867,19 +906,62 @@ using gui_forms::host::macos::MacPresentedFrame;
 }
 
 // The copy path's draw: the raster's pixels (or the overlay's scratch frame
-// in the same layout) as a CGImage drawn into the current context.
+// in the same layout) drawn into the current context, box by box.
+//
+// Only the device pixels AppKit draws are made into images: one image per
+// rectangle AppKit is drawing (getRectsBeingDrawn:count:), each outward to
+// whole device pixels. CoreGraphics snapshots an image's bytes for the
+// deferred, accelerated backing-store draw
+// (CGImageCreateCopyWithProtectedDataProvider), and CoreAnimation wraps
+// those bytes in a Metal buffer to upload them (copy_image_to_texture). An
+// image of the whole raster therefore cost a whole-window copy and upload
+// on every frame, even for a focus ring pulse of a few thousand pixels
+// (RING_COST.md part 3).
+//
+// A box narrow against the raster's row stride is packed into
+// _presentCompact first: the snapshot then copies the box's bytes, not
+// whole raster rows. A box wider than half the raster draws its rows in
+// place, where packing would only add a copy. With no rectangles, AppKit's
+// clip bounds stand for them.
 - (BOOL)copyFramePixels:(const void*)pixels
        presentationSize:(GFSize)presentationSize
         copyNanoseconds:(std::uint64_t&)copyNanoseconds {
-    BOOL drawn = NO;
     const std::chrono::steady_clock::time_point setupStarted =
         std::chrono::steady_clock::now();
-    CGDataProviderRef provider = CGDataProviderCreateWithData(
-        nullptr, pixels, _raster.byte_size(), nullptr);
-    CGColorSpaceRef colorSpace = _presentColorSpace;
-    // An opaque window presents opaque pixels, as the other hosts do: the
-    // frame's alpha reaches the window server only while a non-opaque
-    // backdrop is granted (stage T5).
+    CGContextRef context = NSGraphicsContext.currentContext.CGContext;
+    const std::size_t fullWidth = _raster.pixel_width();
+    const std::size_t fullHeight = _raster.pixel_height();
+    const std::size_t rowBytes = _raster.row_bytes();
+    if (context == nullptr || pixels == nullptr || fullWidth == 0U || fullHeight == 0U ||
+        !(presentationSize.width > 0.0) || !(presentationSize.height > 0.0)) {
+        return NO;
+    }
+    const double scaleX = static_cast<double>(fullWidth) / presentationSize.width;
+    const double scaleY = static_cast<double>(fullHeight) / presentationSize.height;
+    // The boxes, in device pixels, outward. The view is flipped, so its
+    // rectangles run down the raster's rows.
+    const NSRect* drawnRects = nullptr;
+    NSInteger drawnCount = 0;
+    [self getRectsBeingDrawn:&drawnRects count:&drawnCount];
+    const CGRect clipBounds = CGContextGetClipBoundingBox(context);
+    std::array<PresentBox, 8> boxes{};
+    std::size_t boxCount = 0U;
+    if (drawnRects != nullptr && drawnCount > 0 && static_cast<std::size_t>(drawnCount) <= boxes.size()) {
+        for (NSInteger index = 0; index < drawnCount; ++index) {
+            if (!add_present_box(NSRectToCGRect(drawnRects[index]), scaleX, scaleY, fullWidth, fullHeight, boxes,
+                                 boxCount)) {
+                break;
+            }
+        }
+    } else {
+        static_cast<void>(add_present_box(clipBounds, scaleX, scaleY, fullWidth, fullHeight, boxes, boxCount));
+    }
+    if (boxCount == 0U) {
+        return NO;
+    }
+    // An opaque window presents opaque pixels, as the other hosts do (our
+    // buffers go out opaque): the frame's alpha reaches the window server
+    // only while a non-opaque backdrop is granted (stage T5).
     const bool windowOpaque = self.window == nil || self.window.opaque == YES;
     const CGImageAlphaInfo alphaInfo =
         windowOpaque ? kCGImageAlphaNoneSkipFirst : kCGImageAlphaPremultipliedFirst;
@@ -889,46 +971,70 @@ using gui_forms::host::macos::MacPresentedFrame;
     const CGBitmapInfo bitmapInfo = static_cast<CGBitmapInfo>(
         static_cast<CGBitmapInfo>(alphaInfo) |
         static_cast<CGBitmapInfo>(kCGBitmapByteOrder32Little));
-    CGImageRef image = CGImageCreate(
-        _raster.pixel_width(), _raster.pixel_height(), 8, 32,
-        _raster.row_bytes(), colorSpace, bitmapInfo, provider,
-        nullptr, false, kCGRenderingIntentDefault);
+    const double pointsX = presentationSize.width / static_cast<double>(fullWidth);
+    const double pointsY = presentationSize.height / static_cast<double>(fullHeight);
+    std::size_t sourceBytes = 0U;
+    BOOL drawn = NO;
     const std::chrono::steady_clock::time_point setupEnded =
         std::chrono::steady_clock::now();
     _cgSetupPhase.record(setupStarted, setupEnded);
-    if (image != nullptr) {
-        CGContextRef context = NSGraphicsContext.currentContext.CGContext;
-        const CGRect clipBounds = CGContextGetClipBoundingBox(context);
-        _lastCGClipBoundsArea = std::max(0.0, clipBounds.size.width) *
-            std::max(0.0, clipBounds.size.height);
-        _lastCGDestinationArea = presentationSize.width * presentationSize.height;
-        _lastCGSourceBytes = _raster.byte_size();
-        const std::chrono::steady_clock::time_point drawStarted =
-            std::chrono::steady_clock::now();
-        CGContextSaveGState(context);
-        CGContextSetBlendMode(context, kCGBlendModeCopy);
-        CGContextTranslateCTM(context, 0.0, presentationSize.height);
-        CGContextScaleCTM(context, 1.0, -1.0);
-        CGContextDrawImage(context,
-                           CGRectMake(0.0, 0.0, presentationSize.width, presentationSize.height),
-                           image);
-        CGContextRestoreGState(context);
-        const std::chrono::steady_clock::time_point drawEnded =
-            std::chrono::steady_clock::now();
-        _cgDrawPhase.record(drawStarted, drawEnded);
-        copyNanoseconds = static_cast<std::uint64_t>(
-            std::chrono::duration_cast<std::chrono::nanoseconds>(drawEnded - drawStarted).count());
-        drawn = YES;
-    }
-    const std::chrono::steady_clock::time_point releaseStarted =
+    const std::chrono::steady_clock::time_point drawStarted =
         std::chrono::steady_clock::now();
-    if (image != nullptr) {
-        CGImageRelease(image);
+    CGContextSaveGState(context);
+    CGContextSetBlendMode(context, kCGBlendModeCopy);
+    CGContextTranslateCTM(context, 0.0, presentationSize.height);
+    CGContextScaleCTM(context, 1.0, -1.0);
+    for (std::size_t index = 0U; index < boxCount; ++index) {
+        const PresentBox box = boxes[index];
+        const std::byte* const first = static_cast<const std::byte*>(pixels) + box.top * rowBytes + box.left * 4U;
+        const std::size_t boxRow = box.width * 4U;
+        // Packed when the box's rows are under half the raster's stride.
+        const bool packed = boxRow * 2U < rowBytes;
+        const std::byte* source = first;
+        std::size_t stride = rowBytes;
+        if (packed) {
+            _presentCompact.resize(boxRow * box.height);
+            for (std::size_t row = 0U; row < box.height; ++row) {
+                std::memcpy(_presentCompact.data() + row * boxRow, first + row * rowBytes, boxRow);
+            }
+            source = _presentCompact.data();
+            stride = boxRow;
+        }
+        const std::size_t imageBytes = (box.height - 1U) * stride + boxRow;
+        CGDataProviderRef provider = CGDataProviderCreateWithData(nullptr, source, imageBytes, nullptr);
+        CGImageRef image = provider != nullptr
+            ? CGImageCreate(box.width, box.height, 8, 32, stride, _presentColorSpace, bitmapInfo, provider,
+                            nullptr, false, kCGRenderingIntentDefault)
+            : nullptr;
+        if (image != nullptr) {
+            // The box in points, where the whole raster's image would put it.
+            const CGRect destination = CGRectMake(
+                static_cast<double>(box.left) * pointsX,
+                presentationSize.height - static_cast<double>(box.top + box.height) * pointsY,
+                static_cast<double>(box.width) * pointsX, static_cast<double>(box.height) * pointsY);
+            // The draw snapshots the bytes it reads before it returns, so the
+            // packed buffer is free for the next box.
+            CGContextDrawImage(context, destination, image);
+            sourceBytes += imageBytes;
+            drawn = YES;
+            CGImageRelease(image);
+        }
+        if (provider != nullptr) {
+            CGDataProviderRelease(provider);
+        }
     }
-    CGDataProviderRelease(provider);
+    CGContextRestoreGState(context);
+    const std::chrono::steady_clock::time_point drawEnded =
+        std::chrono::steady_clock::now();
+    _cgDrawPhase.record(drawStarted, drawEnded);
+    copyNanoseconds = static_cast<std::uint64_t>(
+        std::chrono::duration_cast<std::chrono::nanoseconds>(drawEnded - drawStarted).count());
+    _lastCGClipBoundsArea = std::max(0.0, clipBounds.size.width) * std::max(0.0, clipBounds.size.height);
+    _lastCGDestinationArea = presentationSize.width * presentationSize.height;
+    _lastCGSourceBytes = sourceBytes;
     const std::chrono::steady_clock::time_point releaseEnded =
         std::chrono::steady_clock::now();
-    _cgReleasePhase.record(releaseStarted, releaseEnded);
+    _cgReleasePhase.record(drawEnded, releaseEnded);
     return drawn;
 }
 
