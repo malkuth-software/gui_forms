@@ -1032,6 +1032,7 @@ __ZGVZN9gui_forms17ThemeExportReport*
 __ZGVZN9gui_forms17ThemeMotionTokens*
 __ZGVZN9gui_forms17ToastNotification*
 __ZGVZN9gui_forms17ToolStripItemSpec*
+__ZGVZN9gui_forms17TouchTargetRegion*
 __ZGVZN9gui_forms17TreeListRowSource*
 __ZGVZN9gui_forms17TreeListRowSplice*
 __ZGVZN9gui_forms17VectorPaintReport*
@@ -1895,6 +1896,7 @@ __ZGVZN9gui_forms7Command*
 __ZGVZN9gui_forms7Control*
 __ZGVZN9gui_forms7GlyphId*
 __ZGVZN9gui_forms7HeldKey*
+__ZGVZN9gui_forms7HitArea*
 __ZGVZN9gui_forms7ImageId*
 __ZGVZN9gui_forms7LcdPane*
 __ZGVZN9gui_forms7ListBox*
@@ -3048,6 +3050,7 @@ __ZGVZNK9gui_forms17ThemeExportReport*
 __ZGVZNK9gui_forms17ThemeMotionTokens*
 __ZGVZNK9gui_forms17ToastNotification*
 __ZGVZNK9gui_forms17ToolStripItemSpec*
+__ZGVZNK9gui_forms17TouchTargetRegion*
 __ZGVZNK9gui_forms17TreeListRowSource*
 __ZGVZNK9gui_forms17TreeListRowSplice*
 __ZGVZNK9gui_forms17VectorPaintReport*
@@ -3911,6 +3914,7 @@ __ZGVZNK9gui_forms7Command*
 __ZGVZNK9gui_forms7Control*
 __ZGVZNK9gui_forms7GlyphId*
 __ZGVZNK9gui_forms7HeldKey*
+__ZGVZNK9gui_forms7HitArea*
 __ZGVZNK9gui_forms7ImageId*
 __ZGVZNK9gui_forms7LcdPane*
 __ZGVZNK9gui_forms7ListBox*
@@ -5588,6 +5592,7 @@ __ZN9gui_forms17ThemeExportReport*
 __ZN9gui_forms17ThemeMotionTokens*
 __ZN9gui_forms17ToastNotification*
 __ZN9gui_forms17ToolStripItemSpec*
+__ZN9gui_forms17TouchTargetRegion*
 __ZN9gui_forms17TreeListRowSource*
 __ZN9gui_forms17TreeListRowSplice*
 __ZN9gui_forms17VectorPaintReport*
@@ -5608,6 +5613,8 @@ __ZN9gui_forms17build_candy_themeB*
 __ZN9gui_forms17build_candy_themeE*
 __ZN9gui_forms17build_static_treeB*
 __ZN9gui_forms17build_static_treeE*
+__ZN9gui_forms17collect_hit_areasB*
+__ZN9gui_forms17collect_hit_areasE*
 __ZN9gui_forms17colour_from_oklchB*
 __ZN9gui_forms17colour_from_oklchE*
 __ZN9gui_forms17decode_hosted_keyB*
@@ -6647,6 +6654,8 @@ __ZN9gui_forms21host_window_kind_nameB*
 __ZN9gui_forms21host_window_kind_nameE*
 __ZN9gui_forms21icon_identifier_validB*
 __ZN9gui_forms21icon_identifier_validE*
+__ZN9gui_forms21lay_out_touch_targetsB*
+__ZN9gui_forms21lay_out_touch_targetsE*
 __ZN9gui_forms21link_flow_mark_colourB*
 __ZN9gui_forms21link_flow_mark_colourE*
 __ZN9gui_forms21mask_result_hint_nameB*
@@ -8167,6 +8176,7 @@ __ZN9gui_forms7Command*
 __ZN9gui_forms7Control*
 __ZN9gui_forms7GlyphId*
 __ZN9gui_forms7HeldKey*
+__ZN9gui_forms7HitArea*
 __ZN9gui_forms7ImageId*
 __ZN9gui_forms7LcdPane*
 __ZN9gui_forms7ListBox*
@@ -9476,6 +9486,7 @@ __ZNK[RO]9gui_forms17ThemeExportReport*
 __ZNK[RO]9gui_forms17ThemeMotionTokens*
 __ZNK[RO]9gui_forms17ToastNotification*
 __ZNK[RO]9gui_forms17ToolStripItemSpec*
+__ZNK[RO]9gui_forms17TouchTargetRegion*
 __ZNK[RO]9gui_forms17TreeListRowSource*
 __ZNK[RO]9gui_forms17TreeListRowSplice*
 __ZNK[RO]9gui_forms17VectorPaintReport*
@@ -10339,6 +10350,7 @@ __ZNK[RO]9gui_forms7Command*
 __ZNK[RO]9gui_forms7Control*
 __ZNK[RO]9gui_forms7GlyphId*
 __ZNK[RO]9gui_forms7HeldKey*
+__ZNK[RO]9gui_forms7HitArea*
 __ZNK[RO]9gui_forms7ImageId*
 __ZNK[RO]9gui_forms7LcdPane*
 __ZNK[RO]9gui_forms7ListBox*
@@ -11492,6 +11504,7 @@ __ZN[KRO]9gui_forms17ThemeExportReport*
 __ZN[KRO]9gui_forms17ThemeMotionTokens*
 __ZN[KRO]9gui_forms17ToastNotification*
 __ZN[KRO]9gui_forms17ToolStripItemSpec*
+__ZN[KRO]9gui_forms17TouchTargetRegion*
 __ZN[KRO]9gui_forms17TreeListRowSource*
 __ZN[KRO]9gui_forms17TreeListRowSplice*
 __ZN[KRO]9gui_forms17VectorPaintReport*
@@ -12355,6 +12368,7 @@ __ZN[KRO]9gui_forms7Command*
 __ZN[KRO]9gui_forms7Control*
 __ZN[KRO]9gui_forms7GlyphId*
 __ZN[KRO]9gui_forms7HeldKey*
+__ZN[KRO]9gui_forms7HitArea*
 __ZN[KRO]9gui_forms7ImageId*
 __ZN[KRO]9gui_forms7LcdPane*
 __ZN[KRO]9gui_forms7ListBox*
@@ -13508,6 +13522,7 @@ __ZT[VIST]N9gui_forms17ThemeExportReport*E
 __ZT[VIST]N9gui_forms17ThemeMotionTokens*E
 __ZT[VIST]N9gui_forms17ToastNotification*E
 __ZT[VIST]N9gui_forms17ToolStripItemSpec*E
+__ZT[VIST]N9gui_forms17TouchTargetRegion*E
 __ZT[VIST]N9gui_forms17TreeListRowSource*E
 __ZT[VIST]N9gui_forms17TreeListRowSplice*E
 __ZT[VIST]N9gui_forms17VectorPaintReport*E
@@ -14371,6 +14386,7 @@ __ZT[VIST]N9gui_forms7Command*E
 __ZT[VIST]N9gui_forms7Control*E
 __ZT[VIST]N9gui_forms7GlyphId*E
 __ZT[VIST]N9gui_forms7HeldKey*E
+__ZT[VIST]N9gui_forms7HitArea*E
 __ZT[VIST]N9gui_forms7ImageId*E
 __ZT[VIST]N9gui_forms7LcdPane*E
 __ZT[VIST]N9gui_forms7ListBox*E
@@ -15524,6 +15540,7 @@ __ZT[hvc]*9gui_forms17ThemeExportReport*
 __ZT[hvc]*9gui_forms17ThemeMotionTokens*
 __ZT[hvc]*9gui_forms17ToastNotification*
 __ZT[hvc]*9gui_forms17ToolStripItemSpec*
+__ZT[hvc]*9gui_forms17TouchTargetRegion*
 __ZT[hvc]*9gui_forms17TreeListRowSource*
 __ZT[hvc]*9gui_forms17TreeListRowSplice*
 __ZT[hvc]*9gui_forms17VectorPaintReport*
@@ -16387,6 +16404,7 @@ __ZT[hvc]*9gui_forms7Command*
 __ZT[hvc]*9gui_forms7Control*
 __ZT[hvc]*9gui_forms7GlyphId*
 __ZT[hvc]*9gui_forms7HeldKey*
+__ZT[hvc]*9gui_forms7HitArea*
 __ZT[hvc]*9gui_forms7ImageId*
 __ZT[hvc]*9gui_forms7LcdPane*
 __ZT[hvc]*9gui_forms7ListBox*
@@ -17540,6 +17558,7 @@ __ZZN9gui_forms17ThemeExportReport*
 __ZZN9gui_forms17ThemeMotionTokens*
 __ZZN9gui_forms17ToastNotification*
 __ZZN9gui_forms17ToolStripItemSpec*
+__ZZN9gui_forms17TouchTargetRegion*
 __ZZN9gui_forms17TreeListRowSource*
 __ZZN9gui_forms17TreeListRowSplice*
 __ZZN9gui_forms17VectorPaintReport*
@@ -18403,6 +18422,7 @@ __ZZN9gui_forms7Command*
 __ZZN9gui_forms7Control*
 __ZZN9gui_forms7GlyphId*
 __ZZN9gui_forms7HeldKey*
+__ZZN9gui_forms7HitArea*
 __ZZN9gui_forms7ImageId*
 __ZZN9gui_forms7LcdPane*
 __ZZN9gui_forms7ListBox*
@@ -19556,6 +19576,7 @@ __ZZNK9gui_forms17ThemeExportReport*
 __ZZNK9gui_forms17ThemeMotionTokens*
 __ZZNK9gui_forms17ToastNotification*
 __ZZNK9gui_forms17ToolStripItemSpec*
+__ZZNK9gui_forms17TouchTargetRegion*
 __ZZNK9gui_forms17TreeListRowSource*
 __ZZNK9gui_forms17TreeListRowSplice*
 __ZZNK9gui_forms17VectorPaintReport*
@@ -20419,6 +20440,7 @@ __ZZNK9gui_forms7Command*
 __ZZNK9gui_forms7Control*
 __ZZNK9gui_forms7GlyphId*
 __ZZNK9gui_forms7HeldKey*
+__ZZNK9gui_forms7HitArea*
 __ZZNK9gui_forms7ImageId*
 __ZZNK9gui_forms7LcdPane*
 __ZZNK9gui_forms7ListBox*

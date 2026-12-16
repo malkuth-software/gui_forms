@@ -465,6 +465,10 @@ gui_forms::PropertyList
       value and states. The base version reports only ``accessible_name`` and
       ``accessible_description``.
 
+   .. cpp:function:: void append_hit_areas(std::vector<HitArea>& areas) const override
+
+      Each shown expander's hit area (collect_hit_areas): a group's and an expandable row's 10-unit square, and where a press on it lands.
+
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
       Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such

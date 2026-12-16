@@ -2478,6 +2478,10 @@ gui_forms::Control
       Measures the control with a proposed size, where a zero dimension means
       unconstrained.
 
+   .. cpp:function:: virtual void append_hit_areas(std::vector<HitArea>& areas) const
+
+      The parts this control takes presses on outside what it draws, for the hit-area diagnostic (collect_hit_areas). A control with hit slop reports its own, with the function its hit test uses; by default none.
+
    .. cpp:function:: virtual TouchDeclaration touch_declaration(Point window_position) const
 
       This control's part of the settle for a contact at ``window_position`` (TouchDeclaration): by default touch_action() and no pan of its own. A scrolling control adds the axes it scrolls and its position on them; a control whose default depends on its state (a track bar's orientation) answers it here while touch_action() is automatic. Read once per contact, at its settle, and by a fling at each step.
@@ -3575,7 +3579,7 @@ gui_forms::Control
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Control``. Members declared here and by the counterpart: 343 supported, 52 deferred, 115 excluded, 109 unclassified; 262 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Control``. Members declared here and by the counterpart: 343 supported, 52 deferred, 115 excluded, 110 unclassified; 263 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -5446,6 +5450,10 @@ Counterpart: ``Control``. Members declared here and by the counterpart: 343 supp
      - GUI.Forms-only
      - ``anatomy_states``
      - supported
+   * - method
+     - GUI.Forms-only
+     - ``append_hit_areas``
+     - unclassified (untested)
    * - method
      - GUI.Forms-only
      - ``applied_viewport_scale``

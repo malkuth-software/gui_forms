@@ -926,6 +926,10 @@ gui_forms::DockSite
       value and states. The base version reports only ``accessible_name`` and
       ``accessible_description``.
 
+   .. cpp:function:: void append_hit_areas(std::vector<HitArea>& areas) const override
+
+      Each seam's hit area (collect_hit_areas): its bar, and the band a press on it lands in, as the last layout placed them.
+
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
       Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such

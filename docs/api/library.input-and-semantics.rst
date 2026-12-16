@@ -150,6 +150,8 @@ Types
      - TextInputEvent owns UTF-8 text or composition payload plus replacement range and mutable handled state.
    * - :cpp:class:`TouchDeclaration <gui_forms::TouchDeclaration>`
      - What one control says of a touch contact landing on it at a window position (Control::touch_declaration), read once at the settle: allows: its declared TouchAction (automatic to inherit), which the window intersects with every other on the path to the root; pans: the axes the control itself scrolls when a finger pans it (a scrolling control's axes that can move now; automatic for a control that scrolls nothing).
+   * - :cpp:class:`TouchTargetRegion <gui_forms::TouchTargetRegion>`
+     - One pointer target of a snapshot as the touch selection lays it out: its node's runtime id, its drawn box (window units), its region (HitRegion: the padded box and the region the selection assigns it), whether its collection's viewport cuts it, and whether it meets the touch minimum (hit_target_meets_minimum; true for a larger target).
    * - :cpp:class:`WindowGuidelineFinding <gui_forms::WindowGuidelineFinding>`
      - One finding.
 
@@ -2308,6 +2310,24 @@ Types
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:struct:: TouchTargetRegion final
+
+   ``#include <gui_forms/semantics/guidelines/window_guidelines.hpp>`` (:src:`source <include/gui_forms/semantics/guidelines/window_guidelines.hpp>`)
+
+   One pointer target of a snapshot as the touch selection lays it out: its node's runtime id, its drawn box (window units), its region (HitRegion: the padded box and the region the selection assigns it), whether its collection's viewport cuts it, and whether it meets the touch minimum (hit_target_meets_minimum; true for a larger target).
+
+   .. cpp:member:: std::uint64_t runtime_id
+
+   .. cpp:member:: Rect drawn
+
+   .. cpp:member:: HitRegion region
+
+   .. cpp:member:: bool cut
+
+   .. cpp:member:: bool meets_minimum
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:struct:: WindowGuidelineFinding final
 
    ``#include <gui_forms/semantics/guidelines/window_guidelines.hpp>`` (:src:`source <include/gui_forms/semantics/guidelines/window_guidelines.hpp>`)
@@ -3489,6 +3509,10 @@ Functions, constants and aliases
 .. cpp:function:: void check_touch_target_sizes(const SemanticSnapshot& snapshot, std::vector<WindowGuidelineFinding>& findings)
 
    Appends a touch_target_size finding for each small target that fails the touch rule (R6). A collection's item cut by its viewport is not judged, as for check_target_sizes; it is still another target's neighbour. The window is the hull of the snapshot's roots. Nothing is judged for more than maximum_hit_targets targets.
+
+.. cpp:function:: void lay_out_touch_targets(const SemanticSnapshot& snapshot, std::vector<TouchTargetRegion>& regions)
+
+   Replaces ``regions`` with the touch layout check_touch_target_sizes judges: the snapshot's pointer targets in snapshot order, laid out by assign_hit_regions in the hull of its roots. Empty for no targets or more than maximum_hit_targets. For a diagnostic view (the Gallery's Hit areas page draws it), never per press.
 
 .. cpp:function:: void check_named_actions(const SemanticSnapshot& snapshot, std::vector<WindowGuidelineFinding>& findings)
 

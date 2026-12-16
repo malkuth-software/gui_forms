@@ -99,6 +99,8 @@ gui_forms::SurfaceRoot
          motion on puts every motion value of the window at its end in the same
          call.
 
+      **hit_slop** : ``bool``
+
       **presentation_base** : ``PresentationSettings``, read-only
          The window's own presentation settings, before its overrides.
 
@@ -1006,6 +1008,12 @@ gui_forms::SurfaceRoot
    .. cpp:function:: void set_presentation_settings(PresentationSettings settings)
 
       Sets :cpp:func:`presentation_settings <gui_forms::SurfaceRoot::presentation_settings>`; see the property's description above.
+
+   .. cpp:function:: bool hit_slop() const noexcept
+
+   .. cpp:function:: void set_hit_slop(bool enabled)
+
+      Hit slop, a diagnostic switch (owner, 2026-12-15): on, the default, the parts that take presses outside what they draw take them as they always have: a SplitContainer's or MasterDetailView's seam, a DockSite's seam, a ListView's or TreeListView's column divider, a TreeView's or PropertyList's expander, a DateTimePicker's check box. Off, each takes a press only inside what it draws. collect_hit_areas (diagnostics/hit_areas) reports both areas. Recorded here and applied at the next settle, which lays the window out again; reading hit_slop() gives the setting in force. Root thread.
 
    .. cpp:function:: const PresentationSettings& presentation_base() const noexcept
 

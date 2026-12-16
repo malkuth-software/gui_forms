@@ -552,6 +552,10 @@ gui_forms::SplitContainer
 
    .. rubric:: Extension points
 
+   .. cpp:function:: void append_hit_areas(std::vector<HitArea>& areas) const override
+
+      The seam's hit area (collect_hit_areas): drawn between the panels, hit where the splitter control lies; none while a panel is collapsed.
+
    .. cpp:function:: Size measure(Size available) override
 
       Overrides ``Control::measure``: Override to report the size the control wants within the available

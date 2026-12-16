@@ -644,6 +644,10 @@ gui_forms::TreeListView
       value and states. The base version reports only ``accessible_name`` and
       ``accessible_description``.
 
+   .. cpp:function:: void append_hit_areas(std::vector<HitArea>& areas) const override
+
+      Each shown column divider's hit area (collect_hit_areas): the drawn divider and the band a press on it lands in (details_detail:: divider_hit_area, which the hit test reads).
+
    .. cpp:function:: TouchDeclaration touch_declaration(Point window_position) const override
 
       A finger pans the rows when they overflow (TouchAction); its pan position is the top row in logical units plus the offset a precise wheel left in the top row; its snap travel is the way to the row boundary its scroll_snap rests on (scrollable_control/row_scroll.hpp).

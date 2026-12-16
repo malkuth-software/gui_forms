@@ -115,6 +115,8 @@ Related types
      - One held physical key (a USB HID usage, PhysicalKey) and when it went down, in the window's input time (InputTimeSource).
    * - :cpp:class:`HighContrastPalette <gui_forms::HighContrastPalette>`
      - The palette GUI.Forms' high-contrast mode draws with (forced high contrast, PresentationSettings::high_contrast), named after the Win32 system colours a host fills it from.
+   * - :cpp:class:`HitArea <gui_forms::HitArea>`
+     - One part.
    * - :cpp:class:`InputTimeSource <gui_forms::InputTimeSource>`
      - Where the window's input state reads the time of an input event (a held key's press time, the start of a hover).
    * - :cpp:class:`InteractionSnapshot <gui_forms::InteractionSnapshot>`
@@ -1384,6 +1386,22 @@ Related types
    .. cpp:member:: Color disabled_edge
 
    .. cpp:member:: Color invalid
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: HitArea final
+
+   ``#include <gui_forms/diagnostics/hit_areas/hit_areas.hpp>`` (:src:`source <include/gui_forms/diagnostics/hit_areas/hit_areas.hpp>`)
+
+   One part. ``part`` names it by its anatomy part: "seam" (SplitContainer, and MasterDetailView through its SplitContainer; DockSite), "column_divider" (ListView, TreeListView), "expander" (TreeView), "group_expander" and "row_expander" (PropertyList), "check" (DateTimePicker). Boxes in window logical units.
+
+   .. cpp:member:: std::uint64_t runtime_id
+
+   .. cpp:member:: std::string_view part
+
+   .. cpp:member:: Rect drawn
+
+   .. cpp:member:: Rect hit
 
 .. cpp:namespace:: gui_forms
 
@@ -4252,6 +4270,14 @@ Functions, constants and aliases
 ``#include <gui_forms/diagnostics/fail_fast/fail_fast.hpp>`` (:src:`source <include/gui_forms/diagnostics/fail_fast/fail_fast.hpp>`)
 
 .. cpp:function:: void fail_fast(stxlib::Operation site, std::string_view message) noexcept
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/diagnostics/hit_areas/hit_areas.hpp>`` (:src:`source <include/gui_forms/diagnostics/hit_areas/hit_areas.hpp>`)
+
+.. cpp:function:: void collect_hit_areas(const Control& root, std::vector<HitArea>& areas)
+
+   Appends the hit areas of ``root`` and of every shown control inside it, in tree order. A control hidden, or a part it does not show (a collapsed panel's seam, a row scrolled away), reports none. recursion-bound: maximum_control_tree_depth (64 levels); about 64 bytes of stack per level.
 
 .. cpp:namespace:: gui_forms
 
