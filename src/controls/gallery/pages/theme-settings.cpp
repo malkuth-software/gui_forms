@@ -16,36 +16,49 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace gui_forms::gallery::pages {
 
 namespace {
 
-// The themes the list offers, in its order (demo/pages/theme-settings.form).
-// The first two compile the Gallery's own theme package onto their base;
-// the rest are the familiar themes, which carry no Gallery roles.
-enum class ThemeChoice : std::uint8_t {
-    gui_forms,
-    windows_professional,
-    classic,
-    modern_flat,
-    xp_style,
-    windows7_style,
-    macos_style,
-    glossy_messenger,
-    lodestone,
-    candy,
-    gui_material,
-    nacre,
-    euclid,
-    count,
+// One row of the theme list: gui-forms, then every built-in theme in the
+// registry's order (built_in_themes), so a theme folder added to or removed
+// from assets/themes is followed with no change here. Two kinds of row are
+// named on purpose: the Gallery's two bases (gui-forms and
+// windows-professional), onto which the page compiles the Gallery's own
+// theme package, and the three themes derived from an accent (lodestone,
+// candy, gui-material), which the page's seed editor and tint rebuild.
+struct ThemeRow final {
+    std::string id{};
+    // The base the Gallery's package compiles onto, for the two bases.
+    std::optional<ThemeBase> gallery_base{};
+    // The derivation the seed editor drives, for the seeded themes.
+    std::optional<FamiliarTheme> seeded{};
 };
 
-constexpr std::size_t theme_choice_count = static_cast<std::size_t>(ThemeChoice::count);
-// gui-forms, then every familiar theme in the registry: a theme added there
-// fails the build until the list offers it.
-static_assert(theme_choice_count == 1U + familiar_theme_count,
-              "the theme list offers gui-forms and every familiar theme");
+[[nodiscard]] bool seeded_theme(const FamiliarTheme theme) noexcept {
+    return theme == FamiliarTheme::lodestone || theme == FamiliarTheme::candy || theme == FamiliarTheme::gui_material;
+}
+
+[[nodiscard]] std::vector<ThemeRow> theme_rows() {
+    std::vector<ThemeRow> rows{};
+    rows.push_back(ThemeRow{.id = "gui-forms", .gallery_base = ThemeBase::gui_forms, .seeded = std::nullopt});
+    for (const BuiltInTheme& theme : built_in_themes()) {
+        ThemeRow row{};
+        row.id = std::string(theme.id);
+        const FamiliarTheme* const familiar = theme.familiar.value();
+        if (familiar != nullptr && *familiar == FamiliarTheme::windows_professional) {
+            row.gallery_base = ThemeBase::windows_professional;
+        }
+        if (familiar != nullptr && seeded_theme(*familiar)) {
+            row.seeded = *familiar;
+        }
+        rows.push_back(std::move(row));
+    }
+    return rows;
+}
 
 // Where the selected theme shows.
 enum class ThemeScope : std::uint8_t {
@@ -59,48 +72,6 @@ enum class ThemeScope : std::uint8_t {
 
 // The scheme radios' choice.
 enum class SchemeChoice : std::uint8_t { light, dark, high_contrast };
-
-std::string_view theme_choice_id(const ThemeChoice choice) noexcept {
-    switch (choice) {
-    case ThemeChoice::gui_forms: return "gui-forms";
-    case ThemeChoice::windows_professional: return "windows-professional";
-    case ThemeChoice::classic: return "classic";
-    case ThemeChoice::modern_flat: return "modern-flat";
-    case ThemeChoice::xp_style: return "xp-style";
-    case ThemeChoice::windows7_style: return "windows7-style";
-    case ThemeChoice::macos_style: return "macos-style";
-    case ThemeChoice::glossy_messenger: return "glossy-messenger";
-    case ThemeChoice::lodestone: return "lodestone";
-    case ThemeChoice::candy: return "candy";
-    case ThemeChoice::gui_material: return "gui-material";
-    case ThemeChoice::nacre: return "nacre";
-    case ThemeChoice::euclid: return "euclid";
-    case ThemeChoice::count: return {};
-    default: return {};
-    }
-}
-
-// The familiar theme a choice names; none for the two Gallery bases.
-std::optional<FamiliarTheme> familiar_for(const ThemeChoice choice) noexcept {
-    switch (choice) {
-    case ThemeChoice::classic: return FamiliarTheme::classic;
-    case ThemeChoice::modern_flat: return FamiliarTheme::modern_flat;
-    case ThemeChoice::xp_style: return FamiliarTheme::xp_style;
-    case ThemeChoice::windows7_style: return FamiliarTheme::windows7_style;
-    case ThemeChoice::macos_style: return FamiliarTheme::macos_style;
-    case ThemeChoice::glossy_messenger: return FamiliarTheme::glossy_messenger;
-    case ThemeChoice::lodestone: return FamiliarTheme::lodestone;
-    case ThemeChoice::candy: return FamiliarTheme::candy;
-    case ThemeChoice::gui_material: return FamiliarTheme::gui_material;
-    case ThemeChoice::nacre: return FamiliarTheme::nacre;
-    case ThemeChoice::euclid: return FamiliarTheme::euclid;
-    case ThemeChoice::gui_forms:
-    case ThemeChoice::windows_professional:
-    case ThemeChoice::count:
-        return std::nullopt;
-    default: return std::nullopt;
-    }
-}
 
 } // namespace
 
@@ -132,7 +103,9 @@ private:
 
     void mount_document(const std::shared_ptr<Surface>& body);
     [[nodiscard]] Window* window() const noexcept;
-    [[nodiscard]] std::shared_ptr<const Theme> build_theme(Window& window, ThemeChoice choice);
+    [[nodiscard]] std::shared_ptr<const Theme> build_theme(Window& window, std::size_t slot);
+    // The seeded derivation the selected row shows, if any.
+    [[nodiscard]] std::optional<FamiliarTheme> selected_seeded() const noexcept;
     [[nodiscard]] ThemeScope scope() const noexcept;
     [[nodiscard]] SchemeChoice scheme() const noexcept;
     void apply_theme();
@@ -150,7 +123,7 @@ private:
     void on_seed_changed(Color seed);
     void on_tint_changed(double tint);
     void rebuild_seeded();
-    std::shared_ptr<const Theme> build_seeded(ThemeChoice choice);
+    std::shared_ptr<const Theme> build_seeded(std::size_t slot);
     void on_host_accent(bool follow);
     void reseed_running(bool follow);
     void on_system_colours(const SystemColourHints& hints);
@@ -189,11 +162,14 @@ private:
     // Whether the user has typed a seed since the switch was last turned
     // off: the seeded themes then take it instead of their own colours.
     bool edited_seed_{};
-    // Built themes by ThemeChoice, null until first chosen.
-    std::array<std::shared_ptr<const Theme>, theme_choice_count> themes_{};
+    // The list's rows (theme_rows), and their built themes, null until
+    // first chosen.
+    std::vector<ThemeRow> rows_{theme_rows()};
+    std::vector<std::shared_ptr<const Theme>> themes_{};
     // The resources' theme before the page first changed it, for Restore.
     std::shared_ptr<const Theme> original_{};
-    std::optional<ThemeChoice> selected_{};
+    // The selected row of rows_.
+    std::optional<std::size_t> selected_{};
     // Whether the page set this window's theme override.
     bool window_override_{};
     // Set while the page itself checks a scheme radio, so the radio's
@@ -206,6 +182,12 @@ ThemeSettingsPage::ThemeSettingsPage(const std::shared_ptr<Surface>& body,
     : context_(context) {
     document_.initialize_component(*this);
     mount_document(body);
+    themes_.resize(rows_.size());
+    std::vector<std::string> offered{};
+    for (const ThemeRow& row : rows_) {
+        offered.push_back(row.id);
+    }
+    (*document_.gallery_theme_settings_themes).items = std::move(offered);
     on((*document_.gallery_theme_settings_themes).selection_changed(), *this,
        &ThemeSettingsPage::on_theme_selected);
     const stx::Array<std::shared_ptr<RadioButton>, 3> schemes{
@@ -245,35 +227,32 @@ Window* ThemeSettingsPage::window() const noexcept {
     return attached;
 }
 
-// Builds the choice's theme on first use. A refused Gallery compile leaves
+// Builds the row's theme on first use. A refused Gallery compile leaves
 // the slot empty and returns null; the report names the first finding.
-std::shared_ptr<const Theme> ThemeSettingsPage::build_theme(Window& window, const ThemeChoice choice) {
-    const std::size_t slot = static_cast<std::size_t>(choice);
+std::shared_ptr<const Theme> ThemeSettingsPage::build_theme(Window& window, const std::size_t slot) {
     if (themes_[slot]) {
         return themes_[slot];
     }
-    const bool seeded = choice == ThemeChoice::lodestone || choice == ThemeChoice::candy ||
-                        choice == ThemeChoice::gui_material;
+    const ThemeRow& row = rows_[slot];
     // The seeded themes are built here from the switch and the seed (one
     // rule, build_seeded), so the preview, this window and every window
     // agree with the running theme.
-    if (seeded) {
-        return build_seeded(choice);
+    if (row.seeded) {
+        return build_seeded(slot);
     }
-    const std::optional<FamiliarTheme> familiar = familiar_for(choice);
-    if (familiar) {
-        themes_[slot] = familiar_theme(*familiar);
+    if (!row.gallery_base) {
+        themes_[slot] = built_in_theme(row.id);
         return themes_[slot];
     }
     ThemeCompileOptions options{};
     options.controls = stock_control_anatomies();
     options.effects = &built_in_effect_registry();
-    options.base = choice == ThemeChoice::gui_forms ? ThemeBase::gui_forms : ThemeBase::windows_professional;
+    options.base = *row.gallery_base;
     const ThemeLibrary library{};
     const std::shared_ptr<ApplicationResources> resources = window.resources();
     const ThemeCompileResult result = (*resources).compile_theme_package(gallery_theme_package(), library, options);
     if (!result.succeeded()) {
-        std::string text = "The Gallery theme on " + std::string(theme_choice_id(choice)) + " was refused";
+        std::string text = "The Gallery theme on " + row.id + " was refused";
         if (!result.diagnostics().empty()) {
             const ThemeCompileDiagnostic& first = result.diagnostics().front();
             text += ": " + first.code + " " + first.name;
@@ -283,6 +262,13 @@ std::shared_ptr<const Theme> ThemeSettingsPage::build_theme(Window& window, cons
     }
     themes_[slot] = result.theme();
     return themes_[slot];
+}
+
+std::optional<FamiliarTheme> ThemeSettingsPage::selected_seeded() const noexcept {
+    if (!selected_) {
+        return std::nullopt;
+    }
+    return rows_[*selected_].seeded;
 }
 
 ThemeScope ThemeSettingsPage::scope() const noexcept {
@@ -440,10 +426,10 @@ void ThemeSettingsPage::show_window_theme(Window& window, std::shared_ptr<const 
 void ThemeSettingsPage::on_theme_selected(const ListSelectionChange& change) {
     static_cast<void>(change);
     const stxlib::Optional<std::size_t> index = (*document_.gallery_theme_settings_themes).selected_index();
-    if (index.absent() || *index.value() >= theme_choice_count) {
+    if (index.absent() || *index.value() >= rows_.size()) {
         return;
     }
-    selected_ = static_cast<ThemeChoice>(*index.value());
+    selected_ = *index.value();
     apply_theme();
 }
 
@@ -475,7 +461,7 @@ void ThemeSettingsPage::on_follow_host(const bool follow) {
     // offered as the window's own scheme would be.
     bool dark = true;
     if (selected_) {
-        const std::shared_ptr<const Theme>& theme = themes_[static_cast<std::size_t>(*selected_)];
+        const std::shared_ptr<const Theme>& theme = themes_[*selected_];
         if (theme) {
             dark = (*theme).supports(ColourScheme::dark);
         }
@@ -555,10 +541,11 @@ void ThemeSettingsPage::on_host_accent(const bool follow) {
     // gui.material's lamp green, else lodestone's blue.
     if (!follow) {
         Color own = PerceptualSeed{}.accent;
-        if (selected_ && *selected_ == ThemeChoice::candy) {
+        const std::optional<FamiliarTheme> seeded = selected_seeded();
+        if (seeded == FamiliarTheme::candy) {
             own = CandySeed{}.accent;
         }
-        if (selected_ && *selected_ == ThemeChoice::gui_material) {
+        if (seeded == FamiliarTheme::gui_material) {
             own = GuiMaterialSeed{}.accent;
         }
         edited_seed_ = false;
@@ -635,18 +622,20 @@ void ThemeSettingsPage::on_system_colours(const SystemColourHints& hints) {
 // the shown one's derivation did.
 void ThemeSettingsPage::rebuild_seeded() {
     seeded_from_editor_ = true;
-    themes_[static_cast<std::size_t>(ThemeChoice::lodestone)] = nullptr;
-    themes_[static_cast<std::size_t>(ThemeChoice::candy)] = nullptr;
-    themes_[static_cast<std::size_t>(ThemeChoice::gui_material)] = nullptr;
+    for (std::size_t slot = 0U; slot < rows_.size(); ++slot) {
+        if (rows_[slot].seeded) {
+            themes_[slot] = nullptr;
+        }
+    }
     const Color seed = (*document_.gallery_theme_settings_preview_seed).value.read();
     std::string caption = "seed " + colour_hex(seed) + ", tint " + std::to_string(static_cast<std::int32_t>(tint_.get())) + "%";
-    const bool shows_seeded = selected_ && (*selected_ == ThemeChoice::lodestone || *selected_ == ThemeChoice::candy ||
-                                            *selected_ == ThemeChoice::gui_material);
+    const std::optional<FamiliarTheme> seeded = selected_seeded();
+    const bool shows_seeded = seeded.has_value();
     if (shows_seeded) {
         static_cast<void>(build_seeded(*selected_));
-        const PerceptualThemeBuild* const shown = *selected_ == ThemeChoice::lodestone ? seeded_.get()
-                                                  : *selected_ == ThemeChoice::candy   ? candied_.get()
-                                                                                       : materialed_.get();
+        const PerceptualThemeBuild* const shown = *seeded == FamiliarTheme::lodestone ? seeded_.get()
+                                                  : *seeded == FamiliarTheme::candy   ? candied_.get()
+                                                                                      : materialed_.get();
         if (shown != nullptr) {
             std::size_t broken = 0U;
             for (const RelationRow& row : (*shown).relations) {
@@ -667,9 +656,11 @@ void ThemeSettingsPage::rebuild_seeded() {
     }
 }
 
-// The seeded theme `choice` (lodestone, candy or gui.material) from the seed
-// editor's colour and the tint, its build kept (it owns the theme's sheets).
-std::shared_ptr<const Theme> ThemeSettingsPage::build_seeded(const ThemeChoice choice) {
+// The seeded theme of row `slot` (lodestone, candy or gui.material) from the
+// seed editor's colour and the tint, its build kept (it owns the theme's
+// sheets).
+std::shared_ptr<const Theme> ThemeSettingsPage::build_seeded(const std::size_t slot) {
+    const FamiliarTheme choice = rows_[slot].seeded.value_or(FamiliarTheme::lodestone);
     // The seed: the host's accent while following; else the user's typed
     // seed, or, untouched, the theme's own colour (candy's purple,
     // gui.material's green, lodestone's blue).
@@ -679,20 +670,19 @@ std::shared_ptr<const Theme> ThemeSettingsPage::build_seeded(const ThemeChoice c
     if (follows && target != nullptr) {
         seed = host_accent_seed((*(*target).resources()).system_colour_hints()).accent;
     } else if (!follows && !edited_seed_) {
-        seed = choice == ThemeChoice::candy          ? CandySeed{}.accent
-               : choice == ThemeChoice::gui_material ? GuiMaterialSeed{}.accent
-                                                     : PerceptualSeed{}.accent;
+        seed = choice == FamiliarTheme::candy          ? CandySeed{}.accent
+               : choice == FamiliarTheme::gui_material ? GuiMaterialSeed{}.accent
+                                                       : PerceptualSeed{}.accent;
     }
     const double tint = tint_.get() / 100.0;
-    const std::size_t slot = static_cast<std::size_t>(choice);
-    if (choice == ThemeChoice::candy) {
+    if (choice == FamiliarTheme::candy) {
         CandySeed flavour{};
         flavour.accent = seed;
         flavour.tint_strength = tint;
         flavour.follows_host = follows;
         candied_ = std::make_unique<PerceptualThemeBuild>(build_candy_theme(flavour));
         themes_[slot] = (*candied_).build.theme;
-    } else if (choice == ThemeChoice::gui_material) {
+    } else if (choice == FamiliarTheme::gui_material) {
         GuiMaterialSeed lamp{};
         lamp.accent = seed;
         lamp.follows_host = follows;

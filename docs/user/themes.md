@@ -108,6 +108,12 @@ themes/my_app/
 }
 ```
 
+A manifest may also give `title`, the name a program shows for the theme,
+and `order`, a whole number below 10^9. The themes GUI.Forms ships are the
+folders in `assets/themes`. The build registers every folder holding a
+`theme.json` (`built_in_themes()`), listed by `order` and then by name, so
+adding or removing a folder is the whole change.
+
 The sheet styles the roles your forms name and adjusts the base:
 
 ```text

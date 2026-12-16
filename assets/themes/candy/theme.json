@@ -1,6 +1,8 @@
 {
   "format": "gui-forms-theme/1",
   "name": "candy",
+  "title": "Candy",
+  "order": 90,
   "version": "1.0.0",
   "engine": ">=0.3",
   "floor": {

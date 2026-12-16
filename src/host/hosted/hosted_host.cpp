@@ -301,11 +301,9 @@ std::shared_ptr<const Theme> theme_named(std::string_view name) {
         std::shared_ptr<const Theme> theme = default_theme();
         return theme;
     }
-    const stxlib::Optional<FamiliarTheme> familiar = familiar_theme_named(name);
-    if (familiar.absent()) {
-        return nullptr;
-    }
-    std::shared_ptr<const Theme> theme = familiar_theme(*familiar.value());
+    // Every built-in theme by its id, the packages in assets/themes among
+    // them (built_in_themes).
+    std::shared_ptr<const Theme> theme = built_in_theme(name);
     return theme;
 }
 

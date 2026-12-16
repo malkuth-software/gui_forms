@@ -600,11 +600,23 @@ target_include_directories(gui_forms_application_identity_none PRIVATE ${CMAKE_C
 # (theme.json, floor.css, floor-dark.css where it has one, parts.css),
 # compiled into Core as bytes and built through compile_theme_package, the
 # path a program loading a theme from disk takes too
-# (src/core/theme/familiar_themes/theme_packages.hpp).
-set(GUI_FORMS_THEME_PACKAGES candy gui-material nacre euclid)
+# (src/core/theme/familiar_themes/theme_packages.hpp). The packages are the
+# directories found there (owner, 2026-12-16: the registry accumulates the
+# themes from the directory): every folder holding a theme.json is
+# embedded and registered, its id, title and order from its manifest, so
+# adding or removing a folder is the whole change. CONFIGURE_DEPENDS
+# re-runs the glob when a folder comes or goes.
+file(GLOB _gf_theme_manifests CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/assets/themes/*/theme.json)
+set(GUI_FORMS_THEME_PACKAGES)
+foreach(_gf_manifest IN LISTS _gf_theme_manifests)
+    get_filename_component(_gf_theme_directory ${_gf_manifest} DIRECTORY)
+    get_filename_component(_gf_theme ${_gf_theme_directory} NAME)
+    list(APPEND GUI_FORMS_THEME_PACKAGES ${_gf_theme})
+endforeach()
+list(SORT GUI_FORMS_THEME_PACKAGES)
 set(GUI_FORMS_THEME_PACKAGE_FILES)
 foreach(_gf_theme IN LISTS GUI_FORMS_THEME_PACKAGES)
-    file(GLOB _gf_theme_files ${CMAKE_CURRENT_SOURCE_DIR}/assets/themes/${_gf_theme}/*)
+    file(GLOB _gf_theme_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/assets/themes/${_gf_theme}/*)
     list(APPEND GUI_FORMS_THEME_PACKAGE_FILES ${_gf_theme_files})
 endforeach()
 set(GUI_FORMS_THEME_PACKAGE_RECORDS ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_packages/theme_packages.inc)

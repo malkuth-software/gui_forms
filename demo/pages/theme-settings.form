@@ -13,7 +13,9 @@
    to fill; nothing is placed by coordinates, so a longer text or a larger
    text scale reflows the page instead of clipping it. Behaviour stays in the page (src/controls/gallery/pages/
    theme-settings.cpp): building and applying each theme, the scheme
-   overrides and the Command and Value the document binds (FD-6). -->
+   overrides and the Command and Value the document binds (FD-6). The theme
+   list's items are written there too, from the built-in theme registry
+   (built_in_themes), so it names no theme here. -->
 <scaled-panel xmlns="urn:gui-forms:form:1" id="gallery.theme-settings.document"
     design-size="1000 660">
   <flex-panel id="gallery.theme-settings.flow"
@@ -40,7 +42,6 @@
             style="flex-direction: column; row-gap: 8px">
           <list-box id="gallery.theme-settings.themes"
               accessible-name="Themes"
-              items="gui-forms windows-professional classic modern-flat xp-style windows7-style macos-style glossy-messenger lodestone candy gui-material nacre euclid"
               item-style="height: 200px"/>
           <label id="gallery.theme-settings.themes.note"
               text="gui-forms and windows-professional carry the Gallery's own sheet; the familiar themes show their own look alone."

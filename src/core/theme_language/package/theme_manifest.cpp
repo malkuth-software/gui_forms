@@ -15,10 +15,13 @@ namespace {
 using detail::JsonKind;
 using detail::JsonValue;
 
-constexpr stx::Array<std::string_view, 13> manifest_keys{
-    "format", "name", "version", "engine", "author", "provenance", "sheet",
-    "floor", "floor-dark", "imports", "resources", "published_values", "coverage",
+constexpr stx::Array<std::string_view, 15> manifest_keys{
+    "format", "name",  "title",     "order",     "version",          "engine",  "author",  "provenance",
+    "sheet",  "floor", "floor-dark", "imports", "resources", "published_values", "coverage",
 };
+
+// The most digits a manifest's `order` has: below 10^9, so it fits 32 bits.
+constexpr std::size_t maximum_order_digits = 9U;
 
 bool lower_letter_or_digit(char character) noexcept {
     const bool letter = character >= 'a' && character <= 'z';
@@ -227,6 +230,20 @@ bool ManifestReader::read_rest() {
     }
     if (!package_name_valid(manifest_.name)) {
         return invalid("name");
+    }
+    // The title a program shows for the theme and where the built-in
+    // registry lists it (built_in_themes); both optional.
+    if (!read_text(root_, "title", "title", maximum_manifest_text_bytes, false, manifest_.title)) {
+        return false;
+    }
+    manifest_.order.reset();
+    const JsonValue* const order = root_.find("order");
+    if (order != nullptr) {
+        std::uint32_t value = 0U;
+        if ((*order).kind != JsonKind::number || !read_decimal((*order).text, maximum_order_digits, value)) {
+            return invalid("order");
+        }
+        manifest_.order = value;
     }
     if (!read_text(root_, "version", "version", maximum_manifest_text_bytes, true, manifest_.version)) {
         return false;

@@ -13,9 +13,10 @@
 #
 # THEMES declares the program's windows fixed at build time and names every
 # built-in theme it can reach (the ThemeBase it compiles on, and any
-# FamiliarTheme it builds or offers the user): gui-forms, classic,
-# modern-flat, xp-style, windows7-style, macos-style, windows-professional,
-# glossy-messenger, lodestone, candy, gui-material, nacre, euclid. The
+# built-in theme it builds or offers the user): the C++ themes (gui-forms,
+# classic, modern-flat, xp-style, windows7-style, macos-style,
+# windows-professional, glossy-messenger, lodestone) and the id of any
+# package folder in assets/themes. The
 # program's own theme packages (gui_forms_add_theme on the target or on a
 # library it links, with their LIBRARY packages) are read without being
 # named. BAKES names
@@ -29,7 +30,10 @@
 # program's own sources (the target's and those of every library it links
 # that is not GUI.Forms') and refuses, with the file named:
 #   - a theme they name (FamiliarTheme::<id>, ThemeBase::<id>,
-#     familiar_theme_named("<id>")) that THEMES does not declare;
+#     familiar_theme_named("<id>"), built_in_theme("<id>"),
+#     built_in_theme_named("<id>")) that THEMES does not declare;
+#   - the whole registry (built_in_themes()), which offers every built-in
+#     theme: such a program declares DYNAMIC_WINDOWS;
 #   - a bundle they name ("bundle:<stem>") that the program does not carry;
 #   - dynamic window generation (load_form_document_window), which a fixed
 #     declaration cannot prove: such a program declares DYNAMIC_WINDOWS.
@@ -66,10 +70,18 @@ function(_gui_forms_theme_bake_catalogue images_var stores_var)
         PARENT_SCOPE)
 endfunction()
 
-# The built-in themes: those that are packages (assets/themes/<id>, as
-# CMakeLists.txt's GUI_FORMS_THEME_PACKAGES embeds them) and those written
-# in C++ (src/core/theme), which name no bake (checked below).
-set(_GUI_FORMS_PACKAGE_THEMES candy gui-material nacre euclid)
+# The built-in themes: those that are packages (every assets/themes/<id>
+# holding a theme.json, the folders CMakeLists.txt's GUI_FORMS_THEME_PACKAGES
+# collects and embeds) and those written in C++ (src/core/theme), which name
+# no bake (checked below).
+file(GLOB _gui_forms_package_manifests CONFIGURE_DEPENDS ${CMAKE_CURRENT_LIST_DIR}/../assets/themes/*/theme.json)
+set(_GUI_FORMS_PACKAGE_THEMES)
+foreach(_gui_forms_manifest IN LISTS _gui_forms_package_manifests)
+    get_filename_component(_gui_forms_package_directory ${_gui_forms_manifest} DIRECTORY)
+    get_filename_component(_gui_forms_package_theme ${_gui_forms_package_directory} NAME)
+    list(APPEND _GUI_FORMS_PACKAGE_THEMES ${_gui_forms_package_theme})
+endforeach()
+list(SORT _GUI_FORMS_PACKAGE_THEMES)
 set(_GUI_FORMS_CPP_THEMES gui-forms classic modern-flat xp-style windows7-style macos-style windows-professional
     glossy-messenger lodestone)
 set_property(GLOBAL PROPERTY GUI_FORMS_PACKAGE_THEMES ${_GUI_FORMS_PACKAGE_THEMES})
@@ -309,9 +321,16 @@ function(_gui_forms_theme_bakes_resolve target themes bakes)
                                 "declare DYNAMIC_WINDOWS, which carries every bake")
         endif()
         string(REGEX MATCHALL "(FamiliarTheme|ThemeBase)::[a-z0-9_]+" found "${text}")
-        string(REGEX MATCHALL "familiar_theme_named\\(\"[a-z0-9-]+\"" named "${text}")
+        string(REGEX MATCHALL "(familiar_theme_named|built_in_theme_named|built_in_theme)\\(\"[a-z0-9-]+\"" named
+                     "${text}")
+        if(text MATCHES "built_in_themes\\(\\)")
+            message(FATAL_ERROR "gui_forms_theme_bakes(${target}): ${source} offers every built-in theme "
+                                "(built_in_themes()), which a fixed THEMES declaration cannot prove; declare "
+                                "DYNAMIC_WINDOWS, which carries every bake")
+        endif()
         foreach(match IN LISTS found named)
-            string(REGEX REPLACE "^(FamiliarTheme|ThemeBase)::|^familiar_theme_named\\(\"|\"$" "" spelling "${match}")
+            string(REGEX REPLACE "^(FamiliarTheme|ThemeBase)::|^(familiar_theme_named|built_in_theme_named|built_in_theme)\\(\"|\"$"
+                   "" spelling "${match}")
             _gui_forms_theme_bakes_theme_id("${spelling}" id)
             if(id STREQUAL "count")
                 continue()

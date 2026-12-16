@@ -21,6 +21,10 @@ std::string text_of(std::span<const unsigned char> bytes) {
 
 } // namespace
 
+std::span<const EmbeddedThemePackage> built_in_theme_packages() noexcept {
+    return std::span<const EmbeddedThemePackage>(embedded_theme_packages);
+}
+
 ThemePackage built_in_theme_package(std::string_view id) {
     ThemePackage package{};
     for (const EmbeddedThemeFile& file : embedded_theme_files) {

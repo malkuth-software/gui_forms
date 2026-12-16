@@ -1,6 +1,8 @@
 {
   "format": "gui-forms-theme/1",
   "name": "gui-material",
+  "title": "gui.material",
+  "order": 100,
   "version": "1.0.0",
   "engine": ">=0.3",
   "floor": {
