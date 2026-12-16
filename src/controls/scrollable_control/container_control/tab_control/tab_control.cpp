@@ -2,6 +2,7 @@
 #include "gui_forms/controls/tab_control.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/controls/page_strip.hpp"
+#include "gui_forms/pages/types/page_set_types.hpp"
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/image_list.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -992,6 +993,9 @@ std::vector<SemanticNode> TabControl::semantic_virtual_children() const {
         node.role = SemanticRole::tab;
         node.name = (*live[index]).text.read();
         node.tool_tip = (*live[index]).tool_tip_text.read();
+        // The page's status hint, spoken as the tab's item status (gui-study
+        // item 30), as PageStrip's tabs publish theirs.
+        node.item_status = page_status_spoken_text((*live[index]).status());
         const Rect local = tab_parts(*live[index]).tab.bounds;
         if (!local.empty()) {
             node.bounds = frame_to_outer(local_frame, local);
