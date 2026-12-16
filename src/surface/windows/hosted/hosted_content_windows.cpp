@@ -927,7 +927,7 @@ void WindowsHostedProgram::stop_process(detail::HostedChannel& channel) {
         if (bound.count() <= 0) {
             break;
         }
-        static_cast<void>(channel.wait(bound, detail::hosted_backlog_pending(*input_)));
+        static_cast<void>(channel.wait(bound));
         static_cast<void>(detail::hosted_flush_backlog(*input_));
         discard.clear();
         static_cast<void>(channel.take(discard));
@@ -1060,7 +1060,7 @@ void WindowsHostedProgram::run(ContentContext& context) {
         }
         const std::chrono::milliseconds bound =
             deadline ? detail::hosted_wait_bound(*deadline) : detail::hosted_no_bound;
-        static_cast<void>((*channel).wait(bound, detail::hosted_backlog_pending(*input_)));
+        static_cast<void>((*channel).wait(bound));
         static_cast<void>(detail::hosted_flush_backlog(*input_));
         if (program_ && detail::hosted_program_stalled(*program_)) {
             fail_protocol("its input channel stopped reading");
