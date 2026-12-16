@@ -991,7 +991,7 @@ gui_forms::SurfaceRoot
       Device pixels per logical unit. The host sets it from the display; a
       value that is not finite and positive throws ``std::invalid_argument``.
 
-   .. cpp:function:: const PresentationSettings& presentation_settings() const noexcept
+   .. cpp:function:: const PresentationSettings& presentation_settings() const
 
       Text scale, high contrast, reduced motion and sound preferences in
       force: the window's own settings (:cpp:func:`presentation_base <gui_forms::SurfaceRoot::presentation_base>`) with its
