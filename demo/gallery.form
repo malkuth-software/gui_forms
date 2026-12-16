@@ -29,21 +29,31 @@
       classes="shell-canvas"
       bounds="0 0 1280 820">
 
-    <panel id="gallery.command-strip"
-        bounds="0 0 1280 34"
-        dock="top">
+    <!-- The command strip flows: its items keep their natural sizes on one
+       line, the status takes the rest and wraps its text, and the strip is
+       as tall as its content (auto-size; docked at the top, it takes its
+       measured height). Larger text, a longer status or a narrower window
+       wrap it instead of scrolling it. -->
+    <flex-panel id="gallery.command-strip"
+        dock="top"
+        auto-size="true"
+        padding="5 6 4 6"
+        style="flex-direction: row; flex-wrap: wrap; align-items: center; column-gap: 6px; row-gap: 4px">
       <button id="gallery.command.reset"
           text="Reset"
-          bounds="6 5 72 24"/>
+          item-style="min-width: 72px"/>
       <button id="gallery.command.diagnostics"
           text="Diagnostics"
-          bounds="84 5 96 24"/>
-      <picture-box id="gallery.command.status-badge" accessible-name="Host status" bounds="188 9 16 16"/>
+          item-style="min-width: 96px"/>
+      <picture-box id="gallery.command.status-badge" accessible-name="Host status"
+          item-style="width: 16px; height: 16px"/>
       <label id="gallery.command.status"
           text="Portable core · drop-ready"
           classes="control-body"
-          bounds="210 5 1064 24"/>
-    </panel>
+          text-wrapping="word"
+          vertical-alignment="start"
+          item-style="flex-grow: 1; flex-basis: 0px"/>
+    </flex-panel>
     <!-- The navigation lists every page, more than fit in one column, so it
        scrolls; the program adds the rows above the paper. The shell's
        landmarks (navigation, main, the status strip's region and the
