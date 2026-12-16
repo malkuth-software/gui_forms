@@ -1784,11 +1784,24 @@ namespace {
 // Whether keyboard traversal may stop at `control`: a focusable Tab stop
 // with a laid-out area. Nothing with no visible area takes the focus, as
 // nothing invisible takes a press (a 0x0 list inside an overlay stayed a
-// Tab stop, b58).
-bool traversal_stop(const Control& control) noexcept {
+// Tab stop, b58). A control awaiting its layout (attached, shown or resized
+// since the last pass, or in a window not yet laid out) has no area yet to
+// judge: it stays a stop, so focus chosen before the first layout (a modal
+// layer focusing its content as it shows) lands as it did, and the next
+// traversal after the layout judges the area.
+// `settled`: the caller runs inside a settle, whose marks are current, so
+// they are read without settling again.
+bool traversal_stop(const Control& control, bool settled = false) {
+    if (!control.focusable.read() || !control.tab_stop.read()) {
+        return false;
+    }
+    const Dirty marks = settled ? detail::ControlTreeAccess::root_dirty(control) : control.dirty();
+    if (has_dirty(marks, Dirty::measure) || has_dirty(marks, Dirty::arrange)) {
+        return true;
+    }
     const Rect area = control.committed_arranged_bounds();
-    const bool stop = control.focusable.read() && control.tab_stop.read() && area.width > 0.0 && area.height > 0.0;
-    return stop;
+    const bool shown = area.width > 0.0 && area.height > 0.0;
+    return shown;
 }
 
 } // namespace
@@ -4749,7 +4762,7 @@ void SurfaceRoot::collect_succession_candidates(const Control::Ptr& control, con
     if (!eligible(control)) {
         return;
     }
-    if (traversal_stop(*control)) {
+    if (traversal_stop(*control, true)) {
         walk.candidates.push_back(control);
     }
     ControlList children(detail::ControlTreeAccess::children_(*control).begin(),
