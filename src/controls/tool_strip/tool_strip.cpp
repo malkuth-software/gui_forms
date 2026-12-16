@@ -472,6 +472,37 @@ Size ToolStrip::measure(Size available) {
     return result;
 }
 
+Size ToolStrip::measure_intrinsic(const LayoutConstraint& constraint) {
+    Size measured = Control::measure_intrinsic(constraint);
+    const bool along_height = vertical();
+    const AvailableExtentKind kind = along_height ? constraint.height.kind : constraint.width.kind;
+    if (kind != AvailableExtentKind::min_content || status_layout_) {
+        return measured;
+    }
+    const double scale = effective_text_scale();
+    double least = edge_inset * scale * 2.0 + end_reserve.read() * scale + overflow_button_width * scale;
+    if (grip_visible.read()) {
+        least += edge_inset * scale + grip_width * scale;
+    }
+    for (const ToolStripItemSpec& item : items_) {
+        const bool stays = item.overflow != ToolStripOverflow::as_needed || hosted(item.kind);
+        if (!item_visible(item) || !stays) {
+            continue;
+        }
+        double extent = item_size(item).width;
+        if (along_height && item.kind != ToolStripItemKind::separator) {
+            extent = vertical_item_extent * scale;
+        }
+        least += extent;
+    }
+    if (along_height) {
+        measured.height = std::min(measured.height, least);
+    } else {
+        measured.width = std::min(measured.width, least);
+    }
+    return measured;
+}
+
 double ToolStrip::content_length() const {
     const double scale = effective_text_scale();
     const bool along_height = vertical();

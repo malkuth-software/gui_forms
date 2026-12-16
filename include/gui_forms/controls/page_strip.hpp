@@ -352,6 +352,13 @@ public:
     [[nodiscard]] std::string tab_identity(const PageId& page) const;
 
 protected:
+    // Asked for its min-content length on its main axis, the strip answers
+    // the least it lays out in: its edge insets and its overflow buttons
+    // (scroll back, scroll forward, list), since it overflows rather than
+    // grow; its max-content length is its tabs side by side (measure). A
+    // container sizing a track or a line from content (a grid's 1fr column,
+    // a flex item's automatic minimum) then lets the strip overflow.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void on_mouse_down(MouseEventArgs& arguments) override;
     void on_mouse_up(MouseEventArgs& arguments) override;
     void on_mouse_move(MouseEventArgs& arguments) override;
