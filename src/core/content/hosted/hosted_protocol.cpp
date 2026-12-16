@@ -69,15 +69,19 @@ std::string_view hosted_message_kind_name(HostedMessageKind kind) noexcept {
     case HostedMessageKind::semantic_action: return "semantic_action";
     case HostedMessageKind::close_query: return "close_query";
     case HostedMessageKind::automation_call: return "automation_call";
+    case HostedMessageKind::ping: return "ping";
+    case HostedMessageKind::pong: return "pong";
     }
     return "unknown";
 }
 
 bool hosted_message_kind_valid(std::uint32_t value, bool from_child) noexcept {
-    const bool child_kind = value >= static_cast<std::uint32_t>(HostedMessageKind::hello) &&
-                            value <= static_cast<std::uint32_t>(HostedMessageKind::goodbye);
-    const bool parent_kind = value >= static_cast<std::uint32_t>(HostedMessageKind::configure) &&
-                             value <= static_cast<std::uint32_t>(HostedMessageKind::focus);
+    const bool child_kind = (value >= static_cast<std::uint32_t>(HostedMessageKind::hello) &&
+                             value <= static_cast<std::uint32_t>(HostedMessageKind::goodbye)) ||
+                            value == static_cast<std::uint32_t>(HostedMessageKind::pong);
+    const bool parent_kind = (value >= static_cast<std::uint32_t>(HostedMessageKind::configure) &&
+                              value <= static_cast<std::uint32_t>(HostedMessageKind::focus)) ||
+                             value == static_cast<std::uint32_t>(HostedMessageKind::ping);
     const bool result = from_child ? child_kind : parent_kind;
     return result;
 }

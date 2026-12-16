@@ -61,6 +61,10 @@ struct ContentChannel final {
     std::atomic<std::uint64_t> stale_transitions{};
     std::atomic<std::uint64_t> recoveries{};
     std::atomic<std::uint8_t> last_refusal{static_cast<std::uint8_t>(ContentPublishResult::published)};
+    // The surface's watchdog saw nothing for half its interval and asks the
+    // content whether it lives (ask_content_ping); a hosted worker takes it
+    // and pings its program. Other content never reads it.
+    std::atomic<bool> ping_wanted{};
 
     stxlib::Mutex publish_mutex;
     // The size of the surface's buffers as the last publisher left them.
@@ -111,6 +115,13 @@ void request_content_stop(ContentChannel& channel) noexcept;
 // Interface thread: a new device size or scale; the generation grows only
 // when one of them changed. Returns whether it changed.
 bool set_content_request(ContentChannel& channel, ContentPixelSize size, double scale) noexcept;
+// Interface thread: asks the content whether it lives (ping_wanted) and
+// calls the request waker, so a hosted worker waiting on its channel pings
+// its program. Threads waiting on request_changed are not woken: content
+// that is not hosted has no ping to send. Never waits.
+void ask_content_ping(ContentChannel& channel) noexcept;
+// Content thread: whether a ping was asked since the last call (clears it).
+[[nodiscard]] bool take_content_ping(ContentChannel& channel) noexcept;
 // Any thread: installs (or, with a null `wake`, removes) the request
 // waker. Once this returns, a removed waker is not running and is never
 // called again, so its context may go.

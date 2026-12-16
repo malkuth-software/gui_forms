@@ -52,10 +52,16 @@ The name in paths is `options.name`, or the last segment of the stable ID
 document's name, theme and recovery path are the program's greeting: the
 first message on its channel, ahead of its size, so its first window has
 them without a wait. The document paints first and shows once its first
-frame arrives. A document that sends no frame for a quarter of the
-default stale interval (250 ms) asks its own interface thread whether it
-responds, and sends the frame a heartbeat when it does. An idle document
-therefore stays live, and a hung one goes stale.
+frame arrives.
+
+Liveness is the frame's question. When a document has sent nothing for
+half the frame's stale interval (`ContentSurface::set_stale_interval`, one
+second by default), the frame sends it a ping. The document answers with a
+pong once its interface thread has run, so an idle document stays live and
+a hung one goes stale. A document has no liveness timer: an idle one wakes
+only when its frame pings, and a frame whose watchdog is off (interval
+zero) or resting (the window occluded) sends no pings. The interval is the
+frame's alone.
 
 ## Lifecycle
 

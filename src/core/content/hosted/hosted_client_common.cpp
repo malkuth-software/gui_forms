@@ -113,6 +113,12 @@ void HostedClient::handle(const HostedMessage& message) {
     case HostedMessageKind::stop:
         stop_requested_ = true;
         return;
+    case HostedMessageKind::ping: {
+        HostedClientInput input{};
+        input.kind = HostedMessageKind::ping;
+        input_.push_back(std::move(input));
+        return;
+    }
     // A program's kinds; the reader admits them only in a program's
     // session. A record that does not decode is a broken parent.
     case HostedMessageKind::layer_key: {
@@ -195,6 +201,7 @@ void HostedClient::handle(const HostedMessage& message) {
     case HostedMessageKind::heartbeat:
     case HostedMessageKind::semantics:
     case HostedMessageKind::goodbye:
+    case HostedMessageKind::pong:
         // The child's own kinds: a parent never sends them, so the channel
         // is closed below as for a broken peer.
         break;
@@ -295,6 +302,11 @@ bool HostedClient::publish(const HostedFrameRecord& record) {
 
 bool HostedClient::heartbeat() {
     const bool sent = send(HostedMessageKind::heartbeat, {});
+    return sent;
+}
+
+bool HostedClient::pong() {
+    const bool sent = send(HostedMessageKind::pong, {});
     return sent;
 }
 

@@ -51,6 +51,12 @@ struct HostedClientChannelState;
 // focus and says which fields are set. They arrive in the order the
 // surface received them (ContentSurface::start_hosted_content).
 //
+// A ping (no fields) is the frame asking whether the child is alive after
+// half its stale interval of silence: answer it with HostedClient::pong
+// from the thread whose health it stands for (a hosted host answers from
+// its interface thread). A child that publishes or heartbeats on its own
+// may ignore it.
+//
 // A hosted program (role() is HostedRole::program) receives the program
 // kinds as well: layer_key (`sequence`, `key`), layer_text (`text`,
 // `composing`), layer_pointer (`layer`, `pointer`), layer_focus (`layer`,
@@ -114,6 +120,9 @@ public:
     // channel is closed.
     bool publish(const HostedFrameRecord& record);
     bool heartbeat();
+    // The answer to a ping (HostedClientInput); counted by the frame as a
+    // heartbeat.
+    bool pong();
     bool publish_semantics(const ContentSemantics& semantics);
     // Says the program is about to exit on its own.
     bool goodbye();

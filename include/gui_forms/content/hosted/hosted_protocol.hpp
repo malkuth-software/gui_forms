@@ -52,7 +52,7 @@ namespace gui_forms {
 
 // "GFHC" read as a little-endian u32.
 inline constexpr std::uint32_t hosted_protocol_magic = 0x43484647U;
-inline constexpr std::uint32_t hosted_protocol_version = 1U;
+inline constexpr std::uint32_t hosted_protocol_version = 2U;
 
 // Who the child is to its parent (the file comment).
 enum class HostedRole : std::uint8_t {
@@ -190,6 +190,15 @@ enum class HostedMessageKind : std::uint32_t {
     // payload (bulk): a model's call routed to the program
     // (HostedAutomationCallRecord, hosted_program_wire.hpp).
     automation_call = 32U,
+    // Liveness, both roles. The frame asks; the child answers.
+    // Parent to child. payload: none. Nothing came from the child for half
+    // the frame's stale interval (ContentSurface::set_stale_interval): is
+    // it alive? Sent once per silence, never on a timer of the child's.
+    ping = 33U,
+    // Child to parent. payload: none. The answer to a ping, sent once the
+    // child's interface thread has run, so a hung child never answers. The
+    // frame counts it as a heartbeat.
+    pong = 34U,
 };
 
 [[nodiscard]] GUI_FORMS_API std::string_view hosted_message_kind_name(HostedMessageKind kind) noexcept;
