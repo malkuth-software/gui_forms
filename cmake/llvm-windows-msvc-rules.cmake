@@ -35,6 +35,16 @@ foreach(_gf_lang IN ITEMS C CXX)
             string(REPLACE " -Xlinker /MANIFEST:EMBED" "" _gf_rule "${_gf_rule}")
             string(REPLACE "<LINK_FLAGS>" "-Xlinker /MANIFEST:EMBED <LINK_FLAGS>" _gf_rule "${_gf_rule}")
         endif()
+        # Dropping /implib names no file, but lld-link still writes
+        # <program>.lib for any image that exports a symbol, and every
+        # program exports stxlib_libc_program_exit. /noimplib stops it. It
+        # goes in front of <LINK_FLAGS>, so a target that wants an import
+        # library could still ask for one after it.
+        if(_gf_rule MATCHES "-Xlinker ")
+            string(REPLACE "<LINK_FLAGS>" "-Xlinker /noimplib <LINK_FLAGS>" _gf_rule "${_gf_rule}")
+        else()
+            string(REPLACE "<LINK_FLAGS>" "/noimplib <LINK_FLAGS>" _gf_rule "${_gf_rule}")
+        endif()
         set(CMAKE_${_gf_lang}_LINK_EXECUTABLE "${_gf_rule}")
     endif()
 endforeach()
