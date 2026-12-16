@@ -19,8 +19,8 @@ namespace {
 // reserve(size() + extra) on every call allocates exactly that much each
 // time, so a run of appends copies every element on every append: 100,000
 // rows took about a minute that way. Doubling keeps appends amortised O(1).
-template <typename Element>
-void reserve_more(std::vector<Element>& elements, std::size_t extra) {
+template <typename Element, typename Allocator>
+void reserve_more(std::vector<Element, Allocator>& elements, std::size_t extra) {
     const std::size_t needed = elements.size() + extra;
     if (needed <= elements.capacity()) {
         return;
