@@ -1846,6 +1846,31 @@ std::string PropertyList::semantic_virtual_parent_of(const Control& child) const
     return {};
 }
 
+// Focus inside a row's editor or reset button, by Tab or otherwise, and
+// however deep (a custom editor's inner field): the row is selected and
+// scrolled wholly into view (Windows Forms' ScrollControlIntoView), and the
+// list answers for the reveal, so enclosing scrollers reveal the list.
+bool PropertyList::reveal_focused_descendant(const Control& descendant) {
+    for (const Impl::RowState& row_state : (*impl_).rows) {
+        const bool in_editor = row_state.editor &&
+                               (row_state.editor.get() == &descendant || (*row_state.editor).contains(descendant));
+        const bool in_reset = row_state.reset_button &&
+                              (static_cast<const Control*>(row_state.reset_button.get()) == &descendant ||
+                               (*row_state.reset_button).contains(descendant));
+        if (!in_editor && !in_reset) {
+            continue;
+        }
+        if (!(*impl_).navigable(row_state)) {
+            return true;
+        }
+        const std::string row_id = (*impl_).spec(row_state).stable_id;
+        (*impl_).select_row(row_id);
+        (*impl_).ensure_visible(row_id);
+        return true;
+    }
+    return true;
+}
+
 KeyboardNavigation PropertyList::keyboard_navigation() const noexcept {
     return KeyboardNavigation{.model = KeyboardNavigationModel::selection, .axis = ArrowAxis::vertical};
 }

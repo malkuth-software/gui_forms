@@ -89,6 +89,9 @@ public:
     // selection: Up, Down, Home, End and the page keys move the selected
     // row; Tab enters only its editor and reset button.
     [[nodiscard]] KeyboardNavigation keyboard_navigation() const noexcept override;
+    // A focused editor or reset button, however deep, selects its row and
+    // scrolls it wholly into view.
+    bool reveal_focused_descendant(const Control& descendant) override;
     // The names shortened with an ellipsis, each with its full name as its
     // tooltip (as Windows Forms' PropertyGrid shows it).
     [[nodiscard]] std::vector<SemanticNode> tool_tip_items() const override;
