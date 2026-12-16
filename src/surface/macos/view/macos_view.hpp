@@ -361,6 +361,14 @@ NS_ASSUME_NONNULL_BEGIN
 - (void)answerDealloc;
 - (void)answerSetFrameSize:(NSSize)newSize;
 - (void)answerUpdateTrackingAreas;
+// Declares the window's backing store sRGB, the raster's own space, and
+// tags the view's images with the window's own colour space object, so
+// that Core Graphics and Core Animation copy them into the backing and the
+// layers instead of converting each to the screen's profile on the CPU
+// (b77: vImage conversion under the band layers' and the copy path's
+// images). The window server matches the window to the display.
+- (void)adoptWindowColorSpace;
+
 @end
 
 // Damage collection, the display link, posted work and the wake timer
@@ -422,13 +430,6 @@ NS_ASSUME_NONNULL_BEGIN
 // composed at present time or the raster holds nothing.
 - (void)presentBandLayers:(BOOL)all areas:(std::span<const GFRect>)areas;
 - (void)hideBandLayers;
-// Declares the window's backing store sRGB, the raster's own space, and
-// tags the view's images with the window's own colour space object, so
-// that Core Graphics and Core Animation copy them into the backing and the
-// layers instead of converting each to the screen's profile on the CPU
-// (b77: vImage conversion under the band layers' and the copy path's
-// images). The window server matches the window to the display.
-- (void)adoptWindowColorSpace;
 // A strip buffer of at least `size` bytes, free of any image, lent (its
 // owners counted) to the image about to be made from it.
 - (gui_forms::host::macos::MacBandStripBuffer*)lendBandStripBuffer:(std::size_t)size;
