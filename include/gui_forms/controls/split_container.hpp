@@ -87,6 +87,10 @@ public:
     [[nodiscard]] Event<const DragInteraction&>& drag_ended() noexcept { return drag_interactions_.ended; }
 
     [[nodiscard]] Size measure(Size available) override;
+    // Min-content: along the split, each shown panel's least (its
+    // minimum or its content's min-content) and the seam; across, the
+    // larger panel's min-content.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void arrange(Rect final_bounds) override;
     void on_pointer_preview(PointerEvent& event) override;
     void on_key_preview(KeyEvent& event) override;

@@ -11,6 +11,7 @@
 #include "../../scrollable_anatomy.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "command_overflow_panel_ic_checks.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 #include <algorithm>
 #include <array>
@@ -537,6 +538,52 @@ Size CommandOverflowPanel::measure(Size available) {
                      requested.width > 0.0 ? requested.width : available.width),
             std::min(available.height,
                      requested.height > 0.0 ? requested.height : available.height)};
+}
+
+// The groups with a collapse priority fold into the overflow, which the
+// actuator then opens; the rest keep their minimum (a group without a spec
+// is fixed at its desired width, as layout_groups resolves it).
+Size CommandOverflowPanel::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = ContainerControl::measure_intrinsic(constraint);
+    const Size unbounded{practical_unbounded_extent, practical_unbounded_extent};
+    const Control::Ptr actuator = overflow_actuator_.lock();
+    double fixed = 0.0;
+    double tallest = 0.0;
+    std::size_t kept = 0U;
+    std::size_t groups = 0U;
+    bool folds = false;
+    for (const Control::Ptr& child : snapshot_layout_children()) {
+        if (!is_current_layout_child(child) || !(*child).visible.read() || child == actuator) {
+            continue;
+        }
+        const Size desired = preferred_child_size(child, unbounded);
+        if (!is_alive()) {
+            return measured;
+        }
+        const Insets margin = (*child).margin.read();
+        tallest = std::max(tallest, desired.height + vertical_extent(margin));
+        ++groups;
+        const GroupSpecMap::const_iterator found = group_specs_.find((*child).runtime_id().value);
+        if (groups > maximum_command_groups || (found != group_specs_.end() && (*found).second.collapse_priority.present())) {
+            folds = true;
+            continue;
+        }
+        fixed += found == group_specs_.end() ? desired.width + horizontal_extent(margin) : (*found).second.minimum;
+        ++kept;
+    }
+    double across = fixed + group_gap.read() * static_cast<double>(kept > 0U ? kept - 1U : 0U);
+    if (folds && actuator && (*actuator).visible.read()) {
+        const Size desired = preferred_child_size(actuator, unbounded);
+        if (!is_alive()) {
+            return measured;
+        }
+        const Insets margin = (*actuator).margin.read();
+        across += desired.width + horizontal_extent(margin) + (kept > 0U ? group_gap.read() : 0.0);
+        tallest = std::max(tallest, desired.height + vertical_extent(margin));
+    }
+    const Insets inset = padding.read();
+    const Size least{across + horizontal_extent(inset), tallest + vertical_extent(inset)};
+    return min_content_within(constraint, measured, least);
 }
 
 void CommandOverflowPanel::arrange(Rect final_bounds) {

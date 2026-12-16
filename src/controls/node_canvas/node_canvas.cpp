@@ -15,6 +15,7 @@
 #include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/window.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 #include <algorithm>
 #include <array>
@@ -152,6 +153,12 @@ Size NodeCanvas::measure(Size available) {
     }
     const Size size{width, height};
     return size;
+}
+
+Size NodeCanvas::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Control::measure_intrinsic(constraint);
+    const Size least = min_content_within(constraint, measured, Size{});
+    return least;
 }
 
 void NodeCanvas::arrange(Rect final_bounds) {

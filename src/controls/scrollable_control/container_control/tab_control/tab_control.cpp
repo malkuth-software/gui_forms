@@ -9,6 +9,7 @@
 #include "../../scrollable_anatomy.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "tab_control_ic_checks.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -812,6 +813,49 @@ Size TabControl::measure(Size available) {
     const double height = requested.height > 0.0 ? requested.height : available.height;
     const Size wanted{std::min(available.width, width), std::min(available.height, height)};
     return wanted;
+}
+
+namespace {
+
+// A min-content answer, 0 where it is the unconstrained echo.
+double bounded_extent(double extent) noexcept {
+    const double bounded = unconstrained_extent(extent) ? 0.0 : extent;
+    return bounded;
+}
+
+} // namespace
+
+// The band holds the strip, which overflows rather than grows, and the
+// display holds the selected page: the least is the band's extent plus the
+// page's min-content on the band's axis, and the larger of the strip's and
+// the page's min-content along the band.
+Size TabControl::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = ContainerControl::measure_intrinsic(constraint);
+    const double scale = effective_text_scale();
+    const Size item{item_size.read().width * scale, item_size.read().height * scale};
+    Size strip{};
+    if (strip_ && (*strip_).visible.read()) {
+        // Held: the control's own strip, library-made.
+        strip = detail::call_out_held_to(&Control::measure_for_layout, *strip_, constraint);
+    }
+    Size page{};
+    const std::shared_ptr<TabPage> selected = selected_page_.lock();
+    if (selected && is_current_layout_child(selected)) {
+        page = (*selected).measure_for_layout(constraint);
+        if (!is_alive()) {
+            return measured;
+        }
+    }
+    const bool across = alignment.read() == TabAlignment::top || alignment.read() == TabAlignment::bottom;
+    Size least{};
+    if (across) {
+        least.width = std::max(bounded_extent(strip.width), bounded_extent(page.width));
+        least.height = std::max(0.0, item.height - 1.0) + bounded_extent(page.height);
+    } else {
+        least.width = std::max(0.0, item.width - 1.0) + bounded_extent(page.width);
+        least.height = std::max(bounded_extent(strip.height), bounded_extent(page.height));
+    }
+    return min_content_within(constraint, measured, least);
 }
 
 void TabControl::reconcile_pages() {

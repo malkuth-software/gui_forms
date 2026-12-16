@@ -188,6 +188,9 @@ public:
     }
 
     [[nodiscard]] Size measure(Size available) override;
+    // Min-content: its children's layout offered nothing on that axis
+    // (its percent tracks at nothing), inside its padding.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void arrange(Rect final_bounds) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;

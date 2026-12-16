@@ -152,6 +152,10 @@ public:
     [[nodiscard]] Event<bool>& overlay_open_changed() noexcept { return overlay_open_changed_; }
 
     [[nodiscard]] Size measure(Size available) override;
+    // Min-content height: its chrome, the header, grip, overflow strip
+    // and the least content height (collapsed: the button and the least
+    // caption); the width is the pane's own.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void arrange(Rect final_bounds) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     void on_focus_changed(bool focused) override;

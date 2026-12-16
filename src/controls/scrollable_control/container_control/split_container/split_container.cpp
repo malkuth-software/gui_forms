@@ -23,6 +23,7 @@
 #include <unordered_set>
 #include <utility>
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 namespace gui_forms {
 namespace ic = detail::ic::split_container;
@@ -479,6 +480,46 @@ Size SplitContainer::measure(Size available) {
                      requested.width > 0.0 ? requested.width : available.width),
             std::min(available.height,
                      requested.height > 0.0 ? requested.height : available.height)};
+}
+
+namespace {
+
+// A min-content answer, 0 where it is the unconstrained echo.
+double bounded_extent(double extent) noexcept {
+    const double bounded = unconstrained_extent(extent) ? 0.0 : extent;
+    return bounded;
+}
+
+} // namespace
+
+Size SplitContainer::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = ContainerControl::measure_intrinsic(constraint);
+    const bool side_by_side = orientation.read() == Orientation::vertical;
+    double along = 0.0;
+    double across = 0.0;
+    std::size_t shown = 0U;
+    const std::shared_ptr<SplitterPanel> panels[] = {first_panel_, second_panel_};
+    const bool collapsed[] = {first_collapsed_, second_collapsed_};
+    const double minimums[] = {first_minimum.read(), second_minimum.read()};
+    for (std::size_t index = 0U; index < 2U; ++index) {
+        const std::shared_ptr<SplitterPanel>& panel = panels[index];
+        if (!panel || collapsed[index]) {
+            continue;
+        }
+        const Size wanted = (*panel).measure_for_layout(constraint);
+        if (!is_alive()) {
+            return measured;
+        }
+        const double content_along = bounded_extent(side_by_side ? wanted.width : wanted.height);
+        along += std::max(minimums[index], content_along);
+        across = std::max(across, bounded_extent(side_by_side ? wanted.height : wanted.width));
+        ++shown;
+    }
+    if (shown == 2U) {
+        along += effective_splitter_width();
+    }
+    const Size least = side_by_side ? Size{along, across} : Size{across, along};
+    return min_content_within(constraint, measured, least);
 }
 
 // A panel's visibility is the collapse state's to say (Panel1Collapsed and

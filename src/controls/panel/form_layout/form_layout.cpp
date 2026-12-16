@@ -6,6 +6,7 @@
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/layout/geometry/geometry_access.hpp"
 #include "form_layout_ic_checks.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 #include <algorithm>
 #include <cstdint>
@@ -202,6 +203,36 @@ Size FormLayout::measure(Size available) {
     }
     const Size result{std::max(0.0, offered), height + inset.top + inset.bottom};
     return result;
+}
+
+Size FormLayout::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Panel::measure_intrinsic(constraint);
+    if (constraint.width.kind != AvailableExtentKind::min_content || !unconstrained_extent(measured.width)) {
+        return measured;
+    }
+    const double unbounded = std::numeric_limits<double>::infinity();
+    const double caption = caption_column({unbounded, unbounded});
+    const LayoutConstraint narrowest{min_content_extent(), max_content_extent()};
+    double widest = 0.0;
+    for (const Row& row : rows_) {
+        const Control::Ptr control = shown_control(row);
+        if (!control) {
+            continue;
+        }
+        Size wanted{};
+        if (!detail::call_out_for(detail::CallOutCaller::of(*this), wanted, &Control::measure_for_layout, *control,
+                                  narrowest) ||
+            !is_alive()) {
+            return measured;
+        }
+        if (!unconstrained_extent(wanted.width)) {
+            widest = std::max(widest, wanted.width);
+        }
+    }
+    const Insets inset = padding.read();
+    const double spacing = widest > 0.0 ? column_spacing.read() : 0.0;
+    const Size least{caption + spacing + widest + inset.left + inset.right, measured.height};
+    return min_content_within(constraint, measured, least);
 }
 
 void FormLayout::arrange(Rect final_bounds) {
