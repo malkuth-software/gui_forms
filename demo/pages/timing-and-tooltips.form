@@ -88,11 +88,12 @@
     <group-box id="gallery.timing.tooltip.group"
         text="ToolTip · text on each control, one presenter per window"
         classes="paper group-caption">
-      <grid-panel id="gallery.timing.tooltip.group.content"
+      <flex-panel id="gallery.timing.tooltip.group.content"
           dock="fill"
           padding="8 22 12 22"
-          style="grid-template-columns: 1fr 1fr; column-gap: 32px; align-items: start">
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 32px; row-gap: 16px; align-items: flex-start">
         <flex-panel id="gallery.timing.tooltip.left"
+            item-style="flex-grow: 1; flex-basis: 0px"
             style="flex-direction: column; row-gap: 12px">
           <flex-panel id="gallery.timing.tooltip.row-1"
               style="flex-direction: row; column-gap: 12px">
@@ -125,6 +126,7 @@
               vertical-alignment="start"/>
         </flex-panel>
         <flex-panel id="gallery.timing.tooltip.right"
+            item-style="flex-grow: 1; flex-basis: 0px"
             style="flex-direction: column; row-gap: 8px">
           <label id="gallery.timing.tooltip.proof"
               text="TRY IT&#10;Hover each target, tab through the controls, adjust the interval, and watch the anchored moving tooltip."
@@ -147,7 +149,7 @@
               classes="muted fine"
               text-wrapping="word"/>
         </flex-panel>
-      </grid-panel>
+      </flex-panel>
     </group-box>
 
     <group-box id="gallery.timing.worker.group"

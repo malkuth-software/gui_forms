@@ -1333,12 +1333,16 @@ void FlexPanel::arrange(Rect final_bounds) {
         }
         // Keep the view on the same content when the shift changes (and on
         // the main-axis start at first): the position moves with the shift,
-        // clamped to the range the viewport just set.
+        // clamped to the range the viewport just set. This arrange places
+        // the items at that position now, so it asks for no further arrange
+        // (place_scroll_in_arrange): content overflowing a mirrored or
+        // reversed axis past the start no longer scrolls the panel inside
+        // its own arrange (scroll_in_own_arrange).
         const Point moved{overflow_shift_.x - scrolled_shift_.x, overflow_shift_.y - scrolled_shift_.y};
         scrolled_shift_ = overflow_shift_;
         if (moved != Point{}) {
             const Point position = scroll_position();
-            static_cast<void>(scroll_to(Point{position.x + moved.x, position.y + moved.y}));
+            static_cast<void>(place_scroll_in_arrange(Point{position.x + moved.x, position.y + moved.y}));
             if (!is_alive()) {
                 return;
             }

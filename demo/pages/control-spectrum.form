@@ -111,11 +111,12 @@
     <group-box id="gallery.controls.typography"
         text="Labels and typography roles"
         classes="paper group-caption">
-      <grid-panel id="gallery.controls.typography.content"
+      <flex-panel id="gallery.controls.typography.content"
           dock="fill"
           padding="8 24 12 24"
-          style="grid-template-columns: 1fr 1fr; column-gap: 40px; align-items: start">
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 40px; row-gap: 16px; align-items: flex-start">
         <flex-panel id="gallery.controls.typography.specimens"
+            item-style="flex-grow: 1; flex-basis: 0px"
             style="flex-direction: column; row-gap: 8px">
           <label id="gallery.controls.type.title"
               text="Portsmouth Rapids control title"
@@ -131,6 +132,7 @@
               alignment="center"/>
         </flex-panel>
         <grid-panel id="gallery.controls.sound.panel"
+            item-style="flex-grow: 1; flex-basis: 0px"
             style="grid-template-columns: auto auto auto auto; justify-content: start; column-gap: 10px; row-gap: 10px; align-items: center">
           <span anchor="0 0" columns="4"/>
           <label id="gallery.controls.sound.title"
@@ -159,7 +161,7 @@
               text="Sound enabled"
               indicator-style="modern"/>
         </grid-panel>
-      </grid-panel>
+      </flex-panel>
     </group-box>
   </flex-panel>
 </scaled-panel>
