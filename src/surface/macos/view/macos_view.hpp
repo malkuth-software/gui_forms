@@ -491,6 +491,8 @@ NS_ASSUME_NONNULL_BEGIN
 // Whether a mouse event is not mouse input now: a touch or pen contact's
 // echo, or held by the touch source until it knows (touch_echoes_mouse_event).
 - (BOOL)mouseEventEchoesTouch:(NSEvent*)event;
+// Its answer, behind the fail-fast boundary mouseEventEchoesTouch: keeps.
+- (BOOL)answerMouseEventEchoesTouch:(NSEvent*)event;
 // A mouse event the touch source held and then found to be the mouse's:
 // delivered as AppKit would have, without being judged again.
 - (void)replayHeldMouseEvent:(NSEvent*)event;
