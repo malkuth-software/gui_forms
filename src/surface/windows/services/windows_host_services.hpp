@@ -329,6 +329,17 @@ public:
         return command;
     }
 
+    // The program's icon (the executable's icon group 1) at `dpi` (0: the
+    // system DPI), given to the window while the program has set no icon
+    // of its own; called when the window is made and when its DPI changes.
+    void apply_program_icons(UINT dpi) noexcept {
+        program_icon_dpi_ = dpi;
+        if (owner_ == nullptr || big_icon_ != nullptr) {
+            return;
+        }
+        static_cast<void>(program_icons_.apply(owner_, dpi));
+    }
+
 protected:
 
     HostServiceStatus set_pointer_capture_impl(bool captured,
@@ -756,17 +767,6 @@ private:
         big_icon_ = big_icon;
         small_icon_ = small_icon;
         return true;
-    }
-
-    // The program's icon (the executable's icon group 1) at `dpi` (0: the
-    // system DPI), given to the window while the program has set no icon
-    // of its own; called when the window is made and when its DPI changes.
-    void apply_program_icons(UINT dpi) noexcept {
-        program_icon_dpi_ = dpi;
-        if (owner_ == nullptr || big_icon_ != nullptr) {
-            return;
-        }
-        static_cast<void>(program_icons_.apply(owner_, dpi));
     }
 
     void release_chrome_icons() noexcept {
