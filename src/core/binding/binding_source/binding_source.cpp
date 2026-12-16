@@ -1029,7 +1029,7 @@ void BindingSource::set_sort(std::vector<BindingSortKey> keys) {
     const std::ptrdiff_t old_position = position_;
     const std::string old_current = current_stable_id();
     const std::size_t anchor = position_ >= 0 ? provider_row(static_cast<std::size_t>(position_)) : binding_whole_row;
-    sort_ = std::move(keys);
+    sort_ = to_library(std::move(keys));
     rebuild_view();
     bump_generation();
     place_position(anchor, old_position);
@@ -1570,12 +1570,13 @@ bool BindingSource::reset_item(std::size_t index) {
 
 void BindingSource::set_data_member(std::string member) {
     require_access("BindingSource data-member mutation");
-    if (data_member_ == member) {
+    if (std::string_view(data_member_) == member) {
         return;
     }
-    data_member_ = std::move(member);
+    // The member is held inside; the event hands out the caller's text.
+    data_member_ = member;
     if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(*this),
-                                     data_member_changed_, data_member_)) {
+                                     data_member_changed_, member)) {
         return;
     }
     reset_bindings(true);

@@ -173,7 +173,7 @@ void gather_inputs(const CompiledThemeRules& rules, std::uint64_t read, const Pa
         inputs[input_slot(EngineInput::pointer_x)] = pointer.x - sources.part_origin.x;
         inputs[input_slot(EngineInput::pointer_y)] = pointer.y - sources.part_origin.y;
     }
-    const std::vector<std::string>& names = rules.published_values();
+    const std::span<const std::string> names = rules.published_values();
     for (std::size_t value = 0; value < names.size(); ++value) {
         const ExpressionInputIndex position = published_value_position(value);
         if ((read & expression_input_bit(position)) == 0U) {

@@ -70,7 +70,7 @@ gui_forms::RibbonToolTip
       **active_control** : ``std::shared_ptr<Control>``, read-only
          The control whose tooltip is showing, or null.
 
-      **active_item_id** : ``std::string``, read-only
+      **active_item_id** : ``std::string_view``, read-only
          The strip item whose tooltip is showing, or empty for a whole control or
          no tooltip.
 
@@ -196,7 +196,7 @@ gui_forms::RibbonToolTip
 
       The control whose tooltip is showing, or null.
 
-   .. cpp:function:: const std::string& active_item_id() const& noexcept
+   .. cpp:function:: std::string_view active_item_id() const& noexcept
 
       The strip item whose tooltip is showing, or empty for a whole control or
       no tooltip.

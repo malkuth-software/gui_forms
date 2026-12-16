@@ -43,11 +43,13 @@
 #include <cstdio>
 #include <deque>
 #include <functional>
+#include <iterator>
 #include <list>
 #include <map>
 #include <memory>
 #include <new>
 #include <set>
+#include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
@@ -173,9 +175,31 @@ template <typename Value>
     return copy;
 }
 
+// The public std::vector of the values a public getter lends (copies).
+template <typename Value>
+[[nodiscard]] std::vector<Value> to_public(const std::span<const Value> values) {
+    std::vector<Value> copy(values.begin(), values.end());
+    return copy;
+}
+
 // Internal values from a public std::vector (copies).
 template <typename Value>
 [[nodiscard]] LibraryVector<Value> to_library(const std::vector<Value>& values) {
+    LibraryVector<Value> copy(values.begin(), values.end());
+    return copy;
+}
+
+// Internal values from a public std::vector the caller gave up: each value
+// moves, only the vector's buffer is made again on STXlib's allocator.
+template <typename Value>
+[[nodiscard]] LibraryVector<Value> to_library(std::vector<Value>&& values) {
+    LibraryVector<Value> moved(std::make_move_iterator(values.begin()), std::make_move_iterator(values.end()));
+    return moved;
+}
+
+// Internal values from the values a public getter lends (copies).
+template <typename Value>
+[[nodiscard]] LibraryVector<Value> to_library(const std::span<const Value> values) {
     LibraryVector<Value> copy(values.begin(), values.end());
     return copy;
 }

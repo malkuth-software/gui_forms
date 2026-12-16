@@ -1469,11 +1469,11 @@ Related types
 
       How many scoped custom property names the rules' conditions read (P12).
 
-   .. cpp:function:: const std::vector<RuleDiagnostic>& diagnostics() const& noexcept
+   .. cpp:function:: std::span<const RuleDiagnostic> diagnostics() const& noexcept
 
       The diagnostics compilation produced, one per dropped declaration or rule. Not callable on a temporary.
 
-   .. cpp:function:: const std::vector<std::string>& published_values() const& noexcept
+   .. cpp:function:: std::span<const std::string> published_values() const& noexcept
 
       The published values the sheet's expressions read, in position order (an invalid name is kept empty, so later positions stay).
 

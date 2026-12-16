@@ -1044,7 +1044,7 @@ Related types
 
    .. rubric:: Properties
 
-   .. cpp:function:: const std::string& built_in_language() const& noexcept
+   .. cpp:function:: std::string_view built_in_language() const& noexcept
 
       The built-in file's language tag, given at construction (``en`` by default). Not callable on a temporary.
 
@@ -1052,7 +1052,7 @@ Related types
 
       The header information of the translation in force, as its file gave it; default information when none is loaded.
 
-   .. cpp:function:: const std::string& current_language() const noexcept
+   .. cpp:function:: std::string_view current_language() const& noexcept
 
       The translation's language while one is set, else the built-in one.
 

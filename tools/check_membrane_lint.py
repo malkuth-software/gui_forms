@@ -20,6 +20,12 @@ allocator:
   non-placement new (a LibraryAllocated class, or make_library_unique),
   std::make_shared< (detail::make_library_shared), and the malloc family.
 
+In a public header, a const member function that returns a const
+std::string& or a const std::vector<T>& is flagged too: it lends a member
+by reference, so the member must stay a std type and outside. A getter
+returns std::string_view or std::span<const T> instead, and its member
+is a LibraryString or LibraryVector (owner, D2 option 1, 2026-12-15).
+
 A line that is the public surface's edge (a public function's parameter or
 return, a value the program receives), or a new of a LibraryAllocated
 class, says so on the line or the line above:
@@ -53,6 +59,9 @@ CALLS: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r'\b(?:std::)?(?:malloc|calloc|realloc|strdup|aligned_alloc|posix_memalign)\s*\('),
      'malloc family: stxlib::memory::allocate or a Buffer'),
 ]
+GETTER: re.Pattern[str] = re.compile(
+    r'\bconst\s+std::(?:string|vector\s*<[^;]*>)\s*&\s*[A-Za-z_]\w*\s*\([^()]*\)\s*const\b(?![^;{]*=\s*delete)')
+GETTER_MESSAGE: str = 'a public getter lends a member by reference: std::string_view or std::span<const T>'
 MARK: re.Pattern[str] = re.compile(r'//\s*membrane:\s*\S')
 PRIVATE_MEMBER: re.Pattern[str] = re.compile(r'\b[A-Za-z_]\w*_\s*(?:\{[^;]*\}|=[^;]*)?;\s*(?://.*)?$')
 
@@ -89,9 +98,12 @@ def findings_in(path: Path) -> list[str]:
         code: str = code_of(line)
         if not code.strip():
             continue
+        marked: bool = bool(MARK.search(line)) or (number > 1 and bool(MARK.search(lines[number - 2])))
+        if header_scope and GETTER.search(code) and not marked:
+            found.append(f'{path}:{number}: {GETTER_MESSAGE}')
+            continue
         if header_scope and not PRIVATE_MEMBER.search(code):
             continue
-        marked: bool = bool(MARK.search(line)) or (number > 1 and bool(MARK.search(lines[number - 2])))
         if marked:
             continue
         pattern: re.Pattern[str]

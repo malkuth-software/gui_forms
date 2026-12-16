@@ -51,7 +51,7 @@ void ControlBindingsCollection::add(std::shared_ptr<Binding> binding) {
     if (find((*binding).property_name())) {
         throw std::invalid_argument(
             "GUI.Forms Control already has a binding for property " +
-            (*binding).property_name());
+            std::string((*binding).property_name()));
     }
     (*binding).start();
     bindings_.push_back(std::move(binding));

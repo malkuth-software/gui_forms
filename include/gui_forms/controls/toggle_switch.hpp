@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace gui_forms {
@@ -41,7 +42,8 @@ public:
     // Raised after `checked` changes, with its new value.
     [[nodiscard]] Event<bool>& checked_changed() noexcept { return checked_changed_; }
     // The state text that shows now: on_text while on, off_text while off.
-    [[nodiscard]] const std::string& state_text() const noexcept;
+    [[nodiscard]] std::string_view state_text() const& noexcept;
+    std::string_view state_text() const&& = delete;
     // Where the thumb stands: 0 at the track's start (off), 1 at its end
     // (on), between while it travels.
     [[nodiscard]] double thumb_position() const noexcept { return thumb_travel_.current(); }

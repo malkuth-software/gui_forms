@@ -966,7 +966,7 @@ const LocaleLayer& LocaleCatalog::layer(LocaleLayerKind which) const& noexcept {
     return built_in_;
 }
 
-const std::string& LocaleCatalog::current_language() const noexcept {
+std::string_view LocaleCatalog::current_language() const& noexcept {
     if (!translation_info_.language.empty()) {
         return translation_info_.language;
     }
@@ -978,7 +978,7 @@ LocaleReadResult LocaleCatalog::load_built_in(std::string_view utf8) {
     if (!result) {
         return result;
     }
-    if (result.info.language != built_in_language_) {
+    if (std::string_view(built_in_language_) != result.info.language) {
         LocaleReadResult refused{};
         refused.error = LocaleFileError::language_mismatch;
         refused.info = std::move(result.info);
@@ -1133,7 +1133,7 @@ XmlWriteResult export_locale_template(const LocaleCatalog& catalog, std::string_
     LocaleLayer records;
     locale_template_records(catalog, language, records);
     LocaleFileInfo info{};
-    info.language = language.empty() ? catalog.built_in_language() : std::string(language);
+    info.language = language.empty() ? catalog.built_in_language() : language;
     const LocaleFileInfo& translation = catalog.translation_info();
     if (info.language == translation.language) {
         info.name = translation.name;

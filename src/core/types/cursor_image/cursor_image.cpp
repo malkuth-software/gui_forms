@@ -8,7 +8,7 @@
 
 namespace gui_forms {
 CursorImages::CursorImages(std::vector<CursorImage> images, double x, double y)
-    : images_(std::move(images)), hotspot_x_(x), hotspot_y_(y) {}
+    : images_(to_library(std::move(images))), hotspot_x_(x), hotspot_y_(y) {}
 CursorImagesPtr CursorImages::create(std::vector<CursorImage> images, double x, double y) {
     if (images.empty() || images.size() > 8 || !std::isfinite(x) ||
         !std::isfinite(y) || x < 0 || y < 0 || x >= 1 || y >= 1) {

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/application/application.hpp"
 #include "gui_forms/component.hpp"
 #include "gui_forms/control.hpp"
@@ -251,8 +252,8 @@ public:
     [[nodiscard]] Event<HelpPrintRequest&>& print_requested() noexcept { return print_requested_; }
     [[nodiscard]] Event<const std::vector<std::string>&>& bookmarks_changed() noexcept { return bookmarks_changed_; }
     void set_bookmarks(std::vector<std::string> stable_ids);
-    [[nodiscard]] const std::vector<std::string>& bookmarks() const& noexcept { return bookmarks_; }
-    const std::vector<std::string>& bookmarks() const&& = delete;
+    [[nodiscard]] std::span<const std::string> bookmarks() const& noexcept { return bookmarks_; }
+    std::span<const std::string> bookmarks() const&& = delete;
 
     // The accelerators' targets in an attached window: F1 shows the focused
     // control's help (ending What's This when it is on), Shift+F1 enters
@@ -304,7 +305,8 @@ private:
     bool external_section_{};
     bool compiled_once_{};
     std::vector<Attachment> attachments_{};
-    std::vector<std::string> bookmarks_{};
+    // membrane: the elements are the std::string values bookmarks() lends
+    LibraryVector<std::string> bookmarks_{};
     std::shared_ptr<HelpBookViewer> embedded_viewer_{};
     HelpBookWindow window_;
     // The paper popup while shown: its layer, its book and the overlay

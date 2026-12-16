@@ -1328,7 +1328,7 @@ void DockWorkspace::open_window(const DockFloatingSite& site, WorkspaceTransacti
             }
         }
     }
-    const std::string identity = stable_id_ + ".floating." + std::to_string(site.id.value);
+    const std::string identity = std::string(stable_id_) + ".floating." + std::to_string(site.id.value);
     // The site binds itself to this workspace as it is made.
     const std::shared_ptr<DockSite> control = make_control<DockSite>(StableId(identity), *this, site.id);
     const Size minimum = (*control).minimum_size();

@@ -522,7 +522,7 @@ void ErrorProvider::update_binding() {
         Aggregate& aggregate = aggregates[(*target).runtime_id().value];
         aggregate.target = target;
         append_unique_error(aggregate.errors, (*source).current_error({}));
-        std::string field = (*binding).data_member();
+        std::string field((*binding).data_member());
         if (!data_member.read().empty()) {
             field = data_member.read() + "." + field;
         }

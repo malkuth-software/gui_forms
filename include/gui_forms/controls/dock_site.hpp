@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/application/window_frame_drag/window_frame_drag.hpp"
 #include "gui_forms/commands.hpp"
 #include "gui_forms/components/context_menu/context_menu.hpp"
@@ -545,8 +546,8 @@ public:
     [[nodiscard]] Rect drag_stamp() const noexcept;
     // What the drag announces now ("Output: dock right of Properties"), or
     // empty while idle.
-    [[nodiscard]] const std::string& drag_announcement() const& noexcept { return drag_.announcement; }
-    const std::string& drag_announcement() const&& = delete;
+    [[nodiscard]] std::string_view drag_announcement() const& noexcept { return drag_.announcement; }
+    std::string_view drag_announcement() const&& = delete;
     // Starts the keyboard move mode for a panel docked in this site, on the
     // first planned target. False, starting nothing, for any other panel,
     // while a drag runs, or when there is no target.
@@ -1202,7 +1203,7 @@ private:
         bool settle_found{};
         Rect settle_from{};
         Rect settle_to{};
-        std::string announcement{};
+        LibraryString announcement{};
         // The panel's picture, taken as the drag starts (the stamp's image;
         // none where the window cannot snapshot), and released when the
         // session ends (reset_drag) by the site that took it. Images are

@@ -279,7 +279,7 @@ struct IndexListing final {
 
 // The bookmarks list's rows for `stable_ids` under `section`.
 [[nodiscard]] std::vector<std::string> bookmark_titles_of(const HelpBookSection* section,
-                                                          const std::vector<std::string>& stable_ids) {
+                                                          const std::span<const std::string> stable_ids) {
     std::vector<std::string> titles;
     titles.reserve(stable_ids.size());
     for (const std::string& bookmark : stable_ids) {
@@ -864,7 +864,7 @@ void HelpBookViewer::on_titles_only(bool titles_only) { set_titles_only(titles_o
 void HelpBookViewer::set_bookmarks(std::vector<std::string> stable_ids) {
     require_mutable();
     (*bookmarks_list_).items = bookmark_titles_of(section_.get(), stable_ids);
-    bookmarks_ = std::move(stable_ids);
+    bookmarks_ = to_library(std::move(stable_ids));
     refresh_buttons();
 }
 
@@ -901,7 +901,7 @@ bool HelpBookViewer::remove_selected_bookmark() {
 void HelpBookViewer::publish_bookmarks() {
     // A copy (A-gf-abi-02-F7): the C ABI's collection field borrows the
     // argument for the whole callback, and a handler may change bookmarks_.
-    const std::vector<std::string> published = bookmarks_;
+    const std::vector<std::string> published = to_public(bookmarks_);
     gui_forms::detail::call_out_last(bookmarks_changed_, published);
 }
 

@@ -45,7 +45,7 @@ gui_forms::ToggleSwitch
          The state text shown while the switch is off. Invalid UTF-8 throws
          ``std::invalid_argument``.
 
-      **state_text** : ``std::string``, read-only
+      **state_text** : ``std::string_view``, read-only
          The state text that shows now: :cpp:member:`on_text <gui_forms::ToggleSwitch::on_text>` while on, :cpp:member:`off_text <gui_forms::ToggleSwitch::off_text>` while
          off.
 
@@ -134,7 +134,7 @@ gui_forms::ToggleSwitch
       The state text shown while the switch is off. Invalid UTF-8 throws
       ``std::invalid_argument``.
 
-   .. cpp:function:: const std::string& state_text() const noexcept
+   .. cpp:function:: std::string_view state_text() const& noexcept
 
       The state text that shows now: :cpp:member:`on_text <gui_forms::ToggleSwitch::on_text>` while on, :cpp:member:`off_text <gui_forms::ToggleSwitch::off_text>` while
       off.

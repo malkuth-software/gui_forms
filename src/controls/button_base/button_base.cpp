@@ -431,7 +431,7 @@ void ButtonBase::set_image_key(std::string image_key) {
     if (!image_key.empty() && !validate_utf8(image_key).valid()) {
         throw std::invalid_argument("Button image key must be valid UTF-8");
     }
-    if (image_key_ == image_key && image_.value == 0U && image_index_ == -1) {
+    if (std::string_view(image_key_) == image_key && image_.value == 0U && image_index_ == -1) {
         return;
     }
     image_ = {};

@@ -2680,7 +2680,7 @@ std::vector<MenuItemSpec> PageStrip::page_list_items() const {
     if (!page_list_open()) {
         return {};
     }
-    const std::vector<MenuItemSpec> rows = (*list_).items();
+    const std::vector<MenuItemSpec> rows = to_public((*list_).items());
     return rows;
 }
 

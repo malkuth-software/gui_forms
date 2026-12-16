@@ -62,7 +62,7 @@ gui_forms::MenuStrip
          name a visible item, or ``std::out_of_range`` is thrown; an empty ID
          clears the selection.
 
-      **items** : ``std::vector<MenuStripItemSpec>``
+      **items** : ``std::span<const MenuStripItemSpec>``
          The top-level menus, empty by default. Each :cpp:class:`MenuStripItemSpec <gui_forms::MenuStripItemSpec>` has a
          stable ID, the text shown on the bar, its menu's :cpp:class:`MenuItemSpec <gui_forms::MenuItemSpec>` items, and
          ``enabled`` and ``visible`` flags. :cpp:func:`set_items <gui_forms::MenuStrip::set_items>` throws ``std::invalid_argument``
@@ -264,7 +264,7 @@ gui_forms::MenuStrip
       name a visible item, or ``std::out_of_range`` is thrown; an empty ID
       clears the selection.
 
-   .. cpp:function:: const std::vector<MenuStripItemSpec>& items() const& noexcept
+   .. cpp:function:: std::span<const MenuStripItemSpec> items() const& noexcept
 
       The top-level menus, empty by default. Each :cpp:class:`MenuStripItemSpec <gui_forms::MenuStripItemSpec>` has a
       stable ID, the text shown on the bar, its menu's :cpp:class:`MenuItemSpec <gui_forms::MenuItemSpec>` items, and

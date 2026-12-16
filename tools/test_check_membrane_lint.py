@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Class tests of the source lint (check_membrane_lint.py): an internal
 allocation spelled off STXlib's allocator is flagged in sources and in
-private members of public headers; the Library forms, a marked membrane
-edge, comments and public declarations are not.
+private members of public headers, and so is a public getter that lends a
+member by const std::string& or const std::vector<T>&; the Library forms,
+a view getter, a deleted rvalue overload, a marked membrane edge, comments
+and public declarations are not.
 
     python3 -B -m unittest discover -s tools -p test_check_membrane_lint.py
 """
@@ -43,10 +45,17 @@ class Menu {
 public:
     std::vector<MenuItem> items() const;
     std::string title;
+    [[nodiscard]] const std::string& name() const& noexcept { return name_; }
+    const std::string& name() const&& = delete;
+    [[nodiscard]] std::string_view label() const& noexcept { return label_; }
+    [[nodiscard]] const std::vector<int>& row(std::size_t index) const;
+    [[nodiscard]] std::span<const int> rows() const& noexcept { return kept_; }
 private:
     std::vector<int> cache_;
     LibraryVector<int> kept_;
     std::map<int, int> index_{};
+    // membrane: the elements are what rows() lends
+    LibraryVector<std::string> names_;
 };
 }
 '''
@@ -66,7 +75,7 @@ class Lint(unittest.TestCase):
         self.assertEqual(self.flagged('src/core/fill.cpp', SOURCE), [5, 8, 12, 14, 15])
 
     def test_private_members_of_public_headers(self) -> None:
-        self.assertEqual(self.flagged('include/gui_forms/menu.hpp', HEADER), [8, 10])
+        self.assertEqual(self.flagged('include/gui_forms/menu.hpp', HEADER), [7, 10, 13, 15])
 
 
 if __name__ == '__main__':

@@ -107,7 +107,7 @@ void ToggleSwitch::written(const decltype(checked)&) {
     publish_change(checked_changed_, checked.read());
 }
 
-const std::string& ToggleSwitch::state_text() const noexcept {
+std::string_view ToggleSwitch::state_text() const& noexcept {
     if (checked.read()) {
         return on_text.read();
     }
@@ -144,7 +144,7 @@ ToggleSwitch::Placement ToggleSwitch::placement(Size size) const {
         placed.label = Rect{x, std::floor(centre - height * 0.5), width, height};
         x += width + gap;
     }
-    const std::string& state = state_text();
+    const std::string_view state = state_text();
     if (!state.empty()) {
         const Size measured = measure_text_extent_utf8(state, label_font()).logical_size;
         const double width = std::min(std::ceil(measured.width), std::max(0.0, size.width - x));

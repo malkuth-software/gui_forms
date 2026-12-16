@@ -307,7 +307,7 @@ struct LowerPrecedence final {
 
 } // namespace
 
-bool CompiledThemeRules::add_scoped(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+bool CompiledThemeRules::add_scoped(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                     const ThemeRule& rule, CompiledThemeRules& result, CompiledRule& compiled) {
     // scoped_names_ holds the names the sheet's conditions read
     // (add_rules collects them first): a condition's name is among them
@@ -363,7 +363,7 @@ void CompiledThemeRules::collect_scoped_names(const ThemeRuleSheet& sheet) {
     }
 }
 
-bool CompiledThemeRules::add_reads(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+bool CompiledThemeRules::add_reads(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                    const ThemeRule& rule, const CompiledThemeRules& result, CompiledRule& compiled) {
     // read_names_ holds every name a rule reads unless it was past the
     // limit; a rule reading one past it is dropped.
@@ -672,7 +672,7 @@ PaintGroupComposite part_blend_composite(const PartBlend blend) noexcept {
     return PaintGroupComposite::source_over;
 }
 
-void CompiledThemeRules::add_blend(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
+void CompiledThemeRules::add_blend(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                                    const RuleDeclaration& declaration, CompiledRule& compiled) {
     if (compiled.blend.present()) {
         diagnostics.push_back(diagnostic(RuleDiagnosticKind::duplicate_declaration, index, rule, declaration.property));
@@ -695,7 +695,7 @@ void CompiledThemeRules::add_blend(std::vector<RuleDiagnostic>& diagnostics, std
     diagnostics.push_back(diagnostic(RuleDiagnosticKind::blend_invalid, index, rule, declaration.property));
 }
 
-void CompiledThemeRules::add_effect_colour(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::add_effect_colour(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                            const ThemeRule& rule, const RuleDeclaration& declaration,
                                            CompiledRule& compiled) {
     const bool primary = declaration.property == effect_primary_property;
@@ -715,7 +715,7 @@ void CompiledThemeRules::add_effect_colour(std::vector<RuleDiagnostic>& diagnost
     slot.set(colour);
 }
 
-void CompiledThemeRules::add_effect(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::add_effect(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                     const ThemeRule& rule, const RuleDeclaration& declaration,
                                     CompiledRule& compiled) {
     if (compiled.effect.present()) {
@@ -737,7 +737,7 @@ void CompiledThemeRules::add_effect(std::vector<RuleDiagnostic>& diagnostics, st
     compiled.effect.set(declaration.name);
 }
 
-void CompiledThemeRules::add_font(std::vector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
+void CompiledThemeRules::add_font(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index, const ThemeRule& rule,
                                   const RuleDeclaration& declaration, CompiledRule& compiled) {
     if (compiled.font.present()) {
         diagnostics.push_back(diagnostic(RuleDiagnosticKind::duplicate_declaration, index, rule, declaration.property));
@@ -802,7 +802,7 @@ bool em_lengths_fit(const RecipeDeclaration& declaration) {
     return em_coefficients_fit(declaration.em_lengths, lengths.size());
 }
 
-void CompiledThemeRules::add_materials(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::add_materials(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                        const ThemeRule& rule, CompiledRule& compiled) {
     std::array<bool, material_field_count> declared{};
     for (const MaterialDeclaration& declaration : rule.materials) {
@@ -1153,7 +1153,7 @@ bool content_effect_field(MaterialField field) noexcept {
     }
 }
 
-void CompiledThemeRules::add_content_effect(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::add_content_effect(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                             const ThemeRule& rule, CompiledRule& compiled) {
     if (rule.content_effect.empty()) {
         return;
@@ -1199,7 +1199,7 @@ void CompiledThemeRules::add_content_effect(std::vector<RuleDiagnostic>& diagnos
     compiled.content_effect = rule.content_effect;
 }
 
-void CompiledThemeRules::add_backdrop(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::add_backdrop(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                       const ThemeRule& rule, CompiledRule& compiled) {
     if (rule.backdrop.absent()) {
         return;
@@ -1226,7 +1226,7 @@ bool band_declaration_valid(const BandDeclaration& band) noexcept {
     return true;
 }
 
-void CompiledThemeRules::add_band(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::add_band(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                   const ThemeRule& rule, CompiledRule& compiled) {
     if (rule.band.absent()) {
         return;
@@ -1288,7 +1288,7 @@ bool style_declaration_admitted(const StyleDeclaration& declaration) noexcept {
 
 } // namespace
 
-void CompiledThemeRules::add_style_values(std::vector<RuleDiagnostic>& diagnostics, const std::size_t index,
+void CompiledThemeRules::add_style_values(LibraryVector<RuleDiagnostic>& diagnostics, const std::size_t index,
                                           const ThemeRule& rule, CompiledRule& compiled) {
     for (const StyleDeclaration& declaration : rule.style_values) {
         bool repeated = false;
@@ -1320,7 +1320,7 @@ void CompiledThemeRules::add_style_values(std::vector<RuleDiagnostic>& diagnosti
     }
 }
 
-void CompiledThemeRules::add_recipe_fields(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::add_recipe_fields(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                            const ThemeRule& rule, CompiledRule& compiled) {
     // The recipe's fields are the control's: a selector naming a part or a
     // role sets none, except on a named part the text colours (its text,
@@ -1441,7 +1441,7 @@ bool em_finite(const PresentationState& state) noexcept {
 
 } // namespace
 
-void CompiledThemeRules::add_transitions(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::add_transitions(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                          const ThemeRule& rule, CompiledRule& compiled) {
     for (const PropertyTransition& transition : rule.transitions) {
         CompiledTransition made{};
@@ -1533,7 +1533,7 @@ void CompiledThemeRules::add_transitions(std::vector<RuleDiagnostic>& diagnostic
     }
 }
 
-void CompiledThemeRules::add_ambient(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::add_ambient(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                      const ThemeRule& rule, CompiledRule& compiled) {
     if (rule.ambient.absent()) {
         return;
@@ -1750,7 +1750,7 @@ CompiledThemeRules CompiledThemeRules::compile_look(const ThemeRuleSheet& sheet,
     return result;
 }
 
-void CompiledThemeRules::raise_user_opacity(std::vector<RuleDiagnostic>& diagnostics, std::size_t index,
+void CompiledThemeRules::raise_user_opacity(LibraryVector<RuleDiagnostic>& diagnostics, std::size_t index,
                                             const ThemeRule& rule, CompiledRule& compiled) {
     for (CompiledTransition& transition : compiled.transitions) {
         if (transition.property != PresentationProperty::opacity) {

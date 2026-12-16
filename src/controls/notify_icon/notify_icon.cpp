@@ -264,7 +264,7 @@ void NotifyIcon::show_menu() {
     if (!services.snapshot().capabilities.supports(HostCapability::notification_area_menus)) {
         return;
     }
-    const std::vector<MenuItemSpec>& specs = (*context_menu.read()).items();
+    const std::span<const MenuItemSpec> specs = (*context_menu.read()).items();
     HostTrayMenuRequest menu;
     menu.items.reserve(specs.size());
     for (const MenuItemSpec& spec : specs) {
@@ -328,8 +328,8 @@ void NotifyIcon::show_menu() {
     if (!found) {
         return;
     }
-    const std::string command_id = command ? (*command).stable_id() : std::string{};
-    const MenuItemInvocation invocation{(*menu_owner).stable_id(), chosen.chosen_id, command_id,
+    const std::string command_id = command ? std::string((*command).stable_id()) : std::string{};
+    const MenuItemInvocation invocation{std::string((*menu_owner).stable_id()), chosen.chosen_id, command_id,
                                         std::string(notify_icon_source)};
     if (!command) {
         // An item without a Command (GAPS E9) is reported, not executed.

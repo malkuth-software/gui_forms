@@ -1704,7 +1704,7 @@ void EnginePartTable::note_backplane_reader(const PartRecordHandle handle, const
     }
     // Ascending: appended, then rotated into place. acquire() reserves room
     // for every slot, so this cannot allocate.
-    const std::vector<std::uint32_t>::iterator at =
+    const LibraryVector<std::uint32_t>::iterator at =
         std::lower_bound(backplane_readers_.begin(), backplane_readers_.end(), handle.slot);
     const std::ptrdiff_t position = at - backplane_readers_.begin();
     push_within_capacity(backplane_readers_, handle.slot, "engine_part_table.note_backplane_reader");
@@ -1713,7 +1713,7 @@ void EnginePartTable::note_backplane_reader(const PartRecordHandle handle, const
 }
 
 void EnginePartTable::unlist_backplane_reader(const std::uint32_t slot) noexcept {
-    const std::vector<std::uint32_t>::iterator at =
+    const LibraryVector<std::uint32_t>::iterator at =
         std::lower_bound(backplane_readers_.begin(), backplane_readers_.end(), slot);
     if (at == backplane_readers_.end() || *at != slot) {
         return;

@@ -26,6 +26,7 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
@@ -59,7 +60,7 @@ struct PropertyList::Impl final : public LibraryAllocated {
         Rect validation_bounds{};
     };
     using RowList = std::vector<RowState>;
-    using GroupList = std::vector<PropertyGroupSpec>;
+    using GroupList = LibraryVector<PropertyGroupSpec>;
 
     struct TextValueChanged final {
         Impl* implementation{};
@@ -694,7 +695,7 @@ PropertyList::PropertyList(StableId stable_id)
 
 PropertyList::~PropertyList() = default;
 
-const std::vector<PropertyGroupSpec>& PropertyList::groups() const noexcept {
+std::span<const PropertyGroupSpec> PropertyList::groups() const& noexcept {
     return (*impl_).groups;
 }
 
@@ -769,8 +770,8 @@ void PropertyList::set_groups(std::vector<PropertyGroupSpec> groups) {
     // brings back the groups before, with fresh editors, and the refusal
     // leaves. Should that be refused too, the list is left empty.
     (*impl_).clear_editors();
-    std::vector<PropertyGroupSpec> previous = std::move((*impl_).groups);
-    (*impl_).groups = std::move(groups);
+    Impl::GroupList previous = std::move((*impl_).groups);
+    (*impl_).groups = to_library(std::move(groups));
     (*impl_).scroll_offset = 0.0;
     try {
         (*impl_).rebuild_editors();

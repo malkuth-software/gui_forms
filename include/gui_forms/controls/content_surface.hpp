@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/content/frame_sink/content_frame_sink.hpp"
 #include "gui_forms/content/hosted/hosted_content.hpp"
 #include "gui_forms/content/operation/content_operation.hpp"
@@ -16,6 +17,7 @@
 #include <memory>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace gui_forms {
@@ -132,8 +134,8 @@ public:
     void set_termination_grace(std::chrono::milliseconds grace);
     [[nodiscard]] std::chrono::milliseconds termination_grace() const noexcept { return termination_grace_; }
     // What the program threw, for status failed; empty otherwise.
-    [[nodiscard]] const std::string& failure() const& noexcept { return failure_; }
-    const std::string& failure() const&& = delete;
+    [[nodiscard]] std::string_view failure() const& noexcept { return failure_; }
+    std::string_view failure() const&& = delete;
 
     [[nodiscard]] ContentSurfaceStatus status() const noexcept { return status_; }
     // Raised on the UI thread when status() changes, with the new status.
@@ -286,7 +288,7 @@ private:
     std::chrono::milliseconds termination_grace_{default_content_termination_grace};
     // When a termination in progress abandons the program.
     FrameTime termination_deadline_{};
-    std::string failure_{};
+    LibraryString failure_{};
     ContentSemantics semantics_{};
     std::uint64_t semantics_generation_{};
     // Indexed by ContentSurfaceStatus.

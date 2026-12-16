@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/commands/types/command_types.hpp"
 #include "gui_forms/component/component/component.hpp"
 #include "gui_forms/event.hpp"
@@ -30,10 +31,10 @@ public:
     void clear_checked();
     [[nodiscard]] AcceleratorToken bind_shortcut(Window& window, KeyGesture gesture);
 
-    [[nodiscard]] const std::string& stable_id() const& noexcept {
+    [[nodiscard]] std::string_view stable_id() const& noexcept {
         return stable_id_;
     }
-    const std::string& stable_id() const&& = delete;
+    std::string_view stable_id() const&& = delete;
     [[nodiscard]] const CommandState& state() const noexcept { return state_; }
     void set_text(GUI_FORMS_LOCALIZABLE(text) std::string text);
     void set_description(std::string description);
@@ -73,7 +74,7 @@ private:
     void publish_state();
     void on_dispose() noexcept override;
 
-    std::string stable_id_;
+    LibraryString stable_id_;
     CommandState state_;
     std::uint64_t next_sequence_{1U};
     Event<const CommandState&> state_changed_;

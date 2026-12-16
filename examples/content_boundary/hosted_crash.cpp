@@ -93,7 +93,9 @@ private:
             ++went_failed;
         }
         if (status == gf::ContentSurfaceStatus::failed) {
-            line += " (" + surface_.failure() + ")";
+            line += " (";
+            line += surface_.failure();
+            line += ")";
         }
         status_.text = line;
         restart_.enabled = status == gf::ContentSurfaceStatus::failed;

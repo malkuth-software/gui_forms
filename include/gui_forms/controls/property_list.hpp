@@ -21,7 +21,8 @@ public:
     explicit PropertyList(StableId stable_id);
     ~PropertyList() override;
 
-    [[nodiscard]] const std::vector<PropertyGroupSpec>& groups() const noexcept;
+    [[nodiscard]] std::span<const PropertyGroupSpec> groups() const& noexcept;
+    std::span<const PropertyGroupSpec> groups() const&& = delete;
     void set_groups(std::vector<PropertyGroupSpec> groups);
     bool set_value(std::string_view row_id, std::string value);
     bool set_description(std::string_view row_id, std::string description);

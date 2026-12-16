@@ -1,5 +1,6 @@
 #pragma once
 
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/borrow/lifetimebound/lifetimebound.hpp"
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/borrow/borrowed_view/borrowed_view.hpp"
@@ -193,8 +194,8 @@ public:
     explicit DockWorkspace(std::string stable_id);
     ~DockWorkspace() override;
 
-    [[nodiscard]] const std::string& stable_id() const& noexcept { return stable_id_; }
-    const std::string& stable_id() const&& = delete;
+    [[nodiscard]] std::string_view stable_id() const& noexcept { return stable_id_; }
+    std::string_view stable_id() const&& = delete;
     // The layout. Restrictions, groups, saving and restoring go through it
     // directly; register panels through register_panel, so that their
     // titles and factories are known.
@@ -709,7 +710,7 @@ private:
     void drop_unplaced_close_documents();
     DockCloseOutcome finish_close();
 
-    std::string stable_id_;
+    LibraryString stable_id_;
     DockLayout layout_{};
     // One per registered panel, in registration order.
     std::vector<PanelEntry> panels_{};
