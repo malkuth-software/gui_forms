@@ -271,6 +271,7 @@
     _ZGVZN9gui_forms12BindingTable*;
     _ZGVZN9gui_forms12BorrowedText*;
     _ZGVZN9gui_forms12BoxAlignment*;
+    _ZGVZN9gui_forms12BuiltInTheme*;
     _ZGVZN9gui_forms12BusinessCard*;
     _ZGVZN9gui_forms12ColorCommand*;
     _ZGVZN9gui_forms12ColourOrigin*;
@@ -2294,6 +2295,7 @@
     _ZGVZNK9gui_forms12BindingTable*;
     _ZGVZNK9gui_forms12BorrowedText*;
     _ZGVZNK9gui_forms12BoxAlignment*;
+    _ZGVZNK9gui_forms12BuiltInTheme*;
     _ZGVZNK9gui_forms12BusinessCard*;
     _ZGVZNK9gui_forms12ColorCommand*;
     _ZGVZNK9gui_forms12ColourOrigin*;
@@ -4513,6 +4515,7 @@
     _ZN9gui_forms12BindingTable*;
     _ZN9gui_forms12BorrowedText*;
     _ZN9gui_forms12BoxAlignment*;
+    _ZN9gui_forms12BuiltInTheme*;
     _ZN9gui_forms12BusinessCard*;
     _ZN9gui_forms12ColorCommand*;
     _ZN9gui_forms12ColourOrigin*;
@@ -4964,6 +4967,8 @@
     _ZN9gui_forms14XmlWriteResult*;
     _ZN9gui_forms14add_font_unitsB*;
     _ZN9gui_forms14add_font_unitsE*;
+    _ZN9gui_forms14built_in_themeB*;
+    _ZN9gui_forms14built_in_themeE*;
     _ZN9gui_forms14compose_framesB*;
     _ZN9gui_forms14compose_framesE*;
     _ZN9gui_forms14declares_stateB*;
@@ -5188,6 +5193,8 @@
     _ZN9gui_forms15bind_form_valueE*;
     _ZN9gui_forms15build_help_pageB*;
     _ZN9gui_forms15build_help_pageE*;
+    _ZN9gui_forms15built_in_themesB*;
+    _ZN9gui_forms15built_in_themesE*;
     _ZN9gui_forms15choose_languageB*;
     _ZN9gui_forms15choose_languageE*;
     _ZN9gui_forms15dock_edge_tilesB*;
@@ -6412,6 +6419,10 @@
     _ZN9gui_forms20backdrop_chain_validE*;
     _ZN9gui_forms20base_control_anatomyB*;
     _ZN9gui_forms20base_control_anatomyE*;
+    _ZN9gui_forms20built_in_theme_buildB*;
+    _ZN9gui_forms20built_in_theme_buildE*;
+    _ZN9gui_forms20built_in_theme_namedB*;
+    _ZN9gui_forms20built_in_theme_namedE*;
     _ZN9gui_forms20built_in_theme_rulesB*;
     _ZN9gui_forms20built_in_theme_rulesE*;
     _ZN9gui_forms20bundled_font_refusalB*;
@@ -8740,6 +8751,7 @@
     _ZNK[RO]9gui_forms12BindingTable*;
     _ZNK[RO]9gui_forms12BorrowedText*;
     _ZNK[RO]9gui_forms12BoxAlignment*;
+    _ZNK[RO]9gui_forms12BuiltInTheme*;
     _ZNK[RO]9gui_forms12BusinessCard*;
     _ZNK[RO]9gui_forms12ColorCommand*;
     _ZNK[RO]9gui_forms12ColourOrigin*;
@@ -10763,6 +10775,7 @@
     _ZN[KRO]9gui_forms12BindingTable*;
     _ZN[KRO]9gui_forms12BorrowedText*;
     _ZN[KRO]9gui_forms12BoxAlignment*;
+    _ZN[KRO]9gui_forms12BuiltInTheme*;
     _ZN[KRO]9gui_forms12BusinessCard*;
     _ZN[KRO]9gui_forms12ColorCommand*;
     _ZN[KRO]9gui_forms12ColourOrigin*;
@@ -12786,6 +12799,7 @@
     _ZT[VIST]N9gui_forms12BindingTable*E;
     _ZT[VIST]N9gui_forms12BorrowedText*E;
     _ZT[VIST]N9gui_forms12BoxAlignment*E;
+    _ZT[VIST]N9gui_forms12BuiltInTheme*E;
     _ZT[VIST]N9gui_forms12BusinessCard*E;
     _ZT[VIST]N9gui_forms12ColorCommand*E;
     _ZT[VIST]N9gui_forms12ColourOrigin*E;
@@ -14809,6 +14823,7 @@
     _ZT[hvc]*9gui_forms12BindingTable*;
     _ZT[hvc]*9gui_forms12BorrowedText*;
     _ZT[hvc]*9gui_forms12BoxAlignment*;
+    _ZT[hvc]*9gui_forms12BuiltInTheme*;
     _ZT[hvc]*9gui_forms12BusinessCard*;
     _ZT[hvc]*9gui_forms12ColorCommand*;
     _ZT[hvc]*9gui_forms12ColourOrigin*;
@@ -16832,6 +16847,7 @@
     _ZZN9gui_forms12BindingTable*;
     _ZZN9gui_forms12BorrowedText*;
     _ZZN9gui_forms12BoxAlignment*;
+    _ZZN9gui_forms12BuiltInTheme*;
     _ZZN9gui_forms12BusinessCard*;
     _ZZN9gui_forms12ColorCommand*;
     _ZZN9gui_forms12ColourOrigin*;
@@ -18855,6 +18871,7 @@
     _ZZNK9gui_forms12BindingTable*;
     _ZZNK9gui_forms12BorrowedText*;
     _ZZNK9gui_forms12BoxAlignment*;
+    _ZZNK9gui_forms12BuiltInTheme*;
     _ZZNK9gui_forms12BusinessCard*;
     _ZZNK9gui_forms12ColorCommand*;
     _ZZNK9gui_forms12ColourOrigin*;
