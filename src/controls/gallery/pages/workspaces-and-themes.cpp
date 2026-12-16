@@ -85,6 +85,10 @@ constexpr stx::Array<ThemeEntry, 12> theme_entries{{
     {"theme.euclid", "Euclid", FamiliarTheme::euclid},
 }};
 
+// One entry per familiar theme in the registry: a theme added there or
+// retired fails the build until the menu follows it.
+static_assert(theme_entries.size() == familiar_theme_count, "the theme menu offers every familiar theme");
+
 [[nodiscard]] const ThemeEntry* find_theme(std::string_view id) {
     for (const ThemeEntry& entry : theme_entries.view()) {
         if (entry.id == id) {

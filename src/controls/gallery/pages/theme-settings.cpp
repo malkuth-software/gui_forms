@@ -42,6 +42,10 @@ enum class ThemeChoice : std::uint8_t {
 };
 
 constexpr std::size_t theme_choice_count = static_cast<std::size_t>(ThemeChoice::count);
+// gui-forms, then every familiar theme in the registry: a theme added there
+// fails the build until the list offers it.
+static_assert(theme_choice_count == 1U + familiar_theme_count,
+              "the theme list offers gui-forms and every familiar theme");
 
 // Where the selected theme shows.
 enum class ThemeScope : std::uint8_t {
