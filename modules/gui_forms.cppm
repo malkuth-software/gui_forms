@@ -3394,6 +3394,7 @@ using gui_forms::message_pack_file_name;
 using gui_forms::message_placeholders;
 using gui_forms::message_refusal_name;
 using gui_forms::min_content_extent;
+using gui_forms::min_content_within;
 using gui_forms::minimum_active_border_frequency;
 using gui_forms::minimum_app_font_family;
 using gui_forms::minimum_canvas_dash;
