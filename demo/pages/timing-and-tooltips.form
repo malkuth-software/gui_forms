@@ -31,17 +31,18 @@
     <group-box id="gallery.timing.timer.group"
         text="Timer · deterministic UI-loop component"
         classes="paper group-caption">
-      <grid-panel id="gallery.timing.timer.group.content"
+      <flex-panel id="gallery.timing.timer.group.content"
           dock="fill"
           padding="8 22 12 22"
-          style="grid-template-columns: 1fr auto; column-gap: 24px; align-items: start">
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 24px; row-gap: 16px; align-items: flex-start">
         <flex-panel id="gallery.timing.timer.left"
+            item-style="flex-grow: 1; flex-basis: 0px"
             style="flex-direction: column; row-gap: 8px">
           <label id="gallery.timing.tick.status"
               text="Idle · enter this page to start"
               classes="positive body-strong"/>
           <flex-panel id="gallery.timing.timer.buttons"
-              style="flex-direction: row; column-gap: 12px">
+              style="flex-direction: row; flex-wrap: wrap; row-gap: 12px; column-gap: 12px">
             <button id="gallery.timing.start"
                 text="Start timer"
                 visual-style="accent"
@@ -82,7 +83,7 @@
               visual-style="accent"
               bounds="14 39 168 34"/>
         </scaled-panel>
-      </grid-panel>
+      </flex-panel>
     </group-box>
 
     <group-box id="gallery.timing.tooltip.group"
@@ -96,7 +97,7 @@
             item-style="flex-grow: 1; flex-basis: 0px"
             style="flex-direction: column; row-gap: 12px">
           <flex-panel id="gallery.timing.tooltip.row-1"
-              style="flex-direction: row; column-gap: 12px">
+              style="flex-direction: row; flex-wrap: wrap; row-gap: 12px; column-gap: 12px">
             <button id="gallery.timing.tooltip.hover"
                 text="Hover for detail"
                 item-style="min-width: 176px"/>
@@ -110,7 +111,7 @@
                 item-style="min-width: 190px"/>
           </flex-panel>
           <flex-panel id="gallery.timing.tooltip.row-2"
-              style="flex-direction: row; column-gap: 12px">
+              style="flex-direction: row; flex-wrap: wrap; row-gap: 12px; column-gap: 12px">
             <button id="gallery.timing.tooltip.disabled"
                 text="Disabled target"
                 enabled="false"
@@ -134,7 +135,7 @@
               text-wrapping="word"
               vertical-alignment="start"/>
           <flex-panel id="gallery.timing.provider.row"
-              style="flex-direction: row; column-gap: 8px; align-items: center">
+              style="flex-direction: row; flex-wrap: wrap; row-gap: 8px; column-gap: 8px; align-items: center">
             <text-box id="gallery.timing.provider.field"
                 text="192.168.1.96:5555"
                 accessible-name="Remote endpoint"

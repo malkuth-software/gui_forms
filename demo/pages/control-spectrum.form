@@ -57,9 +57,10 @@
       </grid-panel>
     </group-box>
 
-    <grid-panel id="gallery.controls.row-1"
-        style="grid-template-columns: 1fr 1fr; column-gap: 20px">
+    <flex-panel id="gallery.controls.row-1"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
       <group-box id="gallery.controls.checks"
+          item-style="flex-grow: 1; flex-basis: 0px"
           text="Check boxes · classic, modern, toggle"
           classes="paper group-caption">
         <flex-panel id="gallery.controls.checks.content"
@@ -85,6 +86,7 @@
       </group-box>
 
       <group-box id="gallery.controls.radios"
+          item-style="flex-grow: 1; flex-basis: 0px"
           text="Radio buttons · three indicator systems"
           classes="paper group-caption">
         <flex-panel id="gallery.controls.radios.content"
@@ -106,7 +108,7 @@
               group-name="gallery-radio-style"/>
         </flex-panel>
       </group-box>
-    </grid-panel>
+    </flex-panel>
 
     <group-box id="gallery.controls.typography"
         text="Labels and typography roles"

@@ -28,9 +28,10 @@
         classes="muted body"
         text-wrapping="word"/>
 
-    <grid-panel id="gallery.guided-tasks.row-1"
-        style="grid-template-columns: 5fr 3fr; column-gap: 20px">
+    <flex-panel id="gallery.guided-tasks.row-1"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
       <group-box id="gallery.guided.wizard-group"
+          item-style="flex-grow: 5; flex-basis: 0px"
           text="Wizard · pages, a step indicator, a gate on Next"
           classes="paper group-caption">
         <flex-panel id="gallery.guided.wizard-group.content"
@@ -83,6 +84,7 @@
       </group-box>
 
       <group-box id="gallery.guided.side"
+          item-style="flex-grow: 3; flex-basis: 0px"
           text="StepIndicator, LookupComboBox and overlays"
           classes="paper group-caption">
         <flex-panel id="gallery.guided.side.content"
@@ -128,7 +130,7 @@
               item-style="width: 260px"/>
         </flex-panel>
       </group-box>
-    </grid-panel>
+    </flex-panel>
 
     <month-calendar id="gallery.guided.popup.calendar"
         accessible-name="Due date calendar"/>

@@ -27,12 +27,12 @@
         classes="muted body"
         text-wrapping="word"/>
 
-    <grid-panel id="gallery.states.row-1"
-        style="grid-template-columns: 1fr 1fr 1fr 1fr; column-gap: 22px">
+    <flex-panel id="gallery.states.row-1"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 22px; row-gap: 16px">
       <panel id="gallery.states.border.0"
           classes="paper"
           border-style="none"
-          item-style="height: 104px">
+          item-style="height: 104px; flex-grow: 1; flex-basis: 0px">
         <flex-panel id="gallery.states.border.0.content"
             dock="fill"
             padding="18 16"
@@ -48,7 +48,7 @@
       <panel id="gallery.states.border.1"
           classes="border-tint"
           border-style="line"
-          item-style="height: 104px">
+          item-style="height: 104px; flex-grow: 1; flex-basis: 0px">
         <flex-panel id="gallery.states.border.1.content"
             dock="fill"
             padding="18 16"
@@ -64,7 +64,7 @@
       <panel id="gallery.states.border.2"
           classes="paper"
           border-style="sunken"
-          item-style="height: 104px">
+          item-style="height: 104px; flex-grow: 1; flex-basis: 0px">
         <flex-panel id="gallery.states.border.2.content"
             dock="fill"
             padding="18 16"
@@ -80,7 +80,7 @@
       <panel id="gallery.states.border.3"
           classes="border-tint"
           border-style="raised"
-          item-style="height: 104px">
+          item-style="height: 104px; flex-grow: 1; flex-basis: 0px">
         <flex-panel id="gallery.states.border.3.content"
             dock="fill"
             padding="18 16"
@@ -93,11 +93,12 @@
               classes="muted small"/>
         </flex-panel>
       </panel>
-    </grid-panel>
+    </flex-panel>
 
-    <grid-panel id="gallery.states.row-2"
-        style="grid-template-columns: 1fr 1fr; column-gap: 20px">
+    <flex-panel id="gallery.states.row-2"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
       <group-box id="gallery.states.lifecycle"
+          item-style="flex-grow: 1; flex-basis: 0px"
           text="Lifecycle and interaction states"
           classes="paper group-caption">
         <grid-panel id="gallery.states.lifecycle.content"
@@ -125,8 +126,8 @@
         </grid-panel>
       </group-box>
       <metrics-view id="gallery.states.diagnostics"
-          item-style="height: 240px"/>
-    </grid-panel>
+          item-style="height: 240px; flex-grow: 1; flex-basis: 0px"/>
+    </flex-panel>
 
     <group-box id="gallery.states.dispatcher"
         text="UI dispatcher · posted, bounded, cancellable"
@@ -134,7 +135,7 @@
       <flex-panel id="gallery.states.dispatcher.content"
           dock="fill"
           padding="8 22 12 22"
-          style="flex-direction: row; column-gap: 12px; align-items: flex-start">
+          style="flex-direction: row; flex-wrap: wrap; row-gap: 12px; column-gap: 12px; align-items: flex-start">
         <button id="gallery.dispatcher.post"
             text="Post A · B · C → D"
             visual-style="accent"

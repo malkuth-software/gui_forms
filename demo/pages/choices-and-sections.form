@@ -47,9 +47,10 @@
       </grid-panel>
     </group-box>
 
-    <grid-panel id="gallery.choices.row-2"
-        style="grid-template-columns: 1fr 1fr; column-gap: 20px; align-items: start">
+    <flex-panel id="gallery.choices.row-2"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px; align-items: flex-start">
       <flex-panel id="gallery.choices.sections-column"
+          item-style="flex-grow: 1; flex-basis: 0px"
           style="flex-direction: column; row-gap: 10px">
         <expandable-sections id="gallery.choices.sections"
             accessible-name="Review sections"
@@ -61,6 +62,7 @@
       </flex-panel>
 
       <flex-panel id="gallery.choices.state-column"
+          item-style="flex-grow: 1; flex-basis: 0px"
           style="flex-direction: column; row-gap: 16px">
         <group-box id="gallery.choices.state"
             text="Section state"
@@ -82,17 +84,17 @@
           </grid-panel>
         </group-box>
 
-        <grid-panel id="gallery.choices.cards"
-            style="grid-template-columns: 1fr 1fr; column-gap: 16px">
+        <flex-panel id="gallery.choices.cards"
+            style="flex-direction: row; flex-wrap: wrap; column-gap: 16px; row-gap: 16px">
           <card id="gallery.choices.card"
               accessible-name="Rollout plan card"
-              item-style="height: 196px"/>
+              item-style="height: 196px; flex-grow: 1; flex-basis: 0px"/>
           <review-card id="gallery.choices.review"
               accessible-name="Rollout review"
-              item-style="height: 196px"/>
-        </grid-panel>
+              item-style="height: 196px; flex-grow: 1; flex-basis: 0px"/>
+        </flex-panel>
       </flex-panel>
-    </grid-panel>
+    </flex-panel>
 
     <group-box id="gallery.choices.switches"
         text="ToggleSwitch · settings that take effect at once"

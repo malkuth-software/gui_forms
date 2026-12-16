@@ -32,9 +32,10 @@
         text-wrapping="word"
         vertical-alignment="start"/>
 
-    <grid-panel id="gallery.input.row-1"
-        style="grid-template-columns: 1fr 1fr; column-gap: 20px">
+    <flex-panel id="gallery.input.row-1"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
       <flex-panel id="gallery.input.row-1.left"
+          item-style="flex-grow: 1; flex-basis: 0px"
           style="flex-direction: column; row-gap: 16px">
         <group-box id="gallery.input.target-group"
             text="Pointer events · mouse, touch, pen, gestures"
@@ -53,7 +54,7 @@
                 border-style="raised"
                 item-style="height: 126px"/>
             <flex-panel id="gallery.input.target.buttons"
-                style="flex-direction: row; column-gap: 10px">
+                style="flex-direction: row; flex-wrap: wrap; row-gap: 10px; column-gap: 10px">
               <button id="gallery.input.press"
                   text="Click me"
                   visual-style="command"
@@ -116,6 +117,7 @@
       </flex-panel>
 
       <group-box id="gallery.input.log-group"
+          item-style="flex-grow: 1; flex-basis: 0px"
           text="Event log · newest first"
           classes="paper group-caption">
         <flex-panel id="gallery.input.log-group.content"
@@ -140,7 +142,7 @@
               classes="muted body"/>
         </flex-panel>
       </group-box>
-    </grid-panel>
+    </flex-panel>
 
     <group-box id="gallery.input.touch-group"
         text="touch-action · what the zone accepts and refuses"
@@ -194,11 +196,12 @@
     <group-box id="gallery.input.snap-group"
         text="Scroll snap · where a pan or fling comes to rest"
         classes="paper group-caption">
-      <grid-panel id="gallery.input.snap-group.content"
+      <flex-panel id="gallery.input.snap-group.content"
           dock="fill"
           padding="8 16 12 16"
-          style="grid-template-columns: 1fr 1fr 1fr; column-gap: 14px">
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 14px; row-gap: 16px">
         <flex-panel id="gallery.input.snap.none.column"
+            item-style="flex-grow: 1; flex-basis: 0px"
             style="flex-direction: column; row-gap: 6px">
           <label id="gallery.input.snap.none.name"
               text="scroll-snap none"
@@ -213,6 +216,7 @@
               vertical-alignment="start"/>
         </flex-panel>
         <flex-panel id="gallery.input.snap.proximity.column"
+            item-style="flex-grow: 1; flex-basis: 0px"
             style="flex-direction: column; row-gap: 6px">
           <label id="gallery.input.snap.proximity.name"
               text="scroll-snap proximity"
@@ -227,6 +231,7 @@
               vertical-alignment="start"/>
         </flex-panel>
         <flex-panel id="gallery.input.snap.mandatory.column"
+            item-style="flex-grow: 1; flex-basis: 0px"
             style="flex-direction: column; row-gap: 6px">
           <label id="gallery.input.snap.mandatory.name"
               text="scroll-snap mandatory"
@@ -240,7 +245,7 @@
               text-wrapping="word"
               vertical-alignment="start"/>
         </flex-panel>
-      </grid-panel>
+      </flex-panel>
     </group-box>
   </flex-panel>
 </scaled-panel>

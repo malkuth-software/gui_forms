@@ -127,16 +127,18 @@
       </flex-panel>
     </group-box>
 
-    <grid-panel id="gallery.images.row-1"
-        style="grid-template-columns: 1fr 1fr; column-gap: 20px">
+    <flex-panel id="gallery.images.row-1"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
       <group-box id="gallery.images.opacity"
+          item-style="flex-grow: 1; flex-basis: 0px"
           text="Image opacity · renderer-neutral"
           classes="paper group-caption">
-        <grid-panel id="gallery.images.opacity.content"
+        <flex-panel id="gallery.images.opacity.content"
             dock="fill"
             padding="8 22 12 22"
-            style="grid-template-columns: 1fr 1fr 1fr; column-gap: 16px">
+            style="flex-direction: row; flex-wrap: wrap; column-gap: 16px; row-gap: 16px">
           <flex-panel id="gallery.images.opacity.column.0"
+              item-style="flex-grow: 1; flex-basis: 0px"
               style="flex-direction: column; row-gap: 8px">
             <picture-box id="gallery.images.opacity.0"
                 classes="picture-ground"
@@ -151,6 +153,7 @@
                 alignment="center"/>
           </flex-panel>
           <flex-panel id="gallery.images.opacity.column.1"
+              item-style="flex-grow: 1; flex-basis: 0px"
               style="flex-direction: column; row-gap: 8px">
             <picture-box id="gallery.images.opacity.1"
                 classes="picture-ground"
@@ -165,6 +168,7 @@
                 alignment="center"/>
           </flex-panel>
           <flex-panel id="gallery.images.opacity.column.2"
+              item-style="flex-grow: 1; flex-basis: 0px"
               style="flex-direction: column; row-gap: 8px">
             <picture-box id="gallery.images.opacity.2"
                 classes="picture-ground"
@@ -178,16 +182,17 @@
                 classes="heading note-strong"
                 alignment="center"/>
           </flex-panel>
-        </grid-panel>
+        </flex-panel>
       </group-box>
 
       <group-box id="gallery.images.primitives"
+          item-style="flex-grow: 1; flex-basis: 0px"
           text="Painter · image materials"
           classes="paper group-caption">
         <flex-panel id="gallery.images.primitives.content"
             dock="fill"
             padding="8 20 12 20"
-            style="flex-direction: row; column-gap: 10px; align-items: flex-start">
+            style="flex-direction: row; flex-wrap: wrap; row-gap: 10px; column-gap: 10px; align-items: flex-start">
           <drawing-surface id="gallery.images.drawing.board"
               accessible-name="Renderer-neutral drawing primitive composition"
               accessible-description="Nested clipping, translation, fills, strokes, lines, and text"
@@ -221,6 +226,6 @@
           </flex-panel>
         </flex-panel>
       </group-box>
-    </grid-panel>
+    </flex-panel>
   </flex-panel>
 </scaled-panel>

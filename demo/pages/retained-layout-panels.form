@@ -31,11 +31,12 @@
     <group-box id="gallery.layout.flow.group"
         text="FlowLayoutPanelCompat · four directions · wrap · physical margins · FlowBreak"
         classes="paper group-caption">
-      <grid-panel id="gallery.layout.flow.group.content"
+      <flex-panel id="gallery.layout.flow.group.content"
           dock="fill"
           padding="8 18 12 18"
-          style="grid-template-columns: 1fr 1fr 1fr 1fr; column-gap: 14px">
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 14px; row-gap: 16px">
         <group-box id="gallery.layout.flow.card.0"
+            item-style="flex-grow: 1; flex-basis: 0px"
             text="Left to right + break"
             classes="paper group-caption">
           <flex-panel id="gallery.layout.flow.card.0.content"
@@ -77,6 +78,7 @@
           </flex-panel>
         </group-box>
         <group-box id="gallery.layout.flow.card.1"
+            item-style="flex-grow: 1; flex-basis: 0px"
             text="Right to left"
             classes="paper group-caption">
           <flex-panel id="gallery.layout.flow.card.1.content"
@@ -117,6 +119,7 @@
           </flex-panel>
         </group-box>
         <group-box id="gallery.layout.flow.card.2"
+            item-style="flex-grow: 1; flex-basis: 0px"
             text="Top down"
             classes="paper group-caption">
           <flex-panel id="gallery.layout.flow.card.2.content"
@@ -157,6 +160,7 @@
           </flex-panel>
         </group-box>
         <group-box id="gallery.layout.flow.card.3"
+            item-style="flex-grow: 1; flex-basis: 0px"
             text="Bottom up"
             classes="paper group-caption">
           <flex-panel id="gallery.layout.flow.card.3.content"
@@ -196,7 +200,7 @@
             </flow-layout-panel-compat>
           </flex-panel>
         </group-box>
-      </grid-panel>
+      </flex-panel>
     </group-box>
 
     <group-box id="gallery.layout.table.group"

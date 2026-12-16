@@ -25,9 +25,10 @@
         classes="muted body"
         text-wrapping="word"/>
 
-    <grid-panel id="gallery.instruments.row-1"
-        style="grid-template-columns: 45fr 48fr; column-gap: 20px">
+    <flex-panel id="gallery.instruments.row-1"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
       <group-box id="gallery.instruments.readouts"
+          item-style="flex-grow: 45; flex-basis: 0px"
           text="SevenSegmentDisplay · digits, points, colons and letters"
           classes="paper group-caption">
         <grid-panel id="gallery.instruments.readouts.content"
@@ -54,12 +55,13 @@
       </group-box>
 
       <group-box id="gallery.instruments.gauges"
+          item-style="flex-grow: 48; flex-basis: 0px"
           text="LinearGauge and RadialGauge · scale marks, units and alarms"
           classes="paper group-caption">
         <flex-panel id="gallery.instruments.gauges.content"
             dock="fill"
             padding="8 16 12 16"
-            style="align-items: start; column-gap: 24px">
+            style="flex-wrap: wrap; row-gap: 12px; align-items: start; column-gap: 24px">
           <flex-panel id="gallery.instruments.gauges.bars"
               style="flex-direction: column; row-gap: 16px">
             <linear-gauge id="gallery.instruments.pressure"
@@ -85,7 +87,7 @@
               item-style="width: 160px; height: 160px"/>
         </flex-panel>
       </group-box>
-    </grid-panel>
+    </flex-panel>
 
     <group-box id="gallery.instruments.knob"
         text="Dial · turn by dragging, the wheel or the arrow keys"
@@ -93,7 +95,7 @@
       <flex-panel id="gallery.instruments.knob.content"
           dock="fill"
           padding="8 16 12 16"
-          style="align-items: center; column-gap: 40px">
+          style="flex-wrap: wrap; row-gap: 12px; align-items: center; column-gap: 40px">
         <dial id="gallery.instruments.dial"
             accessible-name="Gain"
             tick-frequency="10"
@@ -119,20 +121,20 @@
     <group-box id="gallery.instruments.charts"
         text="PieChart · a pie with its shares outside, a doughnut with them inside; click or use the arrows to select a slice"
         classes="paper group-caption">
-      <grid-panel id="gallery.instruments.charts.content"
+      <flex-panel id="gallery.instruments.charts.content"
           dock="fill"
           padding="8 16 12 16"
-          style="grid-template-columns: 1fr 1fr; column-gap: 22px">
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 22px; row-gap: 16px">
         <pie-chart id="gallery.instruments.pie"
             accessible-name="Disk usage"
             label-style="outside"
-            item-style="height: 220px"/>
+            item-style="height: 220px; flex-grow: 1; flex-basis: 0px"/>
         <pie-chart id="gallery.instruments.doughnut"
             accessible-name="Library by genre"
             doughnut-radius="55"
             start-angle="90"
-            item-style="height: 220px"/>
-      </grid-panel>
+            item-style="height: 220px; flex-grow: 1; flex-basis: 0px"/>
+      </flex-panel>
     </group-box>
   </flex-panel>
 </scaled-panel>

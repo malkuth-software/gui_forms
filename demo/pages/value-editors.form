@@ -119,17 +119,17 @@
     <group-box id="gallery.value-editors.picker-group"
         text="ColorPicker · FormLayout · the tint picked, and read back in labeled rows"
         classes="paper group-caption">
-      <grid-panel id="gallery.value-editors.picker-group.content"
+      <flex-panel id="gallery.value-editors.picker-group.content"
           dock="fill"
           padding="8 20 12 20"
-          style="grid-template-columns: 280px 1fr; column-gap: 30px">
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 30px; row-gap: 16px">
         <color-picker id="gallery.value-editors.picker"
             accessible-name="Lamp tint picker"
-            item-style="height: 178px"/>
+            item-style="height: 178px; flex-basis: 280px"/>
         <form-layout id="gallery.value-editors.readout"
             accessible-name="Tint readout"
-            item-style="height: 178px"/>
-      </grid-panel>
+            item-style="height: 178px; flex-grow: 1; flex-basis: 0px"/>
+      </flex-panel>
     </group-box>
   </flex-panel>
 </scaled-panel>

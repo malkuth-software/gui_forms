@@ -33,9 +33,10 @@
         classes="muted body"
         text-wrapping="word"/>
 
-    <grid-panel id="gallery.composite-controls.row-1"
-        style="grid-template-columns: 45fr 46fr; column-gap: 20px">
+    <flex-panel id="gallery.composite-controls.row-1"
+        style="flex-direction: row; flex-wrap: wrap; column-gap: 20px; row-gap: 16px">
       <group-box id="gallery.composites.pills"
+          item-style="flex-grow: 45; flex-basis: 0px"
           text="TogglePill · a switch from toggle-pill.control"
           classes="paper group-caption">
         <flex-panel id="gallery.composites.pills.content"
@@ -62,6 +63,7 @@
       </group-box>
 
       <group-box id="gallery.composites.cards"
+          item-style="flex-grow: 46; flex-basis: 0px"
           text="CardWithAction · a card whose slot this form fills"
           classes="paper group-caption">
         <flex-panel id="gallery.composites.cards.content"
@@ -87,7 +89,7 @@
               classes="muted body"/>
         </flex-panel>
       </group-box>
-    </grid-panel>
+    </flex-panel>
 
     <label id="gallery.composite-controls.note"
         text="Each composite is one shared definition; its declared events reach the page as raised() and the C ABI as interactions. Its own children stay private to it."

@@ -67,6 +67,11 @@ public:
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
 protected:
+    // Asked its min-content width, the rack answers its narrowest
+    // arrangement: one module (or the action content at its minimum) a
+    // line, with the padding, at the height that takes. The rest is
+    // measure's: one line of modules when offered no width.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
     void on_dispose() noexcept override;
     // The scroll bars' wheel handling, then the rack's scroll, then the

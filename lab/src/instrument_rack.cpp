@@ -698,6 +698,23 @@ struct InstrumentRack::Impl final {
         return width;
     }
 
+    // The narrowest width that keeps each module at its preferred width:
+    // one module, or the action content at its minimum, a line, with the
+    // padding (the rack wraps its modules, compute_slots).
+    double minimum_width() const {
+        const double s = scale();
+        const Insets inset = owner.padding.read();
+        double widest = 0.0;
+        if (!states.empty()) {
+            widest = module_width * s;
+        }
+        if (action_content) {
+            widest = std::max(widest, action_minimum_width * s);
+        }
+        const double width = inset.left + inset.right + widest;
+        return width;
+    }
+
     std::vector<Slot> compute_slots(double available_width) const {
         const double s = scale();
         const Insets inset = owner.padding.read();
@@ -1154,6 +1171,21 @@ Size InstrumentRack::measure(Size available) {
         ? preferred_height(width) : 0.0;
     const Size desired{width, std::min(available.height, desired_height)};
     return desired;
+}
+
+Size InstrumentRack::measure_intrinsic(const LayoutConstraint& constraint) {
+    if (constraint.width.kind != AvailableExtentKind::min_content) {
+        const Size measured = Panel::measure_intrinsic(constraint);
+        return measured;
+    }
+    const double width = (*impl_).minimum_width();
+    double height = width > 0.0 ? preferred_height(width) : 0.0;
+    if (constraint.height.kind == AvailableExtentKind::definite ||
+        constraint.height.kind == AvailableExtentKind::at_most) {
+        height = std::min(height, constraint.height.extent.value());
+    }
+    const Size measured{width, height};
+    return measured;
 }
 
 void InstrumentRack::arrange(Rect final_bounds) {

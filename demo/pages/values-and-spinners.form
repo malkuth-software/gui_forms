@@ -75,7 +75,7 @@
               text="Rating"
               classes="muted emphasis"/>
           <flex-panel id="gallery.values.ratings"
-              style="flex-direction: row; column-gap: 16px; align-items: center">
+              style="flex-direction: row; flex-wrap: wrap; row-gap: 12px; column-gap: 16px; align-items: center">
             <rating id="gallery.values.rating"
                 accessible-name="Rating in half stars"
                 allow-half="true"
@@ -90,7 +90,7 @@
             item-style="flex-grow: 1; flex-basis: 0px"
             style="flex-direction: column; row-gap: 8px">
           <flex-panel id="gallery.values.inspector-row"
-              style="flex-direction: row; column-gap: 8px; align-items: center">
+              style="flex-direction: row; flex-wrap: wrap; row-gap: 8px; column-gap: 8px; align-items: center">
             <combo-box id="gallery.values.items-target"
                 accessible-name="Inspectable mode collection"
                 items="AM FM WFM"
@@ -120,7 +120,7 @@
           padding="8 22 12 22"
           style="flex-direction: column; row-gap: 14px">
         <flex-panel id="gallery.values.binding.row-1"
-            style="flex-direction: row; column-gap: 16px; align-items: center">
+            style="flex-direction: row; flex-wrap: wrap; row-gap: 12px; column-gap: 16px; align-items: center">
           <text-box id="gallery.values.binding.name"
               accessible-name="Bound profile name"
               item-style="width: 190px"/>

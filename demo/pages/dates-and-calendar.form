@@ -126,19 +126,20 @@
     <group-box id="gallery.date.month"
         text="MonthCalendar · two months, week numbers, bold dates, bounded range"
         classes="paper group-caption">
-      <grid-panel id="gallery.date.month.content"
+      <flex-panel id="gallery.date.month.content"
           dock="fill"
           padding="8 22 16 22"
-          style="grid-template-columns: auto 1fr; align-items: start; column-gap: 24px">
+          style="flex-direction: row; flex-wrap: wrap; column-gap: 24px; row-gap: 16px; align-items: flex-start">
         <month-calendar id="gallery.date.month.calendar"
             accessible-name="Appointment calendar"
             item-style="width: 500px; height: 216px"/>
         <label id="gallery.date.month.status"
+            item-style="flex-grow: 1; flex-basis: 0px"
             text="Drag to select up to seven days · arrows, Page Up/Down, Home, End"
             classes="positive note-medium"
             text-wrapping="word"
             vertical-alignment="start"/>
-      </grid-panel>
+      </flex-panel>
     </group-box>
   </flex-panel>
 </scaled-panel>
