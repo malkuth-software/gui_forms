@@ -99,6 +99,7 @@
 # 83392a1 moves that STXlib pin to d89bf7e (own-libc-controlfp).
 # c53f2fd moves it to bd9e738 (controlfp and the RAVEN Windows header fixes).
 # fd20676 moves it to ec71eb1 (winnt.h takes clang's _MM_HINT_*).
+# 1027fd9 is stx fontpack-tool-name (the tool renamed stx_fontpack_tool) with STXlib 5a11b87 (fontpack-noimplib).
 [stx]
 repository = "malkuth-software/stx"
-commit = "fd206760946d7fe668e53717dfaaa8ea38603a1e"
+commit = "1027fd936bb1b43e09cb5c009dcf3eb70c1d0586"
