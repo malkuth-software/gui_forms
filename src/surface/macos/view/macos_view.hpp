@@ -203,6 +203,9 @@ NS_ASSUME_NONNULL_BEGIN
     // those they covered at the last fade tick, and the fade timer, nil
     // while nothing shows. The timer retains a weak proxy, not the view.
     std::vector<std::byte> _overlayScratch;
+    // The copy path's compact box (copyFramePixels:): a drawn box's rows,
+    // packed, when they are narrow against the raster's stride.
+    std::vector<std::byte> _presentCompact;
     // The device boxes of the rectangles a present draws, when it composes
     // in the scratch frame (the overlay, the heat map, the band), reused.
     std::vector<gui_forms::DevicePixelRect> _presentBoxes;
