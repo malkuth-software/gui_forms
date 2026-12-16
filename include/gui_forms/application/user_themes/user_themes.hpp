@@ -148,8 +148,8 @@ enum class ThemeSelection : std::uint8_t {
 //
 // The options stay in the process's arguments: the platform hands a
 // program its argument vector before any library code runs, and GUI.Forms
-// does not rewrite it. program_arguments gives the arguments without them,
-// for a program that parses its own.
+// does not rewrite it. program_arguments gives the arguments without them
+// and without the automation's options, for a program that parses its own.
 
 // The environment variable naming a theme sheet for a program started
 // without --theme.
@@ -192,9 +192,12 @@ struct GUI_FORMS_API ThemeRequest final {
 // own arguments and GUI_FORMS_THEME_SHEET.
 [[nodiscard]] GUI_FORMS_API ThemeRequest process_theme_request();
 
-// `arguments` without the user-theme options (`--theme <value>` and
-// `--export-themes [folder]`), in order: what a program parses as its own.
-// The views borrow `arguments`' text.
+// `arguments` without GUI.Forms' own options, in order: what a program
+// parses as its own. They are the user-theme options (`--theme <value>` and
+// `--export-themes [folder]`) and the automation's (the ones
+// take_mcp_arguments removes, gui_forms/automation/marks/automation_marks.hpp:
+// --mcp-diagnostics and the rest). The library reads them from the
+// process's arguments itself. The views borrow `arguments`' text.
 [[nodiscard]] GUI_FORMS_API std::vector<std::string_view> program_arguments(std::span<const std::string_view> arguments);
 
 // The process's own arguments after its name, as UTF-8 (Windows: its
