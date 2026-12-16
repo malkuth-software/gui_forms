@@ -786,8 +786,9 @@ struct PropertyList::Impl final : public LibraryAllocated {
     }
 
     // Moves the selection `steps` shown rows (negative: up), or to the
-    // first or last, and scrolls it wholly into view. A focused editor of
-    // the row left gives the focus to the list, which keeps the keys.
+    // first or last, and scrolls it wholly into view; false when it stays.
+    // A focused editor of the row left gives the focus to the list, which
+    // keeps the keys.
     bool move_selection(std::ptrdiff_t steps, bool to_first, bool to_last) {
         std::vector<std::size_t> shown{};
         for (std::size_t index = 0U; index < rows.size(); ++index) {
@@ -812,9 +813,12 @@ struct PropertyList::Impl final : public LibraryAllocated {
             next = last;
         }
         const std::string id = spec(rows[shown[static_cast<std::size_t>(next)]]).stable_id;
+        // A key that moves nothing (Down on the last row) is left
+        // unhandled, for an ancestor and for KeyboardNavigation's walkers.
+        const bool moved = id != selected_row;
         select_row(id);
         ensure_visible(id);
-        return true;
+        return moved;
     }
 
     // The number of shown rows a page key moves: the rows the viewport holds.
@@ -1840,6 +1844,10 @@ std::string PropertyList::semantic_virtual_parent_of(const Control& child) const
         return (*impl_).spec(row_state).stable_id;
     }
     return {};
+}
+
+KeyboardNavigation PropertyList::keyboard_navigation() const noexcept {
+    return KeyboardNavigation::selection;
 }
 
 std::vector<SemanticNode> PropertyList::tool_tip_items() const {
