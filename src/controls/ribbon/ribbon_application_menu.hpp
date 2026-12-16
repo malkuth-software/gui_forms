@@ -97,6 +97,8 @@ public:
     bool forwarded_release(Point local);
 
     [[nodiscard]] Size measure(Size available) override;
+    // Over the whole client at each layout (client_spanning_bounds).
+    void arrange(Rect final_bounds) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     void on_key_preview(KeyEvent& event) override;
     [[nodiscard]] bool hit_test_local(Point local_point) const override;

@@ -1,9 +1,14 @@
+#include "../../../client_spanning_bounds.hpp"
 #include "calendar_overlay_layer.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include <utility>
 
 namespace gui_forms {
+
+void CalendarOverlayLayer::arrange(Rect final_bounds) {
+    Panel::arrange(detail::client_spanning_bounds(*this, final_bounds));
+}
 
 CalendarOverlayLayer::CalendarOverlayLayer(StableId stable_id)
     : Panel(std::move(stable_id)) {

@@ -1,9 +1,14 @@
+#include "../../../client_spanning_bounds.hpp"
 #include "property_editor_drop_down_layer.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
 #include <utility>
 
 namespace gui_forms::detail {
+
+void PropertyEditorDropDownLayer::arrange(Rect final_bounds) {
+    Panel::arrange(detail::client_spanning_bounds(*this, final_bounds));
+}
 
 PropertyEditorDropDownLayer::PropertyEditorDropDownLayer(StableId stable_id)
     : Panel(std::move(stable_id)) {

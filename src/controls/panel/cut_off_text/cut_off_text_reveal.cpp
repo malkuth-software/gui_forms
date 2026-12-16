@@ -1,3 +1,4 @@
+#include "../../client_spanning_bounds.hpp"
 #include "cut_off_text_reveal.hpp"
 
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -26,6 +27,10 @@ public:
         focusable = false;
     }
     [[nodiscard]] bool hit_test_local(Point) const override { return false; }
+    // Over the whole client at each layout (client_spanning_bounds).
+    void arrange(Rect final_bounds) override {
+        Control::arrange(detail::client_spanning_bounds(*this, final_bounds));
+    }
 };
 
 } // namespace

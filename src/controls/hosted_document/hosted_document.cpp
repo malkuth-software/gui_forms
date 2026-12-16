@@ -1,5 +1,6 @@
 // HostedDocument (hosted_document.hpp): a frame program's document that is
 // another GUI.Forms program.
+#include "../client_spanning_bounds.hpp"
 #include "gui_forms/controls/hosted_document.hpp"
 
 #include "../../core/collections/array.hpp"
@@ -118,13 +119,7 @@ Rect HostedLayerOverlay::layer_rect() const {
 }
 
 void HostedLayerOverlay::arrange(Rect final_bounds) {
-    const SurfaceRoot* const root = attached_surface_root();
-    if (root == nullptr) {
-        Control::arrange(final_bounds);
-        return;
-    }
-    const Size client = (*root).client_size();
-    Control::arrange(Rect{0.0, 0.0, client.width, client.height});
+    Control::arrange(detail::client_spanning_bounds(*this, final_bounds));
 }
 
 bool HostedLayerOverlay::hit_test_local(Point local_point) const {

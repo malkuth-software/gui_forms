@@ -10,6 +10,8 @@ public:
 
     [[nodiscard]] Event<>& dismissed() noexcept { return dismissed_; }
     void on_key_preview(KeyEvent& event) override;
+    // Over the whole client at each layout (client_spanning_bounds).
+    void arrange(Rect final_bounds) override;
 
 protected:
     void on_mouse_down(MouseEventArgs& arguments) override;

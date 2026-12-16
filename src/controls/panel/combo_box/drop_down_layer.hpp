@@ -72,6 +72,8 @@ class DropDownLayer final : public Panel {
 public:
     explicit DropDownLayer(StableId stable_id);
     [[nodiscard]] Event<>& dismissed() noexcept { return dismissed_; }
+    // Over the whole client at each layout (client_spanning_bounds).
+    void arrange(Rect final_bounds) override;
     void on_key_preview(KeyEvent& event) override;
 
 protected:

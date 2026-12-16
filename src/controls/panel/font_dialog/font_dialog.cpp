@@ -1,3 +1,4 @@
+#include "../../client_spanning_bounds.hpp"
 #include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/font_dialog.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -81,6 +82,11 @@ public:
         border_style = BorderStyle::none;
         // Fully transparent: the layer has no appearance of its own.
         set_background(Color::rgba(0, 0, 0, 0));
+    }
+
+    // Over the whole client at each layout (client_spanning_bounds).
+    void arrange(Rect final_bounds) override {
+        Panel::arrange(detail::client_spanning_bounds(*this, final_bounds));
     }
 
     void on_mouse_down(MouseEventArgs& arguments) override {
