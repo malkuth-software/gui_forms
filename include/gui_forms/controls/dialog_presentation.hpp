@@ -80,8 +80,8 @@ public:
     // has closed).
     [[nodiscard]] Window* popup_window() const noexcept;
     [[nodiscard]] Control::Ptr popup_root() const noexcept;
-    // While shown natively, asks the popup window for `client_size`
-    // (NativePopupToken::resize); false otherwise.
+    // While shown natively, records `client_size` for the popup window's
+    // next present (NativePopupToken::resize); false otherwise.
     [[nodiscard]] bool resize_popup(Size client_size) const;
     // Records the owner's focus scope once begin_focus_scope returns. False,
     // recording nothing, when the presentation is no longer the one shown

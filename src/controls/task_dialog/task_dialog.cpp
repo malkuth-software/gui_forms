@@ -1103,8 +1103,9 @@ void TaskDialog::arrange(Rect final_bounds) {
     arrange_self(final_bounds);
     // In a native popup the popup's frame is the dialog's size: measured
     // here, at the popup window's layout after its settle, against the room
-    // show() found, and asked of the host when it changed (text scale,
-    // fonts, a page's text). The popup root fills the dialog into what the
+    // show() found, and recorded when it changed (text scale, fonts, a
+    // page's text); the popup window's next present asks the host, never
+    // this layout pass. The popup root fills the dialog into what the
     // host grants; until then the dialog lays out in the frame it has.
     if (presentation_.surface() == NativePopupSurface::native) {
         const Size room = state.popup_available_;

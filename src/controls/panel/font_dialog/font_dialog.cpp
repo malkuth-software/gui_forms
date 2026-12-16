@@ -659,8 +659,9 @@ void FontDialog::arrange(Rect final_bounds) {
         return;
     }
     // In a native popup the popup's frame is the dialog's size: measured
-    // here, at the popup window's layout after its settle, and asked of the
-    // host when it changed (text scale, fonts, a longer label). The popup
+    // here, at the popup window's layout after its settle, and recorded when
+    // it changed (text scale, fonts, a longer label); the popup window's
+    // next present asks the host, never this layout pass. The popup
     // root fills the dialog into whatever the host grants; until then the
     // dialog lays out in the frame it has.
     if (presentation_.surface() == NativePopupSurface::native) {

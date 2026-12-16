@@ -95,13 +95,13 @@ public:
     // The native popup's own window model while it is open; null for an
     // overlay or once it has closed.
     [[nodiscard]] Window* window() const noexcept;
-    // Asks the host to give the native popup's client area `client_size`
-    // (logical units, 1 to 32768 each way), keeping its centre where the
-    // host reports its frame, else its origin. Acceptance means the request
-    // was submitted; the model follows only through the host's resize, as
-    // with ApplicationWindowHandle::request_client_size. False for an
-    // overlay (its content is sized by the owner's layout), a closed popup,
-    // a size out of range or a refusal. UI thread.
+    // Records that the native popup's client area should become
+    // `client_size` (logical units, 1 to 32768 each way): the popup window's
+    // next present asks the host once (SurfaceRoot::owe_host_client_size),
+    // keeping the frame's centre, so a layout pass may call it. The model
+    // follows only through the host's resize. False for an overlay (its
+    // content is sized by the owner's layout), a closed popup or a size out
+    // of range. UI thread.
     [[nodiscard]] bool resize(Size client_size) const;
     // The native popup window's identity in the run; invalid for an overlay
     // or once it has closed.

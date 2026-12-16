@@ -1052,6 +1052,9 @@ bool SurfaceRoot::notify_presented(PaintReceipt receipt,
     ++frame_.presentation_receipts_accepted;
     metrics_.record_present(duration_nanoseconds, presented.device_pixels,
                             presented.rectangles);
+    // Layout records, present acts: a native size the layout recorded is
+    // asked of the host once the frame laid out for it is presented.
+    apply_owed_host_client_size();
     return true;
 }
 

@@ -10,8 +10,9 @@ namespace gui_forms {
 // The root in a native popup window that holds a presented dialog
 // (DialogSurface::native_popup): the dialog fills the popup's client area,
 // whatever size the host grants it. The dialog itself measures at its
-// popup window's layout, after the settle, and asks the popup for a new
-// size when it changed (DialogPresentation::resize_popup); the frame its
+// popup window's layout, after the settle, and records a new size when it
+// changed (DialogPresentation::resize_popup), which the popup window's next
+// present asks of the host; the frame its
 // show() opened with is only the first request. UI thread only.
 class DialogPopupRoot final : public Control {
 public:
