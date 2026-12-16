@@ -80,6 +80,7 @@ public:
     [[nodiscard]] bool content_scrolls() const noexcept override;
     void on_paint(Painter& painter, Rect local_damage) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    void on_focus_changed(bool focused) override;
     // Each shown expander's hit area (collect_hit_areas): a group's and an
     // expandable row's 10-unit square, and where a press on it lands.
     void append_hit_areas(std::vector<HitArea>& areas) const override;

@@ -1718,6 +1718,13 @@ void PropertyList::on_key_down(KeyEventArgs& arguments) {
     }
 }
 
+// The selected row is the active descendant while the list holds the
+// focus (semantic_virtual_children), and the band shows the focus.
+void PropertyList::on_focus_changed(bool focused) {
+    Control::on_focus_changed(focused);
+    invalidate(Dirty::paint | Dirty::semantics);
+}
+
 bool PropertyList::content_scrolls() const noexcept { return true; }
 
 SemanticDescriptor PropertyList::semantic_descriptor() const {
@@ -1766,7 +1773,12 @@ std::vector<SemanticNode> PropertyList::semantic_virtual_children() const {
             if (!(*impl_).row_visible(row_state)) {
                 continue;
             }
-            if (row.editor == PropertyEditorKind::read_only) {
+            // Every shown row is a node, its editor (a child control) apart;
+            // the selected row is selected, and focused while the list holds
+            // the focus: the list's active descendant, as ListView publishes
+            // its focused item, so a selection move raises the hosts' focus
+            // notification (UIA, AT-SPI, macOS) on the row moved to.
+            {
                 SemanticNode node;
                 node.stable_id = row.stable_id;
                 node.runtime_id = virtual_semantic_runtime_id(node.stable_id);
@@ -1778,10 +1790,17 @@ std::vector<SemanticNode> PropertyList::semantic_virtual_children() const {
                                             row.validation_message;
                 node.bounds = frame_to_outer(local_frame,
                     Rect{0.0, row_state.row_bounds.y - (*impl_).scroll_offset, width, row_state.row_bounds.height});
-                node.states = SemanticState::visible;
+                node.states = SemanticState::visible | SemanticState::focusable;
                 if (row.enabled) {
                     node.states |= SemanticState::enabled;
                 }
+                if (row.stable_id == (*impl_).selected_row) {
+                    node.states |= SemanticState::selected;
+                    if (focused_in_surface()) {
+                        node.states |= SemanticState::focused;
+                    }
+                }
+                node.actions = {SemanticAction::focus, SemanticAction::select};
                 if (row.expandable) {
                     if (row.expanded) {
                         node.states |= SemanticState::expanded;
@@ -1852,6 +1871,26 @@ bool PropertyList::on_semantic_child_action(std::string_view id,
         return false;
     }
     const Impl::RowState* row = (*impl_).find_row(id);
+    if ((row != nullptr) && (action == SemanticAction::focus || action == SemanticAction::select)) {
+        if (!(*impl_).navigable(*row)) {
+            return false;
+        }
+        const std::string row_id(id);
+        const Control::Ptr lifetime = shared_from_this();
+        if (action == SemanticAction::focus && window() != nullptr) {
+            static_cast<void>((*window()).request_focus(lifetime));
+        }
+        if (!is_alive()) {
+            return true;
+        }
+        // The focus handlers may have replaced the rows: looked up again.
+        const Impl::RowState* current = (*impl_).find_row(row_id);
+        if (current != nullptr && (*impl_).navigable(*current)) {
+            (*impl_).select_row(row_id);
+            (*impl_).ensure_visible(row_id);
+        }
+        return true;
+    }
     if ((row != nullptr) && (*impl_).spec(*row).expandable &&
         (action == SemanticAction::expand ||
          action == SemanticAction::collapse)) {
