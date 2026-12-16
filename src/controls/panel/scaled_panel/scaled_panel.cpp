@@ -76,6 +76,18 @@ void ScaledPanel::arrange(Rect final_bounds) {
     }
 }
 
+Size ScaledPanel::measure_intrinsic(const LayoutConstraint& constraint) {
+    reconcile_slots();
+    const Size measured = Panel::measure_intrinsic(constraint);
+    if (!is_alive()) {
+        return measured;
+    }
+    const Size extent = scaled_layout_detail::design_content_extent(
+        *this, slots_, scaled_layout_detail::effective_design_size(design_size.read()), aspect.read(), constraint,
+        measured);
+    return extent;
+}
+
 namespace {
 
 constexpr ControlAnatomy scaled_panel_anatomy{

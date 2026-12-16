@@ -138,6 +138,11 @@ public:
     }
 
     void arrange(Rect final_bounds) override;
+    // Min- and max-content: the top and bottom panels stacked on the
+    // middle row (the side panels beside the content panel), the widest
+    // of them across; the content panel counts its children's authored
+    // extent.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void on_pointer_preview(PointerEvent& event) override;
     // Takes the move_panel command with the focus in a strip, and the
     // drag's keys.

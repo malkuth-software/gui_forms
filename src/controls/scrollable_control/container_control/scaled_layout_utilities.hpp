@@ -1,15 +1,18 @@
 #pragma once
 
 #include "gui_forms/control.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/controls/scaled_layout_values.hpp"
 #include "gui_forms/layout/viewport_fit/viewport_fit.hpp"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdint>
 #include <stxlib/optional.hpp>
 #include <stdexcept>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
 
 namespace gui_forms::scaled_layout_detail {
 
@@ -99,6 +102,63 @@ struct DesignMap final {
     const Rect placed{map.offset.x + bounds.x * map.scale_x, map.offset.y + bounds.y * map.scale_y,
                       bounds.width * map.scale_x, bounds.height * map.scale_y};
     return placed;
+}
+
+// A scaled container's intrinsic answer: on a content axis (min- or
+// max-content), its design space at the least scale that keeps each child
+// its own answer for `constraint` within its design bounds, and on a
+// max-content axis at least the design space itself (scale 1); a uniform
+// aspect takes the larger scale on both axes. A definite or at-most axis
+// keeps `measured`, as does a container a child's measure disposed.
+// `design_space` is effective_design_size of the container's design_size.
+template <typename Parent>
+[[nodiscard]] Size design_content_extent(Parent& parent, const std::unordered_map<std::uint64_t, Rect>& slots,
+                                         Size design_space, ScaledAspect aspect, const LayoutConstraint& constraint,
+                                         Size measured) {
+    double scale_x = 0.0;
+    double scale_y = 0.0;
+    // Held for the pass: a child's measure may change the tree.
+    const Control::ChildView shown = parent.children();
+    const std::vector<Control::Ptr> retained(shown.begin(), shown.end());
+    for (const Control::Ptr& child : retained) {
+        if (!(*child).visible.read()) {
+            continue;
+        }
+        const std::unordered_map<std::uint64_t, Rect>::const_iterator slot = slots.find((*child).runtime_id().value);
+        const Rect design = slot == slots.end() ? (*child).requested_bounds() : (*slot).second;
+        const Size wanted = (*child).measure_for_layout(constraint);
+        if (!parent.is_alive()) {
+            return measured;
+        }
+        if (design.width > 0.0 && !unconstrained_extent(wanted.width)) {
+            scale_x = std::max(scale_x, wanted.width / design.width);
+        }
+        if (design.height > 0.0 && !unconstrained_extent(wanted.height)) {
+            scale_y = std::max(scale_y, wanted.height / design.height);
+        }
+    }
+    if (constraint.width.kind == AvailableExtentKind::max_content) {
+        scale_x = std::max(scale_x, 1.0);
+    }
+    if (constraint.height.kind == AvailableExtentKind::max_content) {
+        scale_y = std::max(scale_y, 1.0);
+    }
+    if (aspect == ScaledAspect::uniform) {
+        scale_x = std::max(scale_x, scale_y);
+        scale_y = scale_x;
+    }
+    Size answer = measured;
+    const bool content_x = constraint.width.kind == AvailableExtentKind::min_content ||
+                           constraint.width.kind == AvailableExtentKind::max_content;
+    const bool content_y = constraint.height.kind == AvailableExtentKind::min_content ||
+                           constraint.height.kind == AvailableExtentKind::max_content;
+    if (content_x) {
+        answer.width = std::max(measured.width, design_space.width * scale_x);
+    }
+    if (content_y) {
+        answer.height = std::max(measured.height, design_space.height * scale_y);
+    }
+    return answer;
 }
 
 } // namespace gui_forms::scaled_layout_detail

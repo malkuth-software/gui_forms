@@ -9,6 +9,7 @@
 #include "gui_forms/events/key_commands/key_commands.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 #include <algorithm>
 #include <array>
@@ -208,6 +209,85 @@ ToolStripContainer::Layout ToolStripContainer::layout_for(Size client) {
     placed.right = {width - right, top, right, middle};
     placed.content = {left, top, std::max(0.0, width - left - right), middle};
     return placed;
+}
+
+namespace {
+
+// A panel's answer, 0 where it is the unconstrained echo.
+double bounded_extent(double extent) noexcept {
+    const double bounded = unconstrained_extent(extent) ? 0.0 : extent;
+    return bounded;
+}
+
+// The far edge of the children `panel` places by their authored bounds,
+// inside its padding: the content panel's controls keep that extent.
+Size authored_extent(const Control& panel) {
+    Size extent{};
+    for (const Control::Ptr& child : panel.children()) {
+        if (!(*child).visible.read()) {
+            continue;
+        }
+        const Rect requested = (*child).requested_bounds();
+        const Insets margin = (*child).margin.read();
+        extent.width = std::max(extent.width, std::max(0.0, requested.x) + requested.width + margin.right);
+        extent.height = std::max(extent.height, std::max(0.0, requested.y) + requested.height + margin.bottom);
+    }
+    const Insets inset = panel.padding.read();
+    const Size padded{extent.width > 0.0 ? extent.width + inset.right : 0.0,
+                      extent.height > 0.0 ? extent.height + inset.bottom : 0.0};
+    return padded;
+}
+
+} // namespace
+
+Size ToolStripContainer::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Control::measure_intrinsic(constraint);
+    const bool content_x = constraint.width.kind == AvailableExtentKind::min_content ||
+                           constraint.width.kind == AvailableExtentKind::max_content;
+    const bool content_y = constraint.height.kind == AvailableExtentKind::min_content ||
+                           constraint.height.kind == AvailableExtentKind::max_content;
+    if (!content_x && !content_y) {
+        return measured;
+    }
+    const std::shared_ptr<ToolStripPanel> panels[] = {top_, bottom_, left_, right_};
+    const bool shown[] = {top_panel_visible.read(), bottom_panel_visible.read(), left_panel_visible.read(),
+                          right_panel_visible.read()};
+    Size answers[4] = {};
+    for (std::size_t index = 0U; index < 4U; ++index) {
+        const std::shared_ptr<ToolStripPanel>& panel = panels[index];
+        if (!panel || !shown[index]) {
+            continue;
+        }
+        // Held: the container's own panels, library-made.
+        const Size wanted = detail::call_out_held_to(&Control::measure_for_layout, *panel, constraint);
+        if (!is_alive()) {
+            return measured;
+        }
+        answers[index] = Size{bounded_extent(wanted.width), bounded_extent(wanted.height)};
+    }
+    Size content{};
+    if (content_ && is_current_layout_child(content_)) {
+        const Size wanted = (*content_).measure_for_layout(constraint);
+        if (!is_alive()) {
+            return measured;
+        }
+        const Size placed = authored_extent(*content_);
+        content = Size{std::max(bounded_extent(wanted.width), placed.width),
+                       std::max(bounded_extent(wanted.height), placed.height)};
+    }
+    const Size& top = answers[0];
+    const Size& bottom = answers[1];
+    const Size& left = answers[2];
+    const Size& right = answers[3];
+    Size answer = measured;
+    if (content_x) {
+        answer.width = std::max({measured.width, top.width, bottom.width, left.width + content.width + right.width});
+    }
+    if (content_y) {
+        const double middle = std::max({left.height, content.height, right.height});
+        answer.height = std::max(measured.height, top.height + middle + bottom.height);
+    }
+    return answer;
 }
 
 void ToolStripContainer::arrange(Rect final_bounds) {
