@@ -7355,6 +7355,10 @@ std::vector<SemanticNode> Control::semantic_virtual_children() const {
     return {};
 }
 
+std::string Control::semantic_virtual_parent_of(const Control&) const {
+    return {};
+}
+
 bool Control::on_semantic_action(SemanticAction action, std::string_view) {
     if (action == SemanticAction::focus && attached_root() != nullptr && focusable.read()) {
         return (*attached_root()).request_focus(shared_from_this());

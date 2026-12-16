@@ -477,6 +477,11 @@ struct PropertyList::Impl final : public LibraryAllocated {
                     state.editor = editor;
                     owner.add_child(editor);
                 }
+                // The row's node holds the editor's and names it
+                // (semantic_virtual_parent_of).
+                if (state.editor) {
+                    (*state.editor).set_semantic_labelled_by(row.stable_id);
+                }
                 if (row.resettable) {
                     std::shared_ptr<gui_forms::Button> reset = make_control<Button>(
                         StableId(row.stable_id + ".reset"), "Reset");
@@ -1200,6 +1205,7 @@ bool PropertyList::replace_editor(std::string_view id, Control::Ptr editor) {
     if ((*editor).accessible_description.read().empty()) {
         (*editor).accessible_description = model.description;
     }
+    (*editor).set_semantic_labelled_by(model.stable_id);
 
     // Attach first so an identity/lifecycle failure leaves the existing editor
     // and its subscriptions intact.
@@ -1773,8 +1779,8 @@ std::vector<SemanticNode> PropertyList::semantic_virtual_children() const {
             if (!(*impl_).row_visible(row_state)) {
                 continue;
             }
-            // Every shown row is a node, its editor (a child control) apart;
-            // the selected row is selected, and focused while the list holds
+            // Every shown row is a node holding its editor's and reset
+            // button's (semantic_virtual_parent_of); the selected row is selected, and focused while the list holds
             // the focus: the list's active descendant, as ListView publishes
             // its focused item, so a selection move raises the hosts' focus
             // notification (UIA, AT-SPI, macOS) on the row moved to.
@@ -1784,7 +1790,10 @@ std::vector<SemanticNode> PropertyList::semantic_virtual_children() const {
                 node.runtime_id = virtual_semantic_runtime_id(node.stable_id);
                 node.role = SemanticRole::property_row;
                 node.name = row.name;
-                node.value = row.value;
+                // An edited row's value is its editor's, a node below it.
+                if (!row_state.editor) {
+                    node.value = row.value;
+                }
                 node.description = row.validation_message.empty()
                     ? row.description : row.description + " · Error: " +
                                             row.validation_message;
@@ -1814,6 +1823,23 @@ std::vector<SemanticNode> PropertyList::semantic_virtual_children() const {
         }
     }
     return nodes;
+}
+
+// A shown row's node holds its editor's and its reset button's, as a grid
+// row holds its value cell: a reader meets each property once.
+std::string PropertyList::semantic_virtual_parent_of(const Control& child) const {
+    for (const Impl::RowState& row_state : (*impl_).rows) {
+        const bool held = row_state.editor.get() == &child ||
+                          static_cast<const Control*>(row_state.reset_button.get()) == &child;
+        if (!held) {
+            continue;
+        }
+        if (!(*impl_).navigable(row_state)) {
+            return {};
+        }
+        return (*impl_).spec(row_state).stable_id;
+    }
+    return {};
 }
 
 std::vector<SemanticNode> PropertyList::tool_tip_items() const {

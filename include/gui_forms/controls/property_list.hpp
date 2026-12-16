@@ -85,6 +85,7 @@ public:
     // expandable row's 10-unit square, and where a press on it lands.
     void append_hit_areas(std::vector<HitArea>& areas) const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
+    [[nodiscard]] std::string semantic_virtual_parent_of(const Control& child) const override;
     // The names shortened with an ellipsis, each with its full name as its
     // tooltip (as Windows Forms' PropertyGrid shows it).
     [[nodiscard]] std::vector<SemanticNode> tool_tip_items() const override;

@@ -663,6 +663,11 @@ std::string extended_help_text(const SemanticNode& node) {
     if (_node.role == SemanticRole::text_box && _node.multiline) {
         return NSAccessibilityTextAreaRole;
     }
+    // A property row holding its editor is a group, as AppKit has no row
+    // outside a table; a read-only row is the static text it shows.
+    if (_node.role == SemanticRole::property_row && [_semanticChildren count] != 0U) {
+        return NSAccessibilityGroupRole;
+    }
     return native_accessibility_role(_node.role);
 }
 - (NSString*)accessibilityLabel {

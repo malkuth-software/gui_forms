@@ -1652,6 +1652,12 @@ public:
     // children, for the window (apply_provider_semantics' counterpart).
     void apply_provider_child_semantics(std::vector<SemanticNode>& children) const;
     [[nodiscard]] virtual std::vector<SemanticNode> semantic_virtual_children() const;
+    // The stable identity of the virtual child (semantic_virtual_children)
+    // whose node holds the nodes of `child`, a direct child control: a
+    // property row holding its editor, as a grid row holds its cells. Empty
+    // (the default), or naming no published virtual child, keeps them
+    // beside the virtual children.
+    [[nodiscard]] virtual std::string semantic_virtual_parent_of(const Control& child) const;
     // Enters the control's keyboard drag mode (the window's drag engine,
     // roadmap 2.1) on its subject: the begin_keyboard_drag rule action and
     // the move command reach it. True when a keyboard drag started; false
