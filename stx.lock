@@ -94,6 +94,8 @@
 # b727bcb is stx checkpoint 2026-12-15-fold: svg-text (5e1295e), graphics-engine
 # (67f40a2) and gui-study hosts (d0bf5b0), with stxlib.lock at STXlib 138c01e.
 # 0824d3a is stx main (the fold, stx#30) with STXlib fdeafd4 (stxlib#34: D-Bus dict entries); stx#31.
+# b0f1992 is stx claude/fold-b33-stxlib-pin: stx main (495c3cc) with stxlib.lock at
+# STXlib 402bf7c, the 2026-12-15 fold's STXlib (the membrane checker and minmalloc work).
 [stx]
 repository = "malkuth-software/stx"
-commit = "0824d3a35ce14d0939ffbf369d8f8119bf212c78"
+commit = "b0f1992c5d52a561008f9a8ebc7104bb0db69cb3"
