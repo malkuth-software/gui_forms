@@ -622,6 +622,15 @@ struct PropertyList::Impl final : public LibraryAllocated {
         // replace the rows or dispose the list (audit M7): the placements
         // are taken from the rows first, holding their controls, and the
         // writes walk that list, stopping when the list is disposed.
+        // An editor whose row lies wholly outside the viewport is hidden:
+        // the user cannot see it, so it is no Tab stop, no hit target and
+        // no semantic node (a scrolled list's off-screen rows are not
+        // walked by Tab; Home, End and the page keys bring them in). The
+        // editor holding the focus stays, so a scroll does not take the
+        // focus from an edit in progress.
+        const double viewport = std::max(0.0, owner.committed_arranged_bounds().height);
+        const BorrowedPointer<Window> host = owner.window();
+        const Control::Ptr focused = host != nullptr ? (*host).focused_control() : Control::Ptr{};
         stx::Vector<EditorPlacement> placements{};
         placements.reserve_or_throw(rows.size());
         for (const RowState& state : rows) {
@@ -630,7 +639,11 @@ struct PropertyList::Impl final : public LibraryAllocated {
                 continue;
             }
             EditorPlacement placement{};
-            placement.visible = groups[state.group_index].expanded && row_visible(state);
+            const double top = state.row_bounds.y - scroll_offset;
+            const bool on_screen = top + state.row_bounds.height > 0.0 && top < viewport;
+            const bool holds_focus = focused && ((state.editor && (state.editor == focused || (*state.editor).contains(*focused))) ||
+                                                 (state.reset_button && state.reset_button == focused));
+            placement.visible = groups[state.group_index].expanded && row_visible(state) && (on_screen || holds_focus);
             placement.editor = state.editor;
             placement.reset_button = state.reset_button;
             placement.editor_bounds = {state.value_bounds.x, state.value_bounds.y - scroll_offset,
@@ -677,6 +690,14 @@ struct PropertyList::Impl final : public LibraryAllocated {
             return;
         }
         const double viewport = owner.committed_arranged_bounds().height;
+        // A row the viewport shows in part stays where it is: scrolling it
+        // whole would bring the next row in, which Tab would then reach,
+        // and so through every row of the list. A row wholly out of view
+        // (focused by a mnemonic, an automation act) is brought in.
+        const double top = (*row).row_bounds.y - scroll_offset;
+        if (top + (*row).row_bounds.height > 0.0 && top < viewport) {
+            return;
+        }
         if ((*row).row_bounds.y < scroll_offset) {
             scroll_offset = (*row).row_bounds.y;
         } else if ((*row).row_bounds.y + (*row).row_bounds.height >
