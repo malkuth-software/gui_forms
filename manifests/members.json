@@ -585,6 +585,7 @@
       {"kind": "method", "winforms": null, "gui_forms": "scales_design_space", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "method", "winforms": null, "gui_forms": "scroll_content", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/content_scroll_raster_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "semantic_scroll", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
+      {"kind": "method", "winforms": null, "gui_forms": "semantic_virtual_parent_of", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "method", "winforms": null, "gui_forms": "set_child_index_from_top", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/control_core_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "set_child_property_value", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/block_panel_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "set_child_relations", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
