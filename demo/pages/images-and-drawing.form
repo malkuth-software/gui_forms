@@ -186,7 +186,7 @@
       </group-box>
 
       <group-box id="gallery.images.primitives"
-          item-style="flex-grow: 1; flex-basis: 0px"
+          item-style="flex-grow: 1"
           text="Painter · image materials"
           classes="paper group-caption">
         <flex-panel id="gallery.images.primitives.content"
