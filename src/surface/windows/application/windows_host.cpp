@@ -64,8 +64,8 @@
 // The DIB lifecycle fixture builds a tinted Windows-professional theme
 // (Theme, ThemeDefinition and the role recipes).
 #include "gui_forms/theme/theme/theme.hpp"
-#include "stxlib/rounding.hpp"
 #endif
+#include "stxlib/rounding.hpp"
 
 #include <windows.h>
 #include <windowsx.h>
