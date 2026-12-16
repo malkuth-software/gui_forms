@@ -142,16 +142,10 @@ NodeCanvas::~NodeCanvas() {
 }
 
 Size NodeCanvas::measure(Size available) {
-    // A canvas takes what it is given; unconstrained, a modest square.
-    double width = available.width;
-    double height = available.height;
-    if (!std::isfinite(width)) {
-        width = preferred_extent;
-    }
-    if (!std::isfinite(height)) {
-        height = preferred_extent;
-    }
-    const Size size{width, height};
+    // A canvas takes what it is given; unconstrained (the practical
+    // unbounded offer, or none at all), a modest square.
+    const Size size{offered_or_natural(available.width, preferred_extent),
+                    offered_or_natural(available.height, preferred_extent)};
     return size;
 }
 
