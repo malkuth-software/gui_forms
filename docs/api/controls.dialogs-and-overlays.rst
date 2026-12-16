@@ -368,6 +368,8 @@ Related types
 
    .. cpp:member:: Size preferred_size
 
+      The content's size; an axis left 0, AnchoredOverlayLayer fills from the content's requested bounds, else its natural size.
+
    .. cpp:member:: OverlayHorizontalAlignment horizontal_alignment
 
       Default: ``{OverlayHorizontalAlignment::start}``.
