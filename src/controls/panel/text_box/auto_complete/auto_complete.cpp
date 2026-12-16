@@ -89,7 +89,7 @@ stxlib::Optional<std::size_t> find_text_match(std::string_view candidate, std::s
     return stxlib::Optional<std::size_t>::none();
 }
 
-const std::string& AutoCompleteStringCollection::at(std::size_t index) const {
+std::string_view AutoCompleteStringCollection::at(std::size_t index) const& {
     if (index >= items_.size()) {
         throw std::out_of_range("AutoCompleteStringCollection index is past the end");
     }

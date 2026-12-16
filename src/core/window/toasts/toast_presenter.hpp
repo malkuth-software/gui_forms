@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
@@ -47,7 +48,7 @@ public:
 // Every entry point runs on the window's UI thread. The dismissal event is
 // raised last in each operation, after the state is complete, so a handler
 // may show another toast.
-class ToastPresenter final {
+class ToastPresenter final : public LibraryAllocated {
 public:
     explicit ToastPresenter(Window& window) noexcept;
     ~ToastPresenter();
@@ -84,7 +85,7 @@ private:
     // Closing (the destructor) disconnects the closed-event subscription,
     // then the overlay, then takes the content out of the layer, so that
     // the caller's control is detached and may be shown again.
-    struct Overlay final {
+    struct Overlay final : public LibraryAllocated {
     public:
         Overlay(std::shared_ptr<ToastLayer> layer_control, Control::Ptr content_control,
                 OverlayToken overlay_token) noexcept;

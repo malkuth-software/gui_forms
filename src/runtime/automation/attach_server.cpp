@@ -58,6 +58,7 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::automation {
 
@@ -120,7 +121,7 @@ enum class Phase : std::uint8_t {
 
 // One accepted connection: its stream, the router's state and the thread
 // that serves it.
-struct AttachConnection final {
+struct AttachConnection final : public LibraryAllocated {
     AttachServer::State* server{};
     io::StreamId stream{};
     std::int64_t peer_process{};

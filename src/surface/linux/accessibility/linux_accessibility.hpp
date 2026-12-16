@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 namespace gui_forms::host::linux_detail {
 // ATK/AT-SPI is a native accessibility service only; it owns no widgets,
 // rendering, event routing, or document state. Two implementations, chosen
@@ -38,7 +39,7 @@ struct AccessibleKey final {
     bool is_text{false};
 };
 
-class LinuxAccessibility final {
+class LinuxAccessibility final : public LibraryAllocated {
   public:
     LinuxAccessibility(Display* display, ::Window native, Window& model, const std::string& title);
     ~LinuxAccessibility();

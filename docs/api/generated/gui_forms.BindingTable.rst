@@ -163,7 +163,7 @@ gui_forms::BindingTable
       The cell at ``row`` and ``column``. Throws ``std::out_of_range`` past the
       rows or columns.
 
-   .. cpp:function:: const std::string& stable_id(std::size_t row) const
+   .. cpp:function:: std::string_view stable_id(std::size_t row) const&
 
       The row's stable ID. Throws ``std::out_of_range`` past the rows.
 

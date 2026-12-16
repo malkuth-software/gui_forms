@@ -16,6 +16,7 @@
 #include <vector>
 
 #include <stxlib/optional.hpp>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -418,7 +419,7 @@ private:
 // the library's thread) and the channel the two sides share. Made, used and
 // destroyed on the parent's thread. Nothing crosses but the configurations,
 // the stop request and the published frames (house style 8).
-class GUI_FORMS_API SubSurfaceThread final {
+class GUI_FORMS_API SubSurfaceThread final : public LibraryAllocated {
 public:
     // Starts the thread. It makes ApplicationResources of its own showing
     // `theme`, calls content.build_root(), makes a SubSurface of the root,

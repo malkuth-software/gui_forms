@@ -13,6 +13,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host::macos {
 
@@ -44,7 +45,7 @@ struct MacCausalRow final {
     std::uint64_t pending{0};
     std::uint64_t flags{0};
 };
-struct MacCausalTrace final {
+struct MacCausalTrace final : public LibraryAllocated {
     // Main-executor owned; allocated only when the private diagnostic is enabled.
     // Overflow retains the first 256 rows and permanently invalidates pairing.
     std::array<MacCausalRow, 256> rows{};

@@ -48,10 +48,10 @@ gui_forms::ContextMenu
          finite and between 120 and 1024, or ``std::invalid_argument`` is thrown.
          Changing it closes an open menu.
 
-      **stable_id** : ``std::string``, read-only
+      **stable_id** : ``std::string_view``, read-only
          The identity given to the constructor.
 
-      **items** : ``std::vector<MenuItemSpec>``
+      **items** : ``std::span<const MenuItemSpec>``
          The menu's item tree; empty by default. :cpp:func:`set_items <gui_forms::ContextMenu::set_items>` validates the whole
          tree before changing anything and throws ``std::invalid_argument`` unless
          every item has a stable ID that is unique in the tree and follows the
@@ -210,11 +210,11 @@ gui_forms::ContextMenu
       finite and between 120 and 1024, or ``std::invalid_argument`` is thrown.
       Changing it closes an open menu.
 
-   .. cpp:function:: const std::string& stable_id() const& noexcept
+   .. cpp:function:: std::string_view stable_id() const& noexcept
 
       The identity given to the constructor.
 
-   .. cpp:function:: const std::vector<MenuItemSpec>& items() const& noexcept
+   .. cpp:function:: std::span<const MenuItemSpec> items() const& noexcept
 
       The menu's item tree; empty by default. :cpp:func:`set_items <gui_forms::ContextMenu::set_items>` validates the whole
       tree before changing anything and throws ``std::invalid_argument`` unless

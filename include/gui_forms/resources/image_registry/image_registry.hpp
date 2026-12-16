@@ -10,6 +10,7 @@
 #include <optional>
 #include <span>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -18,7 +19,7 @@ namespace detail { struct ImageRegistryAccess; struct ImageRegistryLiveness; }
 // Renderer-neutral ownership for validated PNG files and premultiplied
 // BGRA bytes. ImageId values are generational; views expire at
 // the next registry mutation.
-class GUI_FORMS_API ImageRegistry final {
+class GUI_FORMS_API ImageRegistry final : public LibraryAllocated {
 public:
     explicit ImageRegistry(ImageRegistryLimits limits = {});
     ~ImageRegistry();

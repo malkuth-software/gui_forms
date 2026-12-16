@@ -52,7 +52,7 @@ struct ContentWorkerShared final {
 // thread, which frees it when it returns, except while the worker is
 // abandoned: abandon() moves it under abandoned_worker_root, and the
 // returning thread takes it out of the root and frees it there.
-struct ContentWorkerStart final {
+struct ContentWorkerStart final : public LibraryAllocated {
     std::shared_ptr<detail::ContentWorkerShared> shared{};
 };
 
@@ -67,7 +67,7 @@ struct ContentWorkerStart final {
 // joined or abandoned. `start` observes the thread's start block, which the
 // thread owns (or the root, once abandoned); read by the owner only under
 // the shared state's mutex while the thread has not set done.
-struct ContentWorkerThread final {
+struct ContentWorkerThread final : public LibraryAllocated {
     stxlib::Thread thread{};
     ContentWorkerStart* start{};
     bool joinable{};

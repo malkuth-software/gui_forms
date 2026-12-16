@@ -68,6 +68,7 @@
 #include <span>
 #include <string_view>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -216,7 +217,7 @@ struct GUI_FORMS_API ImageAtlasStatistics final {
     std::uint64_t table_bytes{};
 };
 
-class GUI_FORMS_API ImageAtlas final {
+class GUI_FORMS_API ImageAtlas final : public LibraryAllocated {
 public:
     // Makes the backing image in `resources`, transparent. On the resources'
     // UI thread. std::invalid_argument for null resources or a layout out of

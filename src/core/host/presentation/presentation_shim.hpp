@@ -42,6 +42,7 @@
 #include <span>
 #include <string_view>
 #include <variant>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host::presentation {
 
@@ -196,7 +197,7 @@ struct PresentScrollResult final {
     bool moved{};
 };
 
-class PresentationShim final {
+class PresentationShim final : public LibraryAllocated {
 public:
     // Frames written past a refusal for want of resources, or a busy one,
     // before the direct path is tried again.

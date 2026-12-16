@@ -169,7 +169,7 @@ constexpr PropertySpec editor_draws_selection_spec{
 // How the editing engine reaches the editor: each call forwards to the
 // editor's own reaction, so the editor keeps its invalidation and event
 // order. The editor owns the host and outlives the engine that borrows it.
-class ContentTextEditor::EditingHost final : public detail::TextEditingHost {
+class ContentTextEditor::EditingHost final : public detail::TextEditingHost, public LibraryAllocated {
 public:
     explicit EditingHost(ContentTextEditor& editor) noexcept : editor_(editor) {}
 

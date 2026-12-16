@@ -236,8 +236,8 @@ public:
     [[nodiscard]] Point tilt() const noexcept { return tilt_; }
     // The newest remark around the card in the hand (empty while none is
     // shown), and how many are shown.
-    [[nodiscard]] const std::string& remark() const& noexcept;
-    const std::string& remark() const&& = delete;
+    [[nodiscard]] std::string_view remark() const& noexcept;
+    std::string_view remark() const&& = delete;
     [[nodiscard]] std::size_t remark_count() const noexcept { return remarks_.size(); }
 
     [[nodiscard]] Size measure(Size available) override;

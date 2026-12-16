@@ -10,11 +10,12 @@
 
 #include <memory>
 #include <stxlib/optional.hpp>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
 // Allocated while a border is set; the control owns it.
-struct Control::ActiveBorderState final {
+struct Control::ActiveBorderState final : public LibraryAllocated {
     ActiveBorder border{};
     // The pose the last paint resolved; empty until the first paint after
     // a change.

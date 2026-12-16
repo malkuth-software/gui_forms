@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/value.hpp"
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
@@ -8,7 +9,7 @@ namespace gui_forms::detail {
 // token is also the authority to dereference model_: publisher teardown makes
 // it disconnected before the model storage goes away.
 template <typename Owner, typename T>
-class ScalarBinding final {
+class ScalarBinding final : public LibraryAllocated {
 public:
     using Getter = T (Owner::*)() const noexcept;
     using Setter = void (Owner::*)(T);

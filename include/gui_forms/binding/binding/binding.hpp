@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/binding/types/binding_contract_types.hpp"
 #include "gui_forms/component/component/component.hpp"
 #include "gui_forms/event.hpp"
@@ -8,6 +9,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
 
 namespace gui_forms {
 
@@ -27,14 +29,14 @@ public:
     [[nodiscard]] std::shared_ptr<BindingSource> source() const noexcept {
         return source_.lock();
     }
-    [[nodiscard]] const std::string& property_name() const& noexcept {
+    [[nodiscard]] std::string_view property_name() const& noexcept {
         return property_name_;
     }
-    const std::string& property_name() const&& = delete;
-    [[nodiscard]] const std::string& data_member() const& noexcept {
+    std::string_view property_name() const&& = delete;
+    [[nodiscard]] std::string_view data_member() const& noexcept {
         return data_member_;
     }
-    const std::string& data_member() const&& = delete;
+    std::string_view data_member() const&& = delete;
     [[nodiscard]] const BindingOptions& options() const noexcept {
         return options_;
     }
@@ -88,8 +90,8 @@ private:
 
     Control* target_{};
     std::weak_ptr<BindingSource> source_;
-    std::string property_name_;
-    std::string data_member_;
+    LibraryString property_name_;
+    LibraryString data_member_;
     BindingOptions options_;
     SubscriptionToken source_changed_;
     SubscriptionToken source_disposed_;

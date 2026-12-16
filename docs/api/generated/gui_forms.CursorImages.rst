@@ -26,7 +26,7 @@ gui_forms::CursorImages
 
    :Properties:
 
-      **images** : ``std::vector<CursorImage>``, read-only
+      **images** : ``std::span<const CursorImage>``, read-only
          The images, in increasing scale. Not available on a temporary.
 
       **normalized_x** : ``double``, read-only
@@ -84,7 +84,7 @@ gui_forms::CursorImages
 
    .. rubric:: Properties
 
-   .. cpp:function:: const std::vector<CursorImage>& images() const& noexcept
+   .. cpp:function:: std::span<const CursorImage> images() const& noexcept
 
       The images, in increasing scale. Not available on a temporary.
 

@@ -38,10 +38,11 @@
 #include <vector>
 
 #include <stxlib/optional.hpp>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
-class DataGridViewBoundIndex final {
+class DataGridViewBoundIndex final : public LibraryAllocated {
 public:
     DataGridViewBoundIndex();
     ~DataGridViewBoundIndex();

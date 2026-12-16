@@ -277,7 +277,7 @@ namespace detail {
 
 // One sub-surface's thread: everything here is that thread's, from the
 // moment run() starts until it returns and destroys the loop.
-class SubSurfaceLoop final {
+class SubSurfaceLoop final : public LibraryAllocated {
 public:
     SubSurfaceLoop(std::shared_ptr<detail::SubSurfaceChannel> channel,
                    std::unique_ptr<SubSurfaceContent> content, std::shared_ptr<LiveSurface> surface,

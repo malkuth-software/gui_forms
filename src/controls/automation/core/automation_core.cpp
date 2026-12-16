@@ -2339,15 +2339,14 @@ StepOutcome CoreAccess::prepare_command(RunningCall& call, Window& window, Comma
     }
     const CommandState& state = command.state();
     if (!state.enabled) {
-        return StepOutcome::finished(ToolReply::failure(ToolError::disabled,
-                                                        "the command [" + command.stable_id() + "] is disabled",
-                                                        state.availability_reason));
+        const std::string refusal = "the command [" + std::string(command.stable_id()) + "] is disabled";
+        return StepOutcome::finished(ToolReply::failure(ToolError::disabled, refusal, state.availability_reason));
     }
     PreparedAct& act = call.act;
     act.kind = ActKind::command;
     act.command_id = command.stable_id();
     act.destructive = state.destructive || window_destructive(window);
-    act.summary = "invoke_command [" + command.stable_id() + "]";
+    act.summary = "invoke_command [" + std::string(command.stable_id()) + "]";
     call.before = std::move(nodes);
     return consent_then_post(call, now);
 }

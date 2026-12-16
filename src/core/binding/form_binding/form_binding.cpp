@@ -19,6 +19,7 @@
 #include <optional>
 #include <stdexcept>
 #include <utility>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -114,7 +115,7 @@ struct FormValuePublish final {
 // two way, the property's change sets the source, whose equal-write rule
 // ends the echo.
 template <typename T>
-class FormValueLink final : public PropertyLink {
+class FormValueLink final : public PropertyLink, public LibraryAllocated {
 public:
     FormValueLink(Control& target, std::string property, Value<T>& source, PropertyBindingDirection direction)
         : target_(target), property_(std::move(property)), source_(source) {

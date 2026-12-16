@@ -43,7 +43,7 @@ gui_forms::QuickAccessToolbar
          value changes and throws ``std::invalid_argument`` for a value outside the
          enumeration.
 
-      **commands** : ``std::vector<QuickAccessToolbarCommand>``
+      **commands** : ``std::span<const QuickAccessToolbarCommand>``
          The declared commands, in toolbar order, as given to :cpp:func:`set_commands <gui_forms::QuickAccessToolbar::set_commands>`.
          Each has its :cpp:class:`Command <gui_forms::Command>`, an optional image (a command with an image shows
          only its icon, one without its text) and whether the toolbar shows it
@@ -53,7 +53,7 @@ gui_forms::QuickAccessToolbar
          customize row are named after it), or more than 20 commands throws
          ``std::invalid_argument``.
 
-      **shown_command_ids** : ``std::vector<std::string>``
+      **shown_command_ids** : ``std::span<const std::string>``
          The IDs of the commands the toolbar shows, in toolbar order.
          :cpp:func:`set_shown_command_ids <gui_forms::QuickAccessToolbar::set_shown_command_ids>` shows exactly the given IDs in the given order,
          as when restoring saved state, and reports no customization. An ID that
@@ -64,7 +64,7 @@ gui_forms::QuickAccessToolbar
       **customize_menu_open** : ``bool``, default ``false``, read-only
          Whether the customize menu is showing.
 
-      **customize_menu_items** : ``std::vector<MenuItemSpec>``, read-only
+      **customize_menu_items** : ``std::span<const MenuItemSpec>``, read-only
          The customize menu's rows: a check row per declared command (ID
          ``<toolbar>.customize.<command>``), a separator, and the placement row
          (ID ``<toolbar>.customize.placement``), whose text offers the other
@@ -174,7 +174,7 @@ gui_forms::QuickAccessToolbar
       value changes and throws ``std::invalid_argument`` for a value outside the
       enumeration.
 
-   .. cpp:function:: const std::vector<QuickAccessToolbarCommand>& commands() const& noexcept
+   .. cpp:function:: std::span<const QuickAccessToolbarCommand> commands() const& noexcept
 
       The declared commands, in toolbar order, as given to :cpp:func:`set_commands <gui_forms::QuickAccessToolbar::set_commands>`.
       Each has its :cpp:class:`Command <gui_forms::Command>`, an optional image (a command with an image shows
@@ -189,7 +189,7 @@ gui_forms::QuickAccessToolbar
 
       Sets :cpp:func:`commands <gui_forms::QuickAccessToolbar::commands>`; see the property's description above.
 
-   .. cpp:function:: const std::vector<std::string>& shown_command_ids() const& noexcept
+   .. cpp:function:: std::span<const std::string> shown_command_ids() const& noexcept
 
       The IDs of the commands the toolbar shows, in toolbar order.
       :cpp:func:`set_shown_command_ids <gui_forms::QuickAccessToolbar::set_shown_command_ids>` shows exactly the given IDs in the given order,
@@ -206,7 +206,7 @@ gui_forms::QuickAccessToolbar
 
       Whether the customize menu is showing.
 
-   .. cpp:function:: const std::vector<MenuItemSpec>& customize_menu_items() const noexcept
+   .. cpp:function:: std::span<const MenuItemSpec> customize_menu_items() const& noexcept
 
       The customize menu's rows: a check row per declared command (ID
       ``<toolbar>.customize.<command>``), a separator, and the placement row

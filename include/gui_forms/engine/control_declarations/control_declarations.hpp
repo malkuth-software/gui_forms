@@ -11,6 +11,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -95,7 +96,7 @@ struct DeclaredEffect;
 // each counts as unverified and the first writes its one line to standard
 // error, as any unverified registration does); and the published values.
 // Immutable once read; not copied.
-class GUI_FORMS_API ControlDeclarations final {
+class GUI_FORMS_API ControlDeclarations final : public LibraryAllocated {
 public:
     ControlDeclarations();
     ~ControlDeclarations();

@@ -102,25 +102,25 @@ void QuickAccessToolbar::set_commands(std::vector<QuickAccessToolbarCommand> com
         // Toolbar items and customize rows carry the command ID in a
         // StableId, so it follows the StableId segment rule.
         if (!declared.command || !valid_stable_id((*declared.command).stable_id()) ||
-            !ids.insert((*declared.command).stable_id()).second) {
+            !ids.emplace((*declared.command).stable_id()).second) {
             throw std::invalid_argument(
                 "QuickAccessToolbar commands require unique command IDs of '.'-separated lowercase dash "
                 "segments");
         }
     }
     close_customize_menu();
-    commands_ = std::move(commands);
+    commands_ = to_library(std::move(commands));
     shown_ids_.clear();
     for (const QuickAccessToolbarCommand& declared : commands_) {
         if (declared.shown) {
-            shown_ids_.push_back((*declared.command).stable_id());
+            shown_ids_.emplace_back((*declared.command).stable_id());
         }
     }
     // Each declared command gets a private Command for its menu row.
     row_commands_.clear();
     row_commands_.reserve(commands_.size());
     for (const QuickAccessToolbarCommand& declared : commands_) {
-        const std::string& id = (*declared.command).stable_id();
+        const std::string_view id = (*declared.command).stable_id();
         std::shared_ptr<Command> row = gui_forms::detail::make_library_shared<Command>(customize_row_id(id), (*declared.command).state().text);
         row_commands_.push_back(std::move(row));
     }
@@ -140,7 +140,7 @@ void QuickAccessToolbar::set_shown_command_ids(std::vector<std::string> ids) {
         }
     }
     close_customize_menu();
-    shown_ids_ = std::move(ids);
+    shown_ids_ = to_library(std::move(ids));
     rebuild_items();
     rebuild_menu();
 }
@@ -179,7 +179,7 @@ void QuickAccessToolbar::set_command_shown(std::string_view command_id, bool sho
     // copied before the list changes and only the copy is read afterwards
     // (A-gf-controls-10-F4).
     const std::string id(command_id);
-    const std::vector<std::string>::iterator found = std::find(shown_ids_.begin(), shown_ids_.end(), id);
+    const LibraryVector<std::string>::iterator found = std::find(shown_ids_.begin(), shown_ids_.end(), id);
     const bool was_shown = found != shown_ids_.end();
     if (was_shown == shown) {
         return;
@@ -227,16 +227,16 @@ void QuickAccessToolbar::rebuild_menu() {
         Command& row = *row_commands_[index];
         row.set_text(declared.state().text);
         row.set_checked(command_shown(declared.stable_id()));
-        menu_items_.emplace_back(row.stable_id(), MenuItemKind::check, row_commands_[index]);
+        menu_items_.emplace_back(std::string(row.stable_id()), MenuItemKind::check, row_commands_[index]);
     }
     if (!commands_.empty()) {
         menu_items_.emplace_back(std::string(stable_id().value()) + ".customize.separator", MenuItemKind::separator);
     }
     (*placement_command_).set_text(placement_row_text(placement.read()));
-    menu_items_.emplace_back((*placement_command_).stable_id(), MenuItemKind::command, placement_command_);
+    menu_items_.emplace_back(std::string((*placement_command_).stable_id()), MenuItemKind::command, placement_command_);
 }
 
-const std::vector<MenuItemSpec>& QuickAccessToolbar::customize_menu_items() const noexcept {
+std::span<const MenuItemSpec> QuickAccessToolbar::customize_menu_items() const& noexcept {
     return menu_items_;
 }
 
@@ -288,7 +288,7 @@ bool QuickAccessToolbar::show_customize_menu(MenuOpenMode mode) {
     }
     close_drop_down();
     rebuild_menu();
-    (*menu_).set_items(menu_items_);
+    (*menu_).set_items(to_public(menu_items_));
     const ScaleFrame local_frame = window_frame();
     const Point anchor = frame_to_outer(local_frame, Point{button.x, button.y + button.height});
     (*menu_).show(shared_from_this(), anchor, mode);
@@ -334,7 +334,7 @@ void QuickAccessToolbar::on_menu_invoked(const MenuItemInvocation& invocation) {
         return;
     }
     for (const QuickAccessToolbarCommand& declared : commands_) {
-        const std::string& id = (*declared.command).stable_id();
+        const std::string_view id = (*declared.command).stable_id();
         if (customize_row_id(id) != invocation.item_id) {
             continue;
         }

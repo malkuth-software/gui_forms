@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/docking/types/dock_types.hpp"
 #include "gui_forms/event.hpp"
@@ -169,13 +170,14 @@ private:
     [[nodiscard]] stxlib::Optional<Row> row_at(Point local) const;
     [[nodiscard]] Row realized_row(std::size_t item) const;
     [[nodiscard]] AnatomyStateSet row_states(DockNavigatorList list, std::size_t index) const;
-    [[nodiscard]] const std::vector<DockNavigatorEntry>& list_entries(DockNavigatorList list) const noexcept;
+    [[nodiscard]] std::span<const DockNavigatorEntry> list_entries(DockNavigatorList list) const& noexcept;
+    std::span<const DockNavigatorEntry> list_entries(DockNavigatorList list) const&& = delete;
     [[nodiscard]] FontSpec row_font() const;
     [[nodiscard]] FontSpec heading_font() const;
     void set_hot(stxlib::Optional<Row> row);
 
-    std::vector<DockNavigatorEntry> tools_{};
-    std::vector<DockNavigatorEntry> documents_{};
+    LibraryVector<DockNavigatorEntry> tools_{};
+    LibraryVector<DockNavigatorEntry> documents_{};
     DockNavigatorList list_{DockNavigatorList::documents};
     stxlib::Optional<std::size_t> current_{};
     stxlib::Optional<Row> hot_{};

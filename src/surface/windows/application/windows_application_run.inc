@@ -14,7 +14,7 @@
 // mapping (gui_forms/host/windowing/desktop_coordinates.hpp); a window's
 // extent uses the window's own DPI.
 
-struct WindowsRunSlot final {
+struct WindowsRunSlot final : public gui_forms::LibraryAllocated {
     std::unique_ptr<WindowsHostState> state{};
     HostWindowId id{};
     std::string stable_id{};
@@ -250,7 +250,7 @@ WindowsWindowStyles windows_window_styles(HostWindowKind kind, bool tool_window,
     return styles;
 }
 
-class WindowsApplicationRun final : public HostWindowing {
+class WindowsApplicationRun final : public HostWindowing, public gui_forms::LibraryAllocated {
 public:
     // The maximum slots: every initial window (at most 64) plus the live
     // runtime windows (at most 64 together with the initial ones that are

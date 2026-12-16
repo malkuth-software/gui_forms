@@ -47,6 +47,7 @@
 #include <cstdint>
 #include <span>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
@@ -367,7 +368,7 @@ struct PlanRange final {
 
 // The window's plan: a list per plane, the scale it was placed at and what
 // is owed.
-struct FramePlan final {
+struct FramePlan final : public LibraryAllocated {
     std::array<FramePlanList, paint_plane_count> lists{};
     double scale{};
     // Owed: every list placed whole, or these ranges.

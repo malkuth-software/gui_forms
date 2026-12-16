@@ -24,6 +24,7 @@
 #include <sstream>
 #include <string>
 #include <utility>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::automation {
 namespace {
@@ -44,7 +45,7 @@ void script_thread_main(const stxlib::StopSignal& signal, void* argument) noexce
 
 } // namespace
 
-struct ScriptRunner::State final {
+struct ScriptRunner::State final : public LibraryAllocated {
     AutomationRun* run{};
     std::string path{};
     std::string batch_json{};

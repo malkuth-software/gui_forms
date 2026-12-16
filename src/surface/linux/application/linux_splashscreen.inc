@@ -15,7 +15,7 @@
 
 namespace {
 
-class X11SplashscreenSurface final : public gui_forms::detail::SplashscreenSurface {
+class X11SplashscreenSurface final : public gui_forms::detail::SplashscreenSurface, public gui_forms::LibraryAllocated {
 public:
   X11SplashscreenSurface() = default;
   ~X11SplashscreenSurface() override {

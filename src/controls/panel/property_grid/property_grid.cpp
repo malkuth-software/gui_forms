@@ -39,7 +39,7 @@ using detail::compound_field_value;
 using detail::compound_fields;
 using detail::replace_compound_field;
 
-struct PropertyGrid::Impl final {
+struct PropertyGrid::Impl final : public LibraryAllocated {
     explicit Impl(PropertyGrid& public_owner)
         : owner(public_owner),
           converters(PropertyValueConverterRegistry::create_default()),

@@ -268,7 +268,7 @@ protected:
 };
 }
 
-class GUI_FORMS_API OverlayToken final {
+class GUI_FORMS_API OverlayToken final : public LibraryAllocated {
 public:
     OverlayToken() = default;
     ~OverlayToken() { disconnect(); }

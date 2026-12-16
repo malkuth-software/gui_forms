@@ -3,6 +3,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
@@ -30,7 +31,7 @@ struct PreparedWindowView final {
     std::span<const PreparedWindowParagraph> paragraphs{};
     bool complete_eof{};
 };
-struct PreparedWindowInputData final {
+struct PreparedWindowInputData final : public LibraryAllocated {
     PreparedWindowKey key{};
     std::unique_ptr<const char[]> display{};
     std::unique_ptr<const DocumentMapSpan[]> mappings{};

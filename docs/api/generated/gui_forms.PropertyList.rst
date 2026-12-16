@@ -64,7 +64,7 @@ gui_forms::PropertyList
          throws ``std::invalid_argument``. Replacing the groups scrolls back to the
          top.
 
-      **groups** : ``std::vector<PropertyGroupSpec>``
+      **groups** : ``std::span<const PropertyGroupSpec>``
          The groups and rows, as given to :cpp:func:`set_groups <gui_forms::PropertyList::set_groups>` and updated as values
          and expansion states change. Setting it replaces every row and disposes
          every editor, including editors returned earlier by :cpp:func:`editor <gui_forms::PropertyList::editor>`; see the
@@ -298,7 +298,7 @@ gui_forms::PropertyList
       throws ``std::invalid_argument``. Replacing the groups scrolls back to the
       top.
 
-   .. cpp:function:: const std::vector<PropertyGroupSpec>& groups() const noexcept
+   .. cpp:function:: std::span<const PropertyGroupSpec> groups() const& noexcept
 
       The groups and rows, as given to :cpp:func:`set_groups <gui_forms::PropertyList::set_groups>` and updated as values
       and expansion states change. Setting it replaces every row and disposes

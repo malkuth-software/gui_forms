@@ -498,7 +498,7 @@ void ContentSurface::set_status_caption(ContentSurfaceStatus status, std::string
     }
 }
 
-const std::string& ContentSurface::status_caption(ContentSurfaceStatus status) const noexcept {
+std::string_view ContentSurface::status_caption(ContentSurfaceStatus status) const& noexcept {
     const std::size_t index = status_index(status);
     // An unknown status reads the disconnected caption, which is empty.
     if (index >= captions_.size()) {
@@ -666,7 +666,7 @@ void ContentSurface::on_paint(Painter& painter, Rect) {
     veil.bounds = declared.veil.bounds;
     veil.states = declared.veil.drawn_state_set();
     paint_part(painter, *this, veil);
-    const std::string& caption = status_caption(status_);
+    const std::string_view caption = status_caption(status_);
     if (caption.empty()) {
         return;
     }

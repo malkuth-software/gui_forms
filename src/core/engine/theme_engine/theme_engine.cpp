@@ -198,7 +198,7 @@ void gather_inputs(const CompiledThemeRules& rules, std::uint64_t read, const Pa
         inputs[input_slot(EngineInput::pointer_x)] = pointer.x - sources.part_origin.x;
         inputs[input_slot(EngineInput::pointer_y)] = pointer.y - sources.part_origin.y;
     }
-    const std::vector<std::string>& names = rules.published_values();
+    const std::span<const std::string> names = rules.published_values();
     for (std::size_t value = 0; value < names.size(); ++value) {
         const ExpressionInputIndex position = published_value_position(value);
         if ((read & expression_input_bit(position)) == 0U) {
@@ -2209,14 +2209,14 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
     if ((*request.primitive).lends_overlay_shadow()) {
         const ControlVisualContext context = part_visual_context(control, part.states);
         const Theme& theme = control.effective_theme();
-        const std::vector<MaterialShadow>& layers = theme.overlay_shadow(context.high_contrast);
+        const std::span<const MaterialShadow> layers = theme.overlay_shadow(context.high_contrast);
         if (layers.empty()) {
             return false;
         }
         const ControlVisualRecipe& recipe = theme.resolve(part.family, context);
         run.overlay.emplace();
         (*run.overlay).fills.assign(1U, MaterialFillLayer::solid(Color::rgba(0, 0, 0, 0)));
-        (*run.overlay).shadows = layers;
+        (*run.overlay).shadows.assign(layers.begin(), layers.end());
         (*run.overlay).corner_radius = recipe.material.corner_radius;
         if (part.corner_radius.present()) {
             (*run.overlay).corner_radius = std::max(0.0, *part.corner_radius.value());

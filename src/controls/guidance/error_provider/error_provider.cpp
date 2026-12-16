@@ -27,12 +27,13 @@
 #include <stdexcept>
 #include <unordered_set>
 #include <utility>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 namespace ic = detail::ic::error_provider;
 
 using namespace guidance_detail;
-struct ErrorProvider::Entry final {
+struct ErrorProvider::Entry final : public LibraryAllocated {
     std::weak_ptr<Control> target;
     std::string error;
     ErrorIconAlignment alignment{ErrorIconAlignment::middle_right};
@@ -563,7 +564,7 @@ void ErrorProvider::update_binding() {
         Aggregate& aggregate = aggregates[(*target).runtime_id().value];
         aggregate.target = target;
         append_unique_error(aggregate.errors, (*source).current_error({}));
-        std::string field = (*binding).data_member();
+        std::string field((*binding).data_member());
         if (!data_member.read().empty()) {
             field = data_member.read() + "." + field;
         }

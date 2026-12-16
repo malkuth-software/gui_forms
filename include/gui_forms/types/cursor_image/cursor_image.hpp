@@ -1,8 +1,10 @@
 #pragma once
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/types/paint_types/paint_types.hpp"
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <vector>
 
 namespace gui_forms {
@@ -20,8 +22,8 @@ class GUI_FORMS_API CursorImages final {
 public:
     static std::shared_ptr<const CursorImages> create(
         std::vector<CursorImage> images, double hotspot_x, double hotspot_y);
-    [[nodiscard]] const std::vector<CursorImage>& images() const& noexcept { return images_; }
-    const std::vector<CursorImage>& images() const&& = delete;
+    [[nodiscard]] std::span<const CursorImage> images() const& noexcept { return images_; }
+    std::span<const CursorImage> images() const&& = delete;
     [[nodiscard]] const CursorImage& select(double device_scale) const noexcept;
     [[nodiscard]] CursorImage rasterize(double device_scale) const;
     [[nodiscard]] std::int32_t hotspot_x(const CursorImage& image) const noexcept;
@@ -30,7 +32,7 @@ public:
     [[nodiscard]] double normalized_y() const noexcept { return hotspot_y_; }
 private:
     CursorImages(std::vector<CursorImage> images, double x, double y);
-    std::vector<CursorImage> images_;
+    LibraryVector<CursorImage> images_;
     double hotspot_x_{};
     double hotspot_y_{};
 };

@@ -14,6 +14,7 @@
 #include <span>
 #include <string>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -23,7 +24,7 @@ namespace gui_forms {
 // child of the page's panel while the page is in the view's set, so `take`
 // and `put` move a page's control between views with its state, and
 // removing the page releases it.
-class GUI_FORMS_API PageControlContent final : public PageContent {
+class GUI_FORMS_API PageControlContent final : public PageContent, public LibraryAllocated {
 public:
     // Throws std::invalid_argument for a null control.
     explicit PageControlContent(Control::Ptr control);

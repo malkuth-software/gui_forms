@@ -38,6 +38,7 @@
 #include <optional>
 #include <string>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail {
 
@@ -79,7 +80,7 @@ struct BindingViewPredicate final {
     BindingPredicate predicate;
 };
 
-class BindingView final {
+class BindingView final : public LibraryAllocated {
 public:
     // Where a changed row was and is in the view (empty: not shown).
     struct RowChange final {

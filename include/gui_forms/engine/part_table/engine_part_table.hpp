@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/anatomy/types/anatomy_types.hpp"
 #include "gui_forms/theme/engine_expression/engine_expression.hpp"
 #include "gui_forms/engine/motion_value/motion_value.hpp"
@@ -19,12 +20,14 @@
 #include <deque>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
 
 #include <stxlib/optional.hpp>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms {
 
@@ -234,7 +237,7 @@ struct GUI_FORMS_API PartTransitionChannel final {
 // window's MotionClock, and reports each step to on_step, which repaints
 // the part's extent on the control that recorded it. The record is released
 // with its control, which releases the values from the clock.
-struct GUI_FORMS_API PartMotion final {
+struct GUI_FORMS_API PartMotion final : public LibraryAllocated {
 public:
     PartMotion(SurfaceRoot& window, PartRecordHandle record) noexcept;
     PartMotion(const PartMotion&) = delete;
@@ -860,10 +863,10 @@ public:
     // when the record is released, so that backplane damage reads its
     // readers alone rather than every slot. Valid until the next
     // note_backplane_reader or release.
-    [[nodiscard]] const std::vector<std::uint32_t>& backplane_reader_slots() const& noexcept {
+    [[nodiscard]] std::span<const std::uint32_t> backplane_reader_slots() const& noexcept {
         return backplane_readers_;
     }
-    const std::vector<std::uint32_t>& backplane_reader_slots() const&& = delete;
+    std::span<const std::uint32_t> backplane_reader_slots() const&& = delete;
 
 private:
     static constexpr std::uint32_t no_slot = 0xFFFFFFFFU;
@@ -1035,7 +1038,7 @@ private:
     std::vector<std::uint32_t> free_slots_;
     // backplane_reader_slots(); its capacity is reserved with slots_'s, so
     // that noting a reader never allocates.
-    std::vector<std::uint32_t> backplane_readers_;
+    LibraryVector<std::uint32_t> backplane_readers_;
     // Lookup text to slot, one entry per live record.
     std::unordered_map<std::string, std::uint32_t> index_;
     // Each control's lowest record slot (N36).

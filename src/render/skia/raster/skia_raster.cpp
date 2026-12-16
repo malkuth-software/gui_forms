@@ -1090,7 +1090,7 @@ SkRegion surface_damage_region(const DamageRegion& damage, const double scale, c
 
 } // namespace
 
-struct SkiaRaster::Impl {
+struct SkiaRaster::Impl : public LibraryAllocated {
 public:
     struct DecodedImage final {
         std::uint64_t content_hash{};
@@ -1799,7 +1799,7 @@ public:
 // surface moves the matrix by whole device pixels, which leaves every key's
 // phase as it is. Owned by its raster's Impl and used on the painting
 // thread, between frames.
-class SkiaRaster::Impl::Preparer final : public Painter {
+class SkiaRaster::Impl::Preparer final : public Painter, public LibraryAllocated {
 public:
     explicit Preparer(Impl& owner) : owner_(owner) {}
 
@@ -2193,7 +2193,7 @@ bool SkiaRaster::register_bundled_fonts(std::shared_ptr<gui_forms::detail::Bundl
     return true;
 }
 
-struct SkiaFramebuffer final : public PaintFramebuffer {
+struct SkiaFramebuffer final : public PaintFramebuffer, public LibraryAllocated {
 public:
     SkiaRaster raster;
     // Stamps pixels(): the raster's buffer keeps its place for the

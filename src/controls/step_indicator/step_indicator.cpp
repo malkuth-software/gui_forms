@@ -113,7 +113,7 @@ void StepIndicator::set_steps(std::vector<std::string> steps) {
     if (current_step.read() > last) {
         current_step = last;
     }
-    steps_ = std::move(steps);
+    steps_ = to_library(std::move(steps));
     invalidate(Dirty::measure | Dirty::arrange | Dirty::paint | Dirty::hit_test | Dirty::semantics);
 }
 

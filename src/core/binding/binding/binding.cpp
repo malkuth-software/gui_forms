@@ -41,7 +41,7 @@ Binding::Binding(Control& target, std::string property_name,
     }
     if (!target.has_bindable_property(property_name_)) {
         throw std::invalid_argument("GUI.Forms target property is not bindable: " +
-                                    property_name_);
+                                    to_public(property_name_));
     }
 }
 
@@ -185,7 +185,7 @@ bool Binding::update_control(bool automatic) {
         ++failed_updates_;
         return complete(BindingCompleteContext::control_update,
                         BindingCompleteState::data_error,
-                        "GUI.Forms binding source field is unavailable: " + data_member_);
+                        "GUI.Forms binding source field is unavailable: " + to_public(data_member_));
     }
     // format_'s handlers may dispose the binding or retarget it, or destroy
     // its control (A-gf-core-01-F1): the control is held across them and
@@ -367,7 +367,7 @@ bool Binding::complete(BindingCompleteContext context,
 }
 
 BindingSnapshot Binding::snapshot() const {
-    return {property_name_, data_member_, control_reads_, source_writes_,
+    return {to_public(property_name_), to_public(data_member_), control_reads_, source_writes_,
             successful_updates_, failed_updates_, suppressed_reentrant_updates_,
             active_};
 }

@@ -81,7 +81,7 @@ namespace {
 
 } // namespace
 
-struct ContextMenu::Impl final {
+struct ContextMenu::Impl final : public LibraryAllocated {
     class MenuLayer;
     class MenuPanel;
     class PopupFrame;
@@ -930,7 +930,7 @@ struct ContextMenu::Impl final {
     };
 
     void show(const Control::Ptr& invoker, Point position,
-              const std::vector<MenuItemSpec>& specs, const MenuOpenMode mode) {
+              const std::span<const MenuItemSpec> specs, const MenuOpenMode mode) {
         if (!invoker || ((*invoker).attached_window() == nullptr)) {
             throw std::logic_error("ContextMenu requires an attached owner control");
         }
@@ -965,7 +965,7 @@ struct ContextMenu::Impl final {
         link = gui_forms::detail::make_library_shared<OpenLink>();
         (*link).impl = this;
         layer = make_control<MenuLayer>(
-            StableId(owner.stable_id_ + ".overlay.layer"), *this);
+            StableId(std::string(owner.stable_id_) + ".overlay.layer"), *this);
         // Fresh controls without inline styles: the override cannot be refused.
         if (invoker_theme) {
             (*layer).set_theme_override(invoker_theme);
@@ -1184,7 +1184,7 @@ struct ContextMenu::Impl final {
         std::shared_ptr<PopupFrame>& frame = frames[depth];
         if (!frame) {
             frame = make_control<PopupFrame>(
-                StableId(owner.stable_id_ + ".popup.frame." + std::to_string(depth)));
+                StableId(std::string(owner.stable_id_) + ".popup.frame." + std::to_string(depth)));
         }
         // The window first, so the shadow follows what it was granted.
         static_cast<void>((*window).prepare_popup_window(depth));
@@ -1322,7 +1322,7 @@ struct ContextMenu::Impl final {
         state.viewport_height = viewport;
         state.width = panel_width;
         state.panel = make_control<MenuPanel>(
-            StableId(owner.stable_id_ + ".overlay.panel." + std::to_string(depth)),
+            StableId(std::string(owner.stable_id_) + ".overlay.panel." + std::to_string(depth)),
             *this, depth);
         (*state.panel).set_requested_bounds({x, y, panel_width, viewport});
         // A panel in a Popup window is not under the layer: it carries the
@@ -1334,7 +1334,7 @@ struct ContextMenu::Impl final {
         state.rows.reserve(items.size());
         for (std::size_t index = 0; index < items.size(); ++index) {
             std::shared_ptr<gui_forms::ContextMenu::Impl::MenuRow> row = make_control<MenuRow>(
-                StableId(owner.stable_id_ + ".overlay.row." + items[index].stable_id),
+                StableId(std::string(owner.stable_id_) + ".overlay.row." + items[index].stable_id),
                 *this, depth, index, items[index]);
             (*state.panel).add_child(row);
             state.rows.push_back(std::move(row));
@@ -1852,7 +1852,7 @@ struct ContextMenu::Impl final {
         // was not destroyed (A-gf-controls-06-F1).
         const std::shared_ptr<bool> gone = destroyed;
         const Control::Ptr invoker = owner_control;
-        const std::string command_id = command ? (*command).stable_id() : std::string{};
+        const std::string command_id = command ? std::string((*command).stable_id()) : std::string{};
         // Release containment and restore the invoker before application code
         // runs. A command may deliberately focus its resulting surface; doing
         // this after execution would overwrite that destination with the menu
@@ -1871,7 +1871,7 @@ struct ContextMenu::Impl final {
             return;
         }
         if (executed && owner.is_alive()) {
-            MenuItemInvocation invocation{owner.stable_id_, item_id,
+            MenuItemInvocation invocation{to_public(owner.stable_id_), item_id,
                                           command_id, source_id};
             // The menu owns this state: its survival is this state's.
             if (!gui_forms::detail::call_out(gui_forms::detail::CallOutCaller::of(owner),
@@ -2030,7 +2030,7 @@ void ContextMenu::set_items(std::vector<MenuItemSpec> items) {
     std::size_t count{};
     validate_specs(items, identities, 1U, count);
     close();
-    items_ = std::move(items);
+    items_ = to_library(std::move(items));
 }
 
 // A changed width closes an open menu first.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/commands/types/command_types.hpp"
 #include "gui_forms/event/delegate/delegate.hpp"
 
@@ -81,8 +82,8 @@ public:
     CommandTarget(const CommandTarget&) = delete;
     CommandTarget& operator=(const CommandTarget&) = delete;
 
-    [[nodiscard]] const std::string& name() const& noexcept { return name_; }
-    const std::string& name() const&& = delete;
+    [[nodiscard]] std::string_view name() const& noexcept { return name_; }
+    std::string_view name() const&& = delete;
 
     // Installs the handler for the command with identity `command_id`,
     // replacing any it had. An empty identity or an unbound delegate throws
@@ -105,7 +106,7 @@ private:
         Delegate<const CommandInvocation&> run;
     };
 
-    std::string name_;
+    LibraryString name_;
     std::vector<Handler> handlers_;
 };
 

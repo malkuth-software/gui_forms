@@ -33,10 +33,17 @@ STXlib does the same for C++ and Objective-C++. Its generator, `tools/macos_api`
 
 ## Where it stands
 
-| Host | Linux | macOS | Windows |
-| --- | --- | --- | --- |
-| Linux | builds and tests in CI (x86-64, arm64) | first proof built and run (arm64); the full tree in progress | next |
-| macOS | next | builds and tests in CI (arm64) | compiles (x86-64) |
-| Windows | next | next | builds and tests in CI (x86-64; arm64 daily) |
+Five hosts and five targets make twenty-five pairs: Linux on x86-64 and
+arm64, Windows on x86-64 and arm64, and macOS on Apple silicon, each
+compiling for all five. The toolchain is complete when every pair builds
+and its programs behave the same.
 
-The first macOS proof is STXlib's mathematics, compiled and linked on Linux for macOS on Apple silicon. The executables import nothing from libSystem, rebuild bit for bit, and give the same results on a Mac as the Linux reference build. The build and target pairs are listed with their checks in [GUI.Forms toolchain and cross builds](../building/compile-anywhere.md).
+![A grid of five hosts by five targets. Linux x86-64, Linux arm64, Windows x86-64 and macOS arm64 each build and test for themselves in CI on every change, and Windows arm64 does so in the daily run. macOS arm64 compiles the tree for Windows x86-64. Linux x86-64 has a first proof for macOS arm64. The other eighteen pairs are not built yet.](diagrams/build-matrix.svg)
+
+The first macOS proof is STXlib's mathematics, compiled and linked on
+Linux for macOS on Apple silicon: 62 functions (`exp`, `log`, `sin` and
+the rest) over 5,144 inputs each, and 46 type layouts. The
+executables import nothing from libSystem, rebuild bit for bit, and give
+the same results on a Mac as the Linux reference build. The pairs are
+listed with their checks in
+[GUI.Forms toolchain and cross builds](../building/compile-anywhere.md#hosts-and-targets).

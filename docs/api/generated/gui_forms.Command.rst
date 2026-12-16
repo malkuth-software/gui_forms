@@ -31,7 +31,7 @@ gui_forms::Command
 
    :Properties:
 
-      **stable_id** : ``std::string``, read-only
+      **stable_id** : ``std::string_view``, read-only
          The identity given to the constructor, or an empty string.
 
       **state** : ``CommandState``, read-only
@@ -194,7 +194,7 @@ gui_forms::Command
 
    .. rubric:: Properties
 
-   .. cpp:function:: const std::string& stable_id() const& noexcept
+   .. cpp:function:: std::string_view stable_id() const& noexcept
 
       The identity given to the constructor, or an empty string.
 

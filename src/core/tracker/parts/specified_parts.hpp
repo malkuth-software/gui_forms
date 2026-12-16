@@ -48,6 +48,7 @@
 #include <memory>
 #include <string_view>
 #include <vector>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::detail::tracker {
 
@@ -84,7 +85,7 @@ struct SpecifiedEntry final {
     Point piece_origin{};
 };
 
-class SpecifiedParts final {
+class SpecifiedParts final : public LibraryAllocated {
 public:
     static constexpr std::size_t maximum_entries = 16384U;
     // Remembered variants (stage B, 2.6): specifications kept under the

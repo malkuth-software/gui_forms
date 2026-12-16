@@ -42,6 +42,7 @@
 // One UI thread.
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/plots/plot3d_scene/plot3d_scene.hpp"
 #include "gui_forms/controls/plot3d_view_capabilities.hpp"
@@ -100,8 +101,8 @@ public:
     [[nodiscard]] plots::Plot3DHit hit_at(Point local_point) const;
     // The point under the pointer as last hovered, and its readout.
     [[nodiscard]] const plots::Plot3DHit& hover() const noexcept { return hover_; }
-    [[nodiscard]] const std::string& readout() const& noexcept { return readout_; }
-    const std::string& readout() const&& = delete;
+    [[nodiscard]] std::string_view readout() const& noexcept { return readout_; }
+    std::string_view readout() const&& = delete;
 
     // The plot rectangle, in local coordinates.
     [[nodiscard]] Rect plot_bounds() const noexcept;
@@ -190,7 +191,7 @@ private:
     bool dragged_{};
     Point last_pointer_{};
     plots::Plot3DHit hover_{};
-    std::string readout_{};
+    LibraryString readout_{};
     Event<const plots::Plot3DHit&> hovered_{};
     Event<const plots::Plot3DHit&> picked_{};
     Event<const plots::Plot3DCamera&> camera_changed_{};

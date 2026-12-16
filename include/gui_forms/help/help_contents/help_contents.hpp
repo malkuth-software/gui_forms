@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/control/stable_id/stable_id.hpp"
 #include "gui_forms/help/help_records/help_records.hpp"
 
@@ -74,15 +75,15 @@ public:
     HelpTopic& operator=(HelpTopic&&) = delete;
 
     [[nodiscard]] const StableId& stable_id() const noexcept { return stable_id_; }
-    [[nodiscard]] const std::string& title() const& noexcept { return title_; }
-    const std::string& title() const&& = delete;
-    [[nodiscard]] const std::string& body() const& noexcept { return body_; }
-    const std::string& body() const&& = delete;
+    [[nodiscard]] std::string_view title() const& noexcept { return title_; }
+    std::string_view title() const&& = delete;
+    [[nodiscard]] std::string_view body() const& noexcept { return body_; }
+    std::string_view body() const&& = delete;
     [[nodiscard]] const HelpPlace& place() const noexcept { return place_; }
-    [[nodiscard]] const std::string& help_line() const& noexcept { return help_line_; }
-    const std::string& help_line() const&& = delete;
-    [[nodiscard]] const std::string& keywords() const& noexcept { return keywords_; }
-    const std::string& keywords() const&& = delete;
+    [[nodiscard]] std::string_view help_line() const& noexcept { return help_line_; }
+    std::string_view help_line() const&& = delete;
+    [[nodiscard]] std::string_view keywords() const& noexcept { return keywords_; }
+    std::string_view keywords() const&& = delete;
 
     // The first declared topic, in declaration order, or null; `next` walks
     // the rest. The pointers stay valid while the topics live.
@@ -91,11 +92,11 @@ public:
 
 private:
     StableId stable_id_;
-    std::string title_;
-    std::string body_;
+    LibraryString title_;
+    LibraryString body_;
     HelpPlace place_;
-    std::string help_line_;
-    std::string keywords_;
+    LibraryString help_line_;
+    LibraryString keywords_;
     HelpTopic* previous_{};
     HelpTopic* next_{};
 };

@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <memory>
+#include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 namespace gui_forms::host::detail {
 
@@ -14,7 +15,7 @@ namespace gui_forms::host::detail {
 // context gesture. macOS shows notification text only through the
 // UserNotifications framework, which needs a signed bundle and the user's
 // permission; this adapter does not offer it.
-class AppKitStatusItems final {
+class AppKitStatusItems final : public LibraryAllocated {
 public:
     using Sink = Delegate<const HostTrayIconEvent&>;
 

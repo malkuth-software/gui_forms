@@ -150,7 +150,7 @@ gui_forms::DockSite
       **drag_stamp** : ``Rect``, read-only
          The stamp's rectangle while dragging or settling.
 
-      **drag_announcement** : ``std::string``, read-only
+      **drag_announcement** : ``std::string_view``, read-only
          What the drag announces ("Output: dock left of Properties"), also the
          name of the site's last semantic child, a ``live_region`` with the ID
          ``<site>.announcements`` that UI Automation announces when its name
@@ -677,7 +677,7 @@ gui_forms::DockSite
 
       The stamp's rectangle while dragging or settling.
 
-   .. cpp:function:: const std::string& drag_announcement() const& noexcept
+   .. cpp:function:: std::string_view drag_announcement() const& noexcept
 
       What the drag announces ("Output: dock left of Properties"), also the
       name of the site's last semantic child, a ``live_region`` with the ID

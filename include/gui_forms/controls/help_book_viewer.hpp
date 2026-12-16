@@ -1,6 +1,7 @@
 #pragma once
 
 #include "gui_forms/export/application_export.hpp"
+#include "gui_forms/allocation/library_memory/library_containers.hpp"
 #include "gui_forms/control.hpp"
 #include "gui_forms/controls/help_book.hpp"
 #include "gui_forms/event.hpp"
@@ -12,6 +13,7 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -138,8 +140,8 @@ public:
     // Bookmarks are stable IDs; the application keeps them in its settings
     // (bookmarks_changed says when).
     void set_bookmarks(std::vector<std::string> stable_ids);
-    [[nodiscard]] const std::vector<std::string>& bookmarks() const& noexcept { return bookmarks_; }
-    const std::vector<std::string>& bookmarks() const&& = delete;
+    [[nodiscard]] std::span<const std::string> bookmarks() const& noexcept { return bookmarks_; }
+    std::span<const std::string> bookmarks() const&& = delete;
     bool add_bookmark();
     bool remove_selected_bookmark();
 
@@ -227,7 +229,8 @@ private:
     HelpBookViewerLabels labels_{};
     std::vector<std::string> history_{};
     std::size_t history_position_{};
-    std::vector<std::string> bookmarks_{};
+    // membrane: the elements are the std::string values bookmarks() lends
+    LibraryVector<std::string> bookmarks_{};
     std::vector<IndexRow> index_rows_{};
     std::vector<std::uint32_t> chooser_{};
     std::vector<HelpSearchHit> hits_{};
