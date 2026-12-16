@@ -79,6 +79,7 @@ class Theme;
 struct ThemeRoleColours;
 class InlineStyleResult;
 struct ThemeCompileDiagnostic;
+struct HitArea;
 class ThemeCompileResult;
 class ThemeOverrides;
 class CompiledThemeRules;
@@ -139,7 +140,6 @@ enum class ReadSettle : std::uint8_t {
 };
 struct DispatcherState;
 struct ControlSemanticFacts;
-struct HitArea;
 struct ControlInlineStyle;
 struct ControlThemeSheet;
 class CompositeLook;
