@@ -288,6 +288,12 @@ void touch_hold_fired(CFRunLoopTimerRef, void* info) noexcept {
     gui_forms::detail::call_failing_fast("macos.touch_hold", &touch_hold_fired_steps, info);
 }
 
+// The view's question of a mouse event (mouseEventEchoesTouch:), behind
+// the fail-fast boundary as the view's AppKit entries are.
+BOOL run_view_mouse_event_echoes_touch(GUIFormsView* object, NSEvent* event) {
+    return [object answerMouseEventEchoesTouch:event];
+}
+
 // The callback and release as CoreFoundation declares their types.
 constexpr CFRunLoopTimerCallBack touch_hold_callback = &touch_hold_fired;
 using TouchHoldRelease = void (*)(const void*);
@@ -963,6 +969,11 @@ touch::TouchDigitizerSample lost_contact(std::uint32_t identity, touch::TouchCon
 }
 
 - (BOOL)mouseEventEchoesTouch:(NSEvent*)event {
+    return gui_forms::detail::call_failing_fast("macos.view.mouseEventEchoesTouch:", &run_view_mouse_event_echoes_touch,
+                                                self, event);
+}
+
+- (BOOL)answerMouseEventEchoesTouch:(NSEvent*)event {
     if (_replayingHeldMouse == YES) {
         return NO;
     }
