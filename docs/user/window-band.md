@@ -59,6 +59,8 @@ The macOS, Windows and Linux hosts compose the band when they present, the way t
 
 A sweep's step keeps only the parts of the strips its glint left and reached, not the whole band.
 
+A flash, a cycle, a march or a sweep steps at 30 frames a second, on its own grid from its start. The focus ring's pulse steps at 24. Both run on the window's one motion clock: a frame poll runs every ambient step due before the display's next refresh, so steps that fall in one refresh share a frame, and the window never asks its host for more frames than the display shows.
+
 On macOS the band's four strips are layers of their own above the view, each holding its strip's pixels: the raster beneath, with the band and the focus ring composed over it. They are opaque in an opaque window. A change of the band sets those layers' contents and asks AppKit to draw nothing. AppKit merges the rectangles a view asks it to draw into one, so without the layers a band change would draw the whole window. A draw of content that reaches a strip composes that strip's layer again.
 
 The strips are rendered through the window's framebuffer painter once per change and kept. With no framebuffer painter, the band is painted into the raster. `Window::capture_window` and the hosts' frame captures show the band either way.

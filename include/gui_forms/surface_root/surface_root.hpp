@@ -2793,7 +2793,10 @@ private:
     [[nodiscard]] FrameRequestToken request_one_shot_wake(
         FrameTime deadline, std::function<void(FrameTime)> callback);
     // request_one_shot_wake for an ambient effect (ScheduledFrameRequest::
-    // ambient): next_settling_wake leaves it out.
+    // ambient): next_settling_wake leaves it out. Ambient wakes share the
+    // window's one motion clock: a frame poll runs every one due before the
+    // display's next refresh, each at its own deadline, so motions whose
+    // steps fall in one refresh share a frame.
     [[nodiscard]] FrameRequestToken request_ambient_wake(FrameTime deadline, std::function<void(FrameTime)> callback);
     // Whether this window has dispatched a pointer event (pointer_location
     // is all zero before one).

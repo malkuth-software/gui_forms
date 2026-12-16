@@ -83,6 +83,20 @@ FrameInterval band_cycle_interval() noexcept {
     return interval;
 }
 
+// The first frame after `now` of a cycle or sweep that began at `start`,
+// on its own grid of band_cycle_interval: a wake taken early (inside a
+// refresh another motion shares) or late keeps the band's rate, where
+// now + interval would drift by each wake's offset.
+FrameTime next_band_step(FrameTime start, FrameTime now) noexcept {
+    const FrameInterval step = band_cycle_interval();
+    if (step <= FrameInterval::zero() || now < start) {
+        return now + step;
+    }
+    const FrameInterval::rep taken = (now - start) / step;
+    const FrameTime next = start + step * (taken + 1);
+    return next;
+}
+
 bool uniform_edges(const Insets& widths) noexcept {
     const bool uniform = widths.left == widths.top && widths.top == widths.right && widths.right == widths.bottom;
     return uniform;
@@ -756,7 +770,7 @@ void SurfaceRoot::band_flash_due(FrameTime now) {
         // Only the glint moves: its old and new place are drawn again, not
         // the whole band (the rest colour under the rest is unchanged).
         damage_band_glint(previous_phase, band_.motion_phase);
-        band_.flash_wake = request_ambient_wake(now + band_cycle_interval(), BandFlashWake{this});
+        band_.flash_wake = request_ambient_wake(next_band_step(band_.motion_start, now), BandFlashWake{this});
         return;
     }
     if (band_.cycling) {
@@ -772,7 +786,7 @@ void SurfaceRoot::band_flash_due(FrameTime now) {
             band_.drawn = drawn;
             damage_band_strips(band_.reserved);
         }
-        band_.flash_wake = request_ambient_wake(now + band_cycle_interval(), BandFlashWake{this});
+        band_.flash_wake = request_ambient_wake(next_band_step(band_.cycle_start, now), BandFlashWake{this});
         return;
     }
     band_.lit_phase = !band_.lit_phase;
