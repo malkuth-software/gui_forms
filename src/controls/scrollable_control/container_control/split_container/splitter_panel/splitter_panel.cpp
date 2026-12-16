@@ -1,6 +1,7 @@
 #include "../../../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/splitter_panel.hpp"
 #include "../../../scrollable_anatomy.hpp"
+#include "../../container_layout_utilities.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/binding/property_cell_entry/property_cell_entry.hpp"
 #include "gui_forms/layout/types/layout_types.hpp"
@@ -70,8 +71,8 @@ Size SplitterPanel::measure_intrinsic(const LayoutConstraint& constraint) {
         if (!is_alive()) {
             return measured;
         }
-        const double width = bounded_extent(wanted.width) + horizontal_extent(margin);
-        const double height = bounded_extent(wanted.height) + vertical_extent(margin);
+        const double width = bounded_extent(wanted.width) + container_layout_detail::horizontal_extent(margin);
+        const double height = bounded_extent(wanted.height) + container_layout_detail::vertical_extent(margin);
         if (dock == DockStyle::top || dock == DockStyle::bottom) {
             edges_y += height;
             inner_x = std::max(inner_x, width);
@@ -86,11 +87,11 @@ Size SplitterPanel::measure_intrinsic(const LayoutConstraint& constraint) {
     const Insets inset = padding.read();
     Size answer = measured;
     if (content_x) {
-        const double docked = edges_x + inner_x + horizontal_extent(inset);
+        const double docked = edges_x + inner_x + container_layout_detail::horizontal_extent(inset);
         answer.width = std::max({measured.width, docked, authored.width + inset.right});
     }
     if (content_y) {
-        const double docked = edges_y + inner_y + vertical_extent(inset);
+        const double docked = edges_y + inner_y + container_layout_detail::vertical_extent(inset);
         answer.height = std::max({measured.height, docked, authored.height + inset.bottom});
     }
     return answer;
