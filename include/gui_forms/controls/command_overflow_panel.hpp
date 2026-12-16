@@ -126,6 +126,10 @@ public:
     [[nodiscard]] CommandOverflowSnapshot layout_snapshot() const;
 
     [[nodiscard]] Size measure(Size available) override;
+    // Min-content: across, the groups that cannot collapse at their
+    // minimum and the overflow actuator; down, the tallest group or
+    // actuator; inside the padding.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void arrange(Rect final_bounds) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;

@@ -52,6 +52,10 @@ public:
     [[nodiscard]] Event<>& closed() noexcept { return closed_; }
 
     [[nodiscard]] Size measure(Size available) override;
+    // Min-content: the chrome across (keyline, icon, close actuator, the
+    // action's natural width, insets and gaps), the text giving way; the
+    // measured height.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void arrange(Rect final_bounds) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
@@ -100,6 +104,8 @@ private:
         Rect actuator{};
         Rect content{};
         Size natural{};
+        // The width of everything but the text: the least the banner keeps.
+        double fixed_width{};
     };
     [[nodiscard]] Placement placement(Size size) const;
     // Whether a window point is over the close actuator.

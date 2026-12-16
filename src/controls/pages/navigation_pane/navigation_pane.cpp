@@ -12,6 +12,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "../../../core/failure/fail_fast.hpp"
 #include "../../../core/surface_root/focus_scope_teardown.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 #include <stxlib/optional.hpp>
 #include <algorithm>
@@ -738,6 +739,18 @@ Size NavigationPane::measure(Size available) {
     const double height = requested > 0.0 ? requested : available.height;
     const Size result{.width = std::min(available.width, width), .height = std::min(available.height, height)};
     return result;
+}
+
+// The large buttons give way to the overflow strip, so the least height
+// is the fixed chrome layout_expanded keeps (or the collapsed bar's button
+// and least caption).
+Size NavigationPane::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Control::measure_intrinsic(constraint);
+    const double scale = effective_text_scale();
+    const double chrome = collapsed_ ? (collapsed_button_height + minimum_caption_height) * scale
+                                     : (header_height + grip_height + overflow_height + minimum_content_height) * scale;
+    const Size least = min_content_within(constraint, measured, Size{measured.width, chrome});
+    return least;
 }
 
 const NavigationPane::Layout& NavigationPane::layout() const {

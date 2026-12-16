@@ -56,6 +56,9 @@ public:
     [[nodiscard]] double used_caption_width() const noexcept { return used_caption_width_; }
 
     [[nodiscard]] Size measure(Size available) override;
+    // Min-content width: the caption column, the spacing and the widest
+    // row control's min-content, inside the padding.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void arrange(Rect final_bounds) override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 

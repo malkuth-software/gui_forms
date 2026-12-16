@@ -440,17 +440,25 @@ Size PageView::measure(Size available) {
 
 Size PageView::measure_intrinsic(const LayoutConstraint& constraint) {
     Size measured = Control::measure_intrinsic(constraint);
-    if (constraint.width.kind != AvailableExtentKind::min_content) {
+    const bool across = constraint.width.kind == AvailableExtentKind::min_content;
+    const bool down = constraint.height.kind == AvailableExtentKind::min_content;
+    if (!across && !down) {
         return measured;
     }
-    double least = 0.0;
+    // The page area is its host's (a filler, no content minimum); the
+    // strip, which overflows rather than grows, sets the least on each axis.
+    Size least{};
     if (strip_ && (*strip_).visible.read()) {
         // Held: the view's own strip, library-made; its measure runs no
         // application code.
-        const Size strip = detail::call_out_held_to(&Control::measure_for_layout, *strip_, constraint);
-        least = strip.width;
+        least = detail::call_out_held_to(&Control::measure_for_layout, *strip_, constraint);
     }
-    measured.width = std::min(measured.width, least);
+    if (across) {
+        measured.width = std::min(measured.width, unconstrained_extent(least.width) ? 0.0 : least.width);
+    }
+    if (down) {
+        measured.height = std::min(measured.height, unconstrained_extent(least.height) ? 0.0 : least.height);
+    }
     return measured;
 }
 

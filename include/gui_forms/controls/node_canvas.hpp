@@ -457,6 +457,9 @@ public:
 
     // -- Control ----------------------------------------------------------------
     [[nodiscard]] Size measure(Size available) override;
+    // Min-content: none on either axis. A canvas pans and zooms its graph
+    // in whatever area it is given, so no content sets a minimum.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void arrange(Rect final_bounds) override;
     void on_paint(Painter& painter, Rect local_damage) override;
     void on_focus_changed(bool focused) override;

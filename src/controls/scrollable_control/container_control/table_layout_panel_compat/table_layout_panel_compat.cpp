@@ -9,6 +9,7 @@
 #include "gui_forms/engine/part_painting/part_painting.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 #include "table_layout_panel_compat_ic_checks.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 #include <array>
 #include <algorithm>
@@ -1053,6 +1054,28 @@ Size TableLayoutPanelCompat::measure(Size available) {
                      requested.width > 0.0 ? requested.width : available.width),
             std::min(available.height,
                      requested.height > 0.0 ? requested.height : available.height)};
+}
+
+// Without auto-size the measure echoes its offer; the least is what the
+// children's layout needs offered nothing on the asked axis, the other
+// axis at its offer (layout_children measures, assigns nothing).
+Size TableLayoutPanelCompat::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = ContainerControl::measure_intrinsic(constraint);
+    const Size offer = measure_available_size(constraint);
+    Size least{};
+    if (constraint.width.kind == AvailableExtentKind::min_content && unconstrained_extent(measured.width)) {
+        least.width = layout_children(Size{0.0, offer.height}, false).width;
+        if (!is_alive()) {
+            return measured;
+        }
+    }
+    if (constraint.height.kind == AvailableExtentKind::min_content && unconstrained_extent(measured.height)) {
+        least.height = layout_children(Size{offer.width, 0.0}, false).height;
+        if (!is_alive()) {
+            return measured;
+        }
+    }
+    return min_content_within(constraint, measured, least);
 }
 
 void TableLayoutPanelCompat::arrange(Rect final_bounds) {
