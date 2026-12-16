@@ -147,6 +147,11 @@ public:
     [[nodiscard]] Parts parts() const;
 
 protected:
+    // Asked for its min-content width, the view answers its strip's (the
+    // strip overflows; the content well shrinks), so a content-sized track
+    // (a grid's 1fr column) leaves the strip to overflow. Other queries are
+    // measure's: the view takes the area it is given.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
     void append_interactions(std::vector<InteractionDeclaration>& interactions) const override;
     void on_attachment_committed() noexcept override;
     void on_dispose() noexcept override;

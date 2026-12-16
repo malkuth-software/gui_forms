@@ -1,6 +1,7 @@
 #include "../../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/page_view.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 
 #include "gui_forms/delegate.hpp"
 #include "gui_forms/engine/part_painting/part_painting.hpp"
@@ -435,6 +436,22 @@ Rect PageView::panel_bounds(Rect content) const {
 
 Size PageView::measure(Size available) {
     return available;
+}
+
+Size PageView::measure_intrinsic(const LayoutConstraint& constraint) {
+    Size measured = Control::measure_intrinsic(constraint);
+    if (constraint.width.kind != AvailableExtentKind::min_content) {
+        return measured;
+    }
+    double least = 0.0;
+    if (strip_ && (*strip_).visible.read()) {
+        // Held: the view's own strip, library-made; its measure runs no
+        // application code.
+        const Size strip = detail::call_out_held_to(&Control::measure_for_layout, *strip_, constraint);
+        least = strip.width;
+    }
+    measured.width = std::min(measured.width, least);
+    return measured;
 }
 
 void PageView::arrange(Rect final_bounds) {
