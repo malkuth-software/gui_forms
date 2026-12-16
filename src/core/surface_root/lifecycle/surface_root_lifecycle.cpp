@@ -593,10 +593,23 @@ bool SurfaceRoot::apply_presentation(PresentationSettings settings) {
     // Transient overlays own geometry resolved for the opening text metrics.
     // A text-scale transition dismisses them deterministically; reopening
     // rebuilds rows, hit regions, focus scope, and screen-edge placement from
-    // the new logical metrics.
+    // the new logical metrics. An overlay opened under the metrics now in
+    // force (after the write, before this settle: a dialog shown right after
+    // a text-scale change) measured with them already and stays.
     if (text_scale_changed || classes_changed != 0U) {
-        while (!overlays_.empty()) {
-            (*overlays_.back()).disconnect();
+        bool dismissed = true;
+        while (dismissed) {
+            dismissed = false;
+            // Newest first; a close may close the overlays it owns, so the
+            // list is searched again after each.
+            for (std::size_t index = overlays_.size(); index > 0U; --index) {
+                const std::shared_ptr<gui_forms::detail::OverlayAttachment> overlay = overlays_[index - 1U];
+                if (!(*overlay).opened_under(settings)) {
+                    (*overlay).disconnect();
+                    dismissed = true;
+                    break;
+                }
+            }
         }
     }
     // A style-only mark (a scheme switch with them) measures no reader.

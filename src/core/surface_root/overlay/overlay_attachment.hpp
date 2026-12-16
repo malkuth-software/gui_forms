@@ -31,6 +31,28 @@ public:
     [[nodiscard]] Control::Ptr overlay() const noexcept { return overlay_; }
     [[nodiscard]] bool passive() const noexcept { return passive_; }
     [[nodiscard]] Event<>& closed() noexcept { return closed_; }
+    // The text metrics in force when it opened (the window's composed
+    // presentation at open_overlay), which its content measured with. A
+    // text-scale change dismisses only overlays opened under other metrics
+    // (SurfaceRoot::run_presentation_effects): one opened after the write,
+    // before the settle, already measured with the new ones.
+    void note_opening_metrics(const PresentationSettings& settings) noexcept {
+        opened_text_scale_ = settings.text_scale;
+        opened_text_classes_ = settings.text_classes;
+    }
+    [[nodiscard]] bool opened_under(const PresentationSettings& settings) const noexcept {
+        if (opened_text_scale_ != settings.text_scale) {
+            return false;
+        }
+        for (std::size_t index = 0U; index < static_cast<std::size_t>(TextClass::count); ++index) {
+            const TextClass text_class = static_cast<TextClass>(index);
+            if (text_class_factor(opened_text_classes_, text_class) !=
+                text_class_factor(settings.text_classes, text_class)) {
+                return false;
+            }
+        }
+        return true;
+    }
     void revoke(bool publish_closed = true) noexcept {
         connected_ = false;
         window_ = nullptr;
@@ -56,6 +78,8 @@ private:
     Control::Ptr overlay_;
     bool connected_{true};
     bool passive_{};
+    double opened_text_scale_{1.0};
+    TextClassFactors opened_text_classes_{};
     Event<> closed_;
 };
 
