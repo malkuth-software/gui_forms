@@ -234,6 +234,13 @@ struct AutomationWindow final {
     // The program's handle for the window (act close on its ID asks it to
     // close); empty for a window a test attached without one.
     ApplicationWindowHandle handle{};
+    // The presentation tool's layer: the fields this session's model set,
+    // over the program's own overrides as they were before its first
+    // (`held`), which the session's end or a clear of every field restores.
+    // Window overrides only: the system's settings are never touched.
+    PresentationOverrides model_presentation{};
+    PresentationOverrides program_presentation{};
+    bool presentation_held{};
 };
 
 class AutomationCore final {

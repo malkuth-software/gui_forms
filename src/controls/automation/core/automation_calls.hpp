@@ -106,6 +106,9 @@ enum class ActKind : std::uint8_t {
     // dialog_answer's answer to a virtual dialog (a host dialog the model
     // answers in place of the native panel).
     virtual_answer,
+    // The presentation tool: the window's overrides, the session's layer
+    // over the program's own.
+    presentation,
 };
 
 // One field dialog_answer writes: the node, by its control and virtual
@@ -187,6 +190,8 @@ struct PreparedAct final {
     std::string value{};
     // semantic focus: the modality the focus takes (act's origin).
     FocusOrigin focus_origin{FocusOrigin::unstated};
+    // presentation: the window's overrides to set.
+    PresentationOverrides presentation{};
     // command: the command's stable ID, found again when performed.
     std::string command_id{};
     // input: the events, delivered in order through the window's session;
