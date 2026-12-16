@@ -5,6 +5,7 @@
 #include "../../../core/failure/fail_fast.hpp"
 #include "../../../core/failure/proven_calls.hpp"
 #include "../../../core/host/session/session_directory.hpp"
+#include "../../../core/surface_root/access/surface_automation_access.hpp"
 #include "../../../core/dispatcher/state/dispatcher_state.hpp"
 #include "../../commands/command_directory/command_directory.hpp"
 #include "../marks/automation_marks_internal.hpp"
@@ -187,6 +188,9 @@ void append_built_in_specs(std::vector<ToolSpec>& specs, std::span<const Inspect
                       "\"scroll_into_view\",\"invoke_command\"],\"description\":\"the action; a node's own "
                       "actions are in snapshot's actions=\"},\"value\":{\"type\":\"string\",\"description\":"
                       "\"the new value, for set_value\"},"
+                      "\"origin\":{\"type\":\"string\",\"enum\":[\"keyboard\",\"pointer\"],\"description\":"
+                      "\"for focus: the modality it arrives with, as the user's Tab (the focus ring shows) or "
+                      "click (it does not); default the program's own focus, which shows it\"},"
                       "\"terse\":{\"type\":\"boolean\",\"description\":\"true gives the reply's changes as "
                       "counts\"}," + std::string(on_unsaved_property) + "," + std::string(on_dialog_property)),
         ToolAccess::acting));
@@ -241,7 +245,9 @@ void append_built_in_specs(std::vector<ToolSpec>& specs, std::span<const Inspect
     specs.push_back(built_in(
         "keyboard", "Keyboard",
         "Key chords (\"Ctrl+S\") and sequences, committed text, and composition, to the focused control or to a "
-        "target focused first. Replies with what changed, as act does. An act: it takes control first; in a "
+        "target focused first, through the program's own input path: each key arrives as the user's would, with "
+        "the same routing and the same keyboard modality (Tab and Shift+Tab move focus and show the focus "
+        "ring). Replies with what changed, as act does. An act: it takes control first; in a "
         "shared launch (--mcp-shared) your first act asks the user (a 10-second countdown that allows when it "
         "ends).",
         object_schema(targets +
@@ -663,6 +669,11 @@ bool perform_act(Window& window, const PreparedAct& act, const ClientIdentity& c
                                                               act.action, act.value);
         if (!performed) {
             outcome.detail = "the window refused the action (outside the focus scope, or stale)";
+        } else if (act.focus_origin != FocusOrigin::unstated) {
+            // The focus takes the modality the model named, as the user's
+            // Tab or primary click gives it (route_key, route_pointer).
+            gui_forms::detail::SurfaceAutomationAccess::set_focus_modality(window,
+                                                                           act.focus_origin == FocusOrigin::keyboard);
         }
         return performed;
     }
@@ -2263,6 +2274,22 @@ StepOutcome CoreAccess::prepare_act(RunningCall& call, Window& window, FrameTime
                                "press, select, expand, collapse, focus, set_value, increment, decrement, show_menu, "
                                "close, scroll_into_view, invoke_command"));
     }
+    FocusOrigin origin = FocusOrigin::unstated;
+    const std::optional<std::string> origin_name = detail::text_member(call.arguments, "origin");
+    if (origin_name.has_value()) {
+        if (*action != SemanticAction::focus) {
+            return StepOutcome::finished(
+                ToolReply::failure(ToolError::invalid_arguments, "origin is for focus", "act focus with origin"));
+        }
+        if (*origin_name == "keyboard") {
+            origin = FocusOrigin::keyboard;
+        } else if (*origin_name == "pointer") {
+            origin = FocusOrigin::pointer;
+        } else {
+            return StepOutcome::finished(
+                ToolReply::failure(ToolError::invalid_arguments, "no origin " + *origin_name, "keyboard, pointer"));
+        }
+    }
     std::vector<FlatNode> nodes{};
     std::size_t index = no_parent;
     ToolReply refusal{};
@@ -2279,6 +2306,7 @@ StepOutcome CoreAccess::prepare_act(RunningCall& call, Window& window, FrameTime
         act.control_runtime_id = node.control_runtime_id;
         act.virtual_child = row;
         act.action = *action;
+        act.focus_origin = origin;
         act.destructive = window_destructive(window) || detail::action_destructive_mark(row, *action);
         act.summary = *action_name + " [" + row + "] (a row " + detail::node_reference(node) + " does not show)";
         call.before = std::move(nodes);
@@ -2301,6 +2329,7 @@ StepOutcome CoreAccess::prepare_act(RunningCall& call, Window& window, FrameTime
     act.control_runtime_id = node.control_runtime_id;
     act.virtual_child = node.is_virtual ? node.stable_id : std::string{};
     act.action = *action;
+    act.focus_origin = origin;
     const std::optional<std::string> value = detail::text_member(call.arguments, "value");
     if (value.has_value()) {
         act.value = *value;
@@ -2316,6 +2345,9 @@ StepOutcome CoreAccess::prepare_act(RunningCall& call, Window& window, FrameTime
         }
     }
     act.summary = *action_name + " " + detail::node_reference(node) + " (semantic action)";
+    if (origin != FocusOrigin::unstated) {
+        act.summary += origin == FocusOrigin::keyboard ? ", as the keyboard's" : ", as the pointer's";
+    }
     // A navigator entry or a command-like item offers both: select moves the
     // selection there and opens nothing, which a model reading the reply
     // easily takes for the press it meant.

@@ -143,6 +143,14 @@
      "type": "string",
      "description": "the new value, for set_value"
     },
+    "origin": {
+     "type": "string",
+     "enum": [
+      "keyboard",
+      "pointer"
+     ],
+     "description": "for focus: the modality it arrives with, as the user's Tab (the focus ring shows) or click (it does not); default the program's own focus, which shows it"
+    },
     "terse": {
      "type": "boolean",
      "description": "true gives the reply's changes as counts"
@@ -334,7 +342,7 @@
  {
   "name": "keyboard",
   "title": "Keyboard",
-  "description": "Key chords (\"Ctrl+S\") and sequences, committed text, and composition, to the focused control or to a target focused first. Replies with what changed, as act does. An act: it takes control first; in a shared launch (--mcp-shared) your first act asks the user (a 10-second countdown that allows when it ends).",
+  "description": "Key chords (\"Ctrl+S\") and sequences, committed text, and composition, to the focused control or to a target focused first, through the program's own input path: each key arrives as the user's would, with the same routing and the same keyboard modality (Tab and Shift+Tab move focus and show the focus ring). Replies with what changed, as act does. An act: it takes control first; in a shared launch (--mcp-shared) your first act asks the user (a 10-second countdown that allows when it ends).",
   "inputSchema": {
    "type": "object",
    "properties": {
