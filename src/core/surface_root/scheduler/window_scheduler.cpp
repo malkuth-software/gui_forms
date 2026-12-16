@@ -366,7 +366,9 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
                 continue;
             }
             ++result.ui_timer_ticks;
-            const FrameInterval lateness = now - (*request).deadline;
+            // The deadline this tick answers, before it moves on below.
+            const FrameTime due = (*request).deadline;
+            const FrameInterval lateness = now - due;
             const FrameInterval::rep skipped =
                 lateness / (*request).interval;
             result.coalesced_requests += static_cast<std::uint64_t>(skipped);
@@ -386,8 +388,8 @@ FramePollResult SurfaceRoot::poll_frame_schedule(FrameTime now) {
             // An ambient step taken ahead, inside this refresh, runs at its
             // own deadline.
             FrameTime tick_time = (*request).paced_to_display ? presented : now;
-            if ((*request).ambient && (*request).deadline > now) {
-                tick_time = (*request).deadline;
+            if ((*request).ambient && due > now) {
+                tick_time = due;
             }
             // What an ambient wake invalidates does not hold settling
             // (needs_settling_frame).
