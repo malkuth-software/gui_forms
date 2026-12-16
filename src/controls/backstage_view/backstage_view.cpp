@@ -1,4 +1,5 @@
 #include "../../core/anatomy/field_tables.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "gui_forms/controls/backstage_view.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 
@@ -223,6 +224,12 @@ BackstageView::Geometry BackstageView::geometry() const {
 
 Size BackstageView::measure(Size available) {
     return available;
+}
+
+Size BackstageView::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Control::measure_intrinsic(constraint);
+    const Size least = min_content_within(constraint, measured, Size{});
+    return least;
 }
 
 // The selected topic's page fills the page part; the other pages collapse.

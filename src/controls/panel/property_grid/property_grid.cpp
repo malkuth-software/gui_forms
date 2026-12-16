@@ -1,4 +1,5 @@
 #include "../../../core/collections/vector.hpp"
+#include "gui_forms/layout/types/layout_types.hpp"
 #include "../../../core/binding/property_table/local_entries.hpp"
 #include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/property_grid.hpp"
@@ -1721,6 +1722,12 @@ stxlib::Optional<PropertyGridEditError> PropertyGrid::last_error() const {
 
 Size PropertyGrid::measure(Size available) {
     return available;
+}
+
+Size PropertyGrid::measure_intrinsic(const LayoutConstraint& constraint) {
+    const Size measured = Panel::measure_intrinsic(constraint);
+    const Size least = min_content_within(constraint, measured, Size{});
+    return least;
 }
 
 void PropertyGrid::arrange(Rect final_bounds) {

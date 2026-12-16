@@ -99,6 +99,15 @@ public:
     [[nodiscard]] Size measure(Size available) override;
     // Over the whole client at each layout (client_spanning_bounds).
     void arrange(Rect final_bounds) override;
+
+protected:
+    // Takes the area it is given (measure echoes it), so it has no content
+    // minimum: asked for min-content on an axis its measure leaves
+    // unbounded, it answers 0 there (min_content_within), and a
+    // content-sized track or line holding it does not grow without bound.
+    [[nodiscard]] Size measure_intrinsic(const LayoutConstraint& constraint) override;
+
+public:
     void on_paint(Painter& painter, Rect local_damage) override;
     void on_key_preview(KeyEvent& event) override;
     [[nodiscard]] bool hit_test_local(Point local_point) const override;
