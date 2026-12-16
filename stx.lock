@@ -98,6 +98,7 @@
 # STXlib 402bf7c, the 2026-12-15 fold's STXlib (the membrane checker and minmalloc work).
 # 83392a1 moves that STXlib pin to d89bf7e (own-libc-controlfp).
 # c53f2fd moves it to bd9e738 (controlfp and the RAVEN Windows header fixes).
+# fd20676 moves it to ec71eb1 (winnt.h takes clang's _MM_HINT_*).
 [stx]
 repository = "malkuth-software/stx"
-commit = "c53f2fd1d1d873402ab97093a4591e2d1d7dbf20"
+commit = "fd206760946d7fe668e53717dfaaa8ea38603a1e"
