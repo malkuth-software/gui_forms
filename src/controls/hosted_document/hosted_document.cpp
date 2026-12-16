@@ -69,6 +69,13 @@ public:
     [[nodiscard]] const HostedLayerView& view() const& noexcept { return view_; }
     const HostedLayerView& view() const&& = delete;
 
+    // The overlay spans the client area, as Callout's layer does: it asks
+    // for the size it is offered (the window measures an overlay root with
+    // its client), and it is placed over the whole client at each layout,
+    // so a window resize, which marks the overlays' bounds, carries it to
+    // the new client.
+    [[nodiscard]] Size measure(Size available) override { return available; }
+    void arrange(Rect final_bounds) override;
     [[nodiscard]] bool hit_test_local(Point local_point) const override;
     void on_paint(Painter& painter, Rect local_damage) override;
     // The layer's tree, stitched under the overlay's own node.
@@ -108,6 +115,16 @@ Rect HostedLayerOverlay::layer_rect() const {
     const Rect bounds{document.x + view_.bounds.x, document.y + view_.bounds.y, view_.bounds.width,
                       view_.bounds.height};
     return bounds;
+}
+
+void HostedLayerOverlay::arrange(Rect final_bounds) {
+    const SurfaceRoot* const root = attached_surface_root();
+    if (root == nullptr) {
+        Control::arrange(final_bounds);
+        return;
+    }
+    const Size client = (*root).client_size();
+    Control::arrange(Rect{0.0, 0.0, client.width, client.height});
 }
 
 bool HostedLayerOverlay::hit_test_local(Point local_point) const {
@@ -978,9 +995,9 @@ void HostedDocument::place_layer(const HostedLayerPlaced& placed) {
     }
     SurfaceRoot* const root = attached_surface_root();
     // The overlay spans the client area (its local coordinates are the
-    // window's, and a popup's press outside it lands on it): a window
-    // arranges an overlay root at its requested bounds, so they are the
-    // client's, made again each time the layer is placed.
+    // window's, and a popup's press outside it lands on it). It places
+    // itself over the client at each layout (HostedLayerOverlay::arrange);
+    // its requested bounds say the same, for readers of them.
     const Size client = root != nullptr ? (*root).client_size() : Size{};
     const Rect spanned{0.0, 0.0, client.width, client.height};
     for (LayerSlot& slot : slots_) {
