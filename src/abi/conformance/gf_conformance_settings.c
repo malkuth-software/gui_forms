@@ -48,6 +48,10 @@ static int make_kit_root(void) {
     char base[MAX_PATH + 1];
     const DWORD length = GetTempPathA((DWORD)sizeof(base), base);
     if (length == 0u || length >= sizeof(base)) return 0;
+    /* GUI.Forms paths take '/' only (stxlib::Path refuses '\\'); Windows takes both. */
+    for (char* at = base; *at != '\0'; ++at) {
+        if (*at == '\\') *at = '/';
+    }
     for (unsigned attempt = 0u; attempt < 1000u; ++attempt) {
         const int written = snprintf(kit_root, sizeof(kit_root), "%sgf-kit-settings-%lu-%u", base,
                                      (unsigned long)GetCurrentProcessId(), attempt);
