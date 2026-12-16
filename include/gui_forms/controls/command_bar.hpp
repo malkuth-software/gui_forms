@@ -43,6 +43,8 @@ public:
     void arrange(Rect bounds) override;
     void on_key_bubble(KeyEvent& event) override;
     [[nodiscard]] SemanticDescriptor semantic_descriptor() const override;
+    // roving: one Tab stop; the arrow keys move between its commands.
+    [[nodiscard]] KeyboardNavigation keyboard_navigation() const noexcept override;
     [[nodiscard]] const ControlAnatomy& anatomy() const noexcept override;
 
 protected:

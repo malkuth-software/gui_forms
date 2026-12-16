@@ -314,6 +314,11 @@ void CommandBar::on_key_down(KeyEventArgs& arguments) {
     }
 }
 
+// Its commands lie side by side; the vertical arrows move as well.
+KeyboardNavigation CommandBar::keyboard_navigation() const noexcept {
+    return KeyboardNavigation{.model = KeyboardNavigationModel::roving, .axis = ArrowAxis::horizontal};
+}
+
 SemanticDescriptor CommandBar::semantic_descriptor() const {
     SemanticDescriptor descriptor = Panel::semantic_descriptor();
     descriptor.role = SemanticRole::toolbar;

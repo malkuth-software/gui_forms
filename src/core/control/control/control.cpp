@@ -7360,7 +7360,7 @@ std::string Control::semantic_virtual_parent_of(const Control&) const {
 }
 
 KeyboardNavigation Control::keyboard_navigation() const noexcept {
-    return KeyboardNavigation::tab_stops;
+    return KeyboardNavigation{};
 }
 
 bool Control::on_semantic_action(SemanticAction action, std::string_view) {
