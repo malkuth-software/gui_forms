@@ -261,7 +261,7 @@ void SurfaceRoot::check_viewport_owner(const Control::Ptr& owner) {
             whole = union_of(whole, Rect{viewport.x, viewport.y, design.width, design.height});
         }
         const double outer_scale = local_frame_of(control).scale;
-        answer = answer_of(control, true, whole, viewport, outer_scale, presentation_settings_.minimum_content_scale);
+        answer = answer_of(control, true, whole, viewport, outer_scale, presentation_settings().minimum_content_scale);
     }
     set_content_frame(owner, answer.frame);
 
@@ -308,7 +308,7 @@ void SurfaceRoot::check_root_slot() {
     // shown whole).
     OwnerAnswer answer{};
     if (overflowing) {
-        answer = answer_of(*root, false, arranged, slot, 1.0, presentation_settings_.minimum_content_scale);
+        answer = answer_of(*root, false, arranged, slot, 1.0, presentation_settings().minimum_content_scale);
     }
     set_root_frame(answer.frame);
     OverflowRecord record{};

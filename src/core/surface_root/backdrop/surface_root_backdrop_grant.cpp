@@ -116,8 +116,8 @@ WindowBackdropGrant SurfaceRoot::request_backdrop(const WindowBackdropRequest& r
 }
 
 bool SurfaceRoot::refresh_backdrop() {
-    const WindowBackdropConditions conditions{non_opaque_declared_, presentation_settings_.high_contrast,
-                                              presentation_settings_.reduced_transparency};
+    const WindowBackdropConditions conditions{non_opaque_declared_, presentation_settings().high_contrast,
+                                              presentation_settings().reduced_transparency};
     WindowBackdropGrant next = resolve_window_backdrop(backdrop_request_, compositor_state_, conditions);
     const WindowBackdrop previous_backdrop = backdrop_grant_.granted;
     if (next.granted != previous_backdrop && host_services_ != nullptr) {
@@ -244,8 +244,8 @@ SurfaceMaterial SurfaceRoot::backplane_base(const ControlVisualContext& context)
 SurfaceMaterial SurfaceRoot::backplane_material() const {
     ControlVisualContext context;
     context.surface = active_ ? ControlSurfaceState::normal : ControlSurfaceState::deactivated;
-    context.high_contrast = presentation_settings_.high_contrast;
-    context.dark = presentation_settings_.colour_scheme == ColourScheme::dark;
+    context.high_contrast = presentation_settings().high_contrast;
+    context.dark = presentation_settings().colour_scheme == ColourScheme::dark;
     context.host_high_contrast = shown_host_high_contrast();
     SurfaceMaterial material = backplane_base(context);
     return material;
@@ -284,7 +284,7 @@ stxlib::Optional<BackdropChainResolution> SurfaceRoot::backdrop_chain_resolution
         return stxlib::Optional<BackdropChainResolution>::none();
     }
     const BackdropChainResolution resolution =
-        resolve_backdrop_chain(*backdrop_chain_.value(), backdrop_grant_, presentation_settings_.high_contrast);
+        resolve_backdrop_chain(*backdrop_chain_.value(), backdrop_grant_, presentation_settings().high_contrast);
     const stxlib::Optional<BackdropChainResolution> result = stxlib::Optional<BackdropChainResolution>::of(resolution);
     return result;
 }

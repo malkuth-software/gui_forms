@@ -1178,6 +1178,11 @@ void SurfaceRoot::perform_layout() {
 
 void SurfaceRoot::flush() {
     require_root_thread("flush");
+    // A flush is a settle, as perform_layout: an owed presentation's
+    // consequences run first.
+    if (!settle_presentation_effects()) {
+        return;
+    }
     ensure_layout(false);
 }
 void SurfaceRoot::leave_update_scope() {

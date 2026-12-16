@@ -274,8 +274,8 @@ void SurfaceRoot::refresh_focus_ring() {
                            (*active).is_alive() && (*active).effectively_visible();
     if (candidate) {
         ControlVisualContext context;
-        context.high_contrast = presentation_settings_.high_contrast;
-        context.dark = presentation_settings_.colour_scheme == ColourScheme::dark;
+        context.high_contrast = presentation_settings().high_contrast;
+        context.dark = presentation_settings().colour_scheme == ColourScheme::dark;
         context.focused = true;
         context.host_high_contrast = shown_host_high_contrast();
         // The house shape and the theme's say: a theme whose keys take no

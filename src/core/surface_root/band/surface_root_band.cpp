@@ -436,8 +436,8 @@ void SurfaceRoot::refresh_band() {
     if (band_.declared && !hidden) {
         const BandDeclaration themed = (*theme_).window_band(*window);
         ControlVisualContext context;
-        context.high_contrast = presentation_settings_.high_contrast;
-        context.dark = presentation_settings_.colour_scheme == ColourScheme::dark;
+        context.high_contrast = presentation_settings().high_contrast;
+        context.dark = presentation_settings().colour_scheme == ColourScheme::dark;
         context.host_high_contrast = shown_host_high_contrast();
         const ControlVisualRecipe& recipe = (*theme_).resolve(ControlVisualRole::window, context);
         Insets asked{};

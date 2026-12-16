@@ -245,11 +245,11 @@ VisualInspectionSnapshot SurfaceRoot::visual_inspection_snapshot(
     snapshot.display_generation = display_generation_;
     snapshot.client_size = client_extent_.size();
     snapshot.device_scale = scale_;
-    snapshot.text_scale = presentation_settings_.text_scale;
-    snapshot.high_contrast = presentation_settings_.high_contrast;
-    snapshot.reduced_motion = presentation_settings_.reduced_motion;
-    snapshot.sound_enabled = presentation_settings_.sound_enabled;
-    snapshot.assistive_technology_active = presentation_settings_.assistive_technology_active;
+    snapshot.text_scale = presentation_settings().text_scale;
+    snapshot.high_contrast = presentation_settings().high_contrast;
+    snapshot.reduced_motion = presentation_settings().reduced_motion;
+    snapshot.sound_enabled = presentation_settings().sound_enabled;
+    snapshot.assistive_technology_active = presentation_settings().assistive_technology_active;
     snapshot.theme_id = std::string((*theme_).id());
     snapshot.window_active = active_;
     snapshot.window_occluded = occluded_;
