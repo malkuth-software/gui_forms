@@ -1,3 +1,4 @@
+#include "../../client_spanning_bounds.hpp"
 #include "../../../core/collections/array.hpp"
 #include "gui_forms/components/context_menu/context_menu.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -150,6 +151,11 @@ struct ContextMenu::Impl final : public LibraryAllocated {
             set_paint_plane(PaintPlane::overlay);
             border_style = BorderStyle::none;
             set_background(Color::rgba(0, 0, 0, 0));
+        }
+
+        // Over the whole client at each layout (client_spanning_bounds).
+        void arrange(Rect final_bounds) override {
+            Panel::arrange(detail::client_spanning_bounds(*this, final_bounds));
         }
 
         // The menu's owner sees a pointer event on the layer first (a menu

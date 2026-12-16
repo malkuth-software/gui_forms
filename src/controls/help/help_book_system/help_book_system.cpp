@@ -1,3 +1,4 @@
+#include "../../client_spanning_bounds.hpp"
 #include "../../../core/collections/array.hpp"
 #include "gui_forms/controls/help_book_system.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
@@ -46,6 +47,11 @@ public:
         : Control(std::move(stable_id)), system_(&system), window_(&window) {
         focusable = true;
         cursor = stxlib::Optional<CursorKind>::of(CursorKind::help);
+    }
+
+    // Over the whole client at each layout (client_spanning_bounds).
+    void arrange(Rect final_bounds) override {
+        Control::arrange(detail::client_spanning_bounds(*this, final_bounds));
     }
 
     void on_mouse_down(MouseEventArgs& arguments) override {

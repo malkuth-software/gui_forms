@@ -1,3 +1,4 @@
+#include "../client_spanning_bounds.hpp"
 #include "../../core/binding/property_table/local_entries.hpp"
 #include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/callout.hpp"
@@ -88,7 +89,9 @@ public:
 
     [[nodiscard]] Size measure(Size available) override { return available; }
 
-    void arrange(Rect final_bounds) override {
+    void arrange(Rect handed) override {
+        // Over the whole client at each layout (client_spanning_bounds).
+        const Rect final_bounds = detail::client_spanning_bounds(*this, handed);
         arrange_self(final_bounds);
         // A target gone while shown closes the callout (owner_unavailable)
         // instead of placing it against an empty anchor. The layer is held

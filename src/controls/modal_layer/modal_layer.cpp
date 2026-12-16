@@ -1,3 +1,4 @@
+#include "../client_spanning_bounds.hpp"
 #include "../../core/binding/property_table/local_entries.hpp"
 #include "../../core/anatomy/field_tables.hpp"
 #include "gui_forms/controls/modal_layer.hpp"
@@ -84,7 +85,9 @@ Size ModalLayer::measure(Size available) {
     return available;
 }
 
-void ModalLayer::arrange(Rect final_bounds) {
+void ModalLayer::arrange(Rect handed) {
+    // Over the whole client at each layout (client_spanning_bounds).
+    const Rect final_bounds = detail::client_spanning_bounds(*this, handed);
     arrange_self(final_bounds);
     content_bounds_ = Rect{};
     const Control::Ptr content_shown = content();

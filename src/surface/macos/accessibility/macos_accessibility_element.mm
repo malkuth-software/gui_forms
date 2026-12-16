@@ -386,6 +386,36 @@ NSString* const scroll_down_by_page = @"AXScrollDownByPage";
 NSString* const scroll_left_by_page = @"AXScrollLeftByPage";
 NSString* const scroll_right_by_page = @"AXScrollRightByPage";
 
+// The standard actions the element answers through the NSAccessibility
+// protocol's perform methods, by name. Overriding the informal
+// accessibilityActionNames and accessibilityPerformAction: takes these
+// over from AppKit, which then no longer derives them from the perform
+// methods; NSAccessibilityElement has no informal answer to fall back on
+// (asking super raised, and the gate failed fast: every client lost the
+// app at its first action-names query). The element lists and runs them
+// itself, as AppKit would: a perform method the element answers and allows
+// (isAccessibilitySelectorAllowed:).
+struct StandardAction final {
+    SEL selector;
+    NSAccessibilityActionName name;
+};
+
+NSArray* allowed_standard_actions(GUIFormsAccessibilityElement* element) {
+    const StandardAction actions[] = {
+        {@selector(accessibilityPerformPress), NSAccessibilityPressAction},
+        {@selector(accessibilityPerformShowMenu), NSAccessibilityShowMenuAction},
+        {@selector(accessibilityPerformIncrement), NSAccessibilityIncrementAction},
+        {@selector(accessibilityPerformDecrement), NSAccessibilityDecrementAction},
+    };
+    NSMutableArray* const names = [NSMutableArray array];
+    for (const StandardAction& action : actions) {
+        if ([element respondsToSelector:action.selector] && [element isAccessibilitySelectorAllowed:action.selector]) {
+            [names addObject:action.name];
+        }
+    }
+    return names;
+}
+
 // The text a node adds to its help (gui-study items 3, 5 and 8): its
 // shortcuts, item status and type and its length, which AppKit has no
 // attribute for, each after ", ".
@@ -1052,12 +1082,12 @@ std::string extended_help_text(const SemanticNode& node) {
 }
 
 - (NSArray*)answerAccessibilityActionNames {
-    NSArray* const names = [super accessibilityActionNames];
+    NSArray* const names = allowed_standard_actions(self);
     const gui_forms::SemanticScroll* const scroll = _node.scroll.value();
     if (scroll == nullptr || !semantic_has_action(_node, SemanticAction::scroll)) {
         return names;
     }
-    NSMutableArray* const all = names == nil ? [NSMutableArray array] : [names mutableCopy];
+    NSMutableArray* const all = [names mutableCopy];
     if ((*scroll).vertical.scrolls) {
         [all addObject:scroll_up_by_page];
         [all addObject:scroll_down_by_page];
@@ -1085,7 +1115,21 @@ std::string extended_help_text(const SemanticNode& node) {
     } else if ([action isEqualToString:scroll_right_by_page]) {
         request.horizontal = gui_forms::SemanticScrollAmount::large_increment;
     } else {
-        [super accessibilityPerformAction:action];
+        // A standard action runs its perform method, where the element
+        // allows it (allowed_standard_actions); any other name is not the
+        // element's and does nothing.
+        if (![allowed_standard_actions(self) containsObject:action]) {
+            return;
+        }
+        if ([action isEqualToString:NSAccessibilityPressAction]) {
+            static_cast<void>([self accessibilityPerformPress]);
+        } else if ([action isEqualToString:NSAccessibilityShowMenuAction]) {
+            static_cast<void>([self accessibilityPerformShowMenu]);
+        } else if ([action isEqualToString:NSAccessibilityIncrementAction]) {
+            static_cast<void>([self accessibilityPerformIncrement]);
+        } else if ([action isEqualToString:NSAccessibilityDecrementAction]) {
+            static_cast<void>([self accessibilityPerformDecrement]);
+        }
         return;
     }
     const std::string text = gui_forms::semantic_scroll_request_text(request);
