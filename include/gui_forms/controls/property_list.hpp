@@ -86,6 +86,9 @@ public:
     void append_hit_areas(std::vector<HitArea>& areas) const override;
     [[nodiscard]] std::vector<SemanticNode> semantic_virtual_children() const override;
     [[nodiscard]] std::string semantic_virtual_parent_of(const Control& child) const override;
+    // selection: Up, Down, Home, End and the page keys move the selected
+    // row; Tab enters only its editor and reset button.
+    [[nodiscard]] KeyboardNavigation keyboard_navigation() const noexcept override;
     // The names shortened with an ellipsis, each with its full name as its
     // tooltip (as Windows Forms' PropertyGrid shows it).
     [[nodiscard]] std::vector<SemanticNode> tool_tip_items() const override;

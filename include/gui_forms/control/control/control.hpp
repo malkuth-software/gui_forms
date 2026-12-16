@@ -1658,6 +1658,9 @@ public:
     // (the default), or naming no published virtual child, keeps them
     // beside the virtual children.
     [[nodiscard]] virtual std::string semantic_virtual_parent_of(const Control& child) const;
+    // How the keyboard reaches the controls inside this one
+    // (KeyboardNavigation): tab_stops by default.
+    [[nodiscard]] virtual KeyboardNavigation keyboard_navigation() const noexcept;
     // Enters the control's keyboard drag mode (the window's drag engine,
     // roadmap 2.1) on its subject: the begin_keyboard_drag rule action and
     // the move command reach it. True when a keyboard drag started; false
