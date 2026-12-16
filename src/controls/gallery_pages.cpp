@@ -522,9 +522,13 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
     (*window.gallery_status).tab_index = 3U;
     (*window.gallery_diagnostics).tab_index = 4U;
 
-    // The page area: each page's viewport is anchored to all four edges,
-    // keeping its 20-unit left margin.
+    // The page area: each page's viewport fills it, after its 20-unit left
+    // margin (the area's padding). Docked, the viewport follows the area
+    // whatever the command strip above it measures; anchored to all four
+    // edges from its design bounds, it kept the design's 742 units when the
+    // strip, now as tall as its content, left the area shorter.
     const std::shared_ptr<gui_forms::Panel> content = window.gallery_content;
+    (*content).padding = Insets{.left = 20.0, .top = 0.0, .right = 0.0, .bottom = 0.0};
     for (std::size_t index = 0; index < order.size(); ++index) {
         const GalleryPageSpec& spec = *order[index].page;
         const std::string surface_id =
@@ -556,8 +560,7 @@ void build_gallery_shell(GalleryWindow& window, std::shared_ptr<GalleryContext> 
         (*viewport).align_items = LayoutAlignment::flex_start;
         (*viewport).auto_scroll = true;
         (*viewport).visible = index == 0U;
-        (*viewport).set_requested_bounds({20.0, 0.0, 1022.0, 742.0});
-        (*viewport).anchor = AnchorStyles::top | AnchorStyles::bottom | AnchorStyles::left | AnchorStyles::right;
+        (*viewport).dock = DockStyle::fill;
         std::shared_ptr<FlexPanel> page = make_control<FlexPanel>(StableId(surface_id));
         // The shell canvas is a theme class: a familiar theme shows its window face.
         static_cast<void>((*page).add_class("shell-canvas"));
