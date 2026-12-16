@@ -94,8 +94,13 @@ void SurfaceRoot::set_compositor_state(const CompositorState& state, bool host_p
         static_cast<void>(refresh_backdrop());
         return;
     }
-    // Resolves the grant again after presentation_changed is raised.
+    // The settings are recorded (their consequences run at the settle);
+    // the report's compositor state is granted now, from the settings as
+    // they compose (refresh_backdrop reads presentation_settings), as for a
+    // report that changes no setting. Last: a handler may destroy the
+    // window.
     set_host_presentation(settings);
+    static_cast<void>(refresh_backdrop());
 }
 
 WindowBackdropGrant SurfaceRoot::request_backdrop(const WindowBackdropRequest& request) {
