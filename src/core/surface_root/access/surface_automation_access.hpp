@@ -16,6 +16,8 @@
 
 #include "gui_forms/surface_root/surface_root.hpp"
 
+#include <cstdint>
+
 namespace gui_forms::detail {
 
 class SurfaceAutomationAccess final {
@@ -33,14 +35,19 @@ public:
         return line;
     }
     // A model session's presentation layer over the program's overrides:
-    // composed with them, never written into them; an empty record drops
-    // it. std::invalid_argument when the composed settings are not valid
-    // (validate_presentation_settings), changing nothing.
+    // composed with them at the next settle, never written into them; an
+    // empty record drops it. std::invalid_argument when a field is out of
+    // range (validate_presentation_settings), changing nothing.
     static void set_session_presentation(SurfaceRoot& root, const PresentationOverrides& overrides) {
         root.set_session_presentation(overrides);
     }
     [[nodiscard]] static const PresentationOverrides& session_presentation(const SurfaceRoot& root) noexcept {
         return root.session_presentation_;
+    }
+    // How many times the window composed its presentation layers (once per
+    // settle that had a write to compose).
+    [[nodiscard]] static std::uint64_t presentation_compositions(const SurfaceRoot& root) noexcept {
+        return root.presentation_compositions_;
     }
     // Whether the shown ring pulses (motion runs and the theme's colours are
     // not high contrast's one solid colour), as the last settle left it.

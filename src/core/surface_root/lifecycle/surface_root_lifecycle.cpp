@@ -473,19 +473,41 @@ PresentationSettings SurfaceRoot::composed_presentation(const PresentationSettin
     return composed;
 }
 
+namespace {
+
+// A layer's fields are refused at the write when one is out of range: each
+// is checked on settings known to be valid (a window's own), so the check
+// decides nothing about what is shown.
+void validate_presentation_layer(const PresentationSettings& valid, const PresentationOverrides& layer) {
+    validate_presentation_settings(overridden_presentation(valid, layer));
+}
+
+} // namespace
+
+void SurfaceRoot::owe_presentation() noexcept {
+    // Recorded at the write; the layers are composed once, at the next
+    // settle (compose_owed_presentation), however many writes came first.
+    presentation_owed_ = true;
+    request_paint_wake();
+}
+
+bool SurfaceRoot::compose_owed_presentation() {
+    if (!presentation_owed_) {
+        return true;
+    }
+    presentation_owed_ = false;
+    ++presentation_compositions_;
+    const PresentationSettings effective = composed_presentation(presentation_base_, presentation_overrides());
+    // False when a presentation_changed handler closed the window.
+    const bool alive = apply_presentation(effective);
+    return alive;
+}
+
 void SurfaceRoot::set_session_presentation(const PresentationOverrides& overrides) {
     require_root_thread("session presentation");
-    const PresentationOverrides saved = session_presentation_;
+    validate_presentation_layer(presentation_base_, overrides);
     session_presentation_ = overrides;
-    const PresentationSettings effective = composed_presentation(presentation_base_, presentation_overrides());
-    try {
-        validate_presentation_settings(effective);
-    } catch (...) {
-        session_presentation_ = saved;
-        throw;
-    }
-    // Last: a presentation_changed handler may destroy the window.
-    static_cast<void>(apply_presentation(effective));
+    owe_presentation();
 }
 
 void SurfaceRoot::set_presentation_settings(PresentationSettings settings) {
@@ -493,17 +515,13 @@ void SurfaceRoot::set_presentation_settings(PresentationSettings settings) {
     validate_presentation_settings(settings);
     // The host's fact stands whatever settings the application passes.
     settings.assistive_technology_active = compositor_state_.assistive_technology;
-    const PresentationSettings effective = composed_presentation(settings, presentation_overrides());
-    validate_presentation_settings(effective);
     presentation_base_ = settings;
-    // Last: a presentation_changed handler may destroy the window.
-    static_cast<void>(apply_presentation(effective));
+    owe_presentation();
 }
 
 void SurfaceRoot::set_presentation_overrides(const PresentationOverrides& overrides) {
     require_root_thread("presentation overrides");
-    const PresentationSettings effective = composed_presentation(presentation_base_, &overrides);
-    validate_presentation_settings(effective);
+    validate_presentation_layer(presentation_base_, overrides);
     if (overrides.empty()) {
         if (overrides_) {
             (*overrides_).presentation = PresentationOverrides{};
@@ -512,8 +530,7 @@ void SurfaceRoot::set_presentation_overrides(const PresentationOverrides& overri
     } else {
         edit_overrides().presentation = overrides;
     }
-    // Last: a presentation_changed handler may destroy the window.
-    static_cast<void>(apply_presentation(effective));
+    owe_presentation();
 }
 
 void SurfaceRoot::set_host_presentation(PresentationSettings settings) {

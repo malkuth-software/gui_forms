@@ -6888,6 +6888,13 @@ void SurfaceRoot::ensure_layout(bool read_barrier) {
         }
         return;
     }
+    // Presentation written since the last settle is composed first, once,
+    // so this settle resolves, lays out and draws for it.
+    if (presentation_owed_ && !laying_out()) {
+        if (!compose_owed_presentation()) {
+            return;
+        }
+    }
     settle_dirty();
     if (scale_settle_owed_ && !laying_out()) {
         // A window closed by an on_scale_settled override touches nothing
