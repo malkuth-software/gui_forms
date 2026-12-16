@@ -7,6 +7,13 @@ if(CMAKE_HOST_SYSTEM_NAME STREQUAL "Darwin")
     endif()
 endif()
 project(GUIForms VERSION 1.0.6 LANGUAGES C CXX)
+# The compilation database: tools/api_reference.py --build compiles the
+# public headers with one unit's flags from it, and the clang-tidy and STXC
+# gates read it. On by default for a top-level tree; a parent project or
+# -DCMAKE_EXPORT_COMPILE_COMMANDS=OFF decides otherwise.
+if(PROJECT_IS_TOP_LEVEL AND NOT DEFINED CMAKE_EXPORT_COMPILE_COMMANDS)
+    set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+endif()
 
 # The browser target's compiler is the pinned emsdk's clang
 # (cmake/emscripten.cmake checks the release); every other target is LLVM 23.1.
