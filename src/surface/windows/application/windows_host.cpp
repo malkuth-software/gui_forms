@@ -2519,6 +2519,16 @@ public:
             gui_forms::detail::BoundMemberFunction<
                 void (WindowsHostState::*)() noexcept>(
                     *this, &WindowsHostState::request_render_wake));
+        // What this host reports to the window's draw trace: every
+        // InvalidateRect of damage, each WM_PAINT with its update region
+        // and duration, and each band blit it presents without one.
+        DrawTraceHostReport draw_report{};
+        draw_report.host = "windows";
+        draw_report.invalidations = true;
+        draw_report.draws = true;
+        draw_report.draw_rectangles = true;
+        draw_report.draw_durations = true;
+        (*model_).declare_draw_trace_host(draw_report);
         // A frame request made outside the frame poll (a Timer restarted
         // from another window's callback, the idle frames a paint arms)
         // posts schedule_wake_message, whose handler polls and re-arms. The
@@ -3417,6 +3427,7 @@ public:
         if (dc == nullptr) {
             return;
         }
+        const std::chrono::steady_clock::time_point band_started = std::chrono::steady_clock::now();
 #if defined(GUI_FORMS_WINDOWS_TRANSACTIONAL_DIB)
         static_cast<void>(raster_.publish_band(dc, band_rects_));
 #else
@@ -3425,7 +3436,59 @@ public:
         }
 #endif
         ReleaseDC(hwnd_, dc);
+        if ((*model_).draw_traced()) {
+            note_traced_present(band_started, band_rects_);
+        }
         present_invalidation_overlay();
+    }
+
+    // The window's draw trace (MCP inspect "draw"): a present this host
+    // made with no WM_PAINT, of the device rectangles `areas`, begun at
+    // `started`.
+    void note_traced_present(std::chrono::steady_clock::time_point started, std::span<const RECT> areas) {
+        DrawTraceDraw traced{};
+        traced.kind = DrawTraceDrawKind::host_present;
+        traced.started = started;
+        DamageRegion bounds{};
+        for (const RECT& area : areas) {
+            const Rect logical = logical_rect(area);
+            traced.rectangles.push_back(logical);
+            bounds.add(logical);
+        }
+        traced.bounds = bounds.bounds();
+        const std::chrono::nanoseconds spent = std::chrono::duration_cast<std::chrono::nanoseconds>(
+            std::chrono::steady_clock::now() - started);
+        traced.duration_nanoseconds = static_cast<std::uint64_t>(spent.count());
+        (*model_).note_draw(traced);
+    }
+
+    // The window's draw trace: the update region a WM_PAINT is about to
+    // draw, read before BeginPaint validates it, into `traced` (its bounds
+    // and rectangles, logical).
+    void read_traced_update_region(DrawTraceDraw& traced) {
+        RECT update{};
+        if (GetUpdateRect(hwnd_, &update, FALSE) != FALSE) {
+            traced.bounds = logical_rect(update);
+        }
+        HRGN region = CreateRectRgn(0, 0, 0, 0);
+        if (region == nullptr) {
+            return;
+        }
+        const int kind = GetUpdateRgn(hwnd_, region, FALSE);
+        if (kind == SIMPLEREGION || kind == COMPLEXREGION) {
+            const DWORD bytes = GetRegionData(region, 0, nullptr);
+            // RGNDATA needs DWORD alignment, so the buffer is held in DWORDs.
+            std::vector<DWORD> storage((bytes + sizeof(DWORD) - 1U) / sizeof(DWORD));
+            RGNDATA* data = reinterpret_cast<RGNDATA*>(storage.data());
+            if (bytes != 0U && GetRegionData(region, bytes, data) == bytes) {
+                const RECT* rectangles = reinterpret_cast<const RECT*>((*data).Buffer);
+                const DWORD count = (*data).rdh.nCount;
+                for (DWORD index = 0; index < count; ++index) {
+                    traced.rectangles.push_back(logical_rect(rectangles[index]));
+                }
+            }
+        }
+        DeleteObject(region);
     }
 
     // The invalidation overlay at present time (invalidation_overlay.hpp):
@@ -4154,12 +4217,17 @@ private:
         // them as one update region, so distant changes do not repaint what
         // lies between them.
         const std::span<const Rect> rectangles = damage.rectangles();
+        // The window's draw trace notes each rectangle asked of Windows.
+        const bool draw_traced = (*model_).draw_traced();
         for (std::size_t index = 0; index < rectangles.size(); ++index) {
             pending_damage_.add(rectangles[index]);
             const RECT native_damage = device_rect(rectangles[index]);
             if (native_damage.right > native_damage.left &&
                 native_damage.bottom > native_damage.top) {
                 InvalidateRect(hwnd_, &native_damage, FALSE);
+                if (draw_traced) {
+                    (*model_).note_draw_invalidation(logical_rect(native_damage));
+                }
             }
         }
         if (poll) {
@@ -4865,6 +4933,15 @@ private:
     void paint() {
         // Re-entry guard over the whole WM_PAINT (callback lifetimes), the first-frame copy included.
         const gui_forms::host::DrawReentryGuard reentry(drawing_, "windows.paint");
+        // The window's draw trace (MCP inspect "draw"): the update region
+        // this WM_PAINT draws, read before anything validates it.
+        const bool draw_traced = model_ && (*model_).draw_traced();
+        DrawTraceDraw traced{};
+        traced.kind = DrawTraceDrawKind::platform_paint;
+        traced.started = std::chrono::steady_clock::now();
+        if (draw_traced && hwnd_ != nullptr) {
+            read_traced_update_region(traced);
+        }
         bool copied_first = false;
         if (first_show_copy_pending_) {
             first_show_copy_pending_ = false;
@@ -4874,6 +4951,12 @@ private:
         first_paint_pending_ = false;
         const std::chrono::steady_clock::time_point painting = std::chrono::steady_clock::now();
         const bool presented = copied_first || paint_frame();
+        if (draw_traced && model_) {
+            const std::chrono::nanoseconds spent = std::chrono::duration_cast<std::chrono::nanoseconds>(
+                std::chrono::steady_clock::now() - traced.started);
+            traced.duration_nanoseconds = static_cast<std::uint64_t>(spent.count());
+            (*model_).note_draw(traced);
+        }
         // A first paint that presented nothing shows the window without a
         // frame: an error, logged as on the other hosts (first_frame_show_log.hpp).
         if (first_paint && !presented) {

@@ -395,6 +395,16 @@ void link_view_categories() noexcept {
         }
         (*_model).set_dispatch_wake_handler(DrainPostedWorkWake(self));
         (*_model).set_paint_wake_handler(CollectDamageWake<gui_forms::detail::FrameTurn::repaint>(self));
+        // What this view reports to the window's draw trace: every
+        // invalidation it asks of AppKit, and each drawRect: with its
+        // rectangles and duration.
+        gui_forms::DrawTraceHostReport drawReport{};
+        drawReport.host = "macos";
+        drawReport.invalidations = true;
+        drawReport.draws = true;
+        drawReport.draw_rectangles = true;
+        drawReport.draw_durations = true;
+        (*_model).declare_draw_trace_host(drawReport);
         // A frame request made outside this view's own wakes (a Timer
         // restarted from posted work or another window's callback, idle
         // frames armed while painting) re-arms the wake timer through a

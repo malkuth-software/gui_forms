@@ -38,6 +38,7 @@
 #include "gui_forms/surface_root/interaction/interaction_snapshot.hpp"
 #include "gui_forms/surface_root/tool_tips/tool_tips.hpp"
 #include "gui_forms/surface_root/requests/surface_requests.hpp"
+#include "gui_forms/surface_root/draw_trace/draw_trace.hpp"
 #include "gui_forms/visual_inspection/types/visual_inspection_types.hpp"
 #include "gui_forms/types/platform_types/platform_types.hpp"
 
@@ -1236,6 +1237,31 @@ public:
     // once the band draws nothing). Empty while the band is painted into the
     // raster. UI thread.
     [[nodiscard]] DamageRegion take_band_presentation();
+    // The draw trace (draw_trace.hpp; the MCP inspect section "draw"):
+    // turned on keeping the newest `frames` frames (at most
+    // maximum_draw_trace_frames; one already on keeps its newest frames up
+    // to the new count), or off with 0, which drops what it kept. While it
+    // is on, take_damage and take_band_presentation record what they hand
+    // the host, notify_presented closes the frame, and the host's notes
+    // (note_draw_invalidation, note_draw) join it. UI thread.
+    void set_draw_trace(std::size_t frames);
+    // The frames the trace keeps; 0 while it is off.
+    [[nodiscard]] std::size_t draw_trace_limit() const noexcept;
+    // Whether the trace is on: a host tests this before building a note.
+    [[nodiscard]] bool draw_traced() const noexcept { return draw_trace_ != nullptr; }
+    // Copies the kept frames into `frames` (cleared first), oldest first;
+    // nothing while the trace is off. UI thread.
+    void read_draw_trace(std::vector<DrawTraceFrame>& frames) const;
+    // What the attached host reports (DrawTraceHostReport); declared when
+    // it attaches, kept whether or not the trace is on. UI thread.
+    void declare_draw_trace_host(const DrawTraceHostReport& report) noexcept { draw_trace_host_ = report; }
+    [[nodiscard]] const DrawTraceHostReport& draw_trace_host() const noexcept { return draw_trace_host_; }
+    // A rectangle the host asked the platform to invalidate (window logical
+    // units, as asked). Nothing while the trace is off. UI thread.
+    void note_draw_invalidation(Rect rect);
+    // One draw of the platform or the host (DrawTraceDraw), joining the
+    // newest frame. Nothing while the trace is off. UI thread.
+    void note_draw(const DrawTraceDraw& draw);
     // The band's strips in whole device pixels at `scale` in a frame of
     // `width` by `height` (the corners' reach included where the host
     // rounds the window), apart from one another: the areas a present
@@ -4885,6 +4911,26 @@ private:
     // The invalidation trace's newest lines, oldest first, kept only while
     // the trace is on (invalidation_trace).
     std::vector<std::string> invalidation_trace_{};
+    // The draw trace (set_draw_trace), made when it is turned on and
+    // dropped when it is turned off: the kept frames, newest last, at most
+    // `limit`; `next_sequence` numbers the next frame opened.
+    struct DrawTraceState final : public LibraryAllocated {
+        std::deque<DrawTraceFrame> frames{};
+        std::size_t limit{};
+        std::uint64_t next_sequence{1};
+    };
+    std::unique_ptr<DrawTraceState> draw_trace_{};
+    DrawTraceHostReport draw_trace_host_{};
+    // The frame the window's own notes join: the newest, or a new one when
+    // the newest was drawn or presented. Only while the trace is on.
+    DrawTraceFrame& open_draw_frame();
+    // Records damage taken from plane `plane_index` (take_damage) or the
+    // band's strips (take_band_presentation); nothing while the trace is
+    // off or the region is empty.
+    void note_draw_damage(std::size_t plane_index, const DamageRegion& damage);
+    void note_draw_band(const DamageRegion& band);
+    // notify_presented: the newest frame is on the screen.
+    void note_draw_presented() noexcept;
     // While release_tree detaches the tree for the window's destruction:
     // nothing will be presented again, so the detach places no damage
     // (whose bounds would resolve the controls' looks outside any settle).

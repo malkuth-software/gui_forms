@@ -755,6 +755,7 @@ add_library(gui_forms_core STATIC
     src/core/presentation/backdrop/backdrop_chain.cpp
     src/core/window/band/window_band.cpp
     src/core/surface_root/band/surface_root_band.cpp
+    src/core/surface_root/draw_trace/surface_root_draw_trace.cpp
     src/core/surface_root/focus_ring/surface_root_focus_ring.cpp
     src/core/presentation/band/window_band_names.cpp
     src/core/window/model_sign/model_veil.cpp

@@ -222,6 +222,23 @@ bool add_present_box(const CGRect rect, const double scaleX, const double scaleY
                  presentation:presentation.presented ? YES : NO
                      duration:presentation.elapsed_nanoseconds];
     }
+    // The window's draw trace (MCP inspect "draw"): AppKit's dirty
+    // rectangle, the rectangles it is drawing and the draw's duration.
+    if ((*_model).draw_traced()) {
+        gui_forms::DrawTraceDraw traced{};
+        traced.kind = gui_forms::DrawTraceDrawKind::platform_paint;
+        traced.started = started;
+        traced.bounds = GFRect{dirtyRect.origin.x, dirtyRect.origin.y, dirtyRect.size.width, dirtyRect.size.height};
+        const NSRect* tracedRects = nullptr;
+        NSInteger tracedCount = 0;
+        [self getRectsBeingDrawn:&tracedRects count:&tracedCount];
+        for (NSInteger index = 0; index < tracedCount; ++index) {
+            const NSRect rect = tracedRects[index];
+            traced.rectangles.push_back(GFRect{rect.origin.x, rect.origin.y, rect.size.width, rect.size.height});
+        }
+        traced.duration_nanoseconds = presentation.elapsed_nanoseconds;
+        (*_model).note_draw(traced);
+    }
     [self completeFrameCaptureIfDue:dirtyRect
                           presented:(presentation.presented && painted.receipt.present()) ? YES : NO];
     // The first-frame show (first_frame_show.hpp): a presented frame
@@ -995,6 +1012,7 @@ bool add_present_box(const CGRect rect, const double scaleX, const double scaleY
         if (packed) {
             _presentCompact.resize(boxRow * box.height);
             for (std::size_t row = 0U; row < box.height; ++row) {
+                // index: row `row` of the packed box, inside the boxRow * box.height bytes sized above.
                 std::memcpy(_presentCompact.data() + row * boxRow, first + row * rowBytes, boxRow);
             }
             source = _presentCompact.data();

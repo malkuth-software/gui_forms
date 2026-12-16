@@ -1027,6 +1027,7 @@ bool SurfaceRoot::notify_presented(PaintReceipt receipt,
                               std::uint64_t duration_nanoseconds,
                               PresentedArea presented) {
     require_root_thread("paint presentation release");
+    note_draw_presented();
     // The copy happened whether or not the receipt is newer (a tick that only
     // presents live frames repeats the presented revision).
     metrics_.record_screen_copy(presented.copy_nanoseconds);

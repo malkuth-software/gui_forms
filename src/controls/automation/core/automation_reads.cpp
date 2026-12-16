@@ -14,10 +14,13 @@
 #include "stxlib/rounding.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <span>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace gui_forms::automation::detail {
@@ -238,6 +241,121 @@ void invalidation_section(void* context, const InspectRequest& request, std::str
     }
     for (const std::string& line : (*request.window).invalidation_trace()) {
         text += line + "\n";
+    }
+}
+
+// The draw trace's rectangles as "x,y wxh; ...", "none" for an empty list.
+std::string rect_list_text(std::span<const Rect> rectangles) {
+    if (rectangles.empty()) {
+        return std::string("none");
+    }
+    std::string text{};
+    for (std::size_t index = 0U; index < rectangles.size(); ++index) {
+        if (index != 0U) {
+            text += "; ";
+        }
+        text += rect_text(rectangles[index]);
+    }
+    return text;
+}
+
+// Milliseconds from `origin` to `time`, as text.
+std::string trace_offset_text(FrameTime origin, FrameTime time) {
+    const std::chrono::nanoseconds since = std::chrono::duration_cast<std::chrono::nanoseconds>(time - origin);
+    const double milliseconds = static_cast<double>(since.count()) / 1'000'000.0;
+    std::string text = "+" + number_text(milliseconds) + " ms";
+    return text;
+}
+
+const char* draw_kind_text(DrawTraceDrawKind kind) noexcept {
+    switch (kind) {
+    case DrawTraceDrawKind::platform_paint:
+        return "platform paint";
+    case DrawTraceDrawKind::host_present:
+        return "host present";
+    case DrawTraceDrawKind::platform_expose:
+        return "platform expose";
+    default:
+        return "unknown";
+    }
+}
+
+// One kept frame of the draw trace, its times from `origin`, the parts the
+// host does not report as n/a (`host`).
+void draw_frame_text(const DrawTraceFrame& frame, const DrawTraceHostReport& host, FrameTime origin,
+                     std::string& text) {
+    text += "frame " + std::to_string(frame.sequence) + " " + trace_offset_text(origin, frame.opened) +
+            (frame.presented ? ", presented" : ", not presented") + "\n";
+    text += "  overlay: " + rect_list_text(frame.overlay) + "\n";
+    text += "  content: " + rect_list_text(frame.content) + "\n";
+    text += "  band: " + rect_list_text(frame.band) + "\n";
+    text += "  invalidated: " + (host.invalidations ? rect_list_text(frame.invalidated) : std::string("n/a")) + "\n";
+    if (!host.draws) {
+        text += "  drawn: n/a\n";
+    } else if (frame.draws.empty()) {
+        text += "  drawn: none\n";
+    }
+    for (const DrawTraceDraw& draw : frame.draws) {
+        text += "  drawn: " + std::string(draw_kind_text(draw.kind)) + " " + trace_offset_text(origin, draw.started) +
+                ", bounds " + rect_text(draw.bounds) + ", rects " +
+                (host.draw_rectangles ? rect_list_text(draw.rectangles) : std::string("n/a")) + ", " +
+                (host.draw_durations
+                     ? number_text(static_cast<double>(draw.duration_nanoseconds) / 1'000'000.0) + " ms"
+                     : std::string("duration n/a")) +
+                "\n";
+    }
+    if (frame.rectangles_dropped != 0U) {
+        text += "  dropped: " + std::to_string(frame.rectangles_dropped) + " past " +
+                std::to_string(maximum_draw_trace_rectangles) + " a list\n";
+    }
+}
+
+// The draw trace (SurfaceRoot::set_draw_trace), turned on and off with
+// inspect's draw argument: the host and what it reports, then the newest
+// kept frames that fit the section, oldest first.
+void draw_section(void* context, const InspectRequest& request, std::string& text) {
+    static_cast<void>(context);
+    const Window& window = *request.window;
+    const DrawTraceHostReport& host = window.draw_trace_host();
+    const std::size_t limit = window.draw_trace_limit();
+    text += "host " + std::string(host.host == nullptr ? "unreported" : host.host) + ": invalidations " +
+            (host.invalidations ? "reported" : "n/a") + ", draws " + (host.draws ? "reported" : "n/a") +
+            ", draw rects " + (host.draw_rectangles ? "reported" : "n/a") + ", durations " +
+            (host.draw_durations ? "reported" : "n/a") + "\n";
+    if (limit == 0U) {
+        text += "the draw trace is off: inspect with draw \"on\" or a number of frames turns it on for this "
+                "session\n";
+        return;
+    }
+    std::vector<DrawTraceFrame> frames{};
+    window.read_draw_trace(frames);
+    text += "the draw trace keeps the last " + std::to_string(limit) + " frames; " + std::to_string(frames.size()) +
+            " kept\n";
+    if (frames.empty()) {
+        return;
+    }
+    // Newest first into the budget, then written oldest first.
+    const FrameTime origin = frames.front().opened;
+    const std::size_t budget = inspect_section_limit - 1024U;
+    std::vector<std::string> blocks{};
+    std::size_t used = text.size();
+    std::size_t index = frames.size();
+    while (index > 0U) {
+        --index;
+        std::string block{};
+        draw_frame_text(frames[index], host, origin, block);
+        if (used + block.size() > budget) {
+            ++index;
+            break;
+        }
+        used += block.size();
+        blocks.push_back(std::move(block));
+    }
+    if (index != 0U) {
+        text += "... " + std::to_string(index) + " older frames left out\n";
+    }
+    for (std::vector<std::string>::const_reverse_iterator block = blocks.crbegin(); block != blocks.crend(); ++block) {
+        text += *block;
     }
 }
 
@@ -878,8 +996,60 @@ ToolReply capture_tool(AutomationCore& core, Window& window, const JsonValue& ar
     return reply;
 }
 
+// Reads inspect's draw argument: "on" (the trace's frames kept as they
+// are, or default_draw_trace_frames when it is off), "off", or a number of
+// frames (0 for off). False, with `reply` filled, for any other value;
+// `frames` is left alone when there is no argument (`given` false).
+bool read_draw_argument(const Window& window, const JsonValue& arguments, bool& given, std::size_t& frames,
+                        ToolReply& reply) {
+    given = false;
+    const std::optional<std::string> word = text_member(arguments, "draw");
+    if (word.has_value()) {
+        given = true;
+        if (*word == "off") {
+            frames = 0U;
+            return true;
+        }
+        if (*word == "on") {
+            const std::size_t kept = window.draw_trace_limit();
+            frames = kept == 0U ? default_draw_trace_frames : kept;
+            return true;
+        }
+        reply = ToolReply::failure(ToolError::invalid_arguments, "draw is \"on\", \"off\" or a number of frames",
+                                   "draw: \"on\", \"off\", or 1 to " + std::to_string(maximum_draw_trace_frames));
+        return false;
+    }
+    const std::optional<double> count = number_member(arguments, "draw");
+    if (!count.has_value()) {
+        return true;
+    }
+    const double wanted = *count;
+    const bool whole = std::isfinite(wanted) && wanted >= 0.0 &&
+                       wanted <= static_cast<double>(maximum_draw_trace_frames) && std::floor(wanted) == wanted;
+    if (!whole) {
+        reply = ToolReply::failure(ToolError::invalid_arguments,
+                                   "draw's frames are a whole number from 0 to " +
+                                       std::to_string(maximum_draw_trace_frames));
+        return false;
+    }
+    given = true;
+    frames = static_cast<std::size_t>(wanted);
+    return true;
+}
+
 ToolReply inspect_tool(AutomationCore& core, Window& window, const JsonValue& arguments,
                        std::string_view arguments_json) {
+    bool draw_given = false;
+    std::size_t draw_frames = 0U;
+    ToolReply draw_refusal{};
+    if (!read_draw_argument(window, arguments, draw_given, draw_frames, draw_refusal)) {
+        return draw_refusal;
+    }
+    // The trace changes before the sections are read, so a draw section in
+    // the same call reports the new state.
+    if (draw_given) {
+        window.set_draw_trace(draw_frames);
+    }
     std::vector<FlatNode> nodes{};
     core.flatten_window(window, nodes);
     ToolReply refusal{};
@@ -895,6 +1065,9 @@ ToolReply inspect_tool(AutomationCore& core, Window& window, const JsonValue& ar
                 sections.push_back(item.text);
             }
         }
+    }
+    if (sections.empty() && draw_given) {
+        sections = {"draw"};
     }
     if (sections.empty()) {
         if (index == no_parent) {
@@ -1029,6 +1202,11 @@ void register_core_inspect_sections(ToolRegistry& tools) {
                                                 &string_section<&interaction_section>, nullptr));
     static_cast<void>(tools.add_inspect_section("invalidation", "the window's newest invalidation trace lines",
                                                 &string_section<&invalidation_section>, nullptr));
+    static_cast<void>(tools.add_inspect_section("draw",
+                                                "per presented frame: the damage handed to the host (overlay, "
+                                                "content, band), what the host asked the platform to invalidate "
+                                                "and what the platform drew; on and off with draw",
+                                                &string_section<&draw_section>, nullptr));
     static_cast<void>(tools.add_inspect_section("session", "the host session's counters", &string_section<&session_section>, nullptr));
     static_cast<void>(tools.add_inspect_section("schema", "the node's role, actions and descriptions",
                                                 &string_section<&schema_section>, nullptr));

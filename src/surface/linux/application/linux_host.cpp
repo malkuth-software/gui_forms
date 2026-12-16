@@ -718,6 +718,29 @@ namespace {
 // then stays empty. `scrolls` are the host scrolls the raster's pixels
 // took since the last present (device pixels), applied before the damage
 // where the path can move presented pixels.
+// The window's draw trace: a present of the device rectangles `sent`,
+// begun at `started`, in logical units.
+void note_traced_present(NativeWindow& window, const std::chrono::steady_clock::time_point started,
+                         const std::span<const presentation::PresentRect> sent) {
+  const double scale = window.scale();
+  gui_forms::DrawTraceDraw traced{};
+  traced.kind = gui_forms::DrawTraceDrawKind::host_present;
+  traced.started = started;
+  DamageRegion bounds{};
+  for (const presentation::PresentRect& device : sent) {
+    const Rect logical{static_cast<double>(device.left) / scale, static_cast<double>(device.top) / scale,
+                       static_cast<double>(device.right - device.left) / scale,
+                       static_cast<double>(device.bottom - device.top) / scale};
+    traced.rectangles.push_back(logical);
+    bounds.add(logical);
+  }
+  traced.bounds = bounds.bounds();
+  const std::chrono::nanoseconds spent = std::chrono::duration_cast<std::chrono::nanoseconds>(
+      std::chrono::steady_clock::now() - started);
+  traced.duration_nanoseconds = static_cast<std::uint64_t>(spent.count());
+  (*window.entry.model).note_draw(traced);
+}
+
 bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect> requested,
                                PresentedArea& copied,
                                std::span<const presentation::PresentScroll> scrolls = {}) {
@@ -811,6 +834,7 @@ bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect>
   window.copy_path.copied = &copied;
   // The extended sync counter odd while the frame is sent and even after,
   // so the compositor times it (NativeWindow::begin_frame_sync).
+  const std::chrono::steady_clock::time_point present_started = std::chrono::steady_clock::now();
   window.begin_frame_sync();
   const presentation::PresentReport report = presenter.present(frame);
   window.end_frame_sync();
@@ -820,6 +844,11 @@ bool present_raster_rectangles(NativeWindow& window, const std::span<const Rect>
     copied.rectangles += report.rects;
   }
   const bool presented = report.outcome == presentation::PresentOutcome::presented;
+  // The window's draw trace (MCP inspect "draw"): X11 draws nothing on its
+  // own, so a draw is this present, of the rectangles it sent.
+  if (presented && (*window.entry.model).draw_traced()) {
+    note_traced_present(window, present_started, window.present_rects);
+  }
   return presented;
 }
 
@@ -1756,6 +1785,16 @@ void NativeWindow::report_window_state() {
 void NativeWindow::attach() {
   (*entry.model).set_dispatch_wake_handler(Wake{runtime.wake_channel});
   (*entry.model).set_paint_wake_handler(Wake{runtime.wake_channel});
+  // What this host reports to the window's draw trace: X11 asks the server
+  // to invalidate nothing (n/a); a draw is each present with its
+  // rectangles and duration, and each Expose.
+  gui_forms::DrawTraceHostReport draw_report{};
+  draw_report.host = "x11";
+  draw_report.invalidations = false;
+  draw_report.draws = true;
+  draw_report.draw_rectangles = true;
+  draw_report.draw_durations = true;
+  (*entry.model).declare_draw_trace_host(draw_report);
   // A frame request made outside this window's poll (a Timer restarted from
   // another window's callback, idle frames armed while painting) writes the
   // wake pipe, so that the wait in Runtime::step ends and the next turn
@@ -2166,6 +2205,15 @@ void NativeWindow::event(XEvent &event) {
                        static_cast<double>(event.xexpose.y) / scale(),
                        static_cast<double>(event.xexpose.width) / scale(),
                        static_cast<double>(event.xexpose.height) / scale()};
+    // The window's draw trace: the area the X server reported exposed.
+    if ((*entry.model).draw_traced()) {
+      gui_forms::DrawTraceDraw traced{};
+      traced.kind = gui_forms::DrawTraceDrawKind::platform_expose;
+      traced.started = std::chrono::steady_clock::now();
+      traced.bounds = exposed;
+      traced.rectangles.push_back(exposed);
+      (*entry.model).note_draw(traced);
+    }
     if (first_show_copy_pending) {
       // The first Expose burst after a show the first frame released: the
       // raster holds that frame, so each exposed rectangle is copied, with

@@ -93,6 +93,12 @@ Related types
      - One window's display timing as its host last reported it (design note frame-source, section 2): frames are shown at presentation_phase + k \* refresh_period for whole k.
    * - :cpp:class:`DisplayTimingEstimator <gui_forms::DisplayTimingEstimator>`
      - Display timing measured from the times a host's presentations completed, for a host whose system reports no timing (design note frame-source, section 4): an X11 copy presenter without Present, the shared single-surface manager, a vertical-blank waiter that stamps each refresh.
+   * - :cpp:class:`DrawTraceDraw <gui_forms::DrawTraceDraw>`
+     - One draw, in window logical units, origin top left.
+   * - :cpp:class:`DrawTraceFrame <gui_forms::DrawTraceFrame>`
+     - One frame: the notes from the first damage the window handed out after the previous frame was drawn or presented, up to the next such damage.
+   * - :cpp:class:`DrawTraceHostReport <gui_forms::DrawTraceHostReport>`
+     - What the attached host reports to the trace (declared once it attaches, SurfaceRoot::declare_draw_trace_host).
    * - :cpp:class:`FocusedControlChange <gui_forms::FocusedControlChange>`
      - Focus moved from one control to another (or to or from none) through request_focus.
    * - :cpp:class:`FocusScopeChange <gui_forms::FocusScopeChange>`
@@ -1085,6 +1091,100 @@ Related types
    .. cpp:member:: constexpr std::size_t agreeing_intervals
 
       Default: ``8U``.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: DrawTraceDraw final
+
+   ``#include <gui_forms/surface_root/draw_trace/draw_trace.hpp>`` (:src:`source <include/gui_forms/surface_root/draw_trace/draw_trace.hpp>`)
+
+   One draw, in window logical units, origin top left.
+
+   .. cpp:member:: DrawTraceDrawKind kind
+
+      Default: ``{DrawTraceDrawKind::platform_paint}``.
+
+   .. cpp:member:: FrameTime started
+
+   .. cpp:member:: Rect bounds
+
+      The area the draw covered (macOS drawRect:'s dirty rectangle, Windows' update rectangle, the bounds of a present's rectangles).
+
+   .. cpp:member:: std::vector<Rect> rectangles
+
+      The platform's rectangles within it (getRectsBeingDrawn:count:, the Windows update region, a present's rectangles); empty when the host reports none (DrawTraceHostReport::draw_rectangles).
+
+   .. cpp:member:: std::uint64_t duration_nanoseconds
+
+      0 when the host reports none (DrawTraceHostReport::draw_durations).
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: DrawTraceFrame final
+
+   ``#include <gui_forms/surface_root/draw_trace/draw_trace.hpp>`` (:src:`source <include/gui_forms/surface_root/draw_trace/draw_trace.hpp>`)
+
+   One frame: the notes from the first damage the window handed out after the previous frame was drawn or presented, up to the next such damage.
+
+   .. cpp:member:: std::uint64_t sequence
+
+      Numbered from 1 since the trace was turned on.
+
+   .. cpp:member:: FrameTime opened
+
+      The first note's time.
+
+   .. cpp:member:: std::vector<Rect> overlay
+
+      The damage take_damage handed the host, by plane: the overlay plane, and the backplane and control planes together as content.
+
+   .. cpp:member:: std::vector<Rect> content
+
+   .. cpp:member:: std::vector<Rect> band
+
+      The strips take_band_presentation handed the host.
+
+   .. cpp:member:: std::vector<Rect> invalidated
+
+      What the host asked the platform to invalidate (after aligning it to device pixels), when the host reports it.
+
+   .. cpp:member:: std::vector<DrawTraceDraw> draws
+
+   .. cpp:member:: bool presented
+
+      The host reported the frame presented (notify_presented). Default: ``{false}``.
+
+   .. cpp:member:: std::size_t rectangles_dropped
+
+      Rectangles past maximum_draw_trace_rectangles in any list, and draws past it.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: DrawTraceHostReport final
+
+   ``#include <gui_forms/surface_root/draw_trace/draw_trace.hpp>`` (:src:`source <include/gui_forms/surface_root/draw_trace/draw_trace.hpp>`)
+
+   What the attached host reports to the trace (declared once it attaches, SurfaceRoot::declare_draw_trace_host). ``host`` is a static name ("macos", "windows", "x11", "headless"); a window no host declared reads "unreported" with every part n/a.
+
+   .. cpp:member:: const char* host
+
+      Default: ``{"unreported"}``.
+
+   .. cpp:member:: bool invalidations
+
+      The host notes each rectangle it asks the platform to invalidate. Default: ``{false}``.
+
+   .. cpp:member:: bool draws
+
+      The host notes each draw: the platform's paint callback or its own present. Default: ``{false}``.
+
+   .. cpp:member:: bool draw_rectangles
+
+      Each draw carries the platform's rectangles, not only their bounds. Default: ``{false}``.
+
+   .. cpp:member:: bool draw_durations
+
+      Each draw carries its duration. Default: ``{false}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -3715,6 +3815,18 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: DrawTraceDrawKind
+
+   ``#include <gui_forms/surface_root/draw_trace/draw_trace.hpp>`` (:src:`source <include/gui_forms/surface_root/draw_trace/draw_trace.hpp>`)
+
+   .. cpp:enumerator:: platform_paint
+
+   .. cpp:enumerator:: host_present
+
+   .. cpp:enumerator:: platform_expose
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: FocusScopeCloseReason
 
    ``#include <gui_forms/surface_root/surface_root.hpp>`` (:src:`source <include/gui_forms/surface_root/surface_root.hpp>`)
@@ -4737,6 +4849,22 @@ Functions, constants and aliases
 .. cpp:var:: constexpr FrameInterval minimum_ui_timer_interval
 
    Value: ``std::chrono::milliseconds(1)``.
+
+.. cpp:namespace:: gui_forms
+
+``#include <gui_forms/surface_root/draw_trace/draw_trace.hpp>`` (:src:`source <include/gui_forms/surface_root/draw_trace/draw_trace.hpp>`)
+
+.. cpp:var:: constexpr std::size_t default_draw_trace_frames
+
+   The frames an enabled trace keeps when no number is given, and the most it keeps at all; older frames are dropped first. Value: ``64U``.
+
+.. cpp:var:: constexpr std::size_t maximum_draw_trace_frames
+
+   Value: ``1024U``.
+
+.. cpp:var:: constexpr std::size_t maximum_draw_trace_rectangles
+
+   The most rectangles one frame keeps in each list; more are counted in DrawTraceFrame::rectangles_dropped. Value: ``64U``.
 
 .. cpp:namespace:: gui_forms
 

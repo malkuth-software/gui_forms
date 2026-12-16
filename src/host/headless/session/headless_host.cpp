@@ -28,6 +28,11 @@ HeadlessHost::HeadlessHost(Window& window)
     window.set_paint_wake_handler(
         detail::BoundMemberFunction<void (HeadlessHost::*)() noexcept>(
             *this, &HeadlessHost::request_paint_wake));
+    // The window's draw trace: no platform invalidates or draws here, so
+    // only the window's own parts are reported (the rest n/a).
+    DrawTraceHostReport draw_report{};
+    draw_report.host = "headless";
+    window.declare_draw_trace_host(draw_report);
     observation_ = session_.observed().subscribe(
         Delegate<const HostEvent&, const HostDispatchResult&>::bind<
             HeadlessHost, &HeadlessHost::observe_dispatch>(*this));

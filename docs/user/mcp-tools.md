@@ -156,14 +156,15 @@ No arguments.
 
 ## `inspect`
 
-**Inspect.** The program's state beyond the accessibility tree, in sections chosen with what: state, layout, paint, alignment, metrics, dispatcher, interaction, invalidation, session, schema, clipboard, contracts, guidelines, summary, layout_reasons, resources, events, versions, frame, parts. With a target the default is state, layout and schema; without one, metrics, dispatcher and interaction. A read: it needs no control.
+**Inspect.** The program's state beyond the accessibility tree, in sections chosen with what: state, layout, paint, alignment, metrics, dispatcher, interaction, invalidation, draw, session, schema, clipboard, contracts, guidelines, summary, layout_reasons, resources, events, versions, frame, parts. With a target the default is state, layout and schema; without one, metrics, dispatcher and interaction. draw turns the draw section's per-frame trace on or off for this session. A read: it needs no control.
 
 | Argument | Type | Required | Meaning |
 |---|---|---|---|
 | `window` | string | no | a window's stable ID or title; default the active window |
 | `target` | string | no | a node's stable ID, or #r<n> for a runtime ID |
 | `within` | string | no | an ancestor's stable ID, when the target's ID repeats |
-| `what` | array of one of `state`, `layout`, `paint`, `alignment`, `metrics`, `dispatcher`, `interaction`, `invalidation`, `session`, `schema`, `clipboard`, `contracts`, `guidelines`, `summary`, `layout_reasons`, `resources`, `events`, `versions`, `frame`, `parts` | no | the sections shown, in this order |
+| `what` | array of one of `state`, `layout`, `paint`, `alignment`, `metrics`, `dispatcher`, `interaction`, `invalidation`, `draw`, `session`, `schema`, `clipboard`, `contracts`, `guidelines`, `summary`, `layout_reasons`, `resources`, `events`, `versions`, `frame`, `parts` | no | the sections shown, in this order |
+| `draw` | string or integer | no | the draw section's trace for this session: on (64 frames, or as many as it keeps), off, or the frames kept, 0 to 1024; read with what draw, the default when given |
 
 ## `batch`
 

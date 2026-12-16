@@ -1335,6 +1335,7 @@ DamageRegion detail::FrameSequence::take_damage() {
     std::size_t plane_index = 0U;
     for (DamageRegion& plane : Access::plane_damage(surface_)) {
         record_plane_damage(Access::metrics(surface_), plane_index, plane);
+        Access::note_draw_damage(surface_, plane_index, plane);
         ++plane_index;
         for (const Rect rect : plane.rectangles()) {
             result.add(rect);
@@ -1371,6 +1372,7 @@ DamageRegion detail::FrameSequence::take_damage(PaintPlane plane) {
     DamageRegion result = std::move(Access::plane_damage(surface_)[index]);
     Access::plane_damage(surface_)[index] = {};
     record_plane_damage(Access::metrics(surface_), index, result);
+    Access::note_draw_damage(surface_, index, result);
     Access::acknowledge_paint_wake_if_damage_drained(surface_);
     // As take_damage(): damage taken is presented by its paint's receipt.
     if (result.empty()) {

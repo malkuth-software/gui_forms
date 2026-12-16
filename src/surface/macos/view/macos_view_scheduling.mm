@@ -160,12 +160,17 @@ void perform_forced_first_paint_on_main(void* context) {
     DamageRegion damage = (*_model).take_damage();
     const double scale =
         self.window == nil ? 1.0 : self.window.backingScaleFactor;
+    // The window's draw trace notes each rectangle asked of AppKit.
+    const bool drawTraced = (*_model).draw_traced();
     [self takeScrollCopies];
     for (GFRect rect : damage.rectangles()) {
         rect = gui_forms::detail::align_damage_outward(rect, scale);
         _pendingDamage.add(rect);
         [self setNeedsDisplayInRect:
             NSMakeRect(rect.x, rect.y, rect.width, rect.height)];
+        if (drawTraced) {
+            (*_model).note_draw_invalidation(rect);
+        }
     }
     // The outer band composed at present time (owner ruling, 2026-12-04):
     // the strips it changed in are drawn again, but join no damage, so the
@@ -176,6 +181,9 @@ void perform_forced_first_paint_on_main(void* context) {
         rect = gui_forms::detail::align_damage_outward(rect, scale);
         [self setNeedsDisplayInRect:
             NSMakeRect(rect.x, rect.y, rect.width, rect.height)];
+        if (drawTraced) {
+            (*_model).note_draw_invalidation(rect);
+        }
     }
     [self startDisplayLinkIfNeeded];
     if (poll) {

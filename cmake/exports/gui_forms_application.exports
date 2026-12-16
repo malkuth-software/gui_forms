@@ -393,6 +393,7 @@ __ZGVZN9gui_forms13DisposedError*
 __ZGVZN9gui_forms13DockNavigator*
 __ZGVZN9gui_forms13DockWorkspace*
 __ZGVZN9gui_forms13DragPlacement*
+__ZGVZN9gui_forms13DrawTraceDraw*
 __ZGVZN9gui_forms13EffectAdvance*
 __ZGVZN9gui_forms13EffectColours*
 __ZGVZN9gui_forms13EffectPointer*
@@ -512,6 +513,7 @@ __ZGVZN9gui_forms14DockDropTarget*
 __ZGVZN9gui_forms14DockSplitSizes*
 __ZGVZN9gui_forms14DragAutoScroll*
 __ZGVZN9gui_forms14DragBinaryData*
+__ZGVZN9gui_forms14DrawTraceFrame*
 __ZGVZN9gui_forms14DrawingSurface*
 __ZGVZN9gui_forms14DropDownButton*
 __ZGVZN9gui_forms14EffectGradient*
@@ -1204,6 +1206,7 @@ __ZGVZN9gui_forms19DockInvariantResult*
 __ZGVZN9gui_forms19DockNavigatorChoice*
 __ZGVZN9gui_forms19DockPanelDescriptor*
 __ZGVZN9gui_forms19DocumentPageRequest*
+__ZGVZN9gui_forms19DrawTraceHostReport*
 __ZGVZN9gui_forms19DrawingReplayReport*
 __ZGVZN9gui_forms19ErrorProviderChange*
 __ZGVZN9gui_forms19FlexAvailableExtent*
@@ -2413,6 +2416,7 @@ __ZGVZNK9gui_forms13DisposedError*
 __ZGVZNK9gui_forms13DockNavigator*
 __ZGVZNK9gui_forms13DockWorkspace*
 __ZGVZNK9gui_forms13DragPlacement*
+__ZGVZNK9gui_forms13DrawTraceDraw*
 __ZGVZNK9gui_forms13EffectAdvance*
 __ZGVZNK9gui_forms13EffectColours*
 __ZGVZNK9gui_forms13EffectPointer*
@@ -2532,6 +2536,7 @@ __ZGVZNK9gui_forms14DockDropTarget*
 __ZGVZNK9gui_forms14DockSplitSizes*
 __ZGVZNK9gui_forms14DragAutoScroll*
 __ZGVZNK9gui_forms14DragBinaryData*
+__ZGVZNK9gui_forms14DrawTraceFrame*
 __ZGVZNK9gui_forms14DrawingSurface*
 __ZGVZNK9gui_forms14DropDownButton*
 __ZGVZNK9gui_forms14EffectGradient*
@@ -3224,6 +3229,7 @@ __ZGVZNK9gui_forms19DockInvariantResult*
 __ZGVZNK9gui_forms19DockNavigatorChoice*
 __ZGVZNK9gui_forms19DockPanelDescriptor*
 __ZGVZNK9gui_forms19DocumentPageRequest*
+__ZGVZNK9gui_forms19DrawTraceHostReport*
 __ZGVZNK9gui_forms19DrawingReplayReport*
 __ZGVZNK9gui_forms19ErrorProviderChange*
 __ZGVZNK9gui_forms19FlexAvailableExtent*
@@ -4693,6 +4699,7 @@ __ZN9gui_forms13DisposedError*
 __ZN9gui_forms13DockNavigator*
 __ZN9gui_forms13DockWorkspace*
 __ZN9gui_forms13DragPlacement*
+__ZN9gui_forms13DrawTraceDraw*
 __ZN9gui_forms13EffectAdvance*
 __ZN9gui_forms13EffectColours*
 __ZN9gui_forms13EffectPointer*
@@ -4842,6 +4849,7 @@ __ZN9gui_forms14DockDropTarget*
 __ZN9gui_forms14DockSplitSizes*
 __ZN9gui_forms14DragAutoScroll*
 __ZN9gui_forms14DragBinaryData*
+__ZN9gui_forms14DrawTraceFrame*
 __ZN9gui_forms14DrawingSurface*
 __ZN9gui_forms14DropDownButton*
 __ZN9gui_forms14EffectGradient*
@@ -6022,6 +6030,7 @@ __ZN9gui_forms19DockInvariantResult*
 __ZN9gui_forms19DockNavigatorChoice*
 __ZN9gui_forms19DockPanelDescriptor*
 __ZN9gui_forms19DocumentPageRequest*
+__ZN9gui_forms19DrawTraceHostReport*
 __ZN9gui_forms19DrawingReplayReport*
 __ZN9gui_forms19ErrorProviderChange*
 __ZN9gui_forms19FlexAvailableExtent*
@@ -8853,6 +8862,7 @@ __ZNK[RO]9gui_forms13DisposedError*
 __ZNK[RO]9gui_forms13DockNavigator*
 __ZNK[RO]9gui_forms13DockWorkspace*
 __ZNK[RO]9gui_forms13DragPlacement*
+__ZNK[RO]9gui_forms13DrawTraceDraw*
 __ZNK[RO]9gui_forms13EffectAdvance*
 __ZNK[RO]9gui_forms13EffectColours*
 __ZNK[RO]9gui_forms13EffectPointer*
@@ -8972,6 +8982,7 @@ __ZNK[RO]9gui_forms14DockDropTarget*
 __ZNK[RO]9gui_forms14DockSplitSizes*
 __ZNK[RO]9gui_forms14DragAutoScroll*
 __ZNK[RO]9gui_forms14DragBinaryData*
+__ZNK[RO]9gui_forms14DrawTraceFrame*
 __ZNK[RO]9gui_forms14DrawingSurface*
 __ZNK[RO]9gui_forms14DropDownButton*
 __ZNK[RO]9gui_forms14EffectGradient*
@@ -9664,6 +9675,7 @@ __ZNK[RO]9gui_forms19DockInvariantResult*
 __ZNK[RO]9gui_forms19DockNavigatorChoice*
 __ZNK[RO]9gui_forms19DockPanelDescriptor*
 __ZNK[RO]9gui_forms19DocumentPageRequest*
+__ZNK[RO]9gui_forms19DrawTraceHostReport*
 __ZNK[RO]9gui_forms19DrawingReplayReport*
 __ZNK[RO]9gui_forms19ErrorProviderChange*
 __ZNK[RO]9gui_forms19FlexAvailableExtent*
@@ -10873,6 +10885,7 @@ __ZN[KRO]9gui_forms13DisposedError*
 __ZN[KRO]9gui_forms13DockNavigator*
 __ZN[KRO]9gui_forms13DockWorkspace*
 __ZN[KRO]9gui_forms13DragPlacement*
+__ZN[KRO]9gui_forms13DrawTraceDraw*
 __ZN[KRO]9gui_forms13EffectAdvance*
 __ZN[KRO]9gui_forms13EffectColours*
 __ZN[KRO]9gui_forms13EffectPointer*
@@ -10992,6 +11005,7 @@ __ZN[KRO]9gui_forms14DockDropTarget*
 __ZN[KRO]9gui_forms14DockSplitSizes*
 __ZN[KRO]9gui_forms14DragAutoScroll*
 __ZN[KRO]9gui_forms14DragBinaryData*
+__ZN[KRO]9gui_forms14DrawTraceFrame*
 __ZN[KRO]9gui_forms14DrawingSurface*
 __ZN[KRO]9gui_forms14DropDownButton*
 __ZN[KRO]9gui_forms14EffectGradient*
@@ -11684,6 +11698,7 @@ __ZN[KRO]9gui_forms19DockInvariantResult*
 __ZN[KRO]9gui_forms19DockNavigatorChoice*
 __ZN[KRO]9gui_forms19DockPanelDescriptor*
 __ZN[KRO]9gui_forms19DocumentPageRequest*
+__ZN[KRO]9gui_forms19DrawTraceHostReport*
 __ZN[KRO]9gui_forms19DrawingReplayReport*
 __ZN[KRO]9gui_forms19ErrorProviderChange*
 __ZN[KRO]9gui_forms19FlexAvailableExtent*
@@ -12893,6 +12908,7 @@ __ZT[VIST]N9gui_forms13DisposedError*E
 __ZT[VIST]N9gui_forms13DockNavigator*E
 __ZT[VIST]N9gui_forms13DockWorkspace*E
 __ZT[VIST]N9gui_forms13DragPlacement*E
+__ZT[VIST]N9gui_forms13DrawTraceDraw*E
 __ZT[VIST]N9gui_forms13EffectAdvance*E
 __ZT[VIST]N9gui_forms13EffectColours*E
 __ZT[VIST]N9gui_forms13EffectPointer*E
@@ -13012,6 +13028,7 @@ __ZT[VIST]N9gui_forms14DockDropTarget*E
 __ZT[VIST]N9gui_forms14DockSplitSizes*E
 __ZT[VIST]N9gui_forms14DragAutoScroll*E
 __ZT[VIST]N9gui_forms14DragBinaryData*E
+__ZT[VIST]N9gui_forms14DrawTraceFrame*E
 __ZT[VIST]N9gui_forms14DrawingSurface*E
 __ZT[VIST]N9gui_forms14DropDownButton*E
 __ZT[VIST]N9gui_forms14EffectGradient*E
@@ -13704,6 +13721,7 @@ __ZT[VIST]N9gui_forms19DockInvariantResult*E
 __ZT[VIST]N9gui_forms19DockNavigatorChoice*E
 __ZT[VIST]N9gui_forms19DockPanelDescriptor*E
 __ZT[VIST]N9gui_forms19DocumentPageRequest*E
+__ZT[VIST]N9gui_forms19DrawTraceHostReport*E
 __ZT[VIST]N9gui_forms19DrawingReplayReport*E
 __ZT[VIST]N9gui_forms19ErrorProviderChange*E
 __ZT[VIST]N9gui_forms19FlexAvailableExtent*E
@@ -14913,6 +14931,7 @@ __ZT[hvc]*9gui_forms13DisposedError*
 __ZT[hvc]*9gui_forms13DockNavigator*
 __ZT[hvc]*9gui_forms13DockWorkspace*
 __ZT[hvc]*9gui_forms13DragPlacement*
+__ZT[hvc]*9gui_forms13DrawTraceDraw*
 __ZT[hvc]*9gui_forms13EffectAdvance*
 __ZT[hvc]*9gui_forms13EffectColours*
 __ZT[hvc]*9gui_forms13EffectPointer*
@@ -15032,6 +15051,7 @@ __ZT[hvc]*9gui_forms14DockDropTarget*
 __ZT[hvc]*9gui_forms14DockSplitSizes*
 __ZT[hvc]*9gui_forms14DragAutoScroll*
 __ZT[hvc]*9gui_forms14DragBinaryData*
+__ZT[hvc]*9gui_forms14DrawTraceFrame*
 __ZT[hvc]*9gui_forms14DrawingSurface*
 __ZT[hvc]*9gui_forms14DropDownButton*
 __ZT[hvc]*9gui_forms14EffectGradient*
@@ -15724,6 +15744,7 @@ __ZT[hvc]*9gui_forms19DockInvariantResult*
 __ZT[hvc]*9gui_forms19DockNavigatorChoice*
 __ZT[hvc]*9gui_forms19DockPanelDescriptor*
 __ZT[hvc]*9gui_forms19DocumentPageRequest*
+__ZT[hvc]*9gui_forms19DrawTraceHostReport*
 __ZT[hvc]*9gui_forms19DrawingReplayReport*
 __ZT[hvc]*9gui_forms19ErrorProviderChange*
 __ZT[hvc]*9gui_forms19FlexAvailableExtent*
@@ -16933,6 +16954,7 @@ __ZZN9gui_forms13DisposedError*
 __ZZN9gui_forms13DockNavigator*
 __ZZN9gui_forms13DockWorkspace*
 __ZZN9gui_forms13DragPlacement*
+__ZZN9gui_forms13DrawTraceDraw*
 __ZZN9gui_forms13EffectAdvance*
 __ZZN9gui_forms13EffectColours*
 __ZZN9gui_forms13EffectPointer*
@@ -17052,6 +17074,7 @@ __ZZN9gui_forms14DockDropTarget*
 __ZZN9gui_forms14DockSplitSizes*
 __ZZN9gui_forms14DragAutoScroll*
 __ZZN9gui_forms14DragBinaryData*
+__ZZN9gui_forms14DrawTraceFrame*
 __ZZN9gui_forms14DrawingSurface*
 __ZZN9gui_forms14DropDownButton*
 __ZZN9gui_forms14EffectGradient*
@@ -17744,6 +17767,7 @@ __ZZN9gui_forms19DockInvariantResult*
 __ZZN9gui_forms19DockNavigatorChoice*
 __ZZN9gui_forms19DockPanelDescriptor*
 __ZZN9gui_forms19DocumentPageRequest*
+__ZZN9gui_forms19DrawTraceHostReport*
 __ZZN9gui_forms19DrawingReplayReport*
 __ZZN9gui_forms19ErrorProviderChange*
 __ZZN9gui_forms19FlexAvailableExtent*
@@ -18953,6 +18977,7 @@ __ZZNK9gui_forms13DisposedError*
 __ZZNK9gui_forms13DockNavigator*
 __ZZNK9gui_forms13DockWorkspace*
 __ZZNK9gui_forms13DragPlacement*
+__ZZNK9gui_forms13DrawTraceDraw*
 __ZZNK9gui_forms13EffectAdvance*
 __ZZNK9gui_forms13EffectColours*
 __ZZNK9gui_forms13EffectPointer*
@@ -19072,6 +19097,7 @@ __ZZNK9gui_forms14DockDropTarget*
 __ZZNK9gui_forms14DockSplitSizes*
 __ZZNK9gui_forms14DragAutoScroll*
 __ZZNK9gui_forms14DragBinaryData*
+__ZZNK9gui_forms14DrawTraceFrame*
 __ZZNK9gui_forms14DrawingSurface*
 __ZZNK9gui_forms14DropDownButton*
 __ZZNK9gui_forms14EffectGradient*
@@ -19764,6 +19790,7 @@ __ZZNK9gui_forms19DockInvariantResult*
 __ZZNK9gui_forms19DockNavigatorChoice*
 __ZZNK9gui_forms19DockPanelDescriptor*
 __ZZNK9gui_forms19DocumentPageRequest*
+__ZZNK9gui_forms19DrawTraceHostReport*
 __ZZNK9gui_forms19DrawingReplayReport*
 __ZZNK9gui_forms19ErrorProviderChange*
 __ZZNK9gui_forms19FlexAvailableExtent*
