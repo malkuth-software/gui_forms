@@ -193,7 +193,7 @@ RouteOutcome route_call(AutomationCore& core, AutomationCore::RunningCall& call,
     if (status == ContentSurfaceStatus::failed || status == ContentSurfaceStatus::ended ||
         status == ContentSurfaceStatus::abandoned || status == ContentSurfaceStatus::terminating) {
         outcome = StepOutcome::finished(ToolReply::failure(
-            ToolError::window_gone, document.name() + " is not running: " + document.failure(),
+            ToolError::window_gone, document.name() + " is not running: " + std::string(document.failure()),
             "documents shows its state; it can be reopened"));
         return RouteOutcome::refused;
     }

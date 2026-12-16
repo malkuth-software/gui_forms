@@ -698,9 +698,10 @@ void HostedDocument::status_seen(ContentSurfaceStatus status) {
         if (!revoke_requests()) {
             return;
         }
-        const std::string& cause = (*surface_).failure();
+        const std::string_view cause = (*surface_).failure();
         if (!cause.empty()) {
-            line += ": " + cause;
+            line += ": ";
+            line += cause;
         }
         std::string caption = status == ContentSurfaceStatus::ended ? "This document closed" : "This document stopped";
         if (!cause.empty()) {
@@ -739,7 +740,7 @@ Event<ContentSurfaceStatus>& HostedDocument::status_changed() noexcept {
     return (*surface_).status_changed();
 }
 
-const std::string& HostedDocument::failure() const& noexcept {
+std::string_view HostedDocument::failure() const& noexcept {
     return (*surface_).failure();
 }
 

@@ -80,6 +80,7 @@
 #include <cstdint>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace gui_forms {
@@ -198,8 +199,8 @@ public:
     [[nodiscard]] Event<>& title_changed() noexcept { return title_changed_; }
     [[nodiscard]] ContentSurfaceStatus status() const noexcept;
     [[nodiscard]] Event<ContentSurfaceStatus>& status_changed() noexcept;
-    [[nodiscard]] const std::string& failure() const& noexcept;
-    const std::string& failure() const&& = delete;
+    [[nodiscard]] std::string_view failure() const& noexcept;
+    std::string_view failure() const&& = delete;
     [[nodiscard]] Event<bool>& close_answered() noexcept { return close_answered_; }
     // The program's layers open now (the document layer included).
     [[nodiscard]] std::vector<HostedLayerView> layers() const;

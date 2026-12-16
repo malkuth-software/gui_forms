@@ -717,7 +717,7 @@ bool accept_missing_file(NSURL* url, bool must_exist, bool cancel_for_testing) {
     return accepted;
 }
 
-class AppKitHostServices final : public HostServices, public LibraryAllocated {
+class AppKitHostServices final : public HostServices, public gui_forms::LibraryAllocated {
 public:
     explicit AppKitHostServices(const gui_forms::host::MacHostServiceOptions& options)
         : HostServices(gui_forms::host::macos_capabilities()),
