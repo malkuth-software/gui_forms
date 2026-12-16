@@ -84,6 +84,23 @@ void turn(gf::Window& window, const std::vector<std::shared_ptr<gf::HostedDocume
     stxlib::sleep_for(stxlib::Duration::milliseconds(5));
 }
 
+// What a document that did not come up left behind, so a stall says which
+// side it is on: no layer and no semantics means nothing reached the frame
+// after the hello; layers or semantics without a published frame mean the
+// document's flush arrived and its frame did not, or was refused.
+void report_start(const gf::HostedDocument& document) {
+    const gf::ContentSurface& surface = *document.surface();
+    const gf::ContentRequest request = surface.request();
+    const gf::ContentSurfaceStatistics counts = surface.statistics();
+    std::cerr << document.name() << ": request " << request.size.width << 'x' << request.size.height
+              << " generation " << request.generation << "; frames published " << counts.frames_published
+              << ", refused " << counts.frames_refused << " (last "
+              << gf::content_publish_result_name(counts.last_refusal) << "), dropped " << counts.frames_dropped
+              << "; heartbeats " << counts.heartbeats << "; semantics " << counts.semantics_published
+              << "; layers " << document.layers().size() << "; stale " << counts.stale_transitions
+              << ", recovered " << counts.recoveries << '\n';
+}
+
 // `name` in the folder `folder` names (STXlib's join), or empty when it
 // cannot be spelt.
 std::string path_in(const stxlib::Path& folder, const char* const name) {
@@ -162,6 +179,8 @@ int main(int argc, char** argv) {
     const bool live = (*notes).status() == gf::ContentSurfaceStatus::live &&
                       (*counter).status() == gf::ContentSurfaceStatus::live;
     if (!live) {
+        report_start(*notes);
+        report_start(*counter);
         std::cerr << "the documents did not come up\n";
         return 1;
     }

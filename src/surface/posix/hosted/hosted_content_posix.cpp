@@ -583,6 +583,10 @@ private:
     std::vector<std::byte> outgoing_{};
     std::vector<std::byte> payload_{};
     bool started_{};
+    // The request generation the program was last configured with: the
+    // hello's configure and the run loop's are one configure per
+    // generation, never two (send_configure records it).
+    std::uint64_t configured_generation_{};
 };
 
 bool PosixHostedProgram::queue_control(HostedMessageKind kind, std::span<const std::byte> payload) {
@@ -605,6 +609,7 @@ void PosixHostedProgram::send_configure(const ContentRequest& request) {
     record.width = request.size.width;
     record.height = request.size.height;
     record.scale = request.scale;
+    configured_generation_ = request.generation;
     record.generation = request.generation;
     encode_hosted_configure(payload_, record);
     send_control(HostedMessageKind::configure, payload_);
@@ -839,7 +844,6 @@ void PosixHostedProgram::run(ContentContext& context) {
     HostedMessageReader reader(true, options_.role);
     HostedMessage message{};
     std::vector<std::byte> chunk{};
-    std::uint64_t configured_generation = 0U;
     const std::chrono::steady_clock::time_point start_deadline =
         std::chrono::steady_clock::now() + options_.start_timeout;
     for (;;) {
@@ -849,8 +853,7 @@ void PosixHostedProgram::run(ContentContext& context) {
         }
         if (started_) {
             const ContentRequest request = sink.request();
-            if (request.generation != configured_generation) {
-                configured_generation = request.generation;
+            if (request.generation != configured_generation_) {
                 send_configure(request);
             }
         }
