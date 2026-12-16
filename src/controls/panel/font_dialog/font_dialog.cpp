@@ -83,6 +83,28 @@ public:
         set_background(Color::rgba(0, 0, 0, 0));
     }
 
+    // Centres the dialog at the size it measures in this pass: the layout
+    // runs after the settle, so the size follows the text scale, fonts and
+    // labels as they are now, not as show() read them before a write
+    // composed.
+    void arrange(Rect final_bounds) override {
+        arrange_self(final_bounds);
+        const Rect client = client_rectangle();
+        for (std::size_t index = 0; index < child_count(); ++index) {
+            const Control::Ptr child = child_at(index);
+            if (!child) {
+                continue;
+            }
+            // Held: the layer holds only its font dialog, library-made; its
+            // measure runs no application code.
+            const Size wanted = detail::call_out_held_to(&Control::measure, *child, Size{client.width, client.height});
+            const double width = std::min(wanted.width, client.width);
+            const double height = std::min(wanted.height, client.height);
+            set_child_layout(child, Rect{client.x + std::floor((client.width - width) * 0.5),
+                                         client.y + std::floor((client.height - height) * 0.5), width, height});
+        }
+    }
+
     void on_mouse_down(MouseEventArgs& arguments) override {
         arguments.handled = true;
         Control::on_mouse_down(arguments);
@@ -381,7 +403,11 @@ bool FontDialog::show(const Control::Ptr& owner) {
             *this, Delegate<>::bind<FontDialog, &FontDialog::on_overlay_revoked>(*this));
     }
     // Measured now that the dialog is in the owner's window, at its text
-    // scale and with its fonts, then centred.
+    // scale and with its fonts, then centred: the native popup's frame and
+    // the first request. In the overlay the layer measures and centres it
+    // again at each layout (FontDialogLayer::arrange), after the settle, so
+    // a presentation written just before show() (text scale, theme) and not
+    // yet settled does not keep the size read here.
     const Size wanted = dialog_layout(0.0).preferred;
     const double width = std::min(wanted.width, client.width);
     const double height = std::min(wanted.height, client.height);
@@ -613,6 +639,16 @@ FontDialog::DialogLayout FontDialog::dialog_layout(double width) const {
     placed.ok = {right - ok_width, button_top, ok_width, button_row};
     placed.preferred = {preferred_width, button_top + button_row + margin};
     return placed;
+}
+
+Size FontDialog::measure(Size available) {
+    // Embedded (a specimen, a page) it keeps the size its host requests.
+    if (!face_list_ || !presentation_.shown()) {
+        return Panel::measure(available);
+    }
+    const Size wanted = dialog_layout(0.0).preferred;
+    const Size measured{std::min(wanted.width, available.width), std::min(wanted.height, available.height)};
+    return measured;
 }
 
 void FontDialog::arrange(Rect final_bounds) {
