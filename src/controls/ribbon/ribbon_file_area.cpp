@@ -375,7 +375,8 @@ bool Ribbon::show_backstage() {
     close_plane_popup();
     place_backstage();
     sync_backstage_theme();
-    backstage_token_ = (*window).open_overlay(shared_from_this(), backstage.read());
+    // A page, not a popup: a text-scale change lays it out again.
+    backstage_token_ = (*window).open_overlay(shared_from_this(), backstage.read(), OverlayOptions{.transient = false});
     backstage_open_ = true;
     if (Event<>* closed = backstage_token_.closed_event()) {
         backstage_revoked_ = (*closed).subscribe(*this, Delegate<>::bind<Ribbon, &Ribbon::on_backstage_revoked>(*this));

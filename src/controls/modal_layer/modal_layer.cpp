@@ -248,7 +248,8 @@ bool ModalLayer::show(const Control::Ptr& owner, Control::Ptr content) {
     ProvisionalChild in_layer(self, content);
     Shown shown{};
     shown.content = std::move(content);
-    shown.lease.overlay = host.open_overlay(owner, self);
+    // Modal: a text-scale change lays it out again, never closes it.
+    shown.lease.overlay = host.open_overlay(owner, self, OverlayOptions{.transient = false});
     if (Event<>* revoked = shown.lease.overlay.closed_event()) {
         shown.lease.overlay_closed =
             (*revoked).subscribe(*this, Delegate<>::bind<ModalLayer, &ModalLayer::on_overlay_revoked>(*this));
