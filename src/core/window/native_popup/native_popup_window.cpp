@@ -94,6 +94,29 @@ Window* NativePopupToken::window() const noexcept {
     return model;
 }
 
+bool NativePopupToken::resize(const Size client_size) const {
+    if (!native_ || !(*native_).connected()) {
+        return false;
+    }
+    if (!popup_bounds_valid(Rect{0.0, 0.0, client_size.width, client_size.height})) {
+        return false;
+    }
+    const ApplicationWindowHandle& handle = (*native_).handle();
+    const HostWindowFrameResult frame = handle.frame();
+    if (frame.status.accepted()) {
+        const Rect now = frame.frame.content;
+        const Rect centred{now.x + std::floor((now.width - client_size.width) * 0.5),
+                           now.y + std::floor((now.height - client_size.height) * 0.5), client_size.width,
+                           client_size.height};
+        if (popup_bounds_valid(centred)) {
+            const bool framed = handle.request_frame(centred).accepted();
+            return framed;
+        }
+    }
+    const bool sized = handle.request_client_size(client_size).accepted();
+    return sized;
+}
+
 HostWindowId NativePopupToken::id() const noexcept {
     if (!native_) {
         return HostWindowId{};

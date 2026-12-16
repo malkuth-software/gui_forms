@@ -160,6 +160,9 @@ private:
     // The layout of the last arrange, which painting and the published
     // parts read.
     DialogLayout arranged_{};
+    // The client size last asked of the native popup (its opening bounds,
+    // then each resize arrange asked for), so a layout asks once per change.
+    Size popup_requested_{};
     [[nodiscard]] Parts dialog_parts() const;
     // Shows the selection in the controls.
     void show_selection();

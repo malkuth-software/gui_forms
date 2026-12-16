@@ -152,6 +152,15 @@ Control::Ptr DialogPresentation::popup_root() const noexcept {
     return (*shown).popup.root;
 }
 
+bool DialogPresentation::resize_popup(const Size client_size) const {
+    const Native* const shown = std::get_if<Native>(&state_);
+    if (shown == nullptr) {
+        return false;
+    }
+    const bool resized = (*shown).popup.popup.resize(client_size);
+    return resized;
+}
+
 bool DialogPresentation::adopt_scope(const Control& layer, FocusScopeId scope) noexcept {
     if (!shown_with(layer)) {
         return false;
