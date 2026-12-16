@@ -15,10 +15,24 @@ namespace {
 using detail::JsonKind;
 using detail::JsonValue;
 
-constexpr stx::Array<std::string_view, 15> manifest_keys{
-    "format", "name",  "title",     "order",     "version",          "engine",  "author",  "provenance",
-    "sheet",  "floor", "floor-dark", "imports", "resources", "published_values", "coverage",
+constexpr stx::Array<std::string_view, 16> manifest_keys{
+    "format", "name",  "title",     "order",   "accent",    "version",          "engine",   "author",
+    "provenance", "sheet", "floor", "floor-dark", "imports", "resources", "published_values", "coverage",
 };
+
+// Whether `text` is a colour as `#rrggbb`, lowercase.
+bool accent_valid(std::string_view text) noexcept {
+    if (text.size() != 7U || text[0] != '#') {
+        return false;
+    }
+    for (const char character : text.substr(1U)) {
+        const bool hex = (character >= '0' && character <= '9') || (character >= 'a' && character <= 'f');
+        if (!hex) {
+            return false;
+        }
+    }
+    return true;
+}
 
 // The most digits a manifest's `order` has: below 10^9, so it fits 32 bits.
 constexpr std::size_t maximum_order_digits = 9U;
@@ -244,6 +258,14 @@ bool ManifestReader::read_rest() {
             return invalid("order");
         }
         manifest_.order = value;
+    }
+    // The colour the theme is written in, where a build derives palettes
+    // from one (the built-in registry's packages).
+    if (!read_text(root_, "accent", "accent", maximum_manifest_text_bytes, false, manifest_.accent)) {
+        return false;
+    }
+    if (!manifest_.accent.empty() && !accent_valid(manifest_.accent)) {
+        return invalid("accent");
     }
     if (!read_text(root_, "version", "version", maximum_manifest_text_bytes, true, manifest_.version)) {
         return false;

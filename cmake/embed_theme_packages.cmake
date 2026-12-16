@@ -13,7 +13,8 @@
 # (the built-in theme registry, familiar_themes.hpp's built_in_themes): its
 # id, the manifest's `name`, which must be the directory's; its title, the
 # manifest's `title` (the id where absent); and its order, the manifest's
-# `order` (after every ordered theme where absent).
+# `order` (after every ordered theme where absent); and its accent, the
+# manifest's `accent` (#rrggbb; none where absent).
 cmake_minimum_required(VERSION 3.25)
 string(REPLACE "|" ";" THEMES "${THEMES}")
 set(arrays "")
@@ -54,7 +55,17 @@ foreach(theme IN LISTS THEMES)
     elseif(NOT order MATCHES "^(0|[1-9][0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?[0-9]?)$")
         message(FATAL_ERROR "Theme package ${manifest_path} has an order that is not a whole number below 10^9: ${order}")
     endif()
-    string(APPEND records "    EmbeddedThemePackage{\"${theme}\", \"${title}\", ${order}U, ${ordered}},\n")
+    string(JSON accent ERROR_VARIABLE problem GET "${manifest}" accent)
+    set(has_accent "true")
+    if(problem)
+        set(accent "#000000")
+        set(has_accent "false")
+    elseif(NOT accent MATCHES "^#[0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f][0-9a-f]$")
+        message(FATAL_ERROR "Theme package ${manifest_path} has an accent that is not #rrggbb: ${accent}")
+    endif()
+    string(SUBSTRING "${accent}" 1 6 accent_hex)
+    string(APPEND records
+           "    EmbeddedThemePackage{\"${theme}\", \"${title}\", ${order}U, ${ordered}, 0x${accent_hex}U, ${has_accent}},\n")
     math(EXPR package_count "${package_count} + 1")
     foreach(file IN ITEMS theme.json floor.css floor-dark.css parts.css)
         set(path "${SOURCE}/${theme}/${file}")

@@ -3,6 +3,7 @@
   "name": "euclid",
   "title": "Euclid",
   "order": 120,
+  "accent": "#88d6fa",
   "version": "1.0.0",
   "engine": ">=0.3",
   "floor": {

@@ -9,6 +9,7 @@
 #include "../theme_compiler/content_parts_sheet.hpp"
 #include "glossy_messenger_sheets.hpp"
 #include "theme_packages.hpp"
+#include "../built_in_themes/code_theme_registration.hpp"
 #include "perceptual_sheets.hpp"
 #include "windows_professional_floor.hpp"
 #include "windows_professional_sheets.hpp"
@@ -1840,12 +1841,6 @@ struct FamiliarStructure final {
 // (empty for a light-only theme) and its structure.
 struct FamiliarDescription final {
     std::string_view id{};
-    // Where the built-in registry lists a theme written in C++, and its
-    // title (built_in_themes). A theme that is a package (candy,
-    // gui-material) takes both from its manifest instead and leaves these
-    // empty.
-    std::string_view title{};
-    std::uint32_t order{};
     std::string_view sheet{};
     std::string_view file{};
     std::string_view dark_sheet{};
@@ -1859,8 +1854,6 @@ struct FamiliarDescription final {
 
 constexpr std::array<FamiliarDescription, familiar_theme_count> descriptions{{
     {.id = "classic",
-     .title = "Classic",
-     .order = 20,
      .sheet = classic_sheet,
      .file = "classic/floor.css",
      .parts_sheet = classic_parts_sheet,
@@ -1880,8 +1873,6 @@ constexpr std::array<FamiliarDescription, familiar_theme_count> descriptions{{
                    .link = Color::rgba(0, 0, 255),
                    .visited_link = Color::rgba(128, 0, 128)}},
     {.id = "modern-flat",
-     .title = "Modern flat",
-     .order = 30,
      .sheet = modern_flat_sheet,
      .file = "modern-flat/floor.css",
      .parts_sheet = modern_flat_parts_sheet,
@@ -1901,8 +1892,6 @@ constexpr std::array<FamiliarDescription, familiar_theme_count> descriptions{{
                    .link = Color::rgba(0, 103, 192),
                    .visited_link = Color::rgba(107, 47, 160)}},
     {.id = "xp-style",
-     .title = "XP style",
-     .order = 40,
      .sheet = xp_style_sheet,
      .file = "xp-style/floor.css",
      .parts_sheet = xp_style_parts_sheet,
@@ -1922,8 +1911,6 @@ constexpr std::array<FamiliarDescription, familiar_theme_count> descriptions{{
                    .link = Color::rgba(0, 0, 255),
                    .visited_link = Color::rgba(128, 0, 128)}},
     {.id = "windows7-style",
-     .title = "Windows 7 style",
-     .order = 50,
      .sheet = windows7_style_sheet,
      .file = "windows7-style/floor.css",
      .parts_sheet = windows7_style_parts_sheet,
@@ -1943,8 +1930,6 @@ constexpr std::array<FamiliarDescription, familiar_theme_count> descriptions{{
                    .link = Color::rgba(0, 102, 204),
                    .visited_link = Color::rgba(128, 0, 128)}},
     {.id = "macos-style",
-     .title = "macOS style",
-     .order = 60,
      .sheet = macos_style_sheet,
      .file = "macos-style/floor.css",
      .dark_sheet = macos_style_dark_sheet,
@@ -1970,8 +1955,6 @@ constexpr std::array<FamiliarDescription, familiar_theme_count> descriptions{{
     // are in windows_professional_sheets.hpp. A solid one-unit focus
     // rectangle (Windows 10) and Windows 2000's pressed content offset.
     {.id = "windows-professional",
-     .title = "Windows professional",
-     .order = 10,
      .sheet = detail::windows_professional_floor_sheet,
      .file = "windows-professional/floor.css",
      .dark_sheet = detail::windows_professional_dark_floor_sheet,
@@ -1996,8 +1979,6 @@ constexpr std::array<FamiliarDescription, familiar_theme_count> descriptions{{
     // in glossy_messenger_sheets.hpp. A solid one-unit focus rectangle and
     // no pressed offset, as the reference's flat buttons.
     {.id = "glossy-messenger",
-     .title = "Glossy messenger",
-     .order = 70,
      .sheet = detail::glossy_messenger_floor_sheet,
      .file = "glossy-messenger/floor.css",
      .parts_sheet = detail::glossy_messenger_parts_sheet,
@@ -2019,7 +2000,7 @@ constexpr std::array<FamiliarDescription, familiar_theme_count> descriptions{{
     // lodestone (owner, 2026-11-28): its sheets are written from its seed
     // when it is built (build_perceptual_theme), so its entry holds only
     // its id; familiar_theme_build and the sheet accessors read its build.
-    {.id = "lodestone", .title = "Lodestone", .order = 80},
+    {.id = "lodestone"},
     // candy (owner, 2026-11-29): written from its flavour when built
     // (build_candy_theme), as lodestone is.
     {.id = "candy"},
@@ -2458,16 +2439,26 @@ const ThemeDefinition& windows_professional_floor_definition() {
 
 } // namespace detail
 
+namespace detail {
+
+// Every C++ theme's registration, one file each in
+// src/core/theme/built_in_themes (code_theme_registration.hpp).
+#include "code_themes.inc"
+
+} // namespace detail
+
 namespace {
 
-// The registry's rows, sorted, and the builds of its packages that are no
-// FamiliarTheme, made one at a time on first use.
+// The registry's rows, sorted; the C++ themes' builds; and the builds of its
+// packages, made one at a time on first use.
 struct BuiltInRegistry final {
     // Built in place (ProcessStatic), since its lock neither copies nor
     // moves.
     BuiltInRegistry();
 
     std::vector<BuiltInTheme> themes{};
+    // Parallel to `themes`: a C++ theme's build; null for a package.
+    std::vector<detail::CodeThemeBuild> code_builds{};
     // Parallel to `themes`; set only for a package with no FamiliarTheme.
     mutable stxlib::Mutex mutex{};
     mutable std::vector<std::optional<PerceptualThemeBuild>> builds{};
@@ -2478,39 +2469,40 @@ struct BuiltInRegistry final {
 constexpr std::uint32_t unordered = 0xffffffffU;
 
 // The registry's order: by order, then by id.
-bool listed_before(const BuiltInTheme& left, const BuiltInTheme& right) noexcept {
-    const bool before = left.order != right.order ? left.order < right.order : left.id < right.id;
+bool listed_before(const std::pair<BuiltInTheme, detail::CodeThemeBuild>& left,
+                   const std::pair<BuiltInTheme, detail::CodeThemeBuild>& right) noexcept {
+    const bool before = left.first.order != right.first.order ? left.first.order < right.first.order
+                                                              : left.first.id < right.first.id;
     return before;
 }
 
 BuiltInRegistry::BuiltInRegistry() {
-    const std::span<const detail::EmbeddedThemePackage> packages = detail::built_in_theme_packages();
-    for (std::size_t index = 0U; index < familiar_theme_count; ++index) {
-        const FamiliarDescription& description = descriptions[index];
-        bool packaged = false;
-        for (const detail::EmbeddedThemePackage& package : packages) {
-            packaged = packaged || package.id == description.id;
-        }
-        if (packaged) {
-            continue;
-        }
+    // Each C++ theme from its own registration, then each package from its
+    // manifest; an id registered twice stands twice, which the registry's
+    // test refuses (tests/familiar_themes_tests).
+    std::vector<std::pair<BuiltInTheme, detail::CodeThemeBuild>> rows{};
+    for (const detail::CodeThemeRegistration* const registration : detail::code_theme_registrations) {
         BuiltInTheme theme{};
-        theme.id = description.id;
-        theme.title = description.title.empty() ? description.id : description.title;
-        theme.order = description.order;
-        theme.familiar = stxlib::Optional<FamiliarTheme>::of(static_cast<FamiliarTheme>(index));
-        themes.push_back(theme);
+        theme.id = (*registration).id;
+        theme.title = (*registration).title.empty() ? (*registration).id : (*registration).title;
+        theme.order = (*registration).order;
+        theme.familiar = familiar_theme_named((*registration).id);
+        rows.emplace_back(theme, (*registration).build);
     }
-    for (const detail::EmbeddedThemePackage& package : packages) {
+    for (const detail::EmbeddedThemePackage& package : detail::built_in_theme_packages()) {
         BuiltInTheme theme{};
         theme.id = package.id;
         theme.title = package.title;
         theme.order = package.ordered ? package.order : unordered;
         theme.familiar = familiar_theme_named(package.id);
         theme.packaged = true;
-        themes.push_back(theme);
+        rows.emplace_back(theme, nullptr);
     }
-    std::stable_sort(themes.begin(), themes.end(), listed_before);
+    std::stable_sort(rows.begin(), rows.end(), listed_before);
+    for (const std::pair<BuiltInTheme, detail::CodeThemeBuild>& row : rows) {
+        themes.push_back(row.first);
+        code_builds.push_back(row.second);
+    }
     builds.resize(themes.size());
 }
 
@@ -2540,13 +2532,10 @@ const BuiltInTheme* built_in_theme_named(std::string_view id) {
 }
 
 const FamiliarThemeBuild& built_in_theme_build(const BuiltInTheme& theme) {
-    if (theme.familiar.present()) {
-        return familiar_theme_build(*theme.familiar.value());
-    }
     const BuiltInRegistry& registry = built_in_registry();
     std::size_t slot = registry.themes.size();
     for (std::size_t index = 0U; index < registry.themes.size(); ++index) {
-        if (registry.themes[index].id == theme.id) {
+        if (registry.themes[index].id == theme.id && registry.themes[index].packaged == theme.packaged) {
             slot = index;
         }
     }
@@ -2555,12 +2544,36 @@ const FamiliarThemeBuild& built_in_theme_build(const BuiltInTheme& theme) {
         // familiar_theme_build's.
         return familiar_theme_build(FamiliarTheme::classic);
     }
-    // A package of no FamiliarTheme takes no accent from the host: it is
-    // compiled at the default seed's accent, its colours its own.
+    // A C++ theme builds itself (its registration).
+    if (registry.code_builds[slot] != nullptr) {
+        return registry.code_builds[slot]();
+    }
+    // A package that is also a FamiliarTheme (candy, gui-material) builds
+    // through its seeded builder.
+    if (theme.familiar.present()) {
+        return familiar_theme_build(*theme.familiar.value());
+    }
+    // Any other package is compiled from its files at the accent its
+    // manifest gives (the default seed's where it gives none), taking no
+    // accent from the host.
+    const detail::EmbeddedThemePackage* package = nullptr;
+    for (const detail::EmbeddedThemePackage& candidate : detail::built_in_theme_packages()) {
+        if (candidate.id == theme.id) {
+            package = &candidate;
+        }
+    }
+    Color accent = PerceptualSeed{}.accent;
+    if (package != nullptr && (*package).has_accent) {
+        const std::uint32_t rgb = (*package).accent;
+        const std::uint8_t red = static_cast<std::uint8_t>((rgb >> 16U) & 0xffU);
+        const std::uint8_t green = static_cast<std::uint8_t>((rgb >> 8U) & 0xffU);
+        const std::uint8_t blue = static_cast<std::uint8_t>(rgb & 0xffU);
+        accent = Color::rgba(red, green, blue);
+    }
     const stxlib::ScopedLock lock(registry.mutex);
     std::optional<PerceptualThemeBuild>& build = registry.builds[slot];
     if (!build) {
-        build.emplace(build_from_package(theme.id, PerceptualSeed{}.accent, ThemeAccentSeeding{}));
+        build.emplace(build_from_package(theme.id, accent, ThemeAccentSeeding{}));
     }
     return (*build).build;
 }

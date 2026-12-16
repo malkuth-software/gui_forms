@@ -619,6 +619,44 @@ foreach(_gf_theme IN LISTS GUI_FORMS_THEME_PACKAGES)
     file(GLOB _gf_theme_files CONFIGURE_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/assets/themes/${_gf_theme}/*)
     list(APPEND GUI_FORMS_THEME_PACKAGE_FILES ${_gf_theme_files})
 endforeach()
+# The themes written in C++ register themselves the same way (owner,
+# 2026-12-16): each is a file src/core/theme/built_in_themes/<id>.cpp
+# defining built_in_theme_registration_<id as a C identifier>
+# (src/core/theme/built_in_themes/code_theme_registration.hpp). The build
+# collects the folder and writes the table of every registration, so writing
+# the file is the whole change. A table, not a static initializer: Core is a
+# static library, and the linker keeps no object nothing references.
+file(GLOB GUI_FORMS_CODE_THEME_SOURCES CONFIGURE_DEPENDS
+     ${CMAKE_CURRENT_SOURCE_DIR}/src/core/theme/built_in_themes/*.cpp)
+list(SORT GUI_FORMS_CODE_THEME_SOURCES)
+set(_gf_code_theme_externs "")
+set(_gf_code_theme_rows "")
+set(_gf_code_theme_count 0)
+foreach(_gf_code_theme_source IN LISTS GUI_FORMS_CODE_THEME_SOURCES)
+    get_filename_component(_gf_code_theme ${_gf_code_theme_source} NAME_WE)
+    if(NOT _gf_code_theme MATCHES "^[a-z0-9][a-z0-9-]*$")
+        message(FATAL_ERROR "A C++ theme's file is not named for its id: ${_gf_code_theme_source}")
+    endif()
+    string(MAKE_C_IDENTIFIER "${_gf_code_theme}" _gf_code_theme_identifier)
+    string(APPEND _gf_code_theme_externs
+           "extern const CodeThemeRegistration built_in_theme_registration_${_gf_code_theme_identifier};\n")
+    string(APPEND _gf_code_theme_rows "    &built_in_theme_registration_${_gf_code_theme_identifier},\n")
+    math(EXPR _gf_code_theme_count "${_gf_code_theme_count} + 1")
+endforeach()
+set(GUI_FORMS_CODE_THEME_RECORDS ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_packages/code_themes.inc)
+set(_gf_code_theme_content
+    "// Generated from src/core/theme/built_in_themes by CMakeLists.txt; do not edit.\n")
+string(APPEND _gf_code_theme_content "${_gf_code_theme_externs}")
+string(APPEND _gf_code_theme_content
+       "inline constexpr std::array<const CodeThemeRegistration*, ${_gf_code_theme_count}> code_theme_registrations{{\n")
+string(APPEND _gf_code_theme_content "${_gf_code_theme_rows}}};\n")
+set(_gf_code_theme_existing "")
+if(EXISTS ${GUI_FORMS_CODE_THEME_RECORDS})
+    file(READ ${GUI_FORMS_CODE_THEME_RECORDS} _gf_code_theme_existing)
+endif()
+if(NOT _gf_code_theme_existing STREQUAL _gf_code_theme_content)
+    file(WRITE ${GUI_FORMS_CODE_THEME_RECORDS} "${_gf_code_theme_content}")
+endif()
 set(GUI_FORMS_THEME_PACKAGE_RECORDS ${CMAKE_CURRENT_BINARY_DIR}/generated/theme_packages/theme_packages.inc)
 string(REPLACE ";" "|" _gf_theme_names "${GUI_FORMS_THEME_PACKAGES}")
 add_custom_command(
@@ -763,6 +801,8 @@ add_library(gui_forms_core STATIC
     src/core/resources/page_files/content_arrival.cpp
     src/core/resources/page_files/page_files.cpp
     ${GUI_FORMS_THEME_PACKAGE_RECORDS}
+    ${GUI_FORMS_CODE_THEME_RECORDS}
+    ${GUI_FORMS_CODE_THEME_SOURCES}
     src/core/engine/primitives/procedural/procedural_pattern.cpp
     src/core/engine/primitives/light/sheen_primitive.cpp
     src/core/engine/primitives/light/glass_primitive.cpp

@@ -3,6 +3,7 @@
   "name": "nacre",
   "title": "Nacre",
   "order": 110,
+  "accent": "#0c736e",
   "version": "1.0.0",
   "engine": ">=0.3",
   "floor": {

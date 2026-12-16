@@ -26,13 +26,17 @@ struct EmbeddedThemeFile final {
 
 // One embedded package as the built-in registry lists it (built_in_themes):
 // its id (its directory's name, which its manifest's `name` repeats), the
-// manifest's title (the id where it gives none) and order (`ordered`
-// false where it gives none).
+// manifest's title (the id where it gives none), order (`ordered` false
+// where it gives none) and accent, 0xRRGGBB (`has_accent` false where it
+// gives none): the colour a package that is no FamiliarTheme is compiled
+// at, and its build's palettes are derived from.
 struct EmbeddedThemePackage final {
     std::string_view id{};
     std::string_view title{};
     std::uint32_t order{};
     bool ordered{};
+    std::uint32_t accent{};
+    bool has_accent{};
 };
 
 // Every package in assets/themes, by id (cmake/embed_theme_packages.cmake).

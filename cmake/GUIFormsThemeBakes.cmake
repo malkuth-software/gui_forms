@@ -26,14 +26,14 @@
 # instrument draws window-light, for one.
 #
 # The program then carries the closure of what those sheets name, and no
-# other bake. At the end of the calling directory the build reads the
+# other bake. A program that offers the whole registry (built_in_themes())
+# reaches every built-in theme, so it carries what every one of them names,
+# derived from its sources without a declaration. At the end of the calling directory the build reads the
 # program's own sources (the target's and those of every library it links
 # that is not GUI.Forms') and refuses, with the file named:
 #   - a theme they name (FamiliarTheme::<id>, ThemeBase::<id>,
 #     familiar_theme_named("<id>"), built_in_theme("<id>"),
 #     built_in_theme_named("<id>")) that THEMES does not declare;
-#   - the whole registry (built_in_themes()), which offers every built-in
-#     theme: such a program declares DYNAMIC_WINDOWS;
 #   - a bundle they name ("bundle:<stem>") that the program does not carry;
 #   - dynamic window generation (load_form_document_window), which a fixed
 #     declaration cannot prove: such a program declares DYNAMIC_WINDOWS.
@@ -82,8 +82,16 @@ foreach(_gui_forms_manifest IN LISTS _gui_forms_package_manifests)
     list(APPEND _GUI_FORMS_PACKAGE_THEMES ${_gui_forms_package_theme})
 endforeach()
 list(SORT _GUI_FORMS_PACKAGE_THEMES)
-set(_GUI_FORMS_CPP_THEMES gui-forms classic modern-flat xp-style windows7-style macos-style windows-professional
-    glossy-messenger lodestone)
+# The C++ themes: the default theme (gui-forms, the ThemeBase every theme
+# starts from) and each file in src/core/theme/built_in_themes, named for
+# the theme it registers (CMakeLists.txt's GUI_FORMS_CODE_THEME_SOURCES).
+file(GLOB _gui_forms_code_theme_sources CONFIGURE_DEPENDS
+     ${CMAKE_CURRENT_LIST_DIR}/../src/core/theme/built_in_themes/*.cpp)
+set(_GUI_FORMS_CPP_THEMES gui-forms)
+foreach(_gui_forms_code_theme_source IN LISTS _gui_forms_code_theme_sources)
+    get_filename_component(_gui_forms_code_theme ${_gui_forms_code_theme_source} NAME_WE)
+    list(APPEND _GUI_FORMS_CPP_THEMES ${_gui_forms_code_theme})
+endforeach()
 set_property(GLOBAL PROPERTY GUI_FORMS_PACKAGE_THEMES ${_GUI_FORMS_PACKAGE_THEMES})
 set_property(GLOBAL PROPERTY GUI_FORMS_CPP_THEMES ${_GUI_FORMS_CPP_THEMES})
 
@@ -313,6 +321,18 @@ function(_gui_forms_theme_bakes_resolve target themes bakes)
     _gui_forms_theme_bakes_program_sources("${target}" "${root}" sources packages)
     # The program's own code: the themes, bundles and run-time windows it names.
     set(code_bundles "")
+    # The whole registry (built_in_themes()) reaches every built-in theme:
+    # the program carries what every one of them names, derived here before
+    # the names are checked, as if THEMES named them all.
+    foreach(source IN LISTS sources)
+        file(READ "${source}" text)
+        if(text MATCHES "built_in_themes\\(\\)")
+            get_property(cpp_themes GLOBAL PROPERTY GUI_FORMS_CPP_THEMES)
+            list(APPEND themes ${cpp_themes} ${package_themes})
+            list(REMOVE_DUPLICATES themes)
+            break()
+        endif()
+    endforeach()
     foreach(source IN LISTS sources)
         file(READ "${source}" text)
         if(text MATCHES "load_form_document_window")
@@ -323,11 +343,6 @@ function(_gui_forms_theme_bakes_resolve target themes bakes)
         string(REGEX MATCHALL "(FamiliarTheme|ThemeBase)::[a-z0-9_]+" found "${text}")
         string(REGEX MATCHALL "(familiar_theme_named|built_in_theme_named|built_in_theme)\\(\"[a-z0-9-]+\"" named
                      "${text}")
-        if(text MATCHES "built_in_themes\\(\\)")
-            message(FATAL_ERROR "gui_forms_theme_bakes(${target}): ${source} offers every built-in theme "
-                                "(built_in_themes()), which a fixed THEMES declaration cannot prove; declare "
-                                "DYNAMIC_WINDOWS, which carries every bake")
-        endif()
         foreach(match IN LISTS found named)
             string(REGEX REPLACE "^(FamiliarTheme|ThemeBase)::|^(familiar_theme_named|built_in_theme_named|built_in_theme)\\(\"|\"$"
                    "" spelling "${match}")
