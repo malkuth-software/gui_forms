@@ -1133,13 +1133,16 @@ public:
     [[nodiscard]] ScaleFrame root_frame() const noexcept { return root_frame_; }
     [[nodiscard]] double scale() const noexcept { return scale_; }
     // The settings in force: the window's own (presentation_base), its
-    // overrides and a session's layer, composed at the settle. A write only
-    // records its layer (presentation_base and presentation_overrides read
-    // the record at once); the next layout settles it, or this read when a
-    // settle is owed (once: later reads find nothing owed), with all its
-    // consequences, presentation_changed among them. While the window
-    // presents, describes, lays out or settles, the last settle's.
-    [[nodiscard]] const PresentationSettings& presentation_settings() const;
+    // overrides and a session's layer, composed. A write only records its
+    // layer (presentation_base and presentation_overrides read the record at
+    // once); this read composes an owed write (pure: no handler runs, nothing
+    // is marked or dismissed), so every reader sees the new values at once.
+    // The consequences (presentation_changed, remeasure, motion, overlays,
+    // backdrop, the scheme's theme, the band) run once at the frame's settle
+    // or perform_layout, never inside a read. While the window presents,
+    // describes, lays out or settles, and off the UI thread, the last
+    // composition's.
+    [[nodiscard]] const PresentationSettings& presentation_settings() const noexcept;
     // Sets the window's own settings; its overrides still win. A joined
     // window's own settings are its application's, and the application's
     // changes (Application::set_presentation_settings) and the host's
@@ -1307,7 +1310,7 @@ public:
     // when that has a variant for the window's color scheme, else
     // GUI.Forms' own theme in that scheme (theme_fallback; T4 theme
     // variants). A scheme change that changes it raises theme_changed
-    // after presentation_changed.
+    // after presentation_changed, at the settle.
     [[nodiscard]] const Theme& theme() const noexcept { return *theme_; }
     // The theme the application chose (ApplicationResources::theme),
     // shown or not; the default theme without resources.
@@ -2457,11 +2460,20 @@ protected:
     // through the host services, and raises backdrop_changed when it changed.
     // False when a handler of it destroyed the window (call_out.hpp).
     [[nodiscard]] bool refresh_backdrop();
-    // Puts `settings`, valid, in force (presentation_settings_), with every
-    // consequence: remeasure, motion, backdrop, the scheme's theme and
-    // presentation_changed. False when a handler it raised destroyed the
-    // window (call_out.hpp): nothing of it may be touched then.
+    // Puts `settings`, valid, in force (presentation_settings_) and runs its
+    // consequences now (settle_presentation_effects): the window's
+    // construction, which owes no settle. False when a handler it raised
+    // destroyed the window (call_out.hpp): nothing of it may be touched then.
     [[nodiscard]] bool apply_presentation(PresentationSettings settings);
+    // The settle's half: composes an owed write, then, when the settings in
+    // force differ from those the consequences last ran for
+    // (presentation_effected_), runs them once (run_presentation_effects):
+    // remeasure, motion, overlays, backdrop, the scheme's theme, the band
+    // and presentation_changed. Called at the frame's settle and by
+    // perform_layout, never by a read. False when a handler destroyed the
+    // window.
+    [[nodiscard]] bool settle_presentation_effects();
+    [[nodiscard]] bool run_presentation_effects(const PresentationSettings& previous);
     // The table the window holds, else the application's it reads; made
     // (one allocation) for a window with neither, which then holds it.
     // Used to seed or share a table.
@@ -4465,16 +4477,19 @@ private:
     // alone. presentation_overrides() never shows it.
     PresentationOverrides session_presentation_{};
     void set_session_presentation(const PresentationOverrides& overrides);
-    // The presentation is decided at the settle, never at the write: a
-    // write to any layer (the window's settings, the program's overrides,
-    // the session's) records it and asks for a frame (owe_presentation);
-    // the next layout composes the layers once (compose_owed_presentation,
-    // false when a presentation_changed handler closed the window), and
-    // presentation_settings() reads what that settle composed.
+    // The presentation is decided after the write, never at it: a write to
+    // any layer (the window's settings, the program's overrides, the
+    // session's) records it and asks for a frame (owe_presentation). The
+    // first read or layout composes the layers once
+    // (compose_owed_presentation: pure, noexcept, the values and the
+    // surface facts only); the frame's settle runs the consequences once
+    // (settle_presentation_effects), for the settings they last ran for
+    // (presentation_effected_) against those in force.
     bool presentation_owed_{};
     std::uint64_t presentation_compositions_{};
+    PresentationSettings presentation_effected_{};
     void owe_presentation() noexcept;
-    bool compose_owed_presentation();
+    void compose_owed_presentation() const noexcept;
     // `base` with the program's overrides (`program`, null for none), then
     // the session's layer.
     [[nodiscard]] PresentationSettings composed_presentation(const PresentationSettings& base,

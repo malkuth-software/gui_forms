@@ -1393,6 +1393,12 @@ void detail::FrameSequence::prepare_frame() {
     // settle_nanoseconds, record_nanoseconds): the settle's end read is the
     // recording's start.
     const FrameTime settling = FrameClock::now();
+    // The settle runs an owed presentation's consequences once, before the
+    // marks they make are settled; a handler that closed the window ends the
+    // frame.
+    if (!Access::settle_presentation_effects(surface_)) {
+        return;
+    }
     Access::settle_dirty(surface_);
     run_resolve_engine();
     Access::ensure_layout(surface_, true);

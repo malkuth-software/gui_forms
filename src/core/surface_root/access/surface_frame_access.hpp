@@ -219,6 +219,11 @@ public:
         return root.engine_recorders();
     }
     static void ensure_layout(SurfaceRoot& root, bool read_barrier) { root.ensure_layout(read_barrier); }
+    // The settle's presentation consequences (SurfaceRoot::
+    // settle_presentation_effects): false when a handler closed the window.
+    [[nodiscard]] static bool settle_presentation_effects(SurfaceRoot& root) {
+        return root.settle_presentation_effects();
+    }
     static void refresh_focus_ring(SurfaceRoot& root) { root.refresh_focus_ring(); }
     static void emit_focus_ring(SurfaceRoot& root, Painter* direct, std::span<const Rect> painted,
                                 const bool window_raster) {
