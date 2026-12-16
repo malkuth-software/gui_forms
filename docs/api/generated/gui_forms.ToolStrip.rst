@@ -436,6 +436,10 @@ gui_forms::ToolStrip
       value and states. The base version reports only ``accessible_name`` and
       ``accessible_description``.
 
+   .. cpp:function:: KeyboardNavigation keyboard_navigation() const noexcept override
+
+      roving: one Tab stop; the arrow keys move between its items.
+
    .. cpp:function:: std::vector<SemanticNode> semantic_virtual_children() const override
 
       Overrides ``Control::semantic_virtual_children``: Override to publish semantic nodes for parts that are not controls, such

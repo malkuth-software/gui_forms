@@ -68,6 +68,8 @@ Types
      - The chords that invoke one command: at most two (Ctrl+F6 and its macOS equivalent, say).
    * - :cpp:class:`KeyBindings <gui_forms::KeyBindings>`
      - The keys of an application's named keyboard commands (owner decision DK-44, review R3): one object shared by every window of the application, floating windows included (Window::set_key_bindings), so a rebinding made in one window holds in all of them.
+   * - :cpp:class:`KeyboardNavigation <gui_forms::KeyboardNavigation>`
+     - A control's keyboard model and its arrow axis (KeyboardNavigationModel).
    * - :cpp:class:`KeyChord <gui_forms::KeyChord>`
      - One key with the exact modifiers held: Ctrl+F4 is {PhysicalKey::f4, Modifier::control}.
    * - :cpp:class:`KeyEvent <gui_forms::KeyEvent>`
@@ -903,6 +905,22 @@ Types
    .. cpp:function:: bool seed(const KeyMap& defaults)
 
       The host's defaults, taken the first time only; false, changing nothing, once seeded.
+
+.. cpp:namespace:: gui_forms
+
+.. cpp:struct:: KeyboardNavigation final
+
+   ``#include <gui_forms/semantics/types/semantic_types.hpp>`` (:src:`source <include/gui_forms/semantics/types/semantic_types.hpp>`)
+
+   A control's keyboard model and its arrow axis (KeyboardNavigationModel).
+
+   .. cpp:member:: KeyboardNavigationModel model
+
+      Default: ``{KeyboardNavigationModel::tab_stops}``.
+
+   .. cpp:member:: ArrowAxis axis
+
+      Default: ``{ArrowAxis::horizontal}``.
 
 .. cpp:namespace:: gui_forms
 
@@ -2353,6 +2371,18 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
+.. cpp:enum-class:: ArrowAxis
+
+   ``#include <gui_forms/semantics/types/semantic_types.hpp>`` (:src:`source <include/gui_forms/semantics/types/semantic_types.hpp>`)
+
+   .. cpp:enumerator:: horizontal
+
+   .. cpp:enumerator:: vertical
+
+   .. cpp:enumerator:: both
+
+.. cpp:namespace:: gui_forms
+
 .. cpp:enum-class:: ContextRequestOrigin
 
    ``#include <gui_forms/events/mouse_events/mouse_events.hpp>`` (:src:`source <include/gui_forms/events/mouse_events/mouse_events.hpp>`)
@@ -2613,7 +2643,7 @@ Enumerations
 
 .. cpp:namespace:: gui_forms
 
-.. cpp:enum-class:: KeyboardNavigation
+.. cpp:enum-class:: KeyboardNavigationModel
 
    ``#include <gui_forms/semantics/types/semantic_types.hpp>`` (:src:`source <include/gui_forms/semantics/types/semantic_types.hpp>`)
 

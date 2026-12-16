@@ -8,7 +8,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 
 | Supported | Deferred | Excluded | Unclassified | GUI.Forms-only |
 |---|---|---|---|---|
-| 3816 | 694 | 1590 | 1001 | 2707 |
+| 3817 | 694 | 1590 | 1000 | 2707 |
 
 ## GUI.Forms types
 
@@ -157,7 +157,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `LiveSurface` | GUI.Forms-only | 12 | 0 | 0 | 1 | 13 |
 | `SubSurfaceHost` | GUI.Forms-only | 15 | 0 | 0 | 1 | 16 |
 | `ContentSurface` | GUI.Forms-only | 18 | 0 | 0 | 2 | 20 |
-| `HostedDocument` | GUI.Forms-only | 19 | 0 | 0 | 12 | 31 |
+| `HostedDocument` | GUI.Forms-only | 20 | 0 | 0 | 11 | 31 |
 | `ContentTextEditor` | GUI.Forms-only | 26 | 0 | 0 | 2 | 28 |
 | `MetricsView` | GUI.Forms-only | 2 | 0 | 0 | 0 | 2 |
 | `PlotLinkGroup` | GUI.Forms-only | 6 | 0 | 0 | 1 | 7 |
@@ -321,7 +321,7 @@ Every GUI.Forms control and every property, event and method on each, against it
 | `carried` | 125 |
 | `open` | 1 |
 | `review` | 13 |
-| `untested` | 749 |
+| `untested` | 748 |
 | `untested-mapped` | 108 |
 | `w-open` | 5 |
 

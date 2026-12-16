@@ -4766,7 +4766,7 @@
       {"kind": "property", "winforms": null, "gui_forms": "link", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/hosted_program_semantics_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "menu_strip", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/hosted_program_semantics_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "options", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/frame_lifecycle_tests.cpp"},
-      {"kind": "property", "winforms": null, "gui_forms": "statistics", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
+      {"kind": "property", "winforms": null, "gui_forms": "statistics", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/frame_lifecycle_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "status", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/frame_lifecycle_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "surface", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/frame_lifecycle_tests.cpp"},
       {"kind": "property", "winforms": null, "gui_forms": "title", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/hosted_program_semantics_tests.cpp"},

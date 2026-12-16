@@ -2664,7 +2664,7 @@ Related types
 
    ``#include <gui_forms/content/hosted/hosted_client.hpp>`` (:src:`source <include/gui_forms/content/hosted/hosted_client.hpp>`)
 
-   One input event the parent forwarded. ``kind`` is key, text, pointer or focus and says which fields are set. They arrive in the order the surface received them (ContentSurface::start_hosted_content). A hosted program (role() is HostedRole::program) receives the program kinds as well: layer_key (``sequence``, ``key``), layer_text (``text``, ``composing``), layer_pointer (``layer``, ``pointer``), layer_focus (``layer``, ``focused``), layer_dismiss (``layer``), environment (``environment``) and close_query (``query``); answer, semantic_action and automation_call arrive as their payload (``payload``), for the hosted host to decode.
+   One input event the parent forwarded. ``kind`` is key, text, pointer or focus and says which fields are set. They arrive in the order the surface received them (ContentSurface::start_hosted_content). A ping (no fields) is the frame asking whether the child is alive after half its stale interval of silence. By default HostedClient answers it itself, from pump, and never queues it; a child with an interface thread whose health the answer should stand for turns that off (set_answers_pings) and answers with pong from that thread (a hosted host does so from its host work). A hosted program (role() is HostedRole::program) receives the program kinds as well: layer_key (``sequence``, ``key``), layer_text (``text``, ``composing``), layer_pointer (``layer``, ``pointer``), layer_focus (``layer``, ``focused``), layer_dismiss (``layer``), environment (``environment``) and close_query (``query``); answer, semantic_action and automation_call arrive as their payload (``payload``), for the hosted host to decode.
 
    .. cpp:member:: HostedMessageKind kind
 
@@ -5347,6 +5347,10 @@ Enumerations
 
    .. cpp:enumerator:: automation_call
 
+   .. cpp:enumerator:: ping
+
+   .. cpp:enumerator:: pong
+
 .. cpp:namespace:: gui_forms
 
 .. cpp:enum-class:: HostedReadResult
@@ -6026,7 +6030,7 @@ Functions, constants and aliases
 
 .. cpp:var:: constexpr std::uint32_t hosted_protocol_version
 
-   Value: ``1U``.
+   Value: ``2U``.
 
 .. cpp:var:: constexpr std::size_t hosted_message_header_bytes
 
