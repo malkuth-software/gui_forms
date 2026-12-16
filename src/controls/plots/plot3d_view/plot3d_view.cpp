@@ -803,7 +803,10 @@ void Plot3DView::publish_part_geometry(std::span<PartGeometry> geometry) const {
     record.region.present = true;
     record.plot.bounds = plot;
     record.plot.present = true;
-    record.picture.present = picture_ != nullptr;
+    // The picture is rendered in paint, after this publish, for any plot
+    // area with device pixels (render_picture): it is present from the
+    // first layout that gives the plot an area, or while one is kept.
+    record.picture.present = picture_ != nullptr || (plot.width > 0.0 && plot.height > 0.0);
     if (record.picture.present) {
         record.picture.bounds = plot;
     }
