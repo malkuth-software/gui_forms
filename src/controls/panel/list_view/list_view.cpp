@@ -1349,7 +1349,7 @@ bool ListView::grouped() const noexcept {
     return result;
 }
 
-const std::string& ListView::group_header(std::size_t group) const noexcept {
+std::string_view ListView::group_header(std::size_t group) const& noexcept {
     if (group < groups_.size()) {
         return groups_[group].header;
     }

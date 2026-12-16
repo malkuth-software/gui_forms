@@ -316,7 +316,7 @@ gui_forms::ContentSurface
       ``check_watchdog(now)`` runs one watchdog check, as the surface's own timer
       does.
 
-   .. cpp:function:: const std::string& status_caption(ContentSurfaceStatus status) const noexcept
+   .. cpp:function:: std::string_view status_caption(ContentSurfaceStatus status) const& noexcept
 
       The text the veil shows for a status. The defaults are "Not responding"
       for ``stale``, "Stopped" for ``abandoned`` and "Failed" for ``failed``; every

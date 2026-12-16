@@ -94,13 +94,13 @@ void BindingTable::place_row(std::size_t row, const BindingRow& values) {
     const std::ptrdiff_t first_cell = static_cast<std::ptrdiff_t>(row * width());
     cells_.insert(cells_.begin() + first_cell, std::make_move_iterator(padded.begin()),
                   std::make_move_iterator(padded.end()));
-    stable_ids_.insert(stable_ids_.begin() + static_cast<std::ptrdiff_t>(row), values.stable_id);
+    stable_ids_.emplace(stable_ids_.begin() + static_cast<std::ptrdiff_t>(row), values.stable_id);
     editable_.insert(editable_.begin() + static_cast<std::ptrdiff_t>(row), values.editable ? 1U : 0U);
 }
 
 void BindingTable::erase_rows(std::size_t row, std::size_t count) {
     for (std::size_t index = row; index < row + count; ++index) {
-        identities_.erase(stable_ids_[index]);
+        identities_.erase(to_public(stable_ids_[index]));
     }
     const std::ptrdiff_t first_cell = static_cast<std::ptrdiff_t>(row * width());
     const std::ptrdiff_t end_cell = static_cast<std::ptrdiff_t>((row + count) * width());
@@ -261,7 +261,7 @@ void BindingTable::set_error(std::size_t row, std::size_t column, std::string te
     if (row >= count() || (column != binding_whole_row && column >= width())) {
         throw std::out_of_range("GUI.Forms binding table cell is past the rows or columns");
     }
-    const std::string& identity = stable_ids_[row];
+    const std::string_view identity = stable_ids_[row];
     std::vector<CellError>::iterator found = errors_.begin();
     while (found != errors_.end() && ((*found).stable_id != identity || (*found).column != column)) {
         ++found;
@@ -277,7 +277,7 @@ void BindingTable::set_error(std::size_t row, std::size_t column, std::string te
         }
         (*found).text = std::move(text);
     } else {
-        errors_.push_back(CellError{identity, column, std::move(text)});
+        errors_.push_back(CellError{std::string(identity), column, std::move(text)});
     }
     link_.changed(row, column);
 }
@@ -287,7 +287,7 @@ std::string BindingTable::error(std::size_t row, std::size_t column) const {
         return {};
     }
     for (const CellError& entry : errors_) {
-        if (entry.stable_id == stable_ids_[row] && entry.column == column) {
+        if (entry.stable_id == std::string_view(stable_ids_[row]) && entry.column == column) {
             return entry.text;
         }
     }

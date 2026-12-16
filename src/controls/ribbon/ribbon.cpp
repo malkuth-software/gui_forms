@@ -1043,7 +1043,7 @@ bool Ribbon::holds(const stxlib::Optional<Stop>& held, const Stop& value) noexce
 
 // The command's text as authored, mnemonic marker included: its own, or its
 // Command's when it has none.
-const std::string& Ribbon::authored_text(const RibbonCommandSpec& command) const noexcept {
+std::string_view Ribbon::authored_text(const RibbonCommandSpec& command) const noexcept {
     if (command.text.empty() && command.command) {
         return (*command.command).state().text;
     }

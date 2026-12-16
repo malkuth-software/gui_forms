@@ -2132,14 +2132,14 @@ bool ThemeEngine::lend_part_material(const Control& control, const PartPaint& pa
     if ((*request.primitive).lends_overlay_shadow()) {
         const ControlVisualContext context = part_visual_context(control, part.states);
         const Theme& theme = control.effective_theme();
-        const std::vector<MaterialShadow>& layers = theme.overlay_shadow(context.high_contrast);
+        const std::span<const MaterialShadow> layers = theme.overlay_shadow(context.high_contrast);
         if (layers.empty()) {
             return false;
         }
         const ControlVisualRecipe& recipe = theme.resolve(part.family, context);
         run.overlay.emplace();
         (*run.overlay).fills.assign(1U, MaterialFillLayer::solid(Color::rgba(0, 0, 0, 0)));
-        (*run.overlay).shadows = layers;
+        (*run.overlay).shadows.assign(layers.begin(), layers.end());
         (*run.overlay).corner_radius = recipe.material.corner_radius;
         if (part.corner_radius.present()) {
             (*run.overlay).corner_radius = std::max(0.0, *part.corner_radius.value());

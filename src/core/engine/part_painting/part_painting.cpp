@@ -119,7 +119,7 @@ double part_corner_radius(const PartPaint& part, const ControlVisualRecipe& reci
 // The overlay shadow's layers around `part.bounds`, in theme order, before
 // the casting surface is painted over them.
 void paint_overlay_shadow(Painter& painter, const PartPaint& part, const ControlVisualRecipe& recipe,
-                          const std::vector<MaterialShadow>& layers) {
+                          const std::span<const MaterialShadow> layers) {
     const double radius = part_corner_radius(part, recipe);
     for (const MaterialShadow& shadow : layers) {
         painter.draw_box_shadow(part.bounds, radius, shadow.offset, shadow.blur_radius, shadow.spread,

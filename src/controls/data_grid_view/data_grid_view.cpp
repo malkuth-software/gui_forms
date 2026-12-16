@@ -2184,7 +2184,7 @@ void DataGridView::generate_columns(const BindingSchema& schema) {
         }
         // The provider's spelling ("City"), as Windows Forms heads a
         // generated column with its property's name; it folds to the field.
-        const std::string& spelling = schema.spelling(index);
+        const std::string_view spelling = schema.spelling(index);
         if (named || !validate_utf8(spelling).valid()) {
             continue;
         }

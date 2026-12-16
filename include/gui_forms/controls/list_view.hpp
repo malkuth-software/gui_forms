@@ -652,7 +652,8 @@ private:
     [[nodiscard]] std::size_t realized_group_band(const Layout& placed, std::size_t position) const noexcept;
     [[nodiscard]] GroupParts group_parts(const Layout& placed, std::size_t band, Rect clip) const;
     [[nodiscard]] std::string group_identity(std::size_t group) const;
-    [[nodiscard]] const std::string& group_header(std::size_t group) const noexcept;
+    [[nodiscard]] std::string_view group_header(std::size_t group) const& noexcept;
+    std::string_view group_header(std::size_t group) const&& = delete;
     void paint_group(Painter& painter, const Layout& placed, std::size_t band);
     // The realized items: display positions [first, end).
     [[nodiscard]] std::size_t first_realized(const Layout& placed) const noexcept;

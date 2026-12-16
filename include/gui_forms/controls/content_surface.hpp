@@ -156,7 +156,8 @@ public:
     // English defaults; others show nothing). Empty hides the caption; the
     // veil is still drawn.
     void set_status_caption(ContentSurfaceStatus status, std::string caption);
-    [[nodiscard]] const std::string& status_caption(ContentSurfaceStatus status) const noexcept;
+    [[nodiscard]] std::string_view status_caption(ContentSurfaceStatus status) const& noexcept;
+    std::string_view status_caption(ContentSurfaceStatus status) const&& = delete;
 
     // The channel's counters; empty without open content.
     [[nodiscard]] ContentSurfaceStatistics statistics() const noexcept;
@@ -292,7 +293,7 @@ private:
     ContentSemantics semantics_{};
     std::uint64_t semantics_generation_{};
     // Indexed by ContentSurfaceStatus.
-    std::array<std::string, 8> captions_{};
+    std::array<LibraryString, 8> captions_{};
     bool opaque_{};
     // The hosted program's input channel while the surface forwards to one.
     HostedInput hosted_input_{};

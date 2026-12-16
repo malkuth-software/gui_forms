@@ -8719,7 +8719,7 @@ Related types
 
       The ramp color for an accent index; an index past the end of the ramp wraps around it.
 
-   .. cpp:function:: const std::vector<MaterialShadow>& overlay_shadow(bool high_contrast) const noexcept
+   .. cpp:function:: std::span<const MaterialShadow> overlay_shadow(bool high_contrast) const& noexcept
 
       The overlay shadow's layers for ordinary or high-contrast presentation; empty when the theme casts none.
 
