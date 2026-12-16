@@ -1796,10 +1796,12 @@ StockSpecimenInstance make_anchored_overlay_layer(const StockSpecimen&, StableId
     const std::shared_ptr<Button> anchor = make_control<Button>(child_id(id, ".anchor"), "Choose a port");
     (*anchor).set_requested_bounds(Rect{8.0, 8.0, 120.0, 28.0});
     (*holder).add_child(anchor);
-    const std::shared_ptr<AnchoredOverlayLayer> layer =
-        make_control<AnchoredOverlayLayer>(id, anchor, AnchoredOverlayPlacement{});
+    // The layer sizes its content from the placement's preferred size (the
+    // content's own requested size is not read): without one the list was
+    // laid out empty, a Tab stop nobody could see (b58).
+    const std::shared_ptr<AnchoredOverlayLayer> layer = make_control<AnchoredOverlayLayer>(
+        id, anchor, AnchoredOverlayPlacement{.preferred_size = Size{160.0, 120.0}});
     const std::shared_ptr<ListBox> list = make_sample_list(child_id(id, ".list"));
-    (*list).set_requested_bounds(Rect{0.0, 0.0, 160.0, 120.0});
     (*layer).set_content(list);
     (*holder).add_child(layer);
     StockSpecimenInstance instance = held(holder, layer, holder);

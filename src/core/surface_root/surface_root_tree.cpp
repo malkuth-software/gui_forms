@@ -1779,6 +1779,20 @@ void SurfaceRoot::set_dialog_result(DialogResult result) {
     gui_forms::detail::call_out_last(dialog_result_changed_, dialog_result_);
 }
 
+namespace {
+
+// Whether keyboard traversal may stop at `control`: a focusable Tab stop
+// with a laid-out area. Nothing with no visible area takes the focus, as
+// nothing invisible takes a press (a 0x0 list inside an overlay stayed a
+// Tab stop, b58).
+bool traversal_stop(const Control& control) noexcept {
+    const Rect area = control.committed_arranged_bounds();
+    const bool stop = control.focusable.read() && control.tab_stop.read() && area.width > 0.0 && area.height > 0.0;
+    return stop;
+}
+
+} // namespace
+
 bool SurfaceRoot::tab_order_less(const Control::Ptr& left,
                             const Control::Ptr& right) noexcept {
     if (!left) {
@@ -1799,7 +1813,7 @@ void SurfaceRoot::collect_focus_candidates(const Control::Ptr& control,
     if (!control || !eligible(control)) {
         return;
     }
-    if (!focusable_only || ((*control).focusable.read() && (*control).tab_stop.read())) {
+    if (!focusable_only || traversal_stop(*control)) {
         result.push_back(control);
     }
     ControlList children(detail::ControlTreeAccess::children_(*control).begin(),
@@ -1851,8 +1865,7 @@ bool SurfaceRoot::move_focus_after(const Control::Ptr& origin) {
     }
     for (ControlList::iterator current = std::next(found);
          current != ordered.end(); ++current) {
-        if ((*(*current)).focusable.read() && (*(*current)).tab_stop.read() &&
-            request_focus(*current)) {
+        if (traversal_stop(*(*current)) && request_focus(*current)) {
             return true;
         }
     }
@@ -1869,7 +1882,7 @@ Control::Ptr SurfaceRoot::focus_target_after(const Control& origin) const {
     collect_focus_candidates(traversal_root, ordered, false);
     bool after_origin = false;
     for (const Control::Ptr& candidate : ordered) {
-        if (after_origin && (*candidate).focusable.read() && (*candidate).tab_stop.read()) {
+        if (after_origin && traversal_stop(*candidate)) {
             return candidate;
         }
         if (candidate.get() == &origin) {
@@ -4736,7 +4749,7 @@ void SurfaceRoot::collect_succession_candidates(const Control::Ptr& control, con
     if (!eligible(control)) {
         return;
     }
-    if ((*control).focusable.read() && (*control).tab_stop.read()) {
+    if (traversal_stop(*control)) {
         walk.candidates.push_back(control);
     }
     ControlList children(detail::ControlTreeAccess::children_(*control).begin(),
