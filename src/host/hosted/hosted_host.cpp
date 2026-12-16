@@ -308,6 +308,24 @@ std::shared_ptr<const Theme> theme_named(std::string_view name) {
 
 } // namespace
 
+namespace {
+
+// A configure's device scale (1 when it names none that is usable) and
+// its logical extent (at least one unit each way).
+double configured_scale(const HostedConfigureRecord& request) noexcept {
+    const double scale = std::isfinite(request.scale) && request.scale > 0.0 ? request.scale : 1.0;
+    return scale;
+}
+
+Size configured_extent(const HostedConfigureRecord& request) noexcept {
+    const double scale = configured_scale(request);
+    const Size extent{std::max(1.0, static_cast<double>(request.width) / scale),
+                      std::max(1.0, static_cast<double>(request.height) / scale)};
+    return extent;
+}
+
+} // namespace
+
 class HostedSurfaceHost final : public surface_detail::SurfaceHost {
 public:
     explicit HostedSurfaceHost(std::unique_ptr<HostedClient> client) noexcept : client_(std::move(client)) {}
@@ -367,6 +385,10 @@ private:
     // Pump thread: one message of the frame, as the manager's input.
     void take_input(HostedClientInput& input);
     void take_pointer(const HostedClientInput& input);
+    // Pump thread: a configure with a new size or scale since the last one
+    // applied becomes the manager's resize record, so the document lays
+    // out again once per change (the frame's resize), never per message.
+    void apply_configure();
     // Pump thread: sends what the outbox holds.
     void flush_outbox();
     void send_frame(const PendingFrame& frame);
@@ -374,6 +396,9 @@ private:
 
     std::unique_ptr<HostedClient> client_;
     surface_detail::SurfaceInputQueue queue_{};
+    // The configure the manager runs at: start's, then apply_configure's
+    // (the pump thread's after start).
+    HostedConfigureRecord applied_{};
     stxlib::Thread pump_{};
     // The routed calls' thread: it blocks while a call runs on the UI
     // thread, which neither the pump nor the UI thread may.
@@ -495,11 +520,10 @@ surface_detail::SurfaceHostStart HostedSurfaceHost::start() {
         take_input(input);
     }
     const HostedConfigureRecord request = client.request();
+    applied_ = request;
     surface_detail::SurfaceHostStart started{};
-    const double scale = std::isfinite(request.scale) && request.scale > 0.0 ? request.scale : 1.0;
-    started.scale = scale;
-    started.extent = Size{std::max(1.0, static_cast<double>(request.width) / scale),
-                          std::max(1.0, static_cast<double>(request.height) / scale)};
+    started.scale = configured_scale(request);
+    started.extent = configured_extent(request);
     if (!client.connected() || client.stop_requested()) {
         post_close();
     }
@@ -1105,6 +1129,7 @@ void HostedSurfaceHost::pump_loop(const stxlib::StopSignal& stop) {
         for (HostedClientInput& input : inputs) {
             take_input(input);
         }
+        apply_configure();
         if (frames && std::chrono::steady_clock::now() >= next_frame) {
             surface_detail::SurfaceInputRecord tick{};
             tick.kind = surface_detail::SurfaceInputKind::frame;
@@ -1132,10 +1157,30 @@ void HostedSurfaceHost::pump_loop(const stxlib::StopSignal& stop) {
     }
 }
 
+void HostedSurfaceHost::apply_configure() {
+    // HostedClient::pump keeps only the newest configure (request()), so
+    // configures that came together are one resize.
+    const HostedConfigureRecord request = (*client_).request();
+    if (request.width == 0U || request.height == 0U) {
+        return;
+    }
+    if (request.width == applied_.width && request.height == applied_.height && request.scale == applied_.scale) {
+        return;
+    }
+    applied_ = request;
+    surface_detail::SurfaceInputRecord record{};
+    record.kind = surface_detail::SurfaceInputKind::resize;
+    record.scale = configured_scale(request);
+    record.extent = configured_extent(request);
+    static_cast<void>(queue_.post(std::move(record)));
+}
+
 void HostedSurfaceHost::take_input(HostedClientInput& input) {
     surface_detail::SurfaceInputRecord record{};
     switch (input.kind) {
     case HostedMessageKind::configure:
+        // Never queued as input: the client keeps the newest configure
+        // (request()), which apply_configure turns into a resize.
         break;
     case HostedMessageKind::layer_key: {
         record.kind = surface_detail::SurfaceInputKind::key;
