@@ -493,7 +493,7 @@
       {"kind": "method", "winforms": null, "gui_forms": "clear_theme_override", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/ribbon_scaling_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "clicks_primary_button_only", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "method", "winforms": null, "gui_forms": "command_dialog_result", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
-      {"kind": "method", "winforms": null, "gui_forms": "content_scrolls", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/viewport_fit_tests.cpp"},
+      {"kind": "method", "winforms": null, "gui_forms": "content_scrolls", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/tab_leaves_control_tests.cpp"},
       {"kind": "method", "winforms": null, "gui_forms": "control_property_entries", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "method", "winforms": null, "gui_forms": "dock_insets", "gui_forms_only": true, "status": "unclassified", "basis": "none", "question": "untested: declared, but no test calls it"},
       {"kind": "method", "winforms": null, "gui_forms": "draws_boundary_line", "gui_forms_only": true, "status": "supported", "basis": "test", "evidence": "tests/layout_audit_tests.cpp"},
