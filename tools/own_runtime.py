@@ -76,7 +76,7 @@ LLVM_SOURCE_PARTS: tuple[str, ...] = ('runtimes/', 'libcxx/', 'libcxxabi/', 'lib
                                       'llvm/utils/', 'third-party/')
 # Files whose content decides the result, beside the two pins.
 STAMP_INPUTS: tuple[str, ...] = ('cmake/llvm-windows-msvc.cmake', 'cmake/llvm-windows-msvc-own.cmake',
-                                 'tools/own_runtime.py')
+                                 'cmake/llvm-windows-msvc-rules.cmake', 'tools/own_runtime.py')
 # The Windows targets (owner, 2026-12-05): architecture -> (triple, CMAKE_SYSTEM_PROCESSOR).
 ARCHES: dict[str, tuple[str, str]] = {'x64': ('x86_64-pc-windows-msvc', 'AMD64'),
                                       'arm64': ('aarch64-pc-windows-msvc', 'ARM64')}
