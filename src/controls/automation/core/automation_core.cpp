@@ -345,11 +345,15 @@ void append_built_in_specs(std::vector<ToolSpec>& specs, std::span<const Inspect
     const std::string inspect_description =
         "The program's state beyond the accessibility tree, in sections chosen with what: " + section_names +
         ". With a target the default is state, layout and schema; without one, metrics, dispatcher and "
-        "interaction. A read: it needs no control.";
+        "interaction. draw turns the draw section's per-frame trace on or off for this session. A read: it "
+        "needs no control.";
     specs.push_back(built_in(
         "inspect", "Inspect", inspect_description.c_str(),
         object_schema(targets + ",\"what\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"enum\":[" +
-                      section_items + "]},\"description\":\"the sections shown, in this order\"}"),
+                      section_items + "]},\"description\":\"the sections shown, in this order\"},"
+                      "\"draw\":{\"type\":[\"string\",\"integer\"],\"description\":\"the draw section's "
+                      "trace for this session: on (64 frames, or as many as it keeps), off, or the frames kept, "
+                      "0 to 1024; read with what draw, the default when given\"}"),
         ToolAccess::read_only));
     specs.push_back(built_in(
         "dialogs", "Dialogs",
@@ -1546,6 +1550,12 @@ void AutomationCore::end_session() noexcept {
     // overrides, never written by it, stay as the program left them.
     for (AutomationWindow& entry : windows_) {
         Window* const window = entry.window.get();
+        // The draw trace is the session's (inspect's draw): it ends with
+        // it, for each window whose thread this is (a window on another
+        // thread keeps its trace until a session turns it off there).
+        if (window != nullptr && (*window).check_access() && (*window).draw_traced()) {
+            (*window).set_draw_trace(0U);
+        }
         if (window != nullptr &&
             !gui_forms::detail::SurfaceAutomationAccess::session_presentation(*window).empty()) {
             try {

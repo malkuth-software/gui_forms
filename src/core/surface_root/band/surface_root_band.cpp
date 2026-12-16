@@ -902,6 +902,7 @@ DamageRegion SurfaceRoot::take_band_presentation() {
     require_root_thread("take_band_presentation");
     DamageRegion taken = std::move(band_presentation_);
     band_presentation_.clear();
+    note_draw_band(taken);
     // A wake asked only for the band is answered by this take.
     acknowledge_paint_wake_if_damage_drained();
     return taken;

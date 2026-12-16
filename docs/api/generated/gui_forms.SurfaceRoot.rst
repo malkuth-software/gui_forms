@@ -132,6 +132,14 @@ gui_forms::SurfaceRoot
       **band_presented** : ``bool``
          Whether the band is composed at present time now and draws anything: the host composes it (compose_band) into every present that reaches band_device_strips. UI thread.
 
+      **draw_trace_limit** : ``std::size_t``, read-only
+         The frames the trace keeps; 0 while it is off.
+
+      **draw_traced** : ``bool``, read-only
+         Whether the trace is on: a host tests this before building a note.
+
+      **draw_trace_host** : ``DrawTraceHostReport``, read-only
+
       **blend_study_setting** : ``stxlib::Optional<BlendStudyMode>``, read-only
          The window's own setting for the blend study, which counts how each
          paint wrote its frame's device pixels (:cpp:class:`BlendFrameCounters <gui_forms::BlendFrameCounters>`): a
@@ -655,6 +663,14 @@ gui_forms::SurfaceRoot
         - Notes an area the host asked to draw only to present the overlay again (its fade: the areas outlines cover now and covered at the last tick), while the overlay is on.
       * - :cpp:func:`take_band_presentation <gui_forms::SurfaceRoot::take_band_presentation>`
         - The areas the band changed in since the last call (window logical units), cleared by the call: the host presents them again from its raster, with the band composed while band_presented() (without it, once the band draws nothing).
+      * - :cpp:func:`read_draw_trace <gui_forms::SurfaceRoot::read_draw_trace>`
+        - Copies the kept frames into ``frames`` (cleared first), oldest first; nothing while the trace is off.
+      * - :cpp:func:`declare_draw_trace_host <gui_forms::SurfaceRoot::declare_draw_trace_host>`
+        - What the attached host reports (DrawTraceHostReport); declared when it attaches, kept whether or not the trace is on.
+      * - :cpp:func:`note_draw_invalidation <gui_forms::SurfaceRoot::note_draw_invalidation>`
+        - A rectangle the host asked the platform to invalidate (window logical units, as asked).
+      * - :cpp:func:`note_draw <gui_forms::SurfaceRoot::note_draw>`
+        - One draw of the platform or the host (DrawTraceDraw), joining the newest frame.
       * - :cpp:func:`band_device_strips <gui_forms::SurfaceRoot::band_device_strips>`
         - The band's strips in whole device pixels at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>` in a frame of ``width`` by ``height`` (the corners' reach included where the host rounds the window), apart from one another: the areas a present composes the band in.
       * - :cpp:func:`compose_band <gui_forms::SurfaceRoot::compose_band>`
@@ -877,6 +893,8 @@ gui_forms::SurfaceRoot
         - Shows :cpp:func:`theme <gui_forms::SurfaceRoot::theme>` in this window alone, whatever its resources' theme (ApplicationResources::set_theme no longer reaches it); null returns to the resources' theme.
       * - :cpp:func:`set_invalidation_overlay <gui_forms::SurfaceRoot::set_invalidation_overlay>`
         - The invalidation overlay (owner request 2026-11-09; see invalidation_overlay.hpp).
+      * - :cpp:func:`set_draw_trace <gui_forms::SurfaceRoot::set_draw_trace>`
+        - The draw trace (draw_trace.hpp; the MCP inspect section "draw"): turned on keeping the newest ``frames`` frames (at most maximum_draw_trace_frames; one already on keeps its newest frames up to the new count), or off with 0, which drops what it kept.
       * - :cpp:func:`set_blend_study <gui_forms::SurfaceRoot::set_blend_study>`
         - The blend and opaque study (2026-11-16; see blend_study.hpp).
       * - :cpp:func:`set_paint_wake_handler <gui_forms::SurfaceRoot::set_paint_wake_handler>`
@@ -1059,6 +1077,16 @@ gui_forms::SurfaceRoot
    .. cpp:function:: void set_band_presented(bool presented)
 
       The outer band composed at present time (owner ruling, 2026-12-04): a host that opts in draws the band over a copy of its raster as it presents, the way it draws the invalidation overlay, and the window's paint leaves the band out of the raster. A change of the band alone (a flash's phase, a cycle's or a march's or a sweep's frame, a new color) then paints nothing: its strips are kept for take_band_presentation and a paint wake asks the host to present them again. In force only while a framebuffer painter is installed (set_framebuffer_painter), which renders the strips. A change of whether it is in force damages the strips once, so the raster gains or loses the band. Window::capture_window draws the band either way. UI thread.
+
+   .. cpp:function:: std::size_t draw_trace_limit() const noexcept
+
+      The frames the trace keeps; 0 while it is off.
+
+   .. cpp:function:: bool draw_traced() const noexcept
+
+      Whether the trace is on: a host tests this before building a note.
+
+   .. cpp:function:: const DrawTraceHostReport& draw_trace_host() const noexcept
 
    .. cpp:function:: stxlib::Optional<BlendStudyMode> blend_study_setting() const noexcept
 
@@ -1816,6 +1844,22 @@ gui_forms::SurfaceRoot
 
       The areas the band changed in since the last call (window logical units), cleared by the call: the host presents them again from its raster, with the band composed while band_presented() (without it, once the band draws nothing). Empty while the band is painted into the raster. UI thread.
 
+   .. cpp:function:: void read_draw_trace(std::vector<DrawTraceFrame>& frames) const
+
+      Copies the kept frames into ``frames`` (cleared first), oldest first; nothing while the trace is off. UI thread.
+
+   .. cpp:function:: void declare_draw_trace_host(const DrawTraceHostReport& report) noexcept
+
+      What the attached host reports (DrawTraceHostReport); declared when it attaches, kept whether or not the trace is on. UI thread.
+
+   .. cpp:function:: void note_draw_invalidation(Rect rect)
+
+      A rectangle the host asked the platform to invalidate (window logical units, as asked). Nothing while the trace is off. UI thread.
+
+   .. cpp:function:: void note_draw(const DrawTraceDraw& draw)
+
+      One draw of the platform or the host (DrawTraceDraw), joining the newest frame. Nothing while the trace is off. UI thread.
+
    .. cpp:function:: std::array<DevicePixelRect, 4> band_device_strips(double scale, std::uint32_t width, std::uint32_t height) const noexcept
 
       The band's strips in whole device pixels at :cpp:func:`scale <gui_forms::SurfaceRoot::scale>` in a frame of ``width`` by ``height`` (the corners' reach included where the host rounds the window), apart from one another: the areas a present composes the band in. All empty while band_presented() is false. UI thread.
@@ -2422,6 +2466,10 @@ gui_forms::SurfaceRoot
    .. cpp:function:: void set_invalidation_overlay(stxlib::Optional<bool> enabled)
 
       The invalidation overlay (owner request 2026-11-09; see invalidation_overlay.hpp). The window's own setting: on, off, or none to follow the process switch (set_invalidation_overlay_default, read from GUI_FORMS_DEBUG_INVALIDATION at first). Turning it off drops the outlines; turning it on records from the next damage. Neither damages the window. UI thread.
+
+   .. cpp:function:: void set_draw_trace(std::size_t frames)
+
+      The draw trace (draw_trace.hpp; the MCP inspect section "draw"): turned on keeping the newest ``frames`` frames (at most maximum_draw_trace_frames; one already on keeps its newest frames up to the new count), or off with 0, which drops what it kept. While it is on, take_damage and take_band_presentation record what they hand the host, notify_presented closes the frame, and the host's notes (note_draw_invalidation, note_draw) join it. UI thread.
 
    .. cpp:function:: void set_blend_study(stxlib::Optional<BlendStudyMode> mode)
 

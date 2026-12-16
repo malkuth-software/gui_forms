@@ -106,6 +106,11 @@ public:
     [[nodiscard]] static std::array<DamageRegion, paint_plane_count>& plane_damage(SurfaceRoot& root) noexcept {
         return root.plane_damage_;
     }
+    // The draw trace's record of plane damage handed to the host (nothing
+    // while the trace is off).
+    static void note_draw_damage(SurfaceRoot& root, std::size_t plane_index, const DamageRegion& damage) {
+        root.note_draw_damage(plane_index, damage);
+    }
     [[nodiscard]] static PresentationSettings& presentation_settings(SurfaceRoot& root) noexcept {
         return root.presentation_settings_;
     }
