@@ -1787,15 +1787,18 @@ namespace {
 // Tab stop, b58). A control awaiting its layout (attached, shown or resized
 // since the last pass, or in a window not yet laid out) has no area yet to
 // judge: it stays a stop, so focus chosen before the first layout (a modal
-// layer focusing its content as it shows) lands as it did. The marks are
-// read as the traversal's one settle left them (settle_traversal_marks),
-// never settled per candidate.
-bool traversal_stop(const Control& control) noexcept {
+// layer focusing its content as it shows) lands as it did. Traversal
+// settles nothing: a settle inside it ran handlers mid-traversal (a font
+// dialog reopened from its closed handler lost its new layer before its
+// focus scope began, b67). So while touches wait for the settle
+// (`marks_current` false) an empty area may be one not yet marked, and
+// the control stays a stop; once settled, its marks and area are judged.
+bool traversal_stop(const Control& control, bool marks_current) noexcept {
     if (!control.focusable.read() || !control.tab_stop.read()) {
         return false;
     }
     const Dirty marks = detail::ControlTreeAccess::root_dirty(control);
-    if (has_dirty(marks, Dirty::measure) || has_dirty(marks, Dirty::arrange)) {
+    if (!marks_current || has_dirty(marks, Dirty::measure) || has_dirty(marks, Dirty::arrange)) {
         return true;
     }
     const Rect area = control.committed_arranged_bounds();
@@ -1804,16 +1807,6 @@ bool traversal_stop(const Control& control) noexcept {
 }
 
 } // namespace
-
-// The one settle of a traversal (one Tab press), before its search: the
-// pending touches are settled, so every candidate's marks and area are
-// judged from one state (write, record, settle, present). Nothing pending,
-// or a settle already running, settles nothing.
-void SurfaceRoot::settle_traversal_marks() {
-    if (settle_pending() && !laying_out()) {
-        settle_dirty();
-    }
-}
 
 bool SurfaceRoot::tab_order_less(const Control::Ptr& left,
                             const Control::Ptr& right) noexcept {
@@ -1835,7 +1828,7 @@ void SurfaceRoot::collect_focus_candidates(const Control::Ptr& control,
     if (!control || !eligible(control)) {
         return;
     }
-    if (!focusable_only || traversal_stop(*control)) {
+    if (!focusable_only || traversal_stop(*control, !settle_pending())) {
         result.push_back(control);
     }
     ControlList children(detail::ControlTreeAccess::children_(*control).begin(),
@@ -1869,7 +1862,6 @@ void SurfaceRoot::collect_mnemonic_candidates(const Control::Ptr& control,
 
 bool SurfaceRoot::move_focus_after(const Control::Ptr& origin) {
     require_root_thread("mnemonic focus traversal");
-    settle_traversal_marks();
     if (!origin || detail::ControlTreeAccess::surface_root(*origin) != this) {
         return false;
     }
@@ -1888,7 +1880,7 @@ bool SurfaceRoot::move_focus_after(const Control::Ptr& origin) {
     }
     for (ControlList::iterator current = std::next(found);
          current != ordered.end(); ++current) {
-        if (traversal_stop(*(*current)) && request_focus(*current)) {
+        if (traversal_stop(*(*current), !settle_pending()) && request_focus(*current)) {
             return true;
         }
     }
@@ -1905,7 +1897,7 @@ Control::Ptr SurfaceRoot::focus_target_after(const Control& origin) const {
     collect_focus_candidates(traversal_root, ordered, false);
     bool after_origin = false;
     for (const Control::Ptr& candidate : ordered) {
-        if (after_origin && traversal_stop(*candidate)) {
+        if (after_origin && traversal_stop(*candidate, !settle_pending())) {
             return candidate;
         }
         if (candidate.get() == &origin) {
@@ -2458,7 +2450,6 @@ stxlib::Optional<Rect> SurfaceRoot::text_input_caret() {
 
 bool SurfaceRoot::move_focus(bool forward) {
     require_root_thread("focus traversal");
-    settle_traversal_marks();
     const Control::Ptr scope_root = active_focus_scope_root();
     ControlList candidates =
         focus_candidates(scope_root ? scope_root : root_);
@@ -2612,7 +2603,6 @@ Control::Ptr SurfaceRoot::window_toast_region() const noexcept {
 
 bool SurfaceRoot::move_focus_region(bool forward) {
     require_root_thread("focus region traversal");
-    settle_traversal_marks();
     if (!focus_scopes_.empty()) {
         return false;
     }
@@ -4774,7 +4764,7 @@ void SurfaceRoot::collect_succession_candidates(const Control::Ptr& control, con
     if (!eligible(control)) {
         return;
     }
-    if (traversal_stop(*control)) {
+    if (traversal_stop(*control, !settle_pending())) {
         walk.candidates.push_back(control);
     }
     ControlList children(detail::ControlTreeAccess::children_(*control).begin(),

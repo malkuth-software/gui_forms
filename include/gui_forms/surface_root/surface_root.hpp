@@ -3357,8 +3357,6 @@ private:
                                             bool preemptive);
     [[nodiscard]] bool focus_allowed_by_active_scope(
         const Control::Ptr& control) const noexcept;
-    // A traversal's one settle of the pending touches, before its search.
-    void settle_traversal_marks();
     [[nodiscard]] std::vector<Control::Ptr> focus_candidates(
         const Control::Ptr& scope_root) const;
     static bool tab_order_less(const Control::Ptr& left,
