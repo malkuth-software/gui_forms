@@ -402,7 +402,7 @@
    ]
   },
   "controls -> core/surface_root": {
-   "names": 42,
+   "names": 46,
    "exempt": [],
    "sample": [
     "AcceleratorOptions",
@@ -411,8 +411,8 @@
     "ControlCaptureOptions",
     "ControlLookup",
     "ControlSnapshot",
-    "FocusScopeCloseReason",
-    "FocusScopeId"
+    "DrawTraceDraw",
+    "DrawTraceDrawKind"
    ]
   },
   "controls -> core/theme": {
@@ -632,7 +632,7 @@
    "reason": "Header-only fail-fast used by the worker pool (step 11), as E6"
   }
  ],
- "files": 2428,
+ "files": 2430,
  "upward": {
   "core/control -> core/surface_root": {
    "names": [],

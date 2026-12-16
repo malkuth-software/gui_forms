@@ -934,7 +934,7 @@ gui_forms::Window
 
 .. rubric:: Windows Forms correspondence
 
-Counterpart: ``Form``. Members declared here and by the counterpart: 324 supported, 27 deferred, 52 excluded, 58 unclassified; 321 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
+Counterpart: ``Form``. Members declared here and by the counterpart: 328 supported, 27 deferred, 52 excluded, 54 unclassified; 321 GUI.Forms-only. Generated from ``manifests/members.json``; inherited members are on the base's page.
 
 .. list-table::
    :class: longtable
@@ -1612,11 +1612,11 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 324 support
    * - property
      - GUI.Forms-only
      - ``draw_trace_host``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``draw_trace_limit``
-     - unclassified (untested)
+     - supported
    * - property
      - GUI.Forms-only
      - ``draw_traced``
@@ -2464,7 +2464,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 324 support
    * - method
      - GUI.Forms-only
      - ``read_draw_trace``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``rebind_key_command``
@@ -2620,7 +2620,7 @@ Counterpart: ``Form``. Members declared here and by the counterpart: 324 support
    * - method
      - GUI.Forms-only
      - ``set_draw_trace``
-     - unclassified (untested)
+     - supported
    * - method
      - GUI.Forms-only
      - ``set_framebuffer_painter``
