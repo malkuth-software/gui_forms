@@ -57,6 +57,14 @@ private:
   overlay, such as a tooltip). The overlay closes when its owner goes.
 - **Closing** the overlay detaches its subtree again, so the caller may open
   it later. `OverlayToken::closed_event()` reports the close.
+- **Text-scale changes.** An overlay stays open when the text scale or a
+  text class changes: it is measured and laid out again, as a Windows Forms
+  dialog is, so a dialog keeps the user's work. Only an overlay opened with
+  `OverlayOptions::transient` true (GUI.Forms' menus, drop-downs, pickers,
+  flyouts, tool tips and toasts) is dismissed, since its anchor and rows
+  were placed at the old metrics, and only when it opened under them; it
+  opens again at the new ones. Set `transient` for a popup of your own that
+  is placed against an anchor.
 - **Focus.** An interactive overlay opens a focus scope
   (`begin_focus_scope`, [Input and focus](input-and-focus)); Escape and a
   click outside close the stock menus and pickers and give focus back to

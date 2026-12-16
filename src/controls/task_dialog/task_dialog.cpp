@@ -772,7 +772,8 @@ bool TaskDialog::show(const Control::Ptr& owner) {
     // owner half's lease and subscription end with it.
     ProvisionalChild in_layer(layer, lifetime);
     PresentationLayer owner_half{};
-    owner_half.overlay = host.open_overlay(owner, layer);
+    // A dialog: a text-scale change lays it out again, never closes it.
+    owner_half.overlay = host.open_overlay(owner, layer, OverlayOptions{.transient = false});
     owner_half.layer = layer;
     if (Event<>* revoked = owner_half.overlay.closed_event()) {
         owner_half.overlay_closed =

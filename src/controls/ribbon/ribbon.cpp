@@ -3294,7 +3294,7 @@ bool Ribbon::show_group_overlay(std::string_view group_id, MenuOpenMode mode) {
         if (opening_record == nullptr) {
             return false;
         }
-        (*opening_record).lease.overlay = (*window).open_overlay(self, group_layer_);
+        (*opening_record).lease.overlay = (*window).open_overlay(self, group_layer_, OverlayOptions{.transient = true});
         if (Event<>* closed = (*opening_record).lease.overlay.closed_event()) {
             (*opening_record).lease.overlay_closed =
                 (*closed).subscribe(*this, Delegate<>::bind<Ribbon, &Ribbon::on_group_overlay_revoked>(*this));
@@ -3685,7 +3685,7 @@ bool Ribbon::show_plane_popup() {
         if (opening_lease == nullptr) {
             return plane_presentation_.held_state() != nullptr;
         }
-        (*opening_lease).overlay = (*window).open_overlay(self, plane_layer_);
+        (*opening_lease).overlay = (*window).open_overlay(self, plane_layer_, OverlayOptions{.transient = true});
         if (Event<>* closed = (*opening_lease).overlay.closed_event()) {
             (*opening_lease).overlay_closed =
                 (*closed).subscribe(*this, Delegate<>::bind<Ribbon, &Ribbon::on_plane_popup_revoked>(*this));

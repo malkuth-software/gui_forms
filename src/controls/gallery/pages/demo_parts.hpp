@@ -69,7 +69,7 @@ public:
         const Size client = (*window).client_size();
         (*layer_).set_requested_bounds({0.0, 0.0, client.width, client.height});
         (*layer_).placement = placement();
-        token_ = (*window).open_overlay(anchor_, layer_);
+        token_ = (*window).open_overlay(anchor_, layer_, OverlayOptions{.transient = true});
         // The preferred focus only when it can take it now (attached, shown,
         // enabled and focusable); otherwise the scope chooses its first stop.
         const bool focus_ready = focus_ && (*focus_).eligible_for_input() && (*focus_).focusable.read();

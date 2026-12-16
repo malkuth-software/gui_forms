@@ -521,7 +521,7 @@ bool Callout::show(const Control::Ptr& target) {
     // lease and subscription end with `owner_half`.
     ProvisionalChild in_layer(layer, self);
     PresentationLayer owner_half{};
-    owner_half.overlay = host.open_overlay(target, layer);
+    owner_half.overlay = host.open_overlay(target, layer, OverlayOptions{.transient = true});
     owner_half.layer = layer;
     if (Event<>* revoked = owner_half.overlay.closed_event()) {
         owner_half.overlay_closed =

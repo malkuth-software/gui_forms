@@ -260,7 +260,7 @@ bool CheckedComboBox::show_drop_down() {
     placement.gap = 1.0;
     state.layer_ = make_control<AnchoredOverlayLayer>(StableId(prefix + ".layer"), retained, placement);
     (*state.layer_).set_content(state.list_);
-    overlay_ = (*host).open_overlay(retained, state.layer_);
+    overlay_ = (*host).open_overlay(retained, state.layer_, OverlayOptions{.transient = true});
     list_check_ = (*state.list_).item_check_state_changed().subscribe(
         *this, Delegate<std::size_t, CheckState>::bind<CheckedComboBox, &CheckedComboBox::on_list_check>(*this));
     dismissal_ = (*state.layer_).dismiss_requested().subscribe(

@@ -1667,7 +1667,7 @@ bool NavigationPane::open_overlay() {
     const std::shared_ptr<Flyout> flyout = opening.flyout;
     const FlyoutLayout placed = flyout_layout();
     (*flyout).set_requested_bounds(placed.window_bounds);
-    opening.lease.overlay = (*host).open_overlay(shared_from_this(), flyout);
+    opening.lease.overlay = (*host).open_overlay(shared_from_this(), flyout, OverlayOptions{.transient = true});
     if (Event<>* const closed = opening.lease.overlay.closed_event()) {
         opening.lease.overlay_closed =
             (*closed).subscribe(*this, Delegate<>::bind<NavigationPane, &NavigationPane::on_overlay_revoked>(*this));

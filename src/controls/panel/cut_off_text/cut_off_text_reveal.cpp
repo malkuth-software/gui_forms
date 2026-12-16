@@ -122,7 +122,7 @@ bool CutOffTextRevealer::reveal(const std::shared_ptr<Control>& owner, CutOffTex
         StableId(prefix + ".face"), std::move(text.text), text.font, text_bounds, text.paint);
     (*face).set_requested_bounds(face_bounds);
     (*layer).add_child(face);
-    OverlayToken token = (*host).open_overlay(owner, layer);
+    OverlayToken token = (*host).open_overlay(owner, layer, OverlayOptions{.transient = true});
     if (!token.connected()) {
         return false;
     }

@@ -1291,7 +1291,11 @@ OverlayToken SurfaceRoot::open_overlay(const Control::Ptr& owner,
     // overlay. Keep it as a separate retained root while still registering the
     // subtree with this Window for lifetime, focus, semantics, and dispatch.
     attach_subtree(overlay, {});
-    std::shared_ptr<gui_forms::detail::OverlayAttachment> attachment = gui_forms::detail::make_library_shared<detail::OverlayAttachment>(*this, owner, overlay, !options.require_enabled_owner);
+    std::shared_ptr<gui_forms::detail::OverlayAttachment> attachment = gui_forms::detail::make_library_shared<detail::OverlayAttachment>(*this, owner, overlay, !options.require_enabled_owner, options.transient);
+    // The metrics its content measures with: a read composes a presentation
+    // written and not yet settled, so an overlay opened after the write is
+    // not dismissed by that write's settle.
+    (*attachment).note_opening_metrics(presentation_settings());
     overlays_.push_back(attachment);
     (*owner).own_revocable(attachment);
     return OverlayToken(std::move(attachment));

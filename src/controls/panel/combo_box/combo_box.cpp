@@ -763,7 +763,7 @@ void ComboBox::open_drop_down(std::string_view pattern) {
         (*list).select_index(*selected_index_.value());
     }
     DropDownOpening opening{};
-    opening.lease.overlay = (*window()).open_overlay(shared_from_this(), layer);
+    opening.lease.overlay = (*window()).open_overlay(shared_from_this(), layer, OverlayOptions{.transient = true});
     // In a Popup the list may reach past the owner onto the desktop; the
     // layer stays in the owner, takes outside clicks and holds the focus
     // scope while the Popup has the keys.
@@ -842,7 +842,7 @@ void ComboBox::open_field_list(double width, double height) {
     (*field_list).set_paint_plane(PaintPlane::overlay);
     (*field_list).font = font.read();
     DropDownOpening opening{};
-    opening.lease.overlay = (*window()).open_overlay(shared_from_this(), anchored);
+    opening.lease.overlay = (*window()).open_overlay(shared_from_this(), anchored, OverlayOptions{.transient = true});
     // The editor keeps the keys and drives the list wherever it shows.
     const Rect combo = absolute_bounds();
     const stxlib::Optional<Rect> face = drop_down_popup_face(*window(), combo, Size{width, height}, combo.x);

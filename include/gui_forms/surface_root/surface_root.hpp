@@ -415,6 +415,16 @@ struct GUI_FORMS_API OverlayOptions final {
     // providers such as ToolTip may opt out while still requiring a live,
     // attached, effectively visible owner.
     bool require_enabled_owner{true};
+    // Whether the overlay is a transient popup (a menu, drop-down, picker,
+    // flyout, tool tip or toast) placed against its anchor at the text
+    // metrics it opened with. A text scale or text class change dismisses
+    // a transient overlay opened under other metrics, since its anchor,
+    // rows and screen-edge placement move; it opens again at the new ones.
+    // False, the default: a dialog, a modal layer, a page-sized overlay or
+    // any overlay a program opens without saying otherwise is never closed
+    // by a text-scale change; it is measured and laid out again, as a
+    // Windows Forms dialog is, and the user's work in it stays.
+    bool transient{false};
 };
 
 struct GUI_FORMS_API FocusScopeId final {

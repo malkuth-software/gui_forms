@@ -102,6 +102,7 @@ void SurfaceRoot::show_touch_hold_ring(const Point position, const FrameInterval
         {position.x - half, position.y - half, detail::TouchHoldRing::side, detail::TouchHoldRing::side});
     OverlayOptions options{};
     options.require_enabled_owner = false;
+    options.transient = true;
     touch_hold_ring_overlay_ = open_overlay(root_, ring, options);
     touch_hold_ring_ = ring;
     (*ring).begin(FrameClock::now(), duration);
