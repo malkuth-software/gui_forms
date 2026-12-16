@@ -295,6 +295,10 @@ gui_forms::FontDialog
 
    .. rubric:: Extension points
 
+   .. cpp:function:: Size measure(Size available) override
+
+      While open: its preferred size, the default layout scaled by the text scale or what its captions, lists and buttons measure, whichever is larger, never more than ``available``. Embedded, Panel's.
+
    .. cpp:function:: void arrange(Rect final_bounds) override
 
       Overrides ``Panel::arrange``: A moved or resized line-bordered panel repaints the bordered panels whose shared edges it may have joined or left: its siblings and its children.
