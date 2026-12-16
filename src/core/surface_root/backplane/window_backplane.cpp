@@ -257,16 +257,16 @@ std::uint64_t SurfaceRoot::backplane_facts() const {
     // The material's context (paint_backplane_into) and its theme.
     mix_backplane_signature(hash, std::bit_cast<std::uintptr_t>(theme_.get()));
     mix_backplane_signature(hash, active_ ? 1U : 0U);
-    mix_backplane_signature(hash, presentation_settings_.high_contrast ? 1U : 0U);
-    mix_backplane_signature(hash, presentation_settings_.colour_scheme == ColourScheme::dark ? 1U : 0U);
+    mix_backplane_signature(hash, presentation_settings().high_contrast ? 1U : 0U);
+    mix_backplane_signature(hash, presentation_settings().colour_scheme == ColourScheme::dark ? 1U : 0U);
     // A material drawing an image sees its loads: the registry's revision
     // moves the facts only for a backplane that reads images, so that an
     // image updated elsewhere (a sprite, a canvas) bakes nothing.
     if (theme_ != nullptr) {
         ControlVisualContext context;
         context.surface = active_ ? ControlSurfaceState::normal : ControlSurfaceState::deactivated;
-        context.high_contrast = presentation_settings_.high_contrast;
-        context.dark = presentation_settings_.colour_scheme == ColourScheme::dark;
+        context.high_contrast = presentation_settings().high_contrast;
+        context.dark = presentation_settings().colour_scheme == ColourScheme::dark;
         context.host_high_contrast = shown_host_high_contrast();
         const SurfaceMaterial material = backplane_base(context);
         bool reads_images = !material.masks.empty();
@@ -311,8 +311,8 @@ bool SurfaceRoot::paint_backplane_into(const BackplaneRegion& region, const Back
     // paints it.
     ControlVisualContext context;
     context.surface = active_ ? ControlSurfaceState::normal : ControlSurfaceState::deactivated;
-    context.high_contrast = presentation_settings_.high_contrast;
-    context.dark = presentation_settings_.colour_scheme == ColourScheme::dark;
+    context.high_contrast = presentation_settings().high_contrast;
+    context.dark = presentation_settings().colour_scheme == ColourScheme::dark;
     context.host_high_contrast = shown_host_high_contrast();
     const SurfaceMaterial material = backplane_base(context);
     const std::uint64_t awaits = engine_parts_.unrecorded_awaits();

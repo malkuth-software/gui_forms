@@ -2709,7 +2709,7 @@ bool SurfaceRoot::dispatch_pointer_in_frame(PointerEvent event) {
     detail::InteractionState& interaction = interaction_state();
     interaction.note_pointer(event);
     const FrameTime input_time = input_now();
-    const PointerSettings& pointer_settings = presentation_settings_.pointer;
+    const PointerSettings& pointer_settings = presentation_settings().pointer;
     note_engine_pointer(event);
     if (event.action == PointerAction::down &&
         event.button == PointerButton::primary) {
@@ -10394,7 +10394,7 @@ double SurfaceRoot::own_effect_reach(const Control& control) noexcept {
 
 std::shared_ptr<const PaintGroupEffect> SurfaceRoot::painted_content_effect(Control& control) {
     std::shared_ptr<const PaintGroupEffect> painted = control.shown_content_effect();
-    if (painted && presentation_settings_.high_contrast && (*painted).colour_filter) {
+    if (painted && presentation_settings().high_contrast && (*painted).colour_filter) {
         if (detail::ControlTreeAccess::root_contrast_effect_source(control) != painted) {
             // Under forced high contrast the colour stages are suppressed;
             // the blur and masks keep their reach and shape.
@@ -10424,7 +10424,7 @@ bool SurfaceRoot::begin_content_wash(Painter& candidate, const Rect bounds) {
 }
 
 bool SurfaceRoot::content_wash_group(const Rect bounds, PaintGroup& group) {
-    if (content_wash_ >= 1.0 || presentation_settings_.high_contrast || bounds.empty()) {
+    if (content_wash_ >= 1.0 || presentation_settings().high_contrast || bounds.empty()) {
         return false;
     }
     if (backdrop_grant_.granted != WindowBackdrop::opaque) {
