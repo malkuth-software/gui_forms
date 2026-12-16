@@ -16,6 +16,7 @@
 #include "gui_forms/detail/bound_member_function.hpp"
 #include "gui_forms/text.hpp"
 #include "gui_forms/typography/app_fonts/app_fonts.hpp"
+#include "gui_forms/surface_root/surface_root.hpp"
 #include "gui_forms/window.hpp"
 #include "../../control_language/composite_definition/composite_look.hpp"
 #include "../../display/chunk/display_chunk.hpp"
@@ -1783,6 +1784,12 @@ const detail::tracker::SurfaceFacts* Control::surface_facts() const noexcept {
         return nullptr;
     }
     const detail::tracker::SurfaceFacts& facts = (*segment).surface_facts();
+    // A presentation write waiting for its settle is settled by this read
+    // (outside the root's frame phases, on its thread), as a geometry read
+    // flushes the layout: the facts below are then the composed ones.
+    if (facts.presentation_owed_by != nullptr) {
+        static_cast<void>((*facts.presentation_owed_by).presentation_settings());
+    }
     return &facts;
 }
 

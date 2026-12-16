@@ -489,6 +489,7 @@ void SurfaceRoot::owe_presentation() noexcept {
     // Recorded at the write; the layers are composed once, at the next
     // settle (compose_owed_presentation), however many writes came first.
     presentation_owed_ = true;
+    segment_.writable_surface_facts().presentation_owed_by = this;
     request_paint_wake();
 }
 
@@ -497,6 +498,7 @@ bool SurfaceRoot::compose_owed_presentation() {
         return true;
     }
     presentation_owed_ = false;
+    segment_.writable_surface_facts().presentation_owed_by = nullptr;
     ++presentation_compositions_;
     const PresentationSettings effective = composed_presentation(presentation_base_, presentation_overrides());
     // False when a presentation_changed handler closed the window.

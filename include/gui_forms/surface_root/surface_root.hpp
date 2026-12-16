@@ -1307,15 +1307,23 @@ public:
     // when that has a variant for the window's color scheme, else
     // GUI.Forms' own theme in that scheme (theme_fallback; T4 theme
     // variants). A scheme change that changes it raises theme_changed
-    // after presentation_changed.
-    [[nodiscard]] const Theme& theme() const noexcept { return *theme_; }
+    // after presentation_changed. A read settles an owed presentation write
+    // first (presentation_settings), as do theme_fallback, backdrop_grant
+    // and backdrop_chain.
+    [[nodiscard]] const Theme& theme() const noexcept {
+        settle_owed_presentation();
+        return *theme_;
+    }
     // The theme the application chose (ApplicationResources::theme),
     // shown or not; the default theme without resources.
     [[nodiscard]] const Theme& application_theme() const noexcept;
     // The fallback in force, or none while the window shows the
     // application's theme. Each (theme, scheme) is warned once per
     // resources (W403 theme_variant_missing).
-    [[nodiscard]] const stxlib::Optional<ThemeFallback>& theme_fallback() const noexcept { return theme_fallback_; }
+    [[nodiscard]] const stxlib::Optional<ThemeFallback>& theme_fallback() const noexcept {
+        settle_owed_presentation();
+        return theme_fallback_;
+    }
     // The rules of the user theme layered under every theme of these
     // resources (ApplicationResources::user_theme_rules), or null.
     [[nodiscard]] const CompiledThemeRules* user_theme_rules() const noexcept;
@@ -1403,7 +1411,10 @@ public:
     WindowBackdropGrant request_backdrop(const WindowBackdropRequest& request);
     // The request in force: the application's, else the theme's.
     [[nodiscard]] const WindowBackdropRequest& backdrop_request() const noexcept { return backdrop_request_; }
-    [[nodiscard]] const WindowBackdropGrant& backdrop_grant() const noexcept { return backdrop_grant_; }
+    [[nodiscard]] const WindowBackdropGrant& backdrop_grant() const noexcept {
+        settle_owed_presentation();
+        return backdrop_grant_;
+    }
     // Raised on the UI thread after the grant's backdrop, reason or request
     // changes (not for a new generation alone), once per change. When the
     // granted backdrop changes, the backplane's generation has advanced and
@@ -1428,7 +1439,10 @@ public:
     void set_backdrop_chain(stxlib::Optional<BackdropChain> chain);
     // A plain chain is refused: pass stxlib::Optional<BackdropChain>::of(chain).
     void set_backdrop_chain(BackdropChain chain) = delete;
-    [[nodiscard]] const stxlib::Optional<BackdropChain>& backdrop_chain() const noexcept { return backdrop_chain_; }
+    [[nodiscard]] const stxlib::Optional<BackdropChain>& backdrop_chain() const noexcept {
+        settle_owed_presentation();
+        return backdrop_chain_;
+    }
     // How the chain is carried under the grant in force: what the material
     // gives, what is dropped and how the tint is drawn; none without a
     // chain.
@@ -4473,6 +4487,14 @@ private:
     std::uint64_t presentation_compositions_{};
     void owe_presentation() noexcept;
     bool compose_owed_presentation();
+    // A reader of what a settle decides (the theme, its fallback, the
+    // backdrop grant and chain) settles an owed write first, through
+    // presentation_settings and its phase rules.
+    void settle_owed_presentation() const noexcept {
+        if (presentation_owed_) {
+            static_cast<void>(presentation_settings());
+        }
+    }
     // `base` with the program's overrides (`program`, null for none), then
     // the session's layer.
     [[nodiscard]] PresentationSettings composed_presentation(const PresentationSettings& base,
