@@ -784,9 +784,31 @@ void FlexPanel::resolve_item_inputs(const SolveRequest& request) {
         }
         const LayoutConstraint content_constraint = horizontal ? LayoutConstraint{max_content_extent(), cross_query}
                                                                : LayoutConstraint{cross_query, max_content_extent()};
-        const Size max_content = child.measure_for_layout(content_constraint);
+        Size max_content = child.measure_for_layout(content_constraint);
         if (!is_alive()) {
             return;
+        }
+        // A column's item wider than the container's definite width gets a
+        // fit-content width (measure_item_crosses); its hypothetical main
+        // size is the height at that width (CSS Flexbox 9.2.3 E uses the
+        // available space), so an item that wraps when narrowed is as tall
+        // as its wrapped content, not its one-line max-content height.
+        if (!horizontal && cross_query.kind == AvailableExtentKind::max_content && cross_basis.definite) {
+            const double available = cross_basis.extent - cross_margins;
+            if (max_content.width > available) {
+                const LayoutConstraint minimum_constraint{min_content_extent(), max_content_extent()};
+                const double minimum = child.measure_for_layout(minimum_constraint).width;
+                if (!is_alive()) {
+                    return;
+                }
+                const double fitted = std::max(std::max(0.0, available), minimum);
+                const Size narrowed =
+                    child.measure_for_layout(LayoutConstraint{query_extent(fitted), max_content_extent()});
+                if (!is_alive()) {
+                    return;
+                }
+                max_content = Size{fitted, narrowed.height};
+            }
         }
         contents_[index].max_content = max_content;
         const double content_main = horizontal ? max_content.width : max_content.height;
