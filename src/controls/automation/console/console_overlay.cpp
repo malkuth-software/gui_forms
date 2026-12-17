@@ -543,7 +543,7 @@ private:
                           ConsoleRgb rgb) {
         for (std::uint32_t y = 0U; y < cell_height; ++y) {
             for (std::uint32_t x = 0U; x < cell_width; ++x) {
-                const float coverage = mask[static_cast<std::size_t>(y) * cell_width + x];
+                const double coverage = static_cast<double>(mask[static_cast<std::size_t>(y) * cell_width + x]);
                 const std::size_t at = static_cast<std::size_t>(y) * row_bytes + (left + x) * 4U;
                 pixels[at] =
                     std::byte{static_cast<unsigned char>(stxlib::round_to_i64_saturated(rgb.b * coverage * 255.0))};

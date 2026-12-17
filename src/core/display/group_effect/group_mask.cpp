@@ -479,7 +479,8 @@ void MaskRaster::draw(const PaintGroupMask& mask) {
     work_.weights.resize(area);
     for (std::size_t cell = 0U; cell < area; ++cell) {
         const float weight = std::clamp(weight_[cell], 0.0F, 1.0F);
-        work_.weights[cell] = static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(weight * 255.0F));
+        const double scaled = static_cast<double>(weight * 255.0F);
+        work_.weights[cell] = static_cast<std::uint8_t>(stxlib::round_to_i64_saturated(scaled));
     }
 }
 
