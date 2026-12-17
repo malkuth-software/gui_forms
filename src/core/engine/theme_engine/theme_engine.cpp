@@ -83,7 +83,7 @@ double text_role_em(const Control& control, TextRole role) noexcept {
 
 double device_pixel_size(const Control& control) noexcept {
     const BorrowedPointer<SurfaceRoot> surface = control.attached_surface_root();
-    if (!surface) {
+    if (surface == nullptr) {
         return 1.0;
     }
     const double scale = (*surface).scale();
