@@ -1,6 +1,7 @@
 # STXC E5 baseline: constructors callable with one argument and not explicit
 # (tools/check_stxc_smells.py implicit_ctor). Each is implicit on purpose; the verdict says why.
 # <path> | <key> | <verdict>; a TODO verdict still fails.
+include/gui_forms/allocation/library_memory/library_containers.hpp | constexpr LibraryDeleter(const LibraryDeleter<Other>&) noexcept {} | deleter: the converting constructor is implicit so that a LibraryUnique of a derived type converts to one of its base, as std::default_delete's does
 src/core/text/text_mask/text_mask_budget.hpp | template<class U> MaskAllocator(const MaskAllocator<U>& other) noexcept | allocator: the rebinding constructor is implicit by the Allocator requirements (A a(b) and A a = b)
 src/core/text/text_mask/text_mask_budget.hpp | template<class U> MaskBootstrapAllocator(const MaskBootstrapAllocator<U>& other) noexcept : bytes(other.bytes) {} | allocator: the rebinding constructor is implicit by the Allocator requirements (A a(b) and A a = b)
 include/gui_forms/allocation/counted_allocator/counted_allocator.hpp | CountedAllocator(const CountedAllocator<Other, Subsystem>&) noexcept {} | allocator: the rebinding constructor is implicit by the Allocator requirements (A a(b) and A a = b)
