@@ -1161,9 +1161,10 @@ std::vector<ListBox::Item> ListBox::realized_items() const {
 namespace {
 
 // The events ListBox adds to those of ListControl, in declaration order.
-constexpr stx::Array<InteractionDeclaration, 2> list_box_interactions{{
+constexpr stx::Array<InteractionDeclaration, 3> list_box_interactions{{
     {.name = "selection_changed", .payload = "ListSelectionChange", .mutable_payload = false},
     {.name = "item_activated", .payload = "std::size_t", .mutable_payload = false},
+    {.name = "top_index_changed", .payload = "std::size_t", .mutable_payload = false},
 }};
 
 } // namespace

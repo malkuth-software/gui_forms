@@ -812,6 +812,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 | `selected_index_changed` | `stxlib::Optional<std::size_t>` |
 | `selection_changed` | `ListSelectionChange` |
 | `item_activated` | `std::size_t` |
+| `top_index_changed` | `std::size_t` |
 
 ## `checked_list_box` (CheckedListBox, control)
 
@@ -856,6 +857,7 @@ Properties beyond every control's: `auto_scroll` (boolean), `auto_scroll_margin`
 | `selected_index_changed` | `stxlib::Optional<std::size_t>` |
 | `selection_changed` | `ListSelectionChange` |
 | `item_activated` | `std::size_t` |
+| `top_index_changed` | `std::size_t` |
 | `item_checking` | `ItemCheckEvent`, by reference |
 | `item_check_state_changed` | `std::size_t, CheckState` |
 

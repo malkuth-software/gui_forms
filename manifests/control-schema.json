@@ -4082,7 +4082,8 @@
         {"name": "scroll", "payload": "ScrollEvent", "mutable_payload": true},
         {"name": "selected_index_changed", "payload": "stxlib::Optional<std::size_t>", "mutable_payload": false},
         {"name": "selection_changed", "payload": "ListSelectionChange", "mutable_payload": false},
-        {"name": "item_activated", "payload": "std::size_t", "mutable_payload": false}
+        {"name": "item_activated", "payload": "std::size_t", "mutable_payload": false},
+        {"name": "top_index_changed", "payload": "std::size_t", "mutable_payload": false}
       ]
     },
     {
@@ -4221,6 +4222,7 @@
         {"name": "selected_index_changed", "payload": "stxlib::Optional<std::size_t>", "mutable_payload": false},
         {"name": "selection_changed", "payload": "ListSelectionChange", "mutable_payload": false},
         {"name": "item_activated", "payload": "std::size_t", "mutable_payload": false},
+        {"name": "top_index_changed", "payload": "std::size_t", "mutable_payload": false},
         {"name": "item_checking", "payload": "ItemCheckEvent", "mutable_payload": true},
         {"name": "item_check_state_changed", "payload": "std::size_t, CheckState", "mutable_payload": false}
       ]

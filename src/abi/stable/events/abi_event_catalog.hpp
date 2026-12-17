@@ -7572,6 +7572,15 @@ inline SubscriptionToken connect_control_tool_tip_text_changed(Component& source
     return token;
 }
 
+inline SubscriptionToken connect_list_box_top_index_changed(Component& source, const EventSink& sink) {
+    ListBox* typed = dynamic_cast<ListBox*>(&source);
+    if (typed == nullptr) {
+        return SubscriptionToken{};
+    }
+    SubscriptionToken token = subscribe_forwarded((*typed).top_index_changed(), sink);
+    return token;
+}
+
 inline SubscriptionToken connect_backstage_view_topic_changed(Component& source, const EventSink& sink) {
     BackstageView* typed = dynamic_cast<BackstageView*>(&source);
     if (typed == nullptr) {
@@ -7852,7 +7861,7 @@ inline SubscriptionToken connect_business_card_website_requested(Component& sour
 }
 
 // By interaction name, then the most derived declaring type first.
-inline constexpr std::array<EventConnector, 408> event_connectors{{
+inline constexpr std::array<EventConnector, 409> event_connectors{{
     {"action_clicked", "Callout", &connect_callout_action_clicked},
     {"action_invoked", "Toast", &connect_toast_action_invoked},
     {"activated", "Card", &connect_card_activated},
@@ -8230,6 +8239,7 @@ inline constexpr std::array<EventConnector, 408> event_connectors{{
     {"token_added", "TokenBox", &connect_token_box_token_added},
     {"token_removed", "TokenBox", &connect_token_box_token_removed},
     {"tool_tip_text_changed", "Control", &connect_control_tool_tip_text_changed},
+    {"top_index_changed", "ListBox", &connect_list_box_top_index_changed},
     {"topic_changed", "BackstageView", &connect_backstage_view_topic_changed},
     {"type_validation_completed", "MaskedTextBox", &connect_masked_text_box_type_validation_completed},
     {"unsaved_changed", "HostedDocument", &connect_hosted_document_unsaved_changed},
