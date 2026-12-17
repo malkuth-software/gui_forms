@@ -15,6 +15,7 @@
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
 #include <stxlib/optional.hpp>
+#include <stxlib/rounding.hpp>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -494,7 +495,7 @@ private:
     }
 
     [[nodiscard]] std::string stars_text() const {
-        return std::to_string(static_cast<std::int32_t>(std::lround((*rating_).value.read())));
+        return std::to_string(static_cast<std::int32_t>(stxlib::round_to_i64_saturated((*rating_).value.read())));
     }
 
     void show_rating() {

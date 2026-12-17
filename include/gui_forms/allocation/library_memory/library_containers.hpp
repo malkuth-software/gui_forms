@@ -208,24 +208,27 @@ template <typename Value>
 namespace detail {
 
 // std::to_string's text on STXlib's allocator: an integer in decimal, a
-// floating value as "%f" formats it (the text std::to_string specifies).
+// floating value as "%f" formats it (the text std::to_string specifies). A
+// float or a double: GUI.Forms holds no wider floating type.
 template <typename Number>
 [[nodiscard]] LibraryString library_to_string(const Number number) {
     static_assert(std::is_arithmetic_v<Number> && !std::is_same_v<Number, bool>,
                   "library_to_string takes a number");
+    static_assert(std::is_integral_v<Number> || sizeof(Number) <= sizeof(double),
+                  "library_to_string takes a float or a double");
     if constexpr (std::is_integral_v<Number>) {
         char digits[48];
         const std::to_chars_result written = std::to_chars(digits, digits + sizeof(digits), number);
         LibraryString text(digits, static_cast<std::size_t>(written.ptr - digits));
         return text;
     } else {
-        const long double wide = static_cast<long double>(number);
+        const double wide = static_cast<double>(number);
         // Nowhere to report a failed format: a negative count yields empty text.
-        const int wanted = std::snprintf(nullptr, 0, "%Lf", wide);
+        const int wanted = std::snprintf(nullptr, 0, "%f", wide);
         LibraryString text{};
         if (wanted > 0) {
             text.resize(static_cast<std::size_t>(wanted));
-            static_cast<void>(std::snprintf(text.data(), text.size() + 1, "%Lf", wide));
+            static_cast<void>(std::snprintf(text.data(), text.size() + 1, "%f", wide));
         }
         return text;
     }

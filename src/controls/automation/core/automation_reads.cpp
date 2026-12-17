@@ -445,7 +445,8 @@ void guidelines_section(void* context, const InspectRequest& request, std::strin
         text += "every target, action and text keeps the guidelines\n";
         return;
     }
-    text += std::to_string(findings.size()) + " guideline findings\n";
+    const std::size_t found = findings.size();
+    text += std::to_string(found) + " guideline findings\n";
     for (const WindowGuidelineFinding& finding : findings) {
         text += window_guideline_finding_text(finding);
         text += '\n';

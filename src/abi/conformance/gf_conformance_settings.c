@@ -53,8 +53,9 @@ static int make_kit_root(void) {
         if (*at == '\\') *at = '/';
     }
     for (unsigned attempt = 0u; attempt < 1000u; ++attempt) {
-        const int written = snprintf(kit_root, sizeof(kit_root), "%sgf-kit-settings-%lu-%u", base,
-                                     (unsigned long)GetCurrentProcessId(), attempt);
+        /* A DWORD is 32 bits, as unsigned is on Windows. */
+        const int written = snprintf(kit_root, sizeof(kit_root), "%sgf-kit-settings-%u-%u", base,
+                                     (unsigned)GetCurrentProcessId(), attempt);
         if (written <= 0 || (size_t)written >= sizeof(kit_root)) return 0;
         if (CreateDirectoryA(kit_root, NULL)) return 1;
         if (GetLastError() != ERROR_ALREADY_EXISTS) return 0;

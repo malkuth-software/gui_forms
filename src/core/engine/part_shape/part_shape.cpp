@@ -320,7 +320,9 @@ TouchSelection touch_hit(std::span<const HitTarget> targets, std::span<const Hit
 double probed_reach(std::span<const HitTarget> targets, std::span<const HitRegion> regions, std::size_t index,
                     Point start, Point direction, double limit, Rect room) noexcept {
     double reached = 0.0;
-    for (double step = region_probe_step; step <= limit + spacing_tolerance; step += region_probe_step) {
+    for (std::size_t count = 1U; region_probe_step * static_cast<double>(count) <= limit + spacing_tolerance;
+         ++count) {
+        const double step = region_probe_step * static_cast<double>(count);
         // Just inside the probed span: a box's right and bottom edges are
         // outside it.
         const double along = step - region_probe_step * 0.5;

@@ -3895,7 +3895,8 @@ StepOutcome CoreAccess::dialog_answer_tool(RunningCall& call, FrameTime now) {
     press.summary = "answered [" + dialog.id + "]: pressed " + detail::node_reference(target) + " \"" + target.name +
                     "\"";
     if (!writes.empty()) {
-        press.summary += " after " + std::to_string(writes.size()) + " field(s)";
+        const std::size_t written = writes.size();
+        press.summary += " after " + std::to_string(written) + " field(s)";
     }
     call.before = std::move(dialog.nodes);
     if (writes.empty()) {

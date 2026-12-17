@@ -156,6 +156,11 @@ paths = ["src/host/linux/frame_sync/x11_frame_sync.hpp", "src/host/linux/frame_s
 rules = ["platform-long"]
 reason = "OS boundaries outside src/surface/: XSync's counter halves arrive as X11 client-message longs, and _POSIX_C_SOURCE is 200809L by POSIX's definition"
 
+[[allow]]
+paths = ["include/gui_forms/allocation/library_memory/library_containers.hpp"]
+rules = ["wide-text"]
+reason = "LibraryWString, the library-allocated std::wstring: the membrane's swap target (tools/membrane/swap_internal_containers.py) for the wide strings host code holds; it names the type and handles no wide text itself"
+
 # The conversions that return long or long long, everywhere (the hosts
 # included): lround and lrint return long, llround and llrint long long,
 # and the text readers strtol, atol and stol theirs. GUI.Forms rounds with
