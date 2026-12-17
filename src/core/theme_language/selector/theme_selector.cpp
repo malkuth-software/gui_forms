@@ -1352,13 +1352,13 @@ bool SelectorPass::read_fact(std::uint32_t function_token, std::string_view name
         constexpr stx::Array<std::string_view, 4> sides{{"top", "end", "bottom", "start"}};
         constexpr stx::Array<std::string_view, 4> codes{{"free", "seam", "well", "joined"}};
         const std::string_view second = token_text(words.back());
-        unsigned side_index = 0U;
+        std::uint32_t side_index = 0U;
         for (const std::string_view side : sides.view()) {
-            unsigned code_index = 0U;
+            std::uint32_t code_index = 0U;
             for (const std::string_view code : codes.view()) {
                 if (equals_ascii_folded(first, side) && equals_ascii_folded(second, code)) {
-                    const unsigned value =
-                        static_cast<unsigned>(AnatomyState::edge_top_free) + 4U * side_index + code_index;
+                    const std::uint32_t value =
+                        static_cast<std::uint32_t>(AnatomyState::edge_top_free) + 4U * side_index + code_index;
                     state = stxlib::Optional<AnatomyState>::of(static_cast<AnatomyState>(value));
                 }
                 code_index = code_index + 1U;

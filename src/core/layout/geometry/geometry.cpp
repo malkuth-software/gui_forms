@@ -107,7 +107,7 @@ struct Fold final {
     std::uint64_t value{0xcbf2'9ce4'8422'2325ULL};
 
     void word(std::uint64_t word) noexcept {
-        for (unsigned shift = 0U; shift < 64U; shift += 8U) {
+        for (std::uint32_t shift = 0U; shift < 64U; shift += 8U) {
             value ^= (word >> shift) & 0xFFU;
             value *= 0x0000'0100'0000'01B3ULL;
         }
@@ -335,8 +335,9 @@ AnatomyStateSet geometry_fact_states(const GeometryFacts& facts) noexcept {
     const std::array<GeometrySide, 4U> sides{{GeometrySide::top, GeometrySide::end, GeometrySide::bottom,
                                               GeometrySide::start}};
     for (const GeometrySide side : sides) {
-        const unsigned first = static_cast<unsigned>(AnatomyState::edge_top_free) + 4U * static_cast<unsigned>(side);
-        const unsigned state = first + static_cast<unsigned>(geometry_edge(facts, side));
+        const std::uint32_t first =
+            static_cast<std::uint32_t>(AnatomyState::edge_top_free) + 4U * static_cast<std::uint32_t>(side);
+        const std::uint32_t state = first + static_cast<std::uint32_t>(geometry_edge(facts, side));
         states.insert(static_cast<AnatomyState>(state));
     }
     if (facts.on != 0U) {
@@ -358,8 +359,8 @@ OperatorFacts read_operator_facts(const Control& child) noexcept {
     return facts;
 }
 
-static_assert(static_cast<unsigned>(AnatomyState::edge_start_joined) ==
-                  static_cast<unsigned>(AnatomyState::edge_top_free) + 15U,
+static_assert(static_cast<std::uint32_t>(AnatomyState::edge_start_joined) ==
+                  static_cast<std::uint32_t>(AnatomyState::edge_top_free) + 15U,
               "the edge states are four sides of four codes, in order");
 
 namespace detail {
