@@ -1505,10 +1505,11 @@ bool read_hosted_program_request() noexcept {
     // (cmake/HighIntegrity.cmake), so it is never a hosted program.
     return false;
 #else
-    const std::string role_name(hosted_environment_role);
-    const std::string channel_name(hosted_environment_channel);
-    const char* const role = std::getenv(role_name.c_str());
-    const char* const channel = std::getenv(channel_name.c_str());
+    // The names are views of string literals (hosted_protocol.hpp), so
+    // their bytes end in the literal's terminator: no copy (which could
+    // throw here) is needed to pass them to getenv.
+    const char* const role = std::getenv(hosted_environment_role.data());
+    const char* const channel = std::getenv(hosted_environment_channel.data());
     const bool requested = role != nullptr && channel != nullptr && std::string_view(role) == hosted_role_program_value;
     return requested;
 #endif

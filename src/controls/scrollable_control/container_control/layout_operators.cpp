@@ -5,6 +5,7 @@
 // and GridPanel's.
 
 #include "gui_forms/controls/container_control.hpp"
+#include "../../../core/failure/proven_calls.hpp"
 #include "gui_forms/controls/label.hpp"
 #include "gui_forms/controls/layout_operators.hpp"
 #include "gui_forms/layout/geometry/geometry_access.hpp"
@@ -374,7 +375,7 @@ void ContainerControl::child_leaving(const Control& child) noexcept {
             }
             ++kept;
         }
-        members.resize(kept);
+        shrink_to(members, kept, "container.child_leaving");
         if (kept < 2U) {
             // index: run < runs_.size(), the loop's position.
             runs_.erase(runs_.begin() + static_cast<std::ptrdiff_t>(run));
@@ -500,6 +501,9 @@ void ContainerControl::index_operators(bool leads_in_flow) {
             case RunDistribution::equispaced:
                 start_auto = true;
                 end_auto = last_member;
+                break;
+            default:
+                // A value outside the enumeration: the fallback after the switch.
                 break;
             }
             OperatorItem& opening = operator_index_[start_item.get()];

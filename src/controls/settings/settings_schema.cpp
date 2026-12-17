@@ -20,6 +20,7 @@
 #include "gui_forms/diagnostics/fail_fast/fail_fast.hpp"
 #include "gui_forms/window/window.hpp"
 
+#include "../../core/failure/proven_calls.hpp"
 #include "../../platform/stxlib_bridge.hpp"
 
 #include <stxlib/capabilities.hpp>
@@ -119,7 +120,7 @@ constexpr stxlib::Operation schema_operation = "gf.settings_schema";
     // stxlib never keeps a secret; its spelling of the compound words uses
     // '_', which a key cannot hold, so both spellings are refused here.
     const std::size_t dot = key.rfind('.');
-    const std::string_view last = dot == std::string_view::npos ? key : key.substr(dot + 1U);
+    const std::string_view last = dot == std::string_view::npos ? key : text_slice(key, dot + 1U);
     const bool secret = last == "password" || last == "passphrase" || last == "secret" || last == "token" ||
                         last == "api-key" || last == "private-key";
     return !secret;

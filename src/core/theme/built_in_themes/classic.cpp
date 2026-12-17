@@ -15,7 +15,7 @@ const FamiliarThemeBuild& build_classic() {
 } // namespace
 
 extern const CodeThemeRegistration built_in_theme_registration_classic;
-const CodeThemeRegistration built_in_theme_registration_classic{
+constexpr CodeThemeRegistration built_in_theme_registration_classic{
     .id = "classic", .title = "Classic", .order = 20U, .build = build_classic};
 
 } // namespace gui_forms::detail

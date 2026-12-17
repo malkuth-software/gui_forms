@@ -1,6 +1,7 @@
 #include "hosted_program_link.hpp"
 
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
+#include "gui_forms/detail/fail_fast_gate.hpp"
 #include "gui_forms/content/types/content_types.hpp"
 
 #include <cstring>
@@ -33,9 +34,11 @@ PendingWake queue_event(HostedProgramState& state, HostedProgramEvent event) {
     return pending;
 }
 
-void ring(const PendingWake& pending) {
+// The doorbell may only post (set_wake); a throw from it is a defect,
+// stopped at the gate.
+void ring(const PendingWake& pending) noexcept {
     if (pending.wake) {
-        pending.wake();
+        gui_forms::detail::call_object_failing_fast("hosted.wake", pending.wake);
     }
 }
 
@@ -426,6 +429,8 @@ HostedProgramOutcome hosted_program_handle(HostedProgramState& state, const Host
     case HostedMessageKind::automation_reply:
         return handle_automation_reply(state, message.payload);
     default:
+        // Every other kind is the document's or the frame's, never a
+        // program's to send: a breach, after the switch.
         break;
     }
     return breach("a kind that is not a program's");
@@ -495,6 +500,15 @@ HostedSendResult send_lossless(detail::HostedProgramState& state, HostedMessageK
 HostedProgramLink::HostedProgramLink(std::shared_ptr<detail::HostedProgramState> state) noexcept
     : state_(std::move(state)) {}
 
+void HostedProgramLink::clear_wake() noexcept {
+    if (!state_) {
+        return;
+    }
+    const stxlib::ScopedLock lock((*state_).mutex);
+    (*state_).wake = nullptr;
+    (*state_).armed = true;
+}
+
 void HostedProgramLink::set_wake(std::function<void()> wake) {
     if (!state_) {
         return;
@@ -510,9 +524,7 @@ void HostedProgramLink::set_wake(std::function<void()> wake) {
             pending.wake = (*state_).wake;
         }
     }
-    if (pending.wake) {
-        pending.wake();
-    }
+    detail::ring(pending);
 }
 
 void HostedProgramLink::take_events(std::vector<HostedProgramEvent>& out) {

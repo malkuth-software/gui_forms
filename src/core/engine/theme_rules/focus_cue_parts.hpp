@@ -22,7 +22,7 @@ namespace gui_forms::detail {
 [[nodiscard]] constexpr bool inner_focus_cue_part(std::string_view registered_name) noexcept {
     constexpr std::string_view suffix = "_focus";
     const bool longer = registered_name.size() > suffix.size();
-    const bool cue = longer && registered_name.substr(registered_name.size() - suffix.size()) == suffix;
+    const bool cue = longer && registered_name.ends_with(suffix);
     return cue;
 }
 

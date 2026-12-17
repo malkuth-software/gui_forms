@@ -15,7 +15,7 @@ const FamiliarThemeBuild& build_glossy_messenger() {
 } // namespace
 
 extern const CodeThemeRegistration built_in_theme_registration_glossy_messenger;
-const CodeThemeRegistration built_in_theme_registration_glossy_messenger{
+constexpr CodeThemeRegistration built_in_theme_registration_glossy_messenger{
     .id = "glossy-messenger", .title = "Glossy messenger", .order = 70U, .build = build_glossy_messenger};
 
 } // namespace gui_forms::detail

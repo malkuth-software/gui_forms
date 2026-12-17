@@ -167,8 +167,9 @@ public:
 
     [[nodiscard]] const std::shared_ptr<DrawingSurface>& view() const noexcept { return (*state_).view; }
     [[nodiscard]] Content& content() noexcept { return (*state_).content; }
-    // Starts frames again after the content changed from outside.
-    void wake() noexcept {
+    // Starts frames again after the content changed from outside. Connects
+    // first, which may throw (an event handler calls it).
+    void wake() {
         connect();
         (*state_).wake();
     }

@@ -56,6 +56,14 @@ const HostHighContrast* host_records_in(const Theme& theme, const HighContrastPa
     return records;
 }
 
+// The records already in force in `palette`, made by none (another
+// thread's read); for call_failing_fast. Without making, the lookup
+// allocates nothing.
+const HostHighContrast* host_records_in_force(const Theme& theme, const HighContrastPalette& palette) {
+    const HostHighContrast* const records = theme.host_high_contrast(palette, false);
+    return records;
+}
+
 // Whether `window` is in `windows`.
 bool listed(const std::vector<SurfaceRoot*>& windows, const SurfaceRoot* window) noexcept {
     for (std::size_t index = 0U; index < windows.size(); ++index) {
@@ -278,7 +286,9 @@ const HostHighContrast* ApplicationResources::host_high_contrast(const Theme& th
     }
     // Another thread gets only the records in force in this palette.
     if (!ui_thread) {
-        return theme.host_high_contrast(*palette, false);
+        const HostHighContrast* const in_force = gui_forms::detail::call_failing_fast(
+            "resources.host_high_contrast", &host_records_in_force, theme, *palette);
+        return in_force;
     }
     // Made the first time this palette is asked for, then held by the
     // theme; allocation failure ends the process.

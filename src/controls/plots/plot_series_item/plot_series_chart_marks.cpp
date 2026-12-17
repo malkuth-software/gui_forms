@@ -168,6 +168,10 @@ plots::MarkStatistics PlotRadarSeries::paint(Painter& painter, const plots::Plot
         return statistics;
     }
     const std::size_t axes = frame_.axes;
+    // A frame of no axes draws nothing (and divides nothing below).
+    if (axes == 0U) {
+        return statistics;
+    }
     // The web: spokes and four rings, in the colour faintly.
     std::size_t written = 0U;
     for (std::size_t axis = 0U; axis < axes; ++axis) {

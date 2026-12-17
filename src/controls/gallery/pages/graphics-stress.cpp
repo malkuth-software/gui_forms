@@ -84,11 +84,11 @@ public:
         }
         const double count = static_cast<double>(frames_);
         std::array<char, 200> text{};
-        std::snprintf(text.data(), text.size(),
+        static_cast<void>(std::snprintf(text.data(), text.size(),
                       "%zu shapes · draw %.2f ms a frame · %.0f nodes · %.1f rectangles · %.0f px repaired · %.0f fps",
                       shapes_.size(), static_cast<double>(draw_microseconds_) / count / 1000.0,
                       static_cast<double>(nodes_) / count, static_cast<double>(rectangles_) / count,
-                      static_cast<double>(pixels_) / count, count / elapsed);
+                      static_cast<double>(pixels_) / count, count / elapsed));
         if (counter_) {
             (*counter_).text = std::string(text.data());
         }

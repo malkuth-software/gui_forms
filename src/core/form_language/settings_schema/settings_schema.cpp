@@ -8,6 +8,7 @@
 #include "../form_xml/form_xml.hpp"
 
 #include "../../collections/array.hpp"
+#include "../../failure/proven_calls.hpp"
 
 #include "gui_forms/control/stable_id/stable_id.hpp"
 
@@ -248,7 +249,7 @@ constexpr stx::Array<std::string_view, 8> secret_segments{
     while (start < admitted.size()) {
         const std::size_t end = admitted.find(' ', start);
         const std::string_view candidate =
-            admitted.substr(start, end == std::string_view::npos ? std::string_view::npos : end - start);
+            text_slice(admitted, start, end == std::string_view::npos ? std::string_view::npos : end - start);
         if (candidate == name) {
             return true;
         }

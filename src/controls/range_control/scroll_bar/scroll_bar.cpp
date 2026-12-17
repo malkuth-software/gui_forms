@@ -655,6 +655,39 @@ SemanticScrollAxis ScrollBar::semantic_scroll_axis() const {
     return axis;
 }
 
+namespace {
+
+// A semantic amount's move from the value, and the action it reports.
+struct SemanticStep final {
+    double delta{};
+    RangeAction action{RangeAction::thumb_position};
+};
+
+// The step `amount` takes with these changes; none for
+// SemanticScrollAmount::none.
+stxlib::Optional<SemanticStep> semantic_step(const SemanticScrollAmount amount, const double small,
+                                             const double large) noexcept {
+    switch (amount) {
+    case SemanticScrollAmount::small_decrement:
+        return stxlib::Optional<SemanticStep>::of(SemanticStep{-small, RangeAction::small_decrement});
+    case SemanticScrollAmount::small_increment:
+        return stxlib::Optional<SemanticStep>::of(SemanticStep{small, RangeAction::small_increment});
+    case SemanticScrollAmount::large_decrement:
+        return stxlib::Optional<SemanticStep>::of(SemanticStep{-large, RangeAction::large_decrement});
+    case SemanticScrollAmount::large_increment:
+        return stxlib::Optional<SemanticStep>::of(SemanticStep{large, RangeAction::large_increment});
+    case SemanticScrollAmount::none:
+        // No amount: no move (a percentage, when given, is read instead).
+        break;
+    default:
+        // A value outside the enumeration: no move, as for none.
+        break;
+    }
+    return stxlib::Optional<SemanticStep>::none();
+}
+
+} // namespace
+
 bool ScrollBar::scroll_semantically(SemanticScrollAmount amount, stxlib::Optional<double> percent) {
     if (!semantic_scroll_axis().scrolls) {
         return false;
@@ -662,26 +695,18 @@ bool ScrollBar::scroll_semantically(SemanticScrollAmount amount, stxlib::Optiona
     const double low = minimum.read();
     const double reachable = std::max(low, maximum.read() - std::max(0.0, large_change.read()) + 1.0);
     const double before = value.read();
-    double target = before;
-    RangeAction action = RangeAction::thumb_position;
-    if (percent.present()) {
-        target = low + (reachable - low) * (*percent.value() / 100.0);
-    } else if (amount == SemanticScrollAmount::small_decrement) {
-        target = before - small_change.read();
-        action = RangeAction::small_decrement;
-    } else if (amount == SemanticScrollAmount::small_increment) {
-        target = before + small_change.read();
-        action = RangeAction::small_increment;
-    } else if (amount == SemanticScrollAmount::large_decrement) {
-        target = before - large_change.read();
-        action = RangeAction::large_decrement;
-    } else if (amount == SemanticScrollAmount::large_increment) {
-        target = before + large_change.read();
-        action = RangeAction::large_increment;
-    } else {
+    const stxlib::Optional<SemanticStep> step = percent.present()
+                                                    ? stxlib::Optional<SemanticStep>::none()
+                                                    : semantic_step(amount, small_change.read(), large_change.read());
+    const double* const wanted_percent = percent.value();
+    const SemanticStep* const taken = step.value();
+    if (wanted_percent == nullptr && taken == nullptr) {
         return false;
     }
-    target = std::clamp(target, low, reachable);
+    const double unclamped =
+        taken != nullptr ? before + (*taken).delta : low + (reachable - low) * (*wanted_percent / 100.0);
+    const RangeAction action = taken != nullptr ? (*taken).action : RangeAction::thumb_position;
+    const double target = std::clamp(unclamped, low, reachable);
     // A refusal by a bound value's validation fails the client's request.
     try {
         return set_value_from_input(target, action) && value.read() != before;

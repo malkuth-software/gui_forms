@@ -1,5 +1,6 @@
 #include "../../../core/collections/array.hpp"
 #include "../../../core/anatomy/field_tables.hpp"
+#include "../../../core/failure/proven_calls.hpp"
 #include "gui_forms/controls/color_value_editor.hpp"
 #include "gui_forms/event/call_out/call_out.hpp"
 #include "gui_forms/detail/weak_member_callback.hpp"
@@ -79,7 +80,7 @@ stxlib::Optional<Color> ColorValueEditor::parse_value(std::string_view text) {
     }
     const std::string_view::size_type last =
         text.find_last_not_of(" \t\r\n");
-    text = text.substr(first, last - first + 1U);
+    text = text_slice(text, first, last - first + 1U);
     if ((text.size() != 7U && text.size() != 9U) || text.front() != '#') {
         return stxlib::Optional<Color>::none();
     }

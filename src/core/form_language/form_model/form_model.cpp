@@ -316,7 +316,7 @@ private:
     while (end > first && xml_space(text[end - 1U])) {
         --end;
     }
-    const std::string_view trimmed = text.substr(first, end - first);
+    const std::string_view trimmed = text_slice(text, first, end - first);
     return trimmed;
 }
 
@@ -1524,6 +1524,9 @@ void ModelBuilder::read_geometry(std::uint32_t index, GeometryKind kind, ObjectI
             }
             break;
         }
+        default:
+            // A value outside the enumeration: the fallback after the switch.
+            break;
         }
     }
     declaration.placement = placement.value_or(GeometryPlacement::fill);

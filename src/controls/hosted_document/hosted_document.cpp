@@ -522,7 +522,7 @@ HostedDocument::HostedDocument(StableId stable_id) : Control(std::move(stable_id
 }
 
 HostedDocument::~HostedDocument() {
-    link_.set_wake({});
+    link_.clear_wake();
     close_all_layers();
 }
 
@@ -595,7 +595,7 @@ void HostedDocument::start(HostedDocumentOptions options) {
     if (!revoke_requests()) {
         return;
     }
-    link_.set_wake({});
+    link_.clear_wake();
     close_all_layers();
     semantics_.reset();
     document_layer_shown_ = 0U;
@@ -822,7 +822,7 @@ void HostedDocument::on_attached_to_window() {
 
 void HostedDocument::on_detaching_from_window(SurfaceRoot& former_window) noexcept {
     theme_subscription_.disconnect();
-    link_.set_wake({});
+    link_.clear_wake();
     close_all_layers();
     Control::on_detaching_from_window(former_window);
 }
@@ -1299,6 +1299,9 @@ bool host_dialog_of(const HostedRequestRecord& request, HostDialogRequest& dialo
     }
     case HostedRequestKind::clipboard_write:
     case HostedRequestKind::alert:
+        break;
+    default:
+        // A value outside the enumeration: the fallback after the switch.
         break;
     }
     return false;

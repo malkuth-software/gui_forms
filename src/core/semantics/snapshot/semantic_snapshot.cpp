@@ -1,5 +1,6 @@
 #include "gui_forms/semantics.hpp"
 
+#include "../../failure/proven_calls.hpp"
 #include "../../json/json_text/json_text.hpp"
 
 #include <algorithm>
@@ -399,7 +400,7 @@ void append_scroll_axis_request(std::string& text, SemanticScrollAmount amount, 
 // One axis of a scroll request: an amount's name or a percentage.
 bool parse_scroll_axis(std::string_view text, SemanticScrollAmount& amount, stxlib::Optional<double>& percent) noexcept {
     if (!text.empty() && text.back() == '%') {
-        const std::string_view digits = text.substr(0U, text.size() - 1U);
+        const std::string_view digits = text_slice(text, 0U, text.size() - 1U);
         double value = 0.0;
         // index: the view's own end, the bound from_chars reads to.
         const std::from_chars_result parsed = std::from_chars(digits.data(), digits.data() + digits.size(), value);
@@ -434,13 +435,14 @@ std::string semantic_scroll_request_text(const SemanticScrollRequest& request) {
 
 bool parse_semantic_scroll_request(std::string_view text, SemanticScrollRequest& request) noexcept {
     const std::size_t separator = text.find(';');
-    if (separator == std::string_view::npos || text.substr(0U, 2U) != "h=" ||
-        text.substr(separator, 3U) != ";v=") {
+    if (separator == std::string_view::npos || !text.starts_with("h=") ||
+        text_slice(text, separator, 3U) != ";v=") {
         return false;
     }
     SemanticScrollRequest parsed{};
-    const std::string_view horizontal = text.substr(2U, separator - 2U);
-    const std::string_view vertical = text.substr(separator + 3U);
+    // separator >= 2: the text starts "h=" and its first ';' follows it.
+    const std::string_view horizontal = text_slice(text, 2U, separator - 2U);
+    const std::string_view vertical = text_slice(text, separator + 3U);
     if (!parse_scroll_axis(horizontal, parsed.horizontal, parsed.horizontal_percent) ||
         !parse_scroll_axis(vertical, parsed.vertical, parsed.vertical_percent)) {
         return false;
@@ -500,11 +502,11 @@ std::string_view shortcut_key_name(std::uint32_t key) noexcept {
     constexpr std::string_view letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
     constexpr std::string_view digits = "1234567890";
     if (key >= PhysicalKey::a && key <= PhysicalKey::z) {
-        return letters.substr(key - PhysicalKey::a, 1U);
+        return text_slice(letters, key - PhysicalKey::a, 1U);
     }
     // HID usages 0x1E to 0x27 are 1 to 9, then 0.
     if (key >= 0x1EU && key <= 0x27U) {
-        return digits.substr(key - 0x1EU, 1U);
+        return text_slice(digits, key - 0x1EU, 1U);
     }
     if (key >= PhysicalKey::f1 && key <= PhysicalKey::f12) {
         constexpr std::array<std::string_view, 12> functions{"F1", "F2", "F3", "F4", "F5", "F6",

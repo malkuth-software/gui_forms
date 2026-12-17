@@ -158,6 +158,8 @@ public:
     // last take_events, on the worker's thread. It may only post (a
     // WindowDispatcher::begin_invoke); null removes it.
     void set_wake(std::function<void()> wake);
+    // Removes the doorbell, as set_wake with null does; never rings it.
+    void clear_wake() noexcept;
     // Moves every queued event to `out` (appended), in arrival order, and
     // rearms the doorbell. UI thread.
     void take_events(std::vector<HostedProgramEvent>& out);

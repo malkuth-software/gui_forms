@@ -15,7 +15,7 @@ const FamiliarThemeBuild& build_lodestone() {
 } // namespace
 
 extern const CodeThemeRegistration built_in_theme_registration_lodestone;
-const CodeThemeRegistration built_in_theme_registration_lodestone{
+constexpr CodeThemeRegistration built_in_theme_registration_lodestone{
     .id = "lodestone", .title = "Lodestone", .order = 80U, .build = build_lodestone};
 
 } // namespace gui_forms::detail

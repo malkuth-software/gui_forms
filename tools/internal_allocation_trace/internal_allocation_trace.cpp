@@ -43,6 +43,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <exception>
 #include <memory>
 #include <new>
 #include <string_view>
@@ -266,17 +267,34 @@ void operator delete[](void* const block, std::align_val_t, const std::nothrow_t
 }
 #endif
 
-int main(const int argc, char** const argv) {
+namespace internal_allocation_trace {
+
+int run(const int argc, char** const argv) {
     if (GUI_FORMS_TRACE_SANITIZED) {
         static_cast<void>(std::fprintf(stderr, "internal allocation trace: skipped under a sanitizer\n"));
         return 0;
     }
     const char* const path = argc > 1 ? argv[1] : "internal_allocation_trace.txt";
-    const int exercised = internal_allocation_trace::exercise_gallery();
-    internal_allocation_trace::armed.store(false, std::memory_order_relaxed);
+    const int exercised = exercise_gallery();
+    armed.store(false, std::memory_order_relaxed);
     if (exercised != 0) {
         return exercised;
     }
-    const int written = internal_allocation_trace::write_trace(path, argv[0]);
+    const int written = write_trace(path, argv[0]);
     return written;
+}
+
+} // namespace internal_allocation_trace
+
+// The program's entry: a standard exception the run lets out (the Gallery's
+// construction, a page that refuses) is reported and the program exits with
+// failure, never std::terminate (STXC A5).
+int main(const int argc, char** const argv) {
+    try {
+        return internal_allocation_trace::run(argc, argv);
+    } catch (const std::exception& error) {
+        // Nowhere to report a failed write to standard error.
+        static_cast<void>(std::fprintf(stderr, "internal allocation trace: %s\n", error.what()));
+        return EXIT_FAILURE;
+    }
 }

@@ -1543,25 +1543,35 @@ void AutomationCore::tell_virtual_dialogs(AutomationPresenter& presenter) {
     }
 }
 
+namespace {
+
+// What a session leaves in a window of this thread ends with it: the draw
+// trace (inspect's draw) and the presentation layer; the program's own
+// overrides, never written by the session, stay as the program left them.
+// The caller has checked the thread. Turning the trace off and dropping the
+// layer are not refused (the settings under the layer were valid without
+// it), so a throw here is a defect: end_session calls this behind the
+// fail-fast gate.
+void end_window_session(Window& window) {
+    if (window.draw_traced()) {
+        window.set_draw_trace(0U);
+    }
+    if (!gui_forms::detail::SurfaceAutomationAccess::session_presentation(window).empty()) {
+        gui_forms::detail::SurfaceAutomationAccess::set_session_presentation(window, PresentationOverrides{});
+    }
+}
+
+} // namespace
+
 void AutomationCore::end_session() noexcept {
     ended_ = true;
     drop_model_work();
-    // The session's presentation layer ends with it; the program's own
-    // overrides, never written by it, stay as the program left them.
+    // A window on another thread keeps the session's trace and layer until
+    // a session turns them off there.
     for (AutomationWindow& entry : windows_) {
         Window* const window = entry.window.get();
-        // The draw trace is the session's (inspect's draw): it ends with
-        // it, for each window whose thread this is (a window on another
-        // thread keeps its trace until a session turns it off there).
-        if (window != nullptr && (*window).check_access() && (*window).draw_traced()) {
-            (*window).set_draw_trace(0U);
-        }
-        // Dropping the layer cannot be refused (the settings under it were
-        // valid without it); a window on another thread keeps its layer, as
-        // it keeps its trace.
-        if (window != nullptr && (*window).check_access() &&
-            !gui_forms::detail::SurfaceAutomationAccess::session_presentation(*window).empty()) {
-            gui_forms::detail::SurfaceAutomationAccess::set_session_presentation(*window, PresentationOverrides{});
+        if (window != nullptr && (*window).check_access()) {
+            gui_forms::detail::call_failing_fast("automation.end_session", &end_window_session, *window);
         }
     }
     control_.disconnect();

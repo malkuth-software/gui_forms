@@ -25,7 +25,7 @@ bool accent_valid(std::string_view text) noexcept {
     if (text.size() != 7U || text[0] != '#') {
         return false;
     }
-    for (const char character : text.substr(1U)) {
+    for (const char character : text_slice(text, 1U)) {
         const bool hex = (character >= '0' && character <= '9') || (character >= 'a' && character <= 'f');
         if (!hex) {
             return false;

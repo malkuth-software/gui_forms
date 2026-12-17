@@ -19,6 +19,8 @@ namespace gui_forms::gallery::pages {
 namespace {
 
 constexpr std::size_t side = 48U;
+// The grid's heights, side by side: 2304, a constant.
+constexpr std::size_t grid_cells = side * side;
 constexpr double rebuild_interval = 0.2;
 
 class SurfaceContent final {
@@ -26,7 +28,7 @@ public:
     void build(std::uint32_t, std::uint32_t, double) {
         if (along_.empty()) {
             along_.resize(side);
-            heights_.resize(side * side);
+            heights_.resize(grid_cells);
             for (std::size_t index = 0U; index < side; ++index) {
                 along_[index] = -3.0 + 6.0 * static_cast<double>(index) / static_cast<double>(side - 1U);
             }

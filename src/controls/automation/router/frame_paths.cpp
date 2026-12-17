@@ -7,7 +7,7 @@ namespace {
 
 // Whether `name` is `path` or a prefix of it that ends at a '.'.
 bool dot_prefix(std::string_view path, std::string_view name) noexcept {
-    if (name.empty() || name.size() > path.size() || path.substr(0U, name.size()) != name) {
+    if (name.empty() || !path.starts_with(name)) {
         return false;
     }
     const bool boundary = name.size() == path.size() || path[name.size()] == '.';
