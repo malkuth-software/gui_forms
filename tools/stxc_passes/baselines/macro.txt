@@ -52,3 +52,7 @@ tools/allocator_probe/allocator_probe.cpp	macro.object	#define GUI_FORMS_PROBE_S
 tools/allocator_probe/allocator_probe.cpp	macro.object	#define GUI_FORMS_PROBE_SANITIZED 0	stays: a build switch read by #if
 tools/allocator_probe/allocator_probe.cpp	macro.object	#define GUI_FORMS_PROBE_SANITIZED 1	stays: a build switch read by #if
 tools/allocator_probe/allocator_probe.cpp	macro.object	#define GUI_FORMS_PROBE_SANITIZED 1	stays: a build switch read by #if
+tools/internal_allocation_trace/internal_allocation_trace.cpp	macro.object	#define GUI_FORMS_TRACE_SANITIZED 0	stays: a sanitizer switch read by #if (the operator new replacements are compiled out under a sanitizer, which owns operator new)
+tools/internal_allocation_trace/internal_allocation_trace.cpp	macro.object	#define GUI_FORMS_TRACE_SANITIZED 0	stays: a sanitizer switch read by #if (the operator new replacements are compiled out under a sanitizer, which owns operator new)
+tools/internal_allocation_trace/internal_allocation_trace.cpp	macro.object	#define GUI_FORMS_TRACE_SANITIZED 1	stays: a sanitizer switch read by #if (the operator new replacements are compiled out under a sanitizer, which owns operator new)
+tools/internal_allocation_trace/internal_allocation_trace.cpp	macro.object	#define GUI_FORMS_TRACE_SANITIZED 1	stays: a sanitizer switch read by #if (the operator new replacements are compiled out under a sanitizer, which owns operator new)

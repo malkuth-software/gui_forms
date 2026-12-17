@@ -33,6 +33,7 @@
 #include "gui_forms/types/painter/painter.hpp"
 #include "gui_forms/window/window.hpp"
 
+#include <stxlib/casts.hpp>
 #include <stxlib/stack_trace.hpp>
 #include <stxlib/types.hpp>
 #include <stxlib/view.hpp>
@@ -128,10 +129,10 @@ stxlib::uptr image_slide() noexcept {
     return slide;
 #else
     Dl_info info{};
-    if (dladdr(reinterpret_cast<void*>(&image_slide), &info) == 0) {
+    if (dladdr(stxlib::function_identity(&image_slide), &info) == 0) {
         return 0;
     }
-    const stxlib::uptr slide = reinterpret_cast<stxlib::uptr>(info.dli_fbase);
+    const stxlib::uptr slide = stxlib::address_value(info.dli_fbase);
     return slide;
 #endif
 }
