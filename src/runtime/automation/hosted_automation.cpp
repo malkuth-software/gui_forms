@@ -155,9 +155,9 @@ std::string place_window(const std::string& arguments, const std::vector<std::st
         text += ':';
         detail::append_json(object.items[index], text);
     }
-    const std::pair<const char*, const std::optional<std::string>*> placed[] = {{"window", &window},
-                                                                               {"target", &target}};
-    for (const std::pair<const char*, const std::optional<std::string>*>& member : placed) {
+    const std::pair<std::string_view, const std::optional<std::string>*> placed[] = {{"window", &window},
+                                                                                    {"target", &target}};
+    for (const std::pair<std::string_view, const std::optional<std::string>*>& member : placed) {
         if (!(*member.second).has_value()) {
             continue;
         }

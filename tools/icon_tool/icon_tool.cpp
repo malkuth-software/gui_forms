@@ -180,7 +180,7 @@ void append_big32(std::vector<std::byte>& out, std::uint32_t value) {
     out.push_back(static_cast<std::byte>(value & 0xFFU));
 }
 
-std::uint32_t checked_size(std::size_t size, const char* what) {
+std::uint32_t checked_size(std::size_t size, const std::string_view what) {
     if (size > static_cast<std::size_t>(UINT32_MAX)) {
         throw IconToolError(std::string(what) + " is larger than 4 GiB");
     }
@@ -542,8 +542,8 @@ void append_byte_array(std::string& out, const std::string& name, std::span<cons
         if (index % 20U == 0U) {
             out += "\n    ";
         }
-        const int written = std::snprintf(number.data(), number.size(), "%u,",
-                                          std::to_integer<unsigned int>(bytes[index]));
+        const std::int32_t written = std::snprintf(number.data(), number.size(), "%u,",
+                                                   std::to_integer<std::uint32_t>(bytes[index]));
         out.append(number.data(), static_cast<std::size_t>(std::max(written, 0)));
     }
     out += "\n};\n";
@@ -604,7 +604,11 @@ std::optional<Arguments> parse(std::int32_t argument_count, char** arguments) {
     Arguments parsed{};
     bool has_source = false;
     for (std::int32_t index = 1; index < argument_count; ++index) {
-        const std::string_view argument = arguments[index];
+        const char* const raw_argument = arguments[index];
+        if (raw_argument == nullptr) {
+            return std::nullopt;
+        }
+        const std::string_view argument = raw_argument;
         if (argument == "--runtime-icon") {
             parsed.runtime_icon = true;
             continue;
@@ -613,7 +617,11 @@ std::optional<Arguments> parse(std::int32_t argument_count, char** arguments) {
             return std::nullopt;
         }
         ++index;
-        const std::string value = arguments[index];
+        const char* const raw_value = arguments[index];
+        if (raw_value == nullptr) {
+            return std::nullopt;
+        }
+        const std::string value = raw_value;
         if (argument == "--source") {
             parsed.source = std::filesystem::path(value);
             has_source = true;

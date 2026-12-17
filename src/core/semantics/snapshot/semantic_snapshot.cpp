@@ -27,7 +27,9 @@ struct JsonOut final {
 };
 
 JsonOut& operator<<(JsonOut& out, const char* const piece) {
-    out.text.append(piece);
+    if (piece != nullptr) {
+        out.text.append(piece);
+    }
     return out;
 }
 JsonOut& operator<<(JsonOut& out, const char piece) {
