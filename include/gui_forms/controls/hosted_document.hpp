@@ -156,6 +156,10 @@ public:
 
     explicit HostedDocument(StableId stable_id);
     ~HostedDocument() override;
+    HostedDocument(const HostedDocument&) = delete;
+    HostedDocument& operator=(const HostedDocument&) = delete;
+    HostedDocument(HostedDocument&&) = delete;
+    HostedDocument& operator=(HostedDocument&&) = delete;
     void initialize_control_tree();
 
     // Starts the program, ending one that runs (its layers close first).
@@ -342,6 +346,8 @@ public:
     ~HostedCloseSequence() override;
     HostedCloseSequence(const HostedCloseSequence&) = delete;
     HostedCloseSequence& operator=(const HostedCloseSequence&) = delete;
+    HostedCloseSequence(HostedCloseSequence&&) = delete;
+    HostedCloseSequence& operator=(HostedCloseSequence&&) = delete;
 
     // Asks the first document; a sequence with none to ask finishes at
     // once.

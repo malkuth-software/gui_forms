@@ -17,15 +17,16 @@
 #include <cstddef>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace gui_forms::gallery::pages {
 namespace {
 
-[[nodiscard]] std::shared_ptr<PlotView> plot_of(const char* stem, const char* name,
+[[nodiscard]] std::shared_ptr<PlotView> plot_of(const char* stem, const std::string_view name,
                                                 std::shared_ptr<PlotCustomSeries> series) {
     const std::shared_ptr<PlotView> plot = make_control<PlotView>(StableId(std::string("gallery.chart-marks.") + stem));
-    (*plot).accessible_name = name;
+    (*plot).accessible_name = std::string(name);
     const std::shared_ptr<PlotSeriesItem> item =
         make_control<PlotSeriesItem>(StableId(std::string("gallery.chart-marks.") + stem + ".series"));
     (*item).set_custom(std::move(series));

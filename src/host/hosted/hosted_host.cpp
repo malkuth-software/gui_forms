@@ -334,6 +334,10 @@ public:
         // hung document goes stale though its pump still runs.
         (*client_).set_answers_pings(false);
     }
+    HostedSurfaceHost(const HostedSurfaceHost&) = delete;
+    HostedSurfaceHost& operator=(const HostedSurfaceHost&) = delete;
+    HostedSurfaceHost(HostedSurfaceHost&&) = delete;
+    HostedSurfaceHost& operator=(HostedSurfaceHost&&) = delete;
     ~HostedSurfaceHost() override {
         stop_automation();
         stop_pump();
@@ -812,7 +816,7 @@ void HostedSurfaceHost::present_layers(std::span<const surface_detail::SurfaceHo
         // Layers no longer shown are closed.
         for (const LayerEntry& gone : layers_.view()) {
             if (gone.window.valid()) {
-                outbox_.closed.append_or_throw(std::uint32_t(gone.layer));
+                outbox_.closed.append_or_throw(gone.layer);
             }
         }
         layers_ = std::move(kept);

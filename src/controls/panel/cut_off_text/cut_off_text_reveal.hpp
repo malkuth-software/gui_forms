@@ -53,6 +53,8 @@ public:
     ~CutOffTextRevealer();
     CutOffTextRevealer(const CutOffTextRevealer&) = delete;
     CutOffTextRevealer& operator=(const CutOffTextRevealer&) = delete;
+    CutOffTextRevealer(CutOffTextRevealer&&) = delete;
+    CutOffTextRevealer& operator=(CutOffTextRevealer&&) = delete;
 
     // Reveals `text` over its row when its cell cuts it off, replacing any
     // other reveal; conceals and returns false when the text fits, the

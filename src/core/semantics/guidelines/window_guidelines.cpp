@@ -771,12 +771,21 @@ bool lay_out_touch(const SemanticSnapshot& snapshot, std::vector<const SemanticN
         room = Rect{left, top, right - left, bottom - top};
     }
     // Topmost first: the snapshot lists a node before what lies on it.
-    targets.assign(nodes.size(), HitTarget{});
-    for (std::size_t index = 0U; index < nodes.size(); ++index) {
-        // index: targets holds nodes.size() entries and index < nodes.size(): the mirror position.
-        targets[nodes.size() - 1U - index].bounds = (*nodes[index]).bounds;
+    // Cleared and value-initialised in place (not assign(n, value), whose
+    // fill reads the value through its reference for every element); the
+    // mirror reads the nodes through a span, which no store to a target can
+    // move.
+    targets.clear();
+    targets.resize(nodes.size());
+    const std::span<const SemanticNode* const> listed(nodes);
+    const std::span<HitTarget> placed(targets);
+    const std::size_t count = listed.size();
+    for (std::size_t index = 0U; index < count; ++index) {
+        // index: placed holds count entries and index < count: the mirror position.
+        placed[count - 1U - index].bounds = (*listed[index]).bounds;
     }
-    regions.assign(targets.size(), HitRegion{});
+    regions.clear();
+    regions.resize(targets.size());
     const bool laid_out = assign_hit_regions(targets, room, regions);
     if (!laid_out) {
         targets.clear();

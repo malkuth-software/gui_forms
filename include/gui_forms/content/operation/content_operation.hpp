@@ -108,6 +108,8 @@ public:
     ~ContentWorker();
     ContentWorker(const ContentWorker&) = delete;
     ContentWorker& operator=(const ContentWorker&) = delete;
+    ContentWorker(ContentWorker&&) = delete;
+    ContentWorker& operator=(ContentWorker&&) = delete;
 
     // Asks the program to stop (its context's stop token fires) and returns
     // at once. Idempotent.

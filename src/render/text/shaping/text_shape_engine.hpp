@@ -95,6 +95,8 @@ public:
     ~TextShapeEngine();
     TextShapeEngine(const TextShapeEngine&) = delete;
     TextShapeEngine& operator=(const TextShapeEngine&) = delete;
+    TextShapeEngine(TextShapeEngine&&) = delete;
+    TextShapeEngine& operator=(TextShapeEngine&&) = delete;
     // Before registering faces, preallocate a finite record table and omit
     // copied family labels (prepared glyph consumers do not use them). Returns
     // requested first-party persistent bytes, excluding shared encoded owners

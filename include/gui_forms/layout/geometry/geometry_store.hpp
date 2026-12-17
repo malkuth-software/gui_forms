@@ -67,6 +67,9 @@ public:
     explicit GeometryStore(GeometryPlacements admitted) noexcept : admitted_(admitted) {}
     GeometryStore(const GeometryStore&) = delete;
     GeometryStore& operator=(const GeometryStore&) = delete;
+    GeometryStore(GeometryStore&&) = delete;
+    GeometryStore& operator=(GeometryStore&&) = delete;
+    ~GeometryStore() = default;
 
     // Appends an object; a refusal changes nothing (GeometryOutcome).
     [[nodiscard]] GeometryOutcome define(GeometryDeclaration declaration);

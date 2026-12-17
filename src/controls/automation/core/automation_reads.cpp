@@ -318,7 +318,8 @@ void draw_section(void* context, const InspectRequest& request, std::string& tex
     const Window& window = *request.window;
     const DrawTraceHostReport& host = window.draw_trace_host();
     const std::size_t limit = window.draw_trace_limit();
-    text += "host " + std::string(host.host == nullptr ? "unreported" : host.host) + ": invalidations " +
+    const char* const host_name = host.host;
+    text += "host " + std::string(host_name == nullptr ? "unreported" : host_name) + ": invalidations " +
             (host.invalidations ? "reported" : "n/a") + ", draws " + (host.draws ? "reported" : "n/a") +
             ", draw rects " + (host.draw_rectangles ? "reported" : "n/a") + ", durations " +
             (host.draw_durations ? "reported" : "n/a") + "\n";

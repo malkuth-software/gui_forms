@@ -1207,6 +1207,11 @@ namespace {
 // holding only its own fields (STXC A2): reading allocates, so only
 // LengthReader's visit can throw; the writer and the em adder cannot, which
 // is what lets their callers be noexcept.
+//
+// Each walk works on its own copy of the walker it is given: the visits store
+// through `double&` lengths, which could alias a walker the caller owns, so
+// the em, the values and the index would be loaded again after every store.
+// No caller reads its walker after the walk.
 
 // Appends each length to `lengths`.
 struct LengthReader final {
@@ -1251,7 +1256,8 @@ bool width_field(MaterialField field) noexcept {
 }
 
 template <class Walker>
-void walk_material_lengths(MaterialDeclaration& declaration, Walker& walk) {
+void walk_material_lengths(MaterialDeclaration& declaration, const Walker& start) {
+    Walker walk = start;
     const MaterialField field = declaration.field;
     const bool corner = corner_field(field) && !declaration.relative;
     const bool seat = field == MaterialField::seat && !declaration.relative;
@@ -1321,7 +1327,8 @@ bool part_length_field(RecipeField field) noexcept {
 }
 
 template <class Walker>
-void walk_recipe_lengths(RecipeDeclaration& declaration, Walker& walk) {
+void walk_recipe_lengths(RecipeDeclaration& declaration, const Walker& start) {
+    Walker walk = start;
     const RecipeField field = declaration.field;
     if (field == RecipeField::outline_width || field == RecipeField::outline_offset) {
         walk.visit(declaration.number);

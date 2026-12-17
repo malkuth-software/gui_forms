@@ -54,6 +54,8 @@ public:
     ~ToastPresenter();
     ToastPresenter(const ToastPresenter&) = delete;
     ToastPresenter& operator=(const ToastPresenter&) = delete;
+    ToastPresenter(ToastPresenter&&) = delete;
+    ToastPresenter& operator=(ToastPresenter&&) = delete;
 
     // Window::show_toast; the window validated its arguments. Returns the
     // new toast's ID.
@@ -92,6 +94,8 @@ private:
         ~Overlay();
         Overlay(const Overlay&) = delete;
         Overlay& operator=(const Overlay&) = delete;
+        Overlay(Overlay&&) = delete;
+        Overlay& operator=(Overlay&&) = delete;
 
         std::shared_ptr<ToastLayer> layer;
         Control::Ptr content;

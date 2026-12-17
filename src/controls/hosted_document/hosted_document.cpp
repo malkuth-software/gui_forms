@@ -781,7 +781,7 @@ void HostedDocument::connect_wake() {
     link_.set_wake(std::function<void()>(post));
 }
 
-HostedEnvironmentRecord HostedDocument::environment_record(const std::string& name,
+HostedEnvironmentRecord HostedDocument::environment_record(const std::string& document_name,
                                                            const HostedDocumentOptions& options) {
     HostedEnvironmentRecord record{};
     ++environment_generation_;
@@ -790,7 +790,7 @@ HostedEnvironmentRecord HostedDocument::environment_record(const std::string& na
     if (root != nullptr) {
         record.theme = std::string((*root).theme().id());
     }
-    record.document = name;
+    record.document = document_name;
     record.file_roots = options.file_roots;
     record.recovery_path = options.recovery_path;
     return record;

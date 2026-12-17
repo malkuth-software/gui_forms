@@ -242,6 +242,9 @@ public:
     PartMotion(SurfaceRoot& window, PartRecordHandle record) noexcept;
     PartMotion(const PartMotion&) = delete;
     PartMotion& operator=(const PartMotion&) = delete;
+    PartMotion(PartMotion&&) = delete;
+    PartMotion& operator=(PartMotion&&) = delete;
+    ~PartMotion() = default;
 
     // Whether any of the part's values has not settled.
     [[nodiscard]] bool moving() const noexcept;

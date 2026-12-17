@@ -541,17 +541,21 @@ private:
     static void composite(std::vector<std::byte>& pixels, std::size_t row_bytes, std::size_t left,
                           const std::vector<float>& mask, std::uint32_t cell_width, std::uint32_t cell_height,
                           ConsoleRgb rgb) {
+        // Spans taken once: every byte stored could alias the vectors' own
+        // storage pointers, which would then be loaded again per channel.
+        const std::span<std::byte> out(pixels);
+        const std::span<const float> masked(mask);
         for (std::uint32_t y = 0U; y < cell_height; ++y) {
             for (std::uint32_t x = 0U; x < cell_width; ++x) {
-                const float coverage = mask[static_cast<std::size_t>(y) * cell_width + x];
+                const double coverage = static_cast<double>(masked[static_cast<std::size_t>(y) * cell_width + x]);
                 const std::size_t at = static_cast<std::size_t>(y) * row_bytes + (left + x) * 4U;
-                pixels[at] =
+                out[at] =
                     std::byte{static_cast<unsigned char>(stxlib::round_to_i64_saturated(rgb.b * coverage * 255.0))};
-                pixels[at + 1U] =
+                out[at + 1U] =
                     std::byte{static_cast<unsigned char>(stxlib::round_to_i64_saturated(rgb.g * coverage * 255.0))};
-                pixels[at + 2U] =
+                out[at + 2U] =
                     std::byte{static_cast<unsigned char>(stxlib::round_to_i64_saturated(rgb.r * coverage * 255.0))};
-                pixels[at + 3U] =
+                out[at + 3U] =
                     std::byte{static_cast<unsigned char>(stxlib::round_to_i64_saturated(coverage * 255.0))};
             }
         }

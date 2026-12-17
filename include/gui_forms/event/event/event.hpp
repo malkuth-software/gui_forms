@@ -124,6 +124,8 @@ public:
     ~Event() { disconnect_all(); }
     Event(const Event&) = delete;
     Event& operator=(const Event&) = delete;
+    Event(Event&&) = delete;
+    Event& operator=(Event&&) = delete;
 
     // Deprecated authoring seam: observe events with
     // on(event, owner, &Owner::method). The subscribe overloads and their

@@ -720,7 +720,12 @@ void CompositeControl::ensure_geometry() const {
     evaluator.evaluate_geometry(client_rectangle(), geometry_);
     const bool mirrored = effective_layout_direction() == LayoutDirection::right_to_left;
     const Rect client = client_rectangle();
-    for (std::size_t index = 0U; index < geometry_.count; ++index) {
+    // The count, the definition and the running hit count are locals: each
+    // box stored into geometry_ could alias them, so read through `this`
+    // they would be loaded again for every part.
+    const std::size_t count = geometry_.count;
+    const std::span<const CompositePartDefinition> parts((*definition_).parts);
+    for (std::size_t index = 0U; index < count; ++index) {
         Rect published = geometry_.logical[index];
         if (mirrored) {
             published.x = client.x + client.right() - published.right();
@@ -729,17 +734,18 @@ void CompositeControl::ensure_geometry() const {
     }
     // The hit partition's targets, topmost (last declared) first, and their
     // touch regions in the client area.
-    geometry_.hit_count = 0U;
-    for (std::size_t offset = geometry_.count; offset > 2U; --offset) {
+    std::size_t hits = 0U;
+    for (std::size_t offset = count; offset > 2U; --offset) {
         const std::size_t index = offset - 1U;
-        const CompositePartDefinition& part = (*definition_).parts[index];
+        const CompositePartDefinition& part = parts[index];
         if (part.hit == ControlPartHit::none || !geometry_.present[index]) {
             continue;
         }
-        geometry_.hit_targets[geometry_.hit_count] = part_hit_target(part, geometry_.published[index]);
-        geometry_.hit_parts[geometry_.hit_count] = index;
-        ++geometry_.hit_count;
+        geometry_.hit_targets[hits] = part_hit_target(part, geometry_.published[index]);
+        geometry_.hit_parts[hits] = index;
+        ++hits;
     }
+    geometry_.hit_count = hits;
     const std::span<const HitTarget> targets(geometry_.hit_targets.data(), geometry_.hit_count);
     const std::span<HitRegion> regions(geometry_.hit_regions.data(), geometry_.hit_count);
     static_cast<void>(assign_hit_regions(targets, client, regions));

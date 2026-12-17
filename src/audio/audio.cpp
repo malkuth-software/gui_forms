@@ -592,6 +592,11 @@ struct AudioVoiceState final : public LibraryAllocated {
         }
         if (engine) { (*engine).voices[slot] = nullptr; }
     }
+    AudioVoiceState() = default;
+    AudioVoiceState(const AudioVoiceState&) = delete;
+    AudioVoiceState& operator=(const AudioVoiceState&) = delete;
+    AudioVoiceState(AudioVoiceState&&) = delete;
+    AudioVoiceState& operator=(AudioVoiceState&&) = delete;
     ~AudioVoiceState() { close(); }
     bool usable() const {
         const bool available = initialized && (*engine).status.load() == AudioStatus::ok;

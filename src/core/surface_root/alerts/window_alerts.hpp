@@ -24,6 +24,8 @@ public:
     ~WindowAlerts() override;
     WindowAlerts(const WindowAlerts&) = delete;
     WindowAlerts& operator=(const WindowAlerts&) = delete;
+    WindowAlerts(WindowAlerts&&) = delete;
+    WindowAlerts& operator=(WindowAlerts&&) = delete;
 
     void raise(AlertRecord record) override;
     // A waiting alert is answered revoked; the one showing is not affected.

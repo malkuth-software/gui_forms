@@ -34,6 +34,7 @@
 
 #include <exception>
 #include <cstddef>
+#include <cinttypes>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -131,8 +132,8 @@ std::int32_t expect_internal_containers() {
     if (!counted || values.back() != 1023 || text.size() != 300 || table.at(1) != 2 || *owned != 7) {
         // Nowhere to report a failed write to standard error.
         static_cast<void>(std::fprintf(stderr, "allocator probe: an internal container's blocks are not the library "
-                                               "seam's (%llu counted)\n",
-                                       static_cast<unsigned long long>(after - before)));
+                                               "seam's (%" PRIu64 " counted)\n",
+                                       static_cast<std::uint64_t>(after - before)));
         return 1;
     }
     return 0;

@@ -96,6 +96,8 @@ public:
     ~SplashBaker();
     SplashBaker(const SplashBaker&) = delete;
     SplashBaker& operator=(const SplashBaker&) = delete;
+    SplashBaker(SplashBaker&&) = delete;
+    SplashBaker& operator=(SplashBaker&&) = delete;
 
     // Queues `snapshot` (not null) and returns its ticket.
     [[nodiscard]] SplashBakeTicket submit(std::shared_ptr<const DisplaySnapshot> snapshot);
@@ -159,6 +161,8 @@ public:
     ~SplashBakerInstallation();
     SplashBakerInstallation(const SplashBakerInstallation&) = delete;
     SplashBakerInstallation& operator=(const SplashBakerInstallation&) = delete;
+    SplashBakerInstallation(SplashBakerInstallation&&) = delete;
+    SplashBakerInstallation& operator=(SplashBakerInstallation&&) = delete;
 
 private:
     SplashBakerSlot previous_{};

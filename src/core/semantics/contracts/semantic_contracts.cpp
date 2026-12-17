@@ -104,7 +104,8 @@ constexpr std::array<SemanticRole, 2> tables{SemanticRole::table, SemanticRole::
 
 // An index counts from one and lies within the table's count when the
 // table publishes one.
-void check_index(const SemanticContractSite& site, const char* axis, const stxlib::Optional<std::size_t>& index,
+void check_index(const SemanticContractSite& site, const std::string_view axis,
+                 const stxlib::Optional<std::size_t>& index,
                  const stxlib::Optional<std::size_t>& count, std::vector<SemanticContractFinding>& findings) {
     const std::size_t* const at = index.value();
     if (at == nullptr) {

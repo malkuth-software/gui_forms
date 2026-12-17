@@ -141,7 +141,7 @@ public:
             stxlib::glyphs::FittedGlyph fitted{};
             if (slot.face.fitted(glyph.glyph, size, stxlib::glyphs::Fit::none, fitted).failed()) { return false; }
             const double width = glyph.x_advance / 64.0;
-            const int turn = turn_of(style, characters_[glyph.cluster]);
+            const std::int32_t turn = turn_of(style, characters_[glyph.cluster]);
             double extent = width;
             if (curved && (style.vertical || turn != 0)) {
                 // Turned or vertical on a path: the em box's centre on the
@@ -391,7 +391,7 @@ private:
     // on a horizontal line; on a vertical one glyph-orientation-vertical,
     // or for auto upright (0) for full-width and ideographic characters and
     // turned (90) for the rest (SVG 1.1 10.7.3).
-    static int turn_of(const stx_svg::TextStyle& style, const std::uint32_t scalar) noexcept {
+    static std::int32_t turn_of(const stx_svg::TextStyle& style, const std::uint32_t scalar) noexcept {
         if (!style.vertical) { return style.horizontal_orientation; }
         if (style.vertical_orientation >= 0) { return style.vertical_orientation; }
         const bool wide = (scalar >= 0x1100U && scalar <= 0x115FU) || (scalar >= 0x2E80U && scalar <= 0xA4CFU) ||

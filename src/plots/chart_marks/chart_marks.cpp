@@ -113,11 +113,15 @@ SankeyCheck sankey_layout(std::span<const std::size_t> columns, std::span<const 
     if (nodes.size() < node_count || bands.size() < links.size()) {
         return SankeyCheck::too_small;
     }
+    // The options are read once: the node and band stores below could alias
+    // them, so a field read in a loop would be loaded again after each store.
     const Rect area = options.area;
+    const double node_width = options.node_width;
+    const double node_gap = options.node_gap;
     const bool area_valid = std::isfinite(area.x) && std::isfinite(area.y) && area.width > 0.0 && area.height > 0.0 &&
                             std::isfinite(area.width) && std::isfinite(area.height);
-    if (!area_valid || !std::isfinite(options.node_width) || options.node_width < 0.0 ||
-        options.node_width > area.width || !std::isfinite(options.node_gap) || options.node_gap < 0.0) {
+    if (!area_valid || !std::isfinite(node_width) || node_width < 0.0 || node_width > area.width ||
+        !std::isfinite(node_gap) || node_gap < 0.0) {
         return SankeyCheck::invalid_argument;
     }
     std::size_t column_count = 0U;
@@ -159,7 +163,7 @@ SankeyCheck sankey_layout(std::span<const std::size_t> columns, std::span<const 
         if (members == 0U || !(total > 0.0)) {
             continue;
         }
-        const double room = area.height - options.node_gap * static_cast<double>(members - 1U);
+        const double room = area.height - node_gap * static_cast<double>(members - 1U);
         if (!(room > 0.0)) {
             return SankeyCheck::invalid_argument;
         }
@@ -168,7 +172,7 @@ SankeyCheck sankey_layout(std::span<const std::size_t> columns, std::span<const 
         scaled = true;
     }
     const double spacing =
-        column_count > 1U ? (area.width - options.node_width) / static_cast<double>(column_count - 1U) : 0.0;
+        column_count > 1U ? (area.width - node_width) / static_cast<double>(column_count - 1U) : 0.0;
     for (std::size_t column = 0U; column < column_count; ++column) {
         double used = 0.0;
         std::size_t members = 0U;
@@ -181,7 +185,7 @@ SankeyCheck sankey_layout(std::span<const std::size_t> columns, std::span<const 
         if (members == 0U) {
             continue;
         }
-        used += options.node_gap * static_cast<double>(members - 1U);
+        used += node_gap * static_cast<double>(members - 1U);
         double top = area.y + area.height - 0.5 * (area.height - used);
         const double x = area.x + spacing * static_cast<double>(column);
         for (std::size_t node = 0U; node < node_count; ++node) {
@@ -189,8 +193,8 @@ SankeyCheck sankey_layout(std::span<const std::size_t> columns, std::span<const 
                 continue;
             }
             const double height = std::max(nodes[node].x, nodes[node].y) * scale;
-            nodes[node] = Rect{x, top - height, options.node_width, height};
-            top = top - height - options.node_gap;
+            nodes[node] = Rect{x, top - height, node_width, height};
+            top = top - height - node_gap;
         }
     }
     // Bands stack from each node's top in link order: the running tops are
@@ -225,11 +229,14 @@ std::size_t sankey_band_outline(const SankeyBand& band, std::size_t steps, std::
     if (steps == 0U || points.size() < count) {
         return 0U;
     }
+    // A copy of the band: a store into `points` could alias it, so its fields
+    // would be loaded again for every point.
+    const SankeyBand edges = band;
     for (std::size_t step = 0U; step <= steps; ++step) {
         const double t = static_cast<double>(step) / static_cast<double>(steps);
-        points[step] = flow_point(band.source_x, band.source_high, band.target_x, band.target_high, t);
+        points[step] = flow_point(edges.source_x, edges.source_high, edges.target_x, edges.target_high, t);
         // index: step <= steps and points holds 2 * (steps + 1), checked above.
-        points[steps + 1U + step] = flow_point(band.target_x, band.target_low, band.source_x, band.source_low, t);
+        points[steps + 1U + step] = flow_point(edges.target_x, edges.target_low, edges.source_x, edges.source_low, t);
     }
     return count;
 }

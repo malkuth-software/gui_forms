@@ -48,6 +48,8 @@ public:
     ~DataGridViewBoundIndex();
     DataGridViewBoundIndex(const DataGridViewBoundIndex&) = delete;
     DataGridViewBoundIndex& operator=(const DataGridViewBoundIndex&) = delete;
+    DataGridViewBoundIndex(DataGridViewBoundIndex&&) = delete;
+    DataGridViewBoundIndex& operator=(DataGridViewBoundIndex&&) = delete;
 
     // Replaces every row with ids, in row order.
     void assign(std::span<const std::string> ids);

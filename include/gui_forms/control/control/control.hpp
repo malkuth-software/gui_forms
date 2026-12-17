@@ -69,7 +69,7 @@ class Window;
 class SurfaceRoot;
 class Control;
 // A container's relations over its children (Control::child_relations).
-class ChildRelations;
+struct ChildRelations;
 class Painter;
 struct PartPaint;
 // The theme, named here and defined in gui_forms/theme.hpp: control.hpp

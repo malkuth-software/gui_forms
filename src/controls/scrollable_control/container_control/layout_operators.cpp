@@ -25,8 +25,7 @@ namespace gui_forms {
 // A container's pairs, runs and lead column as its children name them
 // (Control::child_relations): strong references, held only while children
 // move to another control.
-class ChildRelations final {
-public:
+struct ChildRelations final {
     struct Pair final {
         Control::Ptr lead{};
         Control::Ptr subject{};

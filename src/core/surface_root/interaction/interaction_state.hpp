@@ -28,6 +28,9 @@ public:
     InteractionState() noexcept = default;
     InteractionState(const InteractionState&) = delete;
     InteractionState& operator=(const InteractionState&) = delete;
+    InteractionState(InteractionState&&) = delete;
+    InteractionState& operator=(InteractionState&&) = delete;
+    ~InteractionState() = default;
 
     // Raw tracking, before any control sees the event.
     void note_pointer(const PointerEvent& event) noexcept;

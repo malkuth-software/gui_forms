@@ -39,8 +39,10 @@
 #include "gui_forms/export/application_export.hpp"
 #include "gui_forms/allocation/library_memory/library_memory.hpp"
 
+#include <array>
 #include <charconv>
 #include <cstddef>
+#include <cstdint>
 #include <cstdio>
 #include <deque>
 #include <functional>
@@ -127,6 +129,8 @@ public:
     explicit LibraryBlockGuard(void* const block) noexcept : block_(block) {}
     LibraryBlockGuard(const LibraryBlockGuard&) = delete;
     LibraryBlockGuard& operator=(const LibraryBlockGuard&) = delete;
+    LibraryBlockGuard(LibraryBlockGuard&&) = delete;
+    LibraryBlockGuard& operator=(LibraryBlockGuard&&) = delete;
     ~LibraryBlockGuard() { library_release(block_); }
 
     void keep() noexcept { block_ = nullptr; }
@@ -217,14 +221,15 @@ template <typename Number>
     static_assert(std::is_integral_v<Number> || sizeof(Number) <= sizeof(double),
                   "library_to_string takes a float or a double");
     if constexpr (std::is_integral_v<Number>) {
-        char digits[48];
-        const std::to_chars_result written = std::to_chars(digits, digits + sizeof(digits), number);
-        LibraryString text(digits, static_cast<std::size_t>(written.ptr - digits));
+        std::array<char, 48> digits{};
+        char* const first = digits.data();
+        const std::to_chars_result written = std::to_chars(first, first + digits.size(), number);
+        LibraryString text(first, static_cast<std::size_t>(written.ptr - first));
         return text;
     } else {
         const double wide = static_cast<double>(number);
         // Nowhere to report a failed format: a negative count yields empty text.
-        const int wanted = std::snprintf(nullptr, 0, "%f", wide);
+        const std::int32_t wanted = std::snprintf(nullptr, 0, "%f", wide);
         LibraryString text{};
         if (wanted > 0) {
             text.resize(static_cast<std::size_t>(wanted));

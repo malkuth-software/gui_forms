@@ -35,9 +35,12 @@ GraphicsPaint GraphicsPaint::solid(Color color) noexcept {
 
 namespace {
 
+// The count is a local: a stop's colour bytes stored into `paint` could alias
+// its stop_count, which would then be loaded again per stop.
 void copy_stops(std::span<const GradientStop> stops, GraphicsPaint& paint) noexcept {
-    paint.stop_count = std::min(stops.size(), paint.stops.size());
-    for (std::size_t index = 0U; index < paint.stop_count; ++index) {
+    const std::size_t count = std::min(stops.size(), paint.stops.size());
+    paint.stop_count = count;
+    for (std::size_t index = 0U; index < count; ++index) {
         paint.stops[index] = stops[index];
     }
 }

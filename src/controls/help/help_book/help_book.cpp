@@ -941,7 +941,7 @@ void HelpBook::lay_out_runs(const RunFlow& flow, const LayoutFonts& fonts, doubl
     }
 }
 
-double HelpBook::lay_out_code(std::size_t first_run, std::size_t run_count, HelpCodeLanguage language,
+double HelpBook::lay_out_code(std::size_t first_run, std::size_t run_count, HelpCodeLanguage code_language,
                               FontSpec font, double left, double width, double& top, LaidOut& laid) const {
     namespace sx = stxlib::syntax;
     const double line_height = std::round(font.size * code_line_factor);
@@ -972,7 +972,7 @@ double HelpBook::lay_out_code(std::size_t first_run, std::size_t run_count, Help
             double line_top = top;
             std::size_t column = 0U;
             sx::LineCursor cursor = sx::LineCursor::at_line_start(state);
-            const sx::Language lexed = language == HelpCodeLanguage::cpp ? sx::Language::cpp : sx::Language::plain;
+            const sx::Language lexed = code_language == HelpCodeLanguage::cpp ? sx::Language::cpp : sx::Language::plain;
             while (!cursor.done) {
                 const std::size_t count =
                     sx::lex_line(lexed, stxlib::View<char>(line.data(), line.size()), cursor,

@@ -490,8 +490,8 @@ void Rasterizer::prepare_paint(const stx_svg::Draw& draw) {
             stx_svg::Colour colour = stop.colour;
             if (stop.slot != stx_svg::no_index) {
                 const Color filled = detail::vector_slot_colour(drawing_, stop.slot, colours_);
-                const std::int64_t alpha =
-                    stxlib::round_to_i64_saturated(static_cast<float>(filled.alpha) * stop.opacity);
+                const double scaled = static_cast<double>(static_cast<float>(filled.alpha) * stop.opacity);
+                const std::int64_t alpha = stxlib::round_to_i64_saturated(scaled);
                 const std::int64_t bounded = std::clamp(alpha, std::int64_t{0}, std::int64_t{255});
                 colour = stx_svg::Colour{filled.red, filled.green, filled.blue, static_cast<std::uint8_t>(bounded)};
             }

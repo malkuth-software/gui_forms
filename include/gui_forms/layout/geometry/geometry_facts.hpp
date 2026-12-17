@@ -44,14 +44,14 @@ struct GUI_FORMS_API GeometryFacts final {
 inline constexpr std::uint8_t maximum_geometry_depth = 4U;
 
 [[nodiscard]] constexpr GeometryEdge geometry_edge(const GeometryFacts& facts, GeometrySide side) noexcept {
-    const unsigned shift = 2U * static_cast<unsigned>(side);
-    return static_cast<GeometryEdge>((static_cast<unsigned>(facts.edges) >> shift) & 3U);
+    const std::uint32_t shift = 2U * static_cast<std::uint32_t>(side);
+    return static_cast<GeometryEdge>((static_cast<std::uint32_t>(facts.edges) >> shift) & 3U);
 }
 
 constexpr void set_geometry_edge(GeometryFacts& facts, GeometrySide side, GeometryEdge edge) noexcept {
     const unsigned shift = 2U * static_cast<unsigned>(side);
-    const unsigned cleared = static_cast<unsigned>(facts.edges) & ~(3U << shift);
-    facts.edges = static_cast<std::uint8_t>(cleared | (static_cast<unsigned>(edge) << shift));
+    const std::uint32_t cleared = static_cast<std::uint32_t>(facts.edges) & ~(3U << shift);
+    facts.edges = static_cast<std::uint8_t>(cleared | (static_cast<std::uint32_t>(edge) << shift));
 }
 
 // The states a theme reads for the record: within_well and depth_n

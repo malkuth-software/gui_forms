@@ -80,7 +80,7 @@ enum class GeometryPlacement : std::uint8_t {
 using GeometryPlacements = std::uint16_t;
 
 [[nodiscard]] constexpr GeometryPlacements geometry_placement_bit(GeometryPlacement placement) noexcept {
-    return static_cast<GeometryPlacements>(1U << static_cast<unsigned>(placement));
+    return static_cast<GeometryPlacements>(1U << static_cast<std::uint32_t>(placement));
 }
 
 // The placements a kind admits:

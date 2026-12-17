@@ -37,6 +37,8 @@ public:
     ~HostSession();
     HostSession(const HostSession&) = delete;
     HostSession& operator=(const HostSession&) = delete;
+    HostSession(HostSession&&) = delete;
+    HostSession& operator=(HostSession&&) = delete;
 
     // ic: Admitted in constructed, attached, close_authorized, closed. In shutdown: returns
     // ic: HostDispatchError::after_shutdown, unchanged. Requires sequence != 0, else returns

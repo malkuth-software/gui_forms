@@ -38,8 +38,10 @@
 #include <stxlib/types.hpp>
 #include <stxlib/view.hpp>
 
+#include <array>
 #include <atomic>
 #include <cstddef>
+#include <cinttypes>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -75,7 +77,7 @@ inline constexpr std::size_t record_capacity = 32768;
 struct Record final {
     std::size_t bytes{0};
     std::size_t frame_count{0};
-    stxlib::uptr frames[record_frames]{};
+    std::array<stxlib::uptr, record_frames> frames{};
 };
 
 // Static storage, constant-initialised, so the first allocation of static
@@ -95,7 +97,8 @@ void record(const std::size_t bytes) noexcept {
     if (index < record_capacity) {
         Record& slot = records[index];
         slot.bytes = bytes;
-        slot.frame_count = stxlib::capture_stack_trace(stxlib::MutableView<stxlib::uptr>(slot.frames, record_frames));
+        const stxlib::MutableView<stxlib::uptr> frames(slot.frames.data(), slot.frames.size());
+        slot.frame_count = stxlib::capture_stack_trace(frames);
     } else {
         dropped_records.fetch_add(1, std::memory_order_relaxed);
     }
@@ -153,13 +156,13 @@ public:
     void draw_image(gui_forms::ImageId, gui_forms::Rect, double) override {}
 };
 
-int exercise_gallery() {
+std::int32_t exercise_gallery() {
     std::unique_ptr<gui_forms::Window> window = gui_forms::gallery::make_gallery();
     NullPainter painter;
     for (const gui_forms::gallery::GalleryPageSpec& page : gui_forms::gallery::gallery_pages) {
         if (!gui_forms::gallery::select_gallery_page(*window, page.id)) {
             static_cast<void>(std::fprintf(stderr, "internal allocation trace: page %.*s cannot be selected\n",
-                                           static_cast<int>(page.id.size()), page.id.data()));
+                                           static_cast<std::int32_t>(page.id.size()), page.id.data()));
             return 1;
         }
         (*window).perform_layout();
@@ -168,14 +171,14 @@ int exercise_gallery() {
     return 0;
 }
 
-int write_trace(const char* const path, const char* const program) {
+std::int32_t write_trace(const char* const path, const char* const program) {
     std::FILE* const out = std::fopen(path, "w");
     if (out == nullptr) {
         static_cast<void>(std::fprintf(stderr, "internal allocation trace: cannot write %s\n", path));
         return 1;
     }
-    static_cast<void>(std::fprintf(out, "exe %s\nslide 0x%llx\n", program,
-                                   static_cast<unsigned long long>(image_slide())));
+    static_cast<void>(std::fprintf(out, "exe %s\nslide 0x%" PRIx64 "\n", program,
+                                   static_cast<std::uint64_t>(image_slide())));
     std::size_t count = next_record.load(std::memory_order_relaxed);
     if (count > record_capacity) {
         count = record_capacity;
@@ -184,13 +187,13 @@ int write_trace(const char* const path, const char* const program) {
         const Record& slot = records[index];
         static_cast<void>(std::fprintf(out, "alloc %zu", slot.bytes));
         for (std::size_t frame = 0; frame < slot.frame_count; ++frame) {
-            static_cast<void>(std::fprintf(out, " 0x%llx", static_cast<unsigned long long>(slot.frames[frame])));
+            static_cast<void>(std::fprintf(out, " 0x%" PRIx64, static_cast<std::uint64_t>(slot.frames[frame])));
         }
         static_cast<void>(std::fputc('\n', out));
     }
     static_cast<void>(std::fprintf(out, "dropped %zu\n", dropped_records.load(std::memory_order_relaxed)));
-    const int closed = std::fclose(out);
-    const int status = closed == 0 ? 0 : 1;
+    const std::int32_t closed = std::fclose(out);
+    const std::int32_t status = closed == 0 ? 0 : 1;
     return status;
 }
 
@@ -269,18 +272,18 @@ void operator delete[](void* const block, std::align_val_t, const std::nothrow_t
 
 namespace internal_allocation_trace {
 
-int run(const int argc, char** const argv) {
+int run(const std::int32_t argc, char** const argv) {
     if (GUI_FORMS_TRACE_SANITIZED) {
         static_cast<void>(std::fprintf(stderr, "internal allocation trace: skipped under a sanitizer\n"));
         return 0;
     }
     const char* const path = argc > 1 ? argv[1] : "internal_allocation_trace.txt";
-    const int exercised = exercise_gallery();
+    const std::int32_t exercised = exercise_gallery();
     armed.store(false, std::memory_order_relaxed);
     if (exercised != 0) {
         return exercised;
     }
-    const int written = write_trace(path, argv[0]);
+    const std::int32_t written = write_trace(path, argv[0]);
     return written;
 }
 

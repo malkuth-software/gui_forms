@@ -47,6 +47,8 @@ protected:
     ~CoverageSink() = default;
     CoverageSink(const CoverageSink&) = default;
     CoverageSink& operator=(const CoverageSink&) = default;
+    CoverageSink(CoverageSink&&) = default;
+    CoverageSink& operator=(CoverageSink&&) = default;
 };
 
 class CoverageRaster final {

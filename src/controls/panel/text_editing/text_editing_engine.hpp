@@ -64,6 +64,9 @@ public:
     TextEditingEngine(TextEditingHost& host, std::string_view text);
     TextEditingEngine(const TextEditingEngine&) = delete;
     TextEditingEngine& operator=(const TextEditingEngine&) = delete;
+    TextEditingEngine(TextEditingEngine&&) = delete;
+    TextEditingEngine& operator=(TextEditingEngine&&) = delete;
+    ~TextEditingEngine() = default;
 
     [[nodiscard]] const TextStore& store() const noexcept { return store_; }
     [[nodiscard]] BorrowedText text() const& noexcept { return store_.utf8(); }

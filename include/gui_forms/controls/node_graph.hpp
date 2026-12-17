@@ -344,6 +344,9 @@ public:
     NodeGraph() = default;
     NodeGraph(const NodeGraph&) = delete;
     NodeGraph& operator=(const NodeGraph&) = delete;
+    NodeGraph(NodeGraph&&) = delete;
+    NodeGraph& operator=(NodeGraph&&) = delete;
+    ~NodeGraph() = default;
 
     // Reserves slot storage so that loading `nodes` nodes and `links` links
     // reallocates nothing (ports and titles are each node's own storage).

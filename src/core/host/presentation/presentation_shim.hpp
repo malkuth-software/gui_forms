@@ -217,6 +217,8 @@ public:
                      PresentTrace* trace) noexcept;
     PresentationShim(const PresentationShim&) = delete;
     PresentationShim& operator=(const PresentationShim&) = delete;
+    PresentationShim(PresentationShim&&) = delete;
+    PresentationShim& operator=(PresentationShim&&) = delete;
     // Releases the direct path's buffers.
     ~PresentationShim();
 

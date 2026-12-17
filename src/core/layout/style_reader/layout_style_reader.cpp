@@ -773,8 +773,11 @@ bool append_node(LengthExpression& into, const LengthExpressionNode& node) {
     return true;
 }
 
+// `from` is never `into`. Its count is read once: a node stored into `into`
+// could alias `from`, so its count would be loaded again per node.
 bool append_nodes(LengthExpression& into, const LengthExpression& from) {
-    for (std::size_t node = 0U; node < from.count; ++node) {
+    const std::size_t added = from.count;
+    for (std::size_t node = 0U; node < added; ++node) {
         if (!append_node(into, from.nodes[node])) {
             return false;
         }

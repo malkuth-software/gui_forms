@@ -5686,9 +5686,9 @@ bool CompilePass::rule_selects_geometry() const noexcept {
 namespace {
 
 [[nodiscard]] bool relation_fact(AnatomyState state) noexcept {
-    const unsigned value = static_cast<unsigned>(state);
-    return value >= static_cast<unsigned>(AnatomyState::within_well) &&
-           value <= static_cast<unsigned>(AnatomyState::subject);
+    const std::uint32_t value = static_cast<std::uint32_t>(state);
+    return value >= static_cast<std::uint32_t>(AnatomyState::within_well) &&
+           value <= static_cast<std::uint32_t>(AnatomyState::subject);
 }
 
 [[nodiscard]] bool reads_facts(const std::vector<AnatomyState>& states) noexcept {
