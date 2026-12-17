@@ -2,10 +2,6 @@
 # Shrink-only verdicts (tools/stxc_passes/README.md): path<TAB>rule<TAB>source line<TAB>verdict.
 # state: recorded
 include/gui_forms/types/painter/painter.hpp	clang-diagnostic-sign-conversion	for (const unsigned char byte : text) {	unreviewed: implicit conversion changes signedness: 'const char' to 'const unsigned char'
-src/controls/automation/console/console_overlay.cpp	clang-diagnostic-double-promotion	pixels[at + 1U] = std::byte{static_cast<unsigned char>(std::lround(rgb.g * coverage * 255.0))};	unreviewed: implicit conversion increases floating-point precision: 'const float' to 'double'
-src/controls/automation/console/console_overlay.cpp	clang-diagnostic-double-promotion	pixels[at + 2U] = std::byte{static_cast<unsigned char>(std::lround(rgb.r * coverage * 255.0))};	unreviewed: implicit conversion increases floating-point precision: 'const float' to 'double'
-src/controls/automation/console/console_overlay.cpp	clang-diagnostic-double-promotion	pixels[at + 3U] = std::byte{static_cast<unsigned char>(std::lround(coverage * 255.0))};	unreviewed: implicit conversion increases floating-point precision: 'const float' to 'double'
-src/controls/automation/console/console_overlay.cpp	clang-diagnostic-double-promotion	pixels[at] = std::byte{static_cast<unsigned char>(std::lround(rgb.b * coverage * 255.0))};	unreviewed: implicit conversion increases floating-point precision: 'const float' to 'double'
 src/controls/basic/basic_control_rendering.cpp	clang-diagnostic-sign-conversion	for (const unsigned char byte : text) {	unreviewed: implicit conversion changes signedness: 'const char' to 'const unsigned char'
 src/controls/panel/object_view/object_view.cpp	bugprone-narrowing-conversions	const double cell_width = std::max(1.0, (bounds.width - 8.0) / column_count);	unreviewed: narrowing conversion from 'std::size_t' (aka 'unsigned long') to 'double'
 src/controls/panel/object_view/object_view.cpp	clang-diagnostic-implicit-int-float-conversion	const double cell_width = std::max(1.0, (bounds.width - 8.0) / column_count);	unreviewed: implicit conversion from 'const std::size_t' (aka 'const unsigned long') to 'double' may lose precision
